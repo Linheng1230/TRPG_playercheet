@@ -71,8 +71,38 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
   await classConfirm.locator('button').click();
   const classState=await page.evaluate(()=>({core:S.cls?.n,wow:S.wowClassId,confirmed:S.classConfirmed}));
   assert.equal(classState.wow,'monk');assert.equal(classState.confirmed,true);
-  await page.evaluate(()=>{S.level=3;S.classLevels={[S.cls.n]:3};renderLevel();window.WowPrivateCreatorProjection?.renderLevel?.()});
+  // Follow the same real creator navigation already covered by the stable
+  // 2024 Font-of-Magic browser test. The subclass grid is inside the later
+  // level-up step and cannot be clicked while its step panel is hidden.
+  await page.locator('#next0').click();
+  await page.locator('#bgGrid .pick-card').filter({hasText:'罪犯'}).first().click();
+  await page.locator('.confirm-bg button').click();
+  await page.locator('#spGrid .pick-card').filter({hasText:'矮人'}).first().click();
+  await page.locator('.confirm-sp button').click();
+  await page.locator('#next1').click();
+  const abilities=page.locator(".step-panel[data-step='2'] select");
+  for(const [i,v] of ['15','14','13','12','10','8','int','con'].entries())
+    await abilities.nth(i).selectOption(v);
+  await page.locator('#confirmAbilities').click();
+  await page.locator('#next2').click();
+  const skills=page.locator(".step-panel[data-step='3'] button.skill-chip:not(.fixed):not(:disabled)");
+  const confirmSkills=page.locator('.confirm-skills button');
+  for(let i=0;i<await skills.count()&&!await confirmSkills.isEnabled();i++)
+    await skills.nth(i).click();
+  await confirmSkills.click();
+  await page.locator('#next3').click();
+  await page.locator('#fName').fill('QA 酒仙');
+  await page.locator('#fPlayer').fill('QA Provider');
+  const languageChoices=page.locator('#languageChoices select');
+  for(let i=0;i<await languageChoices.count();i++)
+    await languageChoices.nth(i).selectOption({index:i+1});
+  await page.locator('#confirmLanguages').click();
+  await page.locator('#next4').click();
+  // Use real level-up controls, rather than assigning hidden creator state.
+  for(let i=1;i<3;i++) await page.locator('#lvUp').click();
+  assert.equal(await page.evaluate(()=>S.level),3);
   await page.waitForFunction(()=>document.querySelectorAll('#subGrid [data-sub]').length===3);
+  await page.locator('#subGrid [data-sub]').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#wowPrivateProjection').count(),0,'專精確認前不可投影酒仙專屬內容');
   const subs=await page.locator('#subGrid [data-sub]').evaluateAll(xs=>xs.map(x=>x.innerText.replace(/\s+/g,' ').trim()));
   assert.ok(subs.some(x=>/酒仙|Brewmaster/.test(x)));assert.ok(subs.some(x=>/織霧|Mistweaver/.test(x)));assert.ok(subs.some(x=>/御風|Windwalker/.test(x)));
