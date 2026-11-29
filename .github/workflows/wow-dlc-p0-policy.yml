@@ -99,4 +99,8 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-wow-private-creator-browser.cjs
+      - name: Validate 13-class 40-specialization creator matrix
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-wow-private-creator-matrix.cjs
 
