@@ -53,6 +53,13 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
   assert.equal(cards.length,13);assert.equal(cards.filter(x=>x.disabled).length,3);
   assert.deepEqual(cards.filter(x=>x.disabled).map(x=>x.id).sort(),['death-knight','demon-hunter','evoker']);
   await page.waitForFunction(()=>document.querySelectorAll('#wowHeroStartControls [data-wow-hero-start]').length===3);
+  // Private-provider initialization may finish after the first ruleset
+  // chooser was dismissed. Follow the visible close control once the Hero
+  // start UI has actually rendered; do not bypass the modal with force clicks.
+  if (await page.locator('#rulesetModal').isVisible()) {
+    await page.locator('#closeRuleset').click();
+  }
+  await page.locator('#rulesetModal').waitFor({state:'hidden'});
   await page.locator('#wowHeroStartControls [data-wow-hero-start="death-knight"]').click();
   const heroState=await page.evaluate(()=>({wow:S.wowClassId,level:S.level,confirmed:S.classConfirmed,core:S.cls?.n}));
   assert.equal(heroState.wow,'death-knight');assert.equal(heroState.level,3);assert.equal(heroState.confirmed,true);
