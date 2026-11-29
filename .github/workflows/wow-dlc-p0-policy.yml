@@ -103,4 +103,8 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-wow-private-creator-matrix.cjs
+      - name: Validate private WoW PDF class/spec identity
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-wow-private-pdf.cjs
 
