@@ -1,0 +1,113 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
+
+async function installSyntheticProvider(page){
+  await page.waitForFunction(()=>window.WowDlcPublicMetadata?.classes?.length===13&&window.WowDlcPublicMetadata?.specializations?.length===40);
+  await page.evaluate(()=>{
+    const meta=window.WowDlcPublicMetadata;
+    const classRows=meta.classes.map(c=>({
+      id:c.id,coreClassId:c.coreClassId,
+      minLevel:['death-knight','demon-hunter','evoker'].includes(c.id)?3:1,
+      earlyStartGMOnly:['death-knight','demon-hunter'].includes(c.id),
+    }));
+    const records={},progressionRows=[];
+    for(const spec of meta.specializations){
+      const id=('wowmatrix'+spec.id.replace(/[^a-z0-9]/gi,'')).slice(0,28).padEnd(12,'0');
+      if(spec.sourceKind==='wow')records[id]={
+        id,pack:'classes',name:'矩陣能力 '+spec.zh,
+        description:'PRIVATE_MATRIX_DESCRIPTION '+spec.id,
+        sourceSha:'a'.repeat(64),translationSha:'b'.repeat(64),mechanics:{},
+      };
+      for(const level of [1,2,3])progressionRows.push({
+        classId:spec.classId,specializationId:spec.id,level,
+        eligibility:'BASE_LEVEL_OK',subclassAvailable:level===3,
+        grantItemIds:spec.sourceKind==='wow'&&level===3?[id]:[],
+        overrideItemIds:[],spellTableItemIds:[],spellIds:[],
+        resourceItemIds:[],choiceItemIds:[],coreProgressionInherited:true,
+      });
+    }
+    const provider={
+      ok:true,campaignId:'campaign_matrix',revision:1,
+      manifestSha:'m'.repeat(64),contentBundleSha:'c'.repeat(64),sourceSnapshotSha:'s'.repeat(64),
+      manifest:{
+        schemaVersion:1,dlcId:'wow-2026',classes:classRows,
+        specializations:meta.specializations,progressionRows,
+        records:Object.fromEntries(Object.entries(records).map(([id,r])=>[
+          id,{pack:r.pack,sourceSha:r.sourceSha,translationSha:r.translationSha}
+        ])),
+      },
+      contentBundle:{schemaVersion:1,records},
+    };
+    Object.defineProperty(window,'WowPrivateRulesProvider',{value:provider,configurable:true});
+    window.dispatchEvent(new Event('wow-private-provider-ready'));
+  });
+  await page.waitForFunction(()=>window.WowPrivateCreatorProjection?.ok===true);
+  await page.waitForFunction(()=>document.querySelectorAll('#classGrid [data-wow-class-id]').length===13);
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.goto(url+'?view=creator&wow-private=1',{waitUntil:'domcontentloaded'});
+  if(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open')))
+    await page.locator('#rulesetModal [data-ruleset="2024"]').click();
+  await installSyntheticProvider(page);
+  assert.equal(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open')),false);
+  const meta=await page.evaluate(()=>({
+    classes:window.WowDlcPublicMetadata.classes.map(x=>x.id),
+    specs:window.WowDlcPublicMetadata.specializations.map(x=>({id:x.id,classId:x.classId})),
+  }));
+  const hero=new Set(['death-knight','demon-hunter','evoker']);
+  const results=[];
+  for(const classId of meta.classes){
+    await page.evaluate(()=>{
+      resetState();S.ruleset='2024';syncRulesetUI();renderClasses();
+      window.WowPrivateCreatorProjection?.renderClasses?.();
+      document.querySelector('#rulesetModal')?.classList.remove('open');
+    });
+    await page.waitForFunction(()=>document.querySelectorAll('#classGrid [data-wow-class-id]').length===13);
+    if(hero.has(classId)){
+      await page.waitForFunction(id=>!!document.querySelector('#wowHeroStartControls [data-wow-hero-start="'+CSS.escape(id)+'"]'),classId);
+      await page.locator('#wowHeroStartControls [data-wow-hero-start="'+classId+'"]').click();
+    }else{
+      await page.locator('#classGrid [data-wow-class-id="'+classId+'"]').click();
+      await page.locator('[data-step="0"] > .class-confirm-controls button').click();
+    }
+    const classState=await page.evaluate(()=>({wowClassId:S.wowClassId,level:S.level,confirmed:S.classConfirmed,core:S.cls?.n}));
+    assert.equal(classState.wowClassId,classId,classId+' class identity');
+    assert.equal(classState.confirmed,true,classId+' confirmation');
+    if(hero.has(classId))assert.equal(classState.level,3,classId+' hero minimum start');
+    await page.evaluate(()=>{
+      S.level=3;S.classLevels={[S.cls.n]:3};renderLevel();
+      window.WowPrivateCreatorProjection?.renderLevel?.();
+    });
+    const expected=meta.specs.filter(x=>x.classId===classId).map(x=>x.id);
+    await page.waitForFunction(count=>document.querySelectorAll('#subGrid [data-sub]').length===count,expected.length);
+    const actual=await page.evaluate(()=>prog().subs.map(x=>x.wowSpecializationId));
+    assert.deepEqual(actual,expected,classId+' specialization order/identity');
+    assert.equal(await page.locator('#subGrid [data-sub]').count(),expected.length,classId+' specialization UI count');
+    await page.locator('#subGrid [data-sub]').first().click();
+    await page.locator('#confirmSubclass').click();
+    const saved=await page.evaluate(()=>serialize());
+    assert.equal(saved.wowClassId,classId,classId+' serialized class');
+    assert.equal(saved.wowSpecializationId,expected[0],classId+' serialized specialization');
+    const restored=await page.evaluate(save=>{
+      resetState();const verdict=deserialize(save);
+      return {verdict,state:{wowClassId:S.wowClassId,wowSpecializationId:S.wowSpecializationId,subConfirmed:S.subConfirmed}};
+    },saved);
+    assert.equal(restored.verdict.ok,true,classId+' deserialize');
+    assert.equal(restored.state.wowClassId,classId,classId+' restored class');
+    assert.equal(restored.state.wowSpecializationId,expected[0],classId+' restored specialization');
+    assert.equal(restored.state.subConfirmed,true,classId+' restored specialization confirmation');
+    results.push({classId,specCount:expected.length,firstSpec:expected[0],hero:hero.has(classId)});
+  }
+  assert.equal(results.length,13);
+  assert.equal(results.reduce((n,x)=>n+x.specCount,0),40);
+  assert.equal(results.filter(x=>x.hero).length,3);
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({status:'WOW_PRIVATE_CREATOR_13_CLASS_40_SPEC_BROWSER_MATRIX_PASS',classes:13,specializations:40,heroClasses:3,roundtrips:13,pageErrors:0,results}));
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1});
