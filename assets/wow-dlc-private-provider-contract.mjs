@@ -159,6 +159,24 @@ export function auditWowPrivateProgressionRelease(manifest, context = {}) {
     for (const field of ["semantic", "mechanics", "nativeMapping", "liveUAT"])
       if (row[field] !== "PASS") blockers.push("QA_NOT_PASS:" + id + ":" + field);
   }
+  if (!Array.isArray(context.overrideSemantics) || context.overrideSemantics.length !== 12)
+    blockers.push("RELEASE_GATE_MISSING:authoritativeOverrideSemantics12");
+  else {
+    const required = new Set([
+      "REPLACE","AUGMENT_NOT_REPLACE","MODIFY_FOCUS_ONLY","MODIFY_LANGUAGE_OPTIONS",
+      "ADD_VOID_WARRIOR_OPTION_NOT_AUTOGRANT","BEAST_MASTERY_ONLY_REPLACE",
+      "REPLACE_SUBCLASS_FEATURE","OFFICIAL_BARBarian_ONLY_REPLACE",
+    ]);
+    const modes = new Set(context.overrideSemantics.map(row => row?.mode).filter(Boolean));
+    for (const mode of required) if (!modes.has(mode))
+      blockers.push("OVERRIDE_MODE_MISSING:" + mode);
+    for (const row of context.overrideSemantics) {
+      if (!row || typeof row.classId !== "string" || !Number.isInteger(row.level) ||
+          typeof row.oldFeature !== "string" || typeof row.nativeId !== "string" ||
+          typeof row.mode !== "string")
+        blockers.push("INVALID_OVERRIDE_SEMANTICS_ROW");
+    }
+  }
   for (const gate of ["integrationQA", "saveRoundtrip", "jsonRoundtrip",
     "pdfUAT", "cloudUAT", "fvttUAT", "liveUAT", "readback"])
     if (context[gate] !== true) blockers.push("RELEASE_GATE_MISSING:" + gate);
