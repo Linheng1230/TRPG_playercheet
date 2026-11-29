@@ -21,6 +21,7 @@ on:
       - 'index.html'
       - 'tests/qa-wow-dlc-*.mjs'
       - 'tests/qa-wow-private-projection.mjs'
+      - 'tests/qa-wow-private-creator-browser.cjs'
       - '.github/workflows/wow-dlc-p0-policy.yml'
   workflow_dispatch:
 permissions:
