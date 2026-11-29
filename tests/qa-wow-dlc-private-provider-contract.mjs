@@ -44,8 +44,21 @@ assert.equal(validateWowPrivateProgressionManifest(manifest,{...ctx,entitlement:
 const pending=structuredClone(manifest);pending.records[ids[0]].semantic="PENDING";
 assert.equal(validateWowPrivateProgressionManifest(pending,ctx).ok,true);
 assert.equal(auditWowPrivateProgressionRelease(pending,ctx).playable,false);
-const releaseCtx={...ctx,integrationQA:true,saveRoundtrip:true,jsonRoundtrip:true,pdfUAT:true,
+const modes=[
+  "REPLACE","AUGMENT_NOT_REPLACE","MODIFY_FOCUS_ONLY","MODIFY_LANGUAGE_OPTIONS",
+  "ADD_VOID_WARRIOR_OPTION_NOT_AUTOGRANT","BEAST_MASTERY_ONLY_REPLACE",
+  "REPLACE_SUBCLASS_FEATURE","OFFICIAL_BARBarian_ONLY_REPLACE",
+];
+const overrideSemantics=Array.from({length:12},(_,i)=>({
+  classId:classIds[i%classIds.length],level:(i%3)+1,
+  oldFeature:"Core feature "+i,nativeId:"wowoverride"+String(i).padStart(8,"0"),
+  mode:modes[i%modes.length],
+}));
+const releaseCtx={...ctx,overrideSemantics,integrationQA:true,saveRoundtrip:true,jsonRoundtrip:true,pdfUAT:true,
   cloudUAT:true,fvttUAT:true,liveUAT:true,readback:true};
+assert.equal(auditWowPrivateProgressionRelease(manifest,{...releaseCtx,overrideSemantics:undefined}).playable,false);
+assert.ok(auditWowPrivateProgressionRelease(manifest,{...releaseCtx,overrideSemantics:undefined}).blockers
+  .includes("RELEASE_GATE_MISSING:authoritativeOverrideSemantics12"));
 assert.equal(auditWowPrivateProgressionRelease(manifest,releaseCtx).playable,true);
 assert.equal(auditWowPrivateProgressionRelease(manifest,{...releaseCtx,pdfUAT:false}).playable,false);
 console.log("PASS WoW private Lv1-3 provider contract: 13 classes / 40 specs / 120 rows, no paid prose");
