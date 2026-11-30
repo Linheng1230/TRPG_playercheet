@@ -84,8 +84,13 @@ const base=(process.env.QA_BASE||"http://127.0.0.1:18766").replace(/\/$/,"");
      if(main&&width===1440){
       const jsonEvent=page.waitForEvent("download",{timeout:30000});await page.evaluate(()=>exportJSON());const json=JSON.parse(fs.readFileSync(await (await jsonEvent).path(),"utf8"));
       assert.match(json.護甲受訓,/中甲/);assert.match(json.護甲受訓,/盾牌/);assert.match(json.武器熟練,/軍用/);checks+=3;
-      const pdfEvent=page.waitForEvent("download",{timeout:45000});await page.evaluate(()=>exportOfficialCharacterSheet());const pdf=await PDFLib.PDFDocument.load(fs.readFileSync(await (await pdfEvent).path()));const form=pdf.getForm();
-      assert.equal(form.getCheckBox("light").isChecked(),true);assert.equal(form.getCheckBox("medium").isChecked(),true);assert.equal(form.getCheckBox("heavy").isChecked(),false);assert.equal(form.getCheckBox("shld_pro").isChecked(),true);checks+=4;
+      const pdfEvent=page.waitForEvent("download",{timeout:45000});await page.evaluate(()=>exportOfficialCharacterSheet());const download=await pdfEvent;
+      const output=path.resolve(process.env.QA_PDF_FILE||"tmp/qa-valor-proficiency.pdf");fs.mkdirSync(path.dirname(output),{recursive:true});await download.saveAs(output);
+      const pdf=await PDFLib.PDFDocument.load(fs.readFileSync(output));const form=pdf.getForm();
+      const armor=form.getTextField("wp_pro").getText()||"";assert.match(armor,/中甲/);assert.match(armor,/盾牌/);assert.match(armor,/軍用/);assert(!armor.includes("重甲"));
+      const expectedTools=await page.evaluate(()=>INSTRUMENTS_2014.slice(0,3).map(t=>displayName5R("tools",t)));
+      const toolText=form.getTextField("tool_pro").getText()||"";for(const t of expectedTools)assert(toolText.replace(/\s+/g,"").includes(t),"PDF missing tool "+t+": "+toolText);
+      const baked=await page.evaluate(()=>window.__lastPdfCriticalBake);assert(baked.light&&baked.medium&&baked.heavy&&baked.shield,"PDF critical marks not baked");checks+=8;
      }
      assert.deepEqual(errors,[],entry+" page errors");
     }
