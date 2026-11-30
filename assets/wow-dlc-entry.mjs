@@ -100,6 +100,8 @@ async function installPrivateCreatorProjection(root, provider) {
       root.addEventListener?.("change", refresh, true);
     }
     api.renderAll?.();
+    // Close only after the private projection has installed on the 2024 creator.
+    if (bridge.getState()?.ruleset === "2024") root.getElementById("rulesetModal")?.classList.remove("open");
     return api;
   })().finally(() => { wowPrivateProjectionPromise = null; });
   return wowPrivateProjectionPromise;
@@ -207,7 +209,6 @@ export function installWowDlcEntry(root = document) {
       if (title) title.textContent = "魔獸世界 DLC · 私人規則已驗證";
       if (subtitle) subtitle.textContent = "本團 Lv1–3 官方職業／法術映射已通過授權與完整性驗證；正式可玩仍等待 Creator／Save／Live-UAT Gate。";
       privateStatus.textContent = "已載入本團授權的 WoW Lv1–3 私人來源映射與 47 筆完整能力內容（13 職業／40 專精）。資料只保留於本頁記憶體；尚未完成的 Creator progression、Save/JSON/PDF/Cloud/FVTT 與 Live-UAT Gate 不會被繞過。";
-      root.getElementById("rulesetModal")?.classList.remove("open");
       win?.dispatchEvent(new Event("wow-private-provider-ready"));
       void installPrivateCreatorProjection(root, result);
     } else {
