@@ -4,6 +4,7 @@ const CATEGORY_KEYS = Object.freeze([
 ]);
 
 function unique(values){return [...new Set(values)];}
+function confirmedSpec(state){return state?.subConfirmed===true&&Number(state.level)>=3?state.wowSpecializationId:null;}
 function safe(value){return String(value??"").replace(/[&<>"']/g,ch=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;",
 }[ch]));}
@@ -26,8 +27,8 @@ export function selectWowPrivateRows(manifest,state){
   for(let level=1;level<=max;level++){
     const rows=source.filter(row=>row.level===level);
     if(!rows.length)continue;
-    const exact=state.wowSpecializationId
-      ?rows.find(row=>row.specializationId===state.wowSpecializationId):null;
+    const spec=confirmedSpec(state);
+    const exact=spec?rows.find(row=>row.specializationId===spec):null;
     if(exact){out.push(exact);continue;}
     const common={classId:state.wowClassId,specializationId:null,level,
       eligibility:"BASE_LEVEL_OK",subclassAvailable:false,coreProgressionInherited:true};
@@ -88,8 +89,8 @@ export function resolveWowPrivateResourceMax(raw,context={}){
     values["@abilities."+key+".mod"]=context.abilities?.[key];
   for(const [token,value] of Object.entries(values)){
     if(expression.includes(token)){
-      if(!Number.isFinite(Number(value)))return NaN;
-      expression=expression.split(token).join(String(Number(value)));
+      if(typeof value!=="number"||!Number.isFinite(value))return NaN;
+      expression=expression.split(token).join(String(value));
     }
   }
   if(expression.includes("@"))return NaN;
@@ -169,7 +170,7 @@ export function renderWowPrivateProgression(root,provider,meta,state){
   if(!groups.length)return;
   const node=root.createElement("section");node.id="wowPrivateProjection";
   node.className="subclass-preview";node.setAttribute("aria-label","WoW 私人職業進程");
-  const scope=state.wowSpecializationId?specLabel(meta,state):
+  const scope=confirmedSpec(state)?specLabel(meta,state):
     "尚未選專精 · 僅顯示所有專精共同內容";
   node.innerHTML='<div class="subclass-preview-heading">'+safe(classLabel(meta,state))+
     ' · Lv1–'+Math.min(3,Number(state.level)||1)+' 私人規則投影</div>'+
@@ -237,7 +238,7 @@ export function renderWowPrivateIdentity(root,meta,state){
   host.querySelector(".wow-private-identity")?.remove();
   if(!state?.wowClassId)return;
   const span=root.createElement("span");span.className="wow-private-identity";
-  span.textContent=" · WoW "+classLabel(meta,state)+(state.wowSpecializationId?" / "+specLabel(meta,state):"");
+  span.textContent=" · WoW "+classLabel(meta,state)+(confirmedSpec(state)?" / "+specLabel(meta,state):"");
   host.append(span);
 }
 export function installWowPrivateCreatorProjection({root=document,provider,meta,bridge={}}={}){

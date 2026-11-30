@@ -32,7 +32,12 @@ assert.deepEqual(commonRows[2].grantItemIds,[]);
 const commonProjection=buildWowPrivateProjection(provider,commonState);
 assert.deepEqual(commonProjection.grants.map(x=>x.id),["common"]);
 assert.deepEqual(commonProjection.spells,[]);
-const exactState={...commonState,wowSpecializationId:"monk.a"};
+const exactState={...commonState,wowSpecializationId:"monk.a",subConfirmed:true};
+for(const state of [{...exactState,subConfirmed:false},{...exactState,subConfirmed:undefined},{...exactState,level:2}]){
+ const locked=buildWowPrivateProjection(provider,state);
+ assert.deepEqual(locked.grants.map(x=>x.id),["common"]);
+ for(const key of ["overrides","spells","resources","choices"])assert.deepEqual(locked[key],[],key+" not granted before confirmation");
+}
 const exact=buildWowPrivateProjection(provider,exactState);
 assert.deepEqual(exact.grants.map(x=>x.id).sort(),["common","specA"]);
 assert.deepEqual(exact.overrides.map(x=>x.id),["overrideA"]);
@@ -47,4 +52,6 @@ assert.equal(counters[0].rest,"long");
 assert.equal(resolveWowPrivateResourceMax("@prof + @abilities.wis.mod",{proficiency:2,abilities:{wis:4}}),6);
 assert.equal(resolveWowPrivateResourceMax("(@details.level * 2) + 1",{level:3}),7);
 assert.equal(Number.isNaN(resolveWowPrivateResourceMax("@scale.monk.focus",{level:3})),true);
+for(const invalid of [null,undefined,"",false,"2",NaN])assert.equal(Number.isNaN(resolveWowPrivateResourceMax("@prof + 2",{proficiency:invalid})),true);
+assert.equal(resolveWowPrivateResourceMax("@abilities.wis.mod + 2",{abilities:{wis:0}}),2);
 console.log("PASS WoW private projection: common rows fail closed; exact spec projects ability/override/spell/resource/choice");

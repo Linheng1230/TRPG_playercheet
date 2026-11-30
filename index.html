@@ -5649,7 +5649,7 @@ function wowProgression5R(){
 function wowSaveExtension5R(){
  const p=wowPrivateProvider5R();
  if(!p||!S.wowClassId)return {};
- return {dlcId:"wow-2026",wowClassId:S.wowClassId,wowSpecializationId:S.wowSpecializationId||null,
+ return {dlcId:"wow-2026",wowClassId:S.wowClassId,wowSpecializationId:S.subConfirmed===true&&S.level>=3?S.wowSpecializationId||null:null,
   wowProvider:{campaignId:p.campaignId,manifestSha:p.manifestSha,contentBundleSha:p.contentBundleSha,sourceSnapshotSha:p.sourceSnapshotSha,revision:p.revision}};
 }
 function wowRestoreIdentity5R(o){
@@ -5666,7 +5666,7 @@ function wowRestoreIdentity5R(o){
    const spec=wowSpecMeta5R(o.wowSpecializationId);
    if(!spec||spec.classId!==o.wowClassId)return {ok:false,reason:"WoW 專精身份不符"};
  }
- return {ok:true,identity:{classId:o.wowClassId,specializationId:o.wowSpecializationId||null}};
+ return {ok:true,identity:{classId:o.wowClassId,specializationId:o.subConfirmed===true&&o.level>=3?o.wowSpecializationId||null:null}};
 }
 function wowPrivateFeature5R(sub,level,name){
  if(!sub?.wowFeatureIdsByLevel)return "";
@@ -7099,7 +7099,7 @@ function renderLevel(){
    body.querySelectorAll("[data-sub-preview]").forEach(el=>{const viewing=el===btn;el.classList.toggle("selected",viewing);el.classList.toggle("active",viewing);el.setAttribute("aria-pressed",String(viewing))});
  });
  body.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{if(S.subConfirmed)return;pendingSubclass=+b.dataset.sub;renderLevel()});
- if(S.subConfirmed)addCreatorUnlock(body.querySelector("#subclassConfirmed"),"sub","子職業",()=>{S.subConfirmed=false;pendingSubclass=null;renderLevel()});
+ if(S.subConfirmed)addCreatorUnlock(body.querySelector("#subclassConfirmed"),"sub","子職業",()=>{S.subConfirmed=false;pendingSubclass=null;if(S.wowClassId){pendingSubclass=S.sub;S.sub=null;S.wowSpecializationId=null;}renderLevel()});
   const confirmSubclass=body.querySelector("#confirmSubclass");
  if(confirmSubclass)confirmSubclass.onclick=()=>{
    if(S.subConfirmed)return;
@@ -8646,7 +8646,7 @@ function deserialize(o){
  /* 子職業按穩定 WoW 專精 ID 優先回找；一般角色仍沿用名稱/index 相容路徑。 */
  pendingSubclass=null;S.sub=null;
  const activeProg=prog();
- if((o.sub!=null||o.subName||S.wowSpecializationId)&&S.cls&&activeProg){
+ if((S.wowClassId?S.wowSpecializationId:(o.sub!=null||o.subName))&&S.cls&&activeProg){
    const subs=activeProg.subs||[];
    if(S.wowSpecializationId){
      const i=subs.findIndex(x=>x.wowSpecializationId===S.wowSpecializationId);S.sub=i>=0?i:null;

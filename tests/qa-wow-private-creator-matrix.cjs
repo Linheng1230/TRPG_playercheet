@@ -95,25 +95,36 @@ async function installSyntheticProvider(page){
     const actual=await page.evaluate(()=>prog().subs.map(x=>x.wowSpecializationId));
     assert.deepEqual(actual,expected,classId+' specialization order/identity');
     assert.equal(await page.locator('#subGrid [data-sub]').count(),expected.length,classId+' specialization UI count');
-    await page.locator('#subGrid [data-sub]').first().click();
-    await page.locator('#confirmSubclass').click();
-    const saved=await page.evaluate(()=>serialize());
-    assert.equal(saved.wowClassId,classId,classId+' serialized class');
-    assert.equal(saved.wowSpecializationId,expected[0],classId+' serialized specialization');
-    const restored=await page.evaluate(save=>{
-      resetState();const verdict=deserialize(save);
-      return {verdict,state:{wowClassId:S.wowClassId,wowSpecializationId:S.wowSpecializationId,subConfirmed:S.subConfirmed}};
-    },saved);
-    assert.equal(restored.verdict.ok,true,classId+' deserialize');
-    assert.equal(restored.state.wowClassId,classId,classId+' restored class');
-    assert.equal(restored.state.wowSpecializationId,expected[0],classId+' restored specialization');
-    assert.equal(restored.state.subConfirmed,true,classId+' restored specialization confirmation');
-    results.push({classId,specCount:expected.length,firstSpec:expected[0],hero:hero.has(classId)});
+    const confirmed=[];
+    for(const [index,specId] of expected.entries()){
+      if(index>0){
+        await page.evaluate(()=>go(5));
+        await page.locator('[data-creator-unlock="sub"]').click();
+        const unlocked=await page.evaluate(()=>({id:S.wowSpecializationId,sub:S.sub,confirmed:S.subConfirmed,saved:serialize().wowSpecializationId}));
+        assert.deepEqual(unlocked,{id:null,sub:null,confirmed:false,saved:null},specId+" unlock clears old identity");
+      }
+      await page.locator('#subGrid [data-sub]').nth(index).click();
+      await page.locator('#confirmSubclass').click();
+      const saved=await page.evaluate(()=>serialize());
+      assert.equal(saved.wowClassId,classId,specId+' serialized class');
+      assert.equal(saved.wowSpecializationId,specId,specId+' serialized specialization');
+      const restored=await page.evaluate(save=>{
+        resetState();const verdict=deserialize(save);
+        return {verdict,state:{wowClassId:S.wowClassId,wowSpecializationId:S.wowSpecializationId,subConfirmed:S.subConfirmed}};
+      },saved);
+      assert.equal(restored.verdict.ok,true,specId+' deserialize');
+      assert.equal(restored.state.wowClassId,classId,specId+' restored class');
+      assert.equal(restored.state.wowSpecializationId,specId,specId+' restored specialization');
+      assert.equal(restored.state.subConfirmed,true,specId+' restored specialization confirmation');
+      confirmed.push(specId);
+    }
+    results.push({classId,specCount:expected.length,confirmed,hero:hero.has(classId)});
   }
   assert.equal(results.length,13);
   assert.equal(results.reduce((n,x)=>n+x.specCount,0),40);
   assert.equal(results.filter(x=>x.hero).length,3);
+  assert.equal(new Set(results.flatMap(x=>x.confirmed)).size,40);
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({status:'WOW_PRIVATE_CREATOR_13_CLASS_40_SPEC_BROWSER_MATRIX_PASS',classes:13,specializations:40,heroClasses:3,roundtrips:13,pageErrors:0,results}));
+  console.log(JSON.stringify({status:'WOW_PRIVATE_CREATOR_13_CLASS_40_SPEC_BROWSER_MATRIX_PASS',classes:13,specializations:40,heroClasses:3,roundtrips:40,pageErrors:0,results}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});
