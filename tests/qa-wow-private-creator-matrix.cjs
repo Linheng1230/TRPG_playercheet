@@ -116,6 +116,15 @@ async function installSyntheticProvider(page){
       assert.equal(restored.state.wowClassId,classId,specId+' restored class');
       assert.equal(restored.state.wowSpecializationId,specId,specId+' restored specialization');
       assert.equal(restored.state.subConfirmed,true,specId+' restored specialization confirmation');
+      const consumer=await page.evaluate(()=>{
+        const meta=wowSpecMeta5R(S.wowSpecializationId),cls=wowClassMeta5R(S.wowClassId);
+        const expected=meta.sourceKind==="core"?NAMES5R.subclasses?.[cls.coreClassId[0].toUpperCase()+cls.coreClassId.slice(1)+"|"+meta.coreSubclassName]||"":null;
+        const core=activeCoreSubclass2024();
+        return {expected,actual:core?displayName5R("subclasses",core.n,S.cls.n):null,modifier:modifierSubclass(S.cls.n),coreName:core?.n||"",selected:activeSubclassRecord2024()?.wowSpecializationId};
+      });
+      assert.equal(consumer.selected,specId,specId+" active consumer identity");
+      assert.equal(consumer.actual,consumer.expected,specId+" canonical subclass mapping");
+      assert.equal(consumer.modifier,consumer.coreName,specId+" modifier consumer");
       confirmed.push(specId);
     }
     results.push({classId,specCount:expected.length,confirmed,hero:hero.has(classId)});

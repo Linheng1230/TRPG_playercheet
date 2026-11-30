@@ -3283,7 +3283,7 @@ function classChoiceSpellOptions2024(codes,maxLv,{level=null,minLv=0,school="",a
 }
 function wizardLegalSavantNames2024(){
  if(S.ruleset!=="2024"||S.cls?.n!=="法師")return [];
- const st=classChoiceStore2024("法師"),sub=S.sub!=null?PROG_2024["法師"]?.subs?.[S.sub]?.n:"",school=wizardSavantSchool2024(sub);
+ const st=classChoiceStore2024("法師"),sub=S.sub!=null?activeCoreSubclass2024("法師")?.n:"",school=wizardSavantSchool2024(sub);
  if(!school||S.level<3)return [];
  const out=[],initialOpts=classChoiceSpellOptions2024("W",2,{minLv:1,school});
  if(Array.isArray(st.savantInitial)&&st.savantInitial.length===2&&new Set(st.savantInitial).size===2&&st.savantInitial.every(n=>initialOpts.includes(n)))out.push(...st.savantInitial);
@@ -3424,7 +3424,7 @@ function classChoiceVariantPreview2024(name,sub,key,options=[]){
 }
 function renderClassChoices2024(name,lv){
  if(S.ruleset!=="2024")return "";
- const st=classChoiceStore2024(name),sub=(name===S.cls?.n&&S.sub!=null)?PROG_2024[name]?.subs?.[S.sub]?.n:null;
+ const st=classChoiceStore2024(name),sub=(name===S.cls?.n&&S.sub!=null)?activeCoreSubclass2024(name)?.n:null;
  const sel=(key,label,opts)=>"<div class=\"asi-block\"><div class=\"t\">"+label+"</div><select data-c24=\""+name+"\" data-c24key=\""+key+"\"><option value=\"\">— 選擇 —</option>"+opts.map(x=>"<option value=\""+x+"\""+(st[key]===x?" selected":"")+">"+choiceDisplayName2024(x)+"</option>").join("")+"</select>"+classChoiceVariantPreview2024(name,sub,key,opts)+"</div>";
  const multi=(key,label,opts,max,kind="raw")=>{const got=Array.isArray(st[key])?st[key]:(st[key]=[]);if(kind==="spell"){const action=(sp,on)=>`<button type="button" class="btn ghost upgrade-spell-choice-button" data-c24multi="${escFeatureHTML(name)}" data-c24key="${escFeatureHTML(key)}" data-value="${escFeatureHTML(sp.n)}" data-max="${max}" aria-pressed="${on?"true":"false"}"${!on&&got.length>=max?" disabled":""}>${on?"取消選擇":got.length>=max?"已達上限":"選擇此法術"}</button>`;return `<div class="asi-block"><div class="t">${label} <span style="font-weight:400">${got.length}/${max}</span></div>${classSpellOptionPreview2024(opts,got,label,action)}</div>`}return "<div class=\"asi-block\"><div class=\"t\">"+label+" <span style=\"font-weight:400\">"+got.length+"/"+max+"</span></div><div class=\"skill-grid\">"+opts.map(x=>{const on=got.includes(x),shown=kind==="skill"?displayName5R("skills",x):choiceDisplayName2024(x);return "<button class=\"skill-chip"+(on?" selected":"")+"\" data-c24multi=\""+name+"\" data-c24key=\""+key+"\" data-value=\""+escFeatureHTML(x)+"\" data-max=\""+max+"\""+(!on&&got.length>=max?" disabled":"")+">"+shown+"</button>"}).join("")+"</div></div>"};
  const spellSelect=(key,label,opts,invName="")=>"<div class=\"asi-block\"><div class=\"t\">"+label+"</div><select data-c24=\""+name+"\" data-c24key=\""+key+"\"><option value=\"\">— 選擇法術 —</option>"+opts.map(x=>"<option value=\""+escFeatureHTML(x)+"\""+(st[key]===x?" selected":"")+">"+spellNameText(x)+"</option>").join("")+"</select>"+(invName?invocationRuleNote2024(invName):"")+classSpellOptionPreview2024(opts,[st[key]],label)+"</div>";
@@ -3518,7 +3518,7 @@ function classChoiceSummary2024(name,rich=false){
    if(name==="術士"&&mm.size)add("超魔法",rich?learnedOptionCards5R("metamagic",[...mm]):[...mm].map(canonicalActiveName5R).join("、"));
  }
  if(current){
-   const sub=S.sub!=null?PROG_2024[name]?.subs?.[S.sub]?.n:"";
+   const sub=S.sub!=null?activeCoreSubclass2024(name)?.n:"";
    if(name==="戰士"&&sub==="戰鬥大師"&&S.level>=3){
      const max=maneuverCount2024(S.level);
      if(Array.isArray(st.maneuvers)&&st.maneuvers.length===max&&new Set(st.maneuvers).size===max&&st.maneuvers.every(x=>MANEUVERS_2024.includes(x)))add("戰技",rich?learnedOptionCards5R("maneuvers",st.maneuvers):st.maneuvers.map(x=>displayName5R("maneuvers",x)).join("、"));
@@ -3610,14 +3610,14 @@ function classChoicesReady14(){
 }
 function classChoicesReady2024(){
  if(S.ruleset!=="2024"||!S.cls)return true;
- const p=PROG_2024[S.cls.n],sub=S.sub!=null?p?.subs?.[S.sub]?.n:null,st=classChoiceStore2024(S.cls.n);
+ const p=PROG_2024[S.cls.n],selected=activeSubclassRecord2024(),sub=activeCoreSubclass2024()?.n||null,st=classChoiceStore2024(S.cls.n);
  const validList=(arr,opts,n)=>Array.isArray(arr)&&arr.length===n&&new Set(arr).size===n&&arr.every(x=>opts.includes(x));
  const styleLv=STYLE_AT[S.cls.n],validStyle=validClassStyle2024();
  if(styleLv!=null&&S.level>=styleLv&&!validStyle)return false;
  if((styleLv==null||S.level<styleLv)&&S.style)return false;
  const styleExtra=fightingStyleExtra2024(validStyle);
  if(styleExtra&&S.level>=styleLv&&!validList(S.styleCantrips2024||[],spellsFor(styleExtra.code,0).map(x=>x.n),styleExtra.count))return false;
- if(S.level>=3&&!sub)return false;
+ if(S.level>=3&&!selected)return false;
  if(S.cls.n==="戰士"&&sub==="戰鬥大師"){
    if(!validList(st.maneuvers||[],MANEUVERS_2024,maneuverCount2024(S.level))||!ARTISAN_TOOLS_2014.includes(st.studentTool)||!FIGHTER_STUDENT_SKILLS_2024.includes(st.studentSkill)||skillOwnedOutsideClassChoice2024(st.studentSkill))return false;
  }
@@ -3694,7 +3694,7 @@ function featSpan(t,ctx={}){
  const key=t.split("(")[0].trim().replace(/^武器掌握增至\s*\d+\s*種$/,"武器掌握");
  let label=t;
  let cls=ctx.cls||S.cls?.n||"";
- let sub=ctx.sub!==undefined?ctx.sub:(S.sub!=null?PROG_2024[cls]?.subs?.[S.sub]?.n||"":"");
+ let sub=ctx.sub!==undefined?ctx.sub:(S.sub!=null?activeCoreSubclass2024(cls)?.n||"":"");
  let lv=Number(ctx.lv||0);
  if(S.ruleset==="2024")label=displayFeatureLabel5R(cls,sub,t,lv);
  const styleShown=S.ruleset==="2024"?validClassStyle2024():S.style;
@@ -4789,7 +4789,7 @@ function classFeatureGrantedSpells2024(){
  if(styleSpec&&(S.styleCantrips2024||[]).length){
    S.styleCantrips2024.forEach(n=>add(SPELLS.find(x=>x.n===normalizeSpellName2024(n)),{src:"戰鬥風格 · "+styleSpec.n,at:STYLE_AT[S.cls?.n]||0,mode:"learned"}));
  }
- const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=S.cls&&S.sub!=null?PROG_2024[S.cls.n]?.subs?.[S.sub]?.n:"";
+ const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=S.cls&&S.sub!=null?activeCoreSubclass2024()?.n:"";
  if(S.cls?.n==="吟遊詩人"&&sub==="傳識學院"&&S.level>=6){
    const opts=classChoiceSpellOptions2024("CDW",castInfo()?.max||3),a=st.magicalDiscoveries||[];
    if(Array.isArray(a)&&a.length===2&&new Set(a).size===2&&a.every(n=>opts.includes(n)))a.forEach(n=>add(SPELLS.find(x=>x.n===normalizeSpellName2024(n)),{src:"傳識學院 · 魔法探秘",at:6,mode:"prepared"}));
@@ -5410,7 +5410,7 @@ function extraSaveProfs(){
  const n=S.cls?.n;
  if(modifierClassLevel("武僧")>=14)out.push("str","dex","con","int","wis","cha");  /* 守心明性 */
  if(modifierClassLevel("遊蕩者")>=15)out.push("wis","cha");                        /* 滑溜心靈 */
- if(n==="遊俠"&&S.level>=7&&S.sub!=null&&PROG_2024["遊俠"]?.subs?.[S.sub]?.n==="幽域追獵者"){
+ if(n==="遊俠"&&S.level>=7&&S.sub!=null&&activeCoreSubclass2024("遊俠")?.n==="幽域追獵者"){
    const st=classChoiceStore2024("遊俠"),alreadyWis=[...(S.cls?.saves||[]),...extraSaves()].includes("wis");
    if(alreadyWis){if(st.ironMindSave==="智力")out.push("int");if(st.ironMindSave==="魅力")out.push("cha")}
    else out.push("wis");
@@ -5435,7 +5435,7 @@ function saveNote(){
  const n=S.cls?.n;
  if(modifierClassLevel("武僧")>=14)out.push("守心明性:全屬性豁免熟練");
  if(modifierClassLevel("遊蕩者")>=15)out.push("滑溜心靈:感知與魅力豁免熟練");
- if(n==="遊俠"&&S.level>=7&&S.sub!=null&&PROG_2024["遊俠"]?.subs?.[S.sub]?.n==="幽域追獵者"){
+ if(n==="遊俠"&&S.level>=7&&S.sub!=null&&activeCoreSubclass2024("遊俠")?.n==="幽域追獵者"){
    const st=classChoiceStore2024("遊俠"),alreadyWis=[...(S.cls?.saves||[]),...extraSaves()].includes("wis");
    const pick=alreadyWis&&["智力","魅力"].includes(st.ironMindSave)?st.ironMindSave:"感知";
    out.push("鋼鐵意志:"+pick+"豁免熟練");
@@ -5812,7 +5812,7 @@ function featSkillState2024(includeBoon=true){
  S.skills.forEach(x=>skills.add(x));
  if(S.primalSkill&&S.cls?.n==="野蠻人"&&S.level>=3&&classSkillPool(S.cls).includes(S.primalSkill))skills.add(S.primalSkill);
  if(S.cls){
-   const cs=classChoiceStore2024(S.cls.n),sub=S.sub!=null?PROG_2024[S.cls.n]?.subs?.[S.sub]?.n:"";
+   const cs=classChoiceStore2024(S.cls.n),sub=S.sub!=null?activeCoreSubclass2024()?.n:"";
    if(S.cls.n==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&FIGHTER_STUDENT_SKILLS_2024.includes(cs.studentSkill)&&!skillOwnedOutsideClassChoice2024(cs.studentSkill))skills.add(cs.studentSkill);
    if(S.cls.n==="吟遊詩人"&&sub==="傳識學院"&&S.level>=3&&Array.isArray(cs.loreSkills)&&cs.loreSkills.length===3&&new Set(cs.loreSkills).size===3)cs.loreSkills.filter(x=>ALL_SKILLS.includes(x)&&!skillOwnedOutsideClassChoice2024(x)).forEach(x=>skills.add(x));
    if(S.cls.n==="遊俠"&&sub==="精類浪遊者"&&S.level>=3&&FEY_WANDERER_SKILLS_2024.includes(cs.feySkill)&&!skillOwnedOutsideClassChoice2024(cs.feySkill))skills.add(cs.feySkill);
@@ -5864,7 +5864,7 @@ function classSkillCheckBonus2024(sk){
 }
 /* Skill / ability / initiative check bonuses share this canonical calculator and PDF consumer. */
 function modifierClassLevel(n){return S.ruleset==="2014"?classLevel(n):(S.cls?.n===n?S.level:0)}
-function modifierSubclass(n){if(!modifierClassLevel(n))return "";if(S.ruleset==="2014")return subclassNameFor(n)||"";return S.cls?.n===n&&S.sub!=null?(PROG_2024[n]?.subs?.[S.sub]?.n||""):""}
+function modifierSubclass(n){if(!modifierClassLevel(n))return "";if(S.ruleset==="2014")return subclassNameFor(n)||"";return S.cls?.n===n&&S.sub!=null?(activeCoreSubclass2024(n)?.n||""):""}
 function halfSkillBonus(sk,trained){
  if(trained)return {amount:0,label:""};
  const bard=modifierClassLevel("吟遊詩人")>=2?Math.floor(pb()/2):0;
@@ -5923,6 +5923,18 @@ function skillRollNotes(sk){
 }
 function pb(){return 2+Math.floor((S.level-1)/4)}
 function prog(){const wow=wowProgression5R();return wow||(S.cls?PROG[S.cls.n]:null)}
+// WoW specialization order is independent of the canonical 2024 subclass array.
+function activeSubclassRecord2024(name=S.cls?.n){
+ if(S.sub==null)return null;
+ if(!S.wowClassId)return PROG_2024[name]?.subs?.[S.sub]||null;
+ if(S.ruleset!=="2024"||S.cls?.n!==name||S.level<3||S.subConfirmed!==true||!S.wowSpecializationId)return null;
+ const record=wowProgression5R()?.subs?.[S.sub];
+ return record?.wowSpecializationId===S.wowSpecializationId?record:null;
+}
+function activeCoreSubclass2024(name=S.cls?.n){
+ const record=activeSubclassRecord2024(name);
+ return record&&(!S.wowClassId||record.wowSourceKind==="core")?record:null;
+}
 function ensureClassLevels(){
  if(!S.cls)return;
  if(S.ruleset!=="2014"){S.level=Math.max(1,Math.min(20,+S.level||1));S.classLevels={[S.cls.n]:S.level};return}
@@ -7939,13 +7951,13 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
 ]);
 function playStatusClassLimitedUseGrants2024(){
  const n=S.cls?.n,p=PROG_2024[n];if(S.ruleset!=="2024"||!p)return [];
- const sub=p.subs?.[S.sub]?.n||"",L=S.level;
+ const selected=activeCoreSubclass2024(n),sub=selected?.n||"",L=S.level;
  const pbCount=pb(),wis=Math.max(1,mod(finalScore("wis")??10)),cha=Math.max(1,mod(finalScore("cha")??10)),con=Math.max(1,mod(finalScore("con")??10));
  const cap=kind=>kind==="wis"?wis:kind==="cha"?cha:kind==="con"?con:kind==="pb2"?2*pbCount:
    kind==="superiority"?(L>=15?6:L>=7?5:4):kind==="level-plus-one"?1+L:kind==="zealot-healing-dice"?(L>=17?7:L>=12?6:L>=6?5:4):1;
  const owns=(m)=>{
   const [,subName,feat,at]=m;
-  const raw=String(subName?p.subs?.[S.sub]?.f?.[at]||"":p.f?.[at]||"");
+  const raw=String(subName?selected?.f?.[at]||"":p.f?.[at]||"");
   return (!subName||subName===sub)&&L>=at&&raw.split("、").some(t=>t.trim().split(/[（(]/)[0].trim()===feat);
  };
  return PLAY_CLASS_LIMITED_USE_META_2024.filter(m=>m[0]===n&&owns(m)).map(m=>{
@@ -8013,7 +8025,7 @@ function classResources(){
   "短休後回復法術位，環階總和不超過法師等級一半（向上取整），不含六環以上。",
   "每長休重置1次使用權，使用時須完成短休。");
  // 星辰結社的星圖具有獨立免費施法次數；星辰形態則消耗既有荒野變形，不重複建計數器。
- if(is24&&n==="德魯伊"&&L>=3&&PROG_2024["德魯伊"]?.subs?.[S.sub]?.n==="星辰結社"){
+ if(is24&&n==="德魯伊"&&L>=3&&activeCoreSubclass2024("德魯伊")?.n==="星辰結社"){
   const wisdom=Math.max(1,mod(finalScore("wis")??10));
   add("stars-guiding-bolt","星圖：光導箭（免費施法）",wisdom,
    "持握星圖時常備神導術與光導箭；120呎遠程法術攻擊，命中4d6光耀，下回合結束前首次對目標攻擊有優勢；免費施法不耗法術位。",
@@ -8116,7 +8128,11 @@ function playStatusFeatureCards(){
    Object.entries(sub.f||{}).filter(([at])=>Number(at)<=level).forEach(([at,raw])=>append(cls,sub.n,at,raw));
   }
  };
- if(S.ruleset==="2024")addProg(S.cls.n,S.level,S.sub,PROG_2024[S.cls.n]);
+ if(S.ruleset==="2024"){
+  const p=PROG_2024[S.cls.n],selected=activeCoreSubclass2024();
+  const index=selected?p?.subs?.findIndex(x=>x.n===selected.n):-1;
+  addProg(S.cls.n,S.level,index>=0?index:null,p);
+ }
  else{
   ensureClassLevels();
   Object.entries(S.classLevels||{}).forEach(([cls,level])=>
