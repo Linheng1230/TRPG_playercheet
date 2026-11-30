@@ -51,6 +51,10 @@ jobs:
           node -e "require('playwright').chromium.launch({headless:true}).then(browser=>browser.close())"
           python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-release-translation-http.log 2>&1 &
           sleep 2
+      - name: Block deployment on 2014 / 2024 proficiency grants and exports
+        env:
+          QA_BASE: http://127.0.0.1:18766
+        run: node tests/qa-proficiency-grants-20261130.cjs
       - name: Block deployment on canonical translation drift
         env:
           QA_BASE: http://127.0.0.1:18766
@@ -161,6 +165,10 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Live UAT - published proficiency grants and exports
+        env:
+          QA_BASE: ${{ steps.deployment.outputs.page_url }}
+        run: node tests/qa-proficiency-grants-20261130.cjs
       - name: Live UAT - 2024 Darkvision tooltip and preview 150ft parity
         env:
           QA_BASE: ${{ steps.deployment.outputs.page_url }}

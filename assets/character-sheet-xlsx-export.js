@@ -146,7 +146,7 @@ function mapCharacter(data){
   C9:data.size,AN9:data.age,AS9:data.sex,AX9:data.background,
   Z15:templateClasses[S.cls.n]||data.className,AJ15:data.level,BW2:"里程碑",BW3:data.level,AL15:S.cls?.hd?"1d"+S.cls.hd:"",AQ15:data.hp==null?null:data.hp-data.level*(data.abilities[2]?.mod||0),
   V27:data.currentHP??data.hp,Y27:formula(data.hp,"MAX(AJ22,AS22)"),Z25:data.tempHP,AE27:data.ac?.total,
-  AM32:data.initiative,AW18:data.speed,G54:data.languages?("全部："+data.languages):"",G60:S.cls?.weapon||"",G61:S.cls?.armor||"",G62:data.tools?("全部："+data.tools):"",C46:10+(data.skills[10]?.bonus??0),C47:data.passive,
+  AM32:data.initiative,AW18:data.speed,G54:data.languages?("全部："+data.languages):"",G60:safe(()=>proficiencySummary14().weapons,""),G61:safe(()=>proficiencySummary14().armor,""),G62:data.tools?("全部："+data.tools):"",C46:10+(data.skills[10]?.bonus??0),C47:data.passive,
   C48:data.passiveInvestigation,C49:data.proficiency});
  // Fill the mother template's AC inputs rather than overriding its computed AC.
  const armor=ARMORS.find(x=>x.n===data.gear?.armor),acRows=data.ac?.rows||[];
