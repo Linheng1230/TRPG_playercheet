@@ -73,14 +73,17 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
   const subs=await page.locator('#subGrid [data-sub]').evaluateAll(xs=>xs.map(x=>x.innerText.replace(/\s+/g,' ').trim()));
   assert.ok(subs.some(x=>/酒仙|Brewmaster/.test(x)));assert.ok(subs.some(x=>/織霧|Mistweaver/.test(x)));assert.ok(subs.some(x=>/御風|Windwalker/.test(x)));
   await page.locator('#subGrid [data-sub]').filter({hasText:'酒仙'}).click();
-  await page.waitForFunction(()=>document.querySelector('#subComparisonPreview')?.textContent?.includes('PRIVATE_TEST_DESCRIPTION'));
+  await page.locator('#subclassPreview').waitFor({state:'visible'});
+  // CreatorUX relocates the canonical preview out of #subComparisonPreview.
+  await page.locator('#subclassPreview .subclass-feature-body').filter({hasText:'PRIVATE_TEST_DESCRIPTION'}).waitFor({state:'visible'});
   await page.locator('#confirmSubclass').click();
   await page.evaluate(()=>window.WowPrivateCreatorProjection?.renderLevel?.());
   await page.waitForFunction(()=>document.querySelector('#wowPrivateProjection')?.textContent?.includes('PRIVATE_TEST_OVERRIDE'));
-  const projectionText=await page.locator('#wowPrivateProjection').innerText();
-  assert.match(projectionText,/PRIVATE_TEST_OVERRIDE/);
-  assert.match(projectionText,/PRIVATE_TEST_RESOURCE/);
-  assert.match(projectionText,/PRIVATE_TEST_CHOICE/);
+  for(const [kind,description] of [['WoW 覆寫','PRIVATE_TEST_OVERRIDE'],['職業資源','PRIVATE_TEST_RESOURCE'],['職業選項','PRIVATE_TEST_CHOICE']]){
+    const card=page.locator('#wowPrivateProjection [data-wow-private-kind="'+kind+'"]').filter({hasText:description});
+    await card.locator('summary').click();
+    await card.locator('.subclass-feature-body').filter({hasText:description}).waitFor({state:'visible'});
+  }
   await page.locator("#stepNav .nav-secondary button").filter({hasText:"法術"}).click();
   await page.locator('[data-step="6"].active').waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector('#wowPrivateSpellProjection')?.textContent?.includes('PRIVATE_TEST_SPELL'));
