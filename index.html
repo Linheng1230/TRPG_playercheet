@@ -5606,6 +5606,10 @@ function wowCoreClass5R(wowClassId){
  const zh=NAMES5R.classes?.[en]||"";
  return CLASSES.find(c=>c.n===zh||displayName5R("classes",c.n)===zh)||null;
 }
+function wowClassMinimumLevel5R(id,provider=wowPrivateProvider5R()){
+ const value=provider?.manifest?.classes?.find(row=>row.id===id)?.minLevel;
+ return Number.isInteger(value)&&value>=1&&value<=20?value:null;
+}
 function wowClassLabel5R(id){
  const x=wowClassMeta5R(id);return x?(x.zh+" · "+x.en):"";
 }
@@ -5656,6 +5660,8 @@ function wowRestoreIdentity5R(o){
    return {ok:false,reason:"本團 WoW 私人規則授權或版本不符"};
  const cls=wowClassMeta5R(o.wowClassId),core=wowCoreClass5R(o.wowClassId);
  if(o.ruleset!=="2024"||!cls||!core||o.cls!==core.n)return {ok:false,reason:"WoW 職業核心身份不符"};
+ const minimum=wowClassMinimumLevel5R(o.wowClassId,p);
+ if(minimum===null||!Number.isInteger(o.level)||o.level<minimum||o.level>20)return {ok:false,reason:"WoW 職業等級不符合來源限制"};
  if(o.wowSpecializationId){
    const spec=wowSpecMeta5R(o.wowSpecializationId);
    if(!spec||spec.classId!==o.wowClassId)return {ok:false,reason:"WoW 專精身份不符"};
@@ -6700,15 +6706,16 @@ function renderLevel(){
  const p=prog();
  if(!p){body.innerHTML=`<div class="pb-info warn"><b>請先在第一步選擇職業。</b></div>`;return}
  const pcLevel=S.ruleset==="2014"?classLevel(S.cls.n):S.level;
+ const wowLevelFloor=S.ruleset==="2024"&&S.wowClassId?(wowClassMinimumLevel5R(S.wowClassId)??S.level):1;
  const avg=Math.floor(S.cls.hd/2)+1;
  let html="";
 
  /* 等級控制 */
  html+=`<div class="lvl-ctl">
-   <button id="lvDown" aria-label="降級">−</button>
+   <button id="lvDown" aria-label="降級"${S.wowClassId&&S.level<=wowLevelFloor?" disabled":""}>−</button>
    <div class="lv">${S.level}</div>
    <button id="lvUp" aria-label="升級">＋</button>
-   <span class="lvcap">當前等級(1~20) · 熟練加值 <b style="color:var(--gold)">${fmt(pb())}</b></span>
+   <span class="lvcap">當前等級(${wowLevelFloor}~20) · 熟練加值 <b style="color:var(--gold)">${fmt(pb())}</b></span>
  </div>`;
  if(S.ruleset==="2014"){
    ensureClassLevels();
@@ -7075,7 +7082,7 @@ function renderLevel(){
 
  /* 繫結 */
  $("lvUp").onclick=()=>{if(S.level<20){if(S.ruleset==="2014"){ensureClassLevels();S.classLevels[S.cls.n]++}S.level++;renderLevel();update()}};
- $("lvDown").onclick=()=>{if(S.level>1){if(S.ruleset==="2014"){ensureClassLevels();if(S.classLevels[S.cls.n]<=1)return;S.classLevels[S.cls.n]--}S.level--;renderLevel();update()}};
+ $("lvDown").onclick=()=>{if(S.level>wowLevelFloor){if(S.ruleset==="2014"){ensureClassLevels();if(S.classLevels[S.cls.n]<=1)return;S.classLevels[S.cls.n]--}S.level--;if(S.ruleset==="2024"&&S.wowClassId&&S.level<subLevel()){S.sub=null;S.subConfirmed=false;S.wowSpecializationId=null;pendingSubclass=null}renderLevel();update()}};
  body.querySelectorAll("[data-clup]").forEach(b=>b.onclick=()=>{if(S.level<20){S.classLevels[b.dataset.clup]++;ensureClassLevels();renderLevel();update()}});
  body.querySelectorAll("[data-cldown]").forEach(b=>b.onclick=()=>{const n=b.dataset.cldown;if(S.classLevels[n]>1){S.classLevels[n]--;ensureClassLevels();renderLevel();update()}});
  body.querySelectorAll("[data-clremove]").forEach(b=>b.onclick=()=>{delete S.classLevels[b.dataset.clremove];delete S.classSubs[b.dataset.clremove];ensureClassLevels();renderLevel();update()});

@@ -64,7 +64,7 @@ async function installSyntheticProvider(page){
   const results=[];
   for(const classId of meta.classes){
     await page.evaluate(()=>{
-      resetState();S.ruleset='2024';syncRulesetUI();renderClasses();
+      resetState();S.ruleset='2024';syncRulesetUI();go(0);renderClasses();
       window.WowPrivateCreatorProjection?.renderClasses?.();
       document.querySelector('#rulesetModal')?.classList.remove('open');
     });
@@ -80,10 +80,16 @@ async function installSyntheticProvider(page){
     assert.equal(classState.wowClassId,classId,classId+' class identity');
     assert.equal(classState.confirmed,true,classId+' confirmation');
     if(hero.has(classId))assert.equal(classState.level,3,classId+' hero minimum start');
-    await page.evaluate(()=>{
-      S.level=3;S.classLevels={[S.cls.n]:3};renderLevel();
-      window.WowPrivateCreatorProjection?.renderLevel?.();
-    });
+    await page.locator("#stepNav .nav-secondary button").filter({hasText:"升級"}).click();
+    await page.locator("#lvUp").waitFor({state:"visible"});
+    if(hero.has(classId)){
+      assert.equal(await page.locator("#lvDown").isDisabled(),true,classId+" minimum floor");
+    }else{
+      assert.equal(await page.evaluate(()=>S.level),1);
+      await page.locator("#lvUp").click();assert.equal(await page.evaluate(()=>S.level),2);
+      assert.equal(await page.locator("#subGrid [data-sub]").count(),0,classId+" Lv2 no subclass");
+      await page.locator("#lvUp").click();assert.equal(await page.evaluate(()=>S.level),3);
+    }
     const expected=meta.specs.filter(x=>x.classId===classId).map(x=>x.id);
     await page.waitForFunction(count=>document.querySelectorAll('#subGrid [data-sub]').length===count,expected.length);
     const actual=await page.evaluate(()=>prog().subs.map(x=>x.wowSpecializationId));
