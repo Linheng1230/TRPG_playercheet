@@ -16,7 +16,7 @@ async function readFields(file){
  try{
   const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  await page.goto(url+'?view=creator',{waitUntil:'networkidle'});
+  await page.goto(url+'?view=creator&wow-private=1',{waitUntil:'networkidle'});
   if(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open')))
     await page.locator('#rulesetModal [data-ruleset="2024"]').click();
   await page.waitForFunction(()=>window.WowDlcPublicMetadata?.classes?.length===13&&window.WowDlcPublicMetadata?.specializations?.length===40);
@@ -39,6 +39,7 @@ async function readFields(file){
     document.getElementById('fPlayer').value='QA';
     update();
   });
+  assert.deepEqual(await page.evaluate(()=>({campaign:wowPrivateProvider5R()?.campaignId,spec:prog()?.subs?.[S.sub]?.wowSpecializationId})),{campaign:'campaign_pdf',spec:'death-knight.blood'});
   const wowDl=page.waitForEvent('download');await page.evaluate(()=>exportOfficialCharacterSheet());
   const wowPath=path.join(outDir,'wow-death-knight.pdf');await (await wowDl).saveAs(wowPath);
   const wow=await readFields(wowPath);
