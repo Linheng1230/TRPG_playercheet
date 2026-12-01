@@ -172,7 +172,15 @@ const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
    await page.evaluate(()=>go(7));
    const magicPdfEvent=page.waitForEvent("download",{timeout:45000});await page.evaluate(()=>exportOfficialCharacterSheet());const magicPdf=await PDFLib.PDFDocument.load(fs.readFileSync(await (await magicPdfEvent).path()));const mf=magicPdf.getForm();
    const wp=[1,2,3,4,5,6].find(i=>(mf.getTextField("attack-wp-name"+i).getText()||"").includes("Dagger of Venom"));assert(wp,"PDF must contain configured magic weapon");assert.equal(Number(mf.getTextField("tohit"+wp).getText()),mw.attack);assert.equal(mf.getTextField("dmg-type"+wp).getText(),mw.dmg);
-   console.log("MAGIC_WEAPON_UAT_PASS",JSON.stringify({width,delta:1,readable:true,pdf:true,onlyWorn:true}));
+   // A standard weapon and a configured magic weapon both use the exact damage from weaponLine.
+   await page.evaluate(()=>{S.gear.weapons=["匕首"];update();go(7)});
+   const wbEvent=page.waitForEvent("download",{timeout:50000});await page.evaluate(()=>exportCharacterWorkbook());const wb=await JSZip.loadAsync(fs.readFileSync(await (await wbEvent).path()));
+   const weaponXml=await wb.file("xl/worksheets/sheet1.xml").async("string");
+   const values=await page.evaluate(xml=>{const doc=new DOMParser().parseFromString(xml,"application/xml");const cell=id=>doc.querySelector('c[r="'+id+'"]')?.textContent||"";return Array.from({length:6},(_,i)=>{const r=37+i;return {name:cell("V"+r),attack:cell("AI"+r),damage:cell("AL"+r),type:cell("BA"+r)}})},weaponXml);
+   const magicWb=values.find(w=>w.name.includes("Dagger of Venom")),normalWb=values.find(w=>w.name&&!w.name.includes("Dagger of Venom")&&w.name.includes("匕首"));
+   assert(magicWb&&normalWb);assert.equal(Number(magicWb.attack),mw.attack);assert.equal(magicWb.damage,mw.dmg.split(" ")[0]);assert.equal(magicWb.type,mw.dmg.split(" ")[1]);
+   const normal=await page.evaluate(()=>weaponLine("匕首"));assert.equal(normalWb.damage,normal.dmg.split(" ")[0]);assert.equal(normalWb.type,normal.dmg.split(" ")[1]);assert.equal(Number(normalWb.attack),normal.atk);
+   console.log("MAGIC_WEAPON_UAT_PASS",JSON.stringify({width,delta:1,readable:true,pdf:true,xlsx:true,onlyWorn:true}));
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert(overflow<=2,"Horizontal overflow "+overflow);
    assert.deepEqual(errors,[],"Browser runtime page errors");
    console.log(JSON.stringify({pass:true,width,orderNoCharge:true,refundAudit:true,attunement:true,saveRoundtrip:true,overflow}));

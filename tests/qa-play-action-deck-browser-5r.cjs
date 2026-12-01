@@ -365,7 +365,11 @@ async function startServer(){
    });
    assert(advanced.dual.some(t=>t.includes("刺劍"))&&!advanced.dual.some(t=>t.includes("巨劍")));
    assert.equal(advanced.delta,2);assert(advanced.archery&&advanced.text.includes("射術：命中 +2"));
-   console.log("WEAPON_STYLE_UAT_PASS",JSON.stringify({width,dual:true,archeryDelta:2}));
+   const crossbow=await page.evaluate(()=>{S.asi={4:{t:"feat",feat:"弩術專家"}};S.gear.weapons=["匕首","手弩"];S.style="射術";go(11);return {bonus:[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon]')].map(e=>e.textContent),ab:weaponLine("手弩").ab,text:document.querySelector("#psActions").textContent}});
+   assert(crossbow.bonus.some(t=>t.includes("手弩")&&t.includes("1d6+"+crossbow.ab)));
+   assert(crossbow.text.includes("無視弩的裝填"));
+   await page.evaluate(()=>{S.asi={};S.gear.weapons=["匕首"]});
+   console.log("WEAPON_STYLE_UAT_PASS",JSON.stringify({width,dual:true,archeryDelta:2,crossbowExpert:true}));
    const monk=await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="武僧");S.level=5;S.gear.armor="";S.gear.shield=false;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});
    assert(monk.includes("1d8+3"));
    const shield=await page.evaluate(()=>{S.gear.shield=true;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});

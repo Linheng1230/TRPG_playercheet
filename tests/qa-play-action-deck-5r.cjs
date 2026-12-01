@@ -59,4 +59,8 @@ assert(!mod.weaponGroups([a,heavy],{dualWielder:true}).bonus.some(r=>r.mode==="d
 assert(!mod.weaponGroups([a,rapier],{edition:"2014",dualWielder:true}).bonus.some(r=>r.mode==="dual"));
 assert.equal(mod.weaponGroups([a,b],{dualWielder:true}).bonus.filter(r=>r.mode==="dual").length,2);
 assert.equal(mod.weaponGroups([a,{...a,name:"同名另一把短劍"}]).bonus.length,2);
+const handbow={...a,name:"手弩",ranged:true,crossbow:true,die:"1d6"};
+assert.equal(mod.weaponGroups([a,handbow],{crossbowExpert:true}).bonus.find(r=>r.name==="手弩").damage,"1d6+3 穿刺");
+assert.equal(mod.weaponGroups([a,handbow],{}).bonus.find(r=>r.name==="手弩").damage,"1d6 穿刺");
+assert(!mod.weaponGroups([a,handbow],{edition:"2014",crossbowExpert:true}).bonus.some(r=>r.name==="手弩"));
 console.log("PASS action deck module: 18 casting-time formats, 4 groups, dedupe, full-rule projection, State adapter, source wiring");

@@ -29,7 +29,7 @@ function ensureExportData(){
  const gear=S.gear||{},coin=gear.gold||{};
  const catalog=safe(()=>shopCatalog(),[]),catMap=new Map(catalog.map(x=>[x.id,x]));
  const bought=Object.entries(gear.purchases||{}).filter(([,n])=>Number(n)>0).map(([id,n])=>{const e=catMap.get(id);return {name:e?label(e.cat==="武器"?"weapons":e.cat==="護甲"?"armors":e.cat==="工具"?"tools":"items",e.n):id,qty:+n,category:e?.cat||"購買",price:e?.cp==null?null:e.cp*n}});
- const weapons=(gear.weapons||[]).map(n=>{const x=safe(()=>weaponLine(n),null);return {name:label("weapons",n),attack:x?.atk??null,damage:TEXT(x?.die||x?.w?.[2]||""),type:TEXT(x?.type||""),property:TEXT(x?.w?.[3]||""),proficient:!!x?.prof,notes:TEXT(x?.monkNote||"")};}).concat(window.MagicItemImport5R?.weaponRows(S)||[]);
+ const weapons=(gear.weapons||[]).map(n=>{const x=safe(()=>weaponLine(n),null),parts=String(x?.dmg||"").match(/^(\S+)\s+(.+)$/);return {name:label("weapons",n),attack:x?.atk??null,damage:TEXT(parts?.[1]||x?.dmg||""),type:TEXT(parts?.[2]||""),property:TEXT(x?.w?.[3]||""),proficient:!!x?.prof,notes:TEXT(x?.monkNote||"")};}).concat((window.MagicItemImport5R?.weaponRows(S)||[]).map(w=>{const parts=String(w.damage||"").match(/^(\S+)\s+(.+)$/);return parts?{...w,damage:parts[1],type:parts[2]}:w;}));
  const featRows=[];
  if(S.sp)featRows.push(...(S.sp.traits||[]).map(x=>["物種特性",TEXT(x)]));
  for(const [key,value] of Object.entries(S.spChoices||{})){if(value!==""&&value!=null&&value!==false)featRows.push(["物種選擇",key+"："+(Array.isArray(value)?value.join("、"):typeof value==="object"?Object.entries(value).map(([k,v])=>k+"="+TEXT(v)).join("、"):TEXT(value))]);}
