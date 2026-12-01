@@ -61,7 +61,20 @@ function playStatusActionDeckHTML(){
   grantedSpells2024().forEach(x=>add(x,x.src||"特性授予"));
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??""))});
+ const weapons=(S.gear?.weapons||[]).map(n=>{
+  const w=weaponLine(n);if(!w)return null;
+  const d=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
+  if(!d)return null;
+  return {name:displayName5R("weapons",n),attack:fmt(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||"",vers:w.vers,note:[w.monkNote,w.prof?"熟練":"未熟練","基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
+ }).filter(Boolean);
+ const style=edition==="2024"?validClassStyle2024():Object.values(S.classChoices14||{}).map(x=>x.style).join("、");
+ let attackCount=null;
+ if(edition==="2024"&&S.cls){
+  const progression=PROG_2024[S.cls.n],sub=S.subConfirmed&&S.sub!=null?progression?.subs?.[S.sub]:null;
+  const features=[...Object.entries(progression?.f||{}),...Object.entries(sub?.f||{})].filter(([lv])=>Number(lv)<=S.level).map(([,v])=>String(v));
+  attackCount=features.some(v=>v.includes("額外攻擊(共四次)"))?4:features.some(v=>v.includes("額外攻擊(共三次)"))?3:features.some(v=>v.includes("額外攻擊"))?2:1;
+ }
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }

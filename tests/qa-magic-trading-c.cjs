@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const root=path.resolve(__dirname,".."),source=p=>fs.readFileSync(path.join(root,p),"utf8");
 const doc={createElement:()=>({textContent:""}),head:{appendChild:()=>{}},addEventListener:()=>{}};
 const items=Array.from({length:5},(_,i)=>({id:"magic-test-"+i,name:"Test "+i,rarity:"uncommon",attunement:true,type:"W",source:"XDMG"}));
-const context={window:{ZIZI_5R_MAGIC_ITEMS:items},document:doc,Date,Math,Number,Set,Map,JSON};
+const context={PROG_2024:{"遊蕩者":{subs:[{n:"盜賊"}]}},window:{ZIZI_5R_MAGIC_ITEMS:items},document:doc,Date,Math,Number,Set,Map,JSON};
 vm.createContext(context);
 vm.runInContext(source("assets/magic-item-import-5r.js"),context);
 vm.runInContext(source("assets/shop-trading-5r.js"),context);
@@ -19,6 +19,15 @@ assert(imp.remove(S,items[0].id));assert(!imp.attuned(S).includes(items[0].id),"
 assert(imp.setAttuned(S,items[3].id,true).ok);
 assert.equal(imp.attuned(S).length,3);
 assert.equal(imp.setAttuned(S,items[4].id,false).ok,true,"Unattuned release is idempotent");
+const thief=JSON.parse(JSON.stringify(S));thief.cls.n="遊蕩者";thief.sub=0;thief.level=13;
+assert.equal(imp.attuneLimit(thief),4);
+assert(imp.setAttuned(thief,items[4].id,true).ok);
+assert.equal(imp.attuned(thief).length,4);
+thief.level=12;assert.equal(imp.attuneLimit(thief),3);assert.equal(imp.attuned(thief).length,4,"downgrade must preserve existing attunements");
+assert(imp.setAttuned(thief,items[4].id,false).ok);
+assert.equal(imp.attuned(thief).length,3);
+assert(imp.render(thief,"weapon").includes("同調 3 / 3"));
+assert.equal(imp.render(thief,"equipment"),"");
 const offer={id:"magic:"+items[4].id,n:"第五枚魔戒",cp:11000,cat:"魔法物品"};
 const baseline=JSON.stringify({magicItems:S.gear.magicItems,gold:S.gear.gold,shopLedger:S.gear.shopLedger,purchases:S.gear.purchases});
 const order=trade.request(S,offer,"shop-X");

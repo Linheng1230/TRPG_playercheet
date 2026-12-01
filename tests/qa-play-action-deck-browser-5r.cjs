@@ -341,6 +341,23 @@ async function startServer(){
   assert.deepEqual(parity.flatMap(x=>x.failures),[],"every web renderer uses the same casting time; duration unchanged");
   assert.deepEqual(auditErrors,[],"no cross-surface client errors");
 
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   const weaponState=await page.evaluate(()=>{
+    S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=5;S.sub=null;S.subConfirmed=false;
+    S.base={str:16,dex:14,con:14,int:10,wis:10,cha:10};S.mastery=new Set(["匕首","短劍"]);S.style="雙武器戰鬥";
+    S.gear.weapons=["匕首","短劍"];S.gear.shield=false;S.cantrips=new Set();S.prepared=new Set();S.styleCantrips2024=[];S.customSpells=[];
+    go(11);
+    return {base:weaponLine("匕首").dmg,main:[...document.querySelectorAll('[data-ps-action-group="action"] [data-ps-action-weapon]')].map(x=>x.textContent),bonus:[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon]')].map(x=>x.textContent),text:document.querySelector("#psActions").textContent,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+   });
+   assert.equal(weaponState.main.length,3);assert.equal(weaponState.bonus.length,1);
+   assert(weaponState.main.some(t=>t.includes("迅捷")&&t.includes(weaponState.base)));
+   assert(weaponState.text.includes("攻擊 2 次"));assert(weaponState.text.includes("互斥選項"));
+   assert(weaponState.overflow<=2);
+   await page.evaluate(()=>{S.gear.weapons=["匕首"];go(11)});
+   assert.equal(await page.locator('[data-ps-action-weapon]').count(),1);
+   console.log("WEAPON_ACTION_QA_PASS",JSON.stringify({width,main:3,bonus:1,oneWeapon:1,overflow:weaponState.overflow}));
+  }
   assert.deepEqual(errors,[],"no client errors");
   console.log("PASS BROWSER: 2024 class-projected spell action/bonus/reaction/long, canonical full rules, 360/390/480/1440 responsive, 2014 render");
  }finally{await browser.close();await new Promise(r=>server.close(r))}
