@@ -29,8 +29,24 @@
     for(const k of ORDER)out[k].sort((a,b)=>(Number(a.lv)||0)-(Number(b.lv)||0)||String(a.n).localeCompare(String(b.n),"zh-Hant"));
     return out;
   }
-  function render(rows,{escape=String}={}){
-    const groups=group(rows);
+  function weaponGroups(rows,{edition="2024",twoWeaponStyle=false,shield=false}={}){
+ const action=[],bonus=[];
+ const light=r=>r.light===true;
+ for(const [i,r] of (rows||[]).entries()){
+  if(!r?.name)continue;
+  action.push({...r,id:"weapon:"+i,mode:"attack"});
+  if(!light(r)||(edition==="2014"&&r.ranged)||!(rows||[]).some((x,j)=>j!==i&&light(x)&&(edition!=="2014"||!x.ranged)))continue;
+  const mod=twoWeaponStyle?r.ability:Math.min(0,r.ability||0);
+  const extra={...r,id:"weapon:"+i+":extra",damage:r.die+(mod>0?"+"+mod:mod<0?String(mod):"")+" "+r.damageType,mode:"light",note:[r.note,edition==="2014"&&shield?"目前持盾；須先解除盾牌並符合雙手各持武器的條件":"",edition==="2024"&&shield?"目前持盾；須符合實際持用與換武器時機":""] .filter(Boolean).join(" · ")};
+  if(edition==="2024"&&r.nick)action.push({...extra,mode:"nick"});
+  else bonus.push(extra);
+ }
+ return {action,bonus,reaction:[],other:[]};
+}
+function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null}={}){
+    const groups=group(rows),wg=weaponGroups(weapons,{edition,twoWeaponStyle,shield});
+    const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+escape(unarmed.attack)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
+    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":"攻擊動作")+'</small><p>命中 '+escape(r.attack)+' · 每次命中 '+escape(r.damage)+'</p><p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先以另一把輕型武器攻擊；每回合此額外攻擊至多一次，符合持握與攻擊條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
     const shell=(r)=>{
       const label=(Number(r.lv)||0)===0?"戲法":String(r.lv)+" 環";
       const badge=[label,r.time||"時間待核對",r.range||"",r.src||""].filter(Boolean).map(escape).join(" · ");
@@ -49,12 +65,12 @@
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
       return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+usage+'</div></details>';
     };
-    return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="行動與反應法術速查">'+
+    return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+
-       '<p class="ps-ad-explain">依目前角色已準備、習得或特性授予的法術與正式施法時間整理；點開查看完整規則。僅供速查，不會自動消耗資源。</p>'+
-       ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+groups[key].length+'）</span></summary>'+
-          (groups[key].length?'<div class="ps-ad-list">'+groups[key].map(shell).join("")+'</div>':'<p class="ps-ad-empty">目前沒有此類法術</p>')+'</details>').join("")+
+       '<p class="ps-ad-explain">依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次附贈動作攻擊。</p>':'')+
+       ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+(groups[key].length+wg[key].length+(key==="action"&&unarmed?1:0))+'）</span></summary>'+
+          (groups[key].length||wg[key].length||(key==="action"&&unarmed)?'<div class="ps-ad-list">'+wg[key].map(weapon).join("")+(key==="action"?unarmedCard:"")+groups[key].map(shell).join("")+'</div>':'<p class="ps-ad-empty">目前沒有此類武器攻擊或法術</p>')+'</details>').join("")+
        '</section>';
   }
-  return Object.freeze({ORDER,LABELS,classify,group,render});
+  return Object.freeze({ORDER,LABELS,classify,group,weaponGroups,render});
 });

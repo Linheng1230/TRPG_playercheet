@@ -42,4 +42,14 @@ assert(index.includes('psActions:"行動速查"')&&index.includes("data-ps-jump"
 assert(index.includes("actionDeckHTML")&&index.includes("play-action-deck-adapter-5r.js"));
 assert(adapter.includes("spellMetaDb()")&&adapter.includes("grantedSpells2024()"));
 assert(adapter.includes("st.prepared")&&adapter.includes("st.known"));
+const a={name:"短劍",light:true,die:"1d6",damageType:"穿刺",ability:3,attack:"+5",damage:"1d6+3 穿刺"};
+const b={...a,name:"匕首",die:"1d4",nick:true};
+assert.equal(mod.weaponGroups([a]).bonus.length,0);
+assert.equal(mod.weaponGroups([a,b]).action.length,3);
+assert.equal(mod.weaponGroups([a,b]).bonus.length,1);
+assert.equal(mod.weaponGroups([a,b]).bonus[0].damage,"1d6 穿刺");
+assert.equal(mod.weaponGroups([a,b],{twoWeaponStyle:true}).bonus[0].damage,"1d6+3 穿刺");
+assert.equal(mod.weaponGroups([{...a,ability:-1},b]).bonus[0].damage,"1d6-1 穿刺");
+assert.equal(mod.weaponGroups([a,b],{edition:"2014"}).bonus.length,2);
+assert(mod.render(rows,{escape:esc,weapons:[a,b]}).includes('data-ps-action-weapon="weapon:0"'));
 console.log("PASS action deck module: 18 casting-time formats, 4 groups, dedupe, full-rule projection, State adapter, source wiring");
