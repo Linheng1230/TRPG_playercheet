@@ -184,6 +184,97 @@
       "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses:Eldritch%20Knight?expansion=32231",
       "pinnedInputSHA256": "6d4e59f171b3610412ae8c55e68900478110e1e4758cbe19e1ee2db4b222a5fc",
       "reason": "Restore the required touch at the conclusion of War Bond ritual; preserve range and other requirements."
+    },
+    {
+      "canonicalKey": "聖武士|奉獻誓言|聖化武器|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "1c5370609154a83f4edf38ee2ae722661eea72a000e29fb20c47759ebe9a69ed",
+      "reason": "Sacred Weapon：攻擊加值與傷害類型"
+    },
+    {
+      "canonicalKey": "聖武士|復仇誓言|宿敵誓詞|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AOath%20of%20Vengeance?expansion=32231",
+      "pinnedInputSHA256": "1c5370609154a83f4edf38ee2ae722661eea72a000e29fb20c47759ebe9a69ed",
+      "reason": "Vow of Enmity：適用擲骰"
+    },
+    {
+      "canonicalKey": "術士|龍族血脈|元素親和|6",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Elemental Affinity：一次傷害擲骰"
+    },
+    {
+      "canonicalKey": "法師|塑能師|強化塑能|10",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "31183e95030efaf86ffdcb42cb37e3df4de67d1e49d9b2db1747556893741753",
+      "reason": "Empowered Evocation：一次傷害擲骰"
+    },
+    {
+      "canonicalKey": "遊蕩者|盜賊|使用魔法裝置|13",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "ba0e81c064456df358095977c01c5b9b421ad53511a5c1be91311ef4a696d14c",
+      "reason": "Use Magic Device：同時同調上限"
+    },
+    {
+      "canonicalKey": "邪術師|邪魔宗主|黑暗獨運|6",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "855eb439553342ecf7bb4bfa050a22420a43cd87555188734b4d5f154ea5b4f1",
+      "reason": "Dark One's Own Luck：擲骰種類及使用時機"
+    },
+    {
+      "canonicalKey": "術士|時鐘靈魂|恢復平衡|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231&iframe=true",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Restore Balance：Roll20 PHB 2024 授權來源；D20範圍"
+    },
+    {
+      "canonicalKey": "遊俠|獵人|獵手的殺技|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "aceea88c4711b6c64e7f6401008294476addf8a7cc9069152bb37fd00ca513ba",
+      "reason": "Hunter's Prey：per turn vs on your turns；攻擊與命中不同"
+    },
+    {
+      "canonicalKey": "野蠻人|狂戰士之道|狂亂|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "7b30ce34ec7e3ee2d712e6833c9e146ae27ab33509c783b200fc4808cf1f7b44",
+      "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
+    },
+    {
+      "canonicalKey": "牧師|生命領域|生命門徒|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "7cf4a44196e81f6ff67f74fc9b67b0c331eaef1e30b58ea6659ba1b15109fe7f",
+      "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
+    },
+    {
+      "canonicalKey": "牧師|生命領域|生命護持|3",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "7cf4a44196e81f6ff67f74fc9b67b0c331eaef1e30b58ea6659ba1b15109fe7f",
+      "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
+    },
+    {
+      "canonicalKey": "牧師|生命領域|受祝治療者|6",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "7cf4a44196e81f6ff67f74fc9b67b0c331eaef1e30b58ea6659ba1b15109fe7f",
+      "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
+    },
+    {
+      "canonicalKey": "德魯伊|大地結社|自然恢復|6",
+      "source": "PHB 2024 pinned snapshot; rule semantics clarified",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
+      "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
+      "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
     }
   ]
 }

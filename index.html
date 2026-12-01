@@ -2928,7 +2928,7 @@ const EXCLUSIVE_RULE_ANCHORS_5R={
  "德魯伊||原初秩序|1":["你從德魯伊法術列表中額外學會一道戲法","你為戰鬥做足訓練"],
  "牧師||受祝打擊|7":["神聖打擊：","強力施法："],
  "德魯伊||元素之怒|7":["你以任何德魯伊戲法造成的傷害","每個你的回合內一次"],
- "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","每個你的回合一次"],
+ "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","僅在你自己的回合中"],
  "遊俠|獵人|防禦戰術|7":["對你發動的藉機攻擊","當一個生物的攻擊檢定命中你"],
  "牧師||強化受祝打擊|14":["神聖打擊：","強力施法："],
  "德魯伊||元素神威|15":["當你施展一道施法距離為10呎","原力蠻擊的額外傷害"],
@@ -6577,6 +6577,20 @@ function renderSkills(){
 }
 function skillsReady(){return S.skillsConfirmed&&classSkillSelectionValid()}
 
+function subclassPreparedSpellPreview5R(subName){
+ if(S.ruleset!=="2024")return "";
+ const land=subName==="大地結社";
+ const tables=land?Object.entries(LAND_SPELLS):SUB_SPELLS[subName]?[[subName,SUB_SPELLS[subName]]]:[];
+ if(!tables.length)return "";
+ const activeLand=S.spChoices?.land;
+ const renderTable=table=>Object.entries(table).sort((a,b)=>Number(a[0])-Number(b[0])).map(([at,names])=>{
+   const reached=S.level>=Number(at),records=levelUpSpellRecords(names);
+   const missing=names.filter(n=>!records.some(sp=>sp.n===normalizeSpellName2024(n)));
+   const cards=records.map(sp=>levelUpSpellCardHTML(sp)).join("");
+   return `<details class="upgrade-spell-gallery" data-subclass-prepared-tier="${Number(at)}"${reached?" open":""}><summary>${Number(at)} 級・${reached?"已達等級條件":"尚未達等級條件"}（${names.length} 道）</summary><div class="spell-grid upgrade-spell-grid">${cards}</div>${missing.length?`<p class="subclass-feature-warning">法術資料未對應：${escFeatureHTML(missing.join("、"))}</p>`:""}</details>`;
+ }).join("");
+ return `<section data-subclass-prepared-preview="${escFeatureHTML(subName)}"><div class="t">固定準備法術・依職業等級</div><p class="subclass-preview-help">此為子職業預覽；確認子職業並達到對應等級後，依特性取得固定法術，不占一般準備名額。並非一律免費施法。</p>${land?tables.map(([terrain,table],i)=>`<details data-subclass-prepared-terrain="${escFeatureHTML(terrain)}"${terrain===activeLand||(!tables.some(([k])=>k===activeLand)&&i===0)?" open":""}><summary>${escFeatureHTML(terrain)}・地形法術預覽</summary>${renderTable(table)}</details>`).join(""):renderTable(tables[0][1])}</section>`;
+}
 function subclassPreview5R(p,index){
  const sub=p?.subs?.[index];if(!sub||!S.cls)return "";
  const cls=S.cls.n,rows=Object.entries(sub.f||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -6588,7 +6602,7 @@ function subclassPreview5R(p,index){
    const short=S.ruleset==="2024"?(CLASSDESC_2024?.[cls]?.[name]||ALLDESC?.[name]||SUBD?.[name]||""):(ALLDESC14?.[name]||"");
    const desc=String(full||short||"").trim();
    const caption=S.ruleset==="2024"?"規則資料尚未提供此項完整說明，請核對《2024 玩家手冊》。":"本項完整說明請核對《2014 玩家手冊》。";
-   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div></div>`;
+   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div>${lv===3&&name===({"牧師":"領域法術","德魯伊":"結社法術","聖武士":"誓言法術","遊俠":"流派法術","術士":"起源法術","邪術師":"宗主法術"}[cls])?subclassPreparedSpellPreview5R(sub.n):""}</div>`;
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
