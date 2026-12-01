@@ -357,6 +357,15 @@ async function startServer(){
    await page.evaluate(()=>{S.gear.weapons=["匕首"];go(11)});
    assert.equal(await page.locator('[data-ps-action-weapon]').count(),1);
    assert((await page.locator("[data-ps-action-unarmed]").innerText()).includes("4 鈍擊"));
+   const advanced=await page.evaluate(()=>{
+    S.asi={4:{t:"feat",feat:"雙武器高手"}};S.gear.weapons=["匕首","刺劍","巨劍"];go(11);
+    const dual=[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon$=":dual"]')].map(e=>e.textContent);
+    S.asi={};S.gear.weapons=["長弓"];S.style="雙武器戰鬥";const base=weaponLine("長弓").atk;S.style="射術";go(11);
+    const bow=weaponLine("長弓");return {dual,delta:bow.atk-base,archery:bow.archery,text:document.querySelector("[data-ps-action-weapon]").textContent};
+   });
+   assert(advanced.dual.some(t=>t.includes("刺劍"))&&!advanced.dual.some(t=>t.includes("巨劍")));
+   assert.equal(advanced.delta,2);assert(advanced.archery&&advanced.text.includes("射術：命中 +2"));
+   console.log("WEAPON_STYLE_UAT_PASS",JSON.stringify({width,dual:true,archeryDelta:2}));
    const monk=await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="武僧");S.level=5;S.gear.armor="";S.gear.shield=false;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});
    assert(monk.includes("1d8+3"));
    const shield=await page.evaluate(()=>{S.gear.shield=true;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});

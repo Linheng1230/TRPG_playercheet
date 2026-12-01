@@ -3167,11 +3167,12 @@ function weaponLine(name){
    monkNote=`武術骰 d${md} 可替代傷害骰`;
  }
  const prof=weaponProf(w);
- const atk=ab+(prof?pb():0);
+ const archery=ranged&&(S.ruleset==="2024"?(STYLE_AT[S.cls?.n]!=null&&S.level>=STYLE_AT[S.cls.n]?S.style:"")==="射術":Object.values(S.classChoices14||{}).some(x=>x.style==="射術"));
+ const atk=ab+(prof?pb():0)+(archery?2:0);
  const dmgM=w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
  const die=dmgM?dmgM[1]:w[2], type=dmgM?dmgM[2]:"";
  const vers=(w[3].match(/多用\((\d+d\d+)\)/)||[])[1];
- return {w,atk,ab,abn,prof,
+ return {w,atk,ab,abn,prof,archery,
    dmg:`${die}${ab?fmt(ab):""} ${type}`,
    vers:vers?`${vers}${ab?fmt(ab):""} ${type}(雙手)`:null,
    mastery:(S.mastery.has(name)||(S.ruleset==="2024"&&featMasterySet2024().has(name)))?w[4]:null, monkNote,

@@ -68,6 +68,20 @@ function setCopyDetails(s,id,index,raw){
  s.gear.magicItemDetails={...m,[id]:old};
  return {ok:true,message:"已更新此物品的獨立紀錄"};
 }
+// Explicit bookkeeping only: never roll, refill on rest, or destroy an item automatically.
+function adjustCharges(s,id,index,delta){
+ const d=copyDetails(s,id,index);
+ if(!d||d.maxCharges===null||d.charges===null||!Number.isInteger(delta)||!delta)return {ok:false,message:"請先設定此副本的目前充能"};
+ const n=d.charges+delta;if(n<0||n>d.maxCharges)return {ok:false,message:"充能不得低於 0 或超過上限"};
+ const m=detailMap(s),list=Array.isArray(m[id])?m[id].slice():[];
+ list[index]={...list[index],charges:n};s.gear.magicItemDetails={...m,[id]:list};
+ return {ok:true,message:"充能："+n+" / "+d.maxCharges};
+}
+function playChargeHTML(s){
+ const a=rows(s).filter(r=>Number.isSafeInteger(r.x.charges)&&r.x.charges>0);
+ if(!a.length)return "";
+ return '<div class="play-box" data-magic-play-charges><div class="pt">魔法物品充能</div><p>各副本獨立記錄。請依物品規則與 DM 判定手動調整；短休、長休不會自動補充。</p>'+a.map(r=>'<details class="pr-magic-owned" data-magic-charge-group="'+esc(r.id)+'"><summary>'+esc(name(r.x))+' ×'+r.qty+'</summary>'+copyRecords(s,r.x,r.qty).map(d=>'<div class="ps-line" data-charge-id="'+esc(r.id)+'" data-charge-copy="'+d.index+'"><span>第 '+(d.index+1)+' 件：'+(d.charges===null?'未知（請先設定）':d.charges+' / '+d.maxCharges)+'</span><button type="button" data-magic-charge-delta="-1"'+(d.charges===null||d.charges===0?' disabled':'')+'>−1</button><button type="button" data-magic-charge-delta="1"'+(d.charges===null||d.charges===d.maxCharges?' disabled':'')+'>＋1</button></div>').join("")+fullRule(r.x)+'</details>').join("")+'<button type="button" data-magic-charge-editor>至角色卡設定個別充能</button></div>';
+}
 // Verified XDMG Cloak of Protection: +1 AC and saves while worn, attunement required.
 function protectionModifiers(s){
  const none={active:false,ac:0,saves:0,reason:"",source:cloakId};
@@ -156,7 +170,7 @@ function readable(s){return rows(s).map(({x,qty,group})=>({id:x.id,名稱:name(x
 function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.charges!==null||d.container||d.notes).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[d.worn?"已標記穿戴／持用":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.container,d.notes].filter(Boolean).join("；")));
  const custom=customRows(s).map(r=>r.name+" ×"+r.qty+(r.weightLb==null?"（重量未知）":"（"+r.weightLb+" 磅／件）")+(r.container?"；"+r.container:"")+(r.notes?"；"+r.notes:""));return [magic,copyNotes.length?"個別紀錄："+copyNotes.join("、"):"",custom.length?"自訂物品："+custom.join("、"):""].filter(Boolean).join("\n")}
 function weaponRows(s){return rows(s).filter(r=>r.group==="weapon").map(r=>({name:name(r.x)+(r.qty>1?" ×"+r.qty:""),attack:null,damage:"",type:"",property:"魔法武器",notes:"2024 地下城主指南"+(r.x.page?" P."+r.x.page:"")+"；依原規則"}))}
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,weightSummary,inventoryReadable,protectionModifiers,actionHTML,render,readable,equipmentText,weaponRows});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,weightSummary,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,actionHTML,render,readable,equipmentText,weaponRows});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;
@@ -164,6 +178,19 @@ function fillCopyEditor(el){
 }
 document.addEventListener("change",e=>{const el=e.target.closest?.("[data-magic-copy-choice]")?.closest("[data-magic-copy-editor]");if(el&&document.getElementById("finalSheet")?.contains(el))fillCopyEditor(el)});
 document.addEventListener("click",e=>{
+ const play=e.target.closest?.("button[data-magic-charge-delta],button[data-magic-charge-editor]");
+ if(play&&document.getElementById("psResources")?.contains(play)){
+  e.preventDefault();if(play.hasAttribute("data-magic-charge-editor")){go(7);return;}
+  const row=play.closest("[data-charge-id]"),id=row.dataset.chargeId,index=Number(row.dataset.chargeCopy),delta=Number(play.dataset.magicChargeDelta);
+  const result=adjustCharges(S,id,index,delta);
+  if(result.ok){
+   const d=copyDetails(S,id,index);row.querySelector("span").textContent="第 "+(index+1)+" 件："+d.charges+" / "+d.maxCharges;
+   row.querySelector('[data-magic-charge-delta="-1"]').disabled=d.charges===0;
+   row.querySelector('[data-magic-charge-delta="1"]').disabled=d.charges===d.maxCharges;
+   autoSave();
+  }
+  toast(result.message);return;
+ }
  const inv=e.target.closest?.("button[data-inv-save-copy],button[data-inv-save-custom],button[data-inv-remove-custom]");
  if(inv&&document.getElementById("finalSheet")?.contains(inv)){
   e.preventDefault();e.stopPropagation();

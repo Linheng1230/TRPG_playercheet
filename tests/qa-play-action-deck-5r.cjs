@@ -52,4 +52,11 @@ assert.equal(mod.weaponGroups([a,b],{twoWeaponStyle:true}).bonus[0].damage,"1d6+
 assert.equal(mod.weaponGroups([{...a,ability:-1},b]).bonus[0].damage,"1d6-1 穿刺");
 assert.equal(mod.weaponGroups([a,b],{edition:"2014"}).bonus.length,2);
 assert(mod.render(rows,{escape:esc,weapons:[a,b]}).includes('data-ps-action-weapon="weapon:0"'));
+const heavy={...a,name:"巨劍",light:false,twoHanded:true};
+const rapier={...a,name:"刺劍",light:false,twoHanded:false};
+assert(mod.weaponGroups([a,rapier],{dualWielder:true}).bonus.some(r=>r.mode==="dual"&&r.name==="刺劍"));
+assert(!mod.weaponGroups([a,heavy],{dualWielder:true}).bonus.some(r=>r.mode==="dual"));
+assert(!mod.weaponGroups([a,rapier],{edition:"2014",dualWielder:true}).bonus.some(r=>r.mode==="dual"));
+assert.equal(mod.weaponGroups([a,b],{dualWielder:true}).bonus.filter(r=>r.mode==="dual").length,2);
+assert.equal(mod.weaponGroups([a,{...a,name:"同名另一把短劍"}]).bonus.length,2);
 console.log("PASS action deck module: 18 casting-time formats, 4 groups, dedupe, full-rule projection, State adapter, source wiring");
