@@ -329,7 +329,9 @@ function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find
  else if(wasAttuned&&chosen===null)copy[id]=null;
  s.gear.magicAttunedCopy=copy;if(id===bagId)detachBag(s,row.qty);s.gear.magicItems=list.filter(x=>x.qty>0);const m=detailMap(s);if(Object.hasOwn(m,id)){const next={...m};if(row.qty===0)delete next[id];else if(Array.isArray(next[id]))next[id]=next[id].slice(0,row.qty);s.gear.magicItemDetails=next}s.gear.magicAttuned=attuned(s);return true}
 function actionHTML(s,x){const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<button type="button" class="pr-magic-add" data-magic-add="'+esc(x.id)+'">＋ 導入'+titles[kind(x)]+'欄</button><span class="pr-magic-count" data-magic-count="'+esc(x.id)+'">'+(q?"已持有 ×"+q:"尚未持有")+'</span>'}
-function fullRule(x){const a=zh(x).sectionsZh||[];return a.length?a.map(v=>'<div class="pr-rule">'+(v.h?'<b>'+esc(v.h)+'</b> ':'')+'<span>'+esc(v.t||"")+'</span></div>').join(""):'<p>此項暫無繁中規則說明；請核對 2024 地下城主指南。</p>'}
+// Use the existing feature semantic renderer rather than inventing item-specific colors.
+function semanticRule(raw){return typeof featureSemanticHTML5R==="function"?featureSemanticHTML5R(String(raw??""),false):esc(raw)}
+function fullRule(x){const a=zh(x).sectionsZh||[];return a.length?a.map(v=>'<div class="pr-rule">'+(v.h?'<b>'+esc(v.h)+'</b> ':'')+'<span>'+semanticRule(v.t||"")+'</span></div>').join(""):'<p>此項暫無繁中規則說明；請核對 2024 地下城主指南。</p>'}
 function field(label,key,value,attrs=""){return '<label class="pr-inv-field">'+label+'<input data-inv-field="'+key+'" value="'+esc(value??"")+'" '+attrs+'></label>'}
 function copyEditor(s,r){
  const d=copyDetails(s,r.id,0);
@@ -358,17 +360,34 @@ function customHTML(s){
  rows.map(r=>'<details><summary>'+esc(r.name)+' ×'+r.qty+(r.weightLb===null?' · 重量未知':' · '+r.weightLb+' 磅／件')+'</summary>'+customEditor(s,r)+'</details>').join("")+
  '<details><summary>＋ 新增自訂物品</summary>'+customEditor(s)+'</details></section>';
 }
+function attuneRequirement(x){
+ if(!x.attunement)return "無須同調";
+ const requirement=String(zh(x).attunementTextZh||x.attunementText||"").trim();
+ return !requirement||requirement==="需要同調"?"需要同調":"需要同調："+requirement;
+}
+const coloredBonus=(label,n,category)=>'<strong class="rule-em rule-em-'+category+'">'+esc(label)+' +'+n+'</strong>';
+function protectionStatusHTML(s,r,projection){
+ const rule=protectionRules[r.id];if(!rule||s.ruleset!=="2024")return "";
+ const chosen=resolvedAttunedCopy(s,r.id,r.qty),index=chosen??(r.qty===1?0:null);
+ const d=index===null?null:copyDetails(s,r.id,index),actual=projection.items.find(x=>x.id===r.id);
+ const potential=[coloredBonus("護甲等級（AC）",rule.ac,"number"),rule.saves?coloredBonus("所有豁免",rule.saves,"check"):""].filter(Boolean).join("　");
+ const applied=actual?[actual.ac?coloredBonus("護甲等級（AC）",actual.ac,"number"):"",actual.saves?coloredBonus("所有豁免",actual.saves,"check"):""].filter(Boolean).join("　"):"";
+ const condition=rule.unarmored?"同調且穿戴、未穿甲且未使用盾牌":"同調且穿戴";
+ const status=!attuned(s).includes(r.id)?"尚未同調":chosen===null?"尚未確認同調副本":!d?.worn?"尚未穿戴／持用":d.bagIndex!==null?"仍在收納容器中":actual?"已套用符合條件的加值":"條件未滿足";
+ const notes=projection.notes.filter(t=>t.includes(rule.name));
+ return '<div class="pr-magic-effect" data-magic-protection-state="'+(actual?"active":"inactive")+'"><div><b>規則效果：</b>'+potential+'</div><div><b>生效條件：</b>'+esc(condition)+'</div><div><b>目前狀態：</b>'+esc(status)+'</div><div data-magic-applied><b>實際生效：</b>'+(applied||"尚未套用")+'</div>'+notes.map(n=>'<p>'+esc(n)+'</p>').join("")+(d?'<button type="button" class="pr-magic-attune" data-magic-quick-wear="'+esc(r.id)+'" data-copy-index="'+index+'"'+(!d.worn&&d.bagIndex!==null?' disabled':"")+'>'+ (d.worn?"卸下／停止持用":"穿戴／持用")+'</button>':"")+'</div>';
+}
 function render(s,group){
  if(group!=="weapon")return "";
- const all=rows(s),current=attuned(s),limit=attuneLimit(s);if(s?.ruleset==="2014"&&!all.length&&!customRows(s).length)return "";
+ const all=rows(s),current=attuned(s),limit=attuneLimit(s),protection=protectionModifiers(s);if(s?.ruleset==="2014"&&!all.length&&!customRows(s).length)return "";
  const header='<div class="play-box" data-magic-inventory><div class="pt">魔法物品與同調管理</div><p>同調 '+current.length+' / '+limit+' 件'+(current.length>limit?' · 已超過上限，請先解除同調':'')+'</p><p>請由魔法物品圖鑑導入戰利品，或由商店購買；同調不等於穿戴。</p><button type="button" class="pr-magic-attune" data-magic-open-reference>查詢／新增魔法物品</button>';
  if(!all.length)return header+'<p>尚未持有魔法物品。</p>'+customHTML(s)+'</div>';
  const a=all.slice().sort((a,b)=>Number(current.includes(b.id))-Number(current.includes(a.id))||Number(!!b.x.attunement)-Number(!!a.x.attunement));
  const labels={weapon:"魔法武器",armor:"魔法護甲與盾牌",equipment:"魔法裝備／消耗品"};
  return header+'<p>持有合計 '+a.reduce((n,r)=>n+r.qty,0)+' 件</p>'+Object.keys(labels).map(k=>{const items=a.filter(r=>r.group===k);return items.length?'<div class="pr-magic-box"><div class="pt">'+labels[k]+'</div>'+items.map(r=>{
-  const x=r.x,on=current.includes(r.id),attuneBtn=x.attunement?'<p class="pr-attune-status">同調狀態：<b>'+(on?"已同調":"未同調")+'</b>（'+current.length+'/'+limit+'） <button type="button" class="pr-magic-attune" data-magic-attune="'+esc(r.id)+'">'+(on?"解除同調":"標記同調")+'</button></p>':"",n=[x.bonusWeapon?"武器加值："+x.bonusWeapon:"",x.bonusAc!=null?"護甲加值："+x.bonusAc:"",x.charges!=null?"充能數："+x.charges:""].filter(Boolean).join(" · ");
-  return '<details class="pr-magic-owned" data-magic-owned-id="'+esc(r.id)+'"><summary><b>'+esc(name(x))+'</b><span>×'+r.qty+' · '+esc(x.rarity)+" · "+titles[r.group]+(x.attunement?(on?" · 已同調":" · 待同調"):" · 無須同調")+'</span></summary><div class="pr-magic-detail"><p>來源：2024 地下城主指南'+(x.page?" 第 "+x.page+" 頁":"")+' · ID：'+esc(x.id)+'</p>'+(n?'<p>'+esc(n)+'</p>':"")+fullRule(x)+configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>'<p>已配置 '+esc(w.name)+'：命中 '+(w.atk>=0?'+':'')+w.atk+' · '+esc(w.dmg)+'；'+esc(w.note)+'</p>').join("")+attuneBtn+copyEditor(s,r)+'<button type="button" class="pr-magic-remove" data-magic-remove="'+esc(x.id)+'">移除最後 1 件</button></div></details>';
- }).join("")+'</div>':""}).join("")+customHTML(s)+'<p class="pr-magic-warning">魔法加值、同調及充能依原規則判定；不自動覆寫普通武器或護甲數值。</p></div>';
+  const x=r.x,on=current.includes(r.id),copies=copyRecords(s,x,r.qty),worn=copies.filter(d=>d.worn).length,attuneBtn=x.attunement?'<p class="pr-attune-status">同調狀態：<b>'+(on?"已同調":"未同調")+'</b>（'+current.length+'/'+limit+'） <button type="button" class="pr-magic-attune" data-magic-attune="'+esc(r.id)+'">'+(on?"解除同調":"標記同調")+'</button></p>':"",n=[x.bonusWeapon?"武器加值："+x.bonusWeapon:"",x.bonusAc!=null?"護甲加值："+x.bonusAc:"",x.charges!=null?"充能數："+x.charges:""].filter(Boolean).join(" · ");
+  return '<details class="pr-magic-owned" data-magic-owned-id="'+esc(r.id)+'"><summary><b>'+esc(name(x))+'</b><span>×'+r.qty+' · '+esc(x.rarity)+" · "+titles[r.group]+(x.attunement?(on?" · 已同調":" · 待同調"):" · 無須同調")+(worn?" · 已穿戴／持用 "+worn+" 件":" · 未穿戴／持用")+'</span></summary><div class="pr-magic-detail"><p>來源：2024 地下城主指南'+(x.page?" 第 "+x.page+" 頁":"")+' · ID：'+esc(x.id)+'</p>'+'<p data-magic-attune-requirement><b>同調需求：</b>'+semanticRule(attuneRequirement(x))+'</p>'+(n?'<p>'+semanticRule(n)+'</p>':"")+protectionStatusHTML(s,r,protection)+fullRule(x)+configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>'<p>已配置 '+esc(w.name)+'：命中 '+(w.atk>=0?'+':'')+w.atk+' · '+esc(w.dmg)+'；'+esc(w.note)+'</p>').join("")+attuneBtn+copyEditor(s,r)+'<button type="button" class="pr-magic-remove" data-magic-remove="'+esc(x.id)+'">移除最後 1 件</button></div></details>';
+ }).join("")+'</div>':""}).join("")+customHTML(s)+'<p class="pr-magic-warning">已驗證的條件效果會依實際穿戴及同調狀態計算；其餘效果仍由 DM 依規則判定。</p></div>';
 }
 function readable(s){return rows(s).map(({x,qty,group})=>({id:x.id,名稱:name(x),數量:qty,分類:titles[group],稀有度:x.rarity,需要同調:!!x.attunement,已同調:attuned(s).includes(x.id),同調副本:resolvedAttunedCopy(s,x.id,qty),來源:x.source,頁碼:x.page||null,基礎物品:x.baseItem||null,個別紀錄:copyRecords(s,x,qty),配置攻擊:configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>({副本:w.copyIndex+1,命中:w.atk,傷害:w.dmg,備註:w.note})),規則:(zh(x).sectionsZh||[]).map(v=>(v.h?v.h+"：":"")+(v.t||"")).join("\n")}))}
 function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes].filter(Boolean).join("；")));
@@ -422,6 +441,17 @@ document.addEventListener("click",e=>{
   }
   toast(result.message);return;
  }
+ const quick=e.target.closest?.("button[data-magic-quick-wear]");
+ if(quick&&document.getElementById("finalSheet")?.contains(quick)){
+  e.preventDefault();e.stopPropagation();
+  const id=quick.dataset.magicQuickWear,i=Number(quick.dataset.copyIndex),d=copyDetails(S,id,i);
+  if(!d||!protectionRules[id])return;
+  if(!d.worn&&d.bagIndex!==null){toast("請先取出收納中的物品");return}
+  const raw={...d,worn:!d.worn,reviewMiscAC:d.miscACReview===miscAcSignature(S)};delete raw.attunedCopy;
+  const result=setCopyDetails(S,id,i,raw);
+  if(result.ok){renderFinal();update();autoSave();const row=[...document.querySelectorAll("[data-magic-owned-id]")].find(x=>x.dataset.magicOwnedId===id);if(row)row.open=true}
+  toast(result.ok?(raw.worn?"已穿戴／持用":"已卸下／停止持用"):result.message);return;
+ }
  const normal=e.target.closest?.("button[data-inv-save-normal]");
  if(normal&&document.getElementById("finalSheet")?.contains(normal)){
   e.preventDefault();e.stopPropagation();const row=normal.closest("[data-inv-normal]"),key=row.dataset.invNormal;
@@ -463,6 +493,6 @@ document.addEventListener("click",e=>{
  if(typeof autoSave==="function")autoSave();
  if(typeof toast==="function")toast(r.message);
 });
-const css=".pr-inv-custom{border-top:1px solid var(--line-soft);margin-top:14px;padding-top:10px}.pr-inv-custom details,.pr-inv-copy{margin:8px 0;border:1px solid var(--line-soft);padding:8px;min-width:0}.pr-inv-custom summary,.pr-inv-copy summary{cursor:pointer;overflow-wrap:anywhere}.pr-inv-field{display:block;margin:8px 0;font-size:14px;overflow-wrap:anywhere}.pr-inv-field input:not([type=checkbox]),.pr-inv-field select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:6px;min-height:40px}.pr-inv-field input[type=checkbox]{margin-right:6px}.pr-magic-card-row{display:flex;gap:8px;align-items:stretch;min-width:0}.pr-magic-card-row>.pr-card{flex:1;min-width:0}.pr-magic-card-row>.pr-magic-action{flex:0 0 138px;display:flex;flex-direction:column;justify-content:center;gap:5px}.pr-magic-add,.pr-magic-remove{border:1px solid #8c3b35;border-radius:4px;background:#914039;color:#fff5e9;padding:8px 10px;min-height:38px;cursor:pointer;font-size:13px;font-weight:700}.pr-magic-count{font-size:12px;color:#6b4c36;text-align:center}.pr-magic-box{min-width:0}.pr-magic-owned{border:1px solid var(--line-soft);margin:8px 0;padding:8px 10px}.pr-magic-owned summary{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;cursor:pointer;overflow-wrap:anywhere}.pr-magic-owned summary span,.pr-magic-warning{font:12px/1.6 var(--sans);color:var(--muted)}.pr-magic-detail{font:15px/1.75 var(--sans);overflow-wrap:anywhere}.pr-magic-detail .pr-rule{margin:8px 0}.pr-magic-warning{margin-top:8px}.pr-magic-remove{background:#fbefde;color:#82302a}.pr-attune-status{font:14px/1.8 var(--sans);margin:10px 0}.pr-magic-attune{background:#fbefde;color:#82302a;padding:7px 10px;border:1px solid #8c3b35;border-radius:4px;min-height:40px;cursor:pointer}@media(max-width:520px){.pr-magic-card-row{flex-direction:column;gap:0}.pr-magic-card-row>.pr-magic-action{flex:0 0 auto;flex-direction:row;justify-content:space-between;align-items:center;padding:6px 0 10px}.pr-magic-add{min-height:44px}.pr-magic-count{text-align:left}}";
+const css=".pr-magic-effect{border:1px solid var(--line-soft);border-radius:5px;padding:9px 12px;margin:8px 0;line-height:1.8;overflow-wrap:anywhere}.pr-magic-effect button{margin-top:6px}.pr-inv-custom{border-top:1px solid var(--line-soft);margin-top:14px;padding-top:10px}.pr-inv-custom details,.pr-inv-copy{margin:8px 0;border:1px solid var(--line-soft);padding:8px;min-width:0}.pr-inv-custom summary,.pr-inv-copy summary{cursor:pointer;overflow-wrap:anywhere}.pr-inv-field{display:block;margin:8px 0;font-size:14px;overflow-wrap:anywhere}.pr-inv-field input:not([type=checkbox]),.pr-inv-field select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:6px;min-height:40px}.pr-inv-field input[type=checkbox]{margin-right:6px}.pr-magic-card-row{display:flex;gap:8px;align-items:stretch;min-width:0}.pr-magic-card-row>.pr-card{flex:1;min-width:0}.pr-magic-card-row>.pr-magic-action{flex:0 0 138px;display:flex;flex-direction:column;justify-content:center;gap:5px}.pr-magic-add,.pr-magic-remove{border:1px solid #8c3b35;border-radius:4px;background:#914039;color:#fff5e9;padding:8px 10px;min-height:38px;cursor:pointer;font-size:13px;font-weight:700}.pr-magic-count{font-size:12px;color:#6b4c36;text-align:center}.pr-magic-box{min-width:0}.pr-magic-owned{border:1px solid var(--line-soft);margin:8px 0;padding:8px 10px}.pr-magic-owned summary{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;cursor:pointer;overflow-wrap:anywhere}.pr-magic-owned summary span,.pr-magic-warning{font:12px/1.6 var(--sans);color:var(--muted)}.pr-magic-detail{font:15px/1.75 var(--sans);overflow-wrap:anywhere}.pr-magic-detail .pr-rule{margin:8px 0}.pr-magic-warning{margin-top:8px}.pr-magic-remove{background:#fbefde;color:#82302a}.pr-attune-status{font:14px/1.8 var(--sans);margin:10px 0}.pr-magic-attune{background:#fbefde;color:#82302a;padding:7px 10px;border:1px solid #8c3b35;border-radius:4px;min-height:40px;cursor:pointer}@media(max-width:520px){.pr-magic-card-row{flex-direction:column;gap:0}.pr-magic-card-row>.pr-magic-action{flex:0 0 auto;flex-direction:row;justify-content:space-between;align-items:center;padding:6px 0 10px}.pr-magic-add{min-height:44px}.pr-magic-count{text-align:left}}";
 const style=document.createElement("style");style.textContent=css;document.head.appendChild(style);
 })();
