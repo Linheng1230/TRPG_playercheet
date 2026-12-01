@@ -1761,7 +1761,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=20261114-v1"></script>
+<script src="assets/magic-item-import-5r.js?v=20261201-inventory-v2"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
 <script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
@@ -5428,7 +5428,7 @@ function saveAura(){
 }
 function saveTotal(k){
  const f=finalScore(k);if(f==null)return null;
- return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura();
+ return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura()+(window.MagicItemImport5R?.protectionModifiers(S)?.saves||0);
 }
 function saveNote(){
  const out=[];
@@ -5441,6 +5441,7 @@ function saveNote(){
    out.push("鋼鐵意志:"+pick+"豁免熟練");
  }
  if(saveAura())out.push(`守護靈光:全部豁免 +${saveAura()}`);
+ if(window.MagicItemImport5R?.protectionModifiers(S)?.saves)out.push("防護斗篷:全部豁免 +1");
  if(extraSaves().length)out.push("堅韌不拔:"+extraSaves().map(k=>ABN[k]).join("、")+"豁免熟練");
  return out;
 }
@@ -5487,6 +5488,9 @@ function acInfo(){
  else if(defenseStyle&&!a)notes.push("戰鬥風格「防禦」只在穿著護甲時生效");
  /* 矮人/其他雜項加值 */
  if(g.miscAC){const v=+g.miscAC||0;if(v){total+=v;rows.push({l:g.miscLabel||"其他加值(魔法物品等)",v})}}
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);
+ if(protection?.ac){total+=protection.ac;rows.push({l:"防護斗篷（穿戴且同調）",v:protection.ac})}
+ if(protection?.reason&&!protection.ac)notes.push(protection.reason);
  return {total,rows,notes};
 }
 /* 武器計算 */
@@ -10169,6 +10173,7 @@ function exportJSON(){
        法術書:ci.book?wizardBookNames2024().map(spellDisplayZh2024):null};})(),
    武器精通:[...(S.ruleset==="2024"?validMasterySet2024():S.mastery)].map(n=>{const w=WEAPONS.find(x=>x[1]===n);return w?{武器:S.ruleset==="2024"?displayName5R("weapons",w[1]):w[1],傷害:w[2],精通屬性:S.ruleset==="2024"?displayName5R("masteries",w[4]):w[4],規則:MASTERY[w[4]]}:{武器:S.ruleset==="2024"?displayName5R("weapons",n):n}}),
    魔法物品:window.MagicItemImport5R?.readable(S)||[],
+   背包紀錄:window.MagicItemImport5R?.inventoryReadable(S)||null,
    已同調魔法物品ID:window.MagicItemImport5R?.attuned(S)||[],
    特殊訂貨:window.ShopTrading5R?.orders(S)||[],
    購物歷程:window.ShopTrading5R?.history(S)||[],
@@ -10275,8 +10280,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=20261127-pdf-skill-parity-v1"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-81b55716dee95641"></script>
+<script src="assets/character-sheet-export.js?v=20261201-canonical-saves-v1"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-c63b2c6135d86d5f"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>

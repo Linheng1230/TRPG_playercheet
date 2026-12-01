@@ -73,8 +73,28 @@ function playStatusActionDeckHTML(){
   const progression=PROG_2024[S.cls.n],sub=S.subConfirmed&&S.sub!=null?progression?.subs?.[S.sub]:null;
   const features=[...Object.entries(progression?.f||{}),...Object.entries(sub?.f||{})].filter(([lv])=>Number(lv)<=S.level).map(([,v])=>String(v));
   attackCount=features.some(v=>v.includes("額外攻擊(共四次)"))?4:features.some(v=>v.includes("額外攻擊(共三次)"))?3:features.some(v=>v.includes("額外攻擊"))?2:1;
+ }else if(edition==="2014"&&S.cls){
+  const classAttacks=Object.entries(S.classLevels||{}).map(([name,lv])=>{
+   const progression=PROG_2014[name],si=name===S.cls.n?S.sub:S.classSubs?.[name],sub=si!=null?progression?.subs?.[si]:null;
+   const features=[...Object.entries(progression?.f||{}),...Object.entries(sub?.f||{})].filter(([at])=>+at<=lv).map(([,v])=>String(v));
+   return name==="戰士"&&lv>=20?4:name==="戰士"&&lv>=11?3:features.some(v=>v.includes("額外攻擊"))?2:1;
+  });
+  attackCount=Math.max(1,...classAttacks);
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
+ let unarmed=null;
+ if(S.cls&&finalScore("str")!=null){
+  const sm=mod(finalScore("str")),dm=finalScore("dex")!=null?mod(finalScore("dex")):null,monkLv=modifierClassLevel("武僧");
+  const note=["基礎徒手打擊，熟練；非輕型武器"];
+  if(edition==="2024")note.push("也可依規則選擇擒抱或推撞");
+  if(monkLv&&!S.gear?.armor&&!S.gear?.shield&&dm!=null){
+   const die=edition==="2024"?(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6):(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4);
+   const ab=Math.max(sm,dm);
+   note.push("武術選項：未穿甲、不持盾且徒手或只持武僧武器時，命中 "+fmt(ab+pb())+"，1d"+die+(ab?fmt(ab):"")+" 鈍擊");
+  }
+  if(edition==="2024"&&/徒手戰鬥|Unarmed Fighting/i.test(style||""))note.push("徒手戰鬥風格：1d6"+(sm?fmt(sm):"")+" 鈍擊；未持武器或盾牌時可用 1d8"+(sm?fmt(sm):""));
+  unarmed={attack:fmt(sm+pb()),damage:Math.max(0,1+sm)+" 鈍擊",note:note.join(" · ")};
+ }
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,unarmed,shield:!!S.gear?.shield,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }

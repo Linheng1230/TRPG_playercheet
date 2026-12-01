@@ -213,7 +213,8 @@ function mapCharacter(data){
  const inv=[];
  if(data.gear?.items)inv.push(...String(data.gear.items).split(/[、,\n]/).map(x=>x.trim()).filter(Boolean));
  for(const b of data.bought){if(!inv.includes(b.name))inv.push(b.name+(b.qty>1?" ×"+b.qty:""));}
- for(const item of window.MagicItemImport5R?.readable(S)||[]){if(item.分類!=="武器")inv.push(item.名稱+(item.數量>1?" ×"+item.數量:""));}
+ for(const item of window.MagicItemImport5R?.readable(S)||[]){if(item.分類!=="武器")inv.push(item.名稱+(item.數量>1?" ×"+item.數量:""));for(const d of item.個別紀錄||[]){const detail=[d.worn?"已標記穿戴／持用":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.weightLb!==null?d.weightLb+" 磅":"",d.container,d.notes].filter(Boolean);if(detail.length)inv.push(item.名稱+" #"+(d.index+1)+"："+detail.join("；"));}}
+ for(const item of window.MagicItemImport5R?.customRows(S)||[]){inv.push(item.name+" ×"+item.qty+(item.weightLb===null?"（重量未知）":"（"+item.weightLb+" 磅／件）")+(item.container?"；"+item.container:"")+(item.notes?"；"+item.notes:""));}
  const inventoryCells=[...[10,11,12,13,14,17,18,19,20,21,22,23].map(r=>"C"+r),...[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29].map(r=>"S"+r)];
  if(inv.length>inventoryCells.length)throw Error("原版裝備欄位不足以容納全部冒險用品，為避免遺漏已取消匯出");
  inv.forEach((item,i)=>set(m,2,inventoryCells[i],item));
