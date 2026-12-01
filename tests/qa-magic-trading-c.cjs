@@ -162,3 +162,11 @@ for(const token of ["ShopTrading5R?.request","ShopTrading5R?.record","ShopTradin
 const inline=[...source("index.html").matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc\s*=/.test(m[1])).map(m=>m[2]);
 for(const js of inline)if(js.trim())new Function(js);
 console.log("PASS magic trading C: special orders no charge, no duplicate, fulfilment/cancel, buy/refund audit history, 3-slot attunement, automatic reconciliation, old save, JSON roundtrip, index syntax.");
+
+const transportLoad={ruleset:"2024",gear:{purchases:{"mkt:馬車":1,"mkt:駱駝":1,"mkt:每日馬廄寄養":2,"mkt:軍用鞍座":1,"mkt:每日飼料":2,"g:法術書":1,"mkt:玻璃瓶":1,"g:水袋":1,"g:奧術法器":1}}};
+const transportProjection=imp.normalWeightSummary(transportLoad);
+assert.equal(transportProjection.knownLb,55);
+assert.equal(transportProjection.unknownQty,2);
+assert(!transportProjection.rows.some(x=>["馬車","駱駝","每日馬廄寄養"].includes(x.name)));
+assert(transportProjection.rows.some(x=>x.name==="軍用鞍座"&&x.weightLb===30));
+console.log("FIXED_GEAR_TRANSPORT_WEIGHT_PASS");
