@@ -5646,6 +5646,7 @@ function update(){
 
 /* ============ 匯出 ============ */
 function exportJSON(){
+ const ac=S.base.dex!=null?acInfo():null;
  const data={
    版本:S.ruleset==="2014"?"D&D 5e PHB (2014)":"D&D 5R (2024)",等級:S.level,熟練加值:pb(),
    姓名:$("fName").value,玩家:$("fPlayer").value,陣營:$("fAlign").value,
@@ -5684,7 +5685,10 @@ function exportJSON(){
    角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes},
    職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>[n,Object.entries(PROG_2014[n].f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)])):(prog()?Object.entries(prog().f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+v):[]),
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+v):[],
-   生命值上限:hpTotal(),無甲AC:$("shAC").textContent,
+   生命值上限:hpTotal(),護甲等級:ac?.total??null,
+   護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
+   護甲等級備註:ac?.notes||[],目前護甲:S.gear.armor||null,持盾:!!S.gear.shield,
+   創角確認狀態:null,
    速度:speedInfo()?speedInfo().total:null,
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null
  };
