@@ -275,6 +275,41 @@
       "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes",
       "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
       "reason": "Clarify trigger, healing amount or recovery cap without changing other rule conditions"
+    },
+    {
+      "canonicalKey": "德魯伊|月亮結社|結社形態|3",
+      "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
+      "sourceUrl": "https://www.dndbeyond.com/posts/1755-the-2024-circle-of-the-moon-druid-and-changes-to",
+      "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
+      "reason": "Clarify maximum of beast AC and Wisdom-based AC"
+    },
+    {
+      "canonicalKey": "術士|時鐘靈魂|起源法術|3",
+      "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
+    },
+    {
+      "canonicalKey": "術士|時鐘靈魂|律法壁壘|6",
+      "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
+    },
+    {
+      "canonicalKey": "術士|時鐘靈魂|序列意識|14",
+      "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
+    },
+    {
+      "canonicalKey": "術士|時鐘靈魂|時械矩陣|18",
+      "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
+      "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
     }
   ]
 }
