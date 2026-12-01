@@ -61,7 +61,48 @@ function playStatusActionDeckHTML(){
   grantedSpells2024().forEach(x=>add(x,x.src||"特性授予"));
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??""))});
+ const crossbowExpert=edition==="2024"&&hasFeatNamed("弩術專家");
+ const weapons=(S.gear?.weapons||[]).map(n=>{
+  const w=weaponLine(n);if(!w)return null;
+  const d=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
+  if(!d)return null;
+  return {name:displayName5R("weapons",n),attack:fmt(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
+ }).filter(Boolean);
+ for(const w of window.MagicItemImport5R?.configuredWeaponLines(S,weaponLine)||[]){
+  weapons.push({name:w.name,attack:fmt(w.atk),damage:w.dmg,die:w.die,damageType:w.type,ability:w.ab,fixedDamageBonus:w.bonus,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"),vers:w.vers,note:[w.note,w.prof?"熟練":"未熟練"].join(" · ")});
+ }
+ const style=edition==="2024"?validClassStyle2024():Object.values(S.classChoices14||{}).map(x=>x.style).join("、");
+ for(const w of weapons){
+  if(/決鬥/.test(style||"")&&!w.ranged&&!w.twoHanded)w.note+=" · 決鬥：單手持用一把近戰武器且不持其他武器時，傷害 +2";
+  if(/巨武器戰鬥/.test(style||"")&&!w.ranged&&(w.twoHanded||w.vers))w.note+=" · 巨武器戰鬥："+(edition==="2024"?"雙手持用符合條件的武器時，武器傷害骰的 1、2 視為 3":"雙手持用符合條件的武器時，傷害骰的 1、2 可重骰一次");
+ }
+ let attackCount=null;
+ if(edition==="2024"&&S.cls){
+  const progression=PROG_2024[S.cls.n],sub=S.subConfirmed&&S.sub!=null?progression?.subs?.[S.sub]:null;
+  const features=[...Object.entries(progression?.f||{}),...Object.entries(sub?.f||{})].filter(([lv])=>Number(lv)<=S.level).map(([,v])=>String(v));
+  attackCount=features.some(v=>v.includes("額外攻擊(共四次)"))?4:features.some(v=>v.includes("額外攻擊(共三次)"))?3:features.some(v=>v.includes("額外攻擊"))?2:1;
+ }else if(edition==="2014"&&S.cls){
+  const classAttacks=Object.entries(S.classLevels||{}).map(([name,lv])=>{
+   const progression=PROG_2014[name],si=name===S.cls.n?S.sub:S.classSubs?.[name],sub=si!=null?progression?.subs?.[si]:null;
+   const features=[...Object.entries(progression?.f||{}),...Object.entries(sub?.f||{})].filter(([at])=>+at<=lv).map(([,v])=>String(v));
+   return name==="戰士"&&lv>=20?4:name==="戰士"&&lv>=11?3:features.some(v=>v.includes("額外攻擊"))?2:1;
+  });
+  attackCount=Math.max(1,...classAttacks);
+ }
+ let unarmed=null;
+ if(S.cls&&finalScore("str")!=null){
+  const sm=mod(finalScore("str")),dm=finalScore("dex")!=null?mod(finalScore("dex")):null,monkLv=modifierClassLevel("武僧");
+  const note=["基礎徒手打擊，熟練；非輕型武器"];
+  if(edition==="2024")note.push("也可依規則選擇擒抱或推撞");
+  if(monkLv&&!S.gear?.armor&&!S.gear?.shield&&dm!=null){
+   const die=edition==="2024"?(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6):(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4);
+   const ab=Math.max(sm,dm);
+   note.push("武術選項：未穿甲、不持盾且徒手或只持武僧武器時，命中 "+fmt(ab+pb())+"，1d"+die+(ab?fmt(ab):"")+" 鈍擊");
+  }
+  if(edition==="2024"&&/徒手戰鬥|Unarmed Fighting/i.test(style||""))note.push("徒手戰鬥風格：1d6"+(sm?fmt(sm):"")+" 鈍擊；未持武器或盾牌時可用 1d8"+(sm?fmt(sm):""));
+  unarmed={attack:fmt(sm+pb()),damage:Math.max(0,1+sm)+" 鈍擊",note:note.join(" · ")};
+ }
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }

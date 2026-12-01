@@ -348,3 +348,15 @@ const unitBondCorrections=[
 ];
 for(const q of unitBondCorrections){const rule=db[q.key];assert(rule.includes(q.new),q.key+" missing corrected condition");assert(!rule.includes(q.old),q.key+" obsolete condition");assert.equal(worldTreeManual[q.key].replace(/尺/g,"呎"),rule,q.key+" fixture drift");assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey===q.key),q.key+" missing provenance");}
 console.log("Telepathy distance units and War Bond touch contracts PASS");
+
+// Published 2024 rogue scope and omitted cantrip progression regression.
+const arcaneSpellcasting=db["遊蕩者|奧術騙徒|施法|3"];
+for(const phrase of ["遊蕩者10級時，再習得一道自選法師戲法","三道1環法術","五道一環或二環的法師法術"])assert(arcaneSpellcasting.includes(phrase),phrase);
+assert(!arcaneSpellcasting.includes("五道一環或二環的遊蕩者法術"));
+const supremeSneak=db["遊蕩者|盜賊|至上潛行|9"];
+assert(supremeSneak.includes("花費1顆偷襲傷害骰（1d6）")&&!supremeSneak.includes("{@dice"));
+for(const key of ["遊蕩者|奧術騙徒|施法|3", "遊蕩者|盜賊|至上潛行|9"])assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey===key));
+console.log("Arcane Trickster Lv10 and Thief Cunning Strike rule contracts PASS");
+
+assert(primal.includes("死亡未超過一小時，你可以使用一個魔法動作觸碰牠，並消耗一個法術位。")&&primal.includes("一分鐘後復活"));
+console.log("Primal Companion revival touch contract PASS");

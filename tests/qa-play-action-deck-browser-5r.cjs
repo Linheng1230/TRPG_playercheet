@@ -114,7 +114,7 @@ async function startServer(){
     S.prepared=new Set();
     window.grantedSpells2024=()=>[{n:name,mode:"feature",src:"QA：限定授予",note:"每長休免費一次"}];
     const dom=new DOMParser().parseFromString(playStatusActionDeckHTML(),"text/html");
-    return {cards:dom.querySelectorAll(".ps-ad-card").length,slotLinks:dom.querySelectorAll('button[data-ps-jump="psSlots"]').length};
+    return {cards:dom.querySelectorAll("[data-ps-action-spell]").length,slotLinks:dom.querySelectorAll('button[data-ps-jump="psSlots"]').length};
    }finally{window.grantedSpells2024=original;S.prepared=oldPrepared}
   },basics.names.Shield);
   assert(noImpliedSlot.cards>=1&&noImpliedSlot.slotLinks===0,"feature-only grant must not imply spell slot eligibility");
@@ -125,7 +125,7 @@ async function startServer(){
   await longer.locator("summary.ps-ad-group-title").click();
   assert.equal(await longer.getAttribute("open"),null,"longer cast list re-collapses");
   // Every card starts as the complete canonical sheet glance, rather than a title-only shell.
-  const previewCards=page.locator("#psActions .ps-ad-card");
+  const previewCards=page.locator("#psActions [data-ps-action-spell]");
   const previewCount=await previewCards.count();
   assert(previewCount>=8,"fixture must render enough distinct spell types");
   const previewState=await previewCards.evaluateAll(cards=>cards.map(c=>{
@@ -253,7 +253,7 @@ async function startServer(){
   assert(synced.saved&&synced.rawUsed===1&&synced.liveUsed===1,"same creator save and play status state, no duplicate usage ledger");
   const noCaster=await page.evaluate(()=>{
    S.sp=null;S.spChoices={};S.level=2;S.classLevels={[S.cls.n]:2};S.cantrips.clear();S.prepared.clear();go(11);
-   return document.querySelectorAll("#psActions .ps-ad-card").length;
+   return document.querySelectorAll("#psActions [data-ps-action-spell]").length;
   });
   assert.equal(noCaster,0,"noncaster without grants shows no borrowed spells");
   assert.equal(await page.locator(".ps-run-magic").count(),0,"noncaster must not see misleading spell DC/attack");
@@ -269,7 +269,7 @@ async function startServer(){
   const legacy=await page.locator("#psActions").innerText();
   assert(legacy.includes("2014")||legacy.includes("法術")||legacy.includes("盾"),"2014 action deck renders");
   assert.equal(await page.locator(".ps-run-magic-stat").count(),2,"2014 caster retains visible spell attack and save DC");
-  const oldCard=page.locator("#psActions .ps-ad-card").first();
+  const oldCard=page.locator("#psActions [data-ps-action-spell]").first();
   assert.equal(await oldCard.locator("summary .ss-entry").count(),1,"2014 uses the same glance before expansion");
   assert.equal(await oldCard.getAttribute("open"),null);
   await oldCard.locator("summary").click();
@@ -341,6 +341,44 @@ async function startServer(){
   assert.deepEqual(parity.flatMap(x=>x.failures),[],"every web renderer uses the same casting time; duration unchanged");
   assert.deepEqual(auditErrors,[],"no cross-surface client errors");
 
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   const weaponState=await page.evaluate(()=>{
+    S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=5;S.sub=null;S.subConfirmed=false;
+    S.base={str:16,dex:14,con:14,int:10,wis:10,cha:10};S.mastery=new Set(["匕首","短劍"]);S.style="雙武器戰鬥";
+    S.gear.weapons=["匕首","短劍"];S.gear.shield=false;S.cantrips=new Set();S.prepared=new Set();S.styleCantrips2024=[];S.customSpells=[];
+    go(11);
+    return {base:weaponLine("匕首").dmg,main:[...document.querySelectorAll('[data-ps-action-group="action"] [data-ps-action-weapon]')].map(x=>x.textContent),bonus:[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon]')].map(x=>x.textContent),text:document.querySelector("#psActions").textContent,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+   });
+   assert.equal(weaponState.main.length,3);assert.equal(weaponState.bonus.length,1);
+   assert(weaponState.main.some(t=>t.includes("迅捷")&&t.includes(weaponState.base)));
+   assert(weaponState.text.includes("攻擊 2 次"));assert(weaponState.text.includes("互斥選項"));
+   assert(weaponState.overflow<=2);
+   await page.evaluate(()=>{S.gear.weapons=["匕首"];go(11)});
+   assert.equal(await page.locator('[data-ps-action-weapon]').count(),1);
+   assert((await page.locator("[data-ps-action-unarmed]").innerText()).includes("4 鈍擊"));
+   const advanced=await page.evaluate(()=>{
+    S.asi={4:{t:"feat",feat:"雙武器高手"}};S.gear.weapons=["匕首","刺劍","巨劍"];go(11);
+    const dual=[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon$=":dual"]')].map(e=>e.textContent);
+    S.asi={};S.gear.weapons=["長弓"];S.style="雙武器戰鬥";const base=weaponLine("長弓").atk;S.style="射術";go(11);
+    const bow=weaponLine("長弓");return {dual,delta:bow.atk-base,archery:bow.archery,text:document.querySelector("[data-ps-action-weapon]").textContent};
+   });
+   assert(advanced.dual.some(t=>t.includes("刺劍"))&&!advanced.dual.some(t=>t.includes("巨劍")));
+   assert.equal(advanced.delta,2);assert(advanced.archery&&advanced.text.includes("射術：命中 +2"));
+   const crossbow=await page.evaluate(()=>{S.asi={4:{t:"feat",feat:"弩術專家"}};S.gear.weapons=["匕首","手弩"];S.style="射術";go(11);return {bonus:[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon]')].map(e=>e.textContent),ab:weaponLine("手弩").ab,text:document.querySelector("#psActions").textContent}});
+   assert(crossbow.bonus.some(t=>t.includes("手弩")&&t.includes("1d6+"+crossbow.ab)));
+   assert(crossbow.text.includes("無視弩的裝填"));
+   await page.evaluate(()=>{S.asi={};S.gear.weapons=["匕首"]});
+   console.log("WEAPON_STYLE_UAT_PASS",JSON.stringify({width,dual:true,archeryDelta:2,crossbowExpert:true}));
+   const monk=await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="武僧");S.level=5;S.gear.armor="";S.gear.shield=false;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});
+   assert(monk.includes("1d8+3"));
+   const shield=await page.evaluate(()=>{S.gear.shield=true;go(11);return document.querySelector("[data-ps-action-unarmed]").textContent});
+   assert(!shield.includes("武術選項"));
+   const old=await page.evaluate(()=>{S.ruleset="2014";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=16;S.classLevels={戰士:11,武僧:5};S.sub=null;S.classSubs={};S.gear.weapons=["匕首","短劍"];S.gear.shield=false;go(11);return document.getElementById("psActions").textContent});
+   assert(old.includes("攻擊 3 次"),"2014 multiclass Extra Attack does not stack");
+   assert(old.includes("1d6+3"),"2014 Monk die is 1d6 at level 5");
+   console.log("WEAPON_ACTION_QA_PASS",JSON.stringify({width,main:3,bonus:1,oneWeapon:1,overflow:weaponState.overflow,unarmed:true,legacyAttackCount:3}));
+  }
   assert.deepEqual(errors,[],"no client errors");
   console.log("PASS BROWSER: 2024 class-projected spell action/bonus/reaction/long, canonical full rules, 360/390/480/1440 responsive, 2014 render");
  }finally{await browser.close();await new Promise(r=>server.close(r))}
