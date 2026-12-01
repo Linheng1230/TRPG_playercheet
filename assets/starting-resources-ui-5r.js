@@ -60,7 +60,7 @@ function render(parent,s,refresh,save,notify){
   node("strong",b.base+"＋1d10×"+b.multiplier+" GP"+(valid(d.d10,10)?" = "+R.gold(s.level,d.d10)+" GP":""),g);
  }else node("strong","額外金幣：無",g);
  const importBox=node("details",undefined,box);node("summary","匯入已獲授權的本機 D100 表（選用）",importBox);
- node("p","官方表的原始機率不會以自訂池取代。未匯入時，請使用官方連結查表並選擇結果；本機 JSON 僅於本頁記憶體載入，不上傳、不寫入角色檔。",importBox);
+ node("p","官方 D100 表須具備對應平台的 2024 DMG 閱讀權限。若有已獲授權的本機表，可匯入並自動查詢；否則請由 DM 查表後手動選取，或改用自由選擇／DM 指定。自訂池不等同官方機率。本機 JSON 僅於本頁記憶體載入，不上傳、不寫入角色檔。",importBox);
  node("p",'格式：{"tables":{"arcana:uncommon":[{"min":1,"max":100,"id":"合法物品 ID"}]}}。可用 ids 陣列表示須由 DM 選擇的變體；每張表必須完整覆蓋 1–100。',importBox);
  const f=node("input",undefined,importBox);f.type="file";f.accept=".json,application/json";f.setAttribute("aria-label","匯入本機擲骰表");
  f.addEventListener("change",async()=>{try{
@@ -88,11 +88,16 @@ function render(parent,s,refresh,save,notify){
    const line=node("div",undefined,card);line.className="sr5-line";
    btn(line,"隨機主題 D4",()=>{slot.themeRoll=roll(4);slot.theme=R.theme(slot.themeRoll);slot.id="";slot.d100=null;change()});
    if(slot.themeRoll)node("span","D4："+slot.themeRoll,line);
-   const a=node("a","開啟官方表查詢（"+names[slot.theme]+"）",card);a.href=R.tableURL(slot.theme);a.target="_blank";a.rel="noopener noreferrer";
+   const a=node("a","Roll20 官方表（"+names[slot.theme]+"，須有 DMG 閱讀權限）",card);a.href=R.tableURL(slot.theme);a.target="_blank";a.rel="noopener noreferrer";
+   const alt=node("a","D&D Beyond 官方 DMG 目錄（須有閱讀權限）",card);alt.href="https://www.dndbeyond.com/sources/dnd/dmg-2024";alt.target="_blank";alt.rel="noopener noreferrer";
+   if(!localTables.has(slot.theme+":"+rarity)){
+    node("p","若外部表格要求購買或無法查看，請由 DM 查表，匯入已獲授權的表，或使用下方替代方式。切換方式會清除此欄的 D100 與物品選擇。",card);
+    btn(card,"改用自由選擇／DM 指定",()=>{slot.mode="choose";slot.id="";slot.d100=null;change()});
+   }
    const diceLine=node("div",undefined,card);diceLine.className="sr5-line";
    const setRoll=v=>{slot.d100=v;slot.id="";const allowed=candidates(slot,rarity,items);if(localTables.has(slot.theme+":"+rarity)&&allowed.length===1)slot.id=allowed[0].id;change()};
    numeric(diceLine,"D100 結果（100 = 00）",100,slot.d100,setRoll);btn(diceLine,"擲 D100",()=>setRoll(roll(100)));
-   node("p",localTables.has(slot.theme+":"+rarity)?"已使用本機表查詢：如有多個變體，請選擇其中一項。":"尚未載入此表：請依上方官方表與骰值手動選取對應物品（未自動核對）。",card);
+   node("p",localTables.has(slot.theme+":"+rarity)?"已使用本機表查詢：如有多個變體，請選擇其中一項。":"尚未載入此表：請由具閱讀權限的玩家或 DM 核對上述主題、稀有度與骰值，再手動選取對應物品（網站未自動核對）。",card);
   }
   if(slot.mode==="custom")btn(card,"隨機抽選此稀有度",()=>{const pool=items.filter(x=>x.rarity===rarity);if(pool.length){slot.id=pool[roll(pool.length)-1].id;change()}});
   const allowed=candidates(slot,rarity,items);
