@@ -16,6 +16,15 @@ for name,(x,y,w,h) in rects.items():
     px=list(crop.getdata());means[name]=sum(px)/len(px)
 align="混沌善良" in doc[1].get_text()
 lightVisible=means["light"]+35<min(means["medium"],means["heavy"],means["shield"])
+expected=os.environ.get("QA_ARMOR_MARKS")
+if expected is not None:
+    marked=set(expected.split(","))
+    if not marked or not marked < set(rects): raise SystemExit("invalid expected armor marks")
+    # Compare ink coverage of actual rendered checkbox centers against the unmarked control.
+    correct=max(means[k] for k in marked)+35<min(means[k] for k in rects if k not in marked)
+    out={"expectedMarks":sorted(marked),"boxMeans":means,"visibleMarksCorrect":correct}
+    print(json.dumps(out,ensure_ascii=False,indent=2))
+    sys.exit(0 if correct else 1)
 out={"alignVisible":align,"boxMeans":means,"lightVisible":lightVisible}
 print(json.dumps(out,ensure_ascii=False,indent=2))
 sys.exit(0 if align and lightVisible else 1)
