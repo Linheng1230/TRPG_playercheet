@@ -1761,7 +1761,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=27c4c0cd2e691218"></script>
+<script src="assets/magic-item-import-5r.js?v=88dbff000b212a50"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
 <script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
@@ -5480,7 +5480,7 @@ function saveNote(){
    out.push("鋼鐵意志:"+pick+"豁免熟練");
  }
  if(saveAura())out.push(`守護靈光:全部豁免 +${saveAura()}`);
- if(window.MagicItemImport5R?.protectionModifiers(S)?.saves)out.push("防護斗篷:全部豁免 +1");
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);for(const item of protection?.items||[])if(item.saves)out.push(item.name+":全部豁免 +"+item.saves);out.push(...(protection?.conditionalSaves||[]));
  if(extraSaves().length)out.push("堅韌不拔:"+extraSaves().map(k=>ABN[k]).join("、")+"豁免熟練");
  return out;
 }
@@ -5528,8 +5528,8 @@ function acInfo(){
  /* 矮人/其他雜項加值 */
  if(g.miscAC){const v=+g.miscAC||0;if(v){total+=v;rows.push({l:g.miscLabel||"其他加值(魔法物品等)",v})}}
  const protection=window.MagicItemImport5R?.protectionModifiers(S);
- if(protection?.ac){total+=protection.ac;rows.push({l:"防護斗篷（穿戴且同調）",v:protection.ac})}
- if(protection?.reason&&!protection.ac)notes.push(protection.reason);
+ for(const item of protection?.items||[])if(item.ac){total+=item.ac;rows.push({l:item.name+"（穿戴且同調）",v:item.ac})}
+ notes.push(...(protection?.notes||[]));
  return {total,rows,notes};
 }
 /* 武器計算 */
@@ -8822,6 +8822,7 @@ window.addEventListener("storage",event=>{
 });
 let autoT=null;
 function autoSave(){
+ window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  if(!storageAvailable()||!S.cls)return;
  clearTimeout(autoT);
  autoT=setTimeout(()=>saveCurrent(true),900);
@@ -10359,7 +10360,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
 <script src="assets/character-sheet-export.js?v=ee7eefcc46cf78f3"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-0f659ff960ecb609"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-314d5aa68e26f3db"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>
