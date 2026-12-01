@@ -67,6 +67,9 @@ function playStatusActionDeckHTML(){
   if(!d)return null;
   return {name:displayName5R("weapons",n),attack:fmt(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外":"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
  }).filter(Boolean);
+ for(const w of window.MagicItemImport5R?.configuredWeaponLines(S,weaponLine)||[]){
+  weapons.push({name:w.name,attack:fmt(w.atk),damage:w.dmg,die:w.die,damageType:w.type,ability:w.ab,fixedDamageBonus:w.bonus,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"),vers:w.vers,note:[w.note,w.prof?"熟練":"未熟練"].join(" · ")});
+ }
  const style=edition==="2024"?validClassStyle2024():Object.values(S.classChoices14||{}).map(x=>x.style).join("、");
  for(const w of weapons){
   if(/決鬥/.test(style||"")&&!w.ranged&&!w.twoHanded)w.note+=" · 決鬥：單手持用一把近戰武器且不持其他武器時，傷害 +2";
