@@ -331,6 +331,13 @@
       "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses:Beast%20Master?expansion=32231",
       "pinnedInputSHA256": "aceea88c4711b6c64e7f6401008294476addf8a7cc9069152bb37fd00ca513ba",
       "reason": "Restore touch prerequisite when reviving beast; preserve duration, slot and three stat blocks"
+    },
+    {
+      "canonicalKey": "武僧|開手之道|散打技巧|3",
+      "source": "PHB 2024 pinned snapshot; official 2024 Basic Rules cross-check",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes#WarrioroftheOpenHand",
+      "pinnedInputSHA256": "21f80b0cc9a9776e78685d22d21917227398f66eb97f1f697c137ea2378ce3a8",
+      "reason": "Open Hand Technique Push allows up to 15 feet, not a compulsory fixed distance; preserve Strength save and other options."
     }
   ]
 }

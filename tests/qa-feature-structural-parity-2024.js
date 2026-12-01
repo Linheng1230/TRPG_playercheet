@@ -360,3 +360,8 @@ console.log("Arcane Trickster Lv10 and Thief Cunning Strike rule contracts PASS"
 
 assert(primal.includes("死亡未超過一小時，你可以使用一個魔法動作觸碰牠，並消耗一個法術位。")&&primal.includes("一分鐘後復活"));
 console.log("Primal Companion revival touch contract PASS");
+
+const openHandPush=db["武僧|開手之道|散打技巧|3"];
+assert(openHandPush.includes("力量豁免")&&openHandPush.includes("推離最多15呎")&&!openHandPush.includes("否則被你推離15呎"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|開手之道|散打技巧|3"));
+console.log("Open Hand Technique optional push distance PASS");
