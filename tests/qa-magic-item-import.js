@@ -34,3 +34,15 @@ const empty={gear:{magicItems:[]}};assert(!api.add(empty,other.id).ok);assert.eq
 assert.equal(api.normalize([{id:"legacy-missing",qty:2}]).length,1,"Unknown IDs must survive migration");
 assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"),"Mobile layout missing");
 console.log("PASS 435 magic item import actions, routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
+
+// Synthetic variant types only: do not add unpublished rule records to the catalog.
+const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
+cx.window.ZIZI_5R_MAGIC_ITEMS=[...all,ranged,ammo];
+const variantState={ruleset:"2024",cls:{n:"Fighter"},gear:{magicItems:[],weapons:[]}};
+assert(api.add(variantState,ranged.id).ok);assert(api.add(variantState,ammo.id).ok);
+assert.deepEqual(Array.from(api.rows(variantState),r=>r.group),["weapon","equipment"]);
+assert.equal(api.weaponRows(variantState).length,1);assert.equal(api.weaponRows(variantState)[0].attack,null);
+assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert(vm.runInContext("PR_ITEM_TYPE.A",cx)==="\u5f48\u85e5");
+assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
+assert.equal(all.length,435);
+console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
