@@ -113,6 +113,49 @@ def simple(v):
         return ", ".join(x for x in a if x)
     return strip_tags(v)
 
+
+# Reviewed SRD 5.2.1 p.253 numeric weapons. Base stats remain in creator WEAPONS.
+NUMERIC_WEAPON_BASE_ZH={
+ "Battleaxe":"\u6230\u65a7","Blowgun":"\u5439\u7bad\u7b52","Club":"\u68cd\u68d2","Dagger":"\u5315\u9996",
+ "Dart":"\u98db\u93e2","Flail":"\u9023\u67b7","Glaive":"\u9577\u67c4\u65a7","Greataxe":"\u5de8\u65a7",
+ "Greatclub":"\u5de8\u68d2","Greatsword":"\u5de8\u528d","Halberd":"\u621f","Hand Crossbow":"\u624b\u5f29",
+ "Handaxe":"\u624b\u65a7","Heavy Crossbow":"\u91cd\u5f29","Javelin":"\u6a19\u69cd","Lance":"\u9a0e\u69cd",
+ "Light Crossbow":"\u8f15\u5f29","Light Hammer":"\u8f15\u9318","Longbow":"\u9577\u5f13","Longsword":"\u9577\u528d",
+ "Mace":"\u91d8\u982d\u9318","Maul":"\u5de8\u9318","Morningstar":"\u6668\u661f","Musket":"\u706b\u69cd",
+ "Pike":"\u9577\u69cd","Pistol":"\u624b\u69cd","Quarterstaff":"\u6728\u6756","Rapier":"\u523a\u528d",
+ "Scimitar":"\u5f4e\u5200","Shortbow":"\u77ed\u5f13","Shortsword":"\u77ed\u528d","Sickle":"\u942e\u5200",
+ "Sling":"\u6295\u77f3\u7d22","Spear":"\u77db","Trident":"\u4e09\u53c9\u621f","War Pick":"\u6230\u93ac",
+ "Warhammer":"\u6230\u9318","Whip":"\u97ad"
+}
+def numeric_weapon_variants(up):
+    base=json.loads((up/"data/items-base.json").read_text(encoding="utf-8"))["baseitem"]
+    base=[b for b in base if b.get("source")=="XPHB" and b.get("weapon") is True]
+    assert len(base)==38 and set(NUMERIC_WEAPON_BASE_ZH)=={b["name"] for b in base}
+    assert all(b.get("srd52") is True and b.get("weaponCategory") in ("simple","martial") and b["type"] in ("M|XPHB","R|XPHB") for b in base)
+    variants=json.loads((up/"data/magicvariants.json").read_text(encoding="utf-8"))["magicvariant"]
+    result=[]
+    for n,rarity in ((1,"uncommon"),(2,"rare"),(3,"very rare")):
+        vv=[v for v in variants if v.get("name")==f"+{n} Weapon" and v.get("inherits",{}).get("source")=="XDMG"]
+        assert len(vv)==1
+        v=vv[0];i=v["inherits"]
+        assert v["requires"]==[{"weapon":True}] and not v.get("excludes")
+        assert i["srd52"] is True and i["rarity"]==rarity and i["bonusWeapon"]==f"+{n}" and not i.get("reqAttune")
+        for b in base:
+            title=f"+{n} "+b["name"]
+            result.append({"id":re.sub(r"[^a-z0-9]+","-",title.lower()).strip("-")+"|xdmg",
+                "name":title,"source":"XDMG","page":i["page"],"type":b["type"].split("|")[0],"rarity":rarity,
+                "attunement":False,"attunementText":"","baseItem":b["name"].lower()+"|xphb","charges":None,"bonusAc":None,
+                "bonusWeapon":f"+{n}","bonusSpellAttack":None,"bonusSpellSaveDc":None,
+                "sections":[{"h":"","t":f"Attacks made using this weapon gain +{n} to both the attack roll and the damage roll."}],
+                "variantRule":"numeric-weapon-srd521","baseNameZh":NUMERIC_WEAPON_BASE_ZH[b["name"]],
+                "ruleSource":{"name":"SRD 5.2.1","page":253,"license":"CC BY 4.0","url":"https://www.dndbeyond.com/srd"}})
+    assert len(result)==114 and len({x["id"] for x in result})==114
+    return result
+def numeric_weapon_zh(x):
+    assert x["variantRule"]=="numeric-weapon-srd521" and x["bonusWeapon"] in ("+1","+2","+3")
+    t=f"\u4f7f\u7528\u6b64\u9b54\u6cd5\u6b66\u5668\u653b\u64ca\u6642\uff0c\u653b\u64ca\u6aa2\u5b9a\u8207\u50b7\u5bb3\u64f2\u9ab0\u5404\u7372\u5f97 {x['bonusWeapon']} \u52a0\u503c\u3002"
+    return {"nameZh":x["baseNameZh"]+" "+x["bonusWeapon"],"attunementTextZh":"","sectionsZh":[{"h":"","t":t}],"bodyZh":t}
+
 def main():
     head=subprocess.run(["git","rev-parse","HEAD"],cwd=UP,capture_output=True,text=True,check=True).stdout.strip()
     if head!=COMMIT:raise SystemExit(f"upstream pin mismatch {head}")
@@ -132,6 +175,10 @@ def main():
             "bonusSpellAttack":x.get("bonusSpellAttack"),"bonusSpellSaveDc":x.get("bonusSpellSaveDc"),
             "sections":sections(x.get("entries",[]))
         })
+    base_magic_count=len(magic)
+    variants=numeric_weapon_variants(UP)
+    assert not ({x["id"] for x in magic}&{x["id"] for x in variants})
+    magic.extend(variants)
     magic.sort(key=lambda z:(z["rarity"],z["name"]))
 
     mons=[]
@@ -178,7 +225,7 @@ def main():
         })
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
-          "rawXDMGItems":len(xdmg),"magicItems":len(magic),
+          "rawXDMGItems":len(xdmg),"magicItems":len(magic),"baseMagicItems":base_magic_count,"srdNumericWeaponVariants":len(variants),
           "creatures":{"XMM":sum(x["source"]=="XMM" for x in creatures),"XPHB":sum(x["source"]=="XPHB" for x in creatures),"XDMG":sum(x["source"]=="XDMG" for x in creatures)},
           "playerCategories":{"summonedBySpell":sum(bool(x["summonedBySpell"]) for x in creatures),"summonedByClass":sum(bool(x["summonedByClass"]) for x in creatures),
                               "familiar":sum(x["familiar"] for x in creatures),"spellRefs":sum(bool(x["spellRefs"]) for x in creatures),

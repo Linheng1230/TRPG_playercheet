@@ -16,9 +16,9 @@ vm.runInContext(read("assets/data/magic-items-5r.js"),cx);
 vm.runInContext(read("assets/magic-item-import-5r.js"),cx);
 vm.runInContext(ref,cx);
 const api=cx.window.MagicItemImport5R,all=cx.window.ZIZI_5R_MAGIC_ITEMS;
-assert.equal(all.length,435);assert.equal(new Set(all.map(x=>x.id)).size,435);
+assert.equal(all.length,549);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,549);
 const rendered=vm.runInContext("renderMagicItemRef()",cx);
-assert.equal((rendered.match(/data-magic-add=/g)||[]).length,435,"435 buttons");
+assert.equal((rendered.match(/data-magic-add=/g)||[]).length,549,"549 buttons");
 const weapon=all.find(x=>x.type==="M"),armor=all.find(x=>["LA","MA","HA","S"].includes(x.type)),other=all.find(x=>x.type==="P");
 for(const x of [weapon,armor,other])assert(api.add(cx.S,x.id).ok);
 assert.deepEqual(Array.from(api.rows(cx.S),r=>r.group),["weapon","armor","equipment"]);
@@ -33,7 +33,7 @@ assert(api.remove(loaded,other.id));assert.equal(api.rows(loaded).find(r=>r.id==
 const empty={gear:{magicItems:[]}};assert(!api.add(empty,other.id).ok);assert.equal(api.rows(empty).length,0);
 assert.equal(api.normalize([{id:"legacy-missing",qty:2}]).length,1,"Unknown IDs must survive migration");
 assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"),"Mobile layout missing");
-console.log("PASS 435 magic item import actions, routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
+console.log("PASS 549 magic item import actions (435 original + 114 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
 
 // Synthetic variant types only: do not add unpublished rule records to the catalog.
 const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
@@ -44,7 +44,7 @@ assert.deepEqual(Array.from(api.rows(variantState),r=>r.group),["weapon","equipm
 assert.equal(api.weaponRows(variantState).length,1);assert.equal(api.weaponRows(variantState)[0].attack,null);
 assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert(vm.runInContext("PR_ITEM_TYPE.A",cx)==="\u5f48\u85e5");
 assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
-assert.equal(all.length,435);
+assert.equal(all.length,549);
 console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
 
 // Normalization caps distinct owned item records; grant must reject rather than silently lose an item.
@@ -52,3 +52,33 @@ const capState={cls:{n:"Fighter"},gear:{magicItems:Array.from({length:1000},(_,i
 const beforeCap=JSON.stringify(capState.gear);
 assert.equal(api.add(capState,ranged.id).ok,false);assert.equal(JSON.stringify(capState.gear),beforeCap);
 console.log("PASS inventory capacity rejects without data loss");
+
+vm.runInContext(read("assets/data/magic-items-5r-zh.js"),cx);
+const variants=all.filter(x=>x.variantRule==="numeric-weapon-srd521");
+assert.equal(variants.length,114);
+const baseNames=new Set(variants.map(x=>x.baseNameZh));assert.equal(baseNames.size,38);
+const registry=html.match(/const WEAPONS=\[([\s\S]*?)\n\];/);
+assert(registry);const bases=vm.runInNewContext("["+registry[1]+"]");
+assert.deepEqual([...baseNames].sort(),Array.from(bases,x=>x[1]).sort());
+for(const v of variants){
+ const n=Number(v.bonusWeapon),base=bases.find(x=>x[1]===v.baseNameZh);
+ assert(base);assert.equal(v.type,base[0].includes("\u9060\u7aef")?"R":"M");
+ assert.equal(v.rarity,["","uncommon","rare","very rare"][n]);assert(!v.attunement);
+ const z=cx.window.ZIZI_5R_MAGIC_ITEMS_ZH[v.id];assert(z.bodyZh.includes(v.bonusWeapon));
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{weapons:[],magicItems:[]}};
+ assert(api.add(s,v.id).ok);assert.equal(api.rows(s)[0].group,"weapon");
+ const resolve=()=>({w:base,atk:5,ab:3,prof:true,vers:null});
+ assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+ assert(api.setCopyDetails(s,v.id,0,{worn:true}).ok);
+ let a=api.configuredWeaponLines(s,resolve);assert.equal(a.length,1);
+ assert.equal(a[0].atk,5+n);assert(a[0].dmg.includes("+"+(3+n)));
+ assert.equal(s.gear.weapons.length,0);
+ let reload=JSON.parse(JSON.stringify(s));assert.equal(api.configuredWeaponLines(reload,resolve)[0].atk,5+n);
+ assert(api.setCopyDetails(reload,v.id,0,{worn:false}).ok);
+ assert.equal(api.configuredWeaponLines(reload,resolve).length,0);
+ assert(api.remove(s,v.id));assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+}
+const longsword=variants.find(x=>x.id==="1-longsword|xdmg");
+const wt={ruleset:"2024",cls:{n:"Fighter"},gear:{magicItems:[],weapons:[]}};
+assert(api.add(wt,longsword.id).ok);assert.equal(api.copyDetails(wt,longsword.id,0).weightLb,3);
+console.log("PASS 114 SRD numeric weapons: base, rarity, bonus, wear, save/reload/remove, weight");

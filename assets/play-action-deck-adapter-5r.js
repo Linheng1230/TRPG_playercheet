@@ -62,14 +62,15 @@ function playStatusActionDeckHTML(){
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
  }
  const crossbowExpert=edition==="2024"&&hasFeatNamed("弩術專家");
- const weapons=(S.gear?.weapons||[]).map(n=>{
-  const w=weaponLine(n);if(!w)return null;
+ const projectWeapon=(w,n,name,magic=false)=>{
+  if(!w)return null;
   const d=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
   if(!d)return null;
-  return {name:displayName5R("weapons",n),attack:fmt(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
- }).filter(Boolean);
+  return {name, ...(magic?{fixedDamageBonus:w.bonus}:{}),attack:fmt(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[magic?w.note:"",w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
+ };
+ const weapons=(S.gear?.weapons||[]).map(n=>projectWeapon(weaponLine(n),n,displayName5R("weapons",n))).filter(Boolean);
  for(const w of window.MagicItemImport5R?.configuredWeaponLines(S,weaponLine)||[]){
-  weapons.push({name:w.name,attack:fmt(w.atk),damage:w.dmg,die:w.die,damageType:w.type,ability:w.ab,fixedDamageBonus:w.bonus,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"),vers:w.vers,note:[w.note,w.prof?"熟練":"未熟練"].join(" · ")});
+  const row=projectWeapon(w,w.w[1],w.name,true);if(row)weapons.push(row);
  }
  const style=edition==="2024"?validClassStyle2024():Object.values(S.classChoices14||{}).map(x=>x.style).join("、");
  for(const w of weapons){
