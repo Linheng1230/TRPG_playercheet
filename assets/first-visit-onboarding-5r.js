@@ -1,0 +1,151 @@
+/* D&D 5R first-visit choice: preference is UI-only, never part of character State. */
+(function () {
+  "use strict";
+  var STORAGE_KEY = "dnd5r:first-visit:mode:v1";
+  var memoryChoice = "";
+  var waitingForRuleset = false;
+  var fromAcademy = new URLSearchParams(location.search).get("academy") === "1";
+  var rulesModal = document.getElementById("rulesetModal");
+  var headerButton = document.getElementById("btnNewPlayerGuide");
+  if (!rulesModal || !headerButton) return;
+  function readChoice() {
+    try { return localStorage.getItem(STORAGE_KEY) || memoryChoice; }
+    catch (_) { return memoryChoice; }
+  }
+  function rememberChoice(choice) {
+    memoryChoice = choice;
+    try { localStorage.setItem(STORAGE_KEY, choice); } catch (_) {}
+  }
+  function edition() {
+    try { return (typeof S !== "undefined" && S.ruleset === "2014") ? "2014" : "2024"; }
+    catch (_) { return "2024"; }
+  }
+  function setGuide(action) {
+    document.dispatchEvent(new CustomEvent("dnd5r:guide-control", { detail: { action: action } }));
+  }
+  var initial = document.getElementById("firstVisitModal");
+  var menu = document.getElementById("firstVisitGuideMenu");
+  var previousFocus = null;
+  function focusWithin(dialog, selector) {
+    var item = dialog.querySelector(selector);
+    if (item) requestAnimationFrame(function () { item.focus(); });
+  }
+  function closeDialog(dialog) {
+    dialog.classList.remove("open");
+    dialog.setAttribute("aria-hidden", "true");
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+  }
+  function showDialog(dialog, focusSelector) {
+    previousFocus = document.activeElement;
+    dialog.setAttribute("aria-hidden", "false");
+    dialog.classList.add("open");
+    focusWithin(dialog, focusSelector || "button");
+  }
+  function showRuleset() {
+    waitingForRuleset = true;
+    rulesModal.classList.add("open");
+    var selected = rulesModal.querySelector('[data-ruleset="' + edition() + '"]');
+    if (selected) requestAnimationFrame(function () { selected.focus(); });
+  }
+  function menuMessage(text) {
+    var note = document.getElementById("firstVisitGuideMessage");
+    if (note) note.textContent = text;
+  }
+  function openMenu(firstTime) {
+    var quiz = document.getElementById("firstVisitOpenQuiz");
+    var quizNote = document.getElementById("firstVisitQuizNote");
+    var novice = readChoice() === "novice";
+    var title = document.getElementById("firstVisitGuideTitle");
+    if (title) title.textContent = firstTime ? "準備好開始冒險了嗎？" : "新手引導";
+    if (quiz) quiz.hidden = edition() !== "2024";
+    if (quizNote) quizNote.hidden = edition() === "2024";
+    var close = document.getElementById("firstVisitCloseGuide");
+    if (close) close.textContent = firstTime ? "直接建立角色" : "暫時關閉";
+    menuMessage(firstTime
+      ? (edition() === "2024"
+        ? "建議先回答 10 題職業適性測驗，認識自己的玩法。也可以直接創角，提示會跟著操作步驟出現。"
+        : "目前職業適性測驗依 2024 版設計。你可以直接使用 2014 規則創角，教學會跟著操作。")
+      : (novice ? "可以重新打開操作提示，或再次進行職業適性測驗。" : "熟悉創角也能隨時開啟步驟提示。"));
+    showDialog(menu, "#firstVisitStartGuide");
+  }
+  function activateGuide() {
+    closeDialog(menu);
+    setGuide("start");
+    var panel = document.querySelector(".step-panel.active, .step-panel.current");
+    if (panel) panel.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  function stopGuide() {
+    closeDialog(menu);
+    setGuide("stop");
+  }
+  function finishRuleset() {
+    if (!waitingForRuleset || rulesModal.classList.contains("open")) return;
+    waitingForRuleset = false;
+    if (readChoice() === "novice") openMenu(true);
+    else setGuide("stop");
+  }
+  document.querySelectorAll("#rulesetModal [data-ruleset]").forEach(function (b) {
+    b.addEventListener("click", function () { setTimeout(finishRuleset, 0); });
+  });
+  document.getElementById("firstVisitBeginner").addEventListener("click", function () {
+    rememberChoice("novice");
+    closeDialog(initial);
+    showRuleset();
+  });
+  document.getElementById("firstVisitExpert").addEventListener("click", function () {
+    rememberChoice("expert");
+    closeDialog(initial);
+    setGuide("stop");
+    showRuleset();
+  });
+  document.getElementById("firstVisitStartGuide").addEventListener("click", activateGuide);
+  document.getElementById("firstVisitOpenQuiz").addEventListener("click", function () {
+    closeDialog(menu);
+    if (edition() === "2024") window.location.assign("./academy.html");
+  });
+  document.getElementById("firstVisitCloseGuide").addEventListener("click", function () {
+    closeDialog(menu);
+    /* At first run this means create without coaching; otherwise hide the tutorial. */
+    stopGuide();
+  });
+  headerButton.addEventListener("click", function () { openMenu(false); });
+  [initial, menu].forEach(function (dialog) {
+    dialog.addEventListener("click", function (event) {
+      if (event.target !== dialog) return;
+      if (dialog === menu) closeDialog(dialog);
+      /* First-visit choice intentionally stays until an explicit selection. */
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    var open = initial.classList.contains("open") ? initial : menu.classList.contains("open") ? menu : null;
+    if (!open) return;
+    if (event.key === "Escape") {
+      if (open === menu) { event.preventDefault(); closeDialog(menu); }
+      return;
+    }
+    if (event.key !== "Tab") return;
+    var candidates = Array.from(open.querySelectorAll("button:not([hidden]):not([disabled])"))
+      .filter(function (b) { return b.offsetParent !== null; });
+    if (!candidates.length) return;
+    var first = candidates[0], last = candidates[candidates.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  window.DND5RFirstVisitGuide = {
+    bootstrap: function (options) {
+      if (options && options.restored) return true;
+      if (fromAcademy) {
+        /* Quiz return already carries a verified academy bridge route. */
+        return true;
+      }
+      if (options && options.hasSaved) { showRuleset(); return true; }
+      /* file:// has undefined localStorage persistence; keep offline preview compatible. */
+      if (location.protocol === "file:") { showRuleset(); return true; }
+      if (readChoice() === "novice" || readChoice() === "expert") showRuleset();
+      else showDialog(initial, "#firstVisitBeginner");
+      return true;
+    },
+    getMode: readChoice,
+    reopen: function () { openMenu(false); }
+  };
+})();

@@ -128,12 +128,17 @@ async function normalCreator(browser){
   await page.locator("#closeRuleset").click();
   await page.locator("#rulesetModal.open").waitFor({state:"hidden"});
   assert.equal(await page.locator("#academyGuidedCoach").count(),1,"regular Creator should reuse same coach");
-  assert.equal(await page.locator("#academyGuidedCoach.is-collapsed").count(),1,"regular Creator coach starts collapsed");
+  assert.equal(await page.locator("#academyGuidedCoach").isHidden(),true,"experienced players should see no unsolicited coach");
+  await page.locator("#btnNewPlayerGuide").click();
+  await page.locator("#firstVisitStartGuide").click();
+  assert.equal(await page.locator("#academyGuidedCoach").isVisible(),true,"header control should enable the coach");
+  await page.locator("#academyCoachToggle").click();
+  assert.equal(await page.locator("#academyGuidedCoach.is-collapsed").count(),1);
   await page.locator("#academyCoachToggle").click();
   assert.equal(await page.locator("#academyGuidedCoach.is-collapsed").count(),0);
   await page.evaluate(()=>{S.ruleset="2014";syncRulesetUI();document.dispatchEvent(new Event("change",{bubbles:true}));});
-  await page.waitForFunction(()=>document.getElementById("academyGuidedCoach")?.hidden===true);
-  assert.equal(await page.locator("#academyGuidedCoach").isHidden(),true,"2024 teaching must not claim 2014");
+  await page.waitForFunction(()=>document.getElementById("academyGuidedCoach")?.hidden===false);
+  assert.equal(await page.locator("#academyGuidedCoach").isVisible(),true,"2014 creator now supports compatible teaching");
  }finally{await ctx.close();}
 }
 async function preservedExisting(browser){

@@ -46,7 +46,7 @@ const order={
 const labels={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 const valueList=[15,14,13,12,10,8];
 const sourceClass=()=>S.cls?.n||(typeof pendingClassChoice!=="undefined"?pendingClassChoice?.n:null);
-const canUse=()=>S.ruleset==="2024"&&Number.isInteger(S.step)&&S.step>=0&&(S.step<=7||S.step===14);
+const canUse=()=>Number.isInteger(S.step)&&S.step>=0&&(S.step<=7||S.step===14);
 function plan(){
  const cls=sourceClass(),keys=order[cls];
  if(!keys||keys.length!==6||new Set(keys).size!==6)return null;
@@ -128,14 +128,76 @@ const message=document.createElement("p");message.id="coachLead";
 const info=document.createElement("p");info.id="coachStatus";
 info.setAttribute("aria-live","polite");
 body.append(message,info);
+const coachHint=document.createElement("p");
+coachHint.id="academyCoachHint";coachHint.className="coach-hint";
+const coachActs=document.createElement("div");coachActs.className="coach-acts";
+function coachButton(id,title){const b=document.createElement("button");b.id=id;b.type="button";b.textContent=title;return b;}
+const hintPrev=coachButton("academyCoachPrev","← 上一提示");
+const hintNext=coachButton("academyCoachNext","下一提示 →");
+const hintLocate=coachButton("academyCoachLocate","定位選項");
+const hintStop=coachButton("academyCoachStop","結束引導");
+coachActs.append(hintPrev,hintNext,hintLocate,hintStop);
+body.append(coachHint,coachActs);
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
+const pointer=document.createElement("div");pointer.id="dnd5rGuidePointer";pointer.setAttribute("aria-hidden","true");pointer.hidden=true;document.body.append(pointer);
+const coachTargets={
+  0:[["#classGrid","先選一張感興趣的職業卡"],["#classDetail","閱讀說明後再確認職業"]],
+  1:[["#bgGrid","先選背景，再確認背景選項"],["#spGrid","接著選擇你的物種或種族"]],
+  2:[["#methodTabs","選擇屬性的產生方式"],["[data-step='2'] .step-nav","完成分配並確認屬性"]],
+  3:[["[data-step='3'] .step-title","根據職業挑選需要的技能"],["[data-step='3'] .step-nav","確認技能後前往下一步"]],
+  4:[["#fName","填寫角色名稱與個人資訊"],["[data-step='4'] .step-nav","檢查角色資訊"]],
+  5:[["[data-step='5'] .step-title","查看職業升級與子職業"],["[data-step='5'] .step-nav","完成升級選擇後繼續"]],
+  6:[["[data-step='6'] .step-title","施法者在此選擇法術"],["[data-step='6'] .step-nav","確認法術後繼續"]],
+  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .step-nav","儲存或匯出角色卡"]],
+  14:[["[data-step='14'] .step-title","選擇起始裝備方案"],["[data-step='14'] .step-nav","確認領取後繼續"]]
+};
+let hintIndex=0,lastGuideStep=-1,activeHighlight=null;
+function targets(){return(coachTargets[S.step]||[]).filter(([selector])=>{const el=document.querySelector(selector);return el&&el.getClientRects().length;});}
+function clearPointer(){
+ if(activeHighlight)activeHighlight.classList.remove("dnd5r-guide-focus");
+ activeHighlight=null;pointer.hidden=true;
+}
+function positionPointer(){
+ if(!enabled||collapsed||guide.hidden||!activeHighlight){pointer.hidden=true;return;}
+ const r=activeHighlight.getBoundingClientRect();
+ if(r.bottom<0||r.top>innerHeight||r.width<4){pointer.hidden=true;return;}
+ const maxX=Math.max(8,innerWidth-260);
+ pointer.style.left=Math.min(maxX,Math.max(8,r.left+Math.min(r.width*.4,115)))+"px";
+ const navBottom=document.querySelector("nav.steps")?.getBoundingClientRect().bottom||0;
+ const minTop=Math.min(innerHeight-44,Math.max(8,navBottom+8));
+ pointer.style.top=Math.max(minTop,Math.min(innerHeight-44,r.top-40))+"px";
+ pointer.hidden=false;
+}
+function paintHint(){
+ if(!enabled||collapsed||guide.hidden){clearPointer();return;}
+ const entries=targets();
+ if(!entries.length){clearPointer();coachHint.textContent="依畫面上的提示完成選擇。";return;}
+ hintIndex=Math.max(0,Math.min(entries.length-1,hintIndex));
+ const [selector,note]=entries[hintIndex];const target=document.querySelector(selector);
+ if(activeHighlight!==target){clearPointer();activeHighlight=target;activeHighlight.classList.add("dnd5r-guide-focus");}
+ coachHint.textContent="操作位置："+note+"（"+(hintIndex+1)+" / "+entries.length+"）";
+ pointer.textContent="↓ "+note;
+ hintPrev.disabled=hintIndex===0;hintNext.disabled=hintIndex===entries.length-1;
+ positionPointer();
+}
+function locateHint(){if(activeHighlight){activeHighlight.scrollIntoView({block:"center",behavior:"instant"});requestAnimationFrame(positionPointer);}}
+hintPrev.addEventListener("click",()=>{hintIndex=Math.max(0,hintIndex-1);paintHint();locateHint();});
+hintNext.addEventListener("click",()=>{hintIndex++;paintHint();locateHint();});
+hintLocate.addEventListener("click",locateHint);
+hintStop.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("dnd5r:guide-control",{detail:{action:"stop"}})));
+window.addEventListener("scroll",()=>requestAnimationFrame(positionPointer),{passive:true});
+window.addEventListener("resize",()=>requestAnimationFrame(positionPointer),{passive:true});
 const collapsedKey="dnd5r:creator:coachCollapsed:v1";
+const activeKey="dnd5r:creator:guideActive:v1";
+let enabled=!!quizEntry;
+try{if(sessionStorage.getItem(activeKey)==="true")enabled=true;}catch(_){}
 let collapsed=!quizEntry;
 try{if(!quizEntry&&sessionStorage.getItem(collapsedKey)==="false")collapsed=false;}catch(_){}
 function setCollapsed(value){
  collapsed=!!value;guide.classList.toggle("is-collapsed",collapsed);
  toggle.textContent=collapsed?"展開教學":"收起引導";
  toggle.setAttribute("aria-expanded",String(!collapsed));
+ if(collapsed)clearPointer();else requestAnimationFrame(paintHint);
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
 toggle.addEventListener("click",()=>setCollapsed(!collapsed));
@@ -154,7 +216,7 @@ const titles=["選擇職業","背景與物種","分配屬性","選擇技能","�
 let updating=false;
 function abilityBar(){
  let bar=document.getElementById("academyAbilitySuggestion");
- if(S.step!==2||S.ruleset!=="2024"){
+ if(!enabled||S.step!==2||S.ruleset!=="2024"){
   if(bar)bar.remove();
   return;
  }
@@ -197,8 +259,9 @@ function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!canUse()){guide.hidden=true;abilityBar();return;}
+  if(!enabled||!canUse()){guide.hidden=true;clearPointer();abilityBar();return;}
   guide.hidden=false;
+  if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;}
   preselectOrigin();
   const step=S.step;
   heading.textContent="創角提示 "+(step===14?8:step===7?9:step+1)+" / 9";
@@ -213,6 +276,7 @@ function update(){
   info.textContent=status.join("　｜　");
   abilityBar();
   badgeSelected();
+  paintHint();
  }finally{updating=false;}
 }
 preselectClass();
@@ -221,5 +285,15 @@ const observer=new MutationObserver(()=>requestAnimationFrame(update));
 for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:["class"]});
 document.addEventListener("click",()=>requestAnimationFrame(update),true);
 document.addEventListener("change",()=>requestAnimationFrame(update),true);
+document.addEventListener("dnd5r:guide-control",event=>{
+ const action=event.detail?.action;
+ if(action==="start"){
+   enabled=true;hintIndex=0;lastGuideStep=-1;setCollapsed(false);
+ }else if(action==="stop"){
+   enabled=false;clearPointer();
+ }
+ try{sessionStorage.setItem(activeKey,String(enabled));}catch(_){}
+ update();
+});
 update();
 })();
