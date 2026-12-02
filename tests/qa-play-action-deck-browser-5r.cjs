@@ -43,7 +43,10 @@ async function verifyCoreProjectionMatrix(page){
    const pStats=[...play.querySelectorAll(".ps-secondary-stats .ps-stat .ps-value")].map(x=>x.textContent);
    const metrics=[...play.querySelectorAll(".ps-run-metric strong")].map(x=>x.textContent);
    const magic=[...play.querySelectorAll(".ps-run-magic-stat strong")].map(x=>x.textContent);
-   if(stats.length!==8)throw Error("missing final-sheet stats "+stats.length);
+   if(stats.length!==8||pStats.length!==3||metrics.length!==3)throw Error("missing core stat fields "+JSON.stringify({sheet:stats.length,play:pStats.length,metrics:metrics.length}));
+   const expectedProfiles=playStatusSpellcasting();
+   if(magic.length!==2*expectedProfiles.length)throw Error("missing spellcasting metrics "+magic.length);
+   if([...stats,...pStats,...metrics,...magic].some(v=>!String(v).trim()))throw Error("blank required stat");
    compare(id,"HP",stats[0],text(play,".ps-run-hp-row strong"));
    compare(id,"AC",stats[1],metrics[0]);compare(id,"initiative",stats[2],pStats[0]);compare(id,"speed",stats[3],metrics[1]);compare(id,"PB",stats[4],pStats[1]);compare(id,"passive perception",stats[5],pStats[2]);
    if(magic.length===2){compare(id,"spell DC",stats[6],magic[1]);compare(id,"spell attack",stats[7],magic[0]);}
@@ -66,11 +69,23 @@ async function verifyCoreProjectionMatrix(page){
    if(edition==="2024")for(let sub=0;sub<(table[cls].subs||[]).length;sub++)run(edition,cls,20,sub);
   }
  }
- return {coverage,failures,errors};
+ // Negative regression on an actual independently rendered consumer: corrupt its AC,
+ // ensure the same comparator flags it, then restore the DOM and keep totals intact.
+ const acNode=document.querySelector("#playStatusBody .ps-run-metric strong");
+ const finalAC=document.querySelectorAll("#finalSheet .fs-statrow .stat-box .sv")[1]?.textContent;
+ if(!acNode||!finalAC)throw Error("negative fixture missing");
+ const oldAC=acNode.textContent,originalCount=coverage.comparisons,originalFailures=failures.length;
+ acNode.textContent=String(Number(finalAC)+1);
+ compare("negative-mutation","AC",finalAC,acNode.textContent);
+ const negativeRejected=failures.length===originalFailures+1&&failures.at(-1)?.caseId==="negative-mutation";
+ acNode.textContent=oldAC;
+ failures.splice(originalFailures);coverage.comparisons=originalCount;
+ return {coverage,failures,errors,negativeRejected};
  });
  console.log('CROSS_SURFACE_CORE_MATRIX '+JSON.stringify(results.coverage));
  assert.equal(results.coverage.cases,168);
  assert.equal(results.coverage.subclasses,48);
+ assert.equal(results.negativeRejected,true,'gate must reject a divergent independently rendered value');
  assert.deepEqual(results.errors,[],'core projection fixtures must execute');
  assert.deepEqual(results.failures,[],'sheet, play and readable JSON values must stay in sync');
 }
