@@ -31,6 +31,7 @@ async function go(page,step){
 }
 async function open(page,edition){
  await page.goto(URL+"?class-skill-qa="+edition+"-"+Date.now(),{waitUntil:"networkidle"});
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+edition+'"]').click();
 }

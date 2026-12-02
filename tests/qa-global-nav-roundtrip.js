@@ -15,6 +15,7 @@ const base=(process.env.QA_BASE||"http://127.0.0.1:18766").replace(/\/$/,"");
    await page.waitForFunction(()=>typeof window.SiteNavUX5R==="object"&&typeof go==="function");
    // The first-visit ruleset dialog is scheduled by boot() after a short delay.
    await page.waitForTimeout(350);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const primary=page.locator("#stepNav .nav-primary>button:not(.nav-ux-back):not(.nav-ux-steps-toggle)");
    assert.deepEqual(await primary.allTextContents(),["角色創建","角色卡","跑團狀態","法術圖鑑","商店購物","角色百科","冒險圖鑑","規則速查"]);

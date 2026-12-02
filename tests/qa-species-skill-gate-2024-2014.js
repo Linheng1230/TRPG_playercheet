@@ -13,6 +13,7 @@ async function go(page,step){
 }
 async function open(page,ruleset,cls,race){
  await page.goto(URL+"?skill-gate-qa="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  const rules=page.locator("#rulesetModal");
  if(!await rules.isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+ruleset+'"]').click();

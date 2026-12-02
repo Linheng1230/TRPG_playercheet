@@ -11,6 +11,7 @@ async function run(browser,width,height,label){
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(URL,{waitUntil:"networkidle"});
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  const base=await page.evaluate(()=>{
    const helper=window.ZIZI_DAMAGE_SEMANTICS_5R;

@@ -10,6 +10,8 @@ async function start(page){
  assert.equal(resp.status(),200);
  await page.waitForFunction(()=>typeof go==="function"&&typeof renderFinal==="function"&&typeof window.getComputedStyle==="function");
  await page.waitForTimeout(400);
+ // Browser QA follows the real experienced-player route so its saved-state test is unobstructed.
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
 }
 async function makeCharacter(page,ruleset,cls){

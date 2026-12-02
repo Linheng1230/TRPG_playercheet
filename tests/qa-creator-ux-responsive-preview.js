@@ -6,6 +6,7 @@ const base=process.env.QA_BASE||"http://127.0.0.1:18766";
 const widths=[390,480,768,1440];
 const waitModal=async page=>{
  await page.waitForTimeout(300);
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
 };
 const confirmClick=async(page,locator)=>{

@@ -65,6 +65,7 @@ async function scan(page){
   page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
   await page.goto(base+"/index.html?view=sheet",{waitUntil:"networkidle"});
   await page.waitForFunction(()=>typeof go==="function"&&typeof renderFinal==="function");
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(edition=>{
     S.ruleset=edition;syncRulesetUI();S.id=newId();S.cls=CLASSES.find(c=>c.n==="遊俠");S.level=3;S.classLevels={[S.cls.n]:3};S.sp=(edition==="2024"?SPECIES_2024:SPECIES_2014).find(c=>c.n==="半身人")||(edition==="2024"?SPECIES_2024:SPECIES_2014)[0];S.bg=(edition==="2024"?BACKGROUNDS_2024:BACKGROUNDS_2014)[0];S.base={str:12,dex:15,con:12,int:7,wis:19,cha:11};document.getElementById("fName").value="芬恩・野足";go(7);

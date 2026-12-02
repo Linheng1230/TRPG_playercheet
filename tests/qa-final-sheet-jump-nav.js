@@ -28,6 +28,8 @@ const listen=()=>new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("h
    await page.goto(url,{waitUntil:"networkidle"});
    // The initial chooser opens asynchronously; its timer can be late on busy CI.
    // Wait for the real dialog and dismiss it using the visible player control.
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:5000});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.locator("#rulesetModal.open").waitFor({state:"visible",timeout:5000});
    await page.locator("#closeRuleset").click();
    await page.locator("#rulesetModal.open").waitFor({state:"hidden"});
