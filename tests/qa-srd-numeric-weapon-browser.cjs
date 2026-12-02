@@ -114,6 +114,22 @@ let base;
    const snap=()=>page.evaluate(id=>{const x=ZIZI_5R_MAGIC_ITEMS.find(x=>x.id===id),b=weaponLine(x.baseNameZh),w=MagicItemImport5R.configuredWeaponLines(S,weaponLine).find(v=>v.magicId===id);return {base:b,weapon:w,details:MagicItemImport5R.copyDetails(S,id,0),ordinary:S.gear.weapons}},variantId);
    assert.equal((await snap()).weapon,undefined);
    let card=await open();await card.locator('[data-inv-field="worn"]').check();await card.locator('[data-inv-save-copy]').click();
+   // Use the actual current character's weapon resolver for every concrete numeric variant.
+   // Isolated cloned inventory: no mutation of the player save or D100 receipt.
+   const matrix=await page.evaluate(()=>{
+    const variants=ZIZI_5R_MAGIC_ITEMS.filter(x=>x.variantRule==="numeric-weapon-srd521"),problems=[];
+    for(const x of variants){
+     const test={...S,gear:{...S.gear,magicItems:[],magicItemDetails:{},magicAttuned:[],magicAttunedCopy:{}}};
+     const base=weaponLine(x.baseNameZh),bonus=Number(x.bonusWeapon),api=MagicItemImport5R;
+     if(!base||!api.add(test,x.id).ok||!api.setCopyDetails(test,x.id,0,{worn:true}).ok){problems.push(x.id+" setup");continue}
+     const rows=api.configuredWeaponLines(test,weaponLine),actual=rows[0],d=base.dmg.match(/^(\d+d\d+|\d+)(?:[+-]\d+)?\s+(.+)$/),signed=n=>n>0?"+"+n:n<0?String(n):"";
+     if(rows.length!==1||!d||actual.atk!==base.atk+bonus||actual.dmg!==d[1]+signed(base.ab+bonus)+" "+d[2]||actual.prof!==base.prof||actual.mastery!==base.mastery||actual.ammo!==base.ammo||actual.thrown!==base.thrown||api.copyDetails(test,x.id,0).weightLb===null)problems.push(x.id+" projection");
+     if(api.configuredWeaponLines({...test,ruleset:"2014"},weaponLine).length)problems.push(x.id+" 2014 leakage");
+    }
+    return {count:variants.length,problems};
+   });
+   assert.equal(matrix.count,114);assert.deepEqual(matrix.problems,[],"actual character weapon matrix");
+   console.log("REAL RUNTIME NUMERIC WEAPON MATRIX",width,matrix.count);
    const held=await snap();assert.equal(held.weapon.atk,held.base.atk+1);assert.equal(held.weapon.dmg,'1d8'+(held.base.ab+1>0?'+'+(held.base.ab+1):held.base.ab+1<0?String(held.base.ab+1):'')+' '+held.weapon.type);
    assert.equal(held.details.weightLb,2);assert.equal(held.ordinary.length,0);
    assert((await page.locator('#finalSheet [data-magic-owned-id="'+variantId+'"]').innerText()).includes(held.weapon.name.split("?")[0]));
