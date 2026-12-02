@@ -43,7 +43,12 @@
 - node tests/qa-google-sheet-transport-5r.cjs：錯 owner、錯隱藏綁定、舊 revision、鎖失效、母版、自動重複寫入、模擬寫入成功但回應遺失、未提交、讀回差異、OAuth 401 與固定端點驗證。測試為 mock，不冒充實際 Google API。
 - Google 官方規格：https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate 、https://developers.google.com/workspace/drive/api/reference/rest/v3/files 、https://developers.google.com/workspace/sheets/api/scopes 。
 
-## B / C 雙母版發布路線（2026-12-03 使用者確認）
+## 使用者最新裁決：原有乾淨 5R 母版優先（2026-12-03）
+- 停止重新設計 C 的獨立角卡版型，v0.1/v0.2 僅保留為未採用原型，不列為發布前置。以使用者原有、已改造 5R 的 v4.8.5 原生 Google 乾淨母版為主，14 張原有工作表（包含 5R創角設定、5R職業進程、5R戰鬥資源、5R完整特性規則）；既有 XLSX 8 張工作表的 mapCharacter 作欄位語意對照，不取代原生 14 頁母版。保留原作者署名、版面、非受管理區公式與下拉、手動團務紀錄；不公開分發未獲授權母版。
+- planOriginalCore 沿用 planCore 的 canonical 數值與 typed batch，只映射原母版的 70 個核心／技能位置；獨立 schema dnd5r-v485-5r-core-v1 防止套錯 V5.5.1 版型。資料與角色綁定存於隱藏同步頁，不另算規則。私人 QA 完整複製14頁後新增隱藏資料頁；第一輪原生讀回主卡70/70、角色簡卡47/47，核取方塊及下拉仍在。來源母版未寫入。
+- 既有 5R創角設定及戰鬥資源有獨立規則公式；後續必須接網站 canonical 職業、物種、法術位、資源及所有角色資料，不能以核心70欄的 PASS 宣稱完整相容。新 schema 的 transport、OAuth、權限與真實 UI 仍待；B 保留其他已驗證合法母版相容。
+
+## B / C 雙母版發布路線（歷史決策；C 獨立重畫已被上述裁決取代）
 - B：玩家自行提供有權使用的乾淨母版，以已知 schema 的明確 adapter 運作；首個支援候選 V5.5.1。未驗證版型、未確認使用權、含私人角色資料時停止，不猜儲存格、不提供第三方母版下載、不修改來源母版。
 - C：獨立原創「冒險者卷宗」v0.1，9 張原生工作表，contract=dnd5r-owned-v1。未複製第三方版型、規則庫、圖片、私人資料；角色總覽、屬性與技能、法術資源為網站同步管理區，其餘職業/特性、裝備、法術清單、生物預留未同步，冒險筆記僅玩家手動維護。同步契約記錄 schema、account、character、revision。母版保持空白未綁定、私人存取；不將 ID 寫入公開 repo。
 - assets/google-sheet-owned-template-5r.js：以既有 coreValues/skillValues/slotValues 對應獨立版型，不另算規則，明確拒絕錯誤 schema、權限確認缺失、錯 owner/角色及舊 revision。兩種模板共用同一 canonical projection，選擇器只接受已註冊的 schema，不宣稱任意試算表可直接同步。

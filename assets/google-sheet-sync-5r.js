@@ -90,6 +90,19 @@
   }
   return {contract:VERSION,previewOnly:true,readyForLive:false,identity:who,revision,requests,expected:cells.map(x=>({cell:x.cell,value:x.value})),unsupported:["class/subclass and background choices",...(includeSkills?["feats"]:["skills and feats"]),"equipment and weapons","spell list and slots","creature instances","portrait and narrative","rest resources and temporary effects","cloud identity and revision locking"]};
  }
+ // User-supplied 5R-upgraded v4.8.5 native workbook (14 original tabs).
+ // Reuse canonical data and batch semantics; only its display coordinates differ.
+ const ORIGINAL_CONTRACT="dnd5r-v485-5r-core-v1";
+ function planOriginalCore(args){
+  const p=planCore({...args,includeSkills:true});
+  const map={C7:"C7",P7:"O7",AA27:"Y27",X27:"V27",AB25:"Z25",AN27:"AE27",AI27:"AM32",AY18:"AW18",C46:"C47",C47:"C49"};
+  for(let r=15;r<=20;r++)for(const [a,b] of [["G","F"],["J","I"],["Q","N"],["W","U"]])map[a+r]=b+r;
+  for(let r=27;r<=44;r++)for(const c of ["C","N"])map[c+r]=c+r;
+  if(p.expected.length!==70||Object.keys(map).length!==70||new Set(Object.values(map)).size!==70||p.expected.some(x=>!map[x.cell]))throw Error("Original template mapping mismatch");
+  const data=p.requests[0];
+  data.updateCells.rows[0].values[1].userEnteredValue=typed(ORIGINAL_CONTRACT);
+  return {...p,contract:ORIGINAL_CONTRACT,requests:[data,...p.expected.map((x,i)=>({updateCells:{...p.requests[i+1].updateCells,start:{sheetId:args.mainSheetId,...addr(map[x.cell])}}}))],expected:p.expected.map(x=>({...x,cell:map[x.cell]}))};
+ }
  // Native template geometry: capacity is a layout constraint, never a rules table.
  const SLOT_CELLS=Object.freeze({l1:["G7","H7","I7","J7"],l2:["G8","H8","I8"],l3:["G9","H9","I9"],l4:["G10","H10","I10"],l5:["G11","H11","I11"],l6:["L7","M7"],l7:["L8","M8"],l8:["L9"],l9:["L10"],pact:["J13","K13","L13","M13"]});
  const SLOT_NOTE="網站單向同步：已勾選代表已消耗；空白代表沒有此法術位。";
@@ -159,9 +172,9 @@
   return {...core,requests:core.requests.concat(spell.requests),spell,unsupported:core.unsupported.map(x=>x==="spell list and slots"?"spell list and casting profiles":x)};
  }
  function verifyCore(plan,actual){
-  if(plan?.contract!==VERSION||!actual||typeof actual!=="object")throw Error("Invalid readback");
+  if(![VERSION,ORIGINAL_CONTRACT].includes(plan?.contract)||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE,ORIGINAL_CONTRACT,planOriginalCore});
 });
