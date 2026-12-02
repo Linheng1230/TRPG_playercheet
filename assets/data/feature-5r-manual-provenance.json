@@ -345,6 +345,13 @@
       "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes#WarrioroftheOpenHand",
       "pinnedInputSHA256": "21f80b0cc9a9776e78685d22d21917227398f66eb97f1f697c137ea2378ce3a8",
       "reason": "Same-plane prerequisite applies to ending vibrations; not restricted to the attack-replacement path."
+    },
+    {
+      "canonicalKey": "德魯伊|大地結社|自然庇護所|14",
+      "source": "PHB 2024 pinned snapshot; official 2024 Basic Rules cross-check",
+      "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes#CircleoftheLand",
+      "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
+      "reason": "Nature Sanctuary Bonus Action relocation destination must be ground within 120 feet; maximum movement remains 60 feet."
     }
   ]
 }

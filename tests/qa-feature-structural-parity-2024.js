@@ -370,3 +370,7 @@ const quiveringPalm=db["武僧|開手之道|震顫掌|17"];
 assert(quiveringPalm.includes("要結束暗勁，你和目標必須處於同一個存在位面")&&quiveringPalm.includes("10d12")&&quiveringPalm.includes("不需要動作"));
 assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|開手之道|震顫掌|17"));
 console.log("Quivering Palm same-plane termination prerequisite PASS");
+
+assert(db["德魯伊|大地結社|自然庇護所|14"].includes("移動最多60呎，移至距你120呎內的地面上"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="德魯伊|大地結社|自然庇護所|14"));
+console.log("Nature Sanctuary ground destination PASS");
