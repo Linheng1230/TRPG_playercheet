@@ -31,6 +31,7 @@ const extra=[
 ];
 const extraGear=()=>extra.map(([n,cp,cat,minTier])=>({id:"mkt:"+n,n,cp,cat,minTier,marketKind:"regular",note:"2024 裝備參考價"}));
 function quote(x){
+ if(x.variantRule==="numeric-ammo-srd521")return {cp:null,label:"DM \u6838\u5b9a\u55ae\u767c\u50f9",reason:"10 \u767c\u50f9\u503c\u76f8\u7576\u65bc\u540c\u7a00\u6709\u5ea6\u85e5\u6c34\uff1b\u6578\u91cf\u53e6\u4f9d DM \u6838\u5b9a"};
  if(x.rarity==="artifact")return {cp:null,label:"無價神器",reason:"神器不進入一般交易"};
  const base=gp[x.rarity];
  if(!base)return {cp:null,label:"DM 核價",reason:"無固定稀有度價"};

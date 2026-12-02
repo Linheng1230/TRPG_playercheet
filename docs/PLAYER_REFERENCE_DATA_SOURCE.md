@@ -5,7 +5,7 @@ Upstream: 5etools-mirror-3/5etools-src v2.37.0, commit 8c026b807fac21862a309379a
 ## Scope
 
 - Raw XDMG item-source records: 584. This includes mundane treasure/trade goods and must not be called 584 magic items.
-- Direct XDMG magic items (`rarity != none`): 435; 114 reviewed concrete numeric weapon variants; total 549.
+- Direct XDMG magic items (`rarity != none`): 435; 114 reviewed concrete numeric weapons, 39 armor/shields, and 15 ammunition variants; total 603.
 - Creatures: XMM 503 + XPHB 15 + XDMG 2 = 520.
 - Builder: `scripts/build-5r-player-reference.py`.
 - Generated data: `assets/data/magic-items-5r.js`, `assets/data/creatures-5r.js`, `assets/data/player-reference-5r-meta.js`.
@@ -65,3 +65,7 @@ The new summaries and independent Traditional Chinese adaptation are based on th
 ### Reviewed numeric armor and shields
 
 SRD 5.2.1 pp. 210, 243: 36 concrete armor variants and 3 shields; total 588 entries in this candidate. Ordinary gear is retained as a backup configuration. Exactly one magic armor and one magic shield can replace it while explicitly worn/held; untrained shield bonuses are not applied. Other AC bonuses require duplicate review. See the attribution above. No private loot tables or non-SRD rules added.
+
+### Reviewed numeric ammunition
+
+SRD 5.2.1 p.209: 15 concrete single-piece ammunition variants; total 603. The initial resource grant requires an explicit DM-approved quantity, records it atomically and preserves earlier receipts. The shop uses a DM-approved price per piece; ten pieces have the value of a potion of the same rarity. The combat resource panel previews a single shot with the compatible configured weapon, never modifies permanent weapon stats, and records the player/DM-confirmed hit and recovery outcome. Recovered hits become mundane inventory; recovered misses retain magic. No premium source or private tables are distributed.

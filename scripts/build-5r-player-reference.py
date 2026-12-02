@@ -197,6 +197,30 @@ def numeric_armor_zh(x):
     return {"nameZh":x["baseNameZh"]+" "+bonus,"attunementTextZh":"","sectionsZh":[{"h":"","t":t}],"bodyZh":t}
 
 
+# SRD 5.2.1 p.209. Single pieces, not bundles; no exotic non-reviewed ammunition.
+NUMERIC_AMMO_BASE_ZH={"Arrow":"\u7bad","Bolt":"\u5f29\u77e2","Firearm Bullet":"\u706b\u5668\u5f48\u4e38","Needle":"\u5439\u91dd","Sling Bullet":"\u6295\u77f3\u7d22\u5f48\u4e38"}
+def numeric_ammo_variants(up):
+    bases=json.loads((up/"data/items-base.json").read_text(encoding="utf-8"))["baseitem"]
+    bases=[b for b in bases if b.get("source")=="XPHB" and b["name"] in NUMERIC_AMMO_BASE_ZH]
+    assert len(bases)==5 and all(b["type"]=="A|XPHB" and b.get("srd52") is True for b in bases)
+    variants=json.loads((up/"data/magicvariants.json").read_text(encoding="utf-8"))["magicvariant"]
+    result=[]
+    for n,rarity in ((1,"uncommon"),(2,"rare"),(3,"very rare")):
+        v=[x for x in variants if x.get("name")==f"+{n} Ammunition" and x.get("inherits",{}).get("source")=="XDMG"]
+        assert len(v)==1 and {"type":"A|XPHB"} in v[0]["requires"]
+        i=v[0]["inherits"];assert i["srd52"] is True and i["rarity"]==rarity and i["bonusWeapon"]==f"+{n}" and not i.get("reqAttune")
+        for b in bases:
+            title=f"+{n} "+b["name"]
+            rule=f"An attack using this single piece of ammunition gains +{n} to its attack and damage rolls. A hit ends its magic. It is commonly acquired in lots of 10 or 20; ten pieces have the value of a potion of the same rarity."
+            result.append({"id":re.sub(r"[^a-z0-9]+","-",title.lower()).strip("-")+"|xdmg","name":title,"source":"XDMG","page":i["page"],"type":"A","rarity":rarity,"attunement":False,"attunementText":"","baseItem":b["name"].lower()+"|xphb","charges":None,"bonusAc":None,"bonusWeapon":f"+{n}","bonusSpellAttack":None,"bonusSpellSaveDc":None,"sections":[{"h":"","t":rule}],"variantRule":"numeric-ammo-srd521","baseNameZh":NUMERIC_AMMO_BASE_ZH[b["name"]],"unitWeightLb":b["weight"],"ruleSource":{"name":"SRD 5.2.1","page":209,"license":"CC BY 4.0","url":"https://www.dndbeyond.com/srd"}})
+    assert len(result)==15 and len({x["id"] for x in result})==15
+    return result
+def numeric_ammo_zh(x):
+    n=x["bonusWeapon"]
+    t=f"\u4f7f\u7528\u6b64\u55ae\u767c\u9b54\u6cd5\u5f48\u85e5\u9032\u884c\u653b\u64ca\u6642\uff0c\u653b\u64ca\u6aa2\u5b9a\u8207\u50b7\u5bb3\u64f2\u9ab0\u5404\u7372\u5f97 {n} \u52a0\u503c\u3002\u547d\u4e2d\u5f8c\u6b64\u767c\u5f48\u85e5\u4e0d\u518d\u5177\u6709\u9b54\u6cd5\u3002\u901a\u5e38\u4ee5 10 \u6216 20 \u767c\u70ba\u4e00\u7d44\u53d6\u5f97\u6216\u8cfc\u8cb7\uff1b10 \u767c\u50f9\u503c\u76f8\u7576\u65bc\u540c\u7a00\u6709\u5ea6\u7684\u85e5\u6c34\u3002"
+    return {"nameZh":x["baseNameZh"]+" "+n,"attunementTextZh":"","sectionsZh":[{"h":"","t":t}],"bodyZh":t}
+
+
 def main():
     head=subprocess.run(["git","rev-parse","HEAD"],cwd=UP,capture_output=True,text=True,check=True).stdout.strip()
     if head!=COMMIT:raise SystemExit(f"upstream pin mismatch {head}")
@@ -219,7 +243,8 @@ def main():
     base_magic_count=len(magic)
     weapons=numeric_weapon_variants(UP)
     armor=numeric_armor_variants(UP)
-    variants=weapons+armor
+    ammo=numeric_ammo_variants(UP)
+    variants=weapons+armor+ammo
     assert not ({x["id"] for x in magic}&{x["id"] for x in variants})
     magic.extend(variants)
     magic.sort(key=lambda z:(z["rarity"],z["name"]))
@@ -268,7 +293,7 @@ def main():
         })
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
-          "rawXDMGItems":len(xdmg),"magicItems":len(magic),"baseMagicItems":base_magic_count,"srdNumericWeaponVariants":len(weapons),"srdNumericArmorVariants":len(armor),
+          "rawXDMGItems":len(xdmg),"magicItems":len(magic),"baseMagicItems":base_magic_count,"srdNumericWeaponVariants":len(weapons),"srdNumericArmorVariants":len(armor),"srdNumericAmmoVariants":len(ammo),
           "creatures":{"XMM":sum(x["source"]=="XMM" for x in creatures),"XPHB":sum(x["source"]=="XPHB" for x in creatures),"XDMG":sum(x["source"]=="XDMG" for x in creatures)},
           "playerCategories":{"summonedBySpell":sum(bool(x["summonedBySpell"]) for x in creatures),"summonedByClass":sum(bool(x["summonedByClass"]) for x in creatures),
                               "familiar":sum(x["familiar"] for x in creatures),"spellRefs":sum(bool(x["spellRefs"]) for x in creatures),

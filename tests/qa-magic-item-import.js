@@ -8,7 +8,7 @@ assert(html.includes('gear:JSON.parse(JSON.stringify(S.gear))'),"Save serializat
 assert(html.includes('魔法物品:window.MagicItemImport5R?.readable(S)'),"Readable JSON missing");
 assert(pdf.includes("MagicItemImport5R?.equipmentText(S)"),"PDF export missing");
 assert(xlsx.includes("MagicItemImport5R?.weaponRows(S)")&&xlsx.includes("MagicItemImport5R?.readable(S)"),"Workbook export missing");
-assert(ref.includes('MagicItemImport5R?.actionHTML(S,x)'),"435 item actions missing");
+assert(ref.includes('MagicItemImport5R?.actionHTML(S,x)'),"Canonical item actions missing");
 const noop=()=>{},doc={addEventListener:noop,getElementById:()=>null,querySelectorAll:()=>[],createElement:()=>({textContent:""}),head:{appendChild:noop}};
 const cx={window:{addEventListener:noop},document:doc,S:{cls:{n:"戰士"},step:8,gear:{weapons:[],magicItems:[]}},escFeatureHTML:s=>String(s),toast:noop,autoSave:noop,update:noop,renderFinal:noop,setTimeout:noop,location:{search:""},URLSearchParams};
 vm.createContext(cx);
@@ -16,9 +16,9 @@ vm.runInContext(read("assets/data/magic-items-5r.js"),cx);
 vm.runInContext(read("assets/magic-item-import-5r.js"),cx);
 vm.runInContext(ref,cx);
 const api=cx.window.MagicItemImport5R,all=cx.window.ZIZI_5R_MAGIC_ITEMS;
-assert.equal(all.length,588);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,588);
+assert.equal(all.length,603);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,603);
 const rendered=vm.runInContext("renderMagicItemRef()",cx);
-assert.equal((rendered.match(/data-magic-add=/g)||[]).length,588,"588 buttons");
+assert.equal((rendered.match(/data-magic-add=/g)||[]).length,603,"603 buttons");
 const weapon=all.find(x=>x.type==="M"),armor=all.find(x=>["LA","MA","HA","S"].includes(x.type)),other=all.find(x=>x.type==="P");
 for(const x of [weapon,armor,other])assert(api.add(cx.S,x.id).ok);
 assert.deepEqual(Array.from(api.rows(cx.S),r=>r.group),["weapon","armor","equipment"]);
@@ -33,7 +33,7 @@ assert(api.remove(loaded,other.id));assert.equal(api.rows(loaded).find(r=>r.id==
 const empty={gear:{magicItems:[]}};assert(!api.add(empty,other.id).ok);assert.equal(api.rows(empty).length,0);
 assert.equal(api.normalize([{id:"legacy-missing",qty:2}]).length,1,"Unknown IDs must survive migration");
 assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"),"Mobile layout missing");
-console.log("PASS 588 magic item import actions (435 original + 153 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
+console.log("PASS 603 magic item import actions (435 original + 168 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
 
 // Synthetic variant types only: do not add unpublished rule records to the catalog.
 const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
@@ -44,7 +44,7 @@ assert.deepEqual(Array.from(api.rows(variantState),r=>r.group),["weapon","equipm
 assert.equal(api.weaponRows(variantState).length,1);assert.equal(api.weaponRows(variantState)[0].attack,null);
 assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert(vm.runInContext("PR_ITEM_TYPE.A",cx)==="\u5f48\u85e5");
 assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
-assert.equal(all.length,588);
+assert.equal(all.length,603);
 console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
 
 // Normalization caps distinct owned item records; grant must reject rather than silently lose an item.
@@ -118,3 +118,31 @@ assert.equal(api.effectiveEquipment(two).armorCopy,null);
 assert(api.effectiveEquipment(two).notes.length);
 assert.equal(api.effectiveEquipment({...two,ruleset:"2014"}).armorCopy,null);
 console.log("PASS 39 numeric armor/shield variants, exact rarity and base, one per slot, reload, duplicate AC review, weight and removal");
+
+const ammoVariants=all.filter(x=>x.variantRule==="numeric-ammo-srd521");
+assert.equal(ammoVariants.length,15);
+const ammoBase={"arrow|xphb":"\u9577\u5f13","bolt|xphb":"\u8f15\u5f29","firearm bullet|xphb":"\u706b\u69cd","needle|xphb":"\u5439\u7bad\u7b52","sling bullet|xphb":"\u6295\u77f3\u7d22"};
+for(const x of ammoVariants){
+ const n=Number(x.bonusWeapon),weapon=ammoBase[x.baseItem];
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{weapons:[weapon,"\u9577\u528d"],magicItems:[]}};
+ assert.equal(x.rarity,["","uncommon","rare","very rare"][n]);assert.equal(x.type,"A");assert(!x.attunement);
+ assert(api.add(s,x.id,20).ok);assert.equal(api.rows(s)[0].qty,20);assert.equal(api.copyDetails(s,x.id,0).weightLb,x.unitWeightLb);
+ const resolve=k=>({w:["ranged",k,"1d8 piercing","ammo"],dmg:"1d8+3 piercing",atk:5,ab:3,ammo:"80/320"});
+ const opts=api.ammoOptions(s,x.id,resolve);assert.equal(opts.length,1);assert.equal(opts[0].attack,5+n);assert.equal(opts[0].damage,"1d8+"+(3+n)+" piercing");
+ assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+ assert(api.setCopyDetails(s,x.id,1,{notes:"preserve next copy"}).ok);
+ assert(api.resolveAmmoShot(s,x.id,0,"miss-recovered").ok);assert.equal(api.rows(s)[0].qty,20);
+ assert(api.resolveAmmoShot(s,x.id,0,"hit-recovered").ok);assert.equal(api.rows(s)[0].qty,19);assert.equal(api.copyDetails(s,x.id,0).notes,"preserve next copy");assert.equal(api.customRows(s)[0].qty,1);
+ assert(api.resolveAmmoShot(s,x.id,0,"hit-lost").ok);assert(api.resolveAmmoShot(s,x.id,0,"miss-lost").ok);assert.equal(api.rows(s)[0].qty,17);
+ const reload=JSON.parse(JSON.stringify(s));assert.equal(api.rows(reload)[0].qty,17);assert.equal(api.customRows(reload)[0].qty,1);
+ assert(!api.add(s,x.id,83).ok);assert.equal(api.rows(s)[0].qty,17);assert(!api.resolveAmmoShot(s,x.id,99,"hit-lost").ok);
+}
+const resource=require(root+"/assets/starting-resources-5r.js"),ammoId="1-arrow|xdmg",commonId=all.find(x=>x.rarity==="common").id;
+const start={ruleset:"2024",level:5,cls:{n:"Fighter"},gear:{gold:{gp:0},magicItems:[]}};
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId]},all,api.add).ok);
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,100]},all,api.add).ok);
+assert.equal(start.gear.gold.gp,0);assert.equal(start.gear.magicItems.length,0);
+assert(resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,api.add).ok);
+assert.equal(start.gear.magicItems.find(x=>x.id===ammoId).qty,20);assert.equal(start.gear.startingResources2024.quantities[1],20);assert.equal(start.gear.gold.gp,625);
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,api.add).ok);
+console.log("PASS 15 numeric ammunition: per-piece quantity, matching weapon, one-shot bonus, four outcomes, exact copy removal, save, atomic grant, no duplicates");

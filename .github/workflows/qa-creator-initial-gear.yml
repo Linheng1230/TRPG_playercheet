@@ -12,6 +12,7 @@ on:
       - tests/qa-starting-resources-browser.js
       - tests/qa-srd-numeric-weapon-browser.cjs
       - tests/qa-srd-numeric-armor-browser.cjs
+      - tests/qa-srd-numeric-ammo-browser.cjs
       - assets/data/magic-items-5r.js
       - assets/magic-item-import-5r.js
       - assets/site-nav-ux-5r.js
@@ -72,6 +73,7 @@ jobs:
           node tests/qa-starting-resources-browser.js
           node tests/qa-srd-numeric-weapon-browser.cjs
           node tests/qa-srd-numeric-armor-browser.cjs
+          node tests/qa-srd-numeric-ammo-browser.cjs
           node tests/qa-creator-initial-gear-live-browser.js
           node tests/qa-global-nav-roundtrip.js
           export QA_PDF_FILE="$RUNNER_TEMP/gear/valor-proficiency.pdf"
