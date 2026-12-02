@@ -28,7 +28,7 @@ const path=require('path');
  assert.deepEqual(state.summary.languages,['通用語','矮人語','精靈語']);assert(state.side.includes('語言:通用語、矮人語、精靈語'));
  assert.equal(state.summary.complete,true);assert.equal(state.summary.confirmed,false);assert.equal(state.nextDisabled,true,'選齊不代表已確認；必須按確定語言');
  assert.equal(await page.locator('#confirmLanguages').isEnabled(),true);
- page.once('dialog',d=>d.accept());await page.locator('#confirmLanguages').click();
+ await page.locator('#confirmLanguages').click();
  state=await page.evaluate(()=>({summary:languageSummary(),nextDisabled:document.getElementById('next4').disabled,locks:{...S.languageLocks}}));
  assert.equal(state.summary.confirmed,true);assert.equal(state.nextDisabled,false);
  assert.equal(Object.keys(state.locks).length,2,'須鎖定兩個語言槽位');assert(Object.values(state.locks).includes('矮人語'));assert(Object.values(state.locks).includes('精靈語'));

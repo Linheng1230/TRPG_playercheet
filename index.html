@@ -5331,8 +5331,8 @@ function confirmLanguages(){
  if(!state.complete||state.confirmed||!state.slots.length){toast("請先選齊有效語言");renderLanguages();return}
  const pending=state.slots.filter(slot=>!lockedLanguageValue(slot));
  if(!pending.length)return;
- const chosen=pending.map(slot=>slot.label+"："+languageSlotValue(slot)).join("、");
- if(!confirm("確定選擇以下角色語言？\n\n"+chosen+"\n\n確認後無法修改已選語言，請再次確認。"))return;
+
+
  const locks={...(S.languageLocks||{})};
  for(const slot of pending){
    const value=languageSlotValue(slot);
@@ -5580,6 +5580,7 @@ const S={
 let pendingSubclass=null;
 const STANDARD=[15,14,13,12,10,8];
 
+// The visible confirmation button commits and locks in one click; no second dialog.
 // Correction-only unlock: reuse existing persisted confirmation flags and renderers.
 function addCreatorUnlock(container,kind,label,action){
  if(!container)return;
@@ -5627,7 +5628,7 @@ function revalidateCreatorFeatLocks(){
 }
 function featConfirmKey(name,lv){return name+"|"+lv}
 function featIsConfirmed(name,lv){const v=asiStore(name)?.[lv];return !!(v?.t==="feat"&&v.feat&&S.featConfirmed?.[featConfirmKey(name,lv)]===v.feat)}
-function confirmFeatSelection(name,lv){const v=asiStore(name)?.[lv];if(!v||v.t!=="feat"||!v.feat)return;const f=GFEATS.find(x=>x.n===v.feat)||FSTYLES.find(x=>x.n===v.feat);if(!f)return;const reason=typeof featImportReason==="function"&&GFEATS.some(x=>x.n===v.feat)?featImportReason(f,{className:name,lv,key:featConfirmKey(name,lv)}):"";if(reason){toast(reason);return}if(!confirm("確定選擇「"+canonicalFeatName5R(f)+"」作為 "+name+" "+lv+" 級專長？\n\n確認後將無法修改這項專長，請再次確認。"))return;S.featConfirmed[featConfirmKey(name,lv)]=v.feat;renderLevel();update();autoSave()}
+function confirmFeatSelection(name,lv){const v=asiStore(name)?.[lv];if(!v||v.t!=="feat"||!v.feat)return;const f=GFEATS.find(x=>x.n===v.feat)||FSTYLES.find(x=>x.n===v.feat);if(!f)return;const reason=typeof featImportReason==="function"&&GFEATS.some(x=>x.n===v.feat)?featImportReason(f,{className:name,lv,key:featConfirmKey(name,lv)}):"";if(reason){toast(reason);return}S.featConfirmed[featConfirmKey(name,lv)]=v.feat;renderLevel();update();autoSave()}
 
 const PC={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
 
@@ -6048,7 +6049,7 @@ function renderClasses(){
    controls.querySelector("button").onclick=()=>{
      if(!current)return;
      if(S.classConfirmed)return;
-     if(!confirm("確定選擇「"+displayName5R("classes",current.n)+"」作為角色職業？\n\n確認後將無法修改職業，請再次確認。"))return;
+
      if(S.cls?.n===current.n){S.classConfirmed=true;pendingClassChoice=null;renderClasses();autoSave();return}
      const chosen=[...g.querySelectorAll("[data-class-name]")].find(el=>el.dataset.className===current.n);
      if(!chosen)return;
@@ -6107,7 +6108,7 @@ function protectChoiceGrid(grid,kind,committed){
      const valid=kind==="bg"?backgroundChoicesReady14():speciesChoicesReady()&&
        (S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed);
      if(!valid){renderOrigin();return}
-     if(!confirm("確定選擇「"+selected.n+"」作為角色"+label+"？\n\n確認後將鎖定"+label+"，無法修改，請再次確認。"))return;
+
      if(kind==="bg")S.bgConfirmed=true;else S.spConfirmed=true;
      renderOrigin();update();autoSave();
    };
@@ -6274,7 +6275,7 @@ function renderOrigin(){
     if(S.speciesChoicesConfirmed)addCreatorUnlock(confirmSpeciesChoices?.parentElement,"species","物種選項",()=>releaseOriginDependencies("sp"));
    if(confirmSpeciesChoices&&!S.speciesChoicesConfirmed)confirmSpeciesChoices.onclick=()=>{
      if(!speciesChoicesReady())return;
-     if(!confirm("確定這些物種選擇嗎？\n\n確認後將無法修改血系、施法屬性與相關物種選項。"))return;
+
      S.speciesChoicesConfirmed=true;renderOrigin();update();autoSave();
    };
    sd.querySelectorAll("[data-originpick]").forEach(btn=>btn.onclick=()=>{if(S.spConfirmed||S.skillsConfirmed)return;const feat=S.spChoices.hFeat||"",st=originFeatState2024(btn.dataset.originpick,feat),key=btn.dataset.originfield,a=Array.isArray(st[key])?st[key]:(st[key]=[]),i=a.indexOf(btn.dataset.value),max=+btn.dataset.max;if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);renderOrigin();update()});
@@ -6503,9 +6504,9 @@ function renderAbilityConfirm(){
  btn.textContent="最終確認屬性值";btn.disabled=!complete;
  btn.onclick=()=>{
    if(S.abilitiesConfirmed||!S.bgConfirmed||!S.spConfirmed||!abilitiesReady())return;
-   const values=ABILITIES.map(a=>a.n+" "+S.base[a.k]).join("、");
-   const b=S.ruleset==="2024"?"\n背景加值："+backgroundAbilityChoiceSummary2024():"\n種族加值依規則套用";
-   if(!confirm("確定以下屬性值嗎？\n"+values+b+"\n\n確認後，基礎屬性與背景加值將鎖定，無法修改。請再次確認。"))return;
+
+
+
    S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();
  };
  bar.append(summary,btn);
@@ -6597,8 +6598,8 @@ function renderSkills(){
        racialChoices.some(c=>!S.spChoices[c.k])){
        toast("請先選滿職業技能，並避免重複已擁有的技能");renderSkills();return;
      }
-     const summary=[...chosen].map(x=>displayName5R("skills",x)).join("、");
-     if(!confirm("確定選擇「"+summary+"」作為職業熟練技能？\n\n確認後將無法修改，請再次確認。"))return;
+
+
      S.skills=chosen;S.skillsConfirmed=true;pendingSkills=null;refreshCreatorSkillDependencies();
      renderSkills();update();autoSave();
    };
@@ -7059,7 +7060,7 @@ function renderLevel(){
    if(S.subConfirmed)return;
    const choice=pendingSubclass??S.sub,sub=prog()?.subs?.[choice];
    if(choice==null||!sub)return;
-   if(!confirm("確定選擇「"+displayName5R("subclasses",sub.n)+"」？\n確認後將無法修改子職業，請確認後再繼續。"))return;
+
    const changed=S.sub!==choice;S.sub=choice;S.subConfirmed=true;pendingSubclass=null;
    if(changed){const st=S.ruleset==="2024"?classChoiceStore2024(S.cls.n):classChoiceStore14(S.cls.n);const keys=S.ruleset==="2024"?["maneuvers","studentTool","studentSkill","championStyle","zealotDamage","wildAspect","loreSkills","magicalDiscoveries","hunterPrey","hunterDefense","feySkill","primalBeast","ironMindSave","draconicDamage","fiendResistance","thirdEye","savantInitial","savant3","savant4","savant5","savant6","savant7","savant8","savant9"]:["totem3","totem6","totem14","hunter3","hunter7","hunter11","hunter15","maneuvers","artisanTool","championStyle","loreSkills","knowledgeExpertise","languages","natureCantrip","landCantrip","disciplines","beastCompanion","dragonAncestry"];for(const k of keys)delete st[k];delete S.spChoices.land;delete S.spChoices.land14;}
    renderLevel();update();autoSave();
@@ -7084,7 +7085,7 @@ function renderLevel(){
  if(primalConfirm)primalConfirm.onclick=()=>{
    const owned=new Set([...(S.bg?.sk||[]),...S.skills]);
    if(S.primalSkillConfirmed||S.ruleset!=="2024"||S.cls?.n!=="野蠻人"||S.level<3||!classSkillPool(S.cls).includes(S.primalSkill)||owned.has(S.primalSkill)){toast("請先選擇有效且尚未熟練的野蠻人技能");renderLevel();return}
-   if(!confirm("確定選擇「"+displayName5R("skills",S.primalSkill)+"」作為原初知識的額外熟練技能？\\n\\n確認後無法修改，請再次確認。"))return;
+
    S.primalSkillConfirmed=true;renderLevel();update();saveCurrent(true);
  };
  const boonAbSel=$("boonAbSel");
@@ -7117,7 +7118,7 @@ function renderLevel(){
    blk.querySelectorAll("[data-featpick]").forEach(btn=>btn.onclick=()=>{const store=asiStore(blk.dataset.asiclass||S.cls.n),v=store[lv]||{},key=btn.dataset.featpick,a=Array.isArray(v[key])?v[key]:(v[key]=[]),i=a.indexOf(btn.dataset.value),max=+btn.dataset.max;if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);store[lv]=v;renderLevel();update()});
  });
  if(S.boonConfirmed)addCreatorUnlock($("boonInput")?.parentElement.querySelector(".feat-lock-note"),"boon","史詩恩賜",()=>{S.boonConfirmed=false;renderLevel()});
-  const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;if(!confirm("確定選擇「"+canonicalFeatName5R(S.boon)+"」？\n\n確認後將無法修改史詩恩賜，請再次確認。"))return;S.boonConfirmed=true;renderLevel();update();autoSave()};
+  const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;S.boonConfirmed=true;renderLevel();update();autoSave()};
  const boon=$("boonInput");
  if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}S.boon=boon.value;S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
  body.querySelectorAll("[data-order]").forEach(b=>b.onclick=()=>{
