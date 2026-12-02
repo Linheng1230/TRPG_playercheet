@@ -17,20 +17,19 @@ async function open(page,ruleset,cls,race){
  if(!await rules.isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+ruleset+'"]').click();
  await page.locator('#classGrid button[data-class-name="'+cls+'"]').click();
- page.once("dialog",dialog=>dialog.accept());
  await page.locator(".class-confirm-controls button").filter({hasText:/確定職業|確認職業/}).click();
  await go(page,1);
  await choose(page,"隱士","#bgGrid");
  if(ruleset==="2014")await page.locator('[data-bg14="lang1"]').selectOption({index:1});
- page.once("dialog",dialog=>dialog.accept());await page.locator(".confirm-bg button").click();
+ await page.locator(".confirm-bg button").click();
  await choose(page,race,"#spGrid");
  if(ruleset==="2024"){
    await page.locator('[data-spch="eSkill"]').selectOption("求生");
    await page.locator('[data-spch="eLine"]').selectOption("卓爾");
    await page.locator('[data-spch="eCast"]').selectOption("wis");
-   page.once("dialog",dialog=>dialog.accept());await page.locator("[data-confirm-species-choices]").click();
+   await page.locator("[data-confirm-species-choices]").click();
  }
- page.once("dialog",dialog=>dialog.accept());await page.locator(".confirm-sp button").click();
+ await page.locator(".confirm-sp button").click();
 }
 async function abilities(page){
  await go(page,2);
@@ -50,7 +49,7 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
    await abilities(page);
    await page.locator('[data-bk="b2"]').selectOption("wis");
    await page.locator('[data-bk="b1"]').selectOption("con");
-   page.once("dialog",dialog=>dialog.accept());await page.locator("#confirmAbilities").click();
+   await page.locator("#confirmAbilities").click();
    await go(page,3);
    const survival=skill(page,"求生");
    assert(await survival.isDisabled(),"2024 species already owns survival");
@@ -58,14 +57,12 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
    assert.strictEqual(await survival.getAttribute("data-skill-owned"),"種族");
    assert(await skill(page,"醫藥").isDisabled(),"background fixed");
    assert((await skill(page,"醫藥").innerText()).includes("已擁有（背景）"));
-   assert(await page.locator("#next3").isDisabled(),"next stays disabled until double-confirmed");
+   assert(await page.locator("#next3").isDisabled(),"next stays disabled until explicitly locked");
    await skill(page,"自然").click();await skill(page,"洞悉").click();
    assert.strictEqual(await page.locator(".confirm-skills strong").innerText(),"已選 2／2 項職業技能");
    const finalButton=page.locator(".confirm-skills button");
-   page.once("dialog",dialog=>dialog.dismiss());await finalButton.click();
-   assert(await skill(page,"自然").isEnabled(),"cancel must preserve edit state");
-   let confirmedMessage="";page.once("dialog",dialog=>{confirmedMessage=dialog.message();dialog.accept()});await finalButton.click();
-   assert(confirmedMessage.includes("無法修改"),"dialog states irreversible");
+   assert(await finalButton.isEnabled(),"first confirmation is available");
+   await finalButton.click();
    assert((await page.locator(".confirm-skills").innerText()).includes("已確認並鎖定"));
    assert.strictEqual(await page.locator(".confirm-skills button.btn-next").count(),0,"no direct confirmation while locked");
     assert.strictEqual(await page.locator(".confirm-skills [data-creator-unlock=skills]").count(),1,"explicit correction control");
@@ -95,14 +92,14 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
    await abilities(old);
    await old.locator('[data-raceab="flex1"]').selectOption("str");
    await old.locator('[data-raceab="flex2"]').selectOption("dex");
-   old.once("dialog",dialog=>dialog.accept());await old.locator("#confirmAbilities").click();
+   await old.locator("#confirmAbilities").click();
    await go(old,3);
    await old.locator('[data-raceskill="hSkill"]').selectOption("求生");
    await old.locator('[data-raceskill="eSkill"]').selectOption("洞悉");
    assert(await skill(old,"求生").isDisabled(),"2014 race survival is pre-owned");
    assert((await skill(old,"求生").innerText()).includes("已擁有（種族）"));
    await skill(old,"自然").click();await skill(old,"察覺").click();
-   old.once("dialog",dialog=>dialog.accept());await old.locator(".confirm-skills button").click();
+   await old.locator(".confirm-skills button").click();
    assert(await old.locator('[data-raceskill="hSkill"]').isDisabled(),"2014 race skill locked");
    assert(await skill(old,"察覺").isDisabled());
    await old.waitForTimeout(1250);await old.reload({waitUntil:"networkidle"});await go(old,3);
@@ -110,7 +107,7 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
    over=await old.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
    assert(over<=3,"2014 "+width+" no horizontal overflow: "+over);
    assert.deepEqual(errors,[],"No page JS error");
-   console.log("QA_PASS "+width+"px 2024 Elf/Druid Survival and 2014 Half-Elf, locked choices, confirm cancel/accept, persistence, layout");
+   console.log("QA_PASS "+width+"px 2024 Elf/Druid Survival and 2014 Half-Elf, locked choices, single-click lock, persistence, layout");
    await old.close();
   }
  }finally{await browser.close()}

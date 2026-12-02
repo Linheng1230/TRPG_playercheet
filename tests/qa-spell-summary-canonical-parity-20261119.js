@@ -66,6 +66,8 @@ assert.deepEqual(violations, [], "NO short-summary numerical/mechanical parity v
 assert.equal(JSON.stringify(rules), ruleHashBefore, "canonical rule text unchanged");
 
 const byId = new Map(auditable.map(x=>[x.id,x]));
+const elementalSummary=byId.get('conjure-elemental').summary;
+for(const cue of ["敏捷豁免", "8d8", "4d8", "1d8", "束縛"])assert(elementalSummary.includes(cue),cue);
 const canonicalDarkvision = /擁有(\d+)呎黑暗視覺/.exec(rules.darkvision);
 assert(canonicalDarkvision,"Darkvision official numeric anchor");
 assert(byId.get("darkvision").preview.includes(canonicalDarkvision[1]+" 呎黑暗視覺"),"Darkvision preview correct");

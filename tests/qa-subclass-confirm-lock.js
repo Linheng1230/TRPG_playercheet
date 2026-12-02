@@ -11,11 +11,11 @@ assert(await candidates.count()>=2);
 await candidates.nth(0).click();
 assert.equal(await p.evaluate(()=>S.sub),null,"selection must be pending until confirmed");
 assert(await p.locator("#confirmSubclass").isEnabled(),"confirmation button");
-p.once("dialog",async d=>{assert(d.message().includes("無法修改"));await d.dismiss()});
-await p.locator("#confirmSubclass").click();
-assert.equal(await p.evaluate(()=>S.sub),null,"cancel must not commit");
-p.once("dialog",async d=>{assert(d.message().includes("無法修改"));await d.accept()});
-await p.locator("#confirmSubclass").click();
+const unexpected=[];
+const capture=d=>{unexpected.push(d.message());return d.dismiss()};
+p.on("dialog",capture);
+try{await p.locator("#confirmSubclass").click()}finally{p.off("dialog",capture)}
+assert.deepEqual(unexpected,[],"one click commits subclass without a second popup");
 assert.equal(await p.evaluate(()=>S.subConfirmed),true,"confirmed flag");
 assert.equal(await p.evaluate(()=>S.sub),0,"committed subclass");
 assert.equal(await p.locator("#confirmSubclass").count(),0,"confirm hidden after lock");
@@ -31,7 +31,7 @@ assert.equal(await p.evaluate(()=>S.subConfirmed),false,"legacy has not been for
 assert.equal(await p.locator("#confirmSubclass").count(),1,"legacy allows confirming");
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,"no horizontal overflow");
 assert.deepStrictEqual(errs,[]);
-console.log("PASS subclass-confirm browser width="+width+" cancel/confirm/lock/persistence/legacy/mobile");
+console.log("PASS subclass-confirm browser width="+width+" single-click/lock/persistence/legacy/mobile");
 await p.close()
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

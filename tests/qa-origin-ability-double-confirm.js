@@ -20,18 +20,19 @@ async function navigateCreationStep(page,i){
    active=arrived;
   }
 }
-async function doubleCheck(page,selector,accept){
- let wording="";
- page.once("dialog",dialog=>{wording=dialog.message();return accept?dialog.accept():dialog.dismiss()});
- await page.locator(selector).click();
- assert(wording.includes("無法修改"),"double check dialog missing: "+wording);
+async function lockOnce(page,selector){
+ const unexpected=[];
+ const onDialog=d=>{unexpected.push(d.message());return d.dismiss()};
+ page.on("dialog",onDialog);
+ try{await page.locator(selector).click()}finally{page.off("dialog",onDialog)}
+ assert.deepEqual(unexpected,[],"single-click lock should not open a second confirmation");
 }
 async function begin(page,rs){
  await page.goto(URL+"?uat="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+rs+'"]').click();
  await page.locator('#classGrid [data-class-name="德魯伊"]').click();
- await doubleCheck(page,"[data-step='0'] .class-confirm-controls button",true);
+ await lockOnce(page,"[data-step='0'] .class-confirm-controls button");
   if(rs==="2014"){
    // Legacy starting gear must be resolved before its visible Next button unlocks.
    // Use the real starting-gold flow so no weapon package is silently invented.
@@ -56,9 +57,9 @@ async function check2024(browser,width){
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await begin(page,"2024");
  assert(await page.locator("#bgDetail").isVisible(),"bg preview before lock");
- await doubleCheck(page,".confirm-bg button",false);
- assert(await page.locator(".confirm-bg button").isEnabled(),"bg cancel unlocked");
- await doubleCheck(page,".confirm-bg button",true);
+ assert(await page.locator(".confirm-bg button").isEnabled(),"first confirmation button is ready");
+ assert(await page.locator(".confirm-bg button").isEnabled(),"background remains editable before lock");
+ await lockOnce(page,".confirm-bg button");
  assert.strictEqual(await page.locator(".confirm-bg button.btn-next").count(),0,"no direct background confirmation while locked");
    assert.equal(await page.locator(".confirm-bg [data-creator-unlock]").count(),1,"explicit correction control exists");
  assert(await page.locator("#bgGrid button.pick-card").filter({hasText:"侍僧"}).first().isDisabled(),"other background disabled");
@@ -67,10 +68,10 @@ async function check2024(browser,width){
  await page.locator('[data-spch="eSkill"]').selectOption("求生");
  await page.locator('[data-spch="eLine"]').selectOption("卓爾");
  await page.locator('[data-spch="eCast"]').selectOption("wis");
- await doubleCheck(page,"[data-confirm-species-choices]",true);
- await doubleCheck(page,".confirm-sp button",false);
- assert(await page.locator(".confirm-sp button").isEnabled(),"sp cancel unlocked");
- await doubleCheck(page,".confirm-sp button",true);
+ await lockOnce(page,"[data-confirm-species-choices]");
+ assert(await page.locator(".confirm-sp button").isEnabled(),"first confirmation button is ready");
+ assert(await page.locator(".confirm-sp button").isEnabled(),"species remains editable before lock");
+ await lockOnce(page,".confirm-sp button");
  assert.strictEqual(await page.locator(".confirm-sp button.btn-next").count(),0,"no direct species confirmation while locked");
    assert.equal(await page.locator(".confirm-sp [data-creator-unlock]").count(),1,"explicit correction control exists");
  assert(await page.locator("#spGrid button.pick-card").filter({hasText:"人類"}).first().isDisabled(),"other species disabled");
@@ -80,9 +81,9 @@ async function check2024(browser,width){
  await page.locator('[data-bk="b2"]').selectOption("wis");
  await page.locator('[data-bk="b1"]').selectOption("con");
  assert(await page.locator("#confirmAbilities").isEnabled(),"ability confirm enabled");
- await doubleCheck(page,"#confirmAbilities",false);
- assert(await page.locator('#abilityGrid select[data-ab="str"]').isEnabled(),"ability cancel stays editable");
- await doubleCheck(page,"#confirmAbilities",true);
+ assert(await page.locator("#confirmAbilities").isEnabled(),"first confirmation button is ready");
+ assert(await page.locator('#abilityGrid select[data-ab="str"]').isEnabled(),"attributes remain editable before lock");
+ await lockOnce(page,"#confirmAbilities");
  assert((await page.locator("#abilityConfirmBar").innerText()).includes("已最終確認"));
  assert.strictEqual(await page.locator("#confirmAbilities").count(),0);
  assert(await page.locator('[data-bk="b2"]').isDisabled(),"bonus locked");
@@ -105,7 +106,7 @@ async function check2024(browser,width){
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
  assert(overflow<=3,"2024 width "+width+" overflow "+overflow);
  assert.deepEqual(errors,[]);
- console.log("QA_PASS 2024 "+width+"px bg+species doublechecks, six attributes and bonus, reload persistence");
+ console.log("QA_PASS 2024 "+width+"px bg+species single-click locks, six attributes and bonus, reload persistence");
  await page.close();
 }
 async function check2014(browser,width){
@@ -113,15 +114,15 @@ async function check2014(browser,width){
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await begin(page,"2014");
  await page.locator('[data-bg14="lang1"]').selectOption({index:1});
- await doubleCheck(page,".confirm-bg button",true);
+ await lockOnce(page,".confirm-bg button");
  await page.locator("#spGrid button.pick-card").filter({hasText:"半精靈"}).first().click();
- await doubleCheck(page,".confirm-sp button",true);
+ await lockOnce(page,".confirm-sp button");
  await attributes(page);
  assert(await page.locator("#confirmAbilities").isDisabled(),"2014 flexible attributes required");
  await page.locator('[data-raceab="flex1"]').selectOption("str");
  await page.locator('[data-raceab="flex2"]').selectOption("dex");
  assert(await page.locator("#confirmAbilities").isEnabled(),"2014 flex complete");
- await doubleCheck(page,"#confirmAbilities",true);
+ await lockOnce(page,"#confirmAbilities");
  assert(await page.locator('[data-raceab="flex1"]').isDisabled(),"2014 racial bonus locked");
  await navigateCreationStep(page,3);
  assert(await page.locator('[data-raceskill="hSkill"]').isEnabled(),"deferred racial skill still editable");

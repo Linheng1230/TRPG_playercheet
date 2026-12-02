@@ -10,9 +10,9 @@
 
 ## 1. Source of Truth
 
-D&D 5R / PHB2024 規則以固定的 5RTools snapshot 為規則權威。
+D&D 5R / PHB2024 以對應版次官方英文規則及最新官方勘誤裁決差異；固定 5RTools snapshot 是既有資料生成基礎，不凌駕已驗證的官方裁決。
 
-- 規則數值、條件、距離、資源、恢復、傷害、DC、優勢/劣勢、持續時間等：以 5RTools 為主。
+- 規則數值、條件、距離、資源、恢復、傷害、DC、優勢/劣勢、持續時間等：沿用既有 canonical 與已驗證的勘誤修正；有差異時回查官方。Dc⁷ 等私人翻譯資料只供補缺與對照，不直接覆蓋 canonical 或進入 Runtime；共用來源索引依 GLOBAL_ROUTER 的 Project Route。
 - FVTT PHB2024：提供 stable identifier、Item / Advancement / Runtime 結構驗證。
 - Repository / Runtime 為實際完成狀態的驗收依據。
 - 文件中的 PASS 不得凌駕實際 Runtime；若兩者不同，必須找到 False PASS 根因並修正 Gate。

@@ -14,7 +14,7 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"60b9cd981836d2867ee36b9d634d7cdcd27a3cd2e15636820889b17e904773cc","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"6504e3e37882425bdecc4ee821d8d4251b65e2a18f85783a0f4992facc2cd07d","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
@@ -45,6 +45,16 @@ assert(!rules["summon-undead"].includes("\u6050\u614c}"),"Broken condition marke
 
 assert(rules["summon-celestial"].includes("\u653b\u64ca\u76ee\u6a1910\u544e\u5167"),"Radiant Mace target-relative distance drift");
 assert(rules["animate-objects"].includes("1d4+3\uff08\u4e2d\u578b\u6216\u66f4\u5c0f\uff09"),"Animated Object size label");
+// Official PHB errata p.240 and p.315 (2026-12-02).
+assert(rules["animal-shapes"].includes("你可見的自願生物"));
+assert(rules["animal-shapes"].includes("首次變形的野獸形態"));
+assert(rules["animal-shapes"].includes("剩餘的這些臨時生命值消失"));
+assert(rules["animal-shapes"].includes("該目標使用附贈動作結束自身的變形"));
+assert(rules["shapechange"].includes("挑戰等級不得高於你的等級或挑戰等級"));
+assert(rules["shapechange"].includes("生命值、生命骰、各項熟練"));
+assert(!rules["animal-shapes"].includes("目標失去所有臨時生命值時結束"));
+assert(!rules["shapechange"].includes("@b"));
+assert(!rules["shapechange"].includes("熟練}"));
 const producerPython=String.raw`
 import ast
 import pathlib
