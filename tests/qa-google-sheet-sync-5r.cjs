@@ -90,11 +90,14 @@ async function verifyActualCollector(){
    }
    resetState();S.ruleset="2014";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="法師");S.classLevels={"法師":3,"邪術師":3};S.level=6;
    S.sp=SPECIES_2014[0];S.bg=BACKGROUNDS_2014[0];S.base={str:10,dex:12,con:14,int:16,wis:10,cha:16};
-   S.slotsUsed={l1:2,l2:1,pact:1};
-   const multiclass=window.CharacterSheetProjection5R.collect().spellStore;
+   document.getElementById("fName").value="QA Sheets 2014 法師3 邪術師3";
+   document.getElementById("fPlayer").value="QA";
+   S.slotsUsed={l1:2,l2:1,pact:1};renderFinal();
+   const mixedSnapshot=window.CharacterSheetProjection5R.collect(),multiclass=mixedSnapshot.spellStore;
    S.slotsUsed={l1:4,l2:0,pact:2};
-   const multiclassAfter=window.CharacterSheetProjection5R.collect().spellStore;
-   return {out,native,multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
+   S.play.hp=Math.max(1,hpTotal()-5);renderFinal();
+   const mixedAfter=window.CharacterSheetProjection5R.collect(),multiclassAfter=mixedAfter.spellStore;
+   return {out,native,mixed:[mixedSnapshot,mixedAfter],multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
   });
   for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));
@@ -137,6 +140,13 @@ async function verifyActualCollector(){
    const bad=JSON.parse(JSON.stringify(meta));bad.conditionalFormats[0].booleanRule.condition.values[0].userEnteredValue="=TRUE";
    assert.throws(()=>api.planNativeSlots({...bad,snapshot:{spellStore:fixtures.multiclass}}),/Unknown slot/);
    fs.writeFileSync(process.env.QA_SLOT_PLAN,JSON.stringify([plan,next]));console.log("NATIVE_SLOT_PLAN_READY 2");
+   if(process.env.QA_COMBINED_PLAN){
+    const combined=fixtures.mixed.map((snapshot,i)=>api.planCoreWithSlots({...nextMeta,snapshot,identity:who,revision:i+3,mainSheetId:2050592502}));
+    assert(combined.every(x=>x.expected.length===70&&x.spell.dataStartRow===74&&x.spell.slots.length===26&&x.requests.length===100&&x.readyForLive===false));
+    assert.equal(combined[0].expected.find(x=>x.cell==="C7").value,"QA Sheets 2014 法師3 邪術師3");
+    assert.equal(combined[1].spell.groups.find(x=>x.key==="pact").used,2);
+    fs.writeFileSync(process.env.QA_COMBINED_PLAN,JSON.stringify(combined));console.log("NATIVE_COMBINED_PLAN_READY 2");
+   }
   }
   console.log("PASS 2014 mixed normal/pact slot identity and independent use");
   console.log("PASS actual browser canonical collector vs rendered sheet: "+fixtures.out.length+" class/edition fixtures × 61 numeric/training comparisons; no OAuth or Google write");

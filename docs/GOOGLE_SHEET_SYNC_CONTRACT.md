@@ -32,7 +32,7 @@
 - V5.5.1 原生 26 個法術位格：G7:J7、G8:I11、L7:M8、L9:L10、J13:M13。以既有 collector spellStore.slots 的 key/level/total/used 為唯一真值；普通環位與 pact 分開。版面容量不足、重複 key、超用、無法辨識的條件格式或原有筆記時拒絕產生更新，不默默遺漏。
 - 管理區內有可用法術位才保留 BOOLEAN 核取方塊；勾選明示已消耗。未有的法術位取消驗證與數值，保留其他格式並用原版深色遮罩。H13 顯示網站契約魔法環位。只移除精確覆蓋 slot 格的 22 個原有 D12/D13 等級條件格式，保留其他 2 條條件格式。管理標記 F6 note；第二次不再移除格式。專用 QA 資料列自 core plan 末端（目前 rowIndex 74）開始，依需求擴張隱藏表而不覆蓋先前欄位。
 - 私人 QA 原生試算表，從實際 2014 法師3／邪術師3 collector 取得兩次消耗值：l1 2/4→4/4、l2 1/2→0/2、pact(二環) 1/2→2/2。每輪 26 格（8 有效、18 不存在）、30 項隱藏 level/total/used、H13、F6 與私人筆記讀回 PASS；其他 2 條 CF 保留。Google API metadata 已驗顏色及 BOOLEAN；未驗最終人眼畫面，不是公開站同步。此為局部法術表測試，同一 QA 檔的主角色卡仍為前次 2024 角色，不能宣稱已完整同步此兼職角色。
-- 仍需將此子計畫與 core plan 綁成相同 identity/revision 的原子寫入，驗證角色、資料表與 CF/notes 的 precondition，確認所有資料區不重疊，確保多人／跨裝置鎖及實際 Google OAuth。原有 D12/D13 與施法 DC 等尚需完成正式映射；不得將局部 slot PASS 當作全法術表 PASS。
+- 已新增 planCoreWithSlots，同一 canonical snapshot / identity / revision 的一個原子 batch，core 與 slot data 不重疊；同一私人 QA 檔 revision3/4 實際各送出 100 個 request，主卡70、簡卡40、法術位26、隱藏 slot data 30 項共166/166 每輪讀回一致，私人筆記保留。兩輪同為合成 2014 法師3／邪術師3。正式 transport 仍須驗證角色、資料表與 CF/notes 的 precondition，確保多人／跨裝置鎖及實際 Google OAuth。原有 D12/D13 與施法 DC 等尚需完成正式映射；不得將局部 slot PASS 當作全法術表 PASS。
 - 此候選獨立於 PR189 exact 9b259f2 發布，不阻塞已驗收底層整合。
 
 ## 完整 Release Gate

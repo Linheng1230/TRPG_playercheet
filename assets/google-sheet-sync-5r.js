@@ -149,10 +149,19 @@
   requests.push({updateCells:{start:{sheetId:spellSheetId,...addr("F6")},rows:[{values:[{note:SLOT_NOTE}]}],fields:"note"}});
   return {previewOnly:true,readyForLive:false,groups,slots,levelText,requests,dataStartRow,expectedData:rows};
  }
+ // Single atomic Sheets batch for the same canonical snapshot and revision.
+ function planCoreWithSlots({snapshot,identity,revision,mainSheetId,dataSheetId,spellSheetId,dataRowCount,conditionalFormats,installedNote}){
+  if(mainSheetId===spellSheetId)throw Error("Main and spell tabs must be distinct");
+  const core=planCore({snapshot,identity,revision,mainSheetId,dataSheetId,includeSkills:true});
+  const start=core.requests[0].updateCells.rows.length;
+  if(!Number.isSafeInteger(dataRowCount)||dataRowCount<start)throw Error("Data tab too small for core projection");
+  const spell=planNativeSlots({snapshot,spellSheetId,dataSheetId,dataStartRow:start,dataRowCount,conditionalFormats,installedNote});
+  return {...core,requests:core.requests.concat(spell.requests),spell,unsupported:core.unsupported.map(x=>x==="spell list and slots"?"spell list and casting profiles":x)};
+ }
  function verifyCore(plan,actual){
   if(plan?.contract!==VERSION||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,SLOT_NOTE});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE});
 });
