@@ -230,10 +230,61 @@
   }
   return {...core,requests:core.requests.concat(requests),profile:{expected:values,expectedData:rows,dataStartRow:start},unsupported:core.unsupported.map(x=>x==="class/subclass and background choices"?"subclass/lineage and edition-specific feature text":x==="spell list and casting profiles"?"spell list":x)};
  }
+ // V5.5.1 active spell list: use native level sections, not the old lookup
+ // rules. The source index is only a presentation-name/validation adapter.
+ const SPELL_SECTIONS=Object.freeze([[18,27],[33,42],[48,55],[61,68],[74,81],[87,94],[100,105],[111,116],[122,125],[131,134]]);
+ const SPELL_COLUMNS=["C","D","E","H","I","L","N","P","Q","R","S","T","U","V"];
+ function activeSpellValues(snapshot,options){
+  const rows=snapshot?.spellStore?.rows;
+  if(!Array.isArray(rows)||!Array.isArray(options?.catalog)||!Array.isArray(options?.filters)||options.filters.length!==10||!Array.isArray(options?.sources))throw Error("Missing canonical spells or native options");
+  if(!options.sources.includes("其他"))throw Error("Missing other spell source option");
+  const groups=Array.from({length:10},()=>[]),seen=new Set();
+  for(const s of rows){
+   const level=int(s.level,"spell level");
+   if(level<0||level>9||s.available!==true||seen.has(s.name))throw Error("Invalid active spell identity");
+   seen.add(str(s.name,"spell name"));
+   const matches=options.catalog.filter(x=>x.level===level&&(s.eng?x.eng===s.eng:x.name===s.name));
+   if(matches.length!==1||!options.filters[level].includes(matches[0].name))throw Error("Unsupported or ambiguous native spell: "+s.name);
+   for(const k of ["school","time","range","duration","components","effect"])if(typeof s[k]!=="string"||!s[k].trim()||s[k]==="—")throw Error("Incomplete canonical spell "+s.name+": "+k);
+   if(typeof s.concentration!=="boolean"||typeof s.ritual!=="boolean"||!Array.isArray(s.origins)||s.origins.some(x=>typeof x!=="string"))throw Error("Incomplete canonical spell flags");
+   const source=classToken(s.source||"其他"),label=options.sources.includes(source)?source:"其他";
+   const effect=[s.damage?"傷害 "+s.damage:"",s.save?s.save+"豁免":"",s.attack||"",s.effect].filter(Boolean).join("；");
+   const origins=s.origins.length?"\n來源："+s.origins.join("／"):"";
+   const comp=s.components,flags=comp.split(/[（(]/)[0];
+   groups[level].push([true,label,matches[0].name,s.school,s.time,s.range,effect+origins,s.duration,s.concentration,s.ritual,/聲|(?:\bV\b)/.test(flags),/勢|(?:\bS\b)/.test(flags),/材|(?:\bM\b)/.test(flags),comp]);
+  }
+  const expected=[];
+  for(const [level,[start,end]] of SPELL_SECTIONS.entries()){
+   if(groups[level].length>end-start+1)throw Error("Spell section capacity exceeded: "+level);
+   for(let r=start;r<=end;r++){
+    const values=groups[level][r-start]||[false,"","","","","","","",false,false,false,false,false,""];
+    SPELL_COLUMNS.forEach((c,i)=>expected.push({cell:c+r,value:values[i]}));
+   }
+  }
+  return expected;
+ }
+ function planV551ActiveSpells(args){
+  const core=planV551WithProfile(args),expected=activeSpellValues(args.snapshot,args.spellOptions);
+  if(!Array.isArray(args.spellLayout))throw Error("Native spell layout verification required");
+  const layout=new Map(args.spellLayout.map(x=>[x.cell,x]));
+  for(const [level,[start,end]] of SPELL_SECTIONS.entries())for(let r=start;r<=end;r++){
+   const c=layout.get("C"+r),d=layout.get("D"+r),e=layout.get("E"+r);
+   if(!c||!d||!e||!(c.type==="BOOLEAN"||r===40&&c.type===""&&c.blank===true)||d.type!=="ONE_OF_RANGE"||d.range!=="='索引資料'!$E$3:$E$14"||e.type!=="ONE_OF_RANGE"||e.range!=="='法術篩選'!$"+String.fromCharCode(65+level)+"$2:$"+String.fromCharCode(65+level)+"$200")throw Error("Native spell layout mismatch at row "+r);
+  }
+  const requests=[];
+  const cells=new Map(expected.map(x=>[x.cell,x.value]));
+  for(const [start,end] of SPELL_SECTIONS){
+   for(const c of SPELL_COLUMNS)requests.push({updateCells:{start:{sheetId:args.spellSheetId,...addr(c+start)},rows:Array.from({length:end-start+1},(_,i)=>({values:[{userEnteredValue:typed(cells.get(c+(start+i)))}]})),fields:"userEnteredValue"}});
+   requests.push(update(args.spellSheetId,"C"+(start-2),typed("已選用")));
+   requests.push(update(args.spellSheetId,"V"+(start-2),typed("構材說明")));
+  }
+  if(layout.get("C40").type==="")requests.push({updateCells:{start:{sheetId:args.spellSheetId,...addr("C40")},rows:[{values:[{dataValidation:{condition:{type:"BOOLEAN"},strict:true,showCustomUi:true}}]}],fields:"dataValidation"}});
+  return {...core,requests:core.requests.concat(requests),activeSpells:{expected,layout:expected.filter(x=>/^[CDE]\d+$/.test(x.cell)).map(x=>({cell:x.cell,type:x.cell.startsWith("C")?"BOOLEAN":"ONE_OF_RANGE",range:x.cell.startsWith("C")?"":layout.get(x.cell).range})),headers:SPELL_SECTIONS.flatMap(([start])=>[{cell:"C"+(start-2),value:"已選用"},{cell:"V"+(start-2),value:"構材說明"}]),count:args.snapshot.spellStore.rows.length},unsupported:core.unsupported.map(x=>x==="spell list"?"spellbook and unsupported spell identity":x)};
+ }
  function verifyCore(plan,actual){
   if(![VERSION,ORIGINAL_CONTRACT].includes(plan?.contract)||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE,ORIGINAL_CONTRACT,planOriginalCore,profileValues,planV551WithProfile});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE,ORIGINAL_CONTRACT,planOriginalCore,profileValues,planV551WithProfile,activeSpellValues,planV551ActiveSpells});
 });

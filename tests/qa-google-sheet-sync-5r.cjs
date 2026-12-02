@@ -63,7 +63,8 @@ async function verifyActualCollector(){
  const browser=await chromium.launch({channel:"chrome",headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
-  await page.goto(pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
+  await page.goto(process.env.QA_URL||pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
+  if(process.env.QA_SPELL_FIXTURES)await page.waitForFunction(()=>SPELL_META14["火焰箭"]?.time==="動作"&&SPELL_META14["火焰箭"]?.range==="120 呎");
   await page.waitForFunction(()=>typeof renderFinal==="function"&&typeof acInfo==="function");
   await page.waitForFunction(()=>typeof window.CharacterSheetProjection5R?.collect==="function");
   const fixtures=await page.evaluate(()=>{
@@ -107,8 +108,16 @@ async function verifyActualCollector(){
    S.slotsUsed={l1:4,l2:0,pact:2};
    S.play.hp=Math.max(1,hpTotal()-5);renderFinal();
    const mixedAfter=window.CharacterSheetProjection5R.collect(),multiclassAfter=mixedAfter.spellStore;
-   return {out,native,mixed:[mixedSnapshot,mixedAfter],multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
+   // Real collector, same synthetic 2014 character, populated active spell list.
+   const wiz=spellStore2014("法師"),war=spellStore2014("邪術師");
+   wiz.cantrips=["火焰箭"];wiz.book=["魔法飛彈","護盾術","法師護甲","偵測魔法"];wiz.prepared=["魔法飛彈","護盾術"];
+   war.cantrips=["魔能爆"];war.known=["脆弱詛咒","迷蹤步"];
+   renderFinal();const spellFixture1=window.CharacterSheetProjection5R.collect();
+   wiz.prepared=["法師護甲","偵測魔法"];war.known=["脆弱詛咒"];
+   renderFinal();const spellFixture2=window.CharacterSheetProjection5R.collect();
+   return {out,native,mixed:[mixedSnapshot,mixedAfter],spellFixtures:[spellFixture1,spellFixture2],multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
   });
+  if(process.env.QA_SPELL_FIXTURES)fs.writeFileSync(process.env.QA_SPELL_FIXTURES,JSON.stringify(fixtures.spellFixtures));
   if(process.env.QA_PROFILE_FIXTURES)fs.writeFileSync(process.env.QA_PROFILE_FIXTURES,JSON.stringify([...fixtures.out.map(x=>x.snap),...fixtures.mixed]));
   for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));

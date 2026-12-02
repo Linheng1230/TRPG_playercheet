@@ -61,6 +61,13 @@
 - 原創版 70 核心欄位＋30 法術資源欄位＋1 revision；私人 QA 副本兩次真實 Google API 寫入 101/101 每輪一致，HP23→18、AC19→21、pact消耗1→2，公式開頭的玩家文字原樣保存，私人筆記未覆寫。原生母版9頁、配色、欄位及空白綁定讀回；Google 視覺驗收尚待。此為合成 snapshot 的 connector 實測，非網站 OAuth 或跨裝置鎖正式驗收。
 - 後續整合新 adapter 與既有 transport、雲端鎖、Google Picker/OAuth、完整角色欄位及公開 UI。母版的法術環位是展示網站結果，不以公式獨立計算。B 的第三方使用權由玩家確認；C 不依賴第三方母版授權。
 
+## V5.5.1 法術表與同檔 transport 整合
+- 2014 施法 metadata 缺失是 file:// 測試阻擋 fetch，不是已確認的正式站資料錯誤；使用隔離 HTTP 並等待既有 SPELL_META14 載入，六道法術的時間、射程、構材與持續時間正常。未更動共用資料庫或其他 owner 的 exporter。
+- 既有法術表十個環級區段、72 列、14 個欄位由 canonical active rows 同步（1008 格），另20個標題；使用實際 503 筆母版名稱索引及各環篩選，僅作身份／選單映射，不使用母版自己的法術機制查表。保留版型、格式、名稱及來源下拉；僅管理欄位的值／原 lookup 公式改用網站資料。C40 缺失 BOOLEAN 一次性修復。標題「已選用」涵蓋已準備、已知、授予法術，不等同資源尚可施放；「構材說明」保存原 canonical 構材文字，不假定都有成本。
+- 來源無對應選單時使用母版已有「其他」，保留完整來源 origins 於效果欄。未知、歧義、欄位缺失、不完整規則 metadata、超容量拒絕寫入，不靜默丟失。法術書（未準備的習得法術）尚未同步。
+- 同一私人 V5.5.1 QA 檔 revision7/8，原生 atomic batch 276/275 requests；兩次各1028/1028法術欄與標題讀回。第二次6→5道法術，原迷蹤步名稱清空且核取取消；私人筆記未覆寫。完整 transport verifier 以實際 rev8 Google 資料驗證1224個欄位及216項驗證規則，舊有196項均保留。2024聖武士固定授予至聖斬與尋獲坐騎，以既有真實 collector fixture 與 native 名稱索引做本機映射 PASS（非原生2024寫入）。Google native 格式 metadata 檢查，尚無此輪實際畫面驗收。
+- transport 已改用 planV551ActiveSpells、原生選單與欄位 preflight；包含 profile/active spell readback、版型錯誤及法術資料不一致的 mock regressions。仍未接正式 Google OAuth、真實 cloud exclusive coordinator 或公開操作入口。保留 previewOnly/readyForLive=false；原31頁母版未寫入，無公開模板發佈。
+
 ## 完整 Release Gate
 
 - 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、來源授權與隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。
