@@ -278,6 +278,272 @@ export const WOW_PUBLIC_CLASSES = Object.freeze([
   { id: "warrior", zh: "戰士", en: "Warrior", journalId: "wowWarrior000000", coreClassId: WOW_BASE_CLASS_IDS["warrior"] },
 ].map(x=>Object.freeze(x)));
 
+// Public catalogue names only; not playable rules.
+export const WOW_PUBLIC_SPECIALIZATIONS = Object.freeze([
+  {
+    "id": "death-knight.blood",
+    "classId": "death-knight",
+    "zh": "血魄",
+    "en": "Blood"
+  },
+  {
+    "id": "death-knight.frost",
+    "classId": "death-knight",
+    "zh": "冰霜",
+    "en": "Frost"
+  },
+  {
+    "id": "death-knight.unholy",
+    "classId": "death-knight",
+    "zh": "穢邪",
+    "en": "Unholy"
+  },
+  {
+    "id": "demon-hunter.devourer",
+    "classId": "demon-hunter",
+    "zh": "吞噬",
+    "en": "Devourer"
+  },
+  {
+    "id": "demon-hunter.havoc",
+    "classId": "demon-hunter",
+    "zh": "災虐",
+    "en": "Havoc"
+  },
+  {
+    "id": "demon-hunter.vengeance",
+    "classId": "demon-hunter",
+    "zh": "復仇",
+    "en": "Vengeance"
+  },
+  {
+    "id": "druid.balance",
+    "classId": "druid",
+    "zh": "平衡",
+    "en": "Balance"
+  },
+  {
+    "id": "druid.feral",
+    "classId": "druid",
+    "zh": "野性",
+    "en": "Feral"
+  },
+  {
+    "id": "druid.guardian",
+    "classId": "druid",
+    "zh": "守護",
+    "en": "Guardian"
+  },
+  {
+    "id": "druid.restoration",
+    "classId": "druid",
+    "zh": "恢復",
+    "en": "Restoration"
+  },
+  {
+    "id": "evoker.augmentation",
+    "classId": "evoker",
+    "zh": "強化",
+    "en": "Augmentation"
+  },
+  {
+    "id": "evoker.devastation",
+    "classId": "evoker",
+    "zh": "破滅",
+    "en": "Devastation"
+  },
+  {
+    "id": "evoker.preservation",
+    "classId": "evoker",
+    "zh": "保存",
+    "en": "Preservation"
+  },
+  {
+    "id": "hunter.beast-mastery",
+    "classId": "hunter",
+    "zh": "獸王",
+    "en": "Beast Mastery"
+  },
+  {
+    "id": "hunter.marksmanship",
+    "classId": "hunter",
+    "zh": "射擊",
+    "en": "Marksmanship"
+  },
+  {
+    "id": "hunter.survival",
+    "classId": "hunter",
+    "zh": "生存",
+    "en": "Survival"
+  },
+  {
+    "id": "mage.arcane",
+    "classId": "mage",
+    "zh": "秘法",
+    "en": "Arcane"
+  },
+  {
+    "id": "mage.fire",
+    "classId": "mage",
+    "zh": "火焰",
+    "en": "Fire"
+  },
+  {
+    "id": "mage.frost",
+    "classId": "mage",
+    "zh": "冰霜",
+    "en": "Frost"
+  },
+  {
+    "id": "monk.brewmaster",
+    "classId": "monk",
+    "zh": "酒仙",
+    "en": "Brewmaster"
+  },
+  {
+    "id": "monk.mistweaver",
+    "classId": "monk",
+    "zh": "織霧",
+    "en": "Mistweaver"
+  },
+  {
+    "id": "monk.windwalker",
+    "classId": "monk",
+    "zh": "御風",
+    "en": "Windwalker"
+  },
+  {
+    "id": "paladin.holy",
+    "classId": "paladin",
+    "zh": "神聖",
+    "en": "Holy"
+  },
+  {
+    "id": "paladin.protection",
+    "classId": "paladin",
+    "zh": "防護",
+    "en": "Protection"
+  },
+  {
+    "id": "paladin.retribution",
+    "classId": "paladin",
+    "zh": "懲戒",
+    "en": "Retribution"
+  },
+  {
+    "id": "priest.discipline",
+    "classId": "priest",
+    "zh": "戒律",
+    "en": "Discipline"
+  },
+  {
+    "id": "priest.holy",
+    "classId": "priest",
+    "zh": "神聖",
+    "en": "Holy"
+  },
+  {
+    "id": "priest.shadow",
+    "classId": "priest",
+    "zh": "暗影",
+    "en": "Shadow"
+  },
+  {
+    "id": "rogue.assassination",
+    "classId": "rogue",
+    "zh": "刺殺",
+    "en": "Assassination"
+  },
+  {
+    "id": "rogue.outlaw",
+    "classId": "rogue",
+    "zh": "暴徒",
+    "en": "Outlaw"
+  },
+  {
+    "id": "rogue.subtlety",
+    "classId": "rogue",
+    "zh": "敏銳",
+    "en": "Subtlety"
+  },
+  {
+    "id": "shaman.elemental",
+    "classId": "shaman",
+    "zh": "元素",
+    "en": "Elemental"
+  },
+  {
+    "id": "shaman.enhancement",
+    "classId": "shaman",
+    "zh": "增強",
+    "en": "Enhancement"
+  },
+  {
+    "id": "shaman.restoration",
+    "classId": "shaman",
+    "zh": "恢復",
+    "en": "Restoration"
+  },
+  {
+    "id": "warlock.affliction",
+    "classId": "warlock",
+    "zh": "痛苦",
+    "en": "Affliction"
+  },
+  {
+    "id": "warlock.demonology",
+    "classId": "warlock",
+    "zh": "惡魔學識",
+    "en": "Demonology"
+  },
+  {
+    "id": "warlock.destruction",
+    "classId": "warlock",
+    "zh": "毀滅",
+    "en": "Destruction"
+  },
+  {
+    "id": "warrior.arms",
+    "classId": "warrior",
+    "zh": "武器",
+    "en": "Arms"
+  },
+  {
+    "id": "warrior.fury",
+    "classId": "warrior",
+    "zh": "狂怒",
+    "en": "Fury"
+  },
+  {
+    "id": "warrior.protection",
+    "classId": "warrior",
+    "zh": "防護",
+    "en": "Protection"
+  }
+].map(Object.freeze));
+export const WOW_PUBLIC_ORIGIN_BRANCHES = Object.freeze([
+  {
+    "id": "gnome:mechagnome",
+    "zh": "機械地精"
+  },
+  {
+    "id": "elf:wowsptBloodElf00",
+    "zh": "血精靈"
+  },
+  {
+    "id": "elf:wowsptNightElf00",
+    "zh": "夜精靈"
+  },
+  {
+    "id": "elf:wowsptVoidElf000",
+    "zh": "虛無精靈"
+  },
+  {
+    "id": "elf:wowsptNightborne",
+    "zh": "夜裔"
+  }
+].map(Object.freeze));
+
 export function validateWowClassAtLevel(choice, context = {}) {
   if (!choice || typeof choice !== "object") return { ok: false, reason: "INVALID_CLASS_CHOICE" };
   const expected = WOW_BASE_CLASS_IDS[choice.wowClassId];
