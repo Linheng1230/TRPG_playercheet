@@ -92,7 +92,9 @@ async function verifyActualCollector(){
    S.sp=SPECIES_2014[0];S.bg=BACKGROUNDS_2014[0];S.base={str:10,dex:12,con:14,int:16,wis:10,cha:16};
    S.slotsUsed={l1:2,l2:1,pact:1};
    const multiclass=window.CharacterSheetProjection5R.collect().spellStore;
-   return {out,native,multiclass:{slots:multiclass.slots,profiles:multiclass.profiles}};
+   S.slotsUsed={l1:4,l2:0,pact:2};
+   const multiclassAfter=window.CharacterSheetProjection5R.collect().spellStore;
+   return {out,native,multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
   });
   for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));
@@ -111,6 +113,31 @@ async function verifyActualCollector(){
   }
   assert.deepEqual(fixtures.multiclass.slots,[{key:"l1",level:1,total:4,used:2,type:"法術位"},{key:"l2",level:2,total:2,used:1,type:"法術位"},{key:"pact",level:2,total:2,used:1,type:"契約"}]);
   assert.equal(fixtures.multiclass.profiles.length,2);
+  const slots=api.slotValues({spellStore:fixtures.multiclass}),after=api.slotValues({spellStore:fixtures.multiclassAfter});
+  assert.equal(slots.flatMap(x=>x.cells).length,26);
+  assert.equal(slots.find(x=>x.key==="l1").cells.filter(x=>x.used).length,2);
+  assert.equal(slots.find(x=>x.key==="pact").cells.filter(x=>x.used).length,1);
+  assert.equal(after.find(x=>x.key==="l1").used,4);assert.equal(after.find(x=>x.key==="pact").used,2);
+  assert.throws(()=>api.slotValues({spellStore:{slots:[{key:"l1",level:1,total:5,used:0}]}}),/Unrepresentable/);
+  assert.throws(()=>api.slotValues({spellStore:{slots:[{key:"l1",level:1,total:4,used:5}]}}),/Unrepresentable/);
+  const empty=api.slotValues({spellStore:{slots:[]}});
+  assert(empty.every(x=>x.total===0&&x.cells.every(c=>!c.available)));
+  if(process.env.QA_SLOT_METADATA){
+   const meta=JSON.parse(fs.readFileSync(process.env.QA_SLOT_METADATA,"utf8"));
+   const plan=api.planNativeSlots({...meta,snapshot:{spellStore:fixtures.multiclass}});
+   assert.equal(plan.requests.filter(r=>r.deleteConditionalFormatRule).length,22);
+   assert.equal(plan.slots.filter(c=>c.available).length,8);
+   assert.equal(plan.slots.filter(c=>c.used).length,4);
+   const kept=meta.conditionalFormats.filter((r,i)=>!plan.requests.some(x=>x.deleteConditionalFormatRule?.index===i));
+   const nextMeta={...meta,conditionalFormats:kept,installedNote:api.SLOT_NOTE,dataRowCount:104};
+   const next=api.planNativeSlots({...nextMeta,snapshot:{spellStore:fixtures.multiclassAfter}});
+   assert.equal(next.requests.filter(r=>r.deleteConditionalFormatRule).length,0);
+   assert.equal(next.slots.filter(c=>c.used).length,6);
+   assert.throws(()=>api.planNativeSlots({...meta,conditionalFormats:[],snapshot:{spellStore:fixtures.multiclass}}),/not established/);
+   const bad=JSON.parse(JSON.stringify(meta));bad.conditionalFormats[0].booleanRule.condition.values[0].userEnteredValue="=TRUE";
+   assert.throws(()=>api.planNativeSlots({...bad,snapshot:{spellStore:fixtures.multiclass}}),/Unknown slot/);
+   fs.writeFileSync(process.env.QA_SLOT_PLAN,JSON.stringify([plan,next]));console.log("NATIVE_SLOT_PLAN_READY 2");
+  }
   console.log("PASS 2014 mixed normal/pact slot identity and independent use");
   console.log("PASS actual browser canonical collector vs rendered sheet: "+fixtures.out.length+" class/edition fixtures × 61 numeric/training comparisons; no OAuth or Google write");
   if(process.argv.includes("--emit-native-fixture")){

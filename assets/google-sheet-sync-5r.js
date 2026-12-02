@@ -90,10 +90,69 @@
   }
   return {contract:VERSION,previewOnly:true,readyForLive:false,identity:who,revision,requests,expected:cells.map(x=>({cell:x.cell,value:x.value})),unsupported:["class/subclass and background choices",...(includeSkills?["feats"]:["skills and feats"]),"equipment and weapons","spell list and slots","creature instances","portrait and narrative","rest resources and temporary effects","cloud identity and revision locking"]};
  }
+ // Native template geometry: capacity is a layout constraint, never a rules table.
+ const SLOT_CELLS=Object.freeze({l1:["G7","H7","I7","J7"],l2:["G8","H8","I8"],l3:["G9","H9","I9"],l4:["G10","H10","I10"],l5:["G11","H11","I11"],l6:["L7","M7"],l7:["L8","M8"],l8:["L9"],l9:["L10"],pact:["J13","K13","L13","M13"]});
+ const SLOT_NOTE="網站單向同步：已勾選代表已消耗；空白代表沒有此法術位。";
+ function slotValues(snapshot){
+  if(!Array.isArray(snapshot?.spellStore?.slots))throw Error("Incomplete canonical slots");
+  const byKey=new Map();
+  for(const s of snapshot.spellStore.slots){
+   if(!Object.hasOwn(SLOT_CELLS,s.key)||byKey.has(s.key))throw Error("Invalid or duplicate slot identity");
+   int(s.level,"slot level");int(s.total,"slot total");int(s.used,"slot used");
+   if(s.level<1||s.level>9||s.key!=="pact"&&s.key!=="l"+s.level||s.key==="pact"&&s.level>5||s.total<1||s.total>SLOT_CELLS[s.key].length||s.used<0||s.used>s.total)throw Error("Unrepresentable slot state: "+s.key);
+   byKey.set(s.key,s);
+  }
+  return Object.entries(SLOT_CELLS).map(([key,cells])=>{
+   const s=byKey.get(key);
+   return {key,level:s?.level??(key==="pact"?0:Number(key.slice(1))),total:s?.total??0,used:s?.used??0,cells:cells.map((cell,i)=>({cell,available:i<(s?.total??0),used:i<(s?.used??0)}))};
+  });
+ }
+ function planNativeSlots({snapshot,spellSheetId,dataSheetId,dataStartRow,dataRowCount,conditionalFormats,installedNote}){
+  for(const v of [spellSheetId,dataSheetId,dataStartRow,dataRowCount])if(!Number.isSafeInteger(v)||v<0)throw Error("Invalid slot sheet binding");
+  if(spellSheetId===dataSheetId||!Array.isArray(conditionalFormats))throw Error("Missing slot metadata");
+  const groups=slotValues(snapshot),slots=groups.flatMap(x=>x.cells);
+  const coordKey=(r,c)=>r+":"+c;
+  const coordinates=new Set(slots.map(x=>{const p=addr(x.cell);return coordKey(p.rowIndex,p.columnIndex)}));
+  const oldIndices=[],oldCovered=new Set();
+  for(const [i,rule] of conditionalFormats.entries()){
+   const rangeCells=[];
+   let intersects=false,external=false;
+   for(const range of rule.ranges||[]){
+    if(range.sheetId!==spellSheetId)continue;
+    const r0=range.startRowIndex??0,r1=range.endRowIndex??Infinity,c0=range.startColumnIndex??0,c1=range.endColumnIndex??Infinity;
+    const hits=slots.map(x=>addr(x.cell)).filter(x=>x.rowIndex>=r0&&x.rowIndex<r1&&x.columnIndex>=c0&&x.columnIndex<c1);
+    if(hits.length){intersects=true;if((r1-r0)*(c1-c0)!==hits.length)external=true;rangeCells.push(...hits);}
+    else external=true;
+   }
+   if(!intersects)continue;
+   const f=rule.booleanRule?.condition;
+   if(external||f?.type!=="CUSTOM_FORMULA"||!/^=\$D\$?1[23]<\d+$/.test(f.values?.[0]?.userEnteredValue||""))throw Error("Unknown slot conditional format; stop instead of overwriting");
+   oldIndices.push(i);
+   for(const x of rangeCells)oldCovered.add(coordKey(x.rowIndex,x.columnIndex));
+  }
+  // Native V5.5.1 contains one old slot rule per checkbox (some share ranges).
+  // After migration a note marks the managed range; do not silently alter another layout.
+  if(oldIndices.length&&oldCovered.size!==coordinates.size)throw Error("Incomplete slot format ownership");
+  if(!oldIndices.length&&installedNote!==SLOT_NOTE)throw Error("Slot migration not established");
+  if(installedNote&&installedNote!==SLOT_NOTE)throw Error("Unmanaged slot note; preserve it");
+  const requests=oldIndices.sort((a,b)=>b-a).map(index=>({deleteConditionalFormatRule:{sheetId:spellSheetId,index}}));
+  const rows=groups.flatMap(x=>[[x.key+".level",x.level],[x.key+".total",x.total],[x.key+".used",x.used]]);
+  if(dataStartRow+rows.length>dataRowCount)requests.push({appendDimension:{sheetId:dataSheetId,dimension:"ROWS",length:dataStartRow+rows.length-dataRowCount}});
+  requests.push({updateCells:{start:{sheetId:dataSheetId,rowIndex:dataStartRow,columnIndex:0},rows:rows.map(row=>({values:row.map(v=>({userEnteredValue:typed(v)}))})),fields:"userEnteredValue"}});
+  for(const x of slots){
+   const cell={userEnteredFormat:{backgroundColorStyle:{rgbColor:x.available?{red:1,green:1,blue:1}:{red:0.02745098,green:0.08235294,blue:0.16862746}}}};
+   if(x.available){cell.userEnteredValue={boolValue:x.used};cell.dataValidation={condition:{type:"BOOLEAN"},strict:true,showCustomUi:true};}
+   requests.push({updateCells:{start:{sheetId:spellSheetId,...addr(x.cell)},rows:[{values:[cell]}],fields:"userEnteredValue,dataValidation,userEnteredFormat.backgroundColorStyle"}});
+  }
+  const pact=groups.find(x=>x.key==="pact"),levelText=pact.total?["","一環","二環","三環","四環","五環"][pact.level]:"";
+  requests.push(update(spellSheetId,"H13",typed(levelText)));
+  requests.push({updateCells:{start:{sheetId:spellSheetId,...addr("F6")},rows:[{values:[{note:SLOT_NOTE}]}],fields:"note"}});
+  return {previewOnly:true,readyForLive:false,groups,slots,levelText,requests,dataStartRow,expectedData:rows};
+ }
  function verifyCore(plan,actual){
   if(plan?.contract!==VERSION||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,SLOT_NOTE});
 });
