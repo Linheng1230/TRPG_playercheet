@@ -14,7 +14,7 @@
 
 既有 assets/character-sheet-xlsx-export.js 的 ensureExportData / spellData 是現有匯出 collector；候選已提供 CharacterSheetProjection5R.collect()，XLSX 與 Google Sheets 測試共同讀取同一份 detached snapshot，非另一套規則。法術位統一使用 playStatusSlots() 的 key/level/max 與原有 slotsUsed[key]，施法資料使用 playStatusSpellcasting()。Issue #188 的完整生物實例、條件式裝備等其他缺口仍待處理。角色卡與跑團基礎數值 vs 明確標示的臨時效果應保有不同語意。
 
-原 V5.5.1 角色參考未修改；已建立私人母版候選、清除個人儲存格並確認保留 31 張原始工作表，未公開分享。另建獨立私人 QA 副本，新增一張隱藏同步資料表。浮動立繪／Token 尚未完整確認，原作者非宣傳／非營利限制仍有效，不能將候選直接發放。Google OAuth 候選 PR #165 尚未合併，本階段未接 production OAuth；實際 Sheets 寫入僅由已授權的私人測試連接器操作，不是網站登入或正式同步。
+原 V5.5.1 角色參考未修改；已建立私人母版候選、清除個人儲存格並確認保留 31 張原始工作表，未公開分享。另建獨立私人 QA 副本，新增一張隱藏同步資料表。浮動立繪／Token 尚未完整確認，使用者已於 2026-12-03 明確確認取得 V5.5.1 母版使用權；母版授權不再是本工程的禁止項目或待確認發布關卡。保留原作者署名，依已取得授權範圍使用；不因此自動變更私人檔案分享權限。Google OAuth 候選 PR #165 尚未合併，本階段未接 production OAuth；實際 Sheets 寫入僅由已授權的私人測試連接器操作，不是網站登入或正式同步。
 
 ## 已查核的核心欄位
 
@@ -44,7 +44,7 @@
 - Google 官方規格：https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate 、https://developers.google.com/workspace/drive/api/reference/rest/v3/files 、https://developers.google.com/workspace/sheets/api/scopes 。
 
 ## 最新裁決：V5.5.1 原有乾淨母版唯一主線（2026-12-03）
-- 使用者再次明確確認 V5.5.1（31 原有工作表）才是指定乾淨母版。保留原生完整母版與既有私人 QA 副本，禁止重新設計、降版或另建同義母版。V4.8.5 14 頁成果僅作舊版相容；v0.1/v0.2 原型均擱置。原有母版仍私人、未改動，浮動立繪/Token 和使用權限制待確認；不得公開分發。
+- 使用者再次明確確認 V5.5.1（31 原有工作表）才是指定乾淨母版。保留原生完整母版與既有私人 QA 副本，禁止重新設計、降版或另建同義母版。V4.8.5 14 頁成果僅作舊版相容；v0.1/v0.2 原型均擱置。原有母版仍私人、未改動，浮動立繪/Token 與乾淨資料驗收待完成。使用者已確認取得 V5.5.1 母版使用權，解除原母版授權阻擋；依本文件操作與資料權限進行正式整合。
 - planV551WithProfile 以同一既有 collector、同一 revision / atomic batch 增加 15 個主卡/法術表欄位（含原有 AL20 SUM 的結果讀回），另有15個隱藏資料鍵值。以實際母版選單值精確對應，聖武士/邪術師等只做名稱 alias；2014 既有 classSummary 嚴格解析且驗總等級、最多三職，2024 單職；不支援的規則版、錯配施法 profile、缺少/歧義選項、超出容量直接拒絕。此為既有 collector 的暫時展示欄映射，尚待共享 owner 提供穩定 class entries（該 collector 正有其他 owner lease，未修改）。
 - 同一既有私人 V5.5.1 QA 檔 revision5/6 實際寫入116/115 requests，70主卡+40簡卡+26 slot 格+30 slot metadata+15 profile+15 profile metadata=196/196 每輪零差異。2014 合成法師3/邪術師3（總6），DC14/命中+6 各自讀回，第三職空白、人類/侍僧下拉保留、HP41→36，私人筆記未覆寫。實際瀏覽器10組單職與兼職 profile 及610項舊 core 比對 PASS。僅欄位映射、未驗證整份 2014/2024 特性正文或子職業/血脈；未接 transport 新 profile 讀回、正式 OAuth 或跨裝置鎖，不啟用玩家端。
 - 仍需補子職業、血脈、角色設定、專長及完整職業特性、裝備、法術清單、職業資源、召喚物/立繪。未有合法選單身份時不自行改資料庫或開啟來源選項。
@@ -55,11 +55,11 @@
 - 既有 5R創角設定及戰鬥資源有獨立規則公式；後續必須接網站 canonical 職業、物種、法術位、資源及所有角色資料，不能以核心70欄的 PASS 宣稱完整相容。新 schema 的 transport、OAuth、權限與真實 UI 仍待；B 保留其他已驗證合法母版相容。
 
 ## B / C 雙母版發布路線（歷史決策；C 獨立重畫已被上述裁決取代）
-- B：玩家自行提供有權使用的乾淨母版，以已知 schema 的明確 adapter 運作；首個支援候選 V5.5.1。未驗證版型、未確認使用權、含私人角色資料時停止，不猜儲存格、不提供第三方母版下載、不修改來源母版。
+- B：玩家自行提供有權使用的乾淨母版，以已知 schema 的明確 adapter 運作；首個支援候選 V5.5.1。未驗證版型、其他未獲授權母版、含私人角色資料時停止，不猜儲存格、不提供第三方母版下載、不修改來源母版。
 - C：獨立原創「冒險者卷宗」v0.1，9 張原生工作表，contract=dnd5r-owned-v1。未複製第三方版型、規則庫、圖片、私人資料；角色總覽、屬性與技能、法術資源為網站同步管理區，其餘職業/特性、裝備、法術清單、生物預留未同步，冒險筆記僅玩家手動維護。同步契約記錄 schema、account、character、revision。母版保持空白未綁定、私人存取；不將 ID 寫入公開 repo。
 - assets/google-sheet-owned-template-5r.js：以既有 coreValues/skillValues/slotValues 對應獨立版型，不另算規則，明確拒絕錯誤 schema、權限確認缺失、錯 owner/角色及舊 revision。兩種模板共用同一 canonical projection，選擇器只接受已註冊的 schema，不宣稱任意試算表可直接同步。
 - 原創版 70 核心欄位＋30 法術資源欄位＋1 revision；私人 QA 副本兩次真實 Google API 寫入 101/101 每輪一致，HP23→18、AC19→21、pact消耗1→2，公式開頭的玩家文字原樣保存，私人筆記未覆寫。原生母版9頁、配色、欄位及空白綁定讀回；Google 視覺驗收尚待。此為合成 snapshot 的 connector 實測，非網站 OAuth 或跨裝置鎖正式驗收。
-- 後續整合新 adapter 與既有 transport、雲端鎖、Google Picker/OAuth、完整角色欄位及公開 UI。母版的法術環位是展示網站結果，不以公式獨立計算。B 的第三方使用權由玩家確認；C 不依賴第三方母版授權。
+- 後續整合新 adapter 與既有 transport、雲端鎖、Google Picker/OAuth、完整角色欄位及公開 UI。母版的法術環位是展示網站結果，不以公式獨立計算。B 的其他第三方母版使用權由玩家確認；指定 V5.5.1 已由使用者確認取得使用權。C 為已擱置歷史原型。
 
 ## V5.5.1 法術表與同檔 transport 整合
 - 2014 施法 metadata 缺失是 file:// 測試阻擋 fetch，不是已確認的正式站資料錯誤；使用隔離 HTTP 並等待既有 SPELL_META14 載入，六道法術的時間、射程、構材與持續時間正常。未更動共用資料庫或其他 owner 的 exporter。
@@ -70,7 +70,7 @@
 
 ## 完整 Release Gate
 
-- 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、來源授權與隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。
+- 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。
 - 延伸共用 projection：2014／2024 職業、等級、物種、背景、專長、技能、職業選擇、語言工具、武器、物品、裝備同調、法術、法術位／免費次數、生命骰／資源、所有獨立生物實例、背景、立繪、跑團狀態。現有版型只容納部分職業／武器／生物時，擴充清楚列出資料或明確阻擋；不得只取第一筆。WoW 規則依既有合法私人 provider，不公開付費內容。
 - 使用 Google Sheets 原生公式有效值讀回，而不是只看 HTTP 成功。主卡、簡卡與關聯 tab 數值、選項、核取方塊、原生格式要符合網站。
 - 使用兩個隔離測試帳號走實際建立、修改、同步、角色切換、同 URL、重登、跨裝置、授權拒絕／到期、斷線、同時儲存、重複／錯 owner／錯母版、權限隔離。使用真實瀏覽器與試算表讀回，禁止以 mock PASS 取代 Live-UAT。
