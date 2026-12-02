@@ -2,7 +2,7 @@
 const itemRefState={q:"",rarity:"all",attune:"all"};
 const creatureRefState={q:"",mode:new Set(["player"]),source:new Set(),cr:"all",size:new Set(),type:new Set(),druidLevel:2,moon:false};
 const PR_RARITY={common:"普通",uncommon:"非普通",rare:"稀有","very rare":"極珍稀",legendary:"傳說",artifact:"神器"};
-const PR_ITEM_TYPE={HA:"重甲",LA:"輕甲",MA:"中甲",M:"武器",INS:"樂器",P:"藥水",RD:"權杖",RG:"戒指",S:"盾牌",SC:"卷軸",SCF:"施法法器",WD:"魔杖",wondrous:"奇物"};
+const PR_ITEM_TYPE={HA:"重甲",LA:"輕甲",MA:"中甲",M:"武器",R:"遠程武器",A:"彈藥",INS:"樂器",P:"藥水",RD:"權杖",RG:"戒指",S:"盾牌",SC:"卷軸",SCF:"施法法器",WD:"魔杖",wondrous:"奇物"};
 const PR_SIZE={T:"微型",S:"小型",M:"中型",L:"大型",H:"巨型",G:"超巨型"};
 const PR_TYPE={aberration:"異怪",beast:"野獸",celestial:"天族",construct:"構裝體",dragon:"龍類",elemental:"元素",fey:"妖精",fiend:"邪魔",giant:"巨人",humanoid:"類人生物",monstrosity:"怪獸",ooze:"泥怪",plant:"植物",undead:"不死生物"};
 const PR_SOURCE={XMM:"2025 怪物圖鑑",XPHB:"2024 玩家手冊",XDMG:"2024 地下城主指南"};
