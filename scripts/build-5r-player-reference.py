@@ -221,6 +221,43 @@ def numeric_ammo_zh(x):
     return {"nameZh":x["baseNameZh"]+" "+n,"attunementTextZh":"","sectionsZh":[{"h":"","t":t}],"bodyZh":t}
 
 
+# SRD 5.2.1 pp.209, 220, 231. Explicit family constraints, shared base armor registry.
+SPECIAL_ARMOR_RULES={
+ "Adamantine Armor":("Adamantine","adamantine","uncommon",209,8,None,
+    "While worn, this armor turns Critical Hits against the wearer into normal hits."),
+ "Mithral Armor":("Mithral","mithral","uncommon",231,8,None,
+    "This armor is light and flexible enough to wear beneath ordinary clothes. It removes its normal Strength requirement and its normal Disadvantage on Dexterity (Stealth) checks."),
+ "Elven Chain":("Elven","elven","rare",220,2,"+1",
+    "While wearing this armor, gain +1 AC and count as trained with this particular armor, even without Medium or Heavy armor training.")
+}
+def special_armor_variants(up):
+    base=json.loads((up/"data/items-base.json").read_text(encoding="utf-8"))["baseitem"]
+    base=[b for b in base if b.get("source")=="XPHB" and b["name"] in NUMERIC_ARMOR_BASE_ZH]
+    variants=json.loads((up/"data/magicvariants.json").read_text(encoding="utf-8"))["magicvariant"]
+    result=[]
+    for family,(prefix,mode,rarity,page,count,bonus,rule) in SPECIAL_ARMOR_RULES.items():
+        v=[v for v in variants if v.get("name")==family and v.get("inherits",{}).get("source")=="XDMG"]
+        assert len(v)==1
+        v=v[0];i=v["inherits"]
+        assert i["srd52"] is True and i["rarity"]==rarity and i.get("bonusAc")==bonus and not i.get("reqAttune")
+        matches=[b for b in base if any(all(b.get(k)==val for k,val in req.items()) for req in v["requires"]) and not (v.get("excludes") and all(b.get(k)==val for k,val in v["excludes"].items()))]
+        assert len(matches)==count and all(b.get("srd52") is True and b["type"] in ("MA|XPHB","HA|XPHB") and b["name"]!="Hide Armor" for b in matches)
+        for b in matches:
+            title=prefix+" "+b["name"]
+            result.append({"id":re.sub(r"[^a-z0-9]+","-",title.lower()).strip("-")+"|xdmg","name":title,"source":"XDMG","page":i["page"],"type":b["type"].split("|")[0],"rarity":rarity,"attunement":False,"attunementText":"","baseItem":b["name"].lower()+"|xphb","charges":None,"bonusAc":bonus,"bonusWeapon":None,"bonusSpellAttack":None,"bonusSpellSaveDc":None,"sections":[{"h":"","t":rule}],"variantRule":"special-armor-srd521","armorMode":mode,"baseNameZh":NUMERIC_ARMOR_BASE_ZH[b["name"]],"ruleSource":{"name":"SRD 5.2.1","page":page,"license":"CC BY 4.0","url":"https://www.dndbeyond.com/srd"}})
+    assert len(result)==18 and len({x["id"] for x in result})==18
+    return result
+def special_armor_zh(x):
+    mode=x["armorMode"]
+    prefix={"adamantine":"\u7cbe\u91d1","mithral":"\u79d8\u9280","elven":"\u7cbe\u9748"}[mode]
+    t={
+     "adamantine":"\u7a7f\u8457\u6b64\u8b77\u7532\u6642\uff0c\u5c0d\u4f60\u9020\u6210\u7684\u4efb\u4f55\u91cd\u64ca\u6539\u70ba\u666e\u901a\u547d\u4e2d\u3002",
+     "mithral":"\u6b64\u8b77\u7532\u8f15\u76c8\u4e14\u67d4\u97cc\uff0c\u53ef\u7a7f\u5728\u666e\u901a\u8863\u7269\u4e0b\u65b9\u3002\u82e5\u539f\u672c\u6709\u529b\u91cf\u9700\u6c42\uff0c\u6216\u4f7f\u654f\u6377\uff08\u96b1\u533f\uff09\u6aa2\u5b9a\u5177\u6709\u52a3\u52e2\uff0c\u6b64\u7248\u672c\u7686\u4e0d\u5177\u6709\u8a72\u9650\u5236\u3002",
+     "elven":"\u7a7f\u8457\u6b64\u8b77\u7532\u6642\uff0c\u8b77\u7532\u7b49\u7d1a\u7372\u5f97 +1 \u52a0\u503c\u3002\u5373\u4f7f\u672a\u53d7\u904e\u4e2d\u7532\u6216\u91cd\u7532\u8a13\u7df4\uff0c\u4f60\u4ecd\u8996\u70ba\u5df2\u53d7\u904e\u9019\u4ef6\u8b77\u7532\u7684\u8a13\u7df4\u3002"
+    }[mode]
+    return {"nameZh":prefix+x["baseNameZh"],"attunementTextZh":"","sectionsZh":[{"h":"","t":t}],"bodyZh":t}
+
+
 def main():
     head=subprocess.run(["git","rev-parse","HEAD"],cwd=UP,capture_output=True,text=True,check=True).stdout.strip()
     if head!=COMMIT:raise SystemExit(f"upstream pin mismatch {head}")
@@ -244,7 +281,8 @@ def main():
     weapons=numeric_weapon_variants(UP)
     armor=numeric_armor_variants(UP)
     ammo=numeric_ammo_variants(UP)
-    variants=weapons+armor+ammo
+    special_armor=special_armor_variants(UP)
+    variants=weapons+armor+ammo+special_armor
     assert not ({x["id"] for x in magic}&{x["id"] for x in variants})
     magic.extend(variants)
     magic.sort(key=lambda z:(z["rarity"],z["name"]))
@@ -293,7 +331,7 @@ def main():
         })
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
-          "rawXDMGItems":len(xdmg),"magicItems":len(magic),"baseMagicItems":base_magic_count,"srdNumericWeaponVariants":len(weapons),"srdNumericArmorVariants":len(armor),"srdNumericAmmoVariants":len(ammo),
+          "rawXDMGItems":len(xdmg),"magicItems":len(magic),"baseMagicItems":base_magic_count,"srdNumericWeaponVariants":len(weapons),"srdNumericArmorVariants":len(armor),"srdNumericAmmoVariants":len(ammo),"srdSpecialArmorVariants":len(special_armor),
           "creatures":{"XMM":sum(x["source"]=="XMM" for x in creatures),"XPHB":sum(x["source"]=="XPHB" for x in creatures),"XDMG":sum(x["source"]=="XDMG" for x in creatures)},
           "playerCategories":{"summonedBySpell":sum(bool(x["summonedBySpell"]) for x in creatures),"summonedByClass":sum(bool(x["summonedByClass"]) for x in creatures),
                               "familiar":sum(x["familiar"] for x in creatures),"spellRefs":sum(bool(x["spellRefs"]) for x in creatures),

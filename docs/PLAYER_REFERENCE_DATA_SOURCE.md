@@ -5,7 +5,7 @@ Upstream: 5etools-mirror-3/5etools-src v2.37.0, commit 8c026b807fac21862a309379a
 ## Scope
 
 - Raw XDMG item-source records: 584. This includes mundane treasure/trade goods and must not be called 584 magic items.
-- Direct XDMG magic items (`rarity != none`): 435; 114 reviewed concrete numeric weapons, 39 armor/shields, and 15 ammunition variants; total 603.
+- Direct XDMG magic items (`rarity != none`): 435; 114 reviewed concrete numeric weapons, 39 armor/shields, and 15 ammunition variants, and 18 special armor variants; total 621.
 - Creatures: XMM 503 + XPHB 15 + XDMG 2 = 520.
 - Builder: `scripts/build-5r-player-reference.py`.
 - Generated data: `assets/data/magic-items-5r.js`, `assets/data/creatures-5r.js`, `assets/data/player-reference-5r-meta.js`.
@@ -69,3 +69,7 @@ SRD 5.2.1 pp. 210, 243: 36 concrete armor variants and 3 shields; total 588 entr
 ### Reviewed numeric ammunition
 
 SRD 5.2.1 p.209: 15 concrete single-piece ammunition variants; total 603. The initial resource grant requires an explicit DM-approved quantity, records it atomically and preserves earlier receipts. The shop uses a DM-approved price per piece; ten pieces have the value of a potion of the same rarity. The combat resource panel previews a single shot with the compatible configured weapon, never modifies permanent weapon stats, and records the player/DM-confirmed hit and recovery outcome. Recovered hits become mundane inventory; recovered misses retain magic. No premium source or private tables are distributed.
+
+### Reviewed special armor
+
+SRD 5.2.1 pp.209, 220, 231: eight adamantine armor, eight mithral armor and two elven chain choices. Uses the existing one-per-slot effective equipment projection. Mithral removes only its own armor Strength and Stealth restrictions; elven training applies only to the specific equipped armor and adds +1 AC. Adamantine converts incoming critical hits to normal hits while worn: the player/DM resolves the attack outcome manually with an active rule reminder. No global training, blanket Stealth advantage, or automatic damage reduction. No premium data distributed.

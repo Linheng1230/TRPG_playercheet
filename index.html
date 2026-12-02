@@ -1755,13 +1755,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/species-lore-2024.js"></script>
 <script src="assets/data/feat-5r-full-rules.js"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
-<script src="assets/data/magic-items-5r.js?v=3100034ae5051d1a"></script>
-<script src="assets/data/magic-items-5r-zh.js?v=69bd5293a7e80684"></script>
+<script src="assets/data/magic-items-5r.js?v=14f6c2581250f7c4"></script>
+<script src="assets/data/magic-items-5r-zh.js?v=5a7a47a5db923b21"></script>
 <script src="assets/data/creatures-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
-<script src="assets/data/player-reference-5r-meta.js?v=ea437352c520e2eb"></script>
-<script src="assets/data/player-reference-zh-meta.js?v=ef2026c7f4a2e37a"></script>
-<script src="assets/magic-item-import-5r.js?v=7df636cb00a3cf44"></script>
+<script src="assets/data/player-reference-5r-meta.js?v=7b094885192895e4"></script>
+<script src="assets/data/player-reference-zh-meta.js?v=689633d489efc4db"></script>
+<script src="assets/magic-item-import-5r.js?v=17d33cab36d0324a"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=c92bccc498687fde"></script>
 <script src="assets/starting-resources-ui-5r.js?v=334ef13a21cd20ae"></script>
@@ -5441,7 +5441,7 @@ function speedInfo(){
  }
  if(n==="遊俠"&&S.level>=6){sp+=10;rows.push({l:"漫遊者(6 級)",v:10})}
  const str=finalScore("str");
- if(a&&a.str&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
+ if(a&&a.str&&!eq.armorCopy?.ignoreStrength&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
  return {total:Math.max(0,sp),rows};
 }
 /* ── 豁免:併入職業授予的額外熟練與靈光加值 ── */
@@ -5502,10 +5502,10 @@ function acInfo(){
      total+=use;rows.push({l:`敏捷調整值(中甲上限 +${cap}${hasFeatNamed("中甲大師")?",中甲大師":""})`,v:use});
      if(dm>cap)notes.push(`敏捷調整值 ${fmt(dm)} 超出中甲上限,只計 +${cap}`);
    }else rows.push({l:"重甲不計敏捷調整值",v:0});
-   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
+   if(!ap[a.cat]&&!eq.armorCopy?.trainedWithThisArmor)notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
    const str=finalScore("str");
-   if(a.str&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
-   if(a.stealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
+   if(a.str&&!eq.armorCopy?.ignoreStrength&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
+   if(a.stealth&&!eq.armorCopy?.ignoreArmorStealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
  }else{
    const u=resolveUnarmored();
    total=u.base;rows.push({l:u.label.split("(")[0]+"(基礎)",v:u.base});
@@ -8404,7 +8404,7 @@ function renderPlayStatusTab(){
   </section>
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
-  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}${window.MagicItemImport5R?.playAmmoHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
+  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}${window.MagicItemImport5R?.playAmmoHTML(S)||""}${window.MagicItemImport5R?.playArmorRuleHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
@@ -10270,7 +10270,7 @@ function exportJSON(){
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"",prog().subs[S.sub].n,+l)):[],
    生命值上限:hpTotal(),護甲等級:ac?.total??null,
    護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
-   護甲等級備註:ac?.notes||[],目前護甲:effectiveGear5R().armorCopy?.name||effectiveGear5R().armor||null,持盾:effectiveGear5R().shield,魔法護甲ID:effectiveGear5R().armorCopy?.id||null,魔法盾牌ID:effectiveGear5R().shieldCopy?.id||null,
+   護甲等級備註:ac?.notes||[],目前護甲:effectiveGear5R().armorCopy?.name||effectiveGear5R().armor||null,持盾:effectiveGear5R().shield,魔法護甲ID:effectiveGear5R().armorCopy?.id||null,魔法盾牌ID:effectiveGear5R().shieldCopy?.id||null,有效魔法護甲:effectiveGear5R().armorCopy||null,
    創角確認狀態:{職業:!!S.classConfirmed,背景:!!S.bgConfirmed,物種:!!S.spConfirmed,屬性:!!S.abilitiesConfirmed,技能:!!S.skillsConfirmed,子職業:!!S.subConfirmed},
    速度:speedInfo()?speedInfo().total:null,
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null

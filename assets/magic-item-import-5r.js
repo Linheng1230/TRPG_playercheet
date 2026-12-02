@@ -67,7 +67,7 @@ const miscProtectionDuplicate=(s,id)=>{
  const label=String(s?.gear?.miscLabel||"");
  if(protectionRules[id]?.alias.test(label))return true;
  const x=catalog().find(x=>x.id===id);
- if(!numericArmor(x))return false;
+ if(!reviewedArmor(x))return false;
  const norm=v=>String(v||"").toLowerCase().replace(/\s+/g,"");
  return [x.name,zh(x).nameZh].filter(Boolean).some(v=>norm(label).includes(norm(v)));
 };
@@ -79,34 +79,39 @@ function projectCopy(x,id,index,list){
  const raw=Array.isArray(list)?list[index]||{}:{};
  const max=Number.isSafeInteger(x.charges)&&x.charges>0?x.charges:null;
  const current=max!==null&&numeric(raw.charges)&&Number.isInteger(Number(raw.charges))&&Number(raw.charges)>=0&&Number(raw.charges)<=max?Number(raw.charges):null;
- return {index,weightLb:id===bagId?5:weight(raw.weightLb)??(numericAmmo(x)?weight(x.unitWeightLb):null)??((x.variantRule==="numeric-weapon-srd521"||numericArmor(x))?weight(ordinaryWeights[x.baseNameZh]):null),fixedWeight:id===bagId,container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
+ return {index,weightLb:id===bagId?5:weight(raw.weightLb)??(numericAmmo(x)?weight(x.unitWeightLb):null)??((x.variantRule==="numeric-weapon-srd521"||reviewedArmor(x))?weight(ordinaryWeights[x.baseNameZh]):null),fixedWeight:id===bagId,container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
 }
 
 const numericAmmo=x=>x?.variantRule==="numeric-ammo-srd521";
 const numericArmor=x=>x?.variantRule==="numeric-armor-srd521";
+const reviewedArmor=x=>numericArmor(x)||(x?.variantRule==="special-armor-srd521"&&["adamantine","mithral","elven"].includes(x.armorMode));
 const armorSlot=x=>x.type==="S"?"shield":"armor";
-const reviewedProtection=id=>!!protectionRules[id]||numericArmor(catalog().find(x=>x.id===id));
+const reviewedProtection=id=>!!protectionRules[id]||reviewedArmor(catalog().find(x=>x.id===id));
 function effectiveEquipment(s){
  const g=s?.gear||{},out={armor:g.armor||"",shield:!!g.shield,armorCopy:null,shieldCopy:null,notes:[]};
  if(s?.ruleset!=="2024"||!owned(s).length)return out;
  const worn=rows(s).filter(r=>r.group==="armor").flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn&&d.bagIndex===null).map(d=>({x:r.x,id:r.id,index:d.index,d})));
  for(const slot of ["armor","shield"]){
-  const candidates=worn.filter(r=>armorSlot(r.x)===slot),numeric=candidates.filter(r=>numericArmor(r.x));
+  const candidates=worn.filter(r=>armorSlot(r.x)===slot),numeric=candidates.filter(r=>reviewedArmor(r.x));
   if(!numeric.length)continue;
   if(candidates.length!==1){out.notes.push((slot==="armor"?"\u8b77\u7532":"\u76fe\u724c")+"\uff1a\u540c\u6642\u6a19\u8a18\u591a\u4ef6\uff0c\u8acb\u5148\u78ba\u8a8d\u5be6\u969b\u7a7f\u6234\uff0c\u672a\u81ea\u52d5\u5957\u7528\u9b54\u6cd5\u88dd\u5099\u3002");continue}
-  const r=numeric[0],n=Number(r.x.bonusAc);if(!Number.isInteger(n)||n<1||n>3)continue;
+  const r=numeric[0],n=Number(r.x.bonusAc??0);if(!Number.isInteger(n)||n<0||n>3||numericArmor(r.x)&&n===0)continue;
   let bonus=n;
-  if(Number(g.miscAC)&&miscProtectionDuplicate(s,r.id)){bonus=0;out.notes.push(name(r.x)+"\uff1a\u5176\u4ed6 AC \u5df2\u5305\u542b\u6b64\u7269\u54c1\uff0c\u4e0d\u91cd\u8907\u52a0\u7b97\u3002")}
-  else if(Number(g.miscAC)&&r.d.miscACReview!==miscAcSignature(s)){bonus=0;out.notes.push(name(r.x)+"\uff1a\u8acb\u78ba\u8a8d\u5176\u4ed6 AC \u52a0\u503c\u672a\u91cd\u758a\u3002")}
+  if(n>0&&Number(g.miscAC)&&miscProtectionDuplicate(s,r.id)){bonus=0;out.notes.push(name(r.x)+"\uff1a\u5176\u4ed6 AC \u5df2\u5305\u542b\u6b64\u7269\u54c1\uff0c\u4e0d\u91cd\u8907\u52a0\u7b97\u3002")}
+  else if(n>0&&Number(g.miscAC)&&r.d.miscACReview!==miscAcSignature(s)){bonus=0;out.notes.push(name(r.x)+"\uff1a\u8acb\u78ba\u8a8d\u5176\u4ed6 AC \u52a0\u503c\u672a\u91cd\u758a\u3002")}
   out[slot]=slot==="shield"?true:r.x.baseNameZh;
-  out[slot+"Copy"]={id:r.id,index:r.index,base:r.x.baseNameZh,name:name(r.x),bonus};
+  const mode=r.x.variantRule==="special-armor-srd521"?r.x.armorMode:null;
+  out[slot+"Copy"]={id:r.id,index:r.index,base:r.x.baseNameZh,name:name(r.x),bonus,...(mode?{mode,ignoreStrength:mode==="mithral",ignoreArmorStealth:mode==="mithral",trainedWithThisArmor:mode==="elven",normalHitInsteadOfCritical:mode==="adamantine"}:{})};
+  if(mode==="adamantine")out.notes.push(name(r.x)+"\uff1a\u53d7\u5230\u7684\u91cd\u64ca\u6539\u70ba\u666e\u901a\u547d\u4e2d\uff08\u7531 DM \u7d50\u7b97\uff09\u3002");
+  if(mode==="mithral")out.notes.push(name(r.x)+"\uff1a\u7121\u6b64\u8b77\u7532\u9020\u6210\u7684\u529b\u91cf\u9700\u6c42\u8207\u96b1\u533f\u52a3\u52e2\uff1b\u53ef\u7a7f\u5728\u666e\u901a\u8863\u7269\u4e0b\u65b9\u3002");
+  if(mode==="elven")out.notes.push(name(r.x)+"\uff1a\u50c5\u6b64\u4ef6\u8b77\u7532\u8996\u70ba\u5df2\u53d7\u8a13\uff0c\u4e0d\u6388\u4e88\u6574\u985e\u8b77\u7532\u719f\u7df4\u3002");
  }
  return out;
 }
 function clearNumericWear(s,slot,exceptId="",exceptIndex=-1){
  if(s?.ruleset!=="2024"||!s.gear)return;
  const old=detailMap(s),next={...old};let changed=false;
- for(const r of rows(s).filter(r=>numericArmor(r.x)&&armorSlot(r.x)===slot)){
+ for(const r of rows(s).filter(r=>reviewedArmor(r.x)&&armorSlot(r.x)===slot)){
   if(!Array.isArray(old[r.id]))continue;
   next[r.id]=old[r.id].map((d,i)=>{if(d?.worn&&(r.id!==exceptId||i!==exceptIndex)){changed=true;return {...d,worn:false}}return d});
  }
@@ -142,9 +147,9 @@ function setCopyDetails(s,id,index,raw){
  const candidate={...s,gear:{...s.gear,magicItemDetails:{...m,[id]:old},magicAttunedCopy:selected}};
  if(s.ruleset==="2024"&&mode==="orbit"){if(!attuned(candidate).includes(id)||resolvedAttunedCopy(candidate,id)!==index)return {ok:false,message:"請先確認此副本已同調"};const count=rows(candidate).filter(r=>r.id.startsWith("ioun-stone-")).flatMap(r=>copyRecords(candidate,r.x,r.qty)).filter(d=>d.worn&&d.attunedCopy&&d.bagIndex===null).length;if(count>3)return {ok:false,message:"最多三顆艾恩石同時環繞"};}
  const x=catalog().find(x=>x.id===id);
- if(s.ruleset==="2024"&&numericArmor(x)&&old[index].worn&&nextBag===null){
+ if(s.ruleset==="2024"&&reviewedArmor(x)&&old[index].worn&&nextBag===null){
   const slot=armorSlot(x);
-  if(rows(candidate).some(r=>r.group==="armor"&&!numericArmor(r.x)&&armorSlot(r.x)===slot&&copyRecords(candidate,r.x,r.qty).some(d=>d.worn&&d.bagIndex===null)))return {ok:false,message:"\u8acb\u5148\u5378\u4e0b\u540c\u6b04\u5176\u4ed6\u9b54\u6cd5\u8b77\u7532\u6216\u76fe\u724c"};
+  if(rows(candidate).some(r=>r.group==="armor"&&!reviewedArmor(r.x)&&armorSlot(r.x)===slot&&copyRecords(candidate,r.x,r.qty).some(d=>d.worn&&d.bagIndex===null)))return {ok:false,message:"\u8acb\u5148\u5378\u4e0b\u540c\u6b04\u5176\u4ed6\u9b54\u6cd5\u8b77\u7532\u6216\u76fe\u724c"};
   clearNumericWear(candidate,slot,id,index);
  }
  const err=validateBag(candidate,old[index].bagIndex);
@@ -201,6 +206,11 @@ function resolveAmmoShot(s,id,index,outcome){
  if(!entry.qty)delete m[id];else if(Array.isArray(m[id])){m[id]=Array.from({length:r.qty},(_,i)=>m[id][i]||null);m[id].splice(index,1)}
  candidate.gear.magicItemDetails=m;s.gear=candidate.gear;
  return {ok:true,message:outcome==="hit-recovered"?"\u5df2\u5931\u53bb\u9b54\u6cd5\uff0c\u8f49\u70ba\u666e\u901a\u5f48\u85e5":"\u5df2\u6263\u9664\u672a\u53d6\u56de\u7684\u5f48\u85e5"};
+}
+function playArmorRuleHTML(s){
+ const e=effectiveEquipment(s);
+ if(!e.armorCopy?.mode)return "";
+ return '<div class="play-box" data-special-armor-active><div class="pt">\u7576\u524d\u9b54\u6cd5\u8b77\u7532</div><p>'+esc(e.armorCopy.name)+'</p>'+e.notes.map(n=>'<p>'+esc(n)+'</p>').join("")+'</div>';
 }
 function playAmmoHTML(s){
  if(s?.ruleset!=="2024")return "";
@@ -465,7 +475,7 @@ const modeLabel=(id,v)=>v==="orbit"?"已完成魔法動作，環繞頭部（最�
  field("其他收納位置（備註）","container",d.container,'maxlength="80"')+bagFields(s,d,r.id)+field("備註","notes",d.notes,'maxlength="500"')+modeEditor(s,r,d)+
  (attuned(s).includes(r.id)&&(r.qty>1||resolvedAttunedCopy(s,r.id)===null)?'<label class="pr-inv-field"><span><input data-inv-field="attunedCopy" type="checkbox"'+(d.attunedCopy?' checked':"")+'> 確認此件為已同調副本（同種只能同調一件；切換須符合 DM 裁定）</span></label>':"")+
  (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].mode?'請明確確認實際持用／環繞，並依規則處理同調及充能。':protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
- (numericArmor(r.x)?'<p>\u7a7f\u6234\u6642\u53d6\u4ee3\u540c\u6b04\u666e\u901a\u88dd\u5099\u7684\u5be6\u969b\u914d\u7f6e\uff1b\u5378\u4e0b\u5f8c\u6062\u5fa9\u539f\u666e\u901a\u914d\u7f6e\u3002</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> \u6211\u78ba\u8a8d\u5176\u4ed6 AC \u52a0\u503c\u4e0d\u5305\u542b\u6b64\u7269\u54c1</span></label>':""):"")+
+ (reviewedArmor(r.x)?'<p>\u7a7f\u6234\u6642\u53d6\u4ee3\u540c\u6b04\u666e\u901a\u88dd\u5099\u7684\u5be6\u969b\u914d\u7f6e\uff1b\u5378\u4e0b\u5f8c\u6062\u5fa9\u539f\u666e\u901a\u914d\u7f6e\u3002</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> \u6211\u78ba\u8a8d\u5176\u4ed6 AC \u52a0\u503c\u4e0d\u5305\u542b\u6b64\u7269\u54c1</span></label>':""):"")+
  (d.maxCharges!==null?field("目前充能（上限 "+d.maxCharges+"；未知可留空）","charges",d.charges,'type="number" min="0" max="'+d.maxCharges+'" step="1"')+'<p>依此物品規則記錄消耗及恢復；不會自動補滿。</p>':"")+'<button type="button" class="pr-magic-attune" data-inv-save-copy>儲存此副本</button></div></details>';
 }
 function customEditor(s,r={}){
@@ -516,7 +526,7 @@ function render(s,group){
 }
 function readable(s){return rows(s).map(({x,qty,group})=>({id:x.id,名稱:name(x),數量:qty,分類:titles[group],稀有度:x.rarity,需要同調:!!x.attunement,已同調:attuned(s).includes(x.id),同調副本:resolvedAttunedCopy(s,x.id,qty),來源:x.source,頁碼:x.page||null,...(x.ruleSource?{規則來源:x.ruleSource}:{}),基礎物品:x.baseItem||null,個別紀錄:copyRecords(s,x,qty),配置攻擊:configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>({副本:w.copyIndex+1,命中:w.atk,傷害:w.dmg,備註:w.note})),規則:(zh(x).sectionsZh||[]).map(v=>(v.h?v.h+"：":"")+(v.t||"")).join("\n")}))}
 function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[modesFor(x.id).length?modeLabel(x.id,d.effectMode):d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes].filter(Boolean).join("；")));
- const custom=customRows(s).map(r=>r.name+" ×"+r.qty+(r.weightLb==null?"（重量未知）":"（"+r.weightLb+" 磅／件）")+(r.bagIndex!==null?"；次元袋 #"+(r.bagIndex+1):"")+(r.container?"；"+r.container:"")+(r.notes?"；"+r.notes:""));const configured=configuredWeaponLines(s,activeWeaponResolver(s)).map(w=>w.name+"：命中 "+(w.atk>=0?"+":"")+w.atk+"，"+w.dmg);return [magic,s?.ruleset==="2024"&&(owned(s).some(x=>x.id===bagId)||Object.keys(ordinaryDetails(s)).length)?carriedText(s):"",configured.length?"配置魔法武器："+configured.join("、"):"",copyNotes.length?"個別紀錄："+copyNotes.join("、"):"",custom.length?"自訂物品："+custom.join("、"):""].filter(Boolean).join("\n")}
+ const custom=customRows(s).map(r=>r.name+" ×"+r.qty+(r.weightLb==null?"（重量未知）":"（"+r.weightLb+" 磅／件）")+(r.bagIndex!==null?"；次元袋 #"+(r.bagIndex+1):"")+(r.container?"；"+r.container:"")+(r.notes?"；"+r.notes:""));const configured=configuredWeaponLines(s,activeWeaponResolver(s)).map(w=>w.name+"：命中 "+(w.atk>=0?"+":"")+w.atk+"，"+w.dmg);return [magic,effectiveEquipment(s).armorCopy?.mode?effectiveEquipment(s).notes.join("；"):"",s?.ruleset==="2024"&&(owned(s).some(x=>x.id===bagId)||Object.keys(ordinaryDetails(s)).length)?carriedText(s):"",configured.length?"配置魔法武器："+configured.join("、"):"",copyNotes.length?"個別紀錄："+copyNotes.join("、"):"",custom.length?"自訂物品："+custom.join("、"):""].filter(Boolean).join("\n")}
 function activeWeaponResolver(s){return typeof S!=="undefined"&&s===S&&typeof weaponLine==="function"?weaponLine:null;}
 // Only reviewed fixed-base items with unconditional numeric weapon bonuses are projected.
 function configuredWeaponLines(s,resolve){
@@ -546,7 +556,7 @@ function weaponRows(s){
  }
  return out;
 }
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,effectiveEquipment,clearNumericWear,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,ammoOptions,resolveAmmoShot,playAmmoHTML,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,effectiveEquipment,clearNumericWear,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,ammoOptions,resolveAmmoShot,playAmmoHTML,playArmorRuleHTML,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;

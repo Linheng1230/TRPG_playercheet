@@ -16,9 +16,9 @@ vm.runInContext(read("assets/data/magic-items-5r.js"),cx);
 vm.runInContext(read("assets/magic-item-import-5r.js"),cx);
 vm.runInContext(ref,cx);
 const api=cx.window.MagicItemImport5R,all=cx.window.ZIZI_5R_MAGIC_ITEMS;
-assert.equal(all.length,603);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,603);
+assert.equal(all.length,621);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,621);
 const rendered=vm.runInContext("renderMagicItemRef()",cx);
-assert.equal((rendered.match(/data-magic-add=/g)||[]).length,603,"603 buttons");
+assert.equal((rendered.match(/data-magic-add=/g)||[]).length,621,"621 buttons");
 const weapon=all.find(x=>x.type==="M"),armor=all.find(x=>["LA","MA","HA","S"].includes(x.type)),other=all.find(x=>x.type==="P");
 for(const x of [weapon,armor,other])assert(api.add(cx.S,x.id).ok);
 assert.deepEqual(Array.from(api.rows(cx.S),r=>r.group),["weapon","armor","equipment"]);
@@ -33,7 +33,7 @@ assert(api.remove(loaded,other.id));assert.equal(api.rows(loaded).find(r=>r.id==
 const empty={gear:{magicItems:[]}};assert(!api.add(empty,other.id).ok);assert.equal(api.rows(empty).length,0);
 assert.equal(api.normalize([{id:"legacy-missing",qty:2}]).length,1,"Unknown IDs must survive migration");
 assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"),"Mobile layout missing");
-console.log("PASS 603 magic item import actions (435 original + 168 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
+console.log("PASS 621 magic item import actions (435 original + 186 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
 
 // Synthetic variant types only: do not add unpublished rule records to the catalog.
 const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
@@ -44,7 +44,7 @@ assert.deepEqual(Array.from(api.rows(variantState),r=>r.group),["weapon","equipm
 assert.equal(api.weaponRows(variantState).length,1);assert.equal(api.weaponRows(variantState)[0].attack,null);
 assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert(vm.runInContext("PR_ITEM_TYPE.A",cx)==="\u5f48\u85e5");
 assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
-assert.equal(all.length,603);
+assert.equal(all.length,621);
 console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
 
 // Normalization caps distinct owned item records; grant must reject rather than silently lose an item.
@@ -146,3 +146,26 @@ assert(resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,
 assert.equal(start.gear.magicItems.find(x=>x.id===ammoId).qty,20);assert.equal(start.gear.startingResources2024.quantities[1],20);assert.equal(start.gear.gold.gp,625);
 assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,api.add).ok);
 console.log("PASS 15 numeric ammunition: per-piece quantity, matching weapon, one-shot bonus, four outcomes, exact copy removal, save, atomic grant, no duplicates");
+
+const specialArmors=all.filter(x=>x.variantRule==="special-armor-srd521");
+assert.equal(specialArmors.length,18);
+for(const [mode,count] of [["adamantine",8],["mithral",8],["elven",2]])assert.equal(specialArmors.filter(x=>x.armorMode===mode).length,count);
+for(const x of specialArmors){
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{armor:"\u76ae\u7532",shield:false,magicItems:[],miscAC:0}};
+ assert(!x.attunement);assert(["MA","HA"].includes(x.type));assert.notEqual(x.baseItem,"hide armor|xphb");assert.equal(x.rarity,x.armorMode==="elven"?"rare":"uncommon");
+ assert(api.add(s,x.id).ok);assert.equal(api.effectiveEquipment(s).armorCopy,null);
+ assert(api.setCopyDetails(s,x.id,0,{worn:true}).ok);
+ let e=api.effectiveEquipment(s);
+ assert.equal(e.armor,x.baseNameZh);assert.equal(e.armorCopy.bonus,x.armorMode==="elven"?1:0);
+ assert.equal(e.armorCopy.ignoreStrength,x.armorMode==="mithral");assert.equal(e.armorCopy.ignoreArmorStealth,x.armorMode==="mithral");
+ assert.equal(e.armorCopy.trainedWithThisArmor,x.armorMode==="elven");assert.equal(e.armorCopy.normalHitInsteadOfCritical,x.armorMode==="adamantine");
+ assert(e.notes.length);assert(api.playArmorRuleHTML(s).includes("data-special-armor-active"));
+ assert.equal(api.copyDetails(s,x.id,0).weightLb,armorRegistry.find(a=>a.n===x.baseNameZh).w);
+ assert.equal(api.effectiveEquipment(JSON.parse(JSON.stringify(s))).armorCopy.id,x.id);
+ assert.equal(api.effectiveEquipment({...s,ruleset:"2014"}).armorCopy,null);
+ assert(api.add(s,"1-plate-armor|xdmg").ok);assert(api.setCopyDetails(s,"1-plate-armor|xdmg",0,{worn:true}).ok);
+ assert(!api.copyDetails(s,x.id,0).worn);assert.equal(api.effectiveEquipment(s).armorCopy.id,"1-plate-armor|xdmg");
+ assert(api.setCopyDetails(s,x.id,0,{worn:true}).ok);assert(!api.copyDetails(s,"1-plate-armor|xdmg",0).worn);
+ api.clearNumericWear(s,"armor");assert.equal(api.effectiveEquipment(s).armor,"\u76ae\u7532");assert.equal(api.playArmorRuleHTML(s),"");
+}
+console.log("PASS 18 special armor variants: exact family, wear, flags, base weight, exclusivity, reload, 2014 isolation and restoration");
