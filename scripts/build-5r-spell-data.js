@@ -237,6 +237,12 @@ const checked = (identifier, pattern) => {
 // Only verified historical mismatches belong here. Never use remembered 2014
 // quantities to construct a 2024 spell summary.
 const canonicalCorrections = new Map([
+    ["conjure-elemental", () => {
+      const initial = checked("conjure-elemental", /失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
+      const repeat = checked("conjure-elemental", /重新豁免，失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
+      const scaling = checked("conjure-elemental", /法術的傷害就增加(\d+d\d+)/)[1];
+      return "召喚虛幻元素精魂；敏捷豁免失敗受 "+initial+" 傷害並束縛，回合開始再豁免，失敗受 "+repeat+"；每升一環增加 "+scaling;
+    }],
   ["darkvision", () => {
     const feet = checked("darkvision", /擁有(\d+)呎黑暗視覺/)[1];
     return "觸碰一名自願生物，使其獲得 " + feet + " 呎黑暗視覺";
