@@ -352,6 +352,20 @@
       "sourceUrl": "https://www.dndbeyond.com/sources/dnd/br-2024/character-classes#CircleoftheLand",
       "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
       "reason": "Nature Sanctuary Bonus Action relocation destination must be ground within 120 feet; maximum movement remains 60 feet."
+    },
+    {
+      "canonicalKey": "武僧|四象之道|元素歸引|3",
+      "source": "PHB 2024 pinned snapshot with independent published rule cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AWarrior%20of%20the%20Elements?expansion=32231",
+      "pinnedInputSHA256": "21f80b0cc9a9776e78685d22d21917227398f66eb97f1f697c137ea2378ce3a8",
+      "reason": "Published 2024 Elemental Strikes include Thunder and movement is up to 10 feet."
+    },
+    {
+      "canonicalKey": "戰士|魔能騎士|施法|3",
+      "source": "PHB 2024 pinned snapshot with independent published rule cross-check",
+      "sourceUrl": "https://www.dndbeyond.com/posts/1976-combine-might-and-magic-with-the-eldritch-knight",
+      "pinnedInputSHA256": "6d4e59f171b3610412ae8c55e68900478110e1e4758cbe19e1ee2db4b222a5fc",
+      "reason": "Published 2024 Eldritch Knight starts with three level 1 Wizard spells."
     }
   ]
 }
