@@ -197,7 +197,7 @@
       "source": "PHB 2024 pinned snapshot; rule semantics clarified",
       "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AOath%20of%20Vengeance?expansion=32231",
       "pinnedInputSHA256": "1c5370609154a83f4edf38ee2ae722661eea72a000e29fb20c47759ebe9a69ed",
-      "reason": "Vow of Enmity：適用擲骰"
+      "reason": "Vow of Enmity：適用擲骰 Vow ends on reuse; transfer within 30 feet requires no additional visibility condition."
     },
     {
       "canonicalKey": "術士|龍族血脈|元素親和|6",
@@ -288,7 +288,7 @@
       "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
       "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
       "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
-      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable Clockwork manifestation applies to Sorcerer spells."
     },
     {
       "canonicalKey": "術士|時鐘靈魂|律法壁壘|6",
@@ -302,7 +302,7 @@
       "source": "PHB 2024 pinned snapshot; licensed rule cross-check",
       "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3AClockwork%20Sorcery?expansion=32231",
       "pinnedInputSHA256": "f91a2d8f0022d82bfd217df6c769bdabcc033036420116162f3c3c150344b609",
-      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable"
+      "reason": "Restore truncated Clockwork heading; correct Magic action and wholly-contained repair where applicable Trance of Order lasts one minute; attack rolls against the Sorcerer cannot benefit from Advantage."
     },
     {
       "canonicalKey": "術士|時鐘靈魂|時械矩陣|18",
@@ -366,6 +366,13 @@
       "sourceUrl": "https://www.dndbeyond.com/posts/1976-combine-might-and-magic-with-the-eldritch-knight",
       "pinnedInputSHA256": "6d4e59f171b3610412ae8c55e68900478110e1e4758cbe19e1ee2db4b222a5fc",
       "reason": "Published 2024 Eldritch Knight starts with three level 1 Wizard spells."
+    },
+    {
+      "canonicalKey": "德魯伊|星辰結社|星圖|3",
+      "source": "PHB 2024 pinned snapshot; published 2024 subclass cross-check",
+      "sourceUrl": "https://roll20.net/compendium/dnd5e/Subclasses%3ACircle%20of%20the%20Stars?expansion=32231",
+      "pinnedInputSHA256": "d7b690ac355c805d8b0a39726c50e9c0bb7a987f1b2f6222954a705cbd4e41f5",
+      "reason": "Star Map table result 5 is engraved crystal; no mechanical change."
     }
   ]
 }
