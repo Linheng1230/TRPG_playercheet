@@ -8014,14 +8014,14 @@ function playStatusSlots(){
  if(S.ruleset==="2014"){
   const profiles=castingProfiles2014();
   if(!profiles.length)return rows;
-  (SLOTS_FULL[multiclassCasterLevel()]||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max})});
+  (SLOTS_FULL[multiclassCasterLevel()]||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max,level:i+1})});
   const pact=profiles.find(x=>x.name==="邪術師"||x.name==="契術師");
-  if(pact){const [max,level]=PACT[pact.lv]||[0,0];if(max>0)rows.push({key:"pact",label:"契約魔法 "+level+" 環",max})}
+  if(pact){const [max,level]=PACT[pact.lv]||[0,0];if(max>0)rows.push({key:"pact",label:"契約魔法 "+level+" 環",max,level})}
  }else{
   const ci=castInfo();
   if(!ci)return rows;
-  if(ci.type==="pact"){if(ci.pact?.n>0)rows.push({key:"pact",label:"契約魔法 "+ci.pact.sl+" 環",max:ci.pact.n})}
-  else (ci.slots||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max})});
+  if(ci.type==="pact"){if(ci.pact?.n>0)rows.push({key:"pact",label:"契約魔法 "+ci.pact.sl+" 環",max:ci.pact.n,level:ci.pact.sl})}
+  else (ci.slots||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max,level:i+1})});
  }
  return rows;
 }
@@ -10361,7 +10361,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
 <script src="assets/character-sheet-export.js?v=f0aaff20c9f252a4"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-a143bea8e66bd404"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-d45f2a070f8a4390"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>

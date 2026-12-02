@@ -55,15 +55,11 @@ async function verifyActualCollector(){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   await page.goto(pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof renderFinal==="function"&&typeof acInfo==="function");
-  const original=fs.readFileSync(path.join(root,"assets/character-sheet-xlsx-export.js"),"utf8");
-  const marker="window.__exactWorkbookMapQA=mapCharacter;";
-  assert(original.includes(marker),"existing collector hook changed; recheck source");
-  // Test-only injection: reuse the exact original collector, no independent rule maths.
-  await page.evaluate(src=>{const el=document.createElement("script");el.textContent=src;document.head.append(el);el.remove()},original.replace(marker,marker+"window.__qaGoogleCollector=ensureExportData;"));
+  await page.waitForFunction(()=>typeof window.CharacterSheetProjection5R?.collect==="function");
   const fixtures=await page.evaluate(()=>{
    const out=[];
    const native=[];
-   for(const edition of ["2024","2014"])for(const cls of ["聖武士","法師","戰士","吟遊詩人"]){
+   for(const edition of ["2024","2014"])for(const cls of ["聖武士","法師","戰士","吟遊詩人","邪術師"]){
     resetState();S.ruleset=edition;syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=5;S.classLevels={[cls]:5};S.sub=null;
     S.base={str:16,dex:12,con:14,int:16,wis:10,cha:14};
     S.bg=(edition==="2024"?BACKGROUNDS_2024:BACKGROUNDS_2014)[0];S.sp=(edition==="2024"?SPECIES_2024:SPECIES_2014)[0];
@@ -72,8 +68,14 @@ async function verifyActualCollector(){
     document.getElementById("fName").value="QA Sheets "+edition+" "+cls;
     renderFinal();
     S.play.hp=Math.max(1,hpTotal()-4);renderFinal();
-    const d=window.__qaGoogleCollector();
-    const snap=JSON.parse(JSON.stringify(d));
+    const slots=playStatusSlots(),profiles=playStatusSpellcasting();
+    for(const row of slots)S.slotsUsed[row.key]=Math.min(1,row.max);
+    const snap=window.CharacterSheetProjection5R.collect();
+    const expectedSlots=slots.map(row=>({key:row.key,level:row.level,total:row.max,used:S.slotsUsed[row.key],type:row.key==="pact"?"契約":"法術位"}));
+    const detached=window.CharacterSheetProjection5R.collect();
+    detached.gear.shield=true;
+    if(S.gear.shield!==false)throw Error("projection mutated live gear");
+    if(JSON.stringify(snap.spellStore.slots)!==JSON.stringify(expectedSlots)||JSON.stringify(snap.spellStore.profiles)!==JSON.stringify(profiles))throw Error("slot/profile mismatch "+edition+" "+cls);
     const stat=[...document.querySelectorAll("#finalSheet .fs-statrow .stat-box .sv")].map(e=>e.textContent);
     const abs=[...document.querySelectorAll("#finalSheet .fs-abrow .ab-box")].map(e=>({score:e.querySelector(".as-score").textContent.match(/\d+/)?.[0],mod:e.querySelector(".am").textContent,save:e.querySelector(".as-save").textContent.match(/豁免\s*([+-]?\d+)/)?.[1]}));
     const section=[...document.querySelectorAll("#finalSheet .fs-sec")].find(e=>e.querySelector(".st")?.textContent==="技能");
@@ -83,10 +85,14 @@ async function verifyActualCollector(){
      native.push(snap);
      S.gear.shield=true;S.play.hp=Math.max(1,S.play.hp-7);S.skills.add("運動");S.base.str+=2;
      renderFinal();
-     native.push(JSON.parse(JSON.stringify(window.__qaGoogleCollector())));
+     native.push(window.CharacterSheetProjection5R.collect());
     }
    }
-   return {out,native};
+   resetState();S.ruleset="2014";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="法師");S.classLevels={"法師":3,"邪術師":3};S.level=6;
+   S.sp=SPECIES_2014[0];S.bg=BACKGROUNDS_2014[0];S.base={str:10,dex:12,con:14,int:16,wis:10,cha:16};
+   S.slotsUsed={l1:2,l2:1,pact:1};
+   const multiclass=window.CharacterSheetProjection5R.collect().spellStore;
+   return {out,native,multiclass:{slots:multiclass.slots,profiles:multiclass.profiles}};
   });
   for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));
@@ -103,6 +109,9 @@ async function verifyActualCollector(){
     assert.equal(sv["N"+(27+i)],mark);
    }
   }
+  assert.deepEqual(fixtures.multiclass.slots,[{key:"l1",level:1,total:4,used:2,type:"法術位"},{key:"l2",level:2,total:2,used:1,type:"法術位"},{key:"pact",level:2,total:2,used:1,type:"契約"}]);
+  assert.equal(fixtures.multiclass.profiles.length,2);
+  console.log("PASS 2014 mixed normal/pact slot identity and independent use");
   console.log("PASS actual browser canonical collector vs rendered sheet: "+fixtures.out.length+" class/edition fixtures × 61 numeric/training comparisons; no OAuth or Google write");
   if(process.argv.includes("--emit-native-fixture")){
    const plans=fixtures.native.map((snap,i)=>api.planCore({snapshot:snap,identity:who,revision:i+1,mainSheetId:2050592502,dataSheetId:214,includeSkills:true}));

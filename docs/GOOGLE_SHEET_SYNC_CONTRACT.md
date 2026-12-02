@@ -12,7 +12,7 @@
 
 ## 正式資料契約
 
-既有 assets/character-sheet-xlsx-export.js 的 ensureExportData / spellData 是現有匯出 collector；正式整合應抽出同一份公開 read-only projection 給 XLSX 與 Google Sheets，而非複製規則。先處理 Issue #188 的法術位 key、完整生物實例、條件式裝備等既有缺口。角色卡與跑團基礎數值 vs 明確標示的臨時效果應保有不同語意。
+既有 assets/character-sheet-xlsx-export.js 的 ensureExportData / spellData 是現有匯出 collector；候選已提供 CharacterSheetProjection5R.collect()，XLSX 與 Google Sheets 測試共同讀取同一份 detached snapshot，非另一套規則。法術位統一使用 playStatusSlots() 的 key/level/max 與原有 slotsUsed[key]，施法資料使用 playStatusSpellcasting()。Issue #188 的完整生物實例、條件式裝備等其他缺口仍待處理。角色卡與跑團基礎數值 vs 明確標示的臨時效果應保有不同語意。
 
 原 V5.5.1 角色參考未修改；已建立私人母版候選、清除個人儲存格並確認保留 31 張原始工作表，未公開分享。另建獨立私人 QA 副本，新增一張隱藏同步資料表。浮動立繪／Token 尚未完整確認，原作者非宣傳／非營利限制仍有效，不能將候選直接發放。Google OAuth 候選 PR #165 尚未合併，本階段未接 production OAuth；實際 Sheets 寫入僅由已授權的私人測試連接器操作，不是網站登入或正式同步。
 
@@ -39,7 +39,7 @@
 ## 本機驗證
 
 `node tests/qa-google-sheet-sync-5r.cjs`：純函式、型別、缺欄／差異拒絕、跨 owner、重複檔案、母版與唯讀保護、同檔下一 revision。
-`node tests/qa-google-sheet-sync-5r.cjs --browser`：由測試專用 hook 使用原封不動的現有 XLSX collector，比對網站實際角色卡的 8 組 2014/2024 聖武士、法師、戰士、吟遊詩人情境，488 個核心數值／技能／熟練標記。此測試本身未執行 Google 真實寫入。
+`node tests/qa-google-sheet-sync-5r.cjs --browser`：直接使用實際 CharacterSheetProjection5R.collect()，比對網站實際角色卡的 10 組 2014/2024 聖武士、法師、戰士、吟遊詩人、邪術師情境，610 個核心數值／技能／熟練標記；普通／契約法術位及 2014 法師3／邪術師3 的混合 slots 獨立使用 PASS，snapshot 不改動 live State。2014 矩陣 2607 組 PASS；既有 XLSX 2014/2024 × 390/1440 原母版實際下載、3027 個核取方塊、版型、快取與法術欄回歸 PASS。新舊 collector 產出的兩輪 native QA 計畫 SHA-256 完全相同。此測試本身未執行 Google 真實寫入。
 
 2026-12-02 私人原生 Sheets INTEGRATION：由相同 browser collector 產生兩個合成角色 revision、實際以 Google Sheets batchUpdate 寫入同一份私人 QA 副本（與母版 ID 不同）。每輪 70 主卡有效值 + 40 簡卡原生公式有效值一致。第一次 P7 空白因縮減回傳未包含欄位，另行精確 P7 readback 確認空白；第二次以精確 P7 讀回，70/70 與 40/40 PASS。HP 40→33、AC 11→13、力量 16→18、運動 +3→+7、熟練空白→●，同一檔案、revision 2；QA 私人筆記保持不變，原生 BOOLEAN 與 ONE_OF_LIST 驗證保留。母版未寫入同步資料；QA 副本和私人網址只留本機 ledger，不提交公開 GitHub。這是原生 API 整合驗證，不是網站 OAuth、跨裝置寫入鎖或真人網站同步 UAT。
 
