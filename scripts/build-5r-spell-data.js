@@ -296,13 +296,20 @@ const tuples = source.spell.map((spell) => {
   const duration = spell.duration?.[0];
   const concentration = !!duration?.concentration;
   const ritual = !!spell.meta?.ritual;
+  // PHB 2024 official errata p.275: Flaming Sphere is Evocation, not Conjuration.
+  // https://www.dndbeyond.com/sources/dnd/sae/players-handbook
+  let school = spell.school;
+  if (identifier === "flaming-sphere") {
+    if (!["C", "V"].includes(school)) throw new Error("Unexpected Flaming Sphere upstream school");
+    school = "V";
+  }
   return [
     identifier,
     aligned.id || "",
     spell.ENG_name,
     displayName,
     spell.level,
-    spell.school,
+    school,
     concentration ? 1 : 0,
     ritual ? 1 : 0,
     classes,

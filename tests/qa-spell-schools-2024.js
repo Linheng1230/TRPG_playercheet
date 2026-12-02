@@ -20,10 +20,11 @@
   S.ruleset='2014';syncRulesetUI();const sample=SPELLS14.filter(x=>x.school==='死靈');
   srefFilter.school.add('N');const legacyFilterCount=sample.filter(x=>spellRefMatches(x,'')).length;
   srefFilter.school.clear();
-  return {total:rows.length,ids:new Set(ids).size,counts,mismatch,controls,results,expected,union,intersection,expectedIntersection,schoolMarker,tooltip,legacyFilterCount,legacyNecromancy:sample.length,savedHasSchool:saveFields.includes('school'),stateRuleset:S.ruleset};
+  return {total:rows.length,ids:new Set(ids).size,counts,flamingSphereSchool:rows.find(x=>x.identifier==="flaming-sphere")?.school,mismatch,controls,results,expected,union,intersection,expectedIntersection,schoolMarker,tooltip,legacyFilterCount,legacyNecromancy:sample.length,savedHasSchool:saveFields.includes('school'),stateRuleset:S.ruleset};
  });
  assert.equal(data.total,391);assert.equal(data.ids,391);
- assert.deepStrictEqual(data.counts,{V:64,A:53,N:31,I:29,T:66,E:42,D:33,C:73});
+ assert.deepStrictEqual(data.counts,{V:65,A:53,N:31,I:29,T:66,E:42,D:33,C:72});
+ assert.equal(data.flamingSphereSchool,"V","Official PHB 2024 errata p.275");
  assert.deepStrictEqual(data.mismatch,[]);assert.equal(data.controls.length,8);
  assert.deepStrictEqual(Object.fromEntries(data.controls),{A:'防護',C:'咒法',D:'預言',E:'惑控',V:'塑能',I:'幻術',N:'死靈',T:'變化'});
  assert.deepStrictEqual(data.results,data.expected);
