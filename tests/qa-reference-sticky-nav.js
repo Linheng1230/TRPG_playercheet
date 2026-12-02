@@ -10,6 +10,7 @@ const {chromium}=require("playwright");
    await page.goto((process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof go==="function"&&window.ReferenceStickyNav);
    await page.waitForTimeout(400);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>go(8));
    const tabs=page.locator("#refTabs");

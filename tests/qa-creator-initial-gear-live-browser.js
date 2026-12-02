@@ -124,6 +124,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
   await legacy.goto(base+"index.html?view=creator",{waitUntil:"domcontentloaded"});
   await legacy.waitForFunction(()=>typeof S!=="undefined"&&!!document.querySelector("#rulesetModal"));
   await legacy.waitForTimeout(200); // First-visit modal is scheduled after 150ms.
+  if(await legacy.locator("#firstVisitModal.open").isVisible())await legacy.locator("#firstVisitExpert").click();
   if(!await legacy.locator("#rulesetModal.open").isVisible())
    await legacy.locator("#btnRuleset").click();
   await legacy.locator('[data-ruleset="2014"]').click();

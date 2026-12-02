@@ -12,6 +12,7 @@ const base=process.env.QA_BASE||"http://127.0.0.1:18766";
    await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof CreatorUX5R?.beforeLevelRender==="function"&&typeof go==="function");
    await page.waitForTimeout(250);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.evaluate(()=>{
     document.getElementById("rulesetModal")?.classList.remove("open");
     resetState();S.ruleset="2024";syncRulesetUI();

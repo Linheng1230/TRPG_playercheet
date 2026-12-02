@@ -18,6 +18,7 @@ function required(el,label){
    page.on('dialog',d=>d.accept());
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    await page.goto(URL,{waitUntil:'networkidle'});
+   if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();
    const close=page.locator('#closeRuleset');
    if(await close.isVisible())await close.click();
    const ready=await page.evaluate((phrase)=>{
