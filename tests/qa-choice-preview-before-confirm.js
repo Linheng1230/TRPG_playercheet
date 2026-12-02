@@ -16,9 +16,11 @@ await p.locator('[data-class-name="德魯伊"]').click();
 classDetail=await p.locator("#classDetail").innerText();
 assert(classDetail.includes("德魯伊")&&!classDetail.includes("遊俠"),"preview updates without lock");
 assert.equal(await p.evaluate(()=>S.cls),null);
-p.once("dialog",d=>d.dismiss());await p.locator("[data-step='0'] .class-confirm-controls button").click();
-assert.equal(await p.evaluate(()=>S.classConfirmed),false,"cancel does not lock");
-p.once("dialog",d=>d.accept());await p.locator("[data-step='0'] .class-confirm-controls button").click();
+const dialogs=[];
+const capture=d=>{dialogs.push(d.message());return d.dismiss()};
+p.on("dialog",capture);
+try{await p.locator("[data-step='0'] .class-confirm-controls button").click()}finally{p.off("dialog",capture)}
+assert.deepStrictEqual(dialogs,[],"class confirmation requires only one click");
 assert.equal(await p.evaluate(()=>S.classConfirmed),true);
 assert(await p.locator("#classDetail").isVisible(),"details still visible after commit");
 await p.evaluate(()=>go(1));
@@ -43,7 +45,7 @@ assert.equal(await p.evaluate(()=>S.sp.n),"矮人");
 assert((await p.locator("#spDetail").innerText()).includes("特性"));
 assert.deepStrictEqual(errs,[],"page errors");
 assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1,"no horizontal overflow");
-console.log("PASS preview-before-confirm "+width+" class/background/species/switch/cancel");
+console.log("PASS preview-before-confirm "+width+" class/background/species/switch/single-click");
 await p.close();
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

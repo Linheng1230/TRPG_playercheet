@@ -9,12 +9,11 @@ await p.locator('.asi-block[data-asilv="4"] [data-role="t"]').selectOption("feat
 await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').selectOption("演員");
 assert.equal(await p.locator('[data-confirm-feat="4"]').count(),1,"confirm button shown");
 assert.equal(await p.evaluate(()=>S.featConfirmed["法師|4"]),undefined);
-p.once("dialog",async d=>{assert(d.message().includes("無法修改"));await d.dismiss()});
-await p.locator('[data-confirm-feat="4"]').click();
-assert.equal(await p.evaluate(()=>S.featConfirmed["法師|4"]),undefined,"cancel leaves draft editable");
-assert(await p.locator('[data-role="feat"]').isEnabled());
-p.once("dialog",async d=>{assert(d.message().includes("無法修改"));await d.accept()});
-await p.locator('[data-confirm-feat="4"]').click();
+const extraDialogs=[];
+const catcher=d=>{extraDialogs.push(d.message());return d.dismiss()};
+p.on("dialog",catcher);
+try{await p.locator('[data-confirm-feat="4"]').click()}finally{p.off("dialog",catcher)}
+assert.deepStrictEqual(extraDialogs,[],"feat locks with the first confirmation click");
 assert.equal(await p.evaluate(()=>S.featConfirmed["法師|4"]),"演員");
 assert(await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').isDisabled());
 assert(await p.locator('.asi-block[data-asilv="4"] [data-role="t"]').isDisabled());
@@ -33,9 +32,7 @@ await p.locator('[data-confirm-feat="4"]').click();
 assert.equal(await p.evaluate(()=>S.featConfirmed["法師|4"]),undefined,"prerequisite uses pre-feat ability score, not its own +1");
 await p.evaluate(()=>{S.level=19;S.classLevels={"法師":19};S.boon="戰鬥威能恩賜";S.boonConfirmed=false;go(5)});
 assert(await p.locator("#confirmBoon").count());
-p.once("dialog",d=>d.dismiss());await p.locator("#confirmBoon").click();
-assert.equal(await p.evaluate(()=>S.boonConfirmed),false);
-p.once("dialog",d=>d.accept());await p.locator("#confirmBoon").click();
+await p.locator("#confirmBoon").click();
 assert.equal(await p.evaluate(()=>S.boonConfirmed),true);
 assert(await p.locator("#boonInput").isDisabled(),"boon locked");
 await p.locator("[data-boon-browse]").click();
@@ -44,7 +41,7 @@ assert.equal(await p.evaluate(()=>S.boon),"戰鬥威能恩賜","boon reference c
 let overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 assert(overflow<=1,"no horizontal overflow: "+overflow);
 assert.deepStrictEqual(errs,[]);
-console.log("PASS feat-doublecheck "+width+" 2024 cancel/accept/lock/legacy/import/boon");
+console.log("PASS feat-doublecheck "+width+" 2024 single-click lock/legacy/import/boon");
 await p.close();
 }
 const p=await browser.newPage({viewport:{width:390,height:844}});
@@ -52,7 +49,7 @@ await p.goto(process.env.QA_URL||"http://127.0.0.1:18949/index.html",{waitUntil:
 await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");S.ruleset="2014";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");S.level=8;S.classLevels={"法師":8};S.asiByClass={};S.asi={};S.featConfirmed={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};go(5)});
 await p.locator('.asi-block[data-asilv="4"] [data-role="t"]').selectOption("feat");
 await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').selectOption("演員");
-p.once("dialog",d=>d.accept());await p.locator('[data-confirm-feat="4"]').click();
+await p.locator('[data-confirm-feat="4"]').click();
 assert.equal(await p.evaluate(()=>S.featConfirmed["法師|4"]),"演員");
 assert(await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').isDisabled());
 assert(await p.locator('.asi-block[data-asilv="8"] [data-role="t"]').isEnabled(),"other slot stays editable");
