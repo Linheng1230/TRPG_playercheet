@@ -1,5 +1,136 @@
 "use strict";
 const assert=require("node:assert/strict"),{chromium}=require("playwright"),path=require("node:path"),fs=require("node:fs"),{pathToFileURL}=require("node:url");
+// Exhaustive eligible-reference parity gate: part of existing PR / Pages / published QA.
+// Compare independently rendered sheet and play DOM, not just the shared function output.
+async function checkAllCreatureProjections(page){
+ const result=await page.evaluate(()=>{
+  const all=window.ZIZI_5R_CREATURES, ci=window.CreatureImport5R, ps=window.PlayStatusCreatures5R, wf=window.WarlockFamiliar, shop=window.ShopGearLink5R;
+  const counts={wildShape:0,mount:0,summon:0,familiar:0,chain:0,companion:0,ownedMount:0,negative:0};
+  const parse=html=>{const el=document.createElement("template");el.innerHTML=html;return el.content};
+  const selector=".ci-stat-grid,.ci-abilities,.ci-rules,.ci-companion-actual";
+  const content=(el,sel=selector)=>[...el.children].filter(x=>x.matches(sel)).map(x=>x.outerHTML).join("");
+  const same=(a,b,key)=>{if(!a||!b||a!==b)throw Error("Creature parity missing or divergent: "+key)};
+  const fresh=(cls="戰士",level=20)=>({...S,cls:CLASSES.find(c=>c.n===cls),ruleset:"2024",level,classLevels:{[cls]:level},sub:null,classChoices2024:{},creatureLibrary:{wildShape:[],mounts:[],summons:[]},familiar:null,gear:{purchases:{},weapons:[]},play:{}});
+  function verify(kind,x,s,spell=""){
+   const f=parse(ci.render(s)).querySelector(".ci-card");
+   const p=parse(ps.render(s)).querySelector(".psc-card");
+   if(f?.dataset.ciId!==x.id||p?.dataset.pscId!==x.id||p.dataset.pscKind!==kind)throw Error("identity mismatch "+kind+" "+x.id);
+   const shared=p.querySelector(".psc-shared-stats");
+   same(content(f),shared?.innerHTML,kind+" "+x.id+" "+spell);
+   if(!shared.querySelector(".ci-abilities"))throw Error("six attributes missing "+x.id);
+   if(counts.negative===0){
+    const broken=shared.cloneNode(true);broken.querySelector(".ci-abilities").remove();
+    let rejected=false;try{same(content(f),broken.innerHTML,"mutation");}catch{rejected=true;}
+    if(!rejected)throw Error("parity gate accepted omitted attributes");
+    counts.negative++;
+   }
+   counts[kind]++;
+  }
+  const druid=fresh("德魯伊");
+  druid.sub=PROG_2024["德魯伊"].subs.findIndex(x=>x.n==="月亮結社");
+  for(const x of all){
+   if(ci.wildEligible(druid,x)){const s={...druid,creatureLibrary:{wildShape:[x.id],mounts:[],summons:[]}};verify("wildShape",x,s);}
+   if(prMountKind(x)){const s=fresh();s.creatureLibrary.mounts=[x.id];verify("mount",x,s);}
+   for(const spell of ci.summonSpellNames(x)){const s=fresh();s.creatureLibrary.summons=[{creatureId:x.id,spell}];verify("summon",x,s,spell);}
+  }
+  function familiar(x,s,key){
+   s.familiar={creatureId:x.id,spirit:"fey",status:"present",notes:""};
+   const f=parse(wf.render(s)).querySelector(".wf-selected");
+   const p=parse(ps.render(s)).querySelector(".psc-card[data-psc-kind=familiar] .psc-shared-stats");
+   same(content(f,".wf-stats,.wf-attributes,.wf-note,.wf-rule,.wf-ruletext"),p?.innerHTML,key+" "+x.id);
+   if(p.querySelectorAll(".wf-attributes .wf-item").length!==6)throw Error("familiar attributes "+x.id);
+   counts[key]++;
+  }
+  for(const x of all.filter(x=>wf.eligible(x,false)))familiar(x,fresh("法師"),"familiar");
+  const prev={...S};
+  try{
+   Object.assign(S,fresh("邪術師",5),{invocations:new Set(["鎖鏈之契","鎖鏈大師之資"])});
+   if(!wf.permission(S)||!wf.hasInvestment(S))throw Error("chain fixture invalid");
+   for(const x of all.filter(x=>wf.eligible(x,true)&&!wf.eligible(x,false)))familiar(x,S,"chain");
+   Object.assign(S,fresh("遊俠",3),{base:{str:10,dex:14,con:14,int:10,wis:18,cha:10}});
+   S.sub=PROG_2024["遊俠"].subs.findIndex(x=>x.n==="獸王");
+   for(const level of [3,5,11,15,20]){
+    S.level=level;S.classLevels={遊俠:level};
+    for(const x of all.filter(x=>x.source==="XPHB"&&String(x.summonedByClass||"").startsWith("Ranger"))){
+     S.classChoices2024={遊俠:{primalBeast:window.ZIZI_5R_CREATURES_ZH[x.id].nameZh}};
+     verify("companion",x,S);
+    }
+   }
+  }finally{Object.assign(S,prev)}
+  const s=fresh();for(const id of Object.keys(shop.mountNames))s.gear.purchases[id]=2;
+  const f=parse(shop.renderMounts(s,false)),p=parse(shop.renderMounts(s,true));
+  for(const card of f.querySelectorAll(".sgl-card")){
+   const other=[...p.querySelectorAll(".sgl-card")].find(x=>x.dataset.pscId===card.dataset.pscId);
+   same(content(card.querySelector(".sgl-body")),content(other.querySelector(".sgl-body")),"owned mount "+card.dataset.pscId);
+   counts.ownedMount++;
+  }
+  return {catalog:all.length,counts};
+ });
+ for(const [key,count] of Object.entries(result.counts))assert(count>0,"empty parity category "+key);
+ assert.equal(result.counts.ownedMount,16);
+ assert.equal(result.counts.companion,15);
+ console.log("PASS exhaustive creature projection "+JSON.stringify(result));
+}
+// Use the same visible import and navigation path as an actual player.
+async function checkSteedPlayerPath(browser,width){
+ const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+ page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+ try{
+  const url=process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href;
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.CreatureImport5R);
+  await page.waitForTimeout(350);
+  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  const save=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-wizard.json"),"utf8")).save;
+  const marker="QA_STEED_"+width+"_"+Date.now();
+  save.id=marker;save.meta={...(save.meta||{}),name:marker};
+  save.creatureLibrary={wildShape:[],mounts:[],summons:[]};
+  await page.locator("#fileInput").setInputFiles({name:marker+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(save),"utf8")});
+  const nav=label=>page.locator("#stepNav .nav-primary button").filter({hasText:label});
+  await nav("跑團狀態").click();
+  await page.locator('#psCreatures [data-ps-action="creatureImport"]').click();
+  const add=page.locator('[data-ci-import="summon"][data-ci-id="otherworldly-steed|xphb"][data-ci-spell="Find Steed"]');
+  const source=add.locator("xpath=ancestor::details[1]");
+  await source.locator(":scope > summary").click();
+  await add.click();
+  const sheet=page.locator('#ciSheet .ci-card[data-ci-kind="summon"][data-ci-id="otherworldly-steed|xphb"]');
+  await sheet.locator(":scope > summary").click();
+  const cardContent=await sheet.evaluate(el=>[...el.children].filter(x=>x.matches(".ci-stat-grid,.ci-abilities,.ci-rules")).map(x=>x.textContent).join(""));
+  assert.equal(await sheet.locator(".ci-abilities > span").count(),6);
+  await nav("跑團狀態").click();
+  const steed=page.locator('#psCreatures .psc-card[data-psc-kind="summon"][data-psc-id="otherworldly-steed|xphb"]');
+  const shared=steed.locator(".psc-shared-stats");
+  assert.equal(await shared.textContent(),cardContent,"all steed stats and rules identical on actual player path");
+  assert.equal(await shared.locator(".ci-abilities > span").count(),6);
+  assert.equal(await shared.locator(".ci-stat-grid").count(),1,"no duplicate creature stats");
+  const actions=shared.locator("details.ci-rules").filter({has:page.locator("summary").filter({hasText:/^動作/})});
+  await actions.locator(":scope > summary").click();
+  assert(await actions.locator(".ci-rule p").first().isVisible(),"full action rule reachable in play");
+  await steed.locator("[data-psc-max]").fill("25");
+  await steed.locator('[data-psc-op="max"]').click();
+  assert.match(await steed.locator(".psc-hp-label").innerText(),/25 \/ 25/);
+  await steed.locator("[data-psc-amount]").fill("7");
+  await steed.locator('[data-psc-op="damage"]').click();
+  assert.match(await steed.locator(".psc-hp-label").innerText(),/18 \/ 25/);
+  await steed.locator("[data-psc-amount]").fill("2");
+  await steed.locator('[data-psc-op="heal"]').click();
+  assert.match(await steed.locator(".psc-hp-label").innerText(),/20 \/ 25/);
+  await steed.locator('[data-ps-action="creature"]').click();
+  assert(await sheet.isVisible());
+  assert.equal(await sheet.getAttribute("open"),"");
+  await page.waitForTimeout(1300);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForTimeout(350);
+  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await nav("跑團狀態").click();
+  assert.match(await steed.locator(".psc-hp-label").innerText(),/20 \/ 25/);
+  assert.equal(await shared.textContent(),cardContent);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  assert.deepEqual(errors,[]);
+  if(process.env.QA_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await steed.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,"steed-player-path-"+width+".png")});}
+  console.log("PASS visible Find Steed import, sheet parity, HP, navigation and reload "+width+"px");
+ }finally{await page.close();}
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  try{
@@ -36,6 +167,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
     return {land:land.id,wild:wild.id,summon:summons.id};
    });
    await page.evaluate(()=>document.getElementById("rulesetModal")?.classList.remove("open"));
+   if(width===390)await checkAllCreatureProjections(page);
    const over=await page.evaluate(()=>({vw:innerWidth,html:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
    assert(over.html<=over.vw+2&&over.body<=over.vw+2,"Creature HP page horizontal overflow "+JSON.stringify(over));
    if(process.env.QA_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.locator("#psCreatures").screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,"play-creature-hp-"+width+".png")});}
@@ -108,6 +240,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
    assert.deepEqual(errors,[]);
    console.log("PASS browser "+width+"px: actions, same-shape independent mounts, save roundtrip");
    await page.close();
+   if(width!==480)await checkSteedPlayerPath(browser,width);
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
