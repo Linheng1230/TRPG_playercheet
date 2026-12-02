@@ -31,6 +31,16 @@ assert.throws(()=>api.selectLinkedFile([file,{...file,id:"duplicate"}],who,"temp
 assert.throws(()=>api.selectLinkedFile([file],who,"qa-sheet"),/cannot/);
 assert.throws(()=>api.selectLinkedFile([{...file,capabilities:{canEdit:false}}],who,"template"),/cannot/);
 assert.throws(()=>api.selectLinkedFile([{...file,trashed:true}],who,"template"),/cannot/);
+const skills=["運動","雜技","巧手","隱匿","奧秘","歷史","調查","自然","宗教","動物馴養","洞悉","醫藥","察覺","求生","欺瞞","威嚇","表演","說服"].map((rawName,i)=>({rawName,bonus:i-4,proficient:i<2,expert:i===0,parts:i===2?[{label:"萬事通",amount:1}]:[]}));
+const expanded=api.planCore({snapshot:{...snapshot,skills},identity:who,revision:2,mainSheetId:2050592502,dataSheetId:214,includeSkills:true});
+assert.equal(expanded.expected.length,70);
+assert.equal(expanded.requests.length,71);
+const ev=Object.fromEntries(expanded.expected.map(x=>[x.cell,x.value]));
+assert.equal(ev.C27,-4);assert.equal(ev.N27,"x2");assert.equal(ev.N28,"●");assert.equal(ev.N29,"½");assert.equal(ev.N30,"");
+assert.equal(api.verifyCore(expanded,ev).ok,true);
+assert.equal(api.verifyCore(expanded,{...ev,C44:999}).ok,false);
+assert.throws(()=>api.skillValues({skills:skills.slice(1)}),/Incomplete/);
+assert.throws(()=>api.skillValues({skills:skills.map((s,i)=>i===0?{...s,rawName:"雜技"}:s)}),/identity/);
 const next=api.planCore({snapshot:{...snapshot,ac:{total:20},currentHP:10},identity:who,revision:3,mainSheetId:2050592502,dataSheetId:214});
 assert.equal(api.selectLinkedFile([file],next.identity,"template").id,"qa-sheet");
 assert.equal(next.expected.find(x=>x.cell==="AN27").value,20);
@@ -52,7 +62,8 @@ async function verifyActualCollector(){
   await page.evaluate(src=>{const el=document.createElement("script");el.textContent=src;document.head.append(el);el.remove()},original.replace(marker,marker+"window.__qaGoogleCollector=ensureExportData;"));
   const fixtures=await page.evaluate(()=>{
    const out=[];
-   for(const edition of ["2024","2014"])for(const cls of ["聖武士","法師","戰士"]){
+   const native=[];
+   for(const edition of ["2024","2014"])for(const cls of ["聖武士","法師","戰士","吟遊詩人"]){
     resetState();S.ruleset=edition;syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=5;S.classLevels={[cls]:5};S.sub=null;
     S.base={str:16,dex:12,con:14,int:16,wis:10,cha:14};
     S.bg=(edition==="2024"?BACKGROUNDS_2024:BACKGROUNDS_2014)[0];S.sp=(edition==="2024"?SPECIES_2024:SPECIES_2014)[0];
@@ -65,19 +76,41 @@ async function verifyActualCollector(){
     const snap=JSON.parse(JSON.stringify(d));
     const stat=[...document.querySelectorAll("#finalSheet .fs-statrow .stat-box .sv")].map(e=>e.textContent);
     const abs=[...document.querySelectorAll("#finalSheet .fs-abrow .ab-box")].map(e=>({score:e.querySelector(".as-score").textContent.match(/\d+/)?.[0],mod:e.querySelector(".am").textContent,save:e.querySelector(".as-save").textContent.match(/豁免\s*([+-]?\d+)/)?.[1]}));
-    out.push({edition,cls,snap,stat,abs});
+    const section=[...document.querySelectorAll("#finalSheet .fs-sec")].find(e=>e.querySelector(".st")?.textContent==="技能");
+    const skills=[...section.querySelectorAll("li")].map(e=>({bonus:e.querySelector("b").textContent,marker:e.textContent.trim().charAt(0),detail:e.title}));
+    out.push({edition,cls,snap,stat,abs,skills});
+    if(edition==="2024"&&cls==="聖武士"){
+     native.push(snap);
+     S.gear.shield=true;S.play.hp=Math.max(1,S.play.hp-7);S.skills.add("運動");S.base.str+=2;
+     renderFinal();
+     native.push(JSON.parse(JSON.stringify(window.__qaGoogleCollector())));
+    }
    }
-   return out;
+   return {out,native};
   });
-  for(const x of fixtures){
+  for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));
    const num=s=>Number(String(s).replace(/[^0-9+-]/g,""));
    assert.equal(v.X27,Number(x.stat[0].split("/")[0].trim()));
    assert.equal(v.AA27,Number(x.stat[0].split("/")[1].trim()));
    for(const [cell,i] of [["AN27",1],["AI27",2],["AY18",3],["C47",4],["C46",5]])assert.equal(v[cell],num(x.stat[i]),x.edition+" "+x.cls+" "+cell);
    for(let i=0;i<6;i++){assert.equal(v["G"+(15+i)],num(x.abs[i].score));assert.equal(v["J"+(15+i)],num(x.abs[i].mod));assert.equal(v["W"+(15+i)],num(x.abs[i].save));}
+   const sv=Object.fromEntries(api.skillValues(x.snap).map(r=>[r.cell,r.value]));
+   assert.equal(x.skills.length,18);
+   for(let i=0;i<18;i++){
+    const mark=x.skills[i].marker==="❖"?"x2":x.skills[i].marker==="◆"?"●":/萬事通|全能高手|冠軍/.test(x.skills[i].detail)?"½":"";
+    assert.equal(sv["C"+(27+i)],num(x.skills[i].bonus));
+    assert.equal(sv["N"+(27+i)],mark);
+   }
   }
-  console.log("PASS actual browser canonical collector vs rendered sheet: "+fixtures.length+" class/edition fixtures × 25 numeric comparisons; no OAuth or Google write");
+  console.log("PASS actual browser canonical collector vs rendered sheet: "+fixtures.out.length+" class/edition fixtures × 61 numeric/training comparisons; no OAuth or Google write");
+  if(process.argv.includes("--emit-native-fixture")){
+   const plans=fixtures.native.map((snap,i)=>api.planCore({snapshot:snap,identity:who,revision:i+1,mainSheetId:2050592502,dataSheetId:214,includeSkills:true}));
+   // Exact generated API requests for separately authorized, private connector QA.
+   const compact=plans.map(p=>({revision:p.revision,expected:p.expected.map(x=>[x.cell,x.value]),data:p.requests[0].updateCells.rows.map(r=>r.values.map(c=>c.userEnteredValue)),cells:p.requests.slice(1).map(r=>[r.updateCells.start.rowIndex,r.updateCells.start.columnIndex,r.updateCells.rows[0].values[0].userEnteredValue])}));
+   fs.writeFileSync(process.env.QA_NATIVE_PLAN,JSON.stringify(compact));
+   console.log("NATIVE_FIXTURE_READY "+plans.length);
+  }
  }finally{await browser.close();}
 }
 if(process.argv.includes("--browser"))verifyActualCollector().catch(e=>{console.error(e);process.exitCode=1});

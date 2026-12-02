@@ -8,6 +8,8 @@
  "use strict";
  const VERSION="v5.5.1-core-preview-1",DATA_TAB="網站同步資料";
  const KEYS=["str","dex","con","int","wis","cha"];
+ // Explicit source identity → V5.5.1 row, not display-name matching or a second rules table.
+ const SKILL_ROWS=Object.freeze({"運動":27,"雜技":28,"巧手":29,"隱匿":30,"奧秘":31,"歷史":32,"調查":33,"自然":34,"宗教":35,"動物馴養":36,"洞悉":37,"醫藥":38,"察覺":39,"求生":40,"欺瞞":41,"威嚇":42,"表演":43,"說服":44});
  const validId=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
  const int=(v,label)=>{if(!Number.isSafeInteger(v))throw Error("Invalid canonical "+label);return v;};
  const str=(v,label)=>{if(typeof v!=="string")throw Error("Invalid canonical "+label);return v;};
@@ -51,6 +53,20 @@
   }
   return entries.map(([key,cell,value,kind])=>({key,cell,value,kind}));
  }
+ function skillValues(snapshot){
+  const rows=Object.entries(SKILL_ROWS);
+  if(!Array.isArray(snapshot?.skills)||snapshot.skills.length!==rows.length)throw Error("Incomplete canonical skills");
+  const byName=new Map(snapshot.skills.map(x=>[x.rawName,x]));
+  if(byName.size!==rows.length||rows.some(([n])=>!byName.has(n)))throw Error("Missing canonical skill identity");
+  return rows.flatMap(([name,row])=>{
+   const s=byName.get(name);
+   if(typeof s.proficient!=="boolean"||typeof s.expert!=="boolean"||!Array.isArray(s.parts)||s.expert&&!s.proficient)throw Error("Invalid canonical skill "+name);
+   // Read the producer's classification; no bonus recalculation.
+   const half=s.parts.some(x=>/萬事通|全能高手|冠軍/.test(x.label)&&x.amount>0);
+   return [{key:"skill."+name+".bonus",cell:"C"+row,value:int(s.bonus,name+" bonus"),kind:"derived"},
+    {key:"skill."+name+".training",cell:"N"+row,value:s.expert?"x2":s.proficient?"●":half?"½":"",kind:"input"}];
+  });
+ }
  function addr(a){
   const m=/^([A-Z]+)([1-9]\d*)$/.exec(a);if(!m)throw Error("Invalid A1");
   let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;
@@ -60,11 +76,11 @@
  function update(sheetId,cell,value){
   return {updateCells:{start:{sheetId,...addr(cell)},rows:[{values:[{userEnteredValue:value}]}],fields:"userEnteredValue"}};
  }
- function planCore({snapshot,identity,revision,mainSheetId,dataSheetId}){
+ function planCore({snapshot,identity,revision,mainSheetId,dataSheetId,includeSkills=false}){
   const who=binding(identity);
   int(revision,"revision");
   if(revision<0||!Number.isSafeInteger(mainSheetId)||!Number.isSafeInteger(dataSheetId)||mainSheetId<0||dataSheetId<0||mainSheetId===dataSheetId)throw Error("Invalid sheet binding");
-  const cells=coreValues(snapshot);
+  const cells=coreValues(snapshot).concat(includeSkills?skillValues(snapshot):[]);
   const data=[["contract",VERSION],["account",who.accountKey],["character",who.characterId],["revision",revision],...cells.map(x=>[x.key,x.value])];
   const requests=[{updateCells:{start:{sheetId:dataSheetId,rowIndex:0,columnIndex:0},rows:data.map(row=>({values:row.map(v=>({userEnteredValue:typed(v)}))})),fields:"userEnteredValue"}}];
   for(const [i,x] of cells.entries()){
@@ -72,12 +88,12 @@
    const value=x.kind==="derived"?{formulaValue:"='"+DATA_TAB+"'!B"+(i+5)}:typed(x.value);
    requests.push(update(mainSheetId,x.cell,value));
   }
-  return {contract:VERSION,previewOnly:true,readyForLive:false,identity:who,revision,requests,expected:cells.map(x=>({cell:x.cell,value:x.value})),unsupported:["class/subclass and background choices","skills and feats","equipment and weapons","spell list and slots","creature instances","portrait and narrative","rest resources and temporary effects","cloud identity and revision locking"]};
+  return {contract:VERSION,previewOnly:true,readyForLive:false,identity:who,revision,requests,expected:cells.map(x=>({cell:x.cell,value:x.value})),unsupported:["class/subclass and background choices",...(includeSkills?["feats"]:["skills and feats"]),"equipment and weapons","spell list and slots","creature instances","portrait and narrative","rest resources and temporary effects","cloud identity and revision locking"]};
  }
  function verifyCore(plan,actual){
   if(plan?.contract!==VERSION||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,planCore,verifyCore,selectLinkedFile});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile});
 });
