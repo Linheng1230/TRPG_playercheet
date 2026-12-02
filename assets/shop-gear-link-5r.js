@@ -78,8 +78,8 @@ function equip(s,id){
   const count=Number(g.shopEquipped[id]||0);if(count>=qty(s,id))return false;
   g.weapons.push(id.slice(2));g.shopEquipped[id]=count+1;return true;
  }
- if(id==="a:盾牌"){g.shield=true;g.shopWorn=id;return true}
- if(id.startsWith("a:")){g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
+ if(id==="a:盾牌"){window.MagicItemImport5R?.clearNumericWear(s,"shield");g.shield=true;g.shopWorn=id;return true}
+ if(id.startsWith("a:")){window.MagicItemImport5R?.clearNumericWear(s,"armor");g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
  return false;
 }
 function unequip(s,id){
@@ -101,7 +101,7 @@ function renderGear(s){
  if(!goods.length)return "";
  const known=new Map((typeof shopCatalog==="function"?shopCatalog():[]).map(x=>[x.id,x]));
  return '<div class="play-box sgl-owned"><div class="pt">已購武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因購買而立即改變 AC。</p>'+goods.map(([id,n])=>{
-  const item=known.get(id),isWeapon=id.startsWith("w:"),gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield:gear.armor===id.slice(2);
+  const item=known.get(id),isWeapon=id.startsWith("w:"),gear=s.gear,number=qty(s,id),eq=window.MagicItemImport5R?.effectiveEquipment(s)||{},equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield&&!eq.shieldCopy:gear.armor===id.slice(2)&&!eq.armorCopy;
   let detail=item?.note||"2024 裝備表";const rawArmor=typeof ARMORS!=="undefined"&&ARMORS.find(a=>a.n===id.slice(2));
   if(rawArmor)detail="護甲 "+rawArmor.cat+" · AC "+rawArmor.ac+(rawArmor.str?" · 力量 "+rawArmor.str:"")+(rawArmor.stealth?" · 隱匿劣勢":"");
   const rawWeapon=typeof WEAPONS!=="undefined"&&WEAPONS.find(w=>w[1]===id.slice(2));

@@ -14,7 +14,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
     go(8);refTab="item";renderRef();
    });
    const buttons=page.locator('[data-magic-add]');
-   assert.equal(await buttons.count(),549,"All 549 items need an import button");
+   assert.equal(await buttons.count(),588,"All 588 items need an import button");
    const ids=await page.evaluate(()=>{
     const all=window.ZIZI_5R_MAGIC_ITEMS||[];
     return {weapon:all.find(x=>x.type==="M")?.id,armor:all.find(x=>["HA","LA","MA","S"].includes(x.type))?.id,equipment:all.find(x=>x.type==="P")?.id};
@@ -44,7 +44,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.locator("#finalSheet [data-magic-remove]").first().click();
    assert.equal(await page.locator("#finalSheet .pr-magic-owned").count(),2,"Remove should update character sheet");
    assert.deepEqual(errors,[],"Browser page errors");
-   console.log(JSON.stringify({pass:true,width,counts:state.counts,buttonCount:549,rendered:state.boxes,overflow:state.width,remove:true}));
+   console.log(JSON.stringify({pass:true,width,counts:state.counts,buttonCount:588,rendered:state.boxes,overflow:state.width,remove:true}));
    await page.close();
   }
  }finally{await browser.close()}

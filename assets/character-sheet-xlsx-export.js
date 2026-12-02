@@ -26,7 +26,7 @@ function ensureExportData(){
  const skills=SKILLS.map(sk=>{const d=safe(()=>skillCheckDetails(sk),null);return {name:label("skills",sk.n),rawName:sk.n,ability:ABN[sk.a],bonus:d?.total??null,proficient:!!d?.trained,expert:!!d?.expert,parts:d?.parts||[],key:sk.a,detail:(d?.parts||[]).map(x=>x.label+" "+SIGNED(x.amount)).join("、")};});
  const speed=safe(()=>speedInfo(),null);
  const ac=safe(()=>acInfo(),{total:null,rows:[],notes:[]});
- const gear=S.gear||{},coin=gear.gold||{};
+ const gear=S.gear||{},coin=gear.gold||{},effectiveGear=typeof effectiveGear5R==="function"?effectiveGear5R():gear;
  const catalog=safe(()=>shopCatalog(),[]),catMap=new Map(catalog.map(x=>[x.id,x]));
  const bought=Object.entries(gear.purchases||{}).filter(([,n])=>Number(n)>0).map(([id,n])=>{const e=catMap.get(id);return {name:e?label(e.cat==="武器"?"weapons":e.cat==="護甲"?"armors":e.cat==="工具"?"tools":"items",e.n):id,qty:+n,category:e?.cat||"購買",price:e?.cp==null?null:e.cp*n}});
  const weapons=(gear.weapons||[]).map(n=>{const x=safe(()=>weaponLine(n),null),parts=String(x?.dmg||"").match(/^(\S+)\s+(.+)$/);return {name:label("weapons",n),attack:x?.atk??null,damage:TEXT(parts?.[1]||x?.dmg||""),type:TEXT(parts?.[2]||""),property:TEXT(x?.w?.[3]||""),proficient:!!x?.prof,notes:TEXT(x?.monkNote||"")};}).concat((window.MagicItemImport5R?.weaponRows(S)||[]).map(w=>{const parts=String(w.damage||"").match(/^(\S+)\s+(.+)$/);return parts?{...w,damage:parts[1],type:parts[2]}:w;}));
@@ -43,7 +43,7 @@ function ensureExportData(){
  const subdata=p?.subs?.[S.sub];
  if(subdata?.f)for(const [lv,desc] of Object.entries(subdata.f)){if(+lv<=S.level)featRows.push(["子職業 "+sub+" "+lv+" 級",TEXT(safe(()=>featureLineText5R(desc,S.cls.n,sub,+lv),desc))]);}
  const bio=S.bio||{},play=S.play||{},spellStore=spellData();
- return {name:field("fName")||"未命名冒險者",player:field("fPlayer"),alignment:field("fAlign"),faith:field("fFaith"),sex:field("fGender"),age:field("fAge"),ruleset:rule,level:S.level,className:S.ruleset==="2014"?safe(()=>classSummary(),S.cls.n):label("classes",S.cls.n),subclass:label("subclasses",sub),species:label("species",S.sp.n),background:label("backgrounds",S.bg.n),size:TEXT(S.spChoices?.sizeChoice||S.sp.size||""),abilities,skills,proficiency:safe(()=>pb()),hp:safe(()=>hpTotal()),currentHP:play.hp??null,tempHP:play.thp??0,ac,initiative:safe(()=>initiativeDetails()?.total,null),initiativeNotes:safe(()=>initiativeDetails()?.notes?.join("、"),""),speed:speed?.total??null,passive:safe(()=>passivePerceptionTotal()),passiveInvestigation:safe(()=>passiveInvestigationTotal()),weapons,features:featRows,gear,bought,coins:coin,moneyCp:safe(()=>moneyCp()),bio,play,spellStore,familiar:S.familiar?JSON.parse(JSON.stringify(S.familiar)):null,creatureLibrary:JSON.parse(JSON.stringify(S.creatureLibrary||{})),portrait:TEXT(S.portrait||""),languages:safe(()=>languageSummary()?.text,""),tools:safe(()=>proficiencySummary14()?.tools,""),saveNotes:safe(()=>saveNote()?.join("、"),""),sessionRows:[]};
+ return {name:field("fName")||"未命名冒險者",player:field("fPlayer"),alignment:field("fAlign"),faith:field("fFaith"),sex:field("fGender"),age:field("fAge"),ruleset:rule,level:S.level,className:S.ruleset==="2014"?safe(()=>classSummary(),S.cls.n):label("classes",S.cls.n),subclass:label("subclasses",sub),species:label("species",S.sp.n),background:label("backgrounds",S.bg.n),size:TEXT(S.spChoices?.sizeChoice||S.sp.size||""),abilities,skills,proficiency:safe(()=>pb()),hp:safe(()=>hpTotal()),currentHP:play.hp??null,tempHP:play.thp??0,ac,initiative:safe(()=>initiativeDetails()?.total,null),initiativeNotes:safe(()=>initiativeDetails()?.notes?.join("、"),""),speed:speed?.total??null,passive:safe(()=>passivePerceptionTotal()),passiveInvestigation:safe(()=>passiveInvestigationTotal()),weapons,features:featRows,gear,effectiveGear,bought,coins:coin,moneyCp:safe(()=>moneyCp()),bio,play,spellStore,familiar:S.familiar?JSON.parse(JSON.stringify(S.familiar)):null,creatureLibrary:JSON.parse(JSON.stringify(S.creatureLibrary||{})),portrait:TEXT(S.portrait||""),languages:safe(()=>languageSummary()?.text,""),tools:safe(()=>proficiencySummary14()?.tools,""),saveNotes:safe(()=>saveNote()?.join("、"),""),sessionRows:[]};
 }
 function spellData(){
  const rows=[],seen=new Map(),is14=S.ruleset==="2014";
@@ -147,11 +147,11 @@ function mapCharacter(data){
   AM32:data.initiative,AW18:data.speed,G54:data.languages?("全部："+data.languages):"",G60:safe(()=>proficiencySummary14().weapons,""),G61:safe(()=>proficiencySummary14().armor,""),G62:data.tools?("全部："+data.tools):"",C46:10+(data.skills[10]?.bonus??0),C47:data.passive,
   C48:data.passiveInvestigation,C49:data.proficiency});
  // Fill the mother template's AC inputs rather than overriding its computed AC.
- const armor=ARMORS.find(x=>x.n===data.gear?.armor),acRows=data.ac?.rows||[];
+ const armor=ARMORS.find(x=>x.n===(data.effectiveGear||data.gear)?.armor),acRows=data.ac?.rows||[];
  if(data.ac?.total!=null&&acRows.length){
   const base=acRows[0].v,shield=acRows.find(x=>x.l==="盾牌")?.v||0,dex=acRows.find(x=>x.l.startsWith("敏捷調整值"))?.v||0;
   const extra=!armor?safe(()=>resolveUnarmored()?.extra,null):null,other=data.ac.total-base-shield-dex;
-  put(m,1,{BH27:armor?label("armors",armor.n):"",BT27:armor?.cat||"無",BW27:base,BT28:shield?"握持":"無",AT29:extra?formula(other,plus(modRef[extra],other-(data.abilities.find(a=>a.key===extra)?.mod||0))):other});
+  put(m,1,{BH27:armor?(data.effectiveGear?.armorCopy?.name||label("armors",armor.n)):"",BT27:armor?.cat||"無",BW27:base,BT28:shield?"握持":"無",AT29:extra?formula(other,plus(modRef[extra],other-(data.abilities.find(a=>a.key===extra)?.mod||0))):other});
   if(armor?.cat==="中甲"&&safe(()=>hasFeatNamed("中甲大師"),false))set(m,1,"BY27",formula(dex,'IF(BT27="中甲",MIN(3,DexMod),IF(BT27="重甲",0,DexMod))'));
  }
  // Use actual class rows for 2014 multiclass, retaining the total from the site.

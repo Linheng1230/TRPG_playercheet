@@ -61,3 +61,7 @@ The XPHB Otherworldly Steed belongs to Find Steed, its own spell category. Other
 Original 435 records and translations are preserved. The existing builder expands the three reviewed +1/+2/+3 Weapon definitions into 114 fixed-base choices (38 existing 2024 weapons each), total 549. Base stats remain in the existing creator weapon registry; fixed attack/damage bonus applies only when the specific copy is held. No premium DMG text or private loot tables added. DM price review continues through the existing shop.
 
 The new summaries and independent Traditional Chinese adaptation are based on the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode). Changes: concise restatement, translation and concrete base-weapon expansion. Existing Chinese corpus attribution remains unchanged.
+
+### Reviewed numeric armor and shields
+
+SRD 5.2.1 pp. 210, 243: 36 concrete armor variants and 3 shields; total 588 entries in this candidate. Ordinary gear is retained as a backup configuration. Exactly one magic armor and one magic shield can replace it while explicitly worn/held; untrained shield bonuses are not applied. Other AC bonuses require duplicate review. See the attribution above. No private loot tables or non-SRD rules added.

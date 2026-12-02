@@ -32,7 +32,7 @@ const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.
  ok(data.meta.source==="tjliqy/5etools-cn","zh source");
  ok(data.meta.branch==="cn2.0","zh branch");
  ok(data.meta.commit==="5cc0bbe2c2b241a334e731af4448bdba2168e8bd","zh commit");
- ok(data.ic===549&&data.cc===520,"projection coverage");
+ ok(data.ic===588&&data.cc===520,"projection coverage");
  ok(data.numericDamageLabels===0&&data.emptyAttackMods===0,"ambiguous creature hit labels / empty spell modifier");
  ok(data.itemLatin===0&&data.creatureLatin===0,"English residue outside names");
  ok(data.unresolvedItemRefs===0,"unexpanded itemEntry references");
