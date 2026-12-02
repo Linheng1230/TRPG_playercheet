@@ -10,14 +10,14 @@ const options={classes:["法師-Wizard","契術師-Warlock"],species:["人類 Hu
 const spellOptions={catalog:[{name:"測試法術",eng:"QA Spell",level:1}],filters:Array.from({length:10},(_,i)=>i===1?["測試法術"]:[]),sources:["法師","其他"]};
 const sections=[[18,27],[33,42],[48,55],[61,68],[74,81],[87,94],[100,105],[111,116],[122,125],[131,134]];
 const spellLayout=sections.flatMap(([a,b],level)=>Array.from({length:b-a+1},(_,i)=>a+i).flatMap(r=>[{cell:"C"+r,type:"BOOLEAN",range:""},{cell:"D"+r,type:"ONE_OF_RANGE",range:"='索引資料'!$E$3:$E$14"},{cell:"E"+r,type:"ONE_OF_RANGE",range:"='法術篩選'!$"+String.fromCharCode(65+level)+"$2:$"+String.fromCharCode(65+level)+"$200"}]));
-function grid(revision,{wrongIdentity=false,mismatch=false,profileMismatch=false,missingValidation=false,wrongOptions=false,spellMismatch=false,wrongSpellLayout=false}={}){
- const plan=P.planV551ActiveSpells({options,spellOptions,spellLayout,snapshot,identity,revision,mainSheetId:1,spellSheetId:3,dataSheetId:4,dataRowCount:119,conditionalFormats:[],installedNote:P.SLOT_NOTE});
+function grid(revision,{wrongIdentity=false,mismatch=false,profileMismatch=false,missingValidation=false,wrongOptions=false,spellMismatch=false,wrongSpellLayout=false,identity:who=identity,fileId:target=fileId}={}){
+ const plan=P.planV551ActiveSpells({options,spellOptions,spellLayout,snapshot,identity:who,revision,mainSheetId:1,spellSheetId:3,dataSheetId:4,dataRowCount:119,conditionalFormats:[],installedNote:P.SLOT_NOTE});
  const main=Object.fromEntries(plan.expected.map(x=>[x.cell,{effectiveValue:typed(x.value)}]));
  if(mismatch)main.AN27={effectiveValue:typed(99)};
  const mini=Object.fromEntries(pairs.map(([a,b])=>[a,{...main[b]}]));
  const spell=Object.fromEntries(plan.spell.slots.map(x=>[x.cell,x.available?{effectiveValue:typed(x.used),dataValidation:{condition:{type:"BOOLEAN"}}}:{}]));
  spell.F6={note:P.SLOT_NOTE};spell.H13={effectiveValue:typed(plan.spell.levelText)};
- const data={A1:{effectiveValue:typed("contract")},B1:{effectiveValue:typed(P.VERSION)},A2:{effectiveValue:typed("account")},B2:{effectiveValue:typed(wrongIdentity?"wrong":identity.accountKey)},A3:{effectiveValue:typed("character")},B3:{effectiveValue:typed(identity.characterId)},A4:{effectiveValue:typed("revision")},B4:{effectiveValue:typed(revision)}};
+ const data={A1:{effectiveValue:typed("contract")},B1:{effectiveValue:typed(P.VERSION)},A2:{effectiveValue:typed("account")},B2:{effectiveValue:typed(wrongIdentity?"wrong":who.accountKey)},A3:{effectiveValue:typed("character")},B3:{effectiveValue:typed(who.characterId)},A4:{effectiveValue:typed("revision")},B4:{effectiveValue:typed(revision)}};
  for(const [i,row]of plan.spell.expectedData.entries()){data["A"+(75+i)]={effectiveValue:typed(row[0])};data["B"+(75+i)]={effectiveValue:typed(row[1])};}
  for(const x of plan.profile.expected)(x.tab==="角色卡"?main:spell)[x.cell]={effectiveValue:typed(x.value),...(["Y7","AY9","AB16","AB17","AB18"].includes(x.cell)?{dataValidation:{condition:{type:"ONE_OF_RANGE"}}}:{})};
  for(const x of [...plan.activeSpells.expected,...plan.activeSpells.headers])spell[x.cell]={effectiveValue:typed(x.value)};
@@ -28,7 +28,7 @@ function grid(revision,{wrongIdentity=false,mismatch=false,profileMismatch=false
  if(missingValidation)delete main.AB16.dataValidation;
  for(const [i,row]of plan.profile.expectedData.entries()){data["A"+(105+i)]={effectiveValue:typed(row[0])};data["B"+(105+i)]={effectiveValue:typed(row[1])};}
  function tab(title,sheetId,cells,hidden=false){return {properties:{title,sheetId,hidden,gridProperties:{rowCount:119,columnCount:100}},conditionalFormats:[],data:Object.entries(cells).map(([key,c])=>{const m=/^([A-Z]+)(\d+)$/.exec(key);let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;return {startRow:+m[2]-1,startColumn:col-1,rowData:[{values:[c]}]};})};}
- return {spreadsheetId:fileId,sheets:[tab("角色卡",1,main),tab("角色簡卡",2,mini),tab("法術表",3,spell),tab(P.DATA_TAB,4,data,true),tab("職業能力",5,wrongOptions?{}:{A1:{effectiveValue:typed(options.classes[0])},B1:{effectiveValue:typed(options.classes[1])}},true),tab("物種",6,{A2:{effectiveValue:typed(options.species[0])}},true),tab("背景",7,{A2:{effectiveValue:typed(options.backgrounds[0])}},true),tab("法術資料",8,{K2:{effectiveValue:typed("測試法術")},L2:{effectiveValue:typed("QA Spell")},M2:{effectiveValue:typed(1)}},true),tab("法術篩選",9,{B2:{effectiveValue:typed("測試法術")}},true),tab("索引資料",10,{E3:{effectiveValue:typed("法師")},E4:{effectiveValue:typed("其他")}},true)]};
+ return {spreadsheetId:target,sheets:[tab("角色卡",1,main),tab("角色簡卡",2,mini),tab("法術表",3,spell),tab(P.DATA_TAB,4,data,true),tab("職業能力",5,wrongOptions?{}:{A1:{effectiveValue:typed(options.classes[0])},B1:{effectiveValue:typed(options.classes[1])}},true),tab("物種",6,{A2:{effectiveValue:typed(options.species[0])}},true),tab("背景",7,{A2:{effectiveValue:typed(options.backgrounds[0])}},true),tab("法術資料",8,{K2:{effectiveValue:typed("測試法術")},L2:{effectiveValue:typed("QA Spell")},M2:{effectiveValue:typed(1)}},true),tab("法術篩選",9,{B2:{effectiveValue:typed("測試法術")}},true),tab("索引資料",10,{E3:{effectiveValue:typed("法師")},E4:{effectiveValue:typed("其他")}},true)]};
 }
 function fixture({before=1,revision=2,wrongOwner=false,wrongIdentity=false,uncertain=false,notCommitted=false,mismatch=false,profileMismatch=false,missingValidation=false,wrongOptions=false,leaseLost=false,spellMismatch=false,wrongSpellLayout=false}={}){
  let writes=0,checks=0,reads=0;
@@ -36,7 +36,8 @@ function fixture({before=1,revision=2,wrongOwner=false,wrongIdentity=false,uncer
  const withExclusiveWrite=async(key,fn)=>{assert.deepEqual(key,{identity,fileId});return fn({identity,fileId,revision,snapshot,assertCurrent:async()=>{checks++;if(leaseLost&&checks===2)throw Error("LEASE_LOST");}});};
  return {args:{api,withExclusiveWrite,identity,fileId,templateId},counts:()=>({writes,checks,reads})};
 }
-(async()=>{
+module.exports={snapshot,grid};
+if(require.main===module)(async()=>{
  let f=fixture(),r=await T.updateExistingPreview(f.args);assert.equal(r.verified,true);assert.equal(r.readyForLive,false);assert.equal(f.counts().writes,1);
  f=fixture({before:2});r=await T.updateExistingPreview(f.args);assert.equal(r.unchanged,true);assert.equal(f.counts().writes,0);
  for(const [options,pattern]of [[{before:3},/STALE_REVISION/],[{wrongOwner:true},/FILE_BINDING_MISMATCH/],[{wrongIdentity:true},/SHEET_BINDING_MISMATCH/],[{leaseLost:true},/LEASE_LOST/],[{before:2,mismatch:true},/SAME_REVISION_DIVERGED/]]){

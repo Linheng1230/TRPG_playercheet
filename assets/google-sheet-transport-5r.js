@@ -79,6 +79,12 @@
   if(value(a.A1)!=="contract"||value(a.B1)!==planner.VERSION||value(a.A2)!=="account"||value(a.B2)!==identity.accountKey||value(a.A3)!=="character"||value(a.B3)!==identity.characterId||value(a.A4)!=="revision")stop("SHEET_BINDING_MISMATCH");
   const r=value(a.B4);if(!Number.isSafeInteger(r)||r<0)stop("INVALID_SHEET_REVISION");return r;
  }
+ // Read-only validation before a new server-owned binding is reserved.
+ async function inspectExisting({api,fileId,templateId,identity}){
+  verifyBinding(await api.getFile(fileId),fileId,templateId,identity);
+  const t=tabs(await api.getGrid(fileId,["'角色卡'!C7:C7","'角色簡卡'!B7:B7","'法術表'!F6:F6","'網站同步資料'!A1:B4"]),fileId);
+  return {revision:readRevision(t[planner.DATA_TAB],identity)};
+ }
  function verifyResult(grid,fileId,plan){
   const t=tabs(grid,fileId),main=cellMap(t["角色卡"]),mini=cellMap(t["角色簡卡"]),spell=cellMap(t["法術表"]),data=cellMap(t[planner.DATA_TAB]);
   if(readRevision(t[planner.DATA_TAB],plan.identity)!==plan.revision)return false;
@@ -131,5 +137,5 @@
    return {fileId,revision:lease.revision,verified:true,unchanged:false,recoveredResponse:uncertain,previewOnly:true,readyForLive:false};
   });
  }
- return Object.freeze({createApi,updateExistingPreview,verifyResult});
+ return Object.freeze({createApi,inspectExisting,updateExistingPreview,verifyResult});
 });

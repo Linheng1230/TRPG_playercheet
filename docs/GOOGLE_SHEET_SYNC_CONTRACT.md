@@ -68,6 +68,14 @@
 - 同一私人 V5.5.1 QA 檔 revision7/8，原生 atomic batch 276/275 requests；兩次各1028/1028法術欄與標題讀回。第二次6→5道法術，原迷蹤步名稱清空且核取取消；私人筆記未覆寫。完整 transport verifier 以實際 rev8 Google 資料驗證1224個欄位及216項驗證規則，舊有196項均保留。2024聖武士固定授予至聖斬與尋獲坐騎，以既有真實 collector fixture 與 native 名稱索引做本機映射 PASS（非原生2024寫入）。Google native 格式 metadata 檢查，尚無此輪實際畫面驗收。
 - transport 已改用 planV551ActiveSpells、原生選單與欄位 preflight；包含 profile/active spell readback、版型錯誤及法術資料不一致的 mock regressions。仍未接正式 Google OAuth、真實 cloud exclusive coordinator 或公開操作入口。保留 previewOnly/readyForLive=false；原31頁母版未寫入，無公開模板發佈。
 
+## P0｜Google 登入與跨裝置同步發布（2026-12-03）
+- 使用者要求先發布並驗證原 Google 登入與同步防護；原 V5.5.1 31頁主線及已取得使用權維持，其他映射暫緩。原 Google 身分登入沿用 PR165 與同一 Convex 帳密/角色庫，不另建帳號系統或資料庫。Google 檔案授權與身分登入為兩件事。
+- 原 PR165 舊版 492591a 24/24 CI；接上 main f8fc873 後候選 cb5f3fa，64/64 本機測試、前後端 typecheck、241檔 portable package PASS；推送原分支並等待該 exact HEAD 新 CI。正式 Google callback 實測 HTTP404，尚無 Google 登入 LIVE。既有 production OAuth 設定依先前使用者確認，不讀取或輸出 Client Secret。仍需實際核對正式環境設定、獨立安全 release clearance、backend-first release、Google 同帳號/兩裝置真人驗收；不得重試或繞過 PR84 的歷史平台拒絕。PR165 與本同步 PR 分開發布。
+- 試算表 GIS 授權候選 assets/google-sheet-oauth-5r.js：最小 drive.file、Token 僅暫存記憶體、取消/拒絕/逾期/帳號切換、遲到 callback 防護，無公開入口、無實際 Google consent。Server-side OAuth 若採 code model 須完成正式 code exchange、CSRF/redirect 與 session 綁定驗收，不能將 browser token mock 視為完成。
+- cloud-free 新增 googleSheetLinks 獨立 table 與 internal-only reservation/dispatched/uncertain 交易鎖。每角色單一 file；每 file 只屬一角色；以伺服器驗證的 owner + docId 雜湊作穩定 identity，原角色 revision 與原文同時檢查。Google API dispatch 前使用交易 mutation，已送出或結果不明不得靠 TTL／客戶端自行清鎖。Google 寫入中若角色又存新版本，保留 pending until verified，回傳 syncPending 而不宣稱最新版本已同步。
+- googleSheetCoordinator 為未註冊公開 endpoint 的可信伺服器 helper；沿用既有 transport，先查 owner/hidden identity，再鎖定、送出、完整讀回、釋放。Snapshot 必須由可信 canonical collector 對同一 originalJson 生成並驗證；未完成公開入口/可信 snapshot 與 token 接線、首份檔案建立/綁定、安全的不確定狀態復原流程、真實雙裝置 UAT，不得啟用。
+- 最新本機68/68（含10組 Convex transaction + coordinator tests；convex-test 使用真實 handler、合成 auth 與 Google mock）、前後端 TypeScript、GIS、原 core/active spell/transport regression PASS；沒有實際 production backend mutation、Google token 或玩家資料。原 rev8 1224/216 實際 Google 證據仍有效但不可替代 OAuth 與跨裝置驗收。保留 previewOnly=true/readyForLive=false；不公開私人母版 ID。
+
 ## 完整 Release Gate
 
 - 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。

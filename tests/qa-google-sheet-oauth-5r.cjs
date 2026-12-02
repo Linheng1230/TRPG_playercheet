@@ -1,0 +1,21 @@
+"use strict";
+const assert=require("node:assert/strict"),G=require("../assets/google-sheet-oauth-5r.js");
+let now=1000,config,request,requests=0;
+const oauth={initTokenClient:c=>{config=c;return {requestAccessToken:r=>{request=r;requests++}}}};
+const s=G.createSession({clientId:"123-test.apps.googleusercontent.com",oauth,clock:()=>now});
+const token="synthetic-test-only",response={scope:G.SCOPE,access_token:token,expires_in:3600,token_type:"Bearer"};
+(async()=>{
+ assert.equal(s.hasGrant(),false);await assert.rejects(()=>s.withToken(()=>{}),/REQUIRED/);
+ let p=s.authorize();assert.equal(config.scope,G.SCOPE);assert.equal(config.include_granted_scopes,false);assert.equal(request.prompt,"select_account");await assert.rejects(()=>s.authorize(),/IN_PROGRESS/);
+ config.callback(response);assert.equal((await p).authorized,true);assert(s.hasGrant());assert.equal(await s.withToken(t=>t===token),true);
+ assert(!JSON.stringify(s).includes(token));now+=3600000;assert(!s.hasGrant());await assert.rejects(()=>s.withToken(()=>{}),/REQUIRED/);
+ p=s.authorize();config.callback({...response,scope:G.SCOPE+" https://www.googleapis.com/auth/drive"});await assert.rejects(()=>p,/SCOPE_MISMATCH/);assert(!s.hasGrant());
+ p=s.authorize();config.callback({...response,scope:""});await assert.rejects(()=>p,/SCOPE_MISMATCH/);
+ p=s.authorize();config.callback({error:"access_denied"});await assert.rejects(()=>p,/DENIED/);
+ p=s.authorize();config.error_callback({type:"popup_closed"});await assert.rejects(()=>p,/POPUP_FAILED/);
+ p=s.authorize();const old=config.callback;s.clear();await assert.rejects(()=>p,/CANCELLED/);old(response);assert(!s.hasGrant());
+ p=s.authorize();config.callback(response);await p;await assert.rejects(()=>s.withToken(()=>{throw Error("GOOGLE_AUTH_EXPIRED")}),/EXPIRED/);assert(!s.hasGrant());
+ p=s.authorize();config.callback(response);await p;let finish;const running=s.withToken(()=>new Promise(r=>finish=r));s.clear();finish("ignored");await assert.rejects(()=>running,/CANCELLED/);
+ assert.equal(requests,8);assert.throws(()=>G.createSession({clientId:"bad",oauth}),/NOT_CONFIGURED/);
+ console.log("PASS GIS candidate: minimal scope, user click request, denial, popup close, stale callbacks, expiry, account switch; no real Google consent yet");
+})().catch(e=>{console.error(e);process.exitCode=1});
