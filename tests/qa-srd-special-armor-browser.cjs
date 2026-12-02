@@ -18,7 +18,7 @@ let base;
  for(const width of [390,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
-  await page.goto(new URL("index.html",base).href,{waitUntil:"networkidle"});if(await page.locator("#rulesetModal.open").count())await page.locator('#rulesetModal [data-ruleset="2024"]').click();
+  await page.goto(new URL("index.html",base).href,{waitUntil:"networkidle"});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator('#rulesetModal [data-ruleset="2024"]').click();
   const save=JSON.parse(fs.readFileSync(worktree+"/tests/fixtures/legacy-fighter.json","utf8")).save;
   save.id="qa_special_armor_"+width;save.base.str=8;save.meta.name=save.id;save.gear={...save.gear,armor:"\u76ae\u7532",shield:true,magicItems:[],magicAttuned:[],miscAC:0,miscLabel:""};
   const load=async s=>{await page.locator("#btnRoster").click();const f=page.waitForEvent("filechooser");await page.locator("#actImport").click();await(await f).setFiles({name:"qa-armor.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(s))});await page.waitForFunction(n=>document.querySelector("#fName")?.value===n,s.meta.name);if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click()};
