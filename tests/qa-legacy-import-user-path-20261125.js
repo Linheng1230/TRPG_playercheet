@@ -9,6 +9,8 @@ const {chromium}=require("playwright");
    page.on("dialog",async d=>{await d.accept()});
    await page.goto(process.env.QA_URL||"http://127.0.0.1:18779/index.html",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.querySelector("#btnRoster")&&typeof handleImport==="function");
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:10000});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.locator("#rulesetModal.open").waitFor({state:"visible",timeout:10000});
    await page.locator("#closeRuleset").click();
    await page.locator("#rulesetModal.open").waitFor({state:"hidden"});

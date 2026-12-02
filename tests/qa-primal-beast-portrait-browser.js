@@ -12,6 +12,7 @@ const {chromium}=require("playwright");
    await page.goto(url,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof go==="function"&&window.CreatureImport5R&&window.PlayStatusCreatures5R);
    await page.waitForTimeout(260);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open #closeRuleset").isVisible())await page.locator("#rulesetModal.open #closeRuleset").click();
    if(process.env.QA_HELPER_ONLY==="1")await page.addScriptTag({path:path.resolve(__dirname,"../assets/creature-portrait-5r.js")});
    await page.waitForFunction(()=>!!window.CreaturePortrait5R);

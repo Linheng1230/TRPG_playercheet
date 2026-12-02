@@ -21,6 +21,7 @@ const prose=[
    page.on('dialog',d=>d.accept());
    const pageErrors=[];page.on('pageerror',e=>pageErrors.push(String(e)));
    await page.goto(URL,{waitUntil:'networkidle'});
+   if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();
    const version=page.locator('#closeRuleset');if(await version.isVisible())await version.click();
    const got=await page.evaluate(({prose})=>{
     const main=document.querySelector('main');

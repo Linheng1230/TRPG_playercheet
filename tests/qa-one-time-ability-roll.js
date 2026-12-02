@@ -18,6 +18,7 @@ async function prepare(page,url,ruleset){
  await page.goto(url,{waitUntil:"domcontentloaded"});
  // First-visit ruleset modal opens 150 ms after boot.
  await page.waitForTimeout(250);
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal").isVisible()){
    await page.locator('[data-ruleset="'+ruleset+'"]').click();
    if(await page.locator("#rulesetModal").isVisible())await page.locator("#closeRuleset").click();

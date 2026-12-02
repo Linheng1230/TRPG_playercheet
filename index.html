@@ -1358,6 +1358,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=1">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
+<link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261202-first-visit-v1">
 </head>
 <body class="wcs-inner">
 
@@ -1367,10 +1368,50 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   <span class="ruleset-badge" id="rulesetBadge">5R · 2024</span>
   <span class="credit" id="openLicense" role="button" tabindex="0" title="查看授權資訊">玩家自用版 · 基於 -Paradogs 原作修改 · 禁止商用</span>
   <div class="hdr-acts">
+    <button id="btnNewPlayerGuide" type="button" title="重新開啟新手引導">新手引導</button>
     <button id="btnRuleset">切換規則</button>
     <button id="btnRoster">角色庫</button>
   </div>
 </header>
+
+<div class="modal-bg" id="firstVisitModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitTitle">
+  <div class="modal">
+    <h3 id="firstVisitTitle">你想怎麼開始這趟冒險？</h3>
+    <p class="first-visit-lead">選擇適合你的創角方式，下一步才會選擇 2014 或 2024 規則。</p>
+    <div class="first-visit-options">
+      <button type="button" class="first-visit-option" id="firstVisitBeginner">
+        <img src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
+        <strong>我是初學者，請教我如何創角</strong>
+        <span>從職業測驗認識玩法，跟著步驟提示完成第一張角色卡。</span>
+      </button>
+      <button type="button" class="first-visit-option" id="firstVisitExpert">
+        <img src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
+        <strong>我已熟悉如何創角</strong>
+        <span>直接選擇規則版本，自由建立角色。之後也能重新開啟教學。</span>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="firstVisitGuideMenu" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitGuideTitle">
+  <div class="modal">
+    <h3 id="firstVisitGuideTitle">新手引導</h3>
+    <p class="first-visit-lead" id="firstVisitGuideMessage"></p>
+    <div class="first-visit-options">
+      <button type="button" class="first-visit-option" id="firstVisitStartGuide">
+        <img src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
+        <strong>跟著步驟開始創角</strong>
+        <span>在實際操作的位置顯示提示，不替你選角色。</span>
+      </button>
+      <button type="button" class="first-visit-option" id="firstVisitOpenQuiz">
+        <img src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
+        <strong>做 10 題職業適性測驗</strong>
+        <span>找出適合自己的玩法，將建議帶回職業卡。</span>
+      </button>
+    </div>
+    <p id="firstVisitQuizNote" hidden>2014 規則可使用創角提示，職業測驗目前僅支援 2024。</p>
+    <div class="modal-acts"><button id="firstVisitCloseGuide" type="button">直接建立角色</button></div>
+  </div>
+</div>
 
 <div class="modal-bg" id="rulesetModal">
   <div class="modal">
@@ -1761,14 +1802,14 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=cda8c12e5afd20a0"></script>
+<script src="assets/magic-item-import-5r.js?v=c38e01fd6f3617b0"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
-<script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
+<script src="assets/starting-resources-ui-5r.js?v=60bd32b9b7d86779"></script>
 <script src="assets/shop-market-5r.js?v=20261114-v1"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=20261114c"></script>
-<script src="assets/player-reference-5r.js?v=20261114-magic-import-v1"></script>
+<script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
 <script src="assets/class-reference-5r.js?v=20261127-encyclopedia-completeness-v1"></script>
@@ -10355,7 +10396,10 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
  if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
- else setTimeout(()=>$("rulesetModal").classList.add("open"),150);
+ else setTimeout(()=>{
+   if(!window.DND5RFirstVisitGuide?.bootstrap?.({restored:false,hasSaved:getRoster().length>0}))
+     $("rulesetModal").classList.add("open");
+ },150);
  loadSpellMeta14();
 })();
 </script>
@@ -10370,9 +10414,10 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
-<script src="assets/academy-guided-creator.js?v=inline-20261120-1"></script>
+<script src="assets/academy-guided-creator.js?v=inline-20261202-first-visit-v1"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261202-first-visit-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
-<script defer src="assets/wow-dlc-entry.js?v=20261124-p0-locked"></script>
+<script defer src="assets/wow-dlc-entry.js?v=bf086cccde1d08a7"></script>
 </body>
 </html>

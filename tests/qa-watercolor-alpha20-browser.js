@@ -114,6 +114,7 @@ async function check(page,which,width){
       await page.locator(".wcs-home-card[data-route=creator]").click();
       await page.waitForURL(/index\.html\?view=creator/);
       await page.waitForLoadState("networkidle");
+      if(await page.locator("#firstVisitModal.open").isVisible())await page.locator("#firstVisitExpert").click();
       if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
       await page.locator("#classGrid .wcs-alpha-class-icon").first().waitFor();
       await page.evaluate(async()=>Promise.all([...document.querySelectorAll(".wcs-alpha-class-icon")].map(img=>img.decode())));

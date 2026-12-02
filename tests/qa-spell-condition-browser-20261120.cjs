@@ -80,6 +80,7 @@ async function toDruidSpells(page){
     assert(row.colors.every(x=>x.color!==x.background),width+" "+row.id+" color/background");
    }
    assert(audit.legacyPreserved,width+": 2014 renderer changed");
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    await toDruidSpells(page);
    const entangleName=await page.evaluate(()=>SPELLS_2024_TUPLES.find(r=>r[0]==="entangle")[3]);

@@ -70,6 +70,7 @@ const goto=async (p,route)=>{
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(e.message));
   await goto(page,base+"/index.html?view=creator");
   await page.waitForTimeout(410);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(!(await page.locator("#rulesetModal.open").count()))await page.locator("#btnRuleset").click();
   await page.locator('[data-ruleset="2024"]').click();
   await page.locator('#classGrid [data-class-name="戰士"]').click();

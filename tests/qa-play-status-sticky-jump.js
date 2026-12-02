@@ -25,6 +25,7 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof go==="function"&&window.PlayStatusCreatures5R);
    await page.waitForTimeout(250);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
     S.ruleset="2024";S.cls=CLASSES.find(c=>c.n==="德魯伊");S.level=4;S.classLevels={德魯伊:4};

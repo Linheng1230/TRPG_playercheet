@@ -221,6 +221,7 @@ async function verifyStructure(original,output,portrait,page){
     const actualVersion="xlsx-"+crypto.createHash("sha256").update((await response.body()).toString("utf8").replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
     assert.equal(actualVersion,exporterVersion,"Versioned exporter response contains stale bytes");
     console.log("WARM_CLIENT_EXPORTER_VERSION_PASS",rule,width,exporterVersion);
+    if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
     if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
     const expected=await p.evaluate(mode=>{
      S.ruleset=mode;syncRulesetUI();

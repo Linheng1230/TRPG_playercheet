@@ -37,8 +37,9 @@ const base=(process.env.QA_BASE||"http://127.0.0.1:18766/").replace(/\/?$/,"/");
    assert.doesNotMatch(byId.get("prayer-of-healing").glance,/施法屬性調整值/);
    assert.doesNotMatch(byId.get("aura-of-vitality").glance,/附贈動作/);
    assert.match(byId.get("ray-of-enfeeblement").glance,/D20/);
-   // The first-run ruleset dialog is opened asynchronously by the native UI.
-   // Wait for it explicitly before clicking the class confirmation controls.
+   // Existing-player flow explicitly selects the experienced path before the ruleset.
+   await page.locator("#firstVisitModal.open").waitFor({state:"visible",timeout:5000});
+   await page.locator("#firstVisitExpert").click();
    await page.locator("#rulesetModal.open").waitFor({state:"visible",timeout:5000});
    await page.locator("#closeRuleset").click();
    await page.locator('[data-class-name="德魯伊"]').click();

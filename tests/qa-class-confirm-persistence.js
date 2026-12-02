@@ -10,7 +10,8 @@ const url=process.env.QA_URL||"http://127.0.0.1:18952/index.html";
    const response=await p.goto(url,{waitUntil:"domcontentloaded"});
    assert.strictEqual(response?.status(),200,"creator test page must be served successfully");
    await p.waitForFunction(()=>typeof window.resetState==="function"&&typeof window.go==="function",{timeout:20000});
-   await p.waitForTimeout(350); // boot schedules first-visit ruleset modal asynchronously
+   await p.waitForTimeout(350); // boot schedules first-visit choices asynchronously
+   if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
    await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetState();go(0);renderClasses();});
    assert.equal(await p.locator("[data-step='0'] .class-confirm-controls .btn-next").isDisabled(),true);
    await p.locator('[data-class-name="法師"]').click();

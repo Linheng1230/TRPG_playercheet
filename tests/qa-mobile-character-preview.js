@@ -12,6 +12,8 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    await page.goto(URL+"?qa-preview="+kind,{waitUntil:"domcontentloaded"});
    await page.locator('main > aside.sheet').waitFor({state:"attached"});
    await page.waitForTimeout(310);
+   // Existing-player regression: answer the real first-visit prompt before operating the Creator.
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const preview=async()=>page.evaluate(()=>{
     const aside=document.querySelector("main > aside.sheet");
