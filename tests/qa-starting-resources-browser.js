@@ -17,35 +17,31 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   const g=pane.locator("input[type=number]").first();await g.fill("5");await g.press("Tab");
   const common=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="common").id);
   const staff="staff-of-the-python|xdmg",slots=pane.locator(".sr5-slot"),c=slots.nth(0),u=slots.nth(1);
-  for(const theme of ["arcana","armaments","implements","relics"]){
-   await c.locator("select").nth(1).selectOption(theme);
-   assert.equal(await c.locator("a").first().getAttribute("href"),await page.evaluate(t=>StartingResources5R.tableURL(t),theme));
-   assert.equal(await c.locator("a").nth(1).getAttribute("href"),"https://www.dndbeyond.com/sources/dnd/dmg-2024");
-   assert.equal(await c.locator("a").first().getAttribute("target"),"_blank");
+  for(const slot of [c,u]){
+   assert.deepEqual(await slot.locator("select").first().locator("option").evaluateAll(es=>es.map(e=>e.value)),["choose","custom"]);
+   assert.equal(await slot.locator("select").first().inputValue(),"choose");
+   assert.equal(await slot.locator("a,input[type=number]").count(),0);
   }
-  await c.locator("input[type=number]").fill("17");await c.locator("input[type=number]").press("Tab");
-  const untouched=await page.evaluate(()=>JSON.stringify({d10:S.gear.startingResourcesDraft2024.d10,slot:S.gear.startingResourcesDraft2024.slots[1]}));
-  await c.getByRole("button",{name:"改用自由選擇／DM 指定",exact:true}).click();
-  assert.equal(await c.locator("select").first().inputValue(),"choose");
-  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.slots[0].d100),null);
-  assert.equal(await page.evaluate(()=>JSON.stringify({d10:S.gear.startingResourcesDraft2024.d10,slot:S.gear.startingResourcesDraft2024.slots[1]})),untouched);
+  assert.equal(await pane.locator("input[type=file]").count(),0);
+  await c.locator("select").first().selectOption("custom");
+  await c.locator("button").click();
+  const drawn=await c.locator("select").last().inputValue();
+  assert(await page.evaluate(id=>ZIZI_5R_MAGIC_ITEMS.some(x=>x.id===id&&x.rarity==="common"),drawn));
+  await c.locator("select").first().selectOption("choose");
   await c.locator("select").last().selectOption(common);
-  assert.equal(await u.locator("select").nth(1).inputValue(),"armaments");
-  await u.locator("select").nth(1).selectOption("relics");const d100=u.locator("input[type=number]");await d100.fill("88");await d100.press("Tab");
-  // Synthetic local test table, not published or represented as official.
-  const alternative=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="uncommon"&&x.id!=="staff-of-the-python|xdmg").id);
-  await pane.locator("details summary").click();
-  await pane.locator("input[type=file]").setInputFiles({name:"synthetic-test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({tables:{"relics:uncommon":[{min:1,max:85,id:alternative},{min:86,max:90,id:staff},{min:91,max:100,id:alternative}]}}))});
-  await page.waitForFunction(()=>document.querySelector(".sr5-slot:last-child")?.textContent.includes("已使用本機表查詢"));
-  assert.equal(await u.locator("select").last().locator("option").count(),2);
-  assert.equal(await u.locator("select").last().inputValue(),staff,"exact row is auto-selected after authorized local import");
+  await u.locator("select").last().selectOption(staff);
+  // Pre-existing unclaimed official draft is migrated without losing selected item or gold.
+  await page.evaluate(()=>{const d=S.gear.startingResourcesDraft2024;d.slots[1]={...d.slots[1],mode:"official",theme:"relics",d100:88};go(14)});
+  assert.equal(await u.locator("select").first().inputValue(),"choose");
+  assert.equal(await u.locator("select").last().inputValue(),staff);
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.slots[1].d100),null);
   assert(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).isEnabled());
   assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=3,"overflow");
   if(process.env.QA_SCREENSHOT_DIR)await pane.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,"starting-resources-"+width+".png")});
   await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
   const snap=await page.evaluate(()=>serialize());
   assert.equal(snap.gear.gold.gp,682);assert.equal(snap.gear.magicItems.find(x=>x.id===staff).qty,1);assert.equal(snap.gear.magicItems.find(x=>x.id===common).qty,1);
-  assert.deepEqual(snap.gear.magicAttuned,[]);assert.equal(snap.gear.startingResources2024.records[1].verification,"local-table");
+  assert.deepEqual(snap.gear.magicAttuned,[]);assert.equal(snap.gear.startingResources2024.records[1].verification,"not-official-table");
   assert.equal(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).count(),0);
   await page.locator("[data-startgear-final]").click();await page.locator("#nextGear").click();
   assert.equal(await page.locator("#finalSheet .pr-magic-owned").count(),2);
@@ -58,7 +54,7 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).count(),0);
   assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="staff-of-the-python|xdmg").qty),1);
   assert.deepEqual(errors,[]);
-  console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; local table lookup; final sheet; persisted reload; no second grant; no overflow");
+  console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; DM choice/custom pool, no external table links; final sheet; persisted reload; no second grant; no overflow");
   await page.close();
  }
  }finally{await browser.close()}
