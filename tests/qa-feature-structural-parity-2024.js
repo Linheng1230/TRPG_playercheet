@@ -374,3 +374,30 @@ console.log("Quivering Palm same-plane termination prerequisite PASS");
 assert(db["德魯伊|大地結社|自然庇護所|14"].includes("移動最多60呎，移至距你120呎內的地面上"));
 assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="德魯伊|大地結社|自然庇護所|14"));
 console.log("Nature Sanctuary ground destination PASS");
+
+assert(db["武僧|四象之道|元素歸引|3"].includes("強酸、寒冷、火焰、閃電或雷鳴傷害")&&!db["武僧|四象之道|元素歸引|3"].includes("強酸，寒冷，火焰或閃電傷害"));
+assert(db["武僧|四象之道|元素歸引|3"].includes("將目標拉近或推離最多10呎")&&!db["武僧|四象之道|元素歸引|3"].includes("將目標拉近或推離10呎"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|四象之道|元素歸引|3"));
+
+assert(db["戰士|魔能騎士|施法|3"].includes("選擇3道來自法師法術列表的一環法術")&&!db["戰士|魔能騎士|施法|3"].includes("選擇3道來自法師法術列表的法術"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="戰士|魔能騎士|施法|3"));
+
+console.log("Elemental Attunement and Eldritch Knight source corrections PASS");
+
+assert(!db["遊俠|精類浪遊者|流派法術|3"].includes("精野之賜 1｜"));
+console.log("Fey gift table single canonical rendering PASS");
+
+assert(db["聖武士|復仇誓言|宿敵誓詞|3"].includes("接下來1分鐘內（或直到你再次使用此特性）"));
+
+assert(db["聖武士|復仇誓言|宿敵誓詞|3"].includes("另一個位於你30呎內的生物"));
+
+assert(db["術士|時鐘靈魂|起源法術|3"].includes("你在施展術士法術時顯現"));
+
+assert(db["術士|時鐘靈魂|序列意識|14"].includes("以一個附贈動作，你可以進入此種狀態，持續1分鐘。"));
+
+assert(db["術士|時鐘靈魂|序列意識|14"].includes("對你進行的攻擊檢定無法因優勢而受益"));
+
+console.log("Vow and Clockwork residual source contracts PASS");
+
+assert(db["德魯伊|星辰結社|星圖|3"].includes("一塊刻有星辰圖案的水晶"));
+console.log('Star Map form 5 source parity PASS');
