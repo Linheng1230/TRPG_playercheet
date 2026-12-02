@@ -8,9 +8,12 @@ const waitModal=async page=>{
  await page.waitForTimeout(300);
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
 };
-const confirmClick=async(page,locator,accept=true)=>{
- page.once("dialog",d=>accept?d.accept():d.dismiss());
- await locator.click();
+const confirmClick=async(page,locator)=>{
+ const unexpectedDialogs=[];
+ const capture=dialog=>{unexpectedDialogs.push(dialog.message());return dialog.dismiss()};
+ page.on("dialog",capture);
+ try{await locator.click()}finally{page.off("dialog",capture)}
+ assert.deepEqual(unexpectedDialogs,[],"single confirmation click must lock without another dialog");
 };
 const placement=async(page,kind,inline)=>{
  const config={
@@ -65,8 +68,6 @@ const placement=async(page,kind,inline)=>{
    const font=await page.locator("#classGrid .pick-card .desc").first().evaluate(el=>({px:parseFloat(getComputedStyle(el).fontSize),line:parseFloat(getComputedStyle(el).lineHeight)}));
    assert(font.px>=15&&font.line>=font.px*1.65,"readable class card description "+width+" "+JSON.stringify(font));
    const button=page.locator('[data-step="0"] .class-confirm-controls button');
-   await confirmClick(page,button,false);
-   assert.equal(await page.evaluate(()=>S.classConfirmed),false,"dismiss must leave class pending");
    await confirmClick(page,button);
    assert.equal(await page.evaluate(()=>S.classConfirmed),true,"class locked");
    assert(!(await page.locator("#next0").isDisabled()),"confirmed 2024 class enables next step");
