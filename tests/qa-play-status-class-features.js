@@ -43,6 +43,7 @@ async function setCharacter(page, name, ruleset, level, subclass = 0) {
    const errors = [];
    page.on("pageerror", error => errors.push(String(error)));
    await page.goto(SITE + "?ps-feature-qa=" + width, {waitUntil:"networkidle"});
+   if (await page.locator("#firstVisitModal.open").count()) await page.locator("#firstVisitExpert").click();
    if (await page.locator("#rulesetModal.open").count()) await page.locator("#closeRuleset").click();
    const barbarian = await setCharacter(page,"野蠻人","2024",3,0);
    assert(barbarian.features >= 3, "Barbarian lvl 3 features missing");

@@ -27,11 +27,11 @@ const {chromium}=require("playwright");
     assert.equal(await page.locator("#confirmPrimalSkill").isDisabled(),true);
     await page.locator("#primalSel").selectOption("自然");
     assert.equal(await page.locator("#confirmPrimalSkill").isEnabled(),true);
-    page.once("dialog",d=>d.dismiss());
-    await page.locator("#confirmPrimalSkill").click();
-    assert.equal(await page.evaluate(()=>S.primalSkillConfirmed),false,"cancel keeps choice editable");
-    page.once("dialog",d=>d.accept());
-    await page.locator("#confirmPrimalSkill").click();
+    const extraDialogs=[];
+    const catchDialog=d=>{extraDialogs.push(d.message());return d.dismiss()};
+    page.on("dialog",catchDialog);
+    try{await page.locator("#confirmPrimalSkill").click()}finally{page.off("dialog",catchDialog)}
+    assert.deepEqual(extraDialogs,[],"single click locks primal knowledge without extra dialog");
     assert.equal(await page.evaluate(()=>S.primalSkillConfirmed),true,"confirmation locks choice");
     assert.equal(await page.locator("#primalSel").isDisabled(),true);
     assert.match(await page.locator("#primalConfirmed").innerText(),/已鎖定，無法修改/);

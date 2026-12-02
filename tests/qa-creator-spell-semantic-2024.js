@@ -52,7 +52,7 @@ const additionalExpected={
  "detect-thoughts":["魔法動作","智力（奧秘）"],
  "mass-heal":["任意數量","目盲","耳聾","中毒"],
  "protection-from-evil-and-good":["劣勢","附身","豁免檢定"],
- "animal-shapes":["任意數量","挑戰等級不超過4","魔法動作"],
+ "animal-shapes":["任意數量","挑戰等級不超過4","魔法動作","首次變形的野獸形態","剩餘的這些臨時生命值消失","該目標使用附贈動作結束自身的變形"],
  "flesh-to-stone":["束縛","三次豁免成功","三次豁免失敗"],
  "holy-aura":["劣勢","目盲"],
  "ray-of-enfeeblement":["重複豁免"],

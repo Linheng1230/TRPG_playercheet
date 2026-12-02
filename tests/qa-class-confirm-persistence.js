@@ -10,17 +10,18 @@ const url=process.env.QA_URL||"http://127.0.0.1:18952/index.html";
    const response=await p.goto(url,{waitUntil:"domcontentloaded"});
    assert.strictEqual(response?.status(),200,"creator test page must be served successfully");
    await p.waitForFunction(()=>typeof window.resetState==="function"&&typeof window.go==="function",{timeout:20000});
-   await p.waitForTimeout(350); // boot schedules first-visit ruleset modal asynchronously
+   await p.waitForTimeout(350); // boot schedules first-visit choices asynchronously
+   if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
    await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetState();go(0);renderClasses();});
    assert.equal(await p.locator("[data-step='0'] .class-confirm-controls .btn-next").isDisabled(),true);
    await p.locator('[data-class-name="法師"]').click();
    assert.equal(await p.evaluate(()=>S.cls),null,"tap must not commit");
    assert((await p.locator("[data-step='0'] .class-confirm-controls").innerText()).includes("確認後將無法修改"));
-   p.once("dialog",d=>{assert(d.message().includes("確認後將無法修改"));return d.dismiss()});
-   await p.locator("[data-step='0'] .class-confirm-controls button").click();
-   assert.equal(await p.evaluate(()=>S.cls),null,"cancel must leave pending");
-   p.once("dialog",d=>d.accept());
-   await p.locator("[data-step='0'] .class-confirm-controls button").click();
+   const dialogs=[];
+   const capture=d=>{dialogs.push(d.message());return d.dismiss()};
+   p.on("dialog",capture);
+   try{await p.locator("[data-step='0'] .class-confirm-controls button").click()}finally{p.off("dialog",capture)}
+   assert.deepStrictEqual(dialogs,[],"one click locks class without duplicate popup");
    assert.deepStrictEqual(await p.evaluate(()=>({name:S.cls.n,locked:S.classConfirmed})),{name:"法師",locked:true},"confirmed");
    assert((await p.locator("[data-step='0'] .class-confirm-controls").innerText()).includes("無法修改"));
    assert.equal(await p.locator("[data-step='0'] .class-confirm-controls button.btn-next").count(),0,"no direct class confirmation while locked");
@@ -45,7 +46,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18952/index.html";
    assert((await p.locator("[data-step='0'] .class-confirm-controls").innerText()).includes("確認後將無法修改"));
    assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1);
    assert.deepStrictEqual(errors,[]);
-   console.log("PASS CLASS CONFIRM "+width+" cancel/confirm/lock/oldsave/pending/fresh-reload");
+   console.log("PASS CLASS CONFIRM "+width+" single-click/lock/oldsave/pending/fresh-reload");
    await p.close();
   }
  }finally{await browser.close()}

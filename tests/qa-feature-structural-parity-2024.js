@@ -348,3 +348,56 @@ const unitBondCorrections=[
 ];
 for(const q of unitBondCorrections){const rule=db[q.key];assert(rule.includes(q.new),q.key+" missing corrected condition");assert(!rule.includes(q.old),q.key+" obsolete condition");assert.equal(worldTreeManual[q.key].replace(/尺/g,"呎"),rule,q.key+" fixture drift");assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey===q.key),q.key+" missing provenance");}
 console.log("Telepathy distance units and War Bond touch contracts PASS");
+
+// Published 2024 rogue scope and omitted cantrip progression regression.
+const arcaneSpellcasting=db["遊蕩者|奧術騙徒|施法|3"];
+for(const phrase of ["遊蕩者10級時，再習得一道自選法師戲法","三道1環法術","五道一環或二環的法師法術"])assert(arcaneSpellcasting.includes(phrase),phrase);
+assert(!arcaneSpellcasting.includes("五道一環或二環的遊蕩者法術"));
+const supremeSneak=db["遊蕩者|盜賊|至上潛行|9"];
+assert(supremeSneak.includes("花費1顆偷襲傷害骰（1d6）")&&!supremeSneak.includes("{@dice"));
+for(const key of ["遊蕩者|奧術騙徒|施法|3", "遊蕩者|盜賊|至上潛行|9"])assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey===key));
+console.log("Arcane Trickster Lv10 and Thief Cunning Strike rule contracts PASS");
+
+assert(primal.includes("死亡未超過一小時，你可以使用一個魔法動作觸碰牠，並消耗一個法術位。")&&primal.includes("一分鐘後復活"));
+console.log("Primal Companion revival touch contract PASS");
+
+const openHandPush=db["武僧|開手之道|散打技巧|3"];
+assert(openHandPush.includes("力量豁免")&&openHandPush.includes("推離最多15呎")&&!openHandPush.includes("否則被你推離15呎"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|開手之道|散打技巧|3"));
+console.log("Open Hand Technique optional push distance PASS");
+
+const quiveringPalm=db["武僧|開手之道|震顫掌|17"];
+assert(quiveringPalm.includes("要結束暗勁，你和目標必須處於同一個存在位面")&&quiveringPalm.includes("10d12")&&quiveringPalm.includes("不需要動作"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|開手之道|震顫掌|17"));
+console.log("Quivering Palm same-plane termination prerequisite PASS");
+
+assert(db["德魯伊|大地結社|自然庇護所|14"].includes("移動最多60呎，移至距你120呎內的地面上"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="德魯伊|大地結社|自然庇護所|14"));
+console.log("Nature Sanctuary ground destination PASS");
+
+assert(db["武僧|四象之道|元素歸引|3"].includes("強酸、寒冷、火焰、閃電或雷鳴傷害")&&!db["武僧|四象之道|元素歸引|3"].includes("強酸，寒冷，火焰或閃電傷害"));
+assert(db["武僧|四象之道|元素歸引|3"].includes("將目標拉近或推離最多10呎")&&!db["武僧|四象之道|元素歸引|3"].includes("將目標拉近或推離10呎"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="武僧|四象之道|元素歸引|3"));
+
+assert(db["戰士|魔能騎士|施法|3"].includes("選擇3道來自法師法術列表的一環法術")&&!db["戰士|魔能騎士|施法|3"].includes("選擇3道來自法師法術列表的法術"));
+assert(provenance.verifiedSourceCorrections.some(x=>x.canonicalKey==="戰士|魔能騎士|施法|3"));
+
+console.log("Elemental Attunement and Eldritch Knight source corrections PASS");
+
+assert(!db["遊俠|精類浪遊者|流派法術|3"].includes("精野之賜 1｜"));
+console.log("Fey gift table single canonical rendering PASS");
+
+assert(db["聖武士|復仇誓言|宿敵誓詞|3"].includes("接下來1分鐘內（或直到你再次使用此特性）"));
+
+assert(db["聖武士|復仇誓言|宿敵誓詞|3"].includes("另一個位於你30呎內的生物"));
+
+assert(db["術士|時鐘靈魂|起源法術|3"].includes("你在施展術士法術時顯現"));
+
+assert(db["術士|時鐘靈魂|序列意識|14"].includes("以一個附贈動作，你可以進入此種狀態，持續1分鐘。"));
+
+assert(db["術士|時鐘靈魂|序列意識|14"].includes("對你進行的攻擊檢定無法因優勢而受益"));
+
+console.log("Vow and Clockwork residual source contracts PASS");
+
+assert(db["德魯伊|星辰結社|星圖|3"].includes("一塊刻有星辰圖案的水晶"));
+console.log('Star Map form 5 source parity PASS');

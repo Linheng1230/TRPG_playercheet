@@ -86,6 +86,7 @@ async function inspectPopup(page,spell){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(root+'index.html?spell-mobile-layout-uat=20261116',{waitUntil:'networkidle',timeout:38000});
   await page.waitForFunction(()=>window.spellSemanticAudit2024?.total===98,{timeout:15000});
+  if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();
   if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
   await toCreatorSpellStep(page,c.cls);
   const cards=await page.evaluate(()=>{

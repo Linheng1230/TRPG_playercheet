@@ -1358,6 +1358,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=1">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
+<link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261202-first-visit-v1">
 </head>
 <body class="wcs-inner">
 
@@ -1367,11 +1368,51 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   <span class="ruleset-badge" id="rulesetBadge">5R · 2024</span>
   <span class="credit" id="openLicense" role="button" tabindex="0" title="查看授權資訊">玩家自用版 · 基於 -Paradogs 原作修改 · 禁止商用</span>
   <div class="hdr-acts">
+    <button id="btnNewPlayerGuide" type="button" title="重新開啟新手引導">新手引導</button>
     <button id="btnRuleset">切換規則</button>
     <button id="btnRoster">角色庫</button>
     <div id="site-account-root"><a class="wcs-home-toplink" href="./cloud-vault/">登入／註冊</a></div>
   </div>
 </header>
+
+<div class="modal-bg" id="firstVisitModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitTitle">
+  <div class="modal">
+    <h3 id="firstVisitTitle">你想怎麼開始這趟冒險？</h3>
+    <p class="first-visit-lead">選擇適合你的創角方式，下一步才會選擇 2014 或 2024 規則。</p>
+    <div class="first-visit-options">
+      <button type="button" class="first-visit-option" id="firstVisitBeginner">
+        <img src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
+        <strong>我是初學者，請教我如何創角</strong>
+        <span>從職業測驗認識玩法，跟著步驟提示完成第一張角色卡。</span>
+      </button>
+      <button type="button" class="first-visit-option" id="firstVisitExpert">
+        <img src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
+        <strong>我已熟悉如何創角</strong>
+        <span>直接選擇規則版本，自由建立角色。之後也能重新開啟教學。</span>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="firstVisitGuideMenu" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitGuideTitle">
+  <div class="modal">
+    <h3 id="firstVisitGuideTitle">新手引導</h3>
+    <p class="first-visit-lead" id="firstVisitGuideMessage"></p>
+    <div class="first-visit-options">
+      <button type="button" class="first-visit-option" id="firstVisitStartGuide">
+        <img src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
+        <strong>跟著步驟開始創角</strong>
+        <span>在實際操作的位置顯示提示，不替你選角色。</span>
+      </button>
+      <button type="button" class="first-visit-option" id="firstVisitOpenQuiz">
+        <img src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
+        <strong>做 10 題職業適性測驗</strong>
+        <span>找出適合自己的玩法，將建議帶回職業卡。</span>
+      </button>
+    </div>
+    <p id="firstVisitQuizNote" hidden>2014 規則可使用創角提示，職業測驗目前僅支援 2024。</p>
+    <div class="modal-acts"><button id="firstVisitCloseGuide" type="button">直接建立角色</button></div>
+  </div>
+</div>
 
 <div class="modal-bg" id="rulesetModal">
   <div class="modal">
@@ -1746,7 +1787,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/spells-phb-2024.js"></script>
 <script src="assets/data/spell-rules-2024.js"></script>
 <script src="assets/spell-quick-facts-2024.js"></script>
-<script src="assets/creator-spell-preview-2024.js?v=sem391-1d3d44c8ccdf"></script>
+<script src="assets/creator-spell-preview-2024.js?v=sem391-c6590648df27"></script>
 <script src="assets/creator-spell-glance-2024.js?v=20261120-condition-semantic-24480ca"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
 <script src="assets/data/feature-5r-full-rules.js"></script>
@@ -1763,14 +1804,14 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=20261114-v1"></script>
+<script src="assets/magic-item-import-5r.js?v=c38e01fd6f3617b0"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
-<script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
+<script src="assets/starting-resources-ui-5r.js?v=60bd32b9b7d86779"></script>
 <script src="assets/shop-market-5r.js?v=20261114-v1"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=20261114c"></script>
-<script src="assets/player-reference-5r.js?v=20261114-magic-import-v1"></script>
+<script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
 <script src="assets/class-reference-5r.js?v=20261127-encyclopedia-completeness-v1"></script>
@@ -1787,8 +1828,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
-<script src="assets/play-action-deck-5r.js?v=20261123-preview1"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=20261123-preview1"></script>
+<script src="assets/play-action-deck-5r.js?v=a3552b8c504d1451"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=e9b9a269ffdd4e85"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -2264,6 +2305,7 @@ function masteryCount(){
 function masteryPool(){
  if(!S.cls)return [];
  if(S.ruleset==="2024"&&S.cls.n==="野蠻人")return WEAPONS.filter(w=>w[0].includes("近戰"));
+ if(S.ruleset==="2024")return WEAPONS.filter(w=>weaponProf(w));
  if(S.cls.n==="遊蕩者")return WEAPONS.filter(w=>w[0].startsWith("簡易")||/靈巧|輕型/.test(w[3]));
  return WEAPONS;
 }
@@ -2930,7 +2972,7 @@ const EXCLUSIVE_RULE_ANCHORS_5R={
  "德魯伊||原初秩序|1":["你從德魯伊法術列表中額外學會一道戲法","你為戰鬥做足訓練"],
  "牧師||受祝打擊|7":["神聖打擊：","強力施法："],
  "德魯伊||元素之怒|7":["你以任何德魯伊戲法造成的傷害","每個你的回合內一次"],
- "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","每個你的回合一次"],
+ "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","僅在你自己的回合中"],
  "遊俠|獵人|防禦戰術|7":["對你發動的藉機攻擊","當一個生物的攻擊檢定命中你"],
  "牧師||強化受祝打擊|14":["神聖打擊：","強力施法："],
  "德魯伊||元素神威|15":["當你施展一道施法距離為10呎","原力蠻擊的額外傷害"],
@@ -3239,16 +3281,16 @@ function featExtraUI2024(v){
  if(fid==="skill-expert"){h+=sel("featSkill","新增技能熟練",ALL_SKILLS);h+=sel("featExpertise","專精技能",[...allSkills(),v.featSkill].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i));}
  if(fid==="keen-mind")h+=sel("featUpgrade","技能提升",["奧秘","歷史","調查","自然","宗教"]);
  if(fid==="observant")h+=sel("featUpgrade","技能提升",["洞悉","調查","察覺"]);
- if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.map(x=>x[1]));
+ if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.filter(weaponProf).map(x=>x[1]));
  return h;
 }
 function featExtraReady2024(v){
  if(!v||v.t!=="feat")return true;
  const fid=featId5R(v.feat);
- if(fid==="elemental-adept")return !!v.featDamage;
+ if(fid==="elemental-adept")return ["酸蝕","寒冷","火焰","閃電","雷鳴"].includes(v.featDamage)&&!asiEntries().some(x=>x.v!==v&&x.v?.t==="feat"&&x.v.feat===v.feat&&x.v.featDamage===v.featDamage);
  if(fid==="skill-expert")return !!v.featSkill&&!!v.featExpertise;
  if(fid==="keen-mind"||fid==="observant")return !!v.featUpgrade;
- if(fid==="weapon-master")return !!v.featMasteryWeapon;
+ if(fid==="weapon-master")return WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w));
  return true;
 }
 function originFeatState2024(key,feat){
@@ -3431,6 +3473,8 @@ function renderClassChoices2024(name,lv){
  const multi=(key,label,opts,max,kind="raw")=>{const got=Array.isArray(st[key])?st[key]:(st[key]=[]);if(kind==="spell"){const action=(sp,on)=>`<button type="button" class="btn ghost upgrade-spell-choice-button" data-c24multi="${escFeatureHTML(name)}" data-c24key="${escFeatureHTML(key)}" data-value="${escFeatureHTML(sp.n)}" data-max="${max}" aria-pressed="${on?"true":"false"}"${!on&&got.length>=max?" disabled":""}>${on?"取消選擇":got.length>=max?"已達上限":"選擇此法術"}</button>`;return `<div class="asi-block"><div class="t">${label} <span style="font-weight:400">${got.length}/${max}</span></div>${classSpellOptionPreview2024(opts,got,label,action)}</div>`}return "<div class=\"asi-block\"><div class=\"t\">"+label+" <span style=\"font-weight:400\">"+got.length+"/"+max+"</span></div><div class=\"skill-grid\">"+opts.map(x=>{const on=got.includes(x),shown=kind==="skill"?displayName5R("skills",x):choiceDisplayName2024(x);return "<button class=\"skill-chip"+(on?" selected":"")+"\" data-c24multi=\""+name+"\" data-c24key=\""+key+"\" data-value=\""+escFeatureHTML(x)+"\" data-max=\""+max+"\""+(!on&&got.length>=max?" disabled":"")+">"+shown+"</button>"}).join("")+"</div></div>"};
  const spellSelect=(key,label,opts,invName="")=>"<div class=\"asi-block\"><div class=\"t\">"+label+"</div><select data-c24=\""+name+"\" data-c24key=\""+key+"\"><option value=\"\">— 選擇法術 —</option>"+opts.map(x=>"<option value=\""+escFeatureHTML(x)+"\""+(st[key]===x?" selected":"")+">"+spellNameText(x)+"</option>").join("")+"</select>"+(invName?invocationRuleNote2024(invName):"")+classSpellOptionPreview2024(opts,[st[key]],label)+"</div>";
  let h="";
+ if(name==="吟遊詩人")h+=multi("classInstruments","初始樂器熟練（任選三種）",INSTRUMENTS_2014,3);
+ if(name==="武僧")h+=sel("monkTool","初始工具熟練（任選一種）",[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014]);
  if(name==="戰士"&&sub==="戰鬥大師"&&lv>=3){
   const max=maneuverCount2024(lv),got=Array.isArray(st.maneuvers)?st.maneuvers:(st.maneuvers=[]);
   h+="<div class=\"asi-block\"><div class=\"t\">戰鬥大師戰技 "+got.length+"/"+max+"</div><div class=\"skill-grid\">"+MANEUVERS_2024.map(x=>{const locked=!got.includes(x)&&got.length>=max,d=window.ZIZI_5R_MANEUVERS?.[x]||"";return "<button class=\"skill-chip ft"+(got.includes(x)?" selected":"")+(locked?" at-limit":"")+"\" data-c24maneuver=\""+name+"\" data-value=\""+x+"\" data-tip-title=\""+escFeatureHTML(displayName5R("maneuvers",x))+"\" data-tip=\""+escFeatureHTML(d)+"\" aria-disabled=\""+(locked?"true":"false")+"\">"+displayName5R("maneuvers",x)+"</button>"}).join("")+"</div><div style=\"font-size:12px;color:var(--muted);margin-top:5px\">3級選3項；7、10、15級各增加2項。升級取得新戰技時可依規則替換既有戰技。</div></div>";
@@ -3614,6 +3658,8 @@ function classChoicesReady2024(){
  if(S.ruleset!=="2024"||!S.cls)return true;
  const p=PROG_2024[S.cls.n],sub=S.sub!=null?p?.subs?.[S.sub]?.n:null,st=classChoiceStore2024(S.cls.n);
  const validList=(arr,opts,n)=>Array.isArray(arr)&&arr.length===n&&new Set(arr).size===n&&arr.every(x=>opts.includes(x));
+ if(S.cls.n==="吟遊詩人"&&!validList(st.classInstruments,INSTRUMENTS_2014,3))return false;
+ if(S.cls.n==="武僧"&&![...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014].includes(st.monkTool))return false;
  const styleLv=STYLE_AT[S.cls.n],validStyle=validClassStyle2024();
  if(styleLv!=null&&S.level>=styleLv&&!validStyle)return false;
  if((styleLv==null||S.level<styleLv)&&S.style)return false;
@@ -3687,7 +3733,7 @@ function classChoicesReady2024(){
  if(!featSpellChoicesReady2024())return false;
  return (p?.asi||[]).filter(lv=>lv<=S.level).every(lv=>{
    const v=S.asi[lv];if(!v)return false;
-   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&(!f.ab||f.ab.length===1||!!v.featAb)&&featExtraReady2024(v)}
+   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&!featEligibility2024(f,lv)&&(!f.ab||f.ab.length===1||f.ab.includes(v.featAb))&&featExtraReady2024(v)}
    return v.t==="a2"?!!v.a1:!!v.a1&&!!v.a2&&v.a1!==v.a2;
  });
 }
@@ -4546,7 +4592,7 @@ function spellTime14(a){const x=a?.[0];if(!x)return "—";const u={action:"動�
 function spellRange14(r){if(!r)return "—";const d=r.distance||{},unit={self:"自身",touch:"觸碰",feet:"呎",miles:"哩",sight:"視線",unlimited:"無限",plane:"同位面",special:"特殊"}[d.type]||d.type||"";if(["self","touch","sight","unlimited","plane","special"].includes(d.type))return unit;const dist=`${d.amount??""} ${unit}`.trim(),shape={cone:"錐形",cube:"立方體",line:"直線",radius:"半徑",sphere:"球體",hemisphere:"半球體",cylinder:"圓柱",point:""}[r.type]??r.type;return shape?`自身（${dist}${shape}）`:dist}
 function spellComponents14(c){if(!c)return "—";const out=[];if(c.v)out.push("聲音");if(c.s)out.push("姿勢");if(c.m){const m=typeof c.m==="string"?c.m:c.m.text;out.push(`材料${m?`（${clean5eText(m)}）`:""}`)}return out.join("、")||"—"}
 function spellDuration14(a){const d=a?.[0];if(!d)return "—";if(d.type==="instant")return "即效";if(d.type==="special")return "特殊";if(d.type==="permanent")return `永久${d.ends?.length?`（直到${d.ends.map(x=>({dispel:"解除",trigger:"觸發",discharge:"消耗"}[x]||x)).join("或")}）`:""}`;if(d.type==="timed"){const x=d.duration||{},u={round:"輪",minute:"分鐘",hour:"小時",day:"天",week:"週",year:"年"}[x.type]||x.type;return `${x.upTo?"最長 ":""}${x.amount||1} ${u}`}return clean5eText(d.type)}
-function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
+function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.ruleset!=="2014")return;if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
 async function loadSpellMeta14(){try{const r=await fetch("assets/data/spells-phb-2014.json");if(!r.ok)throw Error(r.status);applySpellMeta14(await r.json())}catch(e){console.warn("2014 spell metadata unavailable",e)}}
 Object.values(SPELL_META14).forEach(m=>["time","range","comp","dur"].forEach(k=>{if(String(m[k]||"").includes("?"))m[k]="—"}));
 function spellMetaDb(){return S.ruleset==="2014"?SPELL_META14:SPELL_META}
@@ -5204,7 +5250,21 @@ function hasFeatNamed(name){
  if(originFeats().some(f=>f&&f.split("(")[0]===name))return true;
  return asiEntries().some(({v})=>v&&v.t==="feat"&&v.feat===name);
 }
-function armorProf(){
+function armorProf(beforeLevel=Infinity){
+ if(S.ruleset==="2024"){
+   const a=S.cls?.armor||"",all=a.includes("所有護甲"),sub=S.sub!=null?PROG_2024[S.cls?.n]?.subs?.[S.sub]?.n:"";
+   const valor=S.cls?.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院";
+   const out={輕甲:all||a.includes("輕甲"),中甲:all||a.includes("中甲")||valor||(S.cls?.n==="德魯伊"&&S.primalOrder==="守望者"),重甲:all||a.includes("重甲")||(S.cls?.n==="牧師"&&S.divineOrder==="衛道者"),盾牌:a.includes("盾牌")||valor};
+   // General feats grant only their specified training, at their actual earned level.
+   const slots=PROG_2024[S.cls?.n]?.asi||[];
+   for(const {lv,v} of asiEntries().slice().sort((a,b)=>a.lv-b.lv)){
+     if(lv>=beforeLevel||!slots.includes(lv)||v?.t!=="feat")continue;
+     if(v.feat==="輕甲適應"){out.輕甲=true;out.盾牌=true}
+     if(v.feat==="中甲適應"&&out.輕甲)out.中甲=true;
+     if(v.feat==="重甲精通"&&out.中甲)out.重甲=true;
+   }
+   return out;
+ }
  let a=S.cls?S.cls.armor:"";
  if(S.ruleset==="2014"&&S.cls?.n==="德魯伊")a+=" 中甲";
  if(S.ruleset==="2014")Object.keys(S.classLevels||{}).filter(n=>n!==S.cls?.n).forEach(n=>{if(["野蠻人","牧師","德魯伊","戰士","聖武士","遊俠"].includes(n))a+=" 輕甲、中甲、盾牌";else if(["吟遊詩人","遊蕩者","邪術師"].includes(n))a+=" 輕甲"});
@@ -5219,7 +5279,17 @@ function armorProf(){
  };
 }
 function weaponProf(w){
- if(!S.cls)return false;
+ if(!S.cls||!w)return false;
+ if(S.ruleset==="2024"){
+   const t=S.cls.weapon||"",simple=w[0].startsWith("簡易");
+   if(t.includes("簡易與軍用")||(simple&&t.includes("簡易武器")))return true;
+   if(simple)return false;
+   const sub=S.sub!=null?PROG_2024[S.cls.n]?.subs?.[S.sub]?.n:"";
+   if(S.cls.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院")return true;
+   if((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))return true;
+   if(asiEntries().some(({lv,v})=>(PROG_2024[S.cls.n]?.asi||[]).includes(lv)&&v?.t==="feat"&&v.feat==="軍用武器訓練"))return true;
+   return t.includes("軍用武器中具靈巧或輕型屬性者")?/靈巧|輕型/.test(w[3]):t.includes("軍用武器中具輕型屬性者")&&/輕型/.test(w[3]);
+ }
  const t=S.cls.weapon, simple=w[0].startsWith("簡易");
  if(S.ruleset==="2014"){
    const subrace=S.spChoices.subrace,subs=Object.keys(S.classLevels||{}).map(n=>subclassNameFor(n));
@@ -5304,8 +5374,8 @@ function confirmLanguages(){
  if(!state.complete||state.confirmed||!state.slots.length){toast("請先選齊有效語言");renderLanguages();return}
  const pending=state.slots.filter(slot=>!lockedLanguageValue(slot));
  if(!pending.length)return;
- const chosen=pending.map(slot=>slot.label+"："+languageSlotValue(slot)).join("、");
- if(!confirm("確定選擇以下角色語言？\n\n"+chosen+"\n\n確認後無法修改已選語言，請再次確認。"))return;
+
+
  const locks={...(S.languageLocks||{})};
  for(const slot of pending){
    const value=languageSlotValue(slot);
@@ -5348,6 +5418,11 @@ function renderLanguages(){
    bar.querySelector("#confirmLanguages").onclick=confirmLanguages;
  }
 }
+function featMasterySet2024(){
+ if(S.ruleset!=="2024"||!S.cls)return new Set();
+ const slots=PROG_2024[S.cls.n]?.asi||[];
+ return new Set(asiEntries().filter(({lv,v})=>slots.includes(lv)&&v?.t==="feat"&&v.feat==="武器大師"&&WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w))).map(({v})=>v.featMasteryWeapon));
+}
 function proficiencySummary14(){
  const ap=armorProf(),armor=["輕甲","中甲","重甲","盾牌"].filter(x=>ap[x]);const martial=WEAPONS.filter(w=>!w[0].startsWith("簡易")&&weaponProf(w)),simple=WEAPONS.filter(w=>w[0].startsWith("簡易")&&weaponProf(w));
  const wn=x=>S.ruleset==="2024"?displayName5R("weapons",x):x;const weapons=martial.length===WEAPONS.filter(w=>!w[0].startsWith("簡易")).length?"簡易武器、軍用武器":simple.length===WEAPONS.filter(w=>w[0].startsWith("簡易")).length?`簡易武器${martial.length?`；另有 ${martial.map(x=>wn(x[1])).join("、")}`:""}`:[...simple,...martial].map(x=>wn(x[1])).join("、");
@@ -5356,14 +5431,19 @@ function proficiencySummary14(){
    if(S.bgChoice2024?.tool)tools.push(S.bgChoice2024.tool);
    else (S.bg?.tool||"").split("、").filter(x=>x&&!/^一種/.test(x)&&!x.includes("組合")).forEach(x=>tools.push(x));
    Object.values(S.originFeatChoices||{}).forEach(st=>(st?.picks||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
-   Object.values(S.classChoices2024||{}).forEach(st=>{if(st.studentTool)tools.push(st.studentTool)});
+   const name=S.cls?.n,st=S.classChoices2024?.[name]||{},sub=S.sub!=null?PROG_2024[name]?.subs?.[S.sub]?.n:"";
+   if(name==="吟遊詩人")tools.push(...[...new Set(st.classInstruments||[])].filter(x=>INSTRUMENTS_2014.includes(x)).slice(0,3));
+   if(name==="武僧"&&[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014].includes(st.monkTool))tools.push(st.monkTool);
+   if(name==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&ARTISAN_TOOLS_2014.includes(st.studentTool))tools.push(st.studentTool);
+   if(name==="遊蕩者"){tools.push("盜賊工具");if(sub==="刺客"&&S.level>=3)tools.push("易容工具","毒藥工具")}
+   if(name==="武僧"&&sub==="慈悲之手"&&S.level>=3)tools.push("草藥工具");
    if(hasFeatNamed("廚師"))tools.push("廚師工具");
    if(hasFeatNamed("用毒者"))tools.push("毒藥工具");
  }else{
    (S.bg?.tool||"").split("、").filter(x=>x&&!x.includes("語言")&&!/^一種/.test(x)&&!/^兩種/.test(x)).forEach(x=>tools.push(x));
    Object.entries(S.bgChoices14||{}).filter(([k])=>!k.startsWith("lang")).forEach(([,v])=>{if(v)tools.push(v)});
  }
- Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
+ if(S.ruleset==="2014")Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
  const racial={"人類":["通用語","另選一種語言"],"人類（變體）":["通用語","另選一種語言"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語","另選一種語言"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
  const languages=[...(racial[S.sp?.n]||["通用語"]),...Object.entries(S.bgChoices14||{}).filter(([k])=>k.startsWith("lang")).map(([,v])=>v).filter(Boolean)];Object.values(S.classChoices14||{}).forEach(st=>(st.languages||[]).forEach(x=>languages.push(x)));asiEntries().forEach(({v})=>(v.featLanguages||[]).forEach(x=>languages.push(x)));
  return {armor:armor.join("、")||"無",weapons:weapons||"無",tools:[...new Set(tools)].map(x=>S.ruleset==="2024"?displayName5R("tools",x):x).join("、")||"無",languages:languageSummary().text};
@@ -5384,7 +5464,7 @@ function unarmoredOptions(){
 }
 /* 未指定時自動採用職業的被動無甲防禦 */
 function resolveUnarmored(){
- const list=unarmoredOptions();
+ const list=unarmoredOptions().filter(x=>!S.gear.shield||!x.noShield);
  const k=S.gear.unarmored;
  if(k&&k!=="auto"){const f=list.find(x=>x.k===k);if(f)return f}
  return list.find(x=>x.auto)||list.find(x=>x.k==="none");
@@ -5430,7 +5510,7 @@ function saveAura(){
 }
 function saveTotal(k){
  const f=finalScore(k);if(f==null)return null;
- return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura();
+ return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura()+(window.MagicItemImport5R?.protectionModifiers(S)?.saves||0);
 }
 function saveNote(){
  const out=[];
@@ -5443,6 +5523,7 @@ function saveNote(){
    out.push("鋼鐵意志:"+pick+"豁免熟練");
  }
  if(saveAura())out.push(`守護靈光:全部豁免 +${saveAura()}`);
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);for(const item of protection?.items||[])if(item.saves)out.push(item.name+":全部豁免 +"+item.saves);out.push(...(protection?.conditionalSaves||[]));
  if(extraSaves().length)out.push("堅韌不拔:"+extraSaves().map(k=>ABN[k]).join("、")+"豁免熟練");
  return out;
 }
@@ -5463,7 +5544,7 @@ function acInfo(){
      total+=use;rows.push({l:`敏捷調整值(中甲上限 +${cap}${hasFeatNamed("中甲大師")?",中甲大師":""})`,v:use});
      if(dm>cap)notes.push(`敏捷調整值 ${fmt(dm)} 超出中甲上限,只計 +${cap}`);
    }else rows.push({l:"重甲不計敏捷調整值",v:0});
-   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練:敏捷與力量的檢定和豁免具有劣勢,且無法施放法術`);
+   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
    const str=finalScore("str");
    if(a.str&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
    if(a.stealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
@@ -5480,8 +5561,8 @@ function acInfo(){
  /* 盾牌 */
  const monkNoShield=!a&&resolveUnarmored().noShield;
  if(g.shield&&!monkNoShield){
-   total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});
-   if(!ap.盾牌)notes.push("你未受過盾牌訓練");
+   if(S.ruleset==="2024"&&!ap.盾牌){rows.push({l:"盾牌（未受訓）",v:0});notes.push("你未受過盾牌訓練，無法獲得盾牌 AC 加值")}
+   else{total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});if(!ap.盾牌)notes.push("你未受過盾牌訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術")}
  }
  /* 戰鬥風格:防禦 */
  const defenseStyle=S.ruleset==="2014"?Object.values(S.classChoices14||{}).some(x=>x.style==="防禦"):validClassStyle2024()==="防禦";
@@ -5489,6 +5570,9 @@ function acInfo(){
  else if(defenseStyle&&!a)notes.push("戰鬥風格「防禦」只在穿著護甲時生效");
  /* 矮人/其他雜項加值 */
  if(g.miscAC){const v=+g.miscAC||0;if(v){total+=v;rows.push({l:g.miscLabel||"其他加值(魔法物品等)",v})}}
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);
+ for(const item of protection?.items||[])if(item.ac){total+=item.ac;rows.push({l:item.name+"（"+(item.condition||"穿戴且同調")+"）",v:item.ac})}
+ notes.push(...(protection?.notes||[]));
  return {total,rows,notes};
 }
 /* 武器計算 */
@@ -5504,20 +5588,22 @@ function weaponLine(name){
  else {ab=sm;abn="力量"}
  /* 武僧武術:簡易武器與輕型軍用武器可用敏捷 */
  let monkNote="";
- if(S.cls?.n==="武僧"&&(w[0].startsWith("簡易")||/輕型/.test(w[3]))&&!/重型|雙手/.test(w[3])){
+ const monkLv=S.ruleset==="2014"?classLevel("武僧"):(S.cls?.n==="武僧"?S.level:0);
+ if(monkLv>0&&!S.gear?.armor&&!S.gear?.shield&&w[0].includes("近戰")&&(S.ruleset==="2024"?(w[0].startsWith("簡易")||/輕型/.test(w[3])):(w[1]==="短劍"||(w[0].startsWith("簡易")&&!/重型|雙手/.test(w[3]))))){
    if(dm>ab){ab=dm;abn="敏捷"}
-   const md=S.level>=17?12:S.level>=11?10:S.level>=5?8:6;
+   const md=S.ruleset==="2014"?(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4):(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6);
    monkNote=`武術骰 d${md} 可替代傷害骰`;
  }
  const prof=weaponProf(w);
- const atk=ab+(prof?pb():0);
+ const archery=ranged&&(S.ruleset==="2024"?validClassStyle2024()==="射術":Object.values(S.classChoices14||{}).some(x=>x.style==="射術"));
+ const atk=ab+(prof?pb():0)+(archery?2:0);
  const dmgM=w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
  const die=dmgM?dmgM[1]:w[2], type=dmgM?dmgM[2]:"";
  const vers=(w[3].match(/多用\((\d+d\d+)\)/)||[])[1];
- return {w,atk,ab,abn,prof,
+ return {w,atk,ab,abn,prof,archery,
    dmg:`${die}${ab?fmt(ab):""} ${type}`,
    vers:vers?`${vers}${ab?fmt(ab):""} ${type}(雙手)`:null,
-   mastery:(S.ruleset==="2024"?validMasterySet2024():S.mastery).has(name)?w[4]:null, monkNote,
+   mastery:((S.ruleset==="2024"?validMasterySet2024():S.mastery).has(name)||(S.ruleset==="2024"&&featMasterySet2024().has(name)))?w[4]:null, monkNote,
    thrown:(w[3].match(/投擲\(([^)]+)\)/)||[])[1]||null,
    ammo:(w[3].match(/彈藥\(([^)]+)\)/)||[])[1]||null};
 }
@@ -5537,6 +5623,7 @@ const S={
 let pendingSubclass=null;
 const STANDARD=[15,14,13,12,10,8];
 
+// The visible confirmation button commits and locks in one click; no second dialog.
 // Correction-only unlock: reuse existing persisted confirmation flags and renderers.
 function addCreatorUnlock(container,kind,label,action){
  if(!container)return;
@@ -5584,7 +5671,7 @@ function revalidateCreatorFeatLocks(){
 }
 function featConfirmKey(name,lv){return name+"|"+lv}
 function featIsConfirmed(name,lv){const v=asiStore(name)?.[lv];return !!(v?.t==="feat"&&v.feat&&S.featConfirmed?.[featConfirmKey(name,lv)]===v.feat)}
-function confirmFeatSelection(name,lv){const v=asiStore(name)?.[lv];if(!v||v.t!=="feat"||!v.feat)return;const f=GFEATS.find(x=>x.n===v.feat)||FSTYLES.find(x=>x.n===v.feat);if(!f)return;const reason=typeof featImportReason==="function"&&GFEATS.some(x=>x.n===v.feat)?featImportReason(f,{className:name,lv,key:featConfirmKey(name,lv)}):"";if(reason){toast(reason);return}if(!confirm("確定選擇「"+canonicalFeatName5R(f)+"」作為 "+name+" "+lv+" 級專長？\n\n確認後將無法修改這項專長，請再次確認。"))return;S.featConfirmed[featConfirmKey(name,lv)]=v.feat;renderLevel();update();autoSave()}
+function confirmFeatSelection(name,lv){const v=asiStore(name)?.[lv];if(!v||v.t!=="feat"||!v.feat)return;const f=GFEATS.find(x=>x.n===v.feat)||FSTYLES.find(x=>x.n===v.feat);if(!f)return;const reason=typeof featImportReason==="function"&&GFEATS.some(x=>x.n===v.feat)?featImportReason(f,{className:name,lv,key:featConfirmKey(name,lv)}):"";if(reason){toast(reason);return}S.featConfirmed[featConfirmKey(name,lv)]=v.feat;renderLevel();update();autoSave()}
 
 const PC={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
 
@@ -5734,6 +5821,7 @@ function featSkillState2024(includeBoon=true){
    if(S.cls.n==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&FIGHTER_STUDENT_SKILLS_2024.includes(cs.studentSkill)&&!skillOwnedOutsideClassChoice2024(cs.studentSkill))skills.add(cs.studentSkill);
    if(S.cls.n==="吟遊詩人"&&sub==="傳識學院"&&S.level>=3&&Array.isArray(cs.loreSkills)&&cs.loreSkills.length===3&&new Set(cs.loreSkills).size===3)cs.loreSkills.filter(x=>ALL_SKILLS.includes(x)&&!skillOwnedOutsideClassChoice2024(x)).forEach(x=>skills.add(x));
    if(S.cls.n==="遊俠"&&sub==="精類浪遊者"&&S.level>=3&&FEY_WANDERER_SKILLS_2024.includes(cs.feySkill)&&!skillOwnedOutsideClassChoice2024(cs.feySkill))skills.add(cs.feySkill);
+   if(S.cls.n==="武僧"&&sub==="慈悲之手"&&S.level>=3){skills.add("洞悉");skills.add("醫藥")}
  }
  speciesSkills().forEach(n=>skills.add(n));
  Object.values(S.originFeatChoices||{}).forEach(st=>{
@@ -6004,7 +6092,7 @@ function renderClasses(){
    controls.querySelector("button").onclick=()=>{
      if(!current)return;
      if(S.classConfirmed)return;
-     if(!confirm("確定選擇「"+displayName5R("classes",current.n)+"」作為角色職業？\n\n確認後將無法修改職業，請再次確認。"))return;
+
      if(S.cls?.n===current.n){S.classConfirmed=true;pendingClassChoice=null;renderClasses();autoSave();return}
      const chosen=[...g.querySelectorAll("[data-class-name]")].find(el=>el.dataset.className===current.n);
      if(!chosen)return;
@@ -6063,7 +6151,7 @@ function protectChoiceGrid(grid,kind,committed){
      const valid=kind==="bg"?backgroundChoicesReady14():speciesChoicesReady()&&
        (S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed);
      if(!valid){renderOrigin();return}
-     if(!confirm("確定選擇「"+selected.n+"」作為角色"+label+"？\n\n確認後將鎖定"+label+"，無法修改，請再次確認。"))return;
+
      if(kind==="bg")S.bgConfirmed=true;else S.spConfirmed=true;
      renderOrigin();update();autoSave();
    };
@@ -6230,7 +6318,7 @@ function renderOrigin(){
     if(S.speciesChoicesConfirmed)addCreatorUnlock(confirmSpeciesChoices?.parentElement,"species","物種選項",()=>releaseOriginDependencies("sp"));
    if(confirmSpeciesChoices&&!S.speciesChoicesConfirmed)confirmSpeciesChoices.onclick=()=>{
      if(!speciesChoicesReady())return;
-     if(!confirm("確定這些物種選擇嗎？\n\n確認後將無法修改血系、施法屬性與相關物種選項。"))return;
+
      S.speciesChoicesConfirmed=true;renderOrigin();update();autoSave();
    };
    sd.querySelectorAll("[data-originpick]").forEach(btn=>btn.onclick=()=>{if(S.spConfirmed||S.skillsConfirmed)return;const feat=S.spChoices.hFeat||"",st=originFeatState2024(btn.dataset.originpick,feat),key=btn.dataset.originfield,a=Array.isArray(st[key])?st[key]:(st[key]=[]),i=a.indexOf(btn.dataset.value),max=+btn.dataset.max;if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);renderOrigin();update()});
@@ -6459,9 +6547,9 @@ function renderAbilityConfirm(){
  btn.textContent="最終確認屬性值";btn.disabled=!complete;
  btn.onclick=()=>{
    if(S.abilitiesConfirmed||!S.bgConfirmed||!S.spConfirmed||!abilitiesReady())return;
-   const values=ABILITIES.map(a=>a.n+" "+S.base[a.k]).join("、");
-   const b=S.ruleset==="2024"?"\n背景加值："+backgroundAbilityChoiceSummary2024():"\n種族加值依規則套用";
-   if(!confirm("確定以下屬性值嗎？\n"+values+b+"\n\n確認後，基礎屬性與背景加值將鎖定，無法修改。請再次確認。"))return;
+
+
+
    S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();
  };
  bar.append(summary,btn);
@@ -6553,8 +6641,8 @@ function renderSkills(){
        racialChoices.some(c=>!S.spChoices[c.k])){
        toast("請先選滿職業技能，並避免重複已擁有的技能");renderSkills();return;
      }
-     const summary=[...chosen].map(x=>displayName5R("skills",x)).join("、");
-     if(!confirm("確定選擇「"+summary+"」作為職業熟練技能？\n\n確認後將無法修改，請再次確認。"))return;
+
+
      S.skills=chosen;S.skillsConfirmed=true;pendingSkills=null;refreshCreatorSkillDependencies();
      renderSkills();update();autoSave();
    };
@@ -6579,6 +6667,20 @@ function renderSkills(){
 }
 function skillsReady(){return S.skillsConfirmed&&classSkillSelectionValid()}
 
+function subclassPreparedSpellPreview5R(subName){
+ if(S.ruleset!=="2024")return "";
+ const land=subName==="大地結社";
+ const tables=land?Object.entries(LAND_SPELLS):SUB_SPELLS[subName]?[[subName,SUB_SPELLS[subName]]]:[];
+ if(!tables.length)return "";
+ const activeLand=S.spChoices?.land;
+ const renderTable=table=>Object.entries(table).sort((a,b)=>Number(a[0])-Number(b[0])).map(([at,names])=>{
+   const reached=S.level>=Number(at),records=levelUpSpellRecords(names);
+   const missing=names.filter(n=>!records.some(sp=>sp.n===normalizeSpellName2024(n)));
+   const cards=records.map(sp=>levelUpSpellCardHTML(sp)).join("");
+   return `<details class="upgrade-spell-gallery" data-subclass-prepared-tier="${Number(at)}"${reached?" open":""}><summary>${Number(at)} 級・${reached?"已達等級條件":"尚未達等級條件"}（${names.length} 道）</summary><div class="spell-grid upgrade-spell-grid">${cards}</div>${missing.length?`<p class="subclass-feature-warning">法術資料未對應：${escFeatureHTML(missing.join("、"))}</p>`:""}</details>`;
+ }).join("");
+ return `<section data-subclass-prepared-preview="${escFeatureHTML(subName)}"><div class="t">固定準備法術・依職業等級</div><p class="subclass-preview-help">此為子職業預覽；確認子職業並達到對應等級後，依特性取得固定法術，不占一般準備名額。並非一律免費施法。</p>${land?tables.map(([terrain,table],i)=>`<details data-subclass-prepared-terrain="${escFeatureHTML(terrain)}"${terrain===activeLand||(!tables.some(([k])=>k===activeLand)&&i===0)?" open":""}><summary>${escFeatureHTML(terrain)}・地形法術預覽</summary>${renderTable(table)}</details>`).join(""):renderTable(tables[0][1])}</section>`;
+}
 function subclassPreview5R(p,index){
  const sub=p?.subs?.[index];if(!sub||!S.cls)return "";
  const cls=S.cls.n,rows=Object.entries(sub.f||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -6590,7 +6692,7 @@ function subclassPreview5R(p,index){
    const short=S.ruleset==="2024"?(CLASSDESC_2024?.[cls]?.[name]||ALLDESC?.[name]||SUBD?.[name]||""):(ALLDESC14?.[name]||"");
    const desc=String(full||short||"").trim();
    const caption=S.ruleset==="2024"?"規則資料尚未提供此項完整說明，請核對《2024 玩家手冊》。":"本項完整說明請核對《2014 玩家手冊》。";
-   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div></div>`;
+   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div>${lv===3&&name===({"牧師":"領域法術","德魯伊":"結社法術","聖武士":"誓言法術","遊俠":"流派法術","術士":"起源法術","邪術師":"宗主法術"}[cls])?subclassPreparedSpellPreview5R(sub.n):""}</div>`;
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
@@ -6812,7 +6914,7 @@ function renderLevel(){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
-         <optgroup label="通用專長">${GFEATS.map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&(!featEligible14(x)||featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`))?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${featEligible14(x)?featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"（已取得）":"":"（未達先決條件）"}</option>`).join("")}</optgroup>
+         <optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${gf.d}`:sf?sf.d:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}</div>`;
@@ -7001,7 +7103,7 @@ function renderLevel(){
    if(S.subConfirmed)return;
    const choice=pendingSubclass??S.sub,sub=prog()?.subs?.[choice];
    if(choice==null||!sub)return;
-   if(!confirm("確定選擇「"+displayName5R("subclasses",sub.n)+"」？\n確認後將無法修改子職業，請確認後再繼續。"))return;
+
    const changed=S.sub!==choice;S.sub=choice;S.subConfirmed=true;pendingSubclass=null;
    if(changed){const st=S.ruleset==="2024"?classChoiceStore2024(S.cls.n):classChoiceStore14(S.cls.n);const keys=S.ruleset==="2024"?["maneuvers","studentTool","studentSkill","championStyle","zealotDamage","wildAspect","loreSkills","magicalDiscoveries","hunterPrey","hunterDefense","feySkill","primalBeast","ironMindSave","draconicDamage","fiendResistance","thirdEye","savantInitial","savant3","savant4","savant5","savant6","savant7","savant8","savant9"]:["totem3","totem6","totem14","hunter3","hunter7","hunter11","hunter15","maneuvers","artisanTool","championStyle","loreSkills","knowledgeExpertise","languages","natureCantrip","landCantrip","disciplines","beastCompanion","dragonAncestry"];for(const k of keys)delete st[k];delete S.spChoices.land;delete S.spChoices.land14;}
    renderLevel();update();autoSave();
@@ -7026,7 +7128,7 @@ function renderLevel(){
  if(primalConfirm)primalConfirm.onclick=()=>{
    const owned=new Set([...(S.bg?.sk||[]),...S.skills]);
    if(S.primalSkillConfirmed||S.ruleset!=="2024"||S.cls?.n!=="野蠻人"||S.level<3||!classSkillPool(S.cls).includes(S.primalSkill)||owned.has(S.primalSkill)){toast("請先選擇有效且尚未熟練的野蠻人技能");renderLevel();return}
-   if(!confirm("確定選擇「"+displayName5R("skills",S.primalSkill)+"」作為原初知識的額外熟練技能？\\n\\n確認後無法修改，請再次確認。"))return;
+
    S.primalSkillConfirmed=true;renderLevel();update();saveCurrent(true);
  };
  const boonAbSel=$("boonAbSel");
@@ -7050,7 +7152,7 @@ function renderLevel(){
        if((r==="t"||r==="feat")&&featIsConfirmed(className,lv)){renderLevel();toast("這項專長已確認，無法修改");return}
        if((r==="t"&&v.t!==el.value)||(r==="feat"&&v.feat!==el.value))delete S.featSpells["asi"+className+lv];
         if(r==="t"){v.t=el.value;if(v.t==="feat"){v.a1="";v.a2=""}else{v.feat="";v.featAb=""}}
-       else if(r==="feat"){v.feat=el.value;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
+       else if(r==="feat"){const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
        else v[r]=el.value;
        if(v.t==="a11"&&v.a1&&v.a1===v.a2)v.a2="";
        store[lv]=v;renderLevel();update();
@@ -7059,7 +7161,7 @@ function renderLevel(){
    blk.querySelectorAll("[data-featpick]").forEach(btn=>btn.onclick=()=>{const store=asiStore(blk.dataset.asiclass||S.cls.n),v=store[lv]||{},key=btn.dataset.featpick,a=Array.isArray(v[key])?v[key]:(v[key]=[]),i=a.indexOf(btn.dataset.value),max=+btn.dataset.max;if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);store[lv]=v;renderLevel();update()});
  });
  if(S.boonConfirmed)addCreatorUnlock($("boonInput")?.parentElement.querySelector(".feat-lock-note"),"boon","史詩恩賜",()=>{S.boonConfirmed=false;renderLevel()});
-  const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;if(!confirm("確定選擇「"+canonicalFeatName5R(S.boon)+"」？\n\n確認後將無法修改史詩恩賜，請再次確認。"))return;S.boonConfirmed=true;renderLevel();update();autoSave()};
+  const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;S.boonConfirmed=true;renderLevel();update();autoSave()};
  const boon=$("boonInput");
  if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}S.boon=boon.value;S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
  body.querySelectorAll("[data-order]").forEach(b=>b.onclick=()=>{
@@ -7330,7 +7432,7 @@ function renderSpells(){
    <b>${displayName5R("classes",ci.name)}</b> · 施法屬性 <b>${ci.ability}</b> · 可及最高環階 <b>${ci.max} 環</b>`;
  const ab={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
  const f=ab?finalScore(ab):null;
- if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(pb()+mod(f))}</b>`;
+ if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(spellAttackBonus(f))}</b>`;
  h+=`</div>`;
 
  /* 戲法 */
@@ -7560,7 +7662,7 @@ function spellSheet2014(){
  if(shared.length)h+=`<div class="ss-slots"><span class="ss-sl-lab">共用法術位（施法者等級 ${casterLv}）</span>${shared.map((n,i)=>`<span class="ss-sl"><b>${i+1} 環</b>${"□".repeat(n)}</span>`).join("")}</div>`;
  profiles.forEach(ci=>{
    const st=spellStore2014(ci.name),abk={智力:"int",感知:"wis",魅力:"cha"}[ci.ability],score=finalScore(abk),fixed=fixedSpells2014(ci.name);
-   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(pb()+mod(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
+   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(spellAttackBonus(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
    if(ci.name==="邪術師"){const pact=PACT[ci.lv]||[0,0];h+=`<div class="ss-slots"><span class="ss-sl-lab">契約魔法</span><span class="ss-sl"><b>${pact[1]} 環</b>${"□".repeat(pact[0])}</span><span class="ss-note">短休恢復</span></div>`}
    const rows=names=>names.map(n=>{const sp=SPELLS14.find(x=>x.n===n);return {n,lv:sp?.lv||0,d:sp?.d||"",tag:[sp?.con?"專注":"",sp?.rit?"儀式":""].filter(Boolean).join(" · ")}}).sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh"));
    h+=block(`戲法（${st.cantrips.length}/${ci.cant}）`,rows(st.cantrips));
@@ -7596,7 +7698,7 @@ function spellSheet(){
  h+=`<div class="ss-head">
    <span><b>${S.ruleset==="2024"?displayName5R("classes",ci.name):ci.name}</b></span>
    <span>施法屬性 <b>${ci.ability}</b></span>
-   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(pb()+mod(af))}</b></span>`:""}
+   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(spellAttackBonus(af))}</b></span>`:""}
    <span>最高 <b>${ci.max} 環</b></span>
    <span>戲法 <b>${S.cantrips.size}/${ci.cant}</b></span>
    <span>已準備 <b>${S.prepared.size}/${ci.prep}</b>${fg.length?` + 固定 <b>${fg.length}</b>`:""}</span>
@@ -7701,7 +7803,7 @@ function gearPanel(){
  h+=`<div class="play-box"><div class="pt">護甲與盾牌</div><div class="gear-ctl gear-ctl--armor">
    <select id="armorSel">
      <optgroup label="不著甲">${un.map(u=>`<option value="U:${u.k}"${(!g.armor&&resolveUnarmored().k===u.k)?" selected":""}>${u.label}${u.auto?"（職業特性 · 自動）":""}</option>`).join("")}</optgroup>
-     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":" — 未熟練"}">${
+     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":S.ruleset==="2024"?" — 未受訓":" — 未熟練"}">${
        ARMORS.filter(a=>a.cat===cat).map(a=>`<option value="A:${a.n}"${g.armor===a.n?" selected":""}>${displayName5R("armors",a.n)} · AC ${a.ac}${a.cat==="輕甲"?"+敏":a.cat==="中甲"?"+敏(上限2)":""}${a.str?" · 力量"+a.str:""}${a.stealth?" · 隱匿劣勢":""} · ${a.gp}gp</option>`).join("")
      }</optgroup>`).join("")}
    </select>
@@ -7956,24 +8058,25 @@ function playStatusSlots(){
  if(S.ruleset==="2014"){
   const profiles=castingProfiles2014();
   if(!profiles.length)return rows;
-  (SLOTS_FULL[multiclassCasterLevel()]||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max})});
+  (SLOTS_FULL[multiclassCasterLevel()]||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max,level:i+1})});
   const pact=profiles.find(x=>x.name==="邪術師"||x.name==="契術師");
-  if(pact){const [max,level]=PACT[pact.lv]||[0,0];if(max>0)rows.push({key:"pact",label:"契約魔法 "+level+" 環",max})}
+  if(pact){const [max,level]=PACT[pact.lv]||[0,0];if(max>0)rows.push({key:"pact",label:"契約魔法 "+level+" 環",max,level})}
  }else{
   const ci=castInfo();
   if(!ci)return rows;
-  if(ci.type==="pact"){if(ci.pact?.n>0)rows.push({key:"pact",label:"契約魔法 "+ci.pact.sl+" 環",max:ci.pact.n})}
-  else (ci.slots||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max})});
+  if(ci.type==="pact"){if(ci.pact?.n>0)rows.push({key:"pact",label:"契約魔法 "+ci.pact.sl+" 環",max:ci.pact.n,level:ci.pact.sl})}
+  else (ci.slots||[]).forEach((max,i)=>{if(max>0)rows.push({key:"l"+(i+1),label:(i+1)+" 環",max,level:i+1})});
  }
  return rows;
 }
+function spellAttackBonus(score){return pb()+mod(score)+(S.ruleset==="2024"?(window.MagicItemImport5R?.protectionModifiers(S)?.spellAttack||0):0)}
 function playStatusSpellcasting(){
  const profiles=S.ruleset==="2014"?castingProfiles2014():(castInfo()?[castInfo()]:[]);
  return profiles.map(ci=>{
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:pb()+mod(score)};
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:spellAttackBonus(score)};
  }).filter(Boolean);
 }
 function playStatusResourceCanonicalRule(r){
@@ -8339,7 +8442,7 @@ function renderPlayStatusTab(){
   </section>
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
-  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
+  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
@@ -8764,6 +8867,7 @@ window.addEventListener("storage",event=>{
 });
 let autoT=null;
 function autoSave(){
+ window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  if(!storageAvailable()||!S.cls)return;
  clearTimeout(autoT);
  autoT=setTimeout(()=>saveCurrent(true),900);
@@ -9439,24 +9543,40 @@ function openFeatReferenceForSlot(className,lv){
  go(12);
  document.querySelectorAll("#refTabs [data-r]").forEach(b=>b.classList.toggle("active",b.dataset.r==="gfeat"));
 }
+function featPrerequisiteScore2024(k,lv){
+ if(S.base[k]==null)return null;
+ let n=S.base[k]+(bonusMap()[k]||0);
+ for(const entry of asiEntries()){
+   if(entry.lv>=lv)continue;
+   const v=entry.v;
+   if(v.t==="a2"&&v.a1===k)n+=2;
+   if(v.t==="a11"&&(v.a1===k||v.a2===k))n+=1;
+   if(v.t==="feat"){
+     const f=GFEATS.find(x=>x.n===v.feat);
+     if(f?.ab&&(f.ab.length===1?f.ab[0]:v.featAb)===k)n+=1;
+   }
+ }
+ return Math.min(20,n);
+}
+function featEligibility2024(f,lv){
+ if(!S.cls||!f||!Number.isInteger(lv)||lv>S.level||!(PROG_2024[S.cls.n]?.asi||[]).includes(lv))return "不是有效的升級專長欄位";
+ if(f.id==="ability-score-improvement"||f.n==="屬性值提升")return "請使用屬性值提升選項";
+ const p=String(f.p||"");
+ if(/13\s*\+/.test(p)){
+   const abilities=[...new Set(p.match(/力量|敏捷|體質|智力|感知|魅力/g)||[])];
+   if(abilities.length&&!abilities.some(name=>{const a=ABILITIES.find(x=>x.n===name);return a&&featPrerequisiteScore2024(a.k,lv)>=13}))return "屬性尚未達到先決條件（13+）";
+ }
+ if(p.includes("具有施法特性")&&!castInfo())return "尚未具有施法或契約魔法特性";
+ const armor=armorProf(lv);
+ for(const [label,key] of [["輕甲訓練","輕甲"],["中甲訓練","中甲"],["重甲訓練","重甲"],["盾牌訓練","盾牌"]])if(p.includes(label)&&!armor[key])return "尚未具有"+label;
+ if(f.n!=="元素專家"&&asiEntries().some(x=>x.lv<lv&&x.v?.t==="feat"&&x.v.feat===f.n))return "先前升級欄位已取得此專長";
+ return "";
+}
 function featImportReason(f,slot){
  if(!S.cls||!slot)return "請先選擇要導入的升級等級";
- if(!GFEATS.some(x=>x.n===f.n))return "這項專長不屬於升級可選的通用專長";
- if(!featEligible14(f)||featTakenElsewhere14(f.n,`${slot.className}:${slot.lv}`))return "不符合先決條件或已取得";
- if(S.ruleset==="2024"){
-  const p=String(f.p||"");
-  if(/13\s*\+/.test(p)){
-   const abilities=[...new Set((p.match(/力量|敏捷|體質|智力|感知|魅力/g)||[]))];
-   if(abilities.length&&!abilities.some(name=>{const a=ABILITIES.find(x=>x.n===name);if(!a)return false;const current=asiStore(slot.className)?.[slot.lv],boost=current?.t==="feat"&&current.feat===f.n?(f.ab?.length===1?f.ab[0]===a.k:current.featAb===a.k):false;return (finalScore(a.k)||0)-(boost?1:0)>=13}))return "屬性尚未達到先決條件（13+）";
-  }
-  if(p.includes("具有施法特性")&&!castInfo())return "尚未具有施法特性";
-  const armor=armorProf();
-  for(const [label,key] of [["輕甲訓練","輕甲"],["中甲訓練","中甲"],["重甲訓練","重甲"],["盾牌訓練","盾牌"]]){
-   if(p.includes(label)&&!armor[key])return "尚未具有"+label;
-  }
-  if(f.n!=="元素專家"&&asiEntries().some(x=>x.v?.t==="feat"&&x.v.feat===f.n&&!(x.className===slot.className&&x.lv===slot.lv)))return "其他升級欄位已選擇此專長";
- }
- return "";
+ if(!f||!GFEATS.some(x=>x.n===f.n))return "這項專長不屬於升級可選的通用專長";
+ if(S.ruleset==="2024")return slot.className===S.cls.n?featEligibility2024(f,slot.lv):"職業不符合";
+ return !featEligible14(f)||featTakenElsewhere14(f.n,`${slot.className}:${slot.lv}`)?"不符合先決條件或已取得":"";
 }
 function importFeatFromReference(id,category){
  if(category==="origin"){toast("起源專長請到角色創建的背景／物種欄位選擇");return}
@@ -9857,7 +9977,7 @@ function renderFinal(){
    else{
    const exArm=(S.cls.n==="牧師"&&S.divineOrder==="衛道者")?`、重甲(${displayName5R("classOptions","衛道者")})`:(S.cls.n==="德魯伊"&&S.primalOrder==="守望者")?`、中甲(${displayName5R("classOptions","守望者")})`:"";
    const exWep=((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))?"、軍用武器(秩序特性)":"";
-   html+=`<li>護甲:${S.cls.armor}${exArm}</li><li>武器:${S.cls.weapon}${exWep}</li>`;
+   const ps=proficiencySummary14();html+=`<li>護甲:${ps.armor}</li><li>武器:${ps.weapons}</li>`;
    if(S.cls.n==="牧師"&&S.divineOrder)html+=`<li>${displayFeatureName5R("牧師","","神聖秩序",1)}:${displayName5R("classOptions",S.divineOrder)}</li>`;
    if(S.cls.n==="德魯伊"&&S.primalOrder)html+=`<li>${displayFeatureName5R("德魯伊","","原初秩序",1)}:${displayName5R("classOptions",S.primalOrder)}</li>`;
    if(S.cls.n==="牧師"&&S.blessed&&S.level>=7)html+=`<li>${displayFeatureName5R("牧師","","受祝打擊",7)}:${displayName5R("classOptions",S.blessed)}</li>`;
@@ -9883,7 +10003,7 @@ function renderFinal(){
    const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
    const af=abk?finalScore(abk):null;
    html+=`<div class="fs-sec"><div class="st">施法</div>
-     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(pb()+mod(af))}`:""} · 最高 ${ci.max} 環</div>`;
+     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(spellAttackBonus(af))}`:""} · 最高 ${ci.max} 環</div>`;
  }
  html+=`</div><div>`;
 
@@ -10121,7 +10241,7 @@ function update(){
  autoSave();
  const profs=[];
  if(S.cls&&S.ruleset==="2014"){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons);profs.push("工具:"+ps.tools);profs.push("語言:"+languageSummary().text)}
- else{if(S.cls){profs.push("護甲:"+S.cls.armor);profs.push("武器:"+S.cls.weapon)}if(S.bg)profs.push("工具:"+proficiencySummary14().tools);profs.push("語言:"+languageSummary().text)}
+ else{if(S.cls){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons)}if(S.bg)profs.push("工具:"+proficiencySummary14().tools);profs.push("語言:"+languageSummary().text)}
  $("shProfs").textContent=profs.join(" ｜ ")||"—";
  $("shProfs").className=profs.length?"":"dim";
  normalizeVisibleClassTerms5R();
@@ -10129,6 +10249,7 @@ function update(){
 
 /* ============ 匯出 ============ */
 function exportJSON(){
+ const ac=S.base.dex!=null?acInfo():null;
  const data={
    版本:S.ruleset==="2014"?"D&D 5e PHB (2014)":"D&D 5R (2024)",等級:S.level,熟練加值:pb(),
    姓名:$("fName").value,玩家:$("fPlayer").value,陣營:$("fAlign").value,
@@ -10146,6 +10267,8 @@ function exportJSON(){
    工具熟練:proficiencySummary14().tools,
    語言:languageSummary().languages,
    語言選擇:{...(S.languageChoices||{})},
+   護甲受訓:proficiencySummary14().armor,
+   武器熟練:proficiencySummary14().weapons,
    PHB2014合併熟練:S.ruleset==="2014"?proficiencySummary14():null,
    物種特性:S.sp?.traits??[],
    物種選擇:(S.sp&&S.sp.ch)?Object.fromEntries(S.sp.ch.filter(c=>S.spChoices[c.k]).map(c=>[c.label.split(" · ")[0],S.spChoices[c.k]])):null,
@@ -10161,8 +10284,8 @@ function exportJSON(){
    PHB2024起源專長選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.originFeatChoices||{})):null,
    PHB2024通用專長詳細選擇:S.ruleset==="2024"?Object.fromEntries(asiEntries().filter(({v})=>v?.t==="feat").map(({className,lv,v})=>[className+" "+lv+"級",JSON.parse(JSON.stringify(v))])):null,
    PHB2024專長法術選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.featSpells||{})):null,
-   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
-     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,
+   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
+     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,
        法術位:ci.type==="pact"?`契約魔法 ${ci.pact.n}×${ci.pact.sl}環`:ci.slots.map((v,i)=>(i+1)+"環×"+v).join(" "),
        戲法:[...S.cantrips].map(spellDisplayZh2024),已準備法術:[...S.prepared].map(n=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);return sp?sp.lv+"環 "+spellDisplayZh2024(sp):spellDisplayZh2024(n)}).sort(),
        恆定準備法術:alwaysPrepared().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src} ${x.at}級）`),
@@ -10171,6 +10294,7 @@ function exportJSON(){
        法術書:ci.book?wizardBookNames2024().map(spellDisplayZh2024):null};})(),
    武器精通:[...(S.ruleset==="2024"?validMasterySet2024():S.mastery)].map(n=>{const w=WEAPONS.find(x=>x[1]===n);return w?{武器:S.ruleset==="2024"?displayName5R("weapons",w[1]):w[1],傷害:w[2],精通屬性:S.ruleset==="2024"?displayName5R("masteries",w[4]):w[4],規則:MASTERY[w[4]]}:{武器:S.ruleset==="2024"?displayName5R("weapons",n):n}}),
    魔法物品:window.MagicItemImport5R?.readable(S)||[],
+   背包紀錄:window.MagicItemImport5R?.inventoryReadable(S)||null,
    已同調魔法物品ID:window.MagicItemImport5R?.attuned(S)||[],
    特殊訂貨:window.ShopTrading5R?.orders(S)||[],
    購物歷程:window.ShopTrading5R?.history(S)||[],
@@ -10180,7 +10304,10 @@ function exportJSON(){
    角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes},
    職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>[n,Object.entries(PROG_2014[n].f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)])):(prog()?Object.entries(prog().f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"","",+l)):[]),
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"",prog().subs[S.sub].n,+l)):[],
-   生命值上限:hpTotal(),無甲AC:$("shAC").textContent,
+   生命值上限:hpTotal(),護甲等級:ac?.total??null,
+   護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
+   護甲等級備註:ac?.notes||[],目前護甲:S.gear.armor||null,持盾:!!S.gear.shield,
+   創角確認狀態:{職業:!!S.classConfirmed,背景:!!S.bgConfirmed,物種:!!S.spConfirmed,屬性:!!S.abilitiesConfirmed,技能:!!S.skillsConfirmed,子職業:!!S.subConfirmed},
    速度:speedInfo()?speedInfo().total:null,
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null
  };
@@ -10271,14 +10398,17 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
  if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
- else setTimeout(()=>$("rulesetModal").classList.add("open"),150);
+ else setTimeout(()=>{
+   if(!window.DND5RFirstVisitGuide?.bootstrap?.({restored:false,hasSaved:getRoster().length>0}))
+     $("rulesetModal").classList.add("open");
+ },150);
  loadSpellMeta14();
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=20261127-pdf-skill-parity-v1"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-81b55716dee95641"></script>
+<script src="assets/character-sheet-export.js?v=f0aaff20c9f252a4"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-d45f2a070f8a4390"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>
@@ -10286,9 +10416,10 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
-<script src="assets/academy-guided-creator.js?v=inline-20261120-1"></script>
+<script src="assets/academy-guided-creator.js?v=inline-20261202-first-visit-v1"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261202-first-visit-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
-<script defer src="assets/wow-dlc-entry.js?v=20261124-p0-locked"></script>
+<script defer src="assets/wow-dlc-entry.js?v=bf086cccde1d08a7"></script>
 </body>
 </html>

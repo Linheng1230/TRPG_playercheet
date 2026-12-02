@@ -24,11 +24,12 @@ const server=http.createServer((req,res)=>{
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    const result=await page.goto("http://127.0.0.1:"+server.address().port+"/index.html",{waitUntil:"networkidle"});
    assert.equal(result.status(),200);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    const audit=await page.evaluate(async()=>{
     const normalize=s=>String(s||"").replace(/\s/gu,"");
     const counts={classes:0,subclasses:0,features:0,paragraphs:0,semantic:0,damage:0,resources:0};
-    const failures=[];
+    const failures=[];let spellTables=0,spellTiers=0,spellCards=0;
     const root=document.getElementById("lvlBody");
     S.ruleset="2024";syncRulesetUI();
     S.base={str:12,dex:14,con:14,int:12,wis:18,cha:16};
@@ -43,6 +44,24 @@ const server=http.createServer((req,res)=>{
       // reconnecting the MutationObservers. Browser DOM/style is checked below.
       const detached=document.createElement("div");detached.innerHTML=subclassPreview5R(prog,i);
       const rows=[...detached.querySelectorAll(".subclass-feature-body")];
+      const sub=prog.subs[i].n,land=sub==="大地結社";
+      const tables=land?Object.entries(LAND_SPELLS):SUB_SPELLS[sub]?[[sub,SUB_SPELLS[sub]]]:[];
+      const preview=detached.querySelector("[data-subclass-prepared-preview]");
+      if(Boolean(preview)!==Boolean(tables.length))failures.push("spell table presence "+sub);
+      if(preview){
+       spellTables+=tables.length;
+       for(const [terrain,table] of tables){
+        const host=land?[...preview.querySelectorAll("[data-subclass-prepared-terrain]")].find(x=>x.dataset.subclassPreparedTerrain===terrain):preview;
+        if(!host){failures.push("missing terrain "+terrain);continue;}
+        for(const [level,names] of Object.entries(table)){
+         spellTiers++;
+         const tier=host.querySelector('[data-subclass-prepared-tier="'+level+'"]');
+         const cards=tier?[...tier.querySelectorAll("[data-upgrade-spell-card]")]:[];
+         spellCards+=cards.length;
+         if(!tier||tier.open!==(Number(level)<=S.level)||cards.length!==names.length||!names.every(n=>cards.some(c=>c.getAttribute("data-upgrade-spell-card")===normalizeSpellName2024(n))))failures.push("spell tier/card mismatch "+sub+" "+terrain+" "+level);
+        }
+       }
+      }
       const expected=Object.entries(prog.subs[i].f).sort((a,b)=>Number(a[0])-Number(b[0]))
        .flatMap(([level,raw])=>String(raw).split("、").filter(Boolean).map(name=>resolveFeatureRule2024(cls.n,prog.subs[i].n,name,Number(level))||""));
       if(rows.length!==expected.length)failures.push(cls.n+"/"+prog.subs[i].n+" row count "+rows.length+"/"+expected.length);
@@ -91,12 +110,13 @@ const server=http.createServer((req,res)=>{
     const styles={text:readability?getComputedStyle(readability).fontSize:"",body:mount.querySelector(".subclass-feature-body")?.textContent?.slice(0,25)};
     mount.innerHTML=subclassPreview5R(PROG_2024["遊俠"],S.sub);
     await new Promise(resolve=>setTimeout(resolve,0));
-    return {counts,failures,scroll,variants:variants.length,highlighter:ZIZI_SUBCLASS_READABILITY_5R.stats(),styles};
+    return {counts,spellTables,spellTiers,spellCards,failures,scroll,variants:variants.length,highlighter:ZIZI_SUBCLASS_READABILITY_5R.stats(),styles};
    });
    if(audit.failures.length)console.error("SUBCLASS_SEMANTIC_FAILURES",JSON.stringify({width,failures:audit.failures.slice(0,30),count:audit.failures.length}));
    assert.equal(audit.counts.classes,12);
    assert.equal(audit.counts.subclasses,48);
    assert.equal(audit.counts.features,243);
+   assert.equal(audit.spellTables,23);assert.equal(audit.spellTiers,98);assert.equal(audit.spellCards,203);
    assert(audit.counts.paragraphs>=243);
    assert(audit.counts.semantic>3,"Semantic highlights missing from mounted long rules");
    assert(audit.counts.resources>0,"Rest/range resource highlights absent");

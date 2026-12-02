@@ -5,17 +5,16 @@ const url=process.env.QA_URL||"http://127.0.0.1:18953/index.html";
 const browser=await chromium.launch({headless:true,channel:"chrome"});
 try{for(const width of [390,1440]){
  const p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on("pageerror",e=>errors.push(e.message));
+ const duplicateDialogs=[];p.on("dialog",d=>{duplicateDialogs.push(d.message());return d.dismiss()});
  await p.goto(url,{waitUntil:"networkidle"});
-   await p.waitForTimeout(350); // boot schedules first-visit ruleset modal asynchronously
+   await p.waitForTimeout(350); // boot schedules first-visit choices asynchronously
+ if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
  await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();go(1);renderOrigin()});
  const bg=p.locator("#bgGrid .pick-card"),sp=p.locator("#spGrid .pick-card");
  await bg.filter({hasText:"侍僧"}).first().click();
  assert.equal(await p.evaluate(()=>S.bg?.n),"侍僧","background preview remains editable before final confirmation");
  assert((await p.locator(".confirm-bg").innerText()).includes("確認後無法修改"));
- p.once("dialog",d=>{assert(d.message().includes("無法修改"));return d.dismiss()});
  await p.locator(".confirm-bg button").click();
- assert.equal(await p.evaluate(()=>S.bg?.n),"侍僧","cancel leaves draft, not final locked");
- p.once("dialog",d=>d.accept());await p.locator(".confirm-bg button").click();
  assert.deepStrictEqual(await p.evaluate(()=>({name:S.bg.n,locked:S.bgConfirmed})),{name:"侍僧",locked:true});
  assert.equal(await p.locator(".confirm-bg button.btn-next").count(),0,"no direct background confirmation while locked");
    assert.equal(await p.locator(".confirm-bg [data-creator-unlock]").count(),1,"explicit correction control exists");
@@ -26,10 +25,8 @@ try{for(const width of [390,1440]){
  await p.locator("#spDetail [data-spch=eLine]").selectOption("卓爾");
  await p.locator("#spDetail [data-spch=eCast]").selectOption("wis");
  assert(await p.locator("[data-confirm-species-choices]").isEnabled());
- p.once("dialog",d=>d.accept());await p.locator("[data-confirm-species-choices]").click();
- p.once("dialog",d=>d.dismiss());await p.locator(".confirm-sp button").click();
- assert.equal(await p.evaluate(()=>S.sp?.n),"精靈","cancel species final lock only");
- p.once("dialog",d=>d.accept());await p.locator(".confirm-sp button").click();
+ await p.locator("[data-confirm-species-choices]").click();
+ await p.locator(".confirm-sp button").click();
  assert.deepStrictEqual(await p.evaluate(()=>({name:S.sp.n,locked:S.spConfirmed})),{name:"精靈",locked:true});
  assert.equal(await p.locator(".confirm-sp button.btn-next").count(),0,"no direct species confirmation while locked");
    assert.equal(await p.locator(".confirm-sp [data-creator-unlock]").count(),1,"explicit correction control exists");
@@ -54,8 +51,8 @@ try{for(const width of [390,1440]){
  assert.equal(await p.locator(".confirm-bg button.btn-next").count(),1);
  assert.equal(await p.locator(".confirm-sp button.btn-next").count(),1);
  assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1,"mobile horizontal overflow");
- assert.deepStrictEqual(errors,[]);
- console.log("PASS ORIGIN LOCK "+width+" cancel/confirm/dual lock/species choices/cold reload/legacy/pending");
+ assert.deepStrictEqual(errors,[]);assert.deepStrictEqual(duplicateDialogs,[],"no second confirmation popups");
+ console.log("PASS ORIGIN LOCK "+width+" single-click/dual lock/species choices/cold reload/legacy/pending");
  await p.close();
 }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

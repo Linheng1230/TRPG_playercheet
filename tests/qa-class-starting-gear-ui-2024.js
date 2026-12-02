@@ -7,7 +7,9 @@ const URL=process.env.QA_URL||"http://127.0.0.1:19497/index.html";
   for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
    const page=await browser.newPage({viewport});
    const errors=[];page.on("pageerror",e=>errors.push(String(e)));
-   await page.goto(URL+"?class-starter-test="+viewport.width,{waitUntil:"networkidle"}); if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   await page.goto(URL+"?class-starter-test="+viewport.width,{waitUntil:"networkidle"});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    const initial=await page.evaluate(()=>{
     resetAll(); S.ruleset="2024";syncRulesetUI();
     S.cls=CLASSES.find(x=>x.n==="遊俠");S.bg=BACKGROUNDS.find(x=>x.n==="隱士");S.sp=SPECIES.find(x=>x.n==="矮人");

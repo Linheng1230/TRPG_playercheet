@@ -7,7 +7,7 @@ const allowed=new Set([...Array.from({length:7},(_,i)=>"xl/worksheets/sheet"+(i+
 const checkboxCounts=[16,37,456,2484,28,0,6,0],checkboxVml=[1,2,3,"Checkbox4",4,null,5,null];
 const headings=["\u89d2\u8272\u5361","\u88dd\u5099\u8207\u7269\u54c1","\u6cd5\u8853\u8868","\u6cd5\u8853\u66f8","\u5750\u9a0e","\u5718\u52d9\u7d00\u9304\u5361","\u89d2\u8272\u7c21\u5361","\u66f4\u65b0\u65e5\u8a8c"];
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json",".css":"text/css", ".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
-const exporterPath="assets/character-sheet-xlsx-export.js",previousVersion="xlsx-5ccb956e6166796b";
+const exporterPath="assets/character-sheet-xlsx-export.js",previousVersion="xlsx-81b55716dee95641";
 // Tie the cache URL to the actual exporter bytes, not a date or a manually
 // repeated version constant. LF normalization matches GitHub Pages blobs.
 const exporterVersion="xlsx-"+crypto.createHash("sha256").update(fs.readFileSync(path.join(root,exporterPath),"utf8").replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
@@ -221,6 +221,7 @@ async function verifyStructure(original,output,portrait,page){
     const actualVersion="xlsx-"+crypto.createHash("sha256").update((await response.body()).toString("utf8").replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
     assert.equal(actualVersion,exporterVersion,"Versioned exporter response contains stale bytes");
     console.log("WARM_CLIENT_EXPORTER_VERSION_PASS",rule,width,exporterVersion);
+    if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
     if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
     const expected=await p.evaluate(mode=>{
      S.ruleset=mode;syncRulesetUI();

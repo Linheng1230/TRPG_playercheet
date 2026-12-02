@@ -24,10 +24,11 @@ async function navigateCreationStep(page,i){
   }
 }
 async function acceptNextConfirm(page,locator){
- let confirmed=false;
- page.once("dialog",async d=>{confirmed=d.type()==="confirm";await d.accept()});
- await locator.click();
- assert(confirmed,"real confirmation dialog must appear");
+ const unexpectedDialogs=[];
+ const capture=dialog=>{unexpectedDialogs.push(dialog.message());return dialog.dismiss()};
+ page.on("dialog",capture);
+ try{await locator.click()}finally{page.off("dialog",capture)}
+ assert.deepEqual(unexpectedDialogs,[],"one click must lock without a redundant confirmation dialog");
 }
 async function runCase(browser,{ruleset,width,height}){
  const context=await browser.newContext({viewport:{width,height},acceptDownloads:true,reducedMotion:"reduce"});
@@ -36,7 +37,8 @@ async function runCase(browser,{ruleset,width,height}){
  const uniqueName="UX-QA-"+ruleset+"-"+width;
  const result=await page.goto(base+"/index.html?live-ux-c="+ruleset+"-"+width,{waitUntil:"domcontentloaded"});
  assert.equal(result.status(),200,"site must answer 200");
- await page.waitForTimeout(380); // initial ruleset modal appears shortly after first visit
+ await page.waitForTimeout(380); // initial dialogs appear shortly after first visit
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!(await page.locator("#rulesetModal.open").count()))await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+ruleset+'"]').click();
  await page.locator('#classGrid [data-class-name="戰士"]').click();
@@ -129,7 +131,10 @@ async function runCase(browser,{ruleset,width,height}){
    const evidence=path.join(__dirname,"..","tmp","qa-final-sheet-ux","folio-"+ruleset+"-"+width+".png");
    fs.mkdirSync(path.dirname(evidence),{recursive:true});
    await page.screenshot({path:evidence});
-   await acceptNextConfirm(page,sheet.locator("#pDel"));
+   let portraitRemovalConfirmed=false;
+   page.once("dialog",dialog=>{portraitRemovalConfirmed=dialog.message().includes("移除目前角色畫像");return dialog.accept()});
+   await sheet.locator("#pDel").click();
+   assert(portraitRemovalConfirmed,"destructive portrait removal still requires safety confirmation");
    await portrait.waitFor({state:"detached"});
    assert.equal(await sheet.locator(":scope > .portrait-col").count(),0,"remove collapses right rail");
    console.log("PASS FOLIO REAL-UI "+ruleset+" "+width+"px: upload, replace, save, reload, equipment AC, remove");

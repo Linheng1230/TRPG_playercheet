@@ -13,7 +13,11 @@ const url=process.env.QA_BASE?process.env.QA_BASE.replace(/\/?$/,"/")+"index.htm
   page.on("dialog",d=>d.accept());
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForTimeout(350);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+  // This test exercises the guided-mode suggestion UI, so explicitly re-enable it after expert entry.
+  await page.locator("#btnNewPlayerGuide").click();
+  await page.locator("#firstVisitStartGuide").click();
   const classes=await page.evaluate(()=>CLASSES.map(c=>c.n));
   assert.equal(classes.length,12);
   for(const name of classes){

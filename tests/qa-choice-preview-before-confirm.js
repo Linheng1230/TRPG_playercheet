@@ -4,7 +4,8 @@ const {chromium}=require("playwright"),assert=require("assert");
 for(const width of [390,1440]){
 const p=await b.newPage({viewport:{width,height:844}}),errs=[];p.on("pageerror",e=>errs.push(e.message));
 await p.goto(process.env.QA_URL||"http://127.0.0.1:18959/index.html",{waitUntil:"networkidle"});
-   await p.waitForTimeout(350); // boot schedules first-visit ruleset modal asynchronously
+   await p.waitForTimeout(350); // boot schedules first-visit choices asynchronously
+if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
 await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();go(0);renderClasses()});
 await p.locator('[data-class-name="遊俠"]').click();
 assert.equal(await p.evaluate(()=>S.cls),null,"class must remain unconfirmed");
@@ -15,9 +16,11 @@ await p.locator('[data-class-name="德魯伊"]').click();
 classDetail=await p.locator("#classDetail").innerText();
 assert(classDetail.includes("德魯伊")&&!classDetail.includes("遊俠"),"preview updates without lock");
 assert.equal(await p.evaluate(()=>S.cls),null);
-p.once("dialog",d=>d.dismiss());await p.locator("[data-step='0'] .class-confirm-controls button").click();
-assert.equal(await p.evaluate(()=>S.classConfirmed),false,"cancel does not lock");
-p.once("dialog",d=>d.accept());await p.locator("[data-step='0'] .class-confirm-controls button").click();
+const dialogs=[];
+const capture=d=>{dialogs.push(d.message());return d.dismiss()};
+p.on("dialog",capture);
+try{await p.locator("[data-step='0'] .class-confirm-controls button").click()}finally{p.off("dialog",capture)}
+assert.deepStrictEqual(dialogs,[],"class confirmation requires only one click");
 assert.equal(await p.evaluate(()=>S.classConfirmed),true);
 assert(await p.locator("#classDetail").isVisible(),"details still visible after commit");
 await p.evaluate(()=>go(1));
@@ -42,7 +45,7 @@ assert.equal(await p.evaluate(()=>S.sp.n),"矮人");
 assert((await p.locator("#spDetail").innerText()).includes("特性"));
 assert.deepStrictEqual(errs,[],"page errors");
 assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1,"no horizontal overflow");
-console.log("PASS preview-before-confirm "+width+" class/background/species/switch/cancel");
+console.log("PASS preview-before-confirm "+width+" class/background/species/switch/single-click");
 await p.close();
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

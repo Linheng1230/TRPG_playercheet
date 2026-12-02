@@ -9,11 +9,20 @@ const results=[];
 const lock=(p,k)=>p.locator('.step-panel.active [data-creator-unlock="'+k+'"]');
 const snap=async p=>p.evaluate(()=>{const o=serialize();delete o.ts;return o;});
 async function dialog(p,loc,accept,isUnlock=false){
+ if(!isUnlock){
+  assert.equal(accept,true,"only explicit unlock supports cancellation");
+  const unexpected=[];
+  const capture=d=>{unexpected.push(d.message());return d.dismiss()};
+  p.on("dialog",capture);
+  try{await loc.click()}finally{p.off("dialog",capture)}
+  assert.deepEqual(unexpected,[],"creator lock opens no second confirmation");
+  return;
+ }
  let message="";
  p.once("dialog",d=>{message=d.message();return accept?d.accept():d.dismiss()});
  await loc.click();
  if(isUnlock){assert(message.includes("DM")&&message.includes("不可任意更換")&&message.includes("修正誤選"),message);}
- else assert(message.includes("確認"),message);
+ else assert.fail("creation lock should not open a confirmation dialog: "+message);
 }
 async function undo(p,k,check,selector=null){
  const el=selector?p.locator(selector):lock(p,k).first();
@@ -60,6 +69,7 @@ async function init(p){
  await p.waitForURL(/index\.html/);
  await p.waitForFunction(()=>typeof resetState==="function");console.log("BOOT", await p.evaluate(()=>({url:location.href,helper:typeof addCreatorUnlock,src:renderLanguages.toString().includes("addCreatorUnlock")})));
  await p.waitForTimeout(350);
+ if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
  if(await p.locator("#rulesetModal.open").count())await p.locator('[data-ruleset="2024"]').click();
  await p.locator('[data-class-name="野蠻人"]').click();
  await dialog(p,p.locator(".step-panel.active .class-confirm-controls button.btn-next"),true);

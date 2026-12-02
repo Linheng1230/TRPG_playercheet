@@ -16,6 +16,8 @@ on:
       - tests/qa-class-starting-gear-ui-2024.js
       - tests/qa-creator-initial-gear-live-browser.js
       - tests/qa-global-nav-roundtrip.js
+      - tests/qa-proficiency-grants-20261130.cjs
+      - dnd5r-繁體中文角色建立器.html
       - .github/workflows/qa-creator-initial-gear.yml
   workflow_dispatch:
 
@@ -36,6 +38,10 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
           npx playwright install --only-shell chromium
+      - name: Prepare proficiency PDF raster verifier
+        run: |
+          python3 -m venv "$RUNNER_TEMP/proficiency-pdf-venv"
+          "$RUNNER_TEMP/proficiency-pdf-venv/bin/python" -m pip install --disable-pip-version-check pymupdf==1.28.2 pillow==13.0.0
       - name: Source and syntax regression
         run: |
           set -euo pipefail
@@ -62,6 +68,9 @@ jobs:
           node tests/qa-starting-resources-browser.js
           node tests/qa-creator-initial-gear-live-browser.js
           node tests/qa-global-nav-roundtrip.js
+          export QA_PDF_FILE="$RUNNER_TEMP/gear/valor-proficiency.pdf"
+          node tests/qa-proficiency-grants-20261130.cjs
+          QA_ARMOR_MARKS=light,medium,shield "$RUNNER_TEMP/proficiency-pdf-venv/bin/python" tests/qa-pdf-critical-raster.py
           # Legacy tests request system Chrome; run the same installed Playwright
           # Chromium as the creator UX compatibility gate, without changing assertions.
           for test in qa-2014-matrix.js qa-save-migration-fixtures.js qa-module-smoke.js; do

@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("fs"),assert=require("assert");const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
-const FIX=process.env.SUBCLASS_SPELL_FIXTURE||"D:/Repositories/trpg-playercheet-private/tests/fixtures/expected-subclass-spells-5r2024.json";
+const FIX=process.env.SUBCLASS_SPELL_FIXTURE||require("path").join(__dirname,"fixtures","expected-subclass-spells-5r2024.json");
 const fx=JSON.parse(fs.readFileSync(FIX,"utf8")),fixture=fx.entries||{};
 const same=(a,b)=>JSON.stringify((a||[]).slice().sort())===JSON.stringify((b||[]).slice().sort());
 const sameMap=(a,b)=>{const ks=[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].sort((x,y)=>+x-+y);return ks.every(k=>same(a?.[k],b?.[k]))};

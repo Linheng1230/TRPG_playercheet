@@ -13,6 +13,7 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
    page.setDefaultTimeout(15000);page.on('dialog',d=>d.accept());page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url+'?view=creator&qa-feature-font-20261122',{waitUntil:'networkidle'});
    await page.waitForTimeout(350);
+   if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();
    if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
    await page.locator('#classGrid [data-class-name="術士"]').click();
    await page.locator('.step-panel.active .class-confirm-controls button').click();
