@@ -90,7 +90,7 @@ function spellData(){
  const primaryAbility=ci?.ability||(profile.length===1?profile[0]?.ability:null);
  const abk=primaryAbility?{智力:"int",感知:"wis",魅力:"cha"}[primaryAbility]:null;
  const abilScore=abk?safe(()=>finalScore(abk),null):null;
- const dc=abilScore==null?null:8+pb()+mod(abilScore),attack=abilScore==null?null:pb()+mod(abilScore);
+ const dc=abilScore==null?null:8+pb()+mod(abilScore),attack=abilScore==null?null:spellAttackBonus(abilScore);
  let slots=[];
  if(ci){
   if(ci.type==="pact")slots=[{level:ci.pact.sl,total:ci.pact.n,used:S.slotsUsed?.[ci.pact.sl]||0,type:"契約"}];
@@ -100,7 +100,7 @@ function spellData(){
   slots=(SLOTS_FULL[casterLevel]||[]).map((n,i)=>({level:i+1,total:n,used:S.slotsUsed?.[i+1]||0,type:"法術位"}));
   for(const pc of profile.filter(x=>x.name==="邪術師")){const pact=PACT[pc.lv]||[0,0];if(pact[0])slots.push({level:pact[1],total:pact[0],used:S.slotsUsed?.["pact"]||0,type:"契約"});}
  }
- return {rows,book,slots,casterAbility:ci?.ability||profile.map(x=>x.ability).join("／"),dc,attack};
+ return {rows,book,slots,attackDelta:attack==null?0:attack-(pb()+mod(abilScore)),casterAbility:ci?.ability||profile.map(x=>x.ability).join("／"),dc,attack};
 }
 
 /* Original XLSX geometry, merges, artwork, credits and hidden lookup sheet remain intact.
@@ -221,7 +221,7 @@ function mapCharacter(data){
  inv.forEach((item,i)=>set(m,2,inventoryCells[i],item));
  const book=data.spellStore||{rows:[],slots:[],book:[]};
  const casterMod={智力:"IntMod",感知:"WisMod",魅力:"ChaMod"}[book.casterAbility];
- if(casterMod&&book.dc!=null&&book.attack!=null)put(m,3,{K6:formula(book.dc,"8+Prof+"+casterMod),R6:formula(book.attack,"Prof+"+casterMod)});
+ if(casterMod&&book.dc!=null&&book.attack!=null)put(m,3,{K6:formula(book.dc,"8+Prof+"+casterMod),R6:formula(book.attack,"Prof+"+casterMod+(book.attackDelta>0?"+"+book.attackDelta:book.attackDelta<0?String(book.attackDelta):""))});
  else put(m,3,{K6:book.dc,R6:book.attack});
  for(const sl of book.slots||[]){
   if(sl.type==="契約"){set(m,3,"F14",sl.total);continue;}

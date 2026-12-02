@@ -32,12 +32,14 @@ function setAttuned(s,id,on){
  const x=catalog().find(v=>v.id===id),current=attuned(s);
  if(!x?.attunement||!owned(s).some(v=>v.id===id))return {ok:false,message:"只有持有且需要同調的魔法物品才能同調"};
  if(on){
-  if(current.includes(id))return {ok:true,message:"此物品已同調"};
+  if(s.ruleset==="2024"&&protectionRules[id]?.staff&&!staffAllowed(s))return {ok:false,message:"需要術士、邪術師或法師身分才能同調此法杖"};
+   if(current.includes(id))return {ok:true,message:"此物品已同調"};
   if(current.length>=attuneLimit(s))return {ok:false,message:"最多同調 "+attuneLimit(s)+" 件魔法物品，請先解除其他同調"};
   current.push(id);
  }else{
   if(!current.includes(id))return {ok:true,message:"此物品尚未同調"};
   current.splice(current.indexOf(id),1);
+   if(s.ruleset==="2024"&&modesFor(id).length){const m=detailMap(s);if(Array.isArray(m[id]))s.gear.magicItemDetails={...m,[id]:m[id].map(d=>d?{...d,effectMode:"",worn:false}:d)}}
  }
  const copy={...attunedCopyMap(s)};
  if(on&&owned(s).find(v=>v.id===id)?.qty>1)copy[id]=null;else delete copy[id];
@@ -48,10 +50,17 @@ function setAttuned(s,id,on){
 function rows(s){const items=new Map(catalog().map(x=>[x.id,x]));return owned(s).map(e=>{const x=items.get(e.id);return x?{id:e.id,qty:e.qty,x,group:kind(x)}:null}).filter(Boolean)}
 const bagId="bag-of-holding|xdmg",cloakId="cloak-of-protection|xdmg";
 const miscAcSignature=s=>JSON.stringify([Number(s?.gear?.miscAC)||0,String(s?.gear?.miscLabel||"").trim()]);
+const staffClasses=new Set(["術士","邪術師","魔契師","法師"]);
+const staffAllowed=s=>staffClasses.has(s?.cls?.n);
+const modesFor=id=>id==="staff-of-power|xdmg"?["held","held-intact"]:id==="staff-of-the-magi|xdmg"?["held"]:id==="ioun-stone-protection|xdmg"?["orbit"]:[];
+const effectMode=(id,v)=>modesFor(id).includes(v)?v:"";
 const protectionRules=Object.freeze({
  [cloakId]:{name:"防護斗篷",ac:1,saves:1,alias:/防護[斗鬥]篷|cloak of protection/i},
  "ring-of-protection|xdmg":{name:"防護戒指",ac:1,saves:1,alias:/防護戒指|ring of protection/i},
- "bracers-of-defense|xdmg":{name:"防禦護腕",ac:2,saves:0,unarmored:true,alias:/防[禦御]護腕|bracers of defense/i}
+ "bracers-of-defense|xdmg":{name:"防禦護腕",ac:2,saves:0,unarmored:true,alias:/防[禦御]護腕|bracers of defense/i},
+ "staff-of-power|xdmg":{name:"威力法杖",ac:2,saves:2,spellAttack:2,mode:"held-intact",staff:true,alias:/威力法杖|staff of power/i},
+ "staff-of-the-magi|xdmg":{name:"賢者法杖",ac:0,saves:0,spellAttack:2,mode:"held",staff:true,spellSaveAdvantage:true,alias:/賢者法杖|staff of the magi/i},
+ "ioun-stone-protection|xdmg":{name:"艾恩石（防護）",ac:1,saves:0,mode:"orbit",alias:/艾恩石.*防護|ioun stone.*protection/i}
 });
 const miscProtectionDuplicate=(s,id)=>Number(s?.gear?.miscAC)!==0&&!!protectionRules[id]?.alias.test(String(s?.gear?.miscLabel||""));
 const text=(v,max)=>String(v??"").trim().slice(0,max);
@@ -62,7 +71,7 @@ function projectCopy(x,id,index,list){
  const raw=Array.isArray(list)?list[index]||{}:{};
  const max=Number.isSafeInteger(x.charges)&&x.charges>0?x.charges:null;
  const current=max!==null&&numeric(raw.charges)&&Number.isInteger(Number(raw.charges))&&Number(raw.charges)>=0&&Number(raw.charges)<=max?Number(raw.charges):null;
- return {index,weightLb:id===bagId?5:weight(raw.weightLb),fixedWeight:id===bagId,container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
+ return {index,weightLb:id===bagId?5:weight(raw.weightLb),fixedWeight:id===bagId,container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
 }
 function copyDetails(s,id,index){
  const entry=owned(s).find(v=>v.id===id),x=catalog().find(v=>v.id===id);
@@ -76,17 +85,22 @@ function copyRecords(s,x,qty){
 function setCopyDetails(s,id,index,raw){
  const prev=copyDetails(s,id,index);if(!prev)return {ok:false,message:"找不到此物品副本"};
  const w=raw.weightLb,charges=raw.charges;
+ let mode=s.ruleset==="2024"?effectMode(id,Object.hasOwn(raw,"effectMode")?raw.effectMode:prev.effectMode):prev.effectMode;
  if(!validContainerInput(raw))return {ok:false,message:"請填寫有效容器及非負體積"};
  if(!prev.fixedWeight&&w!=null&&String(w).trim()!==""&&weight(w)===null)return {ok:false,message:"重量須為非負有效磅數"};
  if(prev.maxCharges!==null&&charges!=null&&String(charges).trim()!==""&&(!numeric(charges)||!Number.isInteger(Number(charges))||Number(charges)<0||Number(charges)>prev.maxCharges))return {ok:false,message:"充能必須是 0 至 "+prev.maxCharges+" 的整數"};
  const m=detailMap(s),old=Object.hasOwn(m,id)&&Array.isArray(m[id])?m[id].slice():[];
- old[index]={...old[index],weightLb:prev.fixedWeight?5:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:prev.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,miscACReview:protectionRules[id]&&raw.reviewMiscAC===true&&!miscProtectionDuplicate(s,id)?miscAcSignature(s):"",charges:prev.maxCharges!==null&&numeric(charges)?Number(charges):null};
+ const nextBag=bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex);
+ if(s.ruleset==="2024"&&nextBag!==null)mode="";
+ if(id==="staff-of-power|xdmg"&&prev.charges>0&&numeric(charges)&&Number(charges)===0&&mode==="held-intact")mode="held";
+ old[index]={...old[index],weightLb:prev.fixedWeight?5:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:prev.volumeFt3),notes:text(raw.notes,500),worn:s.ruleset==="2024"&&modesFor(id).length?!!mode:raw.worn===true,...(modesFor(id).length?{effectMode:mode}:{}),miscACReview:protectionRules[id]&&raw.reviewMiscAC===true&&!miscProtectionDuplicate(s,id)?miscAcSignature(s):"",charges:prev.maxCharges!==null&&numeric(charges)?Number(charges):null};
  const selected={...attunedCopyMap(s)};
  if(Object.hasOwn(raw,"attunedCopy")){
   if(raw.attunedCopy===true){if(!attuned(s).includes(id))return {ok:false,message:"先依同調規則標記同調，再確認個別副本"};selected[id]=index}
   else if(prev.attunedCopy)selected[id]=null;
  }
  const candidate={...s,gear:{...s.gear,magicItemDetails:{...m,[id]:old},magicAttunedCopy:selected}};
+ if(s.ruleset==="2024"&&mode==="orbit"){if(!attuned(candidate).includes(id)||resolvedAttunedCopy(candidate,id)!==index)return {ok:false,message:"請先確認此副本已同調"};const count=rows(candidate).filter(r=>r.id.startsWith("ioun-stone-")).flatMap(r=>copyRecords(candidate,r.x,r.qty)).filter(d=>d.worn&&d.attunedCopy&&d.bagIndex===null).length;if(count>3)return {ok:false,message:"最多三顆艾恩石同時環繞"};}
  const err=validateBag(candidate,old[index].bagIndex);
  if(err)return {ok:false,message:err};
  s.gear.magicItemDetails=candidate.gear.magicItemDetails;s.gear.magicAttunedCopy=selected;
@@ -98,7 +112,7 @@ function adjustCharges(s,id,index,delta){
  if(!d||d.maxCharges===null||d.charges===null||!Number.isInteger(delta)||!delta)return {ok:false,message:"請先設定此副本的目前充能"};
  const n=d.charges+delta;if(n<0||n>d.maxCharges)return {ok:false,message:"充能不得低於 0 或超過上限"};
  const m=detailMap(s),list=Array.isArray(m[id])?m[id].slice():[];
- list[index]={...list[index],charges:n};s.gear.magicItemDetails={...m,[id]:list};
+ list[index]={...list[index],charges:n,...(id==="staff-of-power|xdmg"&&n===0&&d.effectMode==="held-intact"?{effectMode:"held"}:{})};s.gear.magicItemDetails={...m,[id]:list};
  return {ok:true,message:"充能："+n+" / "+d.maxCharges};
 }
 function playChargeHTML(s){
@@ -109,7 +123,7 @@ function playChargeHTML(s){
 // Verified XDMG numeric protection rules; only explicit wearable/attuned copies apply.
 // Conditional spell saving-throw advantage is informational, never a universal modifier.
 function protectionModifiers(s){
- const result={active:false,ac:0,saves:0,reason:"",source:cloakId,items:[],notes:[],conditionalSaves:[]};
+ const result={active:false,ac:0,saves:0,spellAttack:0,reason:"",source:cloakId,items:[],notes:[],conditionalSaves:[]};
  if(s?.ruleset!=="2024")return result;
  const ids=attuned(s);
  for(const id of ids){
@@ -118,12 +132,16 @@ function protectionModifiers(s){
   const label=rule?.name||"法術反轉戒指",index=resolvedAttunedCopy(s,id);
   if(index===null){result.notes.push(label+"：同調副本尚未確認，不自動套用");continue}
   const d=copyDetails(s,id,index);if(!d?.worn||d.bagIndex!==null)continue;
+  if(rule?.staff&&!staffAllowed(s))continue;
+  if(rule?.mode&&d.effectMode!==rule.mode)continue;
+  if(rule?.mode==="orbit"&&rows(s).filter(r=>r.id.startsWith("ioun-stone-")).flatMap(r=>copyRecords(s,r.x,r.qty)).filter(c=>c.worn&&c.attunedCopy&&c.bagIndex===null).length>3){result.notes.push(label+"：同時環繞的艾恩石超過三顆，請先確認");continue}
   if(turning){result.conditionalSaves.push("法術反轉戒指：僅對法術豁免有優勢；成功抵抗 7 環以下法術時不受其效果，若只指定你且無範圍效果，可用反應反射，施法者以自身法術 DC 豁免。");continue}
   if(rule.unarmored&&(s.gear.armor||s.gear.shield||rows(s).some(r=>r.group==="armor"&&copyRecords(s,r.x,r.qty).some(d=>d.worn)))){result.notes.push(label+"：穿甲或使用盾牌時不提供 AC 加值");continue}
-  let ac=rule.ac;const manual=Number(s.gear.miscAC)||0;
+  let ac=rule.ac;const manual=rule.ac?(Number(s.gear.miscAC)||0):0;
   if(manual&&miscProtectionDuplicate(s,id)){ac=0;result.notes.push("其他AC加值已標記"+label+"，不重複加值")}
   else if(manual&&d.miscACReview!==miscAcSignature(s)){ac=0;result.notes.push(label+"：其他AC加值是否重疊尚未確認")}
-  result.items.push({id,name:label,index,ac,saves:rule.saves});result.active=true;result.ac+=ac;result.saves+=rule.saves;
+  if(rule.spellSaveAdvantage)result.conditionalSaves.push(label+"：僅對法術豁免具有優勢，非所有豁免加值。");
+  result.items.push({id,name:label,index,ac,saves:rule.saves,spellAttack:rule.spellAttack||0,condition:rule.mode==="orbit"?"環繞且同調":rule.staff?"持用且同調":"穿戴且同調"});result.active=true;result.ac+=ac;result.saves+=rule.saves;result.spellAttack+=rule.spellAttack||0;
  }
  result.reason=result.notes.join("；");return result;
 }
@@ -336,14 +354,16 @@ function actionHTML(s,x){const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<
 function semanticRule(raw){return typeof featureSemanticHTML5R==="function"?featureSemanticHTML5R(String(raw??""),false):esc(raw)}
 function fullRule(x){const a=zh(x).sectionsZh||[];return a.length?a.map(v=>'<div class="pr-rule">'+(v.h?'<b>'+esc(v.h)+'</b> ':'')+'<span>'+semanticRule(v.t||"")+'</span></div>').join(""):'<p>此項暫無繁中規則說明；請核對 2024 地下城主指南。</p>'}
 function field(label,key,value,attrs=""){return '<label class="pr-inv-field">'+label+'<input data-inv-field="'+key+'" value="'+esc(value??"")+'" '+attrs+'></label>'}
-function copyEditor(s,r){
+const modeLabel=(id,v)=>v==="orbit"?"已完成魔法動作，環繞頭部（最多三顆）":v==="held-intact"?"實際持用，已確認額外魔法能力仍有效":v==="held"?(id==="staff-of-power|xdmg"?"實際持用；額外魔法能力未確認／已喪失":"實際持用"):"未啟動";
+ function modeEditor(s,r,d){const modes=s.ruleset==="2024"?modesFor(r.id):[];return modes.length?'<label class="pr-inv-field">依物品規則確認實際狀態<select data-inv-field="effectMode">'+["",...modes].map(v=>'<option value="'+v+'"'+(d.effectMode===v?' selected':'')+'>'+esc(modeLabel(r.id,v))+'</option>').join("")+'</select></label>':'<label class="pr-inv-field"><span><input data-inv-field="worn" type="checkbox"'+(d.worn?' checked':"")+'> 標記穿戴／持用（獨立於同調）</span></label>'}
+ function copyEditor(s,r){
  const d=copyDetails(s,r.id,0);
  const options=Array.from({length:r.qty},(_,i)=>'<option value="'+i+'">第 '+(i+1)+' 件</option>').join("");
  return '<details class="pr-inv-copy"><summary>個別穿戴、重量與充能紀錄</summary><div data-magic-copy-editor="'+esc(r.id)+'"><label class="pr-inv-field">選擇副本<select data-magic-copy-choice>'+options+'</select></label>'+field("重量（磅，未知可留空）","weightLb",d.weightLb,'type="number" min="0" max="100000" step="any"'+(d.fixedWeight?' readonly':""))+
  (d.fixedWeight?'<p>次元袋本身固定重 5 磅，容量上限 500 磅且 64 立方呎；容量紀錄請見背包區；移除次元袋會解除其內容物收納標記，不會擅自刪除內容物。</p>':"")+
- field("其他收納位置（備註）","container",d.container,'maxlength="80"')+bagFields(s,d,r.id)+field("備註","notes",d.notes,'maxlength="500"')+'<label class="pr-inv-field"><span><input data-inv-field="worn" type="checkbox"'+(d.worn?' checked':"")+'> 標記穿戴／持用（獨立於同調）</span></label>'+
+ field("其他收納位置（備註）","container",d.container,'maxlength="80"')+bagFields(s,d,r.id)+field("備註","notes",d.notes,'maxlength="500"')+modeEditor(s,r,d)+
  (attuned(s).includes(r.id)&&(r.qty>1||resolvedAttunedCopy(s,r.id)===null)?'<label class="pr-inv-field"><span><input data-inv-field="attunedCopy" type="checkbox"'+(d.attunedCopy?' checked':"")+'> 確認此件為已同調副本（同種只能同調一件；切換須符合 DM 裁定）</span></label>':"")+
- (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
+ (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].mode?'請明確確認實際持用／環繞，並依規則處理同調及充能。':protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
  (d.maxCharges!==null?field("目前充能（上限 "+d.maxCharges+"；未知可留空）","charges",d.charges,'type="number" min="0" max="'+d.maxCharges+'" step="1"')+'<p>依此物品規則記錄消耗及恢復；不會自動補滿。</p>':"")+'<button type="button" class="pr-magic-attune" data-inv-save-copy>儲存此副本</button></div></details>';
 }
 function customEditor(s,r={}){
@@ -373,12 +393,12 @@ function protectionStatusHTML(s,r,projection){
  const rule=protectionRules[r.id];if(!rule||s.ruleset!=="2024")return "";
  const chosen=resolvedAttunedCopy(s,r.id,r.qty),index=chosen??(r.qty===1?0:null);
  const d=index===null?null:copyDetails(s,r.id,index),actual=projection.items.find(x=>x.id===r.id);
- const potential=[coloredBonus("護甲等級（AC）",rule.ac,"number"),rule.saves?coloredBonus("所有豁免",rule.saves,"check"):""].filter(Boolean).join("　");
- const applied=actual?[actual.ac?coloredBonus("護甲等級（AC）",actual.ac,"number"):"",actual.saves?coloredBonus("所有豁免",actual.saves,"check"):""].filter(Boolean).join("　"):"";
- const condition=rule.unarmored?"同調且穿戴、未穿甲且未使用盾牌":"同調且穿戴";
- const status=!attuned(s).includes(r.id)?"尚未同調":chosen===null?"尚未確認同調副本":!d?.worn?"尚未穿戴／持用":d.bagIndex!==null?"仍在收納容器中":actual?"已套用符合條件的加值":"條件未滿足";
+ const potential=[rule.ac?coloredBonus("護甲等級（AC）",rule.ac,"number"):"",rule.saves?coloredBonus("所有豁免",rule.saves,"check"):"",rule.spellAttack?coloredBonus("法術攻擊",rule.spellAttack,"check"):"",rule.spellSaveAdvantage?"僅對法術豁免具優勢":""].filter(Boolean).join("　");
+ const applied=actual?[actual.ac?coloredBonus("護甲等級（AC）",actual.ac,"number"):"",actual.saves?coloredBonus("所有豁免",actual.saves,"check"):"",actual.spellAttack?coloredBonus("法術攻擊",actual.spellAttack,"check"):"",rule.spellSaveAdvantage?"僅對法術豁免具優勢":""].filter(Boolean).join("　"):"";
+ const condition=rule.mode==="orbit"?"同調且實際環繞頭部（最多三顆）":rule.staff?"由術士、邪術師或法師同調且實際持用"+(rule.mode==="held-intact"?"，確認額外魔法能力仍有效":""):rule.unarmored?"同調且穿戴、未穿甲且未使用盾牌":"同調且穿戴";
+ const status=!attuned(s).includes(r.id)?"尚未同調":chosen===null?"尚未確認同調副本":rule.staff&&!staffAllowed(s)?"職業不符合同調條件":rule.mode&&d?.effectMode!==rule.mode?"尚未確認實際生效條件":!d?.worn?"尚未穿戴／持用":d.bagIndex!==null?"仍在收納容器中":actual?"已套用符合條件的加值":"條件未滿足";
  const notes=projection.notes.filter(t=>t.includes(rule.name));
- return '<div class="pr-magic-effect" data-magic-protection-state="'+(actual?"active":"inactive")+'"><div><b>規則效果：</b>'+potential+'</div><div><b>生效條件：</b>'+esc(condition)+'</div><div><b>目前狀態：</b>'+esc(status)+'</div><div data-magic-applied><b>實際生效：</b>'+(applied||"尚未套用")+'</div>'+notes.map(n=>'<p>'+esc(n)+'</p>').join("")+(d?'<button type="button" class="pr-magic-attune" data-magic-quick-wear="'+esc(r.id)+'" data-copy-index="'+index+'"'+(!d.worn&&d.bagIndex!==null?' disabled':"")+'>'+ (d.worn?"卸下／停止持用":"穿戴／持用")+'</button>':"")+'</div>';
+ return '<div class="pr-magic-effect" data-magic-protection-state="'+(actual?"active":"inactive")+'"><div><b>規則效果：</b>'+potential+'</div><div><b>生效條件：</b>'+esc(condition)+'</div><div><b>目前狀態：</b>'+esc(status)+'</div><div data-magic-applied><b>實際生效：</b>'+(applied||"尚未套用")+'</div>'+notes.map(n=>'<p>'+esc(n)+'</p>').join("")+(rule.mode?'<p>請展開個別紀錄，確認實際持用／環繞狀態。</p>':d?'<button type="button" class="pr-magic-attune" data-magic-quick-wear="'+esc(r.id)+'" data-copy-index="'+index+'"'+(!d.worn&&d.bagIndex!==null?' disabled':"")+'>'+ (d.worn?"卸下／停止持用":"穿戴／持用")+'</button>':"")+'</div>';
 }
 function render(s,group){
  if(group!=="weapon")return "";
@@ -393,13 +413,13 @@ function render(s,group){
  }).join("")+'</div>':""}).join("")+customHTML(s)+'<p class="pr-magic-warning">已驗證的條件效果會依實際穿戴及同調狀態計算；其餘效果仍由 DM 依規則判定。</p></div>';
 }
 function readable(s){return rows(s).map(({x,qty,group})=>({id:x.id,名稱:name(x),數量:qty,分類:titles[group],稀有度:x.rarity,需要同調:!!x.attunement,已同調:attuned(s).includes(x.id),同調副本:resolvedAttunedCopy(s,x.id,qty),來源:x.source,頁碼:x.page||null,基礎物品:x.baseItem||null,個別紀錄:copyRecords(s,x,qty),配置攻擊:configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>({副本:w.copyIndex+1,命中:w.atk,傷害:w.dmg,備註:w.note})),規則:(zh(x).sectionsZh||[]).map(v=>(v.h?v.h+"：":"")+(v.t||"")).join("\n")}))}
-function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes].filter(Boolean).join("；")));
+function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[modesFor(x.id).length?modeLabel(x.id,d.effectMode):d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes].filter(Boolean).join("；")));
  const custom=customRows(s).map(r=>r.name+" ×"+r.qty+(r.weightLb==null?"（重量未知）":"（"+r.weightLb+" 磅／件）")+(r.bagIndex!==null?"；次元袋 #"+(r.bagIndex+1):"")+(r.container?"；"+r.container:"")+(r.notes?"；"+r.notes:""));const configured=configuredWeaponLines(s,activeWeaponResolver(s)).map(w=>w.name+"：命中 "+(w.atk>=0?"+":"")+w.atk+"，"+w.dmg);return [magic,s?.ruleset==="2024"&&(owned(s).some(x=>x.id===bagId)||Object.keys(ordinaryDetails(s)).length)?carriedText(s):"",configured.length?"配置魔法武器："+configured.join("、"):"",copyNotes.length?"個別紀錄："+copyNotes.join("、"):"",custom.length?"自訂物品："+custom.join("、"):""].filter(Boolean).join("\n")}
 function activeWeaponResolver(s){return typeof S!=="undefined"&&s===S&&typeof weaponLine==="function"?weaponLine:null;}
 // Only reviewed fixed-base items with unconditional numeric weapon bonuses are projected.
 function configuredWeaponLines(s,resolve){
  if(s?.ruleset!=="2024"||typeof resolve!=="function")return [];
- const verified={"dagger-of-venom|xdmg":"匕首","mace-of-smiting|xdmg":"釘頭錘","blackrazor|xdmg":"巨劍","wave|xdmg":"三叉戟","sword-of-answering|xdmg":"長劍"};
+ const verified={"staff-of-power|xdmg":"木杖","staff-of-the-magi|xdmg":"木杖","dagger-of-venom|xdmg":"匕首","mace-of-smiting|xdmg":"釘頭錘","blackrazor|xdmg":"巨劍","wave|xdmg":"三叉戟","sword-of-answering|xdmg":"長劍"};
  const out=[];
  for(const row of rows(s)){
   const x=row.x,base=verified[x.id],bonus=Number(x.bonusWeapon);if(!base||!Number.isInteger(bonus)||bonus<1||bonus>3)continue;
@@ -408,6 +428,7 @@ function configuredWeaponLines(s,resolve){
   const m=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);if(!m)continue;
   for(const d of copyRecords(s,x,row.qty)){
    if(!d.worn||d.bagIndex!==null||x.attunement&&!d.attunedCopy)continue;
+   if(protectionRules[x.id]?.staff&&(!staffAllowed(s)||!modesFor(x.id).includes(d.effectMode)))continue;
    const signed=n=>n>0?"+"+n:n<0?String(n):"";
    const dmg=m[1]+signed(w.ab+bonus)+" "+m[2],vers=w.vers?.match(/^(\d+d\d+)/)?.[1];
    out.push({...w,atk:w.atk+bonus,dmg,die:m[1],type:m[2],vers:vers?vers+signed(w.ab+bonus)+" "+m[2]+"(雙手)":null,magicId:x.id,copyIndex:d.index,bonus,name:name(x)+(row.qty>1?" #"+(d.index+1):""),note:"魔法武器固定 +"+bonus+"；目標、啟動及其他特殊效果另依物品原規則"});

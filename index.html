@@ -1761,7 +1761,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=f60af183c00e536a"></script>
+<script src="assets/magic-item-import-5r.js?v=cda8c12e5afd20a0"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
 <script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
@@ -5528,7 +5528,7 @@ function acInfo(){
  /* 矮人/其他雜項加值 */
  if(g.miscAC){const v=+g.miscAC||0;if(v){total+=v;rows.push({l:g.miscLabel||"其他加值(魔法物品等)",v})}}
  const protection=window.MagicItemImport5R?.protectionModifiers(S);
- for(const item of protection?.items||[])if(item.ac){total+=item.ac;rows.push({l:item.name+"（穿戴且同調）",v:item.ac})}
+ for(const item of protection?.items||[])if(item.ac){total+=item.ac;rows.push({l:item.name+"（"+(item.condition||"穿戴且同調")+"）",v:item.ac})}
  notes.push(...(protection?.notes||[]));
  return {total,rows,notes};
 }
@@ -7388,7 +7388,7 @@ function renderSpells(){
    <b>${displayName5R("classes",ci.name)}</b> · 施法屬性 <b>${ci.ability}</b> · 可及最高環階 <b>${ci.max} 環</b>`;
  const ab={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
  const f=ab?finalScore(ab):null;
- if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(pb()+mod(f))}</b>`;
+ if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(spellAttackBonus(f))}</b>`;
  h+=`</div>`;
 
  /* 戲法 */
@@ -7618,7 +7618,7 @@ function spellSheet2014(){
  if(shared.length)h+=`<div class="ss-slots"><span class="ss-sl-lab">共用法術位（施法者等級 ${casterLv}）</span>${shared.map((n,i)=>`<span class="ss-sl"><b>${i+1} 環</b>${"□".repeat(n)}</span>`).join("")}</div>`;
  profiles.forEach(ci=>{
    const st=spellStore2014(ci.name),abk={智力:"int",感知:"wis",魅力:"cha"}[ci.ability],score=finalScore(abk),fixed=fixedSpells2014(ci.name);
-   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(pb()+mod(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
+   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(spellAttackBonus(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
    if(ci.name==="邪術師"){const pact=PACT[ci.lv]||[0,0];h+=`<div class="ss-slots"><span class="ss-sl-lab">契約魔法</span><span class="ss-sl"><b>${pact[1]} 環</b>${"□".repeat(pact[0])}</span><span class="ss-note">短休恢復</span></div>`}
    const rows=names=>names.map(n=>{const sp=SPELLS14.find(x=>x.n===n);return {n,lv:sp?.lv||0,d:sp?.d||"",tag:[sp?.con?"專注":"",sp?.rit?"儀式":""].filter(Boolean).join(" · ")}}).sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh"));
    h+=block(`戲法（${st.cantrips.length}/${ci.cant}）`,rows(st.cantrips));
@@ -7654,7 +7654,7 @@ function spellSheet(){
  h+=`<div class="ss-head">
    <span><b>${S.ruleset==="2024"?displayName5R("classes",ci.name):ci.name}</b></span>
    <span>施法屬性 <b>${ci.ability}</b></span>
-   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(pb()+mod(af))}</b></span>`:""}
+   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(spellAttackBonus(af))}</b></span>`:""}
    <span>最高 <b>${ci.max} 環</b></span>
    <span>戲法 <b>${S.cantrips.size}/${ci.cant}</b></span>
    <span>已準備 <b>${S.prepared.size}/${ci.prep}</b>${fg.length?` + 固定 <b>${fg.length}</b>`:""}</span>
@@ -8025,13 +8025,14 @@ function playStatusSlots(){
  }
  return rows;
 }
+function spellAttackBonus(score){return pb()+mod(score)+(S.ruleset==="2024"?(window.MagicItemImport5R?.protectionModifiers(S)?.spellAttack||0):0)}
 function playStatusSpellcasting(){
  const profiles=S.ruleset==="2014"?castingProfiles2014():(castInfo()?[castInfo()]:[]);
  return profiles.map(ci=>{
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:pb()+mod(score)};
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:spellAttackBonus(score)};
  }).filter(Boolean);
 }
 function playStatusResourceCanonicalRule(r){
@@ -9958,7 +9959,7 @@ function renderFinal(){
    const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
    const af=abk?finalScore(abk):null;
    html+=`<div class="fs-sec"><div class="st">施法</div>
-     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(pb()+mod(af))}`:""} · 最高 ${ci.max} 環</div>`;
+     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(spellAttackBonus(af))}`:""} · 最高 ${ci.max} 環</div>`;
  }
  html+=`</div><div>`;
 
@@ -10239,8 +10240,8 @@ function exportJSON(){
    PHB2024起源專長選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.originFeatChoices||{})):null,
    PHB2024通用專長詳細選擇:S.ruleset==="2024"?Object.fromEntries(asiEntries().filter(({v})=>v?.t==="feat").map(({className,lv,v})=>[className+" "+lv+"級",JSON.parse(JSON.stringify(v))])):null,
    PHB2024專長法術選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.featSpells||{})):null,
-   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
-     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,
+   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
+     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,
        法術位:ci.type==="pact"?`契約魔法 ${ci.pact.n}×${ci.pact.sl}環`:ci.slots.map((v,i)=>(i+1)+"環×"+v).join(" "),
        戲法:[...S.cantrips].map(spellDisplayZh2024),已準備法術:[...S.prepared].map(n=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);return sp?sp.lv+"環 "+spellDisplayZh2024(sp):spellDisplayZh2024(n)}).sort(),
        恆定準備法術:alwaysPrepared().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src} ${x.at}級）`),
@@ -10359,8 +10360,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=ee7eefcc46cf78f3"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-314d5aa68e26f3db"></script>
+<script src="assets/character-sheet-export.js?v=f0aaff20c9f252a4"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-a143bea8e66bd404"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>
