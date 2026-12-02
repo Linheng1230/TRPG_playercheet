@@ -58,6 +58,7 @@ async function init(p){
  const resp=await p.goto(BASE+"index.html?unlock=preview-v3",{waitUntil:"domcontentloaded"}); const html=await resp.text(); console.log("RESPONSE",resp.url(),html.length,html.includes("function addCreatorUnlock")); assert(html.includes("function addCreatorUnlock"),"wrong HTML served");
  await p.waitForFunction(()=>typeof resetState==="function");console.log("BOOT", await p.evaluate(()=>({url:location.href,helper:typeof addCreatorUnlock,src:renderLanguages.toString().includes("addCreatorUnlock")})));
  await p.waitForTimeout(350);
+ if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
  if(await p.locator("#rulesetModal.open").count())await p.locator('[data-ruleset="2024"]').click();
  await p.locator('[data-class-name="野蠻人"]').click();
  await dialog(p,p.locator(".step-panel.active .class-confirm-controls button.btn-next"),true);

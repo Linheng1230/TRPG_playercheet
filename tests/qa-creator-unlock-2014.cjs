@@ -28,6 +28,7 @@ async function doubleCheck(page,selector,accept){
 }
 async function begin(page,rs){
  await page.goto(URL+"?uat="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+rs+'"]').click();
  await page.locator('#classGrid [data-class-name="德魯伊"]').click();

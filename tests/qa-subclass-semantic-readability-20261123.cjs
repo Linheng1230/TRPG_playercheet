@@ -24,6 +24,7 @@ const server=http.createServer((req,res)=>{
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    const result=await page.goto("http://127.0.0.1:"+server.address().port+"/index.html",{waitUntil:"networkidle"});
    assert.equal(result.status(),200);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    const audit=await page.evaluate(async()=>{
     const normalize=s=>String(s||"").replace(/\s/gu,"");
