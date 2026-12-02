@@ -171,10 +171,69 @@
   const spell=planNativeSlots({snapshot,spellSheetId,dataSheetId,dataStartRow:start,dataRowCount,conditionalFormats,installedNote});
   return {...core,requests:core.requests.concat(spell.requests),spell,unsupported:core.unsupported.map(x=>x==="spell list and slots"?"spell list and casting profiles":x)};
  }
+ // V5.5.1 visible identity and casting profile projection. The live native
+ // dropdown lists are supplied by the caller; unsupported identities fail closed.
+ const CLASS_ALIASES=Object.freeze({"聖武士":"聖騎士","遊蕩者":"盜賊","邪術師":"契術師"});
+ function classToken(name){str(name,"class identity");return Object.hasOwn(CLASS_ALIASES,name)?CLASS_ALIASES[name]:name;}
+ function pickLabel(name,choices,separator,label){
+  str(name,label);
+  if(!Array.isArray(choices)||!name.trim())throw Error("Missing "+label+" identity/options");
+  const exact=choices.filter(x=>typeof x==="string"&&(x===name||x.split(separator)[0]===name));
+  if(exact.length!==1)throw Error("Unsupported or ambiguous "+label+": "+name);
+  return exact[0];
+ }
+ function profileValues(snapshot,options){
+  const level=int(snapshot.level,"character level");
+  if(level<1||level>20)throw Error("Unrepresentable character level");
+  const edition=snapshot.ruleset;
+  // Existing collector classSummary is an explicit presentation contract:
+  // 2014 names + levels separated by ／, 2024 one class + total level.
+  // Do not infer from subclass or recalculate any rules.
+  let classes;
+  if(edition==="D&D 5e（2014）"){
+   classes=str(snapshot.className,"class summary").split("／").map(x=>{
+    const m=/^(.+) ([1-9]\d*)$/.exec(x);
+    if(!m)throw Error("Unrecognized canonical class summary");
+    return {name:classToken(m[1]),level:int(Number(m[2]),"class level")};
+   });
+  }else if(edition==="D&D 5R（2024）")classes=[{name:classToken(str(snapshot.className,"class name")),level}];
+  else throw Error("Unsupported ruleset");
+  if(classes.length>3||classes.some(x=>x.level<1||x.level>20)||new Set(classes.map(x=>x.name)).size!==classes.length||classes.reduce((n,x)=>n+x.level,0)!==level)throw Error("Unrepresentable class slots/levels");
+  const profiles=snapshot.spellStore?.profiles;
+  if(!Array.isArray(profiles)||profiles.some(x=>!classes.some(c=>c.name===classToken(x.name)))||new Set(profiles.map(x=>classToken(x.name))).size!==profiles.length)throw Error("Unmatched canonical casting profile");
+  const values=[
+   {key:"profile.species",tab:"角色卡",cell:"Y7",value:pickLabel(snapshot.species,options?.species," ","species")},
+   {key:"profile.background",tab:"角色卡",cell:"AY9",value:pickLabel(snapshot.background,options?.backgrounds," ","background")},
+   {key:"profile.level",tab:"角色卡",cell:"AL20",value:level}
+  ];
+  for(let i=0;i<3;i++){
+   const c=classes[i],r=16+i,sr=8+2*i,p=c?profiles.find(x=>classToken(x.name)===c.name):null;
+   values.push({key:"profile.class."+i+".name",tab:"角色卡",cell:"AB"+r,value:c?pickLabel(c.name,options?.classes,"-","class"):""},
+    {key:"profile.class."+i+".level",tab:"角色卡",cell:"AL"+r,value:c?c.level:""},
+    {key:"profile.class."+i+".dc",tab:"法術表",cell:"O"+sr,value:p?int(p.dc,"casting DC"):""},
+    {key:"profile.class."+i+".attack",tab:"法術表",cell:"V"+sr,value:p?int(p.attack,"casting attack"):""});
+  }
+  return values;
+ }
+ function planV551WithProfile(args){
+  const core=planCoreWithSlots(args),values=profileValues(args.snapshot,args.options);
+  const start=core.spell.dataStartRow+core.spell.expectedData.length;
+  const rows=values.map(x=>[x.key,x.value]),requests=[];
+  const effectiveRows=Math.max(args.dataRowCount,start);
+  if(start+rows.length>effectiveRows)requests.push({appendDimension:{sheetId:args.dataSheetId,dimension:"ROWS",length:start+rows.length-effectiveRows}});
+  requests.push({updateCells:{start:{sheetId:args.dataSheetId,rowIndex:start,columnIndex:0},rows:rows.map(row=>({values:row.map(v=>({userEnteredValue:typed(v)}))})),fields:"userEnteredValue"}});
+  for(const [i,x] of values.entries()){
+   // Preserve the original AL20 SUM and dropdown cells; DC/attack are website-authoritative.
+   if(x.cell==="AL20")continue;
+   const value=x.tab==="法術表"&&x.value!==""?{formulaValue:"='"+DATA_TAB+"'!B"+(start+i+1)}:typed(x.value);
+   requests.push(update(x.tab==="法術表"?args.spellSheetId:args.mainSheetId,x.cell,value));
+  }
+  return {...core,requests:core.requests.concat(requests),profile:{expected:values,expectedData:rows,dataStartRow:start},unsupported:core.unsupported.map(x=>x==="class/subclass and background choices"?"subclass/lineage and edition-specific feature text":x==="spell list and casting profiles"?"spell list":x)};
+ }
  function verifyCore(plan,actual){
   if(![VERSION,ORIGINAL_CONTRACT].includes(plan?.contract)||!actual||typeof actual!=="object")throw Error("Invalid readback");
   const mismatches=plan.expected.filter(x=>!Object.hasOwn(actual,x.cell)||actual[x.cell]!==x.value).map(x=>({cell:x.cell,expected:x.value,actual:actual[x.cell]}));
   return {ok:mismatches.length===0,mismatches,previewOnly:true};
  }
- return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE,ORIGINAL_CONTRACT,planOriginalCore});
+ return Object.freeze({VERSION,DATA_TAB,coreValues,skillValues,planCore,verifyCore,selectLinkedFile,slotValues,planNativeSlots,planCoreWithSlots,SLOT_NOTE,ORIGINAL_CONTRACT,planOriginalCore,profileValues,planV551WithProfile});
 });

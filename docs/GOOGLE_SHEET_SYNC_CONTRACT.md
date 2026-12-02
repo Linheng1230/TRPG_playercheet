@@ -43,7 +43,13 @@
 - node tests/qa-google-sheet-transport-5r.cjs：錯 owner、錯隱藏綁定、舊 revision、鎖失效、母版、自動重複寫入、模擬寫入成功但回應遺失、未提交、讀回差異、OAuth 401 與固定端點驗證。測試為 mock，不冒充實際 Google API。
 - Google 官方規格：https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate 、https://developers.google.com/workspace/drive/api/reference/rest/v3/files 、https://developers.google.com/workspace/sheets/api/scopes 。
 
-## 使用者最新裁決：原有乾淨 5R 母版優先（2026-12-03）
+## 最新裁決：V5.5.1 原有乾淨母版唯一主線（2026-12-03）
+- 使用者再次明確確認 V5.5.1（31 原有工作表）才是指定乾淨母版。保留原生完整母版與既有私人 QA 副本，禁止重新設計、降版或另建同義母版。V4.8.5 14 頁成果僅作舊版相容；v0.1/v0.2 原型均擱置。原有母版仍私人、未改動，浮動立繪/Token 和使用權限制待確認；不得公開分發。
+- planV551WithProfile 以同一既有 collector、同一 revision / atomic batch 增加 15 個主卡/法術表欄位（含原有 AL20 SUM 的結果讀回），另有15個隱藏資料鍵值。以實際母版選單值精確對應，聖武士/邪術師等只做名稱 alias；2014 既有 classSummary 嚴格解析且驗總等級、最多三職，2024 單職；不支援的規則版、錯配施法 profile、缺少/歧義選項、超出容量直接拒絕。此為既有 collector 的暫時展示欄映射，尚待共享 owner 提供穩定 class entries（該 collector 正有其他 owner lease，未修改）。
+- 同一既有私人 V5.5.1 QA 檔 revision5/6 實際寫入116/115 requests，70主卡+40簡卡+26 slot 格+30 slot metadata+15 profile+15 profile metadata=196/196 每輪零差異。2014 合成法師3/邪術師3（總6），DC14/命中+6 各自讀回，第三職空白、人類/侍僧下拉保留、HP41→36，私人筆記未覆寫。實際瀏覽器10組單職與兼職 profile 及610項舊 core 比對 PASS。僅欄位映射、未驗證整份 2014/2024 特性正文或子職業/血脈；未接 transport 新 profile 讀回、正式 OAuth 或跨裝置鎖，不啟用玩家端。
+- 仍需補子職業、血脈、角色設定、專長及完整職業特性、裝備、法術清單、職業資源、召喚物/立繪。未有合法選單身份時不自行改資料庫或開啟來源選項。
+
+## 歷史裁決（已由上方 V5.5.1 取代）：V4.8.5 乾淨 5R 母版（2026-12-03）
 - 停止重新設計 C 的獨立角卡版型，v0.1/v0.2 僅保留為未採用原型，不列為發布前置。以使用者原有、已改造 5R 的 v4.8.5 原生 Google 乾淨母版為主，14 張原有工作表（包含 5R創角設定、5R職業進程、5R戰鬥資源、5R完整特性規則）；既有 XLSX 8 張工作表的 mapCharacter 作欄位語意對照，不取代原生 14 頁母版。保留原作者署名、版面、非受管理區公式與下拉、手動團務紀錄；不公開分發未獲授權母版。
 - planOriginalCore 沿用 planCore 的 canonical 數值與 typed batch，只映射原母版的 70 個核心／技能位置；獨立 schema dnd5r-v485-5r-core-v1 防止套錯 V5.5.1 版型。資料與角色綁定存於隱藏同步頁，不另算規則。私人 QA 完整複製14頁後新增隱藏資料頁；第一輪原生讀回主卡70/70、角色簡卡47/47，核取方塊及下拉仍在。來源母版未寫入。
 - 既有 5R創角設定及戰鬥資源有獨立規則公式；後續必須接網站 canonical 職業、物種、法術位、資源及所有角色資料，不能以核心70欄的 PASS 宣稱完整相容。新 schema 的 transport、OAuth、權限與真實 UI 仍待；B 保留其他已驗證合法母版相容。

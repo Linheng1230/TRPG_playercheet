@@ -109,6 +109,7 @@ async function verifyActualCollector(){
    const mixedAfter=window.CharacterSheetProjection5R.collect(),multiclassAfter=mixedAfter.spellStore;
    return {out,native,mixed:[mixedSnapshot,mixedAfter],multiclass:{slots:multiclass.slots,profiles:multiclass.profiles},multiclassAfter:{slots:multiclassAfter.slots,profiles:multiclassAfter.profiles}};
   });
+  if(process.env.QA_PROFILE_FIXTURES)fs.writeFileSync(process.env.QA_PROFILE_FIXTURES,JSON.stringify([...fixtures.out.map(x=>x.snap),...fixtures.mixed]));
   for(const x of fixtures.out){
    const v=Object.fromEntries(api.coreValues(x.snap).map(r=>[r.cell,r.value]));
    const num=s=>Number(String(s).replace(/[^0-9+-]/g,""));
@@ -126,6 +127,27 @@ async function verifyActualCollector(){
   }
   assert.deepEqual(fixtures.multiclass.slots,[{key:"l1",level:1,total:4,used:2,type:"法術位"},{key:"l2",level:2,total:2,used:1,type:"法術位"},{key:"pact",level:2,total:2,used:1,type:"契約"}]);
   assert.equal(fixtures.multiclass.profiles.length,2);
+  const defaultOptions={classes:["聖騎士-Paladin","法師-Wizard","戰士-Fighter","吟遊詩人-Bard","契術師-Warlock"],species:["人類 Human"],backgrounds:["侍僧 Acolyte"]};
+  const options=process.env.QA_PROFILE_OPTIONS?JSON.parse(fs.readFileSync(process.env.QA_PROFILE_OPTIONS,"utf8")):defaultOptions;
+  for(const x of fixtures.out){
+   const p=api.profileValues(x.snap,options),v=Object.fromEntries(p.map(r=>[r.cell,r.value]));
+   assert.equal(p.length,15);assert.equal(v.AL20,5);assert.equal(v.AL16,5);assert.equal(v.Y7,"人類 Human");assert.equal(v.AY9,"侍僧 Acolyte");
+   assert.equal(v.O8,x.snap.spellStore.profiles[0]?.dc??"");assert.equal(v.V8,x.snap.spellStore.profiles[0]?.attack??"");
+   assert.equal(v.AB17,"");assert.equal(v.AL17,"");assert.equal(v.O10,"");assert.equal(v.V12,"");
+  }
+  const profile=Object.fromEntries(api.profileValues(fixtures.mixed[0],options).map(r=>[r.cell,r.value]));
+  assert.equal(profile.AB16,"法師-Wizard");assert.equal(profile.AB17,"契術師-Warlock");assert.equal(profile.AL16,3);assert.equal(profile.AL17,3);assert.equal(profile.O8,14);assert.equal(profile.V10,6);assert.equal(profile.AL20,6);
+  assert.throws(()=>api.profileValues({...fixtures.mixed[0],className:"法師 4／邪術師 3"},options),/levels/);
+  assert.throws(()=>api.profileValues({...fixtures.mixed[0],species:"Unknown"},options),/Unsupported/);
+  assert.throws(()=>api.profileValues(fixtures.mixed[0],{...options,classes:[...options.classes,"法師-duplicate"]}),/ambiguous/);
+  assert.throws(()=>api.profileValues({...fixtures.mixed[0],spellStore:{...fixtures.mixed[0].spellStore,profiles:[{name:"戰士",dc:10,attack:2}]}},options),/Unmatched/);
+  if(process.env.QA_PROFILE_PLAN){
+   const plans=fixtures.mixed.map((snapshot,i)=>api.planV551WithProfile({snapshot,identity:who,revision:i+5,mainSheetId:2050592502,dataSheetId:214,spellSheetId:1651112411,dataRowCount:i===0?104:119,conditionalFormats:[],installedNote:api.SLOT_NOTE,options}));
+   assert(plans.every(p=>p.profile.expected.length===15&&p.profile.dataStartRow===104&&p.readyForLive===false));
+   assert.equal(plans[0].requests.length,116);assert.equal(plans[1].requests.length,115);
+   fs.writeFileSync(process.env.QA_PROFILE_PLAN,JSON.stringify(plans));
+  }
+  console.log("PASS V5.5.1 class/level/species/background and canonical casting profile: 10 single-class + mixed 2014; unsupported/ambiguous identity rejects");
   const slots=api.slotValues({spellStore:fixtures.multiclass}),after=api.slotValues({spellStore:fixtures.multiclassAfter});
   assert.equal(slots.flatMap(x=>x.cells).length,26);
   assert.equal(slots.find(x=>x.key==="l1").cells.filter(x=>x.used).length,2);
