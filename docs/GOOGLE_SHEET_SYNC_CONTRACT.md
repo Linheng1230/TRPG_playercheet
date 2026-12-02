@@ -35,6 +35,21 @@
 - 已新增 planCoreWithSlots，同一 canonical snapshot / identity / revision 的一個原子 batch，core 與 slot data 不重疊；同一私人 QA 檔 revision3/4 實際各送出 100 個 request，主卡70、簡卡40、法術位26、隱藏 slot data 30 項共166/166 每輪讀回一致，私人筆記保留。兩輪同為合成 2014 法師3／邪術師3。正式 transport 仍須驗證角色、資料表與 CF/notes 的 precondition，確保多人／跨裝置鎖及實際 Google OAuth。原有 D12/D13 與施法 DC 等尚需完成正式映射；不得將局部 slot PASS 當作全法術表 PASS。
 - 此候選獨立於 PR189 exact 9b259f2 發布，不阻塞已驗收底層整合。
 
+## 同檔更新 transport 候選（未接正式 OAuth）
+- assets/google-sheet-transport-5r.js 使用固定 Google Drive v3 / Sheets v4 API origin，僅接受記憶體中的明確授權 access token，不做登入、保存 token、檔案複製、分享、背景重試或載入正式網站。
+- 已存在的同一檔案才可更新：驗證 Drive id、ownedByMe、canEdit、mimeType、trashed、appProperties owner/character 與既有隱藏表 A1:B4 綁定；拒絕母版、錯 owner、舊 revision、缺少權限或不符版型。隱藏表 revision 作已寫入版本，不另寫一份 appProperties revision。
+- withExclusiveWrite 由既有雲端角色庫 owner 提供經驗證的角色 snapshot/revision 及真正跨裝置的排他鎖，assertCurrent 應在整段更新中驗證鎖與 revision。現階段僅為待整合的介面契約，沒有假稱已具備 CAS；Google batchUpdate 原子性不等同跨裝置 CAS。不能使用測試 callback 當正式 coordinator。
+- 相同 revision 僅讀回，不重寫；網路結果不明確也不盲目重送，必須確認原檔主卡、簡卡、法術位核取方塊、隱藏資料與 revision 皆一致。回傳 previewOnly=true、readyForLive=false。沒有 Google 授權或正式實際 API 驗收。
+- node tests/qa-google-sheet-transport-5r.cjs：錯 owner、錯隱藏綁定、舊 revision、鎖失效、母版、自動重複寫入、模擬寫入成功但回應遺失、未提交、讀回差異、OAuth 401 與固定端點驗證。測試為 mock，不冒充實際 Google API。
+- Google 官方規格：https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate 、https://developers.google.com/workspace/drive/api/reference/rest/v3/files 、https://developers.google.com/workspace/sheets/api/scopes 。
+
+## B / C 雙母版發布路線（2026-12-03 使用者確認）
+- B：玩家自行提供有權使用的乾淨母版，以已知 schema 的明確 adapter 運作；首個支援候選 V5.5.1。未驗證版型、未確認使用權、含私人角色資料時停止，不猜儲存格、不提供第三方母版下載、不修改來源母版。
+- C：獨立原創「冒險者卷宗」v0.1，9 張原生工作表，contract=dnd5r-owned-v1。未複製第三方版型、規則庫、圖片、私人資料；角色總覽、屬性與技能、法術資源為網站同步管理區，其餘職業/特性、裝備、法術清單、生物預留未同步，冒險筆記僅玩家手動維護。同步契約記錄 schema、account、character、revision。母版保持空白未綁定、私人存取；不將 ID 寫入公開 repo。
+- assets/google-sheet-owned-template-5r.js：以既有 coreValues/skillValues/slotValues 對應獨立版型，不另算規則，明確拒絕錯誤 schema、權限確認缺失、錯 owner/角色及舊 revision。兩種模板共用同一 canonical projection，選擇器只接受已註冊的 schema，不宣稱任意試算表可直接同步。
+- 原創版 70 核心欄位＋30 法術資源欄位＋1 revision；私人 QA 副本兩次真實 Google API 寫入 101/101 每輪一致，HP23→18、AC19→21、pact消耗1→2，公式開頭的玩家文字原樣保存，私人筆記未覆寫。原生母版9頁、配色、欄位及空白綁定讀回；Google 視覺驗收尚待。此為合成 snapshot 的 connector 實測，非網站 OAuth 或跨裝置鎖正式驗收。
+- 後續整合新 adapter 與既有 transport、雲端鎖、Google Picker/OAuth、完整角色欄位及公開 UI。母版的法術環位是展示網站結果，不以公式獨立計算。B 的第三方使用權由玩家確認；C 不依賴第三方母版授權。
+
 ## 完整 Release Gate
 
 - 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、來源授權與隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。
