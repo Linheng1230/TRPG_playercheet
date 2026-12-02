@@ -46,3 +46,9 @@ assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert
 assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
 assert.equal(all.length,435);
 console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
+
+// Normalization caps distinct owned item records; grant must reject rather than silently lose an item.
+const capState={cls:{n:"Fighter"},gear:{magicItems:Array.from({length:1000},(_,i)=>({id:"qa-owned-"+i,qty:1}))}};
+const beforeCap=JSON.stringify(capState.gear);
+assert.equal(api.add(capState,ranged.id).ok,false);assert.equal(JSON.stringify(capState.gear),beforeCap);
+console.log("PASS inventory capacity rejects without data loss");

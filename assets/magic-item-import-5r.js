@@ -340,6 +340,7 @@ function add(s,id){
  if(!s?.cls||!s?.gear)return {ok:false,message:"請先選擇角色職業，再導入魔法物品"};
  const x=catalog().find(v=>v.id===id);if(!x)return {ok:false,message:"查無此魔法物品"};
  const list=owned(s),entry=list.find(v=>v.id===id);
+ if(!entry&&list.length>=1000)return {ok:false,message:"物品種類已達上限 1000，請先整理背包"};
  if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};entry.qty++}else list.push({id,qty:1});
  s.gear.magicItems=list;return {ok:true,message:"已導入"+titles[kind(x)]+"欄："+(zh(x).nameZh||x.name)};
 }
