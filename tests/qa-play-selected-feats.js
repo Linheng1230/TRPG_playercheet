@@ -13,6 +13,7 @@ const OUT=process.env.QA_SCREENSHOT_DIR||path.join(require("node:os").tmpdir(),"
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844}});
    const errors=[];page.on("pageerror",e=>errors.push(String(e)));
    await page.goto(SITE+"?qa-feat="+width,{waitUntil:"networkidle"});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const first=await page.evaluate(()=>{
     S.ruleset="2024";syncRulesetUI();
