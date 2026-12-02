@@ -22,6 +22,58 @@ async function startServer(){
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  return {server,url:"http://127.0.0.1:"+server.address().port+"/index.html"};
 }
+
+async function verifyCoreProjectionMatrix(page){
+ const results=await page.evaluate(()=>{
+ const failures=[],errors=[],coverage={cases:0,comparisons:0,edition:{},subclasses:0};
+ const norm=v=>String(v??"").replace(/\s|呎/g,"").replace(/^\+/,"").replace(/−/g,"-");
+ const text=(el,q)=>el?.querySelector(q)?.textContent??"";
+ const compare=(caseId,field,a,b)=>{coverage.comparisons++;if(norm(a)!==norm(b))failures.push({caseId,field,sheet:String(a),consumer:String(b)});};
+ const originalDownload=downloadBlob;
+ function run(edition,cls,level,sub){
+  const id=edition+"/"+cls+"/"+level+"/"+(sub??"base");
+  try{
+   resetState();S.ruleset=edition;syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=level;S.classLevels={[cls]:level};S.sub=sub;S.subConfirmed=sub!=null;
+   S.base={str:15,dex:14,con:13,int:12,wis:16,cha:17};S.bg=(edition==="2024"?BACKGROUNDS_2024:BACKGROUNDS_2014)[0];S.sp=(edition==="2024"?SPECIES_2024:SPECIES_2014)[0];S.classConfirmed=true;
+   S.gear.armor="";S.gear.shield=false;S.play.hp=null;S.play.hpMax=null;S.play.hd=null;
+   document.getElementById("fName").value="QA_"+id;
+   renderFinal();renderPlayStatusTab();
+   const sheet=document.querySelector("#finalSheet"),play=document.querySelector("#playStatusBody");
+   const stats=[...sheet.querySelectorAll(".fs-statrow .stat-box .sv")].map(x=>x.textContent);
+   const pStats=[...play.querySelectorAll(".ps-secondary-stats .ps-stat .ps-value")].map(x=>x.textContent);
+   const metrics=[...play.querySelectorAll(".ps-run-metric strong")].map(x=>x.textContent);
+   const magic=[...play.querySelectorAll(".ps-run-magic-stat strong")].map(x=>x.textContent);
+   if(stats.length!==8)throw Error("missing final-sheet stats "+stats.length);
+   compare(id,"HP",stats[0],text(play,".ps-run-hp-row strong"));
+   compare(id,"AC",stats[1],metrics[0]);compare(id,"initiative",stats[2],pStats[0]);compare(id,"speed",stats[3],metrics[1]);compare(id,"PB",stats[4],pStats[1]);compare(id,"passive perception",stats[5],pStats[2]);
+   if(magic.length===2){compare(id,"spell DC",stats[6],magic[1]);compare(id,"spell attack",stats[7],magic[0]);}
+   const a=[...sheet.querySelectorAll(".fs-abrow .ab-box")],p=[...play.querySelectorAll(".ps-abilities .ps-ability")];
+   if(a.length!==6||p.length!==6)throw Error("missing abilities");
+   for(let i=0;i<6;i++){compare(id,"ability mod "+i,text(a[i],".am"),text(p[i],"b"));compare(id,"save "+i,text(a[i],".as-save").match(/豁免\s*([+-]?\d+)/)?.[1],text(p[i],"small").match(/豁免\s*([+-]?\d+)/)?.[1]);}
+   let exported;window.downloadBlob=data=>{exported=data;};
+   exportJSON();window.downloadBlob=originalDownload;
+   if(!exported?._save)throw Error("readable export capture missing");
+   compare(id,"JSON AC",stats[1],exported["護甲等級"]);compare(id,"JSON HP max",stats[0].split("/").at(-1),exported["生命值上限"]);compare(id,"JSON speed",stats[3],exported["速度"]);compare(id,"JSON PB",stats[4],exported["熟練加值"]);
+   for(let i=0;i<6;i++){const name=ABILITIES[i].n;compare(id,"JSON ability "+name,text(a[i],".am"),exported["屬性"][name]["調整值"]);compare(id,"JSON save "+name,text(a[i],".as-save").match(/豁免\s*([+-]?\d+)/)?.[1],exported["豁免"][name]["加值"]);}
+   coverage.cases++;coverage.edition[edition]=(coverage.edition[edition]||0)+1;if(sub!=null)coverage.subclasses++;
+  }catch(e){errors.push({id,error:String(e)});}finally{window.downloadBlob=originalDownload;}
+ }
+ for(const edition of ["2024","2014"]){
+  const table=edition==="2024"?PROG_2024:PROG_2014;
+  for(const cls of Object.keys(table)){
+   if(!CLASSES.some(c=>c.n===cls))continue;
+   for(const level of [1,3,5,11,20])run(edition,cls,level,null);
+   if(edition==="2024")for(let sub=0;sub<(table[cls].subs||[]).length;sub++)run(edition,cls,20,sub);
+  }
+ }
+ return {coverage,failures,errors};
+ });
+ console.log('CROSS_SURFACE_CORE_MATRIX '+JSON.stringify(results.coverage));
+ assert.equal(results.coverage.cases,168);
+ assert.equal(results.coverage.subclasses,48);
+ assert.deepEqual(results.errors,[],'core projection fixtures must execute');
+ assert.deepEqual(results.failures,[],'sheet, play and readable JSON values must stay in sync');
+}
 (async()=>{
  const {server,url}=await startServer();
  const localBrave="C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe";
@@ -379,6 +431,8 @@ async function startServer(){
    assert(old.includes("1d6+3"),"2014 Monk die is 1d6 at level 5");
    console.log("WEAPON_ACTION_QA_PASS",JSON.stringify({width,main:3,bonus:1,oneWeapon:1,overflow:weaponState.overflow,unarmed:true,legacyAttackCount:3}));
   }
+  const corePage=await browser.newPage({viewport:{width:1440,height:900}});
+  try{await corePage.goto(url,{waitUntil:'domcontentloaded'});await corePage.waitForFunction(()=>typeof renderFinal==='function'&&typeof renderPlayStatusTab==='function'&&window.PlayActionDeck5R);await verifyCoreProjectionMatrix(corePage);}finally{await corePage.close();}
   assert.deepEqual(errors,[],"no client errors");
   console.log("PASS BROWSER: 2024 class-projected spell action/bonus/reaction/long, canonical full rules, 360/390/480/1440 responsive, 2014 render");
  }finally{await browser.close();await new Promise(r=>server.close(r))}
