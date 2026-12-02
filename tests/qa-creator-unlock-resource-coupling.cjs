@@ -22,7 +22,9 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
    assert.equal(await slot.locator("select").first().inputValue(),"choose");
    assert.equal(await slot.locator("a,input[type=number]").count(),0);
   }
-  assert.equal(await pane.locator("input[type=file]").count(),0);
+  assert.equal(await pane.locator("input[type=file]").count(),1);
+  assert.equal(await pane.locator("a").count(),0);
+
   await c.locator("select").first().selectOption("custom");
   await c.locator("button").click();
   const drawn=await c.locator("select").last().inputValue();

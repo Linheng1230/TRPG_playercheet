@@ -1,10 +1,12 @@
-/* Higher-level resources UI. Official tables are linked; authorized local data is never bundled or uploaded. */
+/* Higher-level resources UI. Only explicitly loaded local tables can enable D100; no external links, no bundled table data. */
 (function(){
 "use strict";
 const R=window.StartingResources5R;
 if(!R)return;
 const names={arcana:"奧術 Arcana",armaments:"武裝 Armaments",implements:"器具 Implements",relics:"聖物 Relics",common:"普通 Common",uncommon:"非普通 Uncommon",rare:"稀有 Rare","very rare":"極稀有 Very Rare",legendary:"傳說 Legendary"};
-const modes={choose:"自由選擇／DM 指定",custom:"網站自訂等稀有度隨機池（非官方表）"};
+const modes={official:"本機 D100 表（已載入）",choose:"自由選擇／DM 指定",custom:"網站自訂等稀有度隨機池（非官方表）"};
+const localTables=new Map();
+const loadedThemes=rarity=>R.themes.filter(t=>localTables.has(t+":"+rarity));
 const catalog=()=>window.ZIZI_5R_MAGIC_ITEMS||[];
 const name=x=>{const z=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]?.nameZh;return z?z+" "+x.name:x.name};
 const roll=n=>1+Math.floor(Math.random()*n);
@@ -22,15 +24,26 @@ function numeric(parent,label,max,value,change){
 }
 function draft(s,b){
  const old=s.gear.startingResourcesDraft2024;
- if(old?.level===s.level&&old?.className===s.cls.n&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&typeof x.id==="string"&&["official","choose","custom"].includes(x.mode))){
-  old.slots=old.slots.map(x=>x.mode==="official"?{mode:"choose",id:x.id,theme:null,themeRoll:null,d100:null}:x);
+ if(old?.level===s.level&&old?.className===s.cls.n&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&Object.hasOwn(modes,x.mode)&&typeof x.id==="string")){
+  old.slots.forEach((x,i)=>{
+   if(x.mode==="official"&&!localTables.has(x.theme+":"+b.slots[i])){
+    // A saved unclaimed draft never grants using an absent or unverifiable table.
+    x.mode="choose";x.theme=null;x.themeRoll=null;x.d100=null;
+   }
+  });
   return old;
  }
  const d={level:s.level,className:s.cls.n,d10:null,slots:b.slots.map(()=>({mode:"choose",theme:null,themeRoll:null,d100:null,id:""}))};
  s.gear.startingResourcesDraft2024=d;return d;
 }
 function candidates(slot,rarity,items){
- return items.filter(x=>x.rarity===rarity);
+ const pool=items.filter(x=>x.rarity===rarity);
+ if(slot.mode!=="official")return pool;
+ if(!valid(slot.d100,100))return [];
+ const faces=localTables.get(slot.theme+":"+rarity);
+ if(!faces)return [];
+ const row=R.lookup(faces,slot.d100);const ids=Array.isArray(row)?row:[row];
+ return pool.filter(x=>ids.includes(x.id));
 }
 function receiptText(el,s,r,items){
  if(r.skipped){node("p","本角色已結束創角額外資源選擇；不會因一般升級或重開裝備頁而重新發放。",el);return}
@@ -55,21 +68,59 @@ function render(parent,s,refresh,save,notify){
   btn(g,"擲 D10",()=>{d.d10=roll(10);change()});
   node("strong",b.base+"＋1d10×"+b.multiplier+" GP"+(valid(d.d10,10)?" = "+R.gold(s.level,d.d10)+" GP":""),g);
  }else node("strong","額外金幣：無",g);
+ const importBox=node("details",undefined,box);node("summary","匯入已獲授權的本機 D100 表（選用）",importBox);
+ node("p","只匯入你有權使用的完整 D100 表。載入成功後才開放對應主題與稀有度；網站僅驗證骰值覆蓋、物品 ID 與稀有度，不代表官方認證。JSON 僅於本頁記憶體載入，不上傳、不寫入角色檔。",importBox);
+ node("p",'格式：{"tables":{"arcana:uncommon":[{"min":1,"max":100,"id":"合法物品 ID"}]}}。可用 ids 陣列表示須由 DM 選擇的變體；每張表必須完整覆蓋 1–100。',importBox);
+ const f=node("input",undefined,importBox);f.type="file";f.accept=".json,application/json";f.setAttribute("aria-label","匯入本機擲骰表");
+ f.addEventListener("change",async()=>{try{
+  const file=f.files?.[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("檔案過大");
+  const data=JSON.parse(await file.text()),next=new Map();
+  if(!data.tables||typeof data.tables!=="object"||Array.isArray(data.tables))throw new Error("缺少 tables");
+  for(const [key,rows] of Object.entries(data.tables)){
+   const [theme,rarity,...rest]=key.split(":");
+   if(rest.length||!R.themes.includes(theme)||!R.rarities.includes(rarity))throw new Error("不支援的主題或稀有度");
+   next.set(key,R.compileTable(rows,rarity,items));
+  }
+  if(!next.size)throw new Error("沒有表格");
+  for(const [k,v] of next)localTables.set(k,v);
+  d.slots.forEach((slot,i)=>{if(slot.mode==="official"&&localTables.has(slot.theme+":"+b.slots[i])&&valid(slot.d100,100)){const allowed=candidates(slot,b.slots[i],items);slot.id=allowed.length===1?allowed[0].id:allowed.some(x=>x.id===slot.id)?slot.id:""}});
+  notify("已載入 "+next.size+" 張本機表；未修改官方資料");change();
+ }catch(e){notify("匯入失敗："+e.message)}});
+ node("p","目前載入 "+localTables.size+" 張本機表。",importBox);
  const slots=node("div",undefined,box);slots.className="sr5-slots";
  b.slots.forEach((rarity,i)=>{
   const slot=d.slots[i],card=node("div",undefined,slots);card.className="sr5-slot";
   node("strong","魔法物品 "+(i+1)+" · "+names[rarity],card);
-  select(card,"取得方式",Object.entries(modes),slot.mode,v=>{slot.mode=v;slot.id="";slot.d100=null;change()});
+  const available=loadedThemes(rarity);
+  const options=Object.entries(modes).filter(([id])=>id!=="official"||available.length);
+  select(card,"取得方式",options,slot.mode,v=>{
+   if(v==="official"&&!available.length)return;
+   slot.mode=v;slot.id="";slot.d100=null;slot.themeRoll=null;
+   slot.theme=v==="official"?(available.includes(R.recommended(s.cls.n))?R.recommended(s.cls.n):available[0]):null;
+   change();
+  });
+  if(slot.mode==="official"){
+   select(card,"主題（已載入）",available.map(t=>[t,names[t]]),slot.theme,v=>{slot.theme=v;slot.themeRoll=null;slot.id="";slot.d100=null;change()});
+   if(available.length===R.themes.length){
+    const line=node("div",undefined,card);line.className="sr5-line";
+    btn(line,"隨機主題 D4",()=>{slot.themeRoll=roll(4);slot.theme=R.theme(slot.themeRoll);slot.id="";slot.d100=null;change()});
+    if(slot.themeRoll)node("span","D4："+slot.themeRoll,line);
+   }
+   const diceLine=node("div",undefined,card);diceLine.className="sr5-line";
+   const setRoll=v=>{slot.d100=v;slot.id="";const allowed=candidates(slot,rarity,items);if(localTables.has(slot.theme+":"+rarity)&&allowed.length===1)slot.id=allowed[0].id;change()};
+   numeric(diceLine,"D100 結果（100 = 00）",100,slot.d100,setRoll);btn(diceLine,"擲 D100",()=>setRoll(roll(100)));
+   node("p","使用已載入的本機表查詢；如有多個變體，請由 DM 選擇其中一項。",card);
+  }
   if(slot.mode==="custom")btn(card,"隨機抽選此稀有度",()=>{const pool=items.filter(x=>x.rarity===rarity);if(pool.length){slot.id=pool[roll(pool.length)-1].id;change()}});
   const allowed=candidates(slot,rarity,items);
   const sorted=[...allowed].sort((a,b)=>name(a).localeCompare(name(b),"zh-Hant"));
   const itemSelect=select(card,"取得物品",[["","— 請選擇 —"],...sorted.map(x=>[x.id,name(x)+(x.attunement?"（需同調）":"")])],allowed.some(x=>x.id===slot.id)?slot.id:"",v=>{slot.id=v;change()});if(slot.mode==="custom")itemSelect.disabled=true;
   const x=allowed.find(x=>x.id===slot.id);if(x)node("p",x.attunement?"需同調；領取不等於已同調或已裝備。":"無同調要求；領取不等於已裝備。",card);
  });
- const validPlan=()=> (!b.multiplier||valid(d.d10,10))&&d.slots.every((slot,i)=>Object.hasOwn(modes,slot.mode)&&candidates(slot,b.slots[i],items).some(x=>x.id===slot.id));
+ const validPlan=()=> (!b.multiplier||valid(d.d10,10))&&d.slots.every((slot,i)=>["official","choose","custom"].includes(slot.mode)&&candidates(slot,b.slots[i],items).some(x=>x.id===slot.id));
  const apply=btn(box,"DM 已同意，確認領取額外資源",()=>{
   if(!validPlan()||!confirm("確認本次創角額外資源？金幣與物品將加入既有背包；不得於一般升級重複領取。"))return;
-  const result=R.grant(s,{d10:d.d10,ids:d.slots.map(x=>x.id),records:d.slots.map(x=>({mode:x.mode,theme:null,themeRoll:null,d100:null,verification:"not-official-table"}))},items,(state,id)=>window.MagicItemImport5R.add(state,id));
+  const result=R.grant(s,{d10:d.d10,ids:d.slots.map(x=>x.id),records:d.slots.map((x,i)=>({mode:x.mode,theme:x.mode==="official"?x.theme:null,themeRoll:x.mode==="official"?x.themeRoll:null,d100:x.mode==="official"?x.d100:null,verification:x.mode==="official"?"local-table":"not-official-table"}))},items,(state,id)=>window.MagicItemImport5R.add(state,id));
   if(!result.ok){notify("無法領取："+result.reason);return}
   delete s.gear.startingResourcesDraft2024;save(true);notify("已加入角色背包；不會自動同調");refresh();
  });
