@@ -13,6 +13,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    await page.locator('#refTabs [data-r="class"]').waitFor({state:"attached"});
    // The app schedules the welcome ruleset modal 150 ms after startup; close it via its actual UI.
    await page.waitForTimeout(300);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal").evaluate(el=>el.classList.contains("open")))
     await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(12);});

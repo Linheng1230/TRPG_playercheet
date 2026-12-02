@@ -8,6 +8,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await page.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof go==="function"&&typeof languageSummary==="function"&&typeof deserialize==="function");
   await page.waitForTimeout(350);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   const init=await page.evaluate(()=>{
    S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=1;S.classLevels={"戰士":1};

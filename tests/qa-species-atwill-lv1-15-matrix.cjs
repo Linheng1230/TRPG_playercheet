@@ -58,7 +58,8 @@ function setup(p){
    await page.goto(URL+"?qa-atwill="+width+"-"+Date.now(),{waitUntil:"domcontentloaded",timeout:45000});
    // These runtime functions are loaded by defer scripts after DOMContentLoaded; wait for actual dependencies.
    await page.waitForFunction(()=>typeof isStartingGear24Final==="function"&&typeof spellLinkedTextHTML2024==="function",null,{timeout:20000});
-   await page.waitForTimeout(350); // Boot may open ruleset chooser after its deferred start handler.
+   await page.waitForTimeout(350); // Boot may open first-visit choice after its deferred start handler.
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    for(const template of profiles){
     for(const level of ([320,480].includes(width)?boundaries:levels)){

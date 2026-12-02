@@ -37,7 +37,8 @@ async function runCase(browser,{ruleset,width,height}){
  const uniqueName="UX-QA-"+ruleset+"-"+width;
  const result=await page.goto(base+"/index.html?live-ux-c="+ruleset+"-"+width,{waitUntil:"domcontentloaded"});
  assert.equal(result.status(),200,"site must answer 200");
- await page.waitForTimeout(380); // initial ruleset modal appears shortly after first visit
+ await page.waitForTimeout(380); // initial dialogs appear shortly after first visit
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!(await page.locator("#rulesetModal.open").count()))await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+ruleset+'"]').click();
  await page.locator('#classGrid [data-class-name="戰士"]').click();

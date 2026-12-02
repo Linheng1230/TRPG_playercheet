@@ -13,6 +13,8 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
    for(const [asset,version] of [["play-status-creatures-5r.js","20261125-fixed-label-short-v1"],["shop-gear-link-5r.js","20261125-creature-hp-v1"]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.locator("#rulesetModal.open").waitFor({state:"visible"});await page.locator("#closeRuleset").click();
    const ids=await page.evaluate(()=>{
     const c=window.ZIZI_5R_CREATURES;

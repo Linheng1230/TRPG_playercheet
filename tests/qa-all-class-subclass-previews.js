@@ -15,6 +15,7 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto("http://127.0.0.1:"+server.address().port+"/index.html",{waitUntil:"networkidle"});
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   const coverage=await page.evaluate(()=>{
    const failures=[],debug=[],seen={classes:0,subclasses:0,classFeatures:0,classCanonical:0,classFallback:0,subFeatures:0,variants:0,levelRenders:0};

@@ -36,6 +36,10 @@ fs.mkdirSync(output,{recursive:true});
   page.on("pageerror",e=>errors.push(e.message));
   try{
    await page.goto(url+spec.file,{waitUntil:"domcontentloaded",timeout:45000});
+   if(spec.file.startsWith("index.html")){
+    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:7000});
+    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   }
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    if(spec.route==="play"){
     await page.waitForFunction(()=>typeof go==="function",{timeout:15000});
