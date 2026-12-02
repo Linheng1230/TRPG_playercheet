@@ -14,6 +14,7 @@ async function geometry(page){return page.evaluate(()=>{
 async function seed(page,edition){await page.goto(base+"/index.html?view=sheet",{waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>typeof go==="function"&&typeof S!=="undefined");
  await page.waitForTimeout(350);
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
  await page.evaluate(edition=>{
    S.ruleset=edition;syncRulesetUI();S.id=newId();S.cls=CLASSES.find(c=>c.n==="德魯伊");S.level=4;S.classLevels={[S.cls.n]:4};S.sp=(edition==="2024"?SPECIES_2024:SPECIES_2014)[0];S.bg=(edition==="2024"?BACKGROUNDS_2024:BACKGROUNDS_2014)[0];S.base={str:10,dex:14,con:14,int:10,wis:18,cha:10};document.getElementById("fName").value="Watercolor QA";go(7);
