@@ -123,7 +123,9 @@ async function normalCreator(browser){
  const page=await ctx.newPage();page.on("dialog",d=>d.accept());
  try{
   await page.goto(url("index.html")+"?view=creator",{waitUntil:"domcontentloaded"});
-  // Fresh sessions display the actual ruleset chooser 150ms after boot.
+  // Fresh HTTP sessions first choose teaching mode; offline file previews still open ruleset directly.
+  await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   await page.locator("#rulesetModal.open").waitFor({state:"visible"});
   await page.locator("#closeRuleset").click();
   await page.locator("#rulesetModal.open").waitFor({state:"hidden"});
