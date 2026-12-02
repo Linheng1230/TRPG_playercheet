@@ -1,0 +1,48 @@
+# Google Sheets 單向角色卡同步（B 方案）
+
+狀態：候選、未啟用；從既有 XLSX 匯出及 Issue #188 跨頁資料整合延伸。網站及雲端角色庫仍為唯一正式角色來源，不建立另一套規則計算。
+
+## 操作與資料權限
+
+- 建立：玩家選擇已確認可複製、無角色個資且授權範圍適當的 V5.5.1 原生 Google Sheets 母版，透過本人 OAuth 與 Drive 檔案選取授權，複製至玩家自己的 Drive。保留原作者署名、31 個工作表、原生格式、驗證、核取方塊及非網站管理的公式。不得把玩家現有角色卡用作全體母版或修改它。
+- 連結：以網站已驗證 owner + 原有角色 stable ID 識別一份試算表；使用 Drive appProperties / 私人連結紀錄（不進 GM share 或可攜 Save），跨裝置查回同一檔案。只有實際已授權完整搜尋成功且無連結才可以建立；不以顯示名稱作 key。不因暫時網路或權限錯誤建立副本；多筆、刪除、權限失效時提示並停止更新。
+- 更新：玩家在網站儲存角色後，若該角色已開啟同步且目前 session 有有效授權，使用已提交的 revision 更新同一 spreadsheetId；初版亦提供手動更新。僅同步網站管理的欄位；保留獨立筆記、原有格式及未管理工作表。Google 不寫回網站。若玩家編輯受管理欄位，須清楚說明下次同步覆蓋。
+- Token：使用 Google Identity Services 最小 drive.file 權限及明確使用者操作；既有 Google 登入與 Drive 授權不可混同。新增 API 權限需 Google Cloud 設定驗證。不得使用其他人的 token、儲存 token 至 Save/localStorage/公開檔、擴大成全 Drive 存取。Token 到期後停止寫入、保留網站存檔、顯示待同步及重新授權按鈕；本階段不建置背景 refresh token 服務。
+- 安全：所有請求必須來自當前 owner 的 canonical snapshot；API 以明確型別寫入玩家文字（不當作公式）。正式 transport 尚須處理多裝置 revision/CAS、每角色單一寫入、錯誤重試與 copy 結果不明時的 readback。不得自動分享連結、變更母版或覆蓋 GM 已分享的資料。實際 Google file identity、owner、revision 及必要儲存格 readback 一致才能標記同步完成。
+
+## 正式資料契約
+
+既有 assets/character-sheet-xlsx-export.js 的 ensureExportData / spellData 是現有匯出 collector；正式整合應抽出同一份公開 read-only projection 給 XLSX 與 Google Sheets，而非複製規則。先處理 Issue #188 的法術位 key、完整生物實例、條件式裝備等既有缺口。角色卡與跑團基礎數值 vs 明確標示的臨時效果應保有不同語意。
+
+現有 V5.5.1 角色參考與另一份同版本候選皆有已填玩家資料，未修改、未複製、未發布；沒有可安全用於正式發放的已核准乾淨母版。Google OAuth 候選 PR #165 尚未合併，本階段未接 production OAuth / API。
+
+## 已查核的核心欄位
+
+角色卡工作表：
+- C7 / P7：角色名稱 / 玩家名稱。
+- G15:G20 / J15:J20 / Q15:Q20 / W15:W20：六屬性、調整值、熟練勾選及豁免。
+- X27 / AA27 / AB25：目前 HP / 上限 / 暫時 HP。
+- AN27：AC；AI27：先攻（AF27 既有公式指向 AI27）；AY18：速度；C46：被動察覺；C47：熟練加值。
+
+參考母版某些公式自行以裝備欄名稱判斷防護斗篷等效果，不能保證與網站已同調副本、條件式加值或其他擴充規則一致。候選 planCore 將網站衍生值寫入固定的「網站同步資料」工作表，已核准的衍生欄位以單純公式參照該值；保留其他公式、格式與資料驗證。任何新增／替換公式均須明確欄位所有權與依賴驗證；不得宣稱原公式全數不變。
+
+現有候選 assets/google-sheet-sync-5r.js 只產生 34 欄預覽與 API-shaped 更新計畫、同檔身份解析及讀回比對；不發送 API、不存 token、不在 index.html 載入。明確 previewOnly=true、readyForLive=false；不是可發布完整角色卡。
+
+## 完整 Release Gate
+
+- 乾淨原生 V5.5.1 母版：驗證所有 31 張工作表、隱藏資料與公式／圖像／筆記、來源授權與隱私、複製可用性、實際 Google OAuth scope。不得把任何個人工作表 ID 或角色內容嵌入公開網站。
+- 延伸共用 projection：2014／2024 職業、等級、物種、背景、專長、技能、職業選擇、語言工具、武器、物品、裝備同調、法術、法術位／免費次數、生命骰／資源、所有獨立生物實例、背景、立繪、跑團狀態。現有版型只容納部分職業／武器／生物時，擴充清楚列出資料或明確阻擋；不得只取第一筆。WoW 規則依既有合法私人 provider，不公開付費內容。
+- 使用 Google Sheets 原生公式有效值讀回，而不是只看 HTTP 成功。主卡、簡卡與關聯 tab 數值、選項、核取方塊、原生格式要符合網站。
+- 使用兩個隔離測試帳號走實際建立、修改、同步、角色切換、同 URL、重登、跨裝置、授權拒絕／到期、斷線、同時儲存、重複／錯 owner／錯母版、權限隔離。使用真實瀏覽器與試算表讀回，禁止以 mock PASS 取代 Live-UAT。
+- 不修改既有玩家角色卡或上傳私人資料至公開 repo；保留 JSON/PDF/XLSX 離線備援。依 PR #165 / #186 / #187 及 Issue #188 owner 協調順序整合。
+
+## 本機驗證
+
+`node tests/qa-google-sheet-sync-5r.cjs`：純函式、型別、缺欄／差異拒絕、跨 owner、重複檔案、母版與唯讀保護、同檔下一 revision。
+`node tests/qa-google-sheet-sync-5r.cjs --browser`：由測試專用 hook 使用原封不動的現有 XLSX collector，比對網站實際角色卡的 6 組 2014/2024 聖武士、法師、戰士情境，150 個核心數值。此測試未執行 Google 真實寫入。
+
+官方 API 參考：
+- https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+- https://developers.google.com/identity/oauth2/web/guides/use-token-model
+- https://developers.google.com/workspace/drive/api/reference/rest/v3/files/copy
+- https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate
