@@ -198,7 +198,7 @@ function stat(x,s){
   const m=String(x.hpSpecial||"").match(/^(\d+) plus (four|five) times your Ranger level/);
   if(m)hp+="（目前 "+(+m[1]+(m[2]==="four"?4:5)*rangerLevel(s))+"）";
  }
- const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr)+'</b></span></div>';
+ const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr??"—")+'</b></span><span>被動察覺 <b>'+ESC(x.passive??"—")+'</b></span></div>';
  const abilities='<div class="ci-abilities">'+Object.entries(TYPES).map(([k,title])=>'<span>'+title+' <b>'+ESC(x[k]??"—")+'</b></span>').join("")+'</div>';
  return main+abilities+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
 }
