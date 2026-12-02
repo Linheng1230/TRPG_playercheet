@@ -90,17 +90,15 @@ function spellData(){
  const primaryAbility=ci?.ability||(profile.length===1?profile[0]?.ability:null);
  const abk=primaryAbility?{智力:"int",感知:"wis",魅力:"cha"}[primaryAbility]:null;
  const abilScore=abk?safe(()=>finalScore(abk),null):null;
- const dc=abilScore==null?null:8+pb()+mod(abilScore),attack=abilScore==null?null:spellAttackBonus(abilScore);
- let slots=[];
- if(ci){
-  if(ci.type==="pact")slots=[{level:ci.pact.sl,total:ci.pact.n,used:S.slotsUsed?.[ci.pact.sl]||0,type:"契約"}];
-  else slots=(ci.slots||[]).map((n,i)=>({level:i+1,total:n,used:S.slotsUsed?.[i+1]||0,type:"法術位"}));
- }else if(is14){
-  const casterLevel=safe(()=>multiclassCasterLevel(),0);
-  slots=(SLOTS_FULL[casterLevel]||[]).map((n,i)=>({level:i+1,total:n,used:S.slotsUsed?.[i+1]||0,type:"法術位"}));
-  for(const pc of profile.filter(x=>x.name==="邪術師")){const pact=PACT[pc.lv]||[0,0];if(pact[0])slots.push({level:pact[1],total:pact[0],used:S.slotsUsed?.["pact"]||0,type:"契約"});}
- }
- return {rows,book,slots,attackDelta:attack==null?0:attack-(pb()+mod(abilScore)),casterAbility:ci?.ability||profile.map(x=>x.ability).join("／"),dc,attack};
+ // Consume the same slot identity and casting profile as the run-state UI.
+ const profiles=playStatusSpellcasting();
+ const primary=profiles.length===1&&abilScore!=null?profiles[0]:null;
+ const dc=primary?.dc??null,attack=primary?.attack??null;
+ const slots=playStatusSlots().map(row=>({
+  key:row.key,level:row.level,total:row.max,used:S.slotsUsed?.[row.key]||0,
+  type:row.key==="pact"?"契約":"法術位"
+ }));
+ return {rows,book,slots,profiles,attackDelta:attack==null?0:attack-(pb()+mod(abilScore)),casterAbility:ci?.ability||profile.map(x=>x.ability).join("／"),dc,attack};
 }
 
 /* Original XLSX geometry, merges, artwork, credits and hidden lookup sheet remain intact.
@@ -646,10 +644,13 @@ async function cloneTemplate(JSZip,data){
   mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 function sanitizeFilename(s){return TEXT(s).replace(/[\\\/:*?"<>|\x00-\x1f]/g,"_").replace(/\s+/g," ").trim().slice(0,60)||"角色";}
+// Both workbook consumers use a detached snapshot of the existing collector.
+function collectCharacterProjection(){return JSON.parse(JSON.stringify(ensureExportData()));}
+window.CharacterSheetProjection5R=Object.freeze({collect:collectCharacterProjection});
 window.exportCharacterWorkbook=async function(){
  if(exporting)return;exporting=true;
  try{
-  const data=ensureExportData(),JSZip=await loadZip(),blob=await cloneTemplate(JSZip,data);
+  const data=collectCharacterProjection(),JSZip=await loadZip(),blob=await cloneTemplate(JSZip,data);
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;
   a.download=sanitizeFilename(data.name)+"-原版角色卡.xlsx";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
