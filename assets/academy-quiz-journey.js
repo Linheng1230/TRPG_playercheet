@@ -4,6 +4,7 @@
 const quiz=window.ZIZI_CLASS_FIT_5R;
 const catalog=window.DND5RAcademyCatalog2024;
 const bridge=window.DND5RAcademyBridge;
+const displayName=window.ZIZI_5R_PROJECT_NAME;
 // 30 presentation-only humour: source quiz's A/B/C/D IDs and scoring remain untouched.
 const DIALOGUE = Object.freeze([
   {
@@ -120,7 +121,7 @@ function paintedIcon(key,cls){
 }
 
 const start=document.getElementById("academyQuiz");
-const ready=!!(quiz&&catalog&&bridge&&catalog.edition==="2024"&&typeof quiz.evaluate==="function");
+const ready=!!(quiz&&catalog&&bridge&&catalog.edition==="2024"&&typeof quiz.evaluate==="function"&&typeof displayName==="function");
 if(!main||!notice||!start)return;
 const questions=ready?quiz.questions():[];
 const questionSetId=ready?"class-fit-5r-v"+quiz.version:"";
@@ -182,19 +183,20 @@ function renderResults() {
   card.querySelector(".rank").prepend(paintedIcon("medal","academy-rank-art"));
   const titleRow=make("div","academy-result-heading");
   if(CLASS_ART.includes(r.classId))titleRow.append(paintedIcon(r.classId,"academy-class-art"));
-  titleRow.append(make("h3","",r.className));card.append(titleRow);
+  const classLabel=displayName("classes",r.classRef);
+  titleRow.append(make("h3","",classLabel));card.append(titleRow);
   card.append(make("p","academy-result-role",r.role+"｜新手上手："+r.difficulty));
   card.append(make("p","",r.reasonText));
   paragraph(card,"實際回合",r.actualTurn);
   paragraph(card,"需要留意",r.tradeoff);
-  const action=btn("用「"+r.className+"」進入創角器",()=>openCreator(r.classRef));
+  const action=btn("用「"+classLabel+"」進入創角器",()=>openCreator(r.classRef));
   action.dataset.action="academy-start-class";
   card.append(action);
   const extra=make("details","academy-result-details");
   extra.append(make("summary","","背景、物種與未來子職業建議"));
-  paragraph(extra,"背景方向",r.background?.name+" — "+(r.background?.why||"由你選擇"));
-  paragraph(extra,"物種方向",r.species?.name+" — "+(r.species?.why||"由你選擇"));
-  paragraph(extra,"3 級子職業參考",r.subclass?.name||"升級時再選");
+  paragraph(extra,"背景方向",displayName("backgrounds",r.background?.ref)+" — "+(r.background?.why||"由你選擇").replace(r.background?.originFeat||"\u0000",displayName("feats",r.background?.originFeat)));
+  paragraph(extra,"物種方向",displayName("species",r.species?.ref)+" — "+(r.species?.why||"由你選擇"));
+  paragraph(extra,"3 級子職業參考",displayName("subclasses",r.subclass?.ref)||"升級時再選");
   extra.append(make("p","academy-caption","這些都不是自動套用；請在正式創角器逐步確認。"));
   card.append(extra);
   cards.append(card);

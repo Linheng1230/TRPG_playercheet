@@ -1775,7 +1775,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/vendor/pdf-lib.min.js"></script>
 <script src="assets/vendor/fontkit.umd.min.js"></script>
 <script src="assets/data/canonical-5r-zh-names.js"></script>
-<script src="assets/data/name-migrations-5r.js"></script>
+<script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
 <script src="assets/data/spells-phb-2024.js"></script>
 <script src="assets/data/spell-rules-2024.js"></script>
 <script src="assets/spell-quick-facts-2024.js"></script>
@@ -1837,13 +1837,7 @@ const ABILITIES=[
 const ABN=Object.fromEntries(ABILITIES.map(a=>[a.k,a.n]));
 const NAMES5R=globalThis.ZIZI_5R_CANONICAL_NAMES||{};
 const NAME_MIGRATIONS_5R=globalThis.ZIZI_5R_NAME_MIGRATIONS||{};
-function migrateName5R(kind,name){
- const raw=String(name??"");if(!raw)return raw;
- if(kind==="spells")return globalThis.SPELLS_2024_LEGACY_NAMES?.[raw]||raw;
- const map=NAME_MIGRATIONS_5R[kind]||{};
- if(kind==="feats"||kind==="speciesTraits"){const m=raw.match(/^([^()]+)(\([^)]*\))$/);if(m)return (map[m[1]]||m[1])+m[2]}
- return map[raw]||raw;
-}
+function migrateName5R(kind,name){return globalThis.ZIZI_5R_PROJECT_NAME(kind,name)}
 function displayName5R(kind,name){return typeof S!=="undefined"&&S?.ruleset==="2014"&&kind!=="classes"?String(name??""):migrateName5R(kind,name)}
 // UI-only text projection: legacy class identifiers remain unchanged in state, datasets, JSON saves and rules.
 function canonicalClassTermText5R(value){return String(value??"").replaceAll("聖武士",displayName5R("classes","聖武士")).replaceAll("邪術師",displayName5R("classes","邪術師")).replaceAll("魔契師",displayName5R("classes","魔契師"))}
@@ -10408,7 +10402,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
-<script src="assets/academy-guided-creator.js?v=inline-20261202-first-visit-v1"></script>
+<script src="assets/academy-guided-creator.js?v=20261203-canonical-terms-v1"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261202-first-visit-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
