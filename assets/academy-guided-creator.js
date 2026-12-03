@@ -155,11 +155,11 @@ saveButton.addEventListener("click",()=>{
  saveStatus.textContent=saveCurrent(false)?"已儲存目前角色至本機；不代表已完成全部規則選擇或已雲端備份。":"本機儲存未成功，請保留 JSON 備份。";
 });
 const finishActions=document.createElement("div");finishActions.className="coach-acts";
-finishActions.append(saveButton,practiceLink,playButton);
+finishActions.append(saveButton,playButton);
 finish.append(finishTitle,finishNote,missing,finishActions,saveStatus);body.append(finish);
 function reviewFinish(){
  finish.hidden=S.step!==7;
- if(finish.hidden)return;
+ if(finish.hidden){practiceLink.remove();return;}
  // Use existing canonical checks for the stable initial steps. Higher-level
  // choices and spell review are intentionally not called a full legality gate.
  const checks=[
@@ -179,7 +179,7 @@ function reviewFinish(){
   finishNote.textContent=incomplete.length?"以下基本項目仍待確認，可回到對應步驟；仍可儲存草稿。":"基本項目已核對；請再檢查等級特性、法術與裝備是否符合你的規則版本及 DM 要求。";
  }
  saveButton.disabled=!S.cls;
- practiceLink.hidden=S.ruleset!=="2024"||!!S.dlcId;
+ if(S.ruleset==="2024"&&!S.dlcId)finishActions.insertBefore(practiceLink,playButton);else practiceLink.remove();
  playButton.disabled=!S.cls;
 }
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
@@ -303,7 +303,7 @@ function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!enabled||!canUse()){guide.hidden=true;clearPointer();abilityBar();return;}
+  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();abilityBar();return;}
   guide.hidden=false;
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;}
   preselectOrigin();

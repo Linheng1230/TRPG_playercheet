@@ -57,6 +57,7 @@ if(!base)throw Error("QA_BASE required");
     await p.locator("#firstVisitStartGuide").click();
     await p.locator("#academyGuidedCoach").waitFor({state:"visible"});
     assert.match(await p.locator("#coachHeading").innerText(),new RegExp(edition==="2024"?"/ 9":"/ 8"));
+    assert.equal(await p.locator("#academyFirstSession").count(),0,"practice link must not exist before character review");
     await p.locator("#classGrid [data-class-name='戰士']").click();
     await p.locator('[data-step="0"] .class-confirm-controls button').click();
     await p.locator("#stepNav .nav-primary button").filter({hasText:/^角色卡$/}).click();
@@ -69,6 +70,7 @@ if(!base)throw Error("QA_BASE required");
     const saved=await p.evaluate(()=>({id:S.id,saved:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
     assert(saved.saved&&saved.saved.cls==="戰士");
     await p.locator("#academyReview1").click();assert.equal(await p.evaluate(()=>S.step),1);
+    assert.equal(await p.locator("#academyFirstSession").count(),0,"practice link must be removed when leaving review");
     assert.deepEqual(errors,[]);
     console.log("PASS creator review",edition,"native save and missing-step navigation; no false completion");
    }finally{await c.close()}
