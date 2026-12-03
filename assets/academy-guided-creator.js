@@ -107,6 +107,9 @@ style.textContent=`
 #academyGuidedCoach .coach-body p{margin:0}
 #academyGuidedCoach.is-collapsed .coach-body{display:none}
 #academyGuidedCoach button{min-height:44px;padding:6px 12px;border:1px solid #446756;border-radius:7px;background:transparent;color:#315245;font:inherit;font-weight:700;cursor:pointer}
+#academyFinishReview{margin-top:12px;border-top:1px solid #b7a88a;padding-top:10px}
+#academyFinishReview .coach-acts{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+#academyFinishReview a:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:7px;background:#34594a;color:#fff;text-decoration:none;font-weight:700}
 #academyGuidedCoach button:focus-visible,#academyAbilitySuggestion button:focus-visible{outline:3px solid #1666a2;outline-offset:3px}
 #academyAbilitySuggestion{border:1px solid #b7a88a;border-left:4px solid #52745b;background:#fbf5e7;padding:12px 14px;border-radius:9px;margin:12px 0;font-size:15px;line-height:1.7}
 #academyAbilitySuggestion p{margin:0 0 8px}
@@ -138,6 +141,47 @@ const hintLocate=coachButton("academyCoachLocate","定位選項");
 const hintStop=coachButton("academyCoachStop","結束引導");
 coachActs.append(hintPrev,hintNext,hintLocate,hintStop);
 body.append(coachHint,coachActs);
+const finish=document.createElement("section");finish.id="academyFinishReview";finish.hidden=true;
+const finishTitle=document.createElement("strong");finishTitle.textContent="角色卡核對與下一步";
+const finishNote=document.createElement("p");
+const missing=document.createElement("div");missing.className="coach-acts";
+const saveButton=coachButton("academySaveCharacter","儲存目前角色");
+const saveStatus=document.createElement("p");saveStatus.setAttribute("role","status");
+const practiceLink=document.createElement("a");practiceLink.id="academyFirstSession";practiceLink.href="./academy.html?step=practice.intro";practiceLink.textContent="學習第一次跑團（2024）";
+const playButton=coachButton("academyStartPlay","直接進入跑團狀態");
+playButton.addEventListener("click",()=>go(11));
+saveButton.addEventListener("click",()=>{
+ if(!S.cls){saveStatus.textContent="請先選擇職業。";return;}
+ saveStatus.textContent=saveCurrent(false)?"已儲存目前角色至本機；不代表已完成全部規則選擇或已雲端備份。":"本機儲存未成功，請保留 JSON 備份。";
+});
+const finishActions=document.createElement("div");finishActions.className="coach-acts";
+finishActions.append(saveButton,playButton);
+finish.append(finishTitle,finishNote,missing,finishActions,saveStatus);body.append(finish);
+function reviewFinish(){
+ finish.hidden=S.step!==7;
+ if(finish.hidden){practiceLink.remove();return;}
+ // Use existing canonical checks for the stable initial steps. Higher-level
+ // choices and spell review are intentionally not called a full legality gate.
+ const checks=[
+  [0,"職業",!!S.cls&&!!S.classConfirmed&&startingGearReady2014()],
+  [1,"背景／物種",!!S.bg&&!!S.sp&&!!S.bgConfirmed&&!!S.spConfirmed&&speciesChoicesReady()&&backgroundChoicesReady14()&&(S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed)],
+  [2,"屬性",!!S.abilitiesConfirmed&&abilitiesReady()],
+  [3,"技能",skillsReady()],
+  [4,"角色資訊／語言",!!document.getElementById("fName")?.value.trim()&&languageSummary().confirmed],
+  ...(S.ruleset==="2024"?[[14,"初始裝備",isStartingGear24Final()]]:[])
+ ];
+ const incomplete=checks.filter(x=>!x[2]);
+ const signature=incomplete.map(x=>x[0]).join(",")+"|"+S.ruleset+"|"+(S.id||"");
+ if(finish.dataset.review!==signature){
+  finish.dataset.review=signature;saveStatus.textContent="";
+  missing.replaceChildren();
+  for(const [i,label] of incomplete){const b=coachButton("academyReview"+i,"回到"+label);b.addEventListener("click",()=>go(i));missing.append(b);}
+  finishNote.textContent=incomplete.length?"以下基本項目仍待確認，可回到對應步驟；仍可儲存草稿。":"基本項目已核對；請再檢查等級特性、法術與裝備是否符合你的規則版本及 DM 要求。";
+ }
+ saveButton.disabled=!S.cls;
+ if(S.ruleset==="2024"&&!S.dlcId)finishActions.insertBefore(practiceLink,playButton);else practiceLink.remove();
+ playButton.disabled=!S.cls;
+}
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
 const pointer=document.createElement("div");pointer.id="dnd5rGuidePointer";pointer.setAttribute("aria-hidden","true");pointer.hidden=true;document.body.append(pointer);
 const coachTargets={
@@ -148,7 +192,7 @@ const coachTargets={
   4:[["#fName","填寫角色名稱與個人資訊"],["[data-step='4'] .step-nav","檢查角色資訊"]],
   5:[["[data-step='5'] .step-title","查看職業升級與子職業"],["[data-step='5'] .step-nav","完成升級選擇後繼續"]],
   6:[["[data-step='6'] .step-title","施法者在此選擇法術"],["[data-step='6'] .step-nav","確認法術後繼續"]],
-  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .step-nav","儲存或匯出角色卡"]],
+  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .fs-toolbar","查看跑團入口與匯出選項"]],
   14:[["[data-step='14'] .step-title","選擇起始裝備方案"],["[data-step='14'] .step-nav","確認領取後繼續"]]
 };
 let hintIndex=0,lastGuideStep=-1,activeHighlight=null;
@@ -259,13 +303,15 @@ function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!enabled||!canUse()){guide.hidden=true;clearPointer();abilityBar();return;}
+  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();abilityBar();return;}
   guide.hidden=false;
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;}
   preselectOrigin();
   const step=S.step;
-  heading.textContent="創角提示 "+(step===14?8:step===7?9:step+1)+" / 9";
-  message.textContent=step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":instructions[step];
+  const count=S.ruleset==="2024"?9:8;
+  heading.textContent="創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
+  reviewFinish();
+  message.textContent=step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":step===2&&S.ruleset==="2014"?"依 2014 規則分配六項屬性，確認種族能力加值與屬性選項。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));
