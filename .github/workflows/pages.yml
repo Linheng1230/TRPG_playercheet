@@ -229,11 +229,11 @@ jobs:
         run: node tests/qa-play-status-undo-live.cjs
       - name: Live UAT - published creature HP controls and save roundtrip
         env:
-          QA_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
         run: node tests/qa-play-creature-hp-browser.js
       - name: Live UAT - primal beast custom artwork upload and persistence
         env:
-          QA_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
         run: node tests/qa-primal-beast-portrait-browser.js
       - name: Live UAT - published watercolor folio and player portrait roundtrip
         env:
