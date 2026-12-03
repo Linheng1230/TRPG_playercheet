@@ -167,6 +167,82 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    report.push({width,caster,cls:chosen,bg,sp,confirmed:"class+origin+abilities+skills+language+class choices+gear+save+HP undo+reload",state:snapshot,errors});
    await ctx.close();
   }
+  // The 2014 beginner follows its own rule chooser and native starting-gear,
+  // racial-ability and language controls; never route it through the 2024 quiz.
+  for(const width of [390,1440]){
+   const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage(),errors=[];
+   page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+   try{
+    await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});
+    await page.locator("#academyChooseRules").click();
+    await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+    await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
+    assert(await page.locator("#firstVisitOpenQuiz").isHidden());
+    await page.locator("#firstVisitStartGuide").click();
+    await page.locator("#classGrid [data-class-name='野蠻人']").click();
+    await page.locator('[data-step="0"] .class-confirm-controls button').click();
+    for(let i=0;i<12;i++){
+     const select=page.locator('select[data-sg14-weapon]:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
+     if(!await select.count())break;
+     await select.selectOption({index:1});
+    }
+    assert(await page.evaluate(()=>S.ruleset==="2014"&&startingGearReady2014()));
+    await page.locator("#next0").click();
+    await page.locator("#bgGrid .pick-card").filter({has:page.locator(".name",{hasText:/士兵/})}).click();
+    for(let i=0;i<12;i++){
+     const select=page.locator('#bgDetail select[data-bg14]:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
+     if(!await select.count())break;
+     await select.selectOption({index:1});
+    }
+    await page.locator(".confirm-bg button").click();
+    await page.locator("#spGrid .pick-card").filter({has:page.locator(".name",{hasText:/矮人/})}).click();
+    for(let i=0;i<12;i++){
+     const select=page.locator('#spDetail select[data-spch]:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
+     if(!await select.count())break;
+     await select.selectOption({index:1});
+    }
+    await page.locator(".confirm-sp button").click();
+    await page.locator("#next1").click();
+    for(const [i,k] of ["str","dex","con","int","wis","cha"].entries())await page.locator('#abilityGrid select[data-ab="'+k+'"]').selectOption(String([15,13,14,8,12,10][i]));
+    await page.locator("#confirmAbilities").click();
+    await page.locator("#next2").click();
+    for(let i=0;i<12&&!await page.locator(".confirm-skills button").isEnabled();i++){
+     const open=page.locator('#skillGrid [data-skill]:not([disabled]):not([aria-pressed="true"])').first();
+     assert(await open.count());await open.click();
+    }
+    await page.locator(".confirm-skills button").click();
+    await page.locator("#next3").click();
+    await page.locator("#fName").fill("QA 2014 初次冒險者 "+width);
+    for(let i=0;i<12;i++){
+     const select=page.locator('#languageChoices select:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
+     if(!await select.count())break;
+     await select.selectOption({index:1});
+    }
+    const confirmLang=page.locator("#confirmLanguages");
+    if(await confirmLang.count()){assert(await confirmLang.isEnabled());await confirmLang.click();}
+    await page.locator("#next4").click();
+    assert(await page.evaluate(()=>classChoicesReady14()));
+    await page.locator("#next5").click();
+    assert(await page.evaluate(()=>spellsReady2014()));
+    await page.locator("#next6").click();
+    assert.equal(await page.evaluate(()=>S.step),7);
+    await page.locator("#academyFinishReview").waitFor({state:"visible"});
+    assert.match(await page.locator("#academyFinishReview").innerText(),/基本項目已核對/);
+    assert.equal(await page.locator("#academyFirstSession").count(),0,"2014 must not show 2024-only practice");
+    await page.locator("#academySaveCharacter").click();
+    const snap=await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14(),stored:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
+    assert(snap.stored&&snap.stored.ruleset==="2014"&&snap.stored.meta.name===snap.name&&snap.skills&&snap.lang&&snap.gear&&snap.choices);
+    await page.locator(".fs-to-play").click();
+    const hp=page.locator("#playStatusBody .ps-run-hp-row strong"),undo=page.locator('#playStatusBody [data-ps-action="undo"]');
+    const initial=await hp.innerText();await page.locator('#playStatusBody [data-ps-action="damage1"]').click();assert.notEqual(await hp.innerText(),initial);await undo.click();assert.equal(await hp.innerText(),initial);
+    await page.waitForTimeout(1100);await page.reload({waitUntil:"domcontentloaded"});
+    if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+    assert.deepEqual(await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14()})),{id:snap.id,name:snap.name,ruleset:"2014",skills:true,lang:true,gear:true,choices:true});
+    await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
+    assert.equal(await hp.innerText(),initial);assert.deepEqual(errors,[]);
+    report.push({width,ruleset:"2014",cls:"野蠻人",confirmed:"complete native UI, save, HP undo and reload",errors});
+   }finally{await ctx.close()}
+  }
   console.log("PASS ACADEMY_INLINE_REAL_CREATOR_PATH",JSON.stringify(report));
  }finally{await browser.close();}
 })().catch(e=>{console.error("FAIL ACADEMY_INLINE_REAL_CREATOR_PATH",e.stack);process.exitCode=1});
