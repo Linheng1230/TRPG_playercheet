@@ -12,16 +12,24 @@ const url=process.env.QA_URL||"http://127.0.0.1:19761/index.html";
  assert.equal(await p.evaluate(()=>S.cls.n),"戰士");
  const snapshot=()=>p.evaluate(()=>{const o=serialize();delete o.ts;return JSON.stringify(o)});
  async function compare(kind,selector,expected){
-  const before=await snapshot();
+  // Drain the existing 900 ms autosave from committing the preceding choice.
+  // Retain a real stored baseline and observe beyond the debounce interval
+  // so a preview-triggered save cannot pass merely because it is delayed.
+  await p.waitForTimeout(1100);
   const persisted=()=>p.evaluate(()=>localStorage.getItem("dnd5r:char:"+S.id));
   const beforeSaved=await persisted();
+  assert(beforeSaved,kind+" persisted baseline must exist");
+  const before=await snapshot();
   await p.locator(selector).click();
   const wrap=p.locator('[data-creator-comparison="'+kind+'"]');
   assert.equal(await wrap.count(),1,kind+" compare");
   assert((await wrap.locator(".creator-comparison-alternative").innerText()).includes(expected),expected);
   assert.equal(await wrap.locator(".creator-comparison-locked").count(),1);
   assert.equal(await snapshot(),before,kind+" save data unchanged");
-  assert.equal(await persisted(),beforeSaved,kind+" persisted data unchanged");
+  assert.equal(await persisted(),beforeSaved,kind+" persisted data unchanged immediately");
+  await p.waitForTimeout(1100);
+  assert.equal(await snapshot(),before,kind+" save data unchanged after debounce");
+  assert.equal(await persisted(),beforeSaved,kind+" persisted data unchanged after debounce");
   const boxes=await wrap.locator(":scope > section").evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}}));
   if(width===390)assert(boxes[1].y>boxes[0].y);else assert(boxes[1].x>boxes[0].x);
   assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"overflow "+kind);
