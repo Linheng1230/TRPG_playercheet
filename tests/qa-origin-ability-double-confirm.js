@@ -63,7 +63,12 @@ async function check2024(browser,width){
  await lockOnce(page,".confirm-bg button");
  assert.strictEqual(await page.locator(".confirm-bg button.btn-next").count(),0,"no direct background confirmation while locked");
    assert.equal(await page.locator(".confirm-bg [data-creator-unlock]").count(),1,"explicit correction control exists");
- assert(await page.locator("#bgGrid button.pick-card").filter({hasText:"侍僧"}).first().isDisabled(),"other background disabled");
+ const other_bg=page.locator("#bgGrid button.pick-card.creator-preview-only").filter({hasText:"侍僧"}).first();
+ const locked_bg=await page.evaluate(()=>S.bg.n);
+ assert(await other_bg.isEnabled(),"alternative card can be previewed");
+ await other_bg.click();
+ assert.equal(await page.evaluate(()=>S.bg.n),locked_bg,"preview cannot change committed origin");
+ await page.locator('[data-creator-comparison="bg"] .creator-comparison-close').click();
  await page.locator("#spGrid button.pick-card").filter({hasText:"精靈"}).first().click();
  assert(await page.locator(".confirm-sp button").isDisabled(),"species detail before final");
  await page.locator('[data-spch="eSkill"]').selectOption("求生");
@@ -75,7 +80,12 @@ async function check2024(browser,width){
  await lockOnce(page,".confirm-sp button");
  assert.strictEqual(await page.locator(".confirm-sp button.btn-next").count(),0,"no direct species confirmation while locked");
    assert.equal(await page.locator(".confirm-sp [data-creator-unlock]").count(),1,"explicit correction control exists");
- assert(await page.locator("#spGrid button.pick-card").filter({hasText:"人類"}).first().isDisabled(),"other species disabled");
+ const other_sp=page.locator("#spGrid button.pick-card.creator-preview-only").filter({hasText:"人類"}).first();
+ const locked_sp=await page.evaluate(()=>S.sp.n);
+ assert(await other_sp.isEnabled(),"alternative card can be previewed");
+ await other_sp.click();
+ assert.equal(await page.evaluate(()=>S.sp.n),locked_sp,"preview cannot change committed origin");
+ await page.locator('[data-creator-comparison="sp"] .creator-comparison-close').click();
  await attributes(page);
  assert(await page.locator("#next2").isDisabled(),"cannot proceed without abilities confirm");
  assert(await page.locator("#confirmAbilities").isDisabled({timeout:3000}),"bonus missing disables ability confirm");
