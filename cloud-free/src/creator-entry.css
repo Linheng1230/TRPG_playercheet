@@ -9,7 +9,7 @@ header .hdr-acts #site-account-root{display:flex;align-items:center;gap:8px;flex
 #site-account-root .site-cloud-sync-dialog .panel h2{font-size:15px;margin-top:14px}
 #site-account-root .site-cloud-sync-dialog select{max-width:100%;min-height:38px;padding:6px 10px;border:1px solid #bca987;border-radius:5px;background:#fffdf7;color:#30271b;font:inherit}
 #site-account-root .site-cloud-sync-dialog .panel button{margin:5px 4px 5px 0;white-space:normal}
-@media(max-width:600px){header .hdr-acts #site-account-root{gap:5px}#site-account-root .site-cloud-sync-trigger,#site-account-root .site-account-trigger{min-height:36px;padding:6px 9px}}
+@media(max-width:600px){header .hdr-acts{flex-wrap:wrap;min-width:0;max-width:100%}header .hdr-acts #site-account-root{gap:5px;max-width:100%;flex:0 1 auto}#site-account-root .site-cloud-sync-trigger,#site-account-root .site-account-trigger{min-height:36px;padding:6px 9px}}
 
 #site-account-root{flex:0 0 auto;min-width:0}
 #site-account-root .site-account-trigger{min-height:40px;max-width:100%;padding:7px 13px;border:1px solid #a9946d;border-radius:6px;background:#38553c;color:#fff8e8;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
