@@ -257,6 +257,7 @@ jobs:
         env:
           QA_LIVE_SITE: ${{ steps.deployment.outputs.page_url }}
           QA_EXPECTED_SHA: ${{ github.sha }}
+          QA_PAGES_ARTIFACT: ${{ runner.temp }}/dnd5r-pages-site
         run: node tests/qa-class-subclass-live-uat-20261117.js
       - name: Live UAT - published semantic subclass rules and SHA
         env:

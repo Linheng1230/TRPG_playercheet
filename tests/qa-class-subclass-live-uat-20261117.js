@@ -4,24 +4,25 @@ const crypto=require("node:crypto"),fs=require("node:fs"),path=require("node:pat
 const {chromium}=require("playwright");
 const SITE=(process.env.QA_LIVE_SITE||"https://linheng1230.github.io/TRPG_playercheet/").replace(/\/?$/,"/");
 const QA_SHA=process.env.QA_EXPECTED_SHA||"";
-const file=path.resolve(__dirname,"../index.html");
 const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
 (async()=>{
- // Pages stamps the deployment SHA into HTML. Compare the reviewed published artifact,
- // not the unstamped repository template; keep the exact byte-parity assertion.
- const source=fs.readFileSync(file,"utf8").replace(/\r\n/g,"\n");
- const token="__DND5R_BUILD_VERSION__";
- let reviewed=source;
- if(source.includes(token)){
+ // Release parity uses the exact reviewed artifact produced by prepare-pages-site.cjs.
+ // PR CI probes current production only; it never claims release byte parity.
+ const probeOnly=process.env.QA_SKIP_PARITY==="1";
+ let local;
+ if(!probeOnly){
   assert(/^[0-9a-f]{40}$/.test(QA_SHA),"Published build requires an exact 40-character commit SHA");
-  assert.equal(source.split(token).length,2,"Expected exactly one version placeholder in index.html");
-  reviewed=source.replace(token,QA_SHA);
+  const artifact=process.env.QA_PAGES_ARTIFACT;
+  assert(artifact,"QA_PAGES_ARTIFACT must point to the reviewed Pages artifact directory");
+  const manifest=JSON.parse(fs.readFileSync(path.join(artifact,"site-version.json"),"utf8"));
+  assert.equal(manifest.sha,QA_SHA,"Reviewed artifact commit mismatch");
+  local=fs.readFileSync(path.join(artifact,"index.html"));
+  assert(local.toString("utf8").includes('name="dnd5r-build-version" content="'+QA_SHA+'"'),"Reviewed artifact HTML build SHA mismatch");
  }
- const local=Buffer.from(reviewed,"utf8");
  const response=await fetch(SITE+"index.html?live-class-qa="+encodeURIComponent(QA_SHA),{cache:"no-store"});
  assert.equal(response.status,200,"Production Pages must be reachable");
  const live=Buffer.from(await response.arrayBuffer());
- if(process.env.QA_SKIP_PARITY!=="1")assert.equal(sum(live),sum(local),"Published index.html differs from the reviewed repository version; wait for deployment, do not claim Live PASS");
+ if(!probeOnly)assert.equal(sum(live),sum(local),"Published index.html differs from the reviewed repository version; wait for deployment, do not claim Live PASS");
  const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  const routes=[
   {cls:"遊俠",sub:"獵人",level:3,key:"hunterPrey"},
@@ -34,8 +35,14 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(SITE+"?qa="+encodeURIComponent(QA_SHA),{waitUntil:"networkidle"});
-   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
-   if(process.env.QA_SKIP_PARITY!=="1"){
+   const firstVisit=page.locator("#firstVisitModal.open");
+   if(await firstVisit.isVisible()){
+    await firstVisit.locator("#firstVisitExpert").click();
+    await firstVisit.waitFor({state:"hidden"});
+    await page.locator("#rulesetModal.open").waitFor({state:"visible"});
+   }
+   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+   if(!probeOnly){
     // Three verified truncation regressions: quotes inside unescaped HTML attributes
     // must not terminate the canonical tooltip before the end of its rule text.
     for(const item of [{cls:"吟遊詩人",level:20,key:"造物之言"},
@@ -103,5 +110,6 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
    await page.close();
   }
  }finally{await browser.close();}
- console.log("PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:sum(local),sha:QA_SHA}));
+ if(probeOnly)console.log("PRODUCTION_PREVIEW_PROBE_PASS",JSON.stringify({site:SITE}));
+ else console.log("PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:sum(local),sha:QA_SHA}));
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
