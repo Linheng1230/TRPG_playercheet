@@ -36,7 +36,13 @@ async function bytes(file){
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    const res=await page.goto(site+"index.html?subclass-live="+expected,{waitUntil:"networkidle"});
    assert.equal(res.status(),200);
-   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   const firstVisit=page.locator("#firstVisitModal.open");
+   if(await firstVisit.isVisible()){
+    await firstVisit.locator("#firstVisitExpert").click();
+    await firstVisit.waitFor({state:"hidden"});
+    await page.locator("#rulesetModal.open").waitFor({state:"visible"});
+   }
+   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
     S.ruleset="2024";syncRulesetUI();
     S.cls=CLASSES.find(c=>c.n==="野蠻人");S.level=14;
