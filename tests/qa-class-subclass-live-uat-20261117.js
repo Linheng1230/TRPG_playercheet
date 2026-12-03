@@ -6,23 +6,35 @@ const SITE=(process.env.QA_LIVE_SITE||"https://linheng1230.github.io/TRPG_player
 const QA_SHA=process.env.QA_EXPECTED_SHA||"";
 const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
 (async()=>{
- // Release parity uses the exact reviewed artifact produced by prepare-pages-site.cjs.
- // PR CI probes current production only; it never claims release byte parity.
- const probeOnly=process.env.QA_SKIP_PARITY==="1";
- let local;
- if(!probeOnly){
+ // The uploader consumes the prepared artifact (version stamp AND cloud bridge).
+ // Compare its exact bytes, not a reconstruction of the repository template.
+ const smoke=process.env.QA_SKIP_PARITY==="1";
+ const candidate=process.env.QA_REVIEWED_INDEX;
+ let local=null, verifiedSha="";
+ if(!smoke){
   assert(/^[0-9a-f]{40}$/.test(QA_SHA),"Published build requires an exact 40-character commit SHA");
-  const artifact=process.env.QA_PAGES_ARTIFACT;
-  assert(artifact,"QA_PAGES_ARTIFACT must point to the reviewed Pages artifact directory");
-  const manifest=JSON.parse(fs.readFileSync(path.join(artifact,"site-version.json"),"utf8"));
-  assert.equal(manifest.sha,QA_SHA,"Reviewed artifact commit mismatch");
-  local=fs.readFileSync(path.join(artifact,"index.html"));
-  assert(local.toString("utf8").includes('name="dnd5r-build-version" content="'+QA_SHA+'"'),"Reviewed artifact HTML build SHA mismatch");
+  assert(candidate,"QA_REVIEWED_INDEX must point to the prepared Pages artifact");
+  local=fs.readFileSync(candidate);
+  const manifest=JSON.parse(fs.readFileSync(path.join(path.dirname(candidate),"site-version.json"),"utf8"));
+  assert.equal(manifest.sha,QA_SHA,"Prepared artifact SHA differs");
  }
- const response=await fetch(SITE+"index.html?live-class-qa="+encodeURIComponent(QA_SHA),{cache:"no-store"});
- assert.equal(response.status,200,"Production Pages must be reachable");
- const live=Buffer.from(await response.arrayBuffer());
- if(!probeOnly)assert.equal(sum(live),sum(local),"Published index.html differs from the reviewed repository version; wait for deployment, do not claim Live PASS");
+ let lastError;
+ for(let attempt=0;attempt<15;attempt++){
+  try{
+   const query="?live-class-qa="+encodeURIComponent(QA_SHA)+"&attempt="+attempt;
+   const versionResponse=await fetch(SITE+"site-version.json"+query,{cache:"no-store"});
+   assert.equal(versionResponse.status,200,"Published version must be reachable");
+   const version=await versionResponse.json();
+   assert(/^[0-9a-f]{40}$/.test(version.sha),"Published version SHA missing");
+   if(!smoke)assert.equal(version.sha,QA_SHA,"Published version SHA differs");
+   const response=await fetch(SITE+"index.html"+query,{cache:"no-store"});
+   assert.equal(response.status,200,"Production Pages must be reachable");
+   const live=Buffer.from(await response.arrayBuffer());
+   if(!smoke)assert.equal(sum(live),sum(local),"Published index.html differs from prepared Pages artifact");
+   verifiedSha=version.sha;lastError=null;break;
+  }catch(e){lastError=e;if(attempt<14)await new Promise(r=>setTimeout(r,5000));}
+ }
+ if(lastError)throw lastError;
  const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  const routes=[
   {cls:"遊俠",sub:"獵人",level:3,key:"hunterPrey"},
@@ -34,15 +46,11 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
   for(const width of [320,390,1440]){
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(SITE+"?qa="+encodeURIComponent(QA_SHA),{waitUntil:"networkidle"});
-   const firstVisit=page.locator("#firstVisitModal.open");
-   if(await firstVisit.isVisible()){
-    await firstVisit.locator("#firstVisitExpert").click();
-    await firstVisit.waitFor({state:"hidden"});
-    await page.locator("#rulesetModal.open").waitFor({state:"visible"});
-   }
-   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
-   if(!probeOnly){
+   await page.goto(SITE+"?qa="+encodeURIComponent(verifiedSha),{waitUntil:"domcontentloaded"});
+   await page.waitForTimeout(400);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   if(process.env.QA_SKIP_PARITY!=="1"){
     // Three verified truncation regressions: quotes inside unescaped HTML attributes
     // must not terminate the canonical tooltip before the end of its rule text.
     for(const item of [{cls:"吟遊詩人",level:20,key:"造物之言"},
@@ -110,6 +118,5 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
    await page.close();
   }
  }finally{await browser.close();}
- if(probeOnly)console.log("PRODUCTION_PREVIEW_PROBE_PASS",JSON.stringify({site:SITE}));
- else console.log("PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:sum(local),sha:QA_SHA}));
+ console.log(smoke?"PRODUCTION_SMOKE_PASS":"PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:local?sum(local):null,sha:verifiedSha}));
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1;});

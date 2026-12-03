@@ -257,8 +257,12 @@ jobs:
         env:
           QA_LIVE_SITE: ${{ steps.deployment.outputs.page_url }}
           QA_EXPECTED_SHA: ${{ github.sha }}
-          QA_PAGES_ARTIFACT: ${{ runner.temp }}/dnd5r-pages-site
+          QA_REVIEWED_INDEX: ${{ runner.temp }}/dnd5r-pages-site/index.html
         run: node tests/qa-class-subclass-live-uat-20261117.js
+      - name: Live UAT - locked choice comparison and character isolation
+        env:
+          QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
+        run: node tests/qa-locked-choice-preview.cjs
       - name: Live UAT - published semantic subclass rules and SHA
         env:
           QA_LIVE_SITE: ${{ steps.deployment.outputs.page_url }}

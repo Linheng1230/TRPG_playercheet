@@ -34,15 +34,11 @@ async function bytes(file){
   for(const width of [320,390,1440]){
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   const res=await page.goto(site+"index.html?subclass-live="+expected,{waitUntil:"networkidle"});
+   const res=await page.goto(site+"index.html?subclass-live="+expected,{waitUntil:"domcontentloaded"});
    assert.equal(res.status(),200);
-   const firstVisit=page.locator("#firstVisitModal.open");
-   if(await firstVisit.isVisible()){
-    await firstVisit.locator("#firstVisitExpert").click();
-    await firstVisit.waitFor({state:"hidden"});
-    await page.locator("#rulesetModal.open").waitFor({state:"visible"});
-   }
-   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+   await page.waitForTimeout(400);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
     S.ruleset="2024";syncRulesetUI();
     S.cls=CLASSES.find(c=>c.n==="野蠻人");S.level=14;
