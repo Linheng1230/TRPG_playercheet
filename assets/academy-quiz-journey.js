@@ -241,7 +241,43 @@ function renderQuestion() {
  back.disabled=state.q===0;
  nav.append(back,next);panel.append(nav);main.append(panel);
 }
+function renderWelcome(){
+ const title=document.getElementById("academyTitle");
+ if(title){const art=title.querySelector("img");title.replaceChildren(...(art?[art]:[]),document.createTextNode("新手學院"));}
+ const content=window.ZIZI_NEW_PLAYER_ACADEMY_2024;
+ const lessons=content?.ruleset==="2024"?content.lessons:null;
+ const welcome=lessons?.find(x=>x.id==="lesson.welcome");
+ const checks=lessons?.find(x=>x.id==="lesson.checks");
+ heading("第一次玩 D&D，從這裡開始","第 1 步｜認識玩法 → 選擇規則 → 建立你的角色");
+ if(welcome&&checks){
+  const cards=make("div","academy-foundations-grid");
+  for(const [lesson,art] of [[welcome,"rulebook"],[checks,"d20"]]){
+   const card=make("article","academy-foundations-card");
+   card.append(paintedIcon(art,"academy-foundations-art"),make("h3","",lesson.title),make("p","",lesson.summary));
+   paragraph(card,"舉例",lesson.example);
+   cards.append(card);
+  }
+  main.append(cards);
+ }
+ const choice=make("section","academy-foundations-editions");
+ choice.append(make("h3","","第 2 步｜選擇這次冒險使用的規則"),make("p","academy-caption","請依主持人指定的版本。如果沒有指定，可先從 2024（5R）開始。"));
+ const existing=Object.keys(state.answers).length;
+ const primary=make("a","academy-button academy-foundations-primary",existing===questions.length?"查看已完成的職業推薦":existing?"繼續職業適性測驗（已回答 "+existing+" / "+questions.length+" 題）":"開始 2024 職業適性測驗（10 題）");
+ primary.id="academyContinueQuiz";primary.href="./academy.html?step=quiz.intro";
+ const secondary=make("a","academy-button secondary","使用 2014 或其他規則／直接創角");
+ secondary.id="academyChooseRules";secondary.href="./index.html?view=creator";
+ const rememberNovice=()=>{try{localStorage.setItem("dnd5r:first-visit:mode:v1","novice")}catch(_){}};
+ primary.addEventListener("click",rememberNovice);secondary.addEventListener("click",rememberNovice);
+ choice.append(primary,secondary,make("p","academy-caption","2024 測驗提供玩法建議，不會替你鎖定職業。2014 暫不提供適性測驗，請在原創角器選擇版本並開啟步驟引導。"));
+ main.append(choice);
+}
 function render(focus=false){
+ const welcome=new URLSearchParams(location.search).get("step")==="lesson.welcome";
+ document.body.classList.toggle("academy-foundations-active",welcome);
+ if(welcome&&ready){
+  document.body.classList.remove("academy-show-results","academy-quiz-active");
+  renderWelcome();if(focus)focusHeading();return;
+ }
  document.body.classList.toggle("academy-show-results",ready&&state.q>=questions.length);
  document.body.classList.toggle("academy-quiz-active",ready&&state.q<questions.length);
  if(!ready){heading("測驗暫時無法載入","職業資料或安全導覽器未就緒。");main.append(btn("直接進入原創角器",()=>window.location.assign("./index.html?view=creator")));return;}

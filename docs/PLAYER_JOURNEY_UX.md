@@ -27,3 +27,8 @@ E. 雲端/團務：真人 Google/原帳密與本機/雲端清楚分離；兩裝�
 
 ## A階段實作範圍（2026-12-03）
 home.html、player-journey-home-5r.css/js、共用AuthPanel與Google按鈕版面、登入/帳號導覽。原8工具路徑與美術仍在，creator與sheet移到主要起點區，其他六工具放次層。首頁選擇 novice/expert 寫入既有 preference，非新進度資料。登入保留原 handler/權限/合併政策。裸網址、前置入門課程、完整創角/模擬跑團仍待後續 Owner 整合；不宣稱整體完成。
+## B階段實作（2026-12-04）
+- 根目錄網址（無查詢參數或僅 _dnd5r_build）導向 home.html；保留明確 index.html、view、其他 query、hash 及既有書籤，無角色資料寫入。
+- 首頁新手進入 lesson.welcome，顯示既有唯讀課程 welcome/checks 的摘要與範例；以 2024 職業適性或原生規則選擇器分流。原本 quiz 直連、結果回傳、已答進度及明確重測保持。2014 不提供 2024 適性測驗，不擅自切換角色版本。
+- 實際發布包五尺寸通過：根網址、build query、view 深連結、入門內容、原生 2014 引導、測驗返回/重載、熟手免重問、Google/舊帳密/訪客。課程15/15、Bridge15/15、原測驗10題四尺寸、推薦帶入五尺寸及 first-visit 4組通過。保留 canonical 顯示名稱修正。
+- C/D 尚待完成實際新手從職業確認到完整存檔及隔離練習驗收；B尚未正式部署。

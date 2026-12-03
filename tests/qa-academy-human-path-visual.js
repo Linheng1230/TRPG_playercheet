@@ -46,6 +46,8 @@ async function run(browser,width){
   await page.waitForURL(/academy\.html/);
   assert.equal(await page.locator("#academyQuiz").count(),1,"missing fit quiz entry");
   assert.equal(await page.locator(".academy-tabs").count(),0,"retired lesson/practice tabs are still shown");
+    assert.equal(await page.locator(".academy-foundations-card").count(),2);
+    await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
   await heroArt(page,width,"quiz");
   const questionArt=new Set();
   for(let i=0;i<10;i++){
