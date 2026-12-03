@@ -20,7 +20,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
    const context=await browser.newContext({viewport:{width,height:900}});const page=await context.newPage();const errors=[],failed=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base)&&/\.(?:js|css|webp|png|html)(?:\?|$)/i.test(r.url()))failed.push(r.url().split("?")[0]);});
    try{
-    await page.goto(base+"home.html",{waitUntil:"networkidle"});
+    await page.goto(base,{waitUntil:"networkidle"});await page.waitForURL(/home\.html$/);
     const home=await page.evaluate(()=>{
      const paths=[...document.querySelectorAll(".journey-paths>a")],routes=[...document.querySelectorAll(".wcs-home-card")],links=[...document.querySelectorAll("a[href]")].filter(a=>a.getClientRects().length&&!a.closest("dialog:not([open])")).map(a=>a.getAttribute("href"));
      return {paths:paths.map(a=>({label:a.getAttribute("aria-label"),href:a.getAttribute("href"),height:a.getBoundingClientRect().height})),routes:routes.map(a=>a.dataset.route),overflow:document.documentElement.scrollWidth-innerWidth,duplicates:links.filter((v,i)=>v.startsWith("./index.html?view=")&&links.indexOf(v)!==i),images:[...document.querySelectorAll(".journey-path img,.wcs-home-card img")].every(i=>i.complete&&i.naturalWidth>0),primaryTop:paths[0]?.getBoundingClientRect().top};
@@ -28,12 +28,43 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert.deepEqual(home.routes,["creator","sheet","play","spells","shop","characters","adventures","rules"]);
     assert.equal(home.paths.length,3);assert.deepEqual(home.duplicates,[]);assert.equal(home.images,true);assert(home.overflow<=1,JSON.stringify(home));assert(home.paths.every(x=>x.height>=44));assert(home.primaryTop<900);
     await page.screenshot({path:path.join(out,"home-"+width+".png"),fullPage:true});
+    if(width===390){
+     await page.goto(base+"?_dnd5r_build=qa",{waitUntil:"networkidle"});
+     await page.waitForURL(/home\.html\?_dnd5r_build=qa$/);
+     await page.goto(base+"?view=creator",{waitUntil:"domcontentloaded"});
+     assert(new URL(page.url()).searchParams.get("view")==="creator"&&!page.url().includes("home.html"));
+     await page.goto(base+"home.html",{waitUntil:"networkidle"});
+    }
     await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
-    await page.waitForURL(/academy\.html/);await page.locator(".academy-choice").first().waitFor({state:"visible"});
+    await page.waitForURL(/academy\.html/);await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
+    assert.equal(await page.locator(".academy-foundations-card").count(),2);
+    assert.match(await page.locator(".academy-foundations-card").last().innerText(),/d20/i);
+    assert.equal(await page.locator(".academy-choice").count(),0);
+    assert(await page.locator("#academyQuiz").isHidden(),"no duplicate restart on welcome");
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,"foundation overflow");
+    await page.screenshot({path:path.join(out,"foundations-"+width+".png"),fullPage:true});
+    if(width===390){
+     const legacy=await browser.newContext({viewport:{width:390,height:900}});
+     try{
+      const p=await legacy.newPage();
+      await p.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});
+      await p.locator("#academyChooseRules").click();
+      await p.waitForURL(/index\.html\?view=creator/);
+      await p.locator("#rulesetModal.open [data-ruleset='2014']").click();
+      await p.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
+      assert(await p.locator("#firstVisitOpenQuiz").isHidden());
+      await p.locator("#firstVisitStartGuide").click();
+      await p.locator("#academyGuidedCoach").waitFor({state:"visible"});
+      assert.equal(await p.evaluate(()=>S.ruleset),"2014");
+     }finally{await legacy.close()}
+    }
+    await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),modeKey),"novice");
     assert.equal(await page.locator(".academy-choice").count(),4);
     await page.locator(".academy-choice").first().click();await page.locator(".academy-nav button").last().click();
     await page.reload({waitUntil:"networkidle"});assert.match(await page.locator(".academy-progress").innerText(),/2\s*\/\s*10/);
+    await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});assert.match(await page.locator("#academyContinueQuiz").innerText(),/已回答 1 \/ 10/);
+    await page.locator("#academyContinueQuiz").click();assert.match(await page.locator(".academy-progress").innerText(),/2\s*\/\s*10/);
     await page.goto(base+"home.html",{waitUntil:"networkidle"});await page.getByRole("link",{name:"我已經會創角，直接開始"}).click();
     await page.waitForURL(/index\.html\?view=creator/);await page.locator("#rulesetModal.open").waitFor({state:"visible"});
     assert.equal(await page.locator("#firstVisitModal.open").count(),0,"explicit homepage expert choice must not ask skill level again");

@@ -225,3 +225,18 @@ p{margin:6px 0 12px}
    body.academy-dossier #academyContent .academy-nav{margin-top:10px}
  }
 }
+
+/* First-time learning route: existing lesson content, never a second character state. */
+body.academy-dossier.academy-foundations-active #academyMain .academy-hero .academy-actions{display:none}
+body.academy-foundations-active .academy-hero{padding-block:12px}
+body.academy-foundations-active .academy-hero>p{display:none}
+body.academy-foundations-active #academyTitle{font-size:clamp(21px,2vw,29px);margin:0}
+.academy-foundations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:16px}
+.academy-foundations-card{min-width:0;border:1px solid #bcad8e;border-radius:12px;background:#fffaf0;padding:16px;color:#3d3529;line-height:1.65;font-size:16px}
+.academy-foundations-card h3{margin:0 0 8px;font-size:20px;color:#354b36}
+.academy-foundations-card p{margin:8px 0;overflow-wrap:anywhere}
+.academy-foundations-art{width:68px;height:68px;object-fit:contain;float:right;margin:0 0 8px 10px}
+.academy-foundations-editions{border-top:1px solid #c9b99c;padding-top:12px}
+.academy-foundations-editions h3{font-size:20px;margin:8px 0}
+.academy-foundations-editions .academy-button{min-height:44px;margin:5px 8px 5px 0;text-align:center;white-space:normal}
+@media(max-width:760px){.academy-foundations-grid{grid-template-columns:1fr;gap:10px}.academy-foundations-card{padding:13px}.academy-foundations-editions .academy-button{display:flex;width:100%;box-sizing:border-box;justify-content:center;margin:6px 0}}

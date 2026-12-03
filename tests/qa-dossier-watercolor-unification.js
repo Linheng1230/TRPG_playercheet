@@ -72,6 +72,8 @@ const report=[];
       assert(homeMetrics.overflow<=2,"home overflow "+width+" "+homeMetrics.overflow);
       await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
       await page.waitForURL(/academy\.html/);
+      assert.equal(await page.locator(".academy-foundations-card").count(),2);
+      await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
       const academy=await page.evaluate(()=>{
         const hero=getComputedStyle(document.querySelector(".academy-hero"));
         const c=document.querySelector(".academy-choice");
