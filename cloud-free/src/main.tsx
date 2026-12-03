@@ -212,7 +212,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     }catch(e){setMessage(e instanceof Error?e.message:"加入戰役失敗");}
     finally{setPending(false);}
   };
-  return <><header className="topbar"><span className="eyebrow">D&D 5R｜雲端卷宗</span><SiteAccountLinks root="../"/><div className="topbar-actions"><a href="../index.html?view=sheet" aria-label="返回角色卡">返回角色卡</a><button type="button" disabled={pending} onClick={()=>{clearSyncSession();void signOut();}}>登出</button></div></header>
+  return <><header className="topbar"><span className="eyebrow">D&D 5R｜雲端卷宗</span><SiteAccountLinks root="../" current="vault"/><div className="topbar-actions"><a href="../index.html?view=sheet" aria-label="返回角色卡">返回角色卡</a><button type="button" disabled={pending} onClick={()=>{clearSyncSession();void signOut();}}>登出</button></div></header>
     <main>
       <section className="hero"><h1>我的冒險角色庫</h1><p>換裝置登入後，按「開啟角色」即可從雲端取回角色並直接進入原角色卡，不必手動匯入 JSON。編輯後會先保存在這個瀏覽器；要更新雲端版本仍須在此頁重新儲存，且不同版本會先詢問，不會自動覆寫。</p></section>
       {message&&<p className="message" role="status">{message}</p>}
@@ -283,7 +283,7 @@ function ConnectedApp(){
   const [signupAutoMerge,setSignupAutoMerge]=useState(false);
   return isLoading?<main className="panel">正在驗證登入狀態…</main>
     :isAuthenticated?<Vault autoMergeAfterSignup={signupAutoMerge} onAutoMergeHandled={()=>setSignupAutoMerge(false)}/>
-    :<main className="auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>new URL("./",location.href).href} onSignupAutoMerge={()=>setSignupAutoMerge(true)}/><SiteAccountLinks root="../"/></main>;
+    :<main className="auth-wrap journey-auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>new URL("./",location.href).href} onSignupAutoMerge={()=>setSignupAutoMerge(true)}/></main>;
 }
 function App(){return connected&&client?<ConvexAuthProvider client={client} api={anyApi.auth as any}><ConnectedApp/></ConvexAuthProvider>:<main className="offline"><h1>D&D 5R｜雲端角色庫</h1><h2>尚未啟用雲端連線</h2><p>此版本尚未連接免費 Convex 專案，不能註冊或上傳角色。你仍可使用原本的創角網站與 JSON 存檔。</p><a href="../index.html">返回創角</a></main>;}
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);

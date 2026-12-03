@@ -56,9 +56,10 @@ const report=[];
       await page.goto(base+"home.html",{waitUntil:"networkidle"});
       assert.equal(await page.locator(".wcs-home-card").count(),8,"8 original feature cards");
       assert.equal(await page.locator(".wcs-home-card .wcs-alpha-icon").count(),8,"No duplicate card illustrations");
-      assert.equal(await page.locator(".dossier-entry-link").count(),2);
-      assert.equal(await page.locator(".dossier-entry-link img.dossier-icon").count(),2);
-      assert.equal(await page.locator(".wcs-hero-nav img.dossier-nav-art").count(),10);
+      assert.equal(await page.locator(".journey-paths > a").count(),3,"Three clear starting paths");
+      assert.equal(await page.locator(".journey-paths > a img").count(),3,"Three illustrated starting paths");
+      assert.equal(await page.locator(".wcs-hero-nav a").count(),0,"Retire the redundant ten-link homepage menu");
+      assert.equal(await page.locator(".wcs-home-card[data-route=creator]").count(),1,"One creator entry");
       const homeMetrics=await page.evaluate(()=>{
         const e=document.querySelector(".wcs-home-card");
         const c=getComputedStyle(e);

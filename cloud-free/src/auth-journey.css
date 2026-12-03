@@ -1,0 +1,18 @@
+/* Shared account presentation only; never changes auth, redirect or storage logic. */
+.journey-auth-wrap.auth-wrap{width:100%;max-width:540px;margin:clamp(14px,5vh,55px) auto;padding:clamp(12px,3vw,24px)}
+.journey-auth-panel{box-sizing:border-box;width:100%;min-width:0;line-height:1.6}
+.journey-auth-panel .journey-auth-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.journey-auth-heading img{width:76px;height:70px;flex:0 0 76px;object-fit:contain}
+.journey-auth-heading>div{min-width:0}
+.journey-auth-panel .journey-auth-heading h2{border:0;padding:0;margin:0 0 4px;font-size:clamp(21px,3vw,27px);line-height:1.3}
+.journey-auth-panel .journey-auth-heading p{color:#5b503e;font-size:15px;line-height:1.55;margin:0}
+.journey-auth-panel .journey-google-option{padding:14px;border:1px solid #a3ad8d;border-radius:10px;background:#eef0e3}
+.journey-auth-panel .journey-google-option p{font-size:14px;line-height:1.55;margin:8px 0 0;color:#514c3c}
+.journey-auth-panel .journey-google-button,#site-account-root .site-account-dialog .journey-google-button{display:block;width:100%;min-height:48px;padding:12px 16px;font-size:16px;font-weight:700;line-height:1.4;color:#fffdf5;background:#38553c;border:1px solid #38553c;border-radius:7px}
+.journey-auth-divider{display:flex;gap:9px;align-items:center;margin:20px 0 13px;font-weight:600;font-size:14px;color:#65583f}
+.journey-auth-divider::before,.journey-auth-divider::after{content:"";flex:1;height:1px;background:#c9baa1}
+.journey-auth-panel .journey-auth-note{font-size:13px;line-height:1.6;color:#6b5d46;margin:9px 0 15px}
+.journey-auth-panel .journey-auth-guest{padding-top:15px;border-top:1px solid #c9baa1;font-size:15px;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.journey-auth-guest strong,.journey-auth-guest p{flex-basis:100%;margin:0}
+.journey-auth-panel .journey-auth-guest a{display:inline-flex;align-items:center;min-height:44px;color:#38553c;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:360px){.journey-auth-heading img{width:55px;height:55px;flex-basis:55px}.journey-auth-wrap.auth-wrap{padding:10px}.journey-auth-panel .journey-auth-guest a{flex-basis:100%;min-height:38px}}
