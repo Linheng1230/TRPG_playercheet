@@ -1821,10 +1821,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
-<script src="assets/shared-dice-core.js?v=71fc2b41"></script>
+<script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
-<script src="assets/play-action-deck-5r.js?v=207-v1"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=207-v1"></script>
+<script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
+<script src="assets/shared-spell-dice-5r.js?v=207-v2"></script>
+<script src="assets/play-action-deck-5r.js?v=207-v2"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=207-v2"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -8066,7 +8068,7 @@ function playStatusSpellcasting(){
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:spellAttackBonus(score)};
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),abilityMod:mod(score),attack:spellAttackBonus(score)};
  }).filter(Boolean);
 }
 function playStatusResourceCanonicalRule(r){

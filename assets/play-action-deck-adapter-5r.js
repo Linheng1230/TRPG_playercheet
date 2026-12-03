@@ -7,12 +7,14 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
  const byName=new Map(db.map(sp=>[sp.n,sp]));
  const metadata=spellMetaDb();
  const slots=playStatusSlots();
+ const profiles=playStatusSpellcasting();
+ const profileFor=name=>profiles.find(p=>p.name===name);
  const freeSpeciesNames=new Set(playStatusSpeciesSpellGrants().map(x=>x.name));
  const hasUsableSlot=lv=>lv>0&&slots.some(x=>x.key==="pact"
   ?(Number(String(x.label).match(/\d+/)?.[0])||0)>=lv
   :Number(String(x.key).slice(1))>=lv);
  const picked=[],byId=new Map(),unmapped=new Set();
- const add=(raw,source)=>{
+ const add=(raw,source,profile=null)=>{
   const name=typeof raw==="string"?raw:(raw?.n||raw?.name||"");
   if(!name)return;
   const canonical=edition==="2024"?normalizeSpellName2024(name):spell14Name(name);
@@ -29,13 +31,14 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   if(existing){
    existing.freeResource ||= freeSpeciesNames.has(sp.n);
    existing.slotAvailable ||= slotAvailable;
+    if(profile)existing.rollProfiles.set(profile.name,profile);
    if(sourceText&&!existing.src.split("／").includes(sourceText))existing.src+=(existing.src?"／":"")+sourceText;
    return;
   }
   const row={
    id,n:sp.n,name:spellNameText(sp),lv:sp.lv,
    time:m.time||"",range:m.range||"",con:sp.con,rit:sp.rit,src:sourceText,
-   freeResource:freeSpeciesNames.has(sp.n),slotAvailable,
+   freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
    fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit}),
@@ -46,9 +49,9 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
  if(edition==="2014"){
   for(const ci of castingProfiles2014()){
    const st=S.spellByClass?.[ci.name]||{};
-   (st.cantrips||[]).forEach(n=>add(n,"職業戲法"));
-   (ci.kind==="book"?(st.prepared||[]):(st.known||[])).forEach(n=>add(n,"已準備／已知"));
-   fixedSpells2014(ci.name).forEach(x=>add(x,"恆定準備"));
+   (st.cantrips||[]).forEach(n=>add(n,"職業戲法",profileFor(ci.name)));
+   (ci.kind==="book"?(st.prepared||[]):(st.known||[])).forEach(n=>add(n,"已準備／已知",profileFor(ci.name)));
+   fixedSpells2014(ci.name).forEach(x=>add(x,"恆定準備",profileFor(ci.name)));
    if(ci.name==="邪術師"){
     const cs=S.classChoices14?.["邪術師"]||{};
     [6,7,8,9].forEach(lv=>{if(cs["arcanum"+lv])add(cs["arcanum"+lv],"玄奧秘法")});
@@ -56,10 +59,16 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   }
   featGrantedSpells().forEach(x=>add(x,x.src||"來源授予"));
  }else{
-  [...S.cantrips,...(S.styleCantrips2024||[])].forEach(n=>add(n,"戲法"));
-  [...S.prepared].forEach(n=>add(n,"已準備"));
+  [...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
+   (S.styleCantrips2024||[]).forEach(n=>add(n,"戲法"));
+  [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
   grantedSpells2024().forEach(x=>add(x,x.src||"特性授予"));
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
+ }
+ for(const r of picked){
+  const ps=[...r.rollProfiles.values()],profile=ps.length===1?{...ps[0],attack:affectedD20(ps[0].attack)}:null;
+  const ranks=r.slotAvailable?slots.filter(x=>x.max>(S.slotsUsed[x.key]||0)).map(x=>x.level):[];
+  r.rollOptions=window.SharedSpellDice5R?.options(edition,r.rollSpell,S.level,ranks,profile)||[];
  }
  const crossbowExpert=edition==="2024"&&hasFeatNamed("弩術專家");
  const weapons=(S.gear?.weapons||[]).map(n=>{

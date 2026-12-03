@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import argparse, hashlib
 PIN = "71fc2b41d9077ebb611b362b4dbce268d332dd432b83a08e268551e3efce6a40"
 parser = argparse.ArgumentParser()
@@ -58,8 +58,17 @@ const RollerUtil = {randomise: faces => {
 }};
 const Math = Object.create(root.Math);
 Object.defineProperty(Math, "random", {value: () => (RollerUtil.randomise(4294967296)-1)/4294967296});
+function installCore(Renderer, Parser, SortUtil, JqueryUtil, RollerUtil, Math) {
 """
 suffix = """
+}
+installCore(Renderer, Parser, SortUtil, JqueryUtil, RollerUtil, Math);
+// Native 5etools UI retains its own existing metadata, macros and renderer. The same AST implementation is installed, without a second parser.
+function installNative(target, deps) {
+  if (!target?.dice || !deps?.Parser || !deps?.RollerUtil || !deps?.SortUtil || !deps?.JqueryUtil) throw new TypeError("Missing native dice dependencies");
+  installCore(target, deps.Parser, deps.SortUtil, deps.JqueryUtil, deps.RollerUtil, root.Math);
+  return target.dice.lang;
+}
 function roll(expression, options = {}) {
   if (typeof expression !== "string" || !expression.trim() || expression.length > 256) throw new RangeError("Invalid dice expression length");
   if (active) throw new Error("Reentrant roll");
@@ -75,7 +84,7 @@ function roll(expression, options = {}) {
     return {expression: input, total, detail: (meta.text || []).join(""), detailMarkdown: (meta.md || []).join(""), rolls: state.rolls};
   } finally { active = null; }
 }
-const api = Object.freeze({version: "native-2.28.1-" + "71fc2b41", sourceSha256: """ + repr(PIN) + """, roll});
+const api = Object.freeze({version: "native-2.28.1-" + "71fc2b41", sourceSha256: """ + repr(PIN) + """, roll, installNative});
 if (typeof module === "object" && module.exports) module.exports = api;
 else root.SharedDiceCore = api;
 })(globalThis);
