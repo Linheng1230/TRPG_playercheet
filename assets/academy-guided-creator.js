@@ -233,7 +233,7 @@ function abilityBar(){
  const untouched=S.method==="array"&&!S.abilitiesConfirmed &&
   ABILITIES.every(a=>S.base[a.k]==null);
  const summary=document.createElement("p");
- summary.textContent="建議分配（"+proposal.cls+"）："+
+ summary.textContent="建議分配（"+displayName5R("classes",proposal.cls)+"）："+
   ABILITIES.map(a=>a.n+" "+proposal.base[a.k]).join("、")+"。";
  const note=document.createElement("p");
  note.textContent=untouched?"可以套用，再自行調整；背景加值依目前背景提供的三項屬性分配。":
@@ -268,8 +268,8 @@ function update(){
   message.textContent=step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":instructions[step];
   const status=[];
   if(step===1){
-   if(S.bg)status.push("背景："+S.bg.n+(S.bgConfirmed?"（已確認）":"（待確認）"));
-   if(S.sp)status.push("物種："+S.sp.n+(S.spConfirmed?"（已確認）":"（待確認）"));
+   if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));
+   if(S.sp)status.push("物種："+displayName5R("species",S.sp.n)+(S.spConfirmed?"（已確認）":"（待確認）"));
   }
   if(step===2&&S.abilitiesConfirmed)status.push("屬性已確認，不會修改。");
   info.hidden=status.length===0;
