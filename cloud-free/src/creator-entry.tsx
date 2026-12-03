@@ -54,7 +54,7 @@ function SiteConnected({native}:{native:HTMLElement|null}){
     <button ref={trigger} className="site-account-trigger" type="button" disabled={auth.isLoading} onClick={()=>dialog.current?.showModal()}>{auth.isLoading?"確認帳號…":auth.isAuthenticated?"我的帳號":"登入／註冊"}</button>
     <dialog ref={dialog} className="site-account-dialog" aria-label="冒險者帳號" onClose={()=>trigger.current?.focus()}>
       <div className="site-account-heading"><strong>冒險者帳號</strong><button type="button" aria-label="關閉帳號視窗" onClick={()=>dialog.current?.close()}>×</button></div>
-      {auth.isAuthenticated?<><p role="status">已登入 · 可使用雲端角色庫</p><SiteAccountLinks/><button type="button" onClick={logout}>登出</button></>:<><AuthPanel redirectTo={redirect}/><p>不登入也可以使用創角、百科與跑團工具。</p><SiteAccountLinks/></>}
+      {auth.isAuthenticated?<><p role="status">已登入 · 可使用雲端角色庫</p><SiteAccountLinks/><button type="button" onClick={logout}>登出</button></>:<AuthPanel redirectTo={redirect} onContinueGuest={()=>dialog.current?.close()}/>}
     </dialog>
   </>;
 }
