@@ -18,6 +18,12 @@ const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-
    await page.goto(url.replace(/\/$/,"")+"/?qa-undo="+encodeURIComponent(marker),{waitUntil:"domcontentloaded"});
    await page.waitForSelector("#fileInput",{state:"attached"});
    await page.waitForTimeout(350);
+   const firstVisit=page.locator("#firstVisitModal.open");
+   if(await firstVisit.isVisible()){
+    await firstVisit.locator("#firstVisitExpert").click();
+    await firstVisit.waitFor({state:"hidden"});
+    await page.locator("#rulesetModal.open").waitFor({state:"visible"});
+   }
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const save=JSON.parse(JSON.stringify(fixture));
    save.id=marker;save.meta={...(save.meta||{}),name:marker};
