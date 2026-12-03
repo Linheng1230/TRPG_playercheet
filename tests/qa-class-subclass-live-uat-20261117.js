@@ -4,24 +4,37 @@ const crypto=require("node:crypto"),fs=require("node:fs"),path=require("node:pat
 const {chromium}=require("playwright");
 const SITE=(process.env.QA_LIVE_SITE||"https://linheng1230.github.io/TRPG_playercheet/").replace(/\/?$/,"/");
 const QA_SHA=process.env.QA_EXPECTED_SHA||"";
-const file=path.resolve(__dirname,"../index.html");
 const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
 (async()=>{
- // Pages stamps the deployment SHA into HTML. Compare the reviewed published artifact,
- // not the unstamped repository template; keep the exact byte-parity assertion.
- const source=fs.readFileSync(file,"utf8").replace(/\r\n/g,"\n");
- const token="__DND5R_BUILD_VERSION__";
- let reviewed=source;
- if(source.includes(token)){
+ // The uploader consumes the prepared artifact (version stamp AND cloud bridge).
+ // Compare its exact bytes, not a reconstruction of the repository template.
+ const smoke=process.env.QA_SKIP_PARITY==="1";
+ const candidate=process.env.QA_REVIEWED_INDEX;
+ let local=null, verifiedSha="";
+ if(!smoke){
   assert(/^[0-9a-f]{40}$/.test(QA_SHA),"Published build requires an exact 40-character commit SHA");
-  assert.equal(source.split(token).length,2,"Expected exactly one version placeholder in index.html");
-  reviewed=source.replace(token,QA_SHA);
+  assert(candidate,"QA_REVIEWED_INDEX must point to the prepared Pages artifact");
+  local=fs.readFileSync(candidate);
+  const manifest=JSON.parse(fs.readFileSync(path.join(path.dirname(candidate),"site-version.json"),"utf8"));
+  assert.equal(manifest.sha,QA_SHA,"Prepared artifact SHA differs");
  }
- const local=Buffer.from(reviewed,"utf8");
- const response=await fetch(SITE+"index.html?live-class-qa="+encodeURIComponent(QA_SHA),{cache:"no-store"});
- assert.equal(response.status,200,"Production Pages must be reachable");
- const live=Buffer.from(await response.arrayBuffer());
- if(process.env.QA_SKIP_PARITY!=="1")assert.equal(sum(live),sum(local),"Published index.html differs from the reviewed repository version; wait for deployment, do not claim Live PASS");
+ let lastError;
+ for(let attempt=0;attempt<15;attempt++){
+  try{
+   const query="?live-class-qa="+encodeURIComponent(QA_SHA)+"&attempt="+attempt;
+   const versionResponse=await fetch(SITE+"site-version.json"+query,{cache:"no-store"});
+   assert.equal(versionResponse.status,200,"Published version must be reachable");
+   const version=await versionResponse.json();
+   assert(/^[0-9a-f]{40}$/.test(version.sha),"Published version SHA missing");
+   if(!smoke)assert.equal(version.sha,QA_SHA,"Published version SHA differs");
+   const response=await fetch(SITE+"index.html"+query,{cache:"no-store"});
+   assert.equal(response.status,200,"Production Pages must be reachable");
+   const live=Buffer.from(await response.arrayBuffer());
+   if(!smoke)assert.equal(sum(live),sum(local),"Published index.html differs from prepared Pages artifact");
+   verifiedSha=version.sha;lastError=null;break;
+  }catch(e){lastError=e;if(attempt<14)await new Promise(r=>setTimeout(r,5000));}
+ }
+ if(lastError)throw lastError;
  const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  const routes=[
   {cls:"遊俠",sub:"獵人",level:3,key:"hunterPrey"},
@@ -33,7 +46,9 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
   for(const width of [320,390,1440]){
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(SITE+"?qa="+encodeURIComponent(QA_SHA),{waitUntil:"networkidle"});
+   await page.goto(SITE+"?qa="+encodeURIComponent(verifiedSha),{waitUntil:"domcontentloaded"});
+   await page.waitForTimeout(400);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    if(process.env.QA_SKIP_PARITY!=="1"){
     // Three verified truncation regressions: quotes inside unescaped HTML attributes
@@ -103,5 +118,5 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
    await page.close();
   }
  }finally{await browser.close();}
- console.log("PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:sum(local),sha:QA_SHA}));
+ console.log(smoke?"PRODUCTION_SMOKE_PASS":"PUBLISHED_SHA256_PARITY_PASS",JSON.stringify({site:SITE,expected:local?sum(local):null,sha:verifiedSha}));
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
