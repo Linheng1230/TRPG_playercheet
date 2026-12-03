@@ -192,7 +192,7 @@ const coachTargets={
   4:[["#fName","填寫角色名稱與個人資訊"],["[data-step='4'] .step-nav","檢查角色資訊"]],
   5:[["[data-step='5'] .step-title","查看職業升級與子職業"],["[data-step='5'] .step-nav","完成升級選擇後繼續"]],
   6:[["[data-step='6'] .step-title","施法者在此選擇法術"],["[data-step='6'] .step-nav","確認法術後繼續"]],
-  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .step-nav","儲存或匯出角色卡"]],
+  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .fs-toolbar","查看跑團入口與匯出選項"]],
   14:[["[data-step='14'] .step-title","選擇起始裝備方案"],["[data-step='14'] .step-nav","確認領取後繼續"]]
 };
 let hintIndex=0,lastGuideStep=-1,activeHighlight=null;
