@@ -9634,17 +9634,17 @@ function renderGeneralFeatQuick5R(){
  const rows=filteredGeneralFeats5R(),all=featReferenceRows5R();
  const categoryButtons=GFEAT_CATEGORY_FILTERS_5R.map(([id,label])=>`<button type="button" data-gf-category="${id}" class="${gfeatRefFilter.category===id?"active":""}">${label}</button>`).join("");
  const abilityButtons=GFEAT_ABILITY_FILTERS_5R.map(([id,label])=>`<button type="button" data-gf-ability="${id}" class="${gfeatRefFilter.ability===id?"active":""}">${label}</button>`).join("");
- const purposeButtons=[["all","??"],["combat","??"],["magic","??"],["life","??"],["exploration","??"],["social","??"]].map(([id,label])=>'<button type="button" data-gf-purpose="'+id+'" class="'+(gfeatRefFilter.purpose===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.purpose===id)+'">'+label+'</button>').join("");
+ const purposeButtons=[["all","\u5168\u90e8"],["combat","\u6230\u9b25"],["magic","\u9b54\u6cd5"],["life","\u751f\u6d3b"],["exploration","\u63a2\u7d22"],["social","\u793e\u4ea4"]].map(([id,label])=>'<button type="button" data-gf-purpose="'+id+'" class="'+(gfeatRefFilter.purpose===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.purpose===id)+'">'+label+'</button>').join("");
  const slots=featImportSlots(),selected=featImportSelectedSlot();
  const slotButtons=slots.map(s=>`<button type="button" data-feat-import-slot="${escFeatureHTML(s.key)}" class="${selected?.key===s.key?"active":""}" aria-pressed="${selected?.key===s.key}">${escFeatureHTML(displayName5R("classes",s.className))} ${s.lv} 級</button>`).join("");
  const targetHint=slots.length?selected?"已選好導入的等級":"請先選擇導入哪個升級等級":"尚無可使用的升級專長欄位；請先建立角色並提高等級";
  return `<div class="ref-quick-panel" data-gfeat-quick="1">
    <div class="ref-quick-tools"><input id="gfeatRefQ" value="${escFeatureHTML(gfeatRefFilter.q)}" placeholder="搜尋專長、先決條件或效果…"></div>
    <div class="ref-quick-row"><span class="ref-quick-label">&#29992;&#36884;</span><div class="ref-quick-chips">${purposeButtons}</div></div>
-   <p class="ref-quick-note">&#29992;&#36884;&#20998;&#39006;&#38750;&#29983;&#27963;&#23560;&#38263;&#38989;&#24230;&#25480;&#27402;&#65307;&#28151;&#21512;&#39006;&#21516;&#26178;&#20986;&#29694;&#22312;&#25136;&#39717;&#33287;&#29983;&#27963;&#24555;&#31621;&#12290;</p>
+   <p class="ref-quick-note">&#29992;&#36884;&#20677;&#29992;&#26044;&#25628;&#23563;&#31684;&#22285;&#65292;&#19981;&#26032;&#22686;&#20808;&#27770;&#26781;&#20214;&#25110;&#29983;&#27963;&#23560;&#38263;&#38989;&#24230;&#65307;&#19968;&#38917;&#23560;&#38263;&#21487;&#21516;&#26178;&#26377;&#22810;&#31278;&#29992;&#36884;&#27161;&#31844;&#12290;</p>
    <div class="ref-quick-row"><span class="ref-quick-label">分類</span><div class="ref-quick-chips">${categoryButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">屬性加值</span><div class="ref-quick-chips">${abilityButtons}</div></div>
-   <div class="ref-quick-row"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> ??????????????</label></div>
+   <div class="ref-quick-row"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> &#21482;&#39023;&#31034;&#30446;&#21069;&#31526;&#21512;&#36039;&#26684;&#30340;&#36890;&#29992;&#23560;&#38263;</label></div>
    <div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
    <div class="ref-quick-note" role="status">${targetHint}。通用專長可導入升級；起源專長需在創角選擇，史詩恩賜則須達 19 級。</div>
    <div class="ref-quick-note">共 ${rows.length} / ${all.length} 項；可依分類與屬性快速縮小範圍，再查看完整先決條件與效果。</div>
