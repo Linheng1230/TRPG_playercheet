@@ -166,6 +166,17 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    assert.deepEqual(await page.evaluate(()=>({cantrips:[...S.cantrips].sort(),prepared:[...S.prepared].sort()})),{cantrips:completed.cantrips,prepared:completed.prepared},"reload preserves exact spell selections");
    await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
    assert.equal(await hp.innerText(),initial);
+   if(width===390&&!caster){
+    await page.goto(base+"home.html",{waitUntil:"networkidle"});
+    await page.getByRole("link",{name:"我已有角色，開啟角色庫"}).click();
+    await page.locator("#rosterModal.open").waitFor({state:"visible"});
+    const role=page.locator("#rosterList [data-load="+JSON.stringify(completed.id)+"]");
+    assert(await role.isVisible());
+    await role.click();
+    assert.equal(await page.evaluate(()=>S.id),completed.id);
+    assert.equal(await page.locator("#fName").inputValue(),completed.name);
+    assert.equal(await page.locator("#rosterModal.open").count(),0);
+   }
    assert.deepEqual(errors,[],"browser errors");
    report.push({width,caster,cls:chosen,bg,sp,confirmed:"class+origin+abilities+skills+language+class choices+gear+save+HP undo+reload",state:snapshot,errors});
    await ctx.close();
