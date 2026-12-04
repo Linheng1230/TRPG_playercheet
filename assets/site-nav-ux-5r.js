@@ -91,6 +91,7 @@ style.textContent=[
  "nav.steps .nav-ux-back:focus-visible{outline:3px solid #e1b64c;outline-offset:-3px}",
  "nav.steps .nav-ux-back-short{display:none}",
  "@media(max-width:620px){nav.steps .nav-ux-back{padding:8px 9px;gap:4px}nav.steps .nav-ux-back-long{display:none}nav.steps .nav-ux-back-short{display:inline}}",
+ "@media screen{main:has(.step-panel.active:is([data-step='8'],[data-step='9'],[data-step='12'],[data-step='13'])){grid-template-columns:minmax(0,1fr)!important}main:has(.step-panel.active:is([data-step='8'],[data-step='9'],[data-step='12'],[data-step='13']))>aside.sheet{display:none!important}}",
  "@media print{nav.steps .nav-ux-strip{display:none!important}}"
 ].join("\n");
 document.head.appendChild(style);
