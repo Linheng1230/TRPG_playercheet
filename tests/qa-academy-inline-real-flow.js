@@ -14,7 +14,10 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    page.on("dialog",d=>d.accept());
-   await page.goto(base+"academy.html",{waitUntil:"domcontentloaded"});
+   // Start from the actual shared directory URL on HTTP; file:// retains explicit creator behavior.
+   await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"domcontentloaded"});
+   await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+   await page.locator("#academyContinueQuiz").click();
    for(let i=0;i<10;i++){
     await page.locator(".academy-choice").first().click();
     await page.locator(".academy-nav button").last().click();
@@ -173,7 +176,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    try{
-    await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});
+    await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"networkidle"});
+    await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
     await page.locator("#academyChooseRules").click();
     await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
     await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
