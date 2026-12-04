@@ -241,6 +241,59 @@ function renderQuestion() {
  back.disabled=state.q===0;
  nav.append(back,next);panel.append(nav);main.append(panel);
 }
+
+/* Read-only teaching exercise, never saves progress or changes role state. */
+function renderBeginnerDiceTrial(){
+  const lesson=make("section","academy-first-dice");
+  lesson.id="academyFirstDiceLesson";
+  lesson.setAttribute("aria-label","第一次擲二十面骰教學");
+  lesson.append(make("p","academy-d20-overline","小試身手｜不用角色卡也能玩"),
+    make("h3","","你的第一顆 d20：試著溜過橋！"),
+    make("p","academy-first-dice-intro","橋上有個哥布林攔路：「過橋？先交 100 枚金幣！」你決定趁牠在數錢的時候溜過去。"));
+  const chat=make("div","academy-first-dialogue");
+  for(const [type,who,words] of [
+    ["player","玩家（你）","「我趁牠分心，偷偷溜過去！」"],
+    ["dm","DM（主持人）","「可以啊！來擲一顆 d20。這次難度是 DC 12。」"]
+  ]){
+    const line=make("div","academy-dialogue-line academy-dialogue-"+type);
+    line.append(make("strong","",who),make("p","",words));chat.append(line);
+  }
+  lesson.append(chat);
+  const explain=make("div","academy-d20-explain");
+  explain.append(paintedIcon("d20","academy-d20-painted"),
+    make("p","","d20 就是一顆「20 面骰」。d 是骰子，20 表示有 20 個面。你只要擲骰、加上角色的加值，再跟主持人設定的難度比一比就好。"));
+  lesson.append(explain);
+  const formula=make("div","academy-d20-math");
+  const blue=make("div","academy-d20-number academy-d20-number-roll");
+  const face=make("strong","academy-d20-number-value","？");face.id="academyD20Rolled";
+  blue.append(make("span","academy-d20-number-label","藍色｜擲到幾？"),face);
+  const green=make("div","academy-d20-number academy-d20-number-bonus");
+  green.append(make("span","academy-d20-number-label","綠色｜角色加值"),make("strong","academy-d20-number-value","+2"));
+  const sum=make("div","academy-d20-number academy-d20-number-total");
+  const total=make("strong","academy-d20-number-value","？");total.id="academyD20Total";
+  sum.append(make("span","academy-d20-number-label","你的總數"),total);
+  formula.append(blue,make("span","academy-d20-operator","+"),green,make("span","academy-d20-operator","＝"),sum);
+  lesson.append(formula,make("p","academy-d20-target","橘色｜DC 是「難度數字」。這次 DC 12，總數達到 12 就成功。+2 是練習用，正式跑團請看自己的角色卡。"));
+  const result=make("p","academy-d20-result","還沒擲骰。點一下，看看今天哥布林有沒有發現你！");
+  result.id="academyD20Feedback";result.setAttribute("role","status");result.setAttribute("aria-live","polite");
+  const roll=btn("🎲 擲一顆 d20，看看能不能溜過去",()=>{
+    const bucket=new Uint32Array(1),limit=4294967280;
+    let random;
+    do{window.crypto.getRandomValues(bucket);random=bucket[0];}while(random>=limit);
+    const value=random%20+1,score=value+2,success=score>=12;
+    face.textContent=String(value);total.textContent=String(score);
+    result.className="academy-d20-result "+(success?"academy-d20-win":"academy-d20-lose");
+    result.dataset.outcome=success?"success":"failure";
+    result.textContent=success
+      ?"成功！擲出 "+value+"，加 2 得 "+score+"。哥布林還在數錢，你已經溜過橋啦！"
+      :"沒成功，但故事還沒結束！擲出 "+value+"，加 2 得 "+score+"，還沒達到 12。哥布林發現你了，你接下來想怎麼辦？";
+    roll.textContent="🎲 再試一次 d20";
+  });
+  roll.id="academyRollD20";roll.classList.add("academy-d20-roll-button");
+  lesson.append(roll,result,make("p","academy-d20-hint","小提醒：不是每件事都要擲骰，主持人會判斷什麼時候需要。d6 是六面骰、d8 是八面骰，常用來算傷害。一般能力檢定擲到 20 不一定自動成功；攻擊命中另有重擊規則。"));
+  return lesson;
+}
+
 function renderWelcome(){
  const title=document.getElementById("academyTitle");
  if(title){const art=title.querySelector("img");title.replaceChildren(...(art?[art]:[]),document.createTextNode("新手學院"));}
@@ -248,17 +301,24 @@ function renderWelcome(){
  const lessons=content?.ruleset==="2024"?content.lessons:null;
  const welcome=lessons?.find(x=>x.id==="lesson.welcome");
  const checks=lessons?.find(x=>x.id==="lesson.checks");
- heading("第一次玩 D&D，從這裡開始","第 1 步｜認識玩法 → 選擇規則 → 建立你的角色");
+ heading("歡迎來玩 D&D！連 d20 都不懂也沒關係","你只要說「我想做什麼」。其他的，我們邊玩邊學就好。");
+ const jump=make("a","academy-button academy-d20-jump","🎲 我想先試擲 d20");
+ jump.id="academyRollJump";jump.href="#academyFirstDiceLesson";
+ main.append(jump);
  if(welcome&&checks){
   const cards=make("div","academy-foundations-grid");
-  for(const [lesson,art] of [[welcome,"rulebook"],[checks,"d20"]]){
+  const intro=[
+   ["rulebook","D&D 是什麼？大家一起玩故事","D&D 是一種 TRPG（桌上角色扮演遊戲）。不用背台詞、不用會演戲，只要說你想讓角色做什麼。","DM（主持人）說：門後有腳步聲。你可以說：我先偷聽看看！"],
+   ["d20","d20 是什麼？一顆 20 面骰！","d20 可以擲出 1 到 20。主持人覺得這件事可能失敗時，才會請你擲骰；不是每說一句話就要擲。","擲到 11，加上角色的 +2，總數是 13。難度 DC 12 就達標。"]
+  ];
+  for(const [art,title,summary,example] of intro){
    const card=make("article","academy-foundations-card");
-   card.append(paintedIcon(art,"academy-foundations-art"),make("h3","",lesson.title),make("p","",lesson.summary));
-   paragraph(card,"舉例",lesson.example);
-   cards.append(card);
+   card.append(paintedIcon(art,"academy-foundations-art"),make("h3","",title),make("p","",summary));
+   paragraph(card,"舉例",example);cards.append(card);
   }
   main.append(cards);
  }
+ main.append(renderBeginnerDiceTrial());
  const choice=make("section","academy-foundations-editions");
  choice.append(make("h3","","第 2 步｜選擇這次冒險使用的規則"),make("p","academy-caption","請依主持人指定的版本。如果沒有指定，可先從 2024（5R）開始。"));
  const existing=Object.keys(state.answers).length;
