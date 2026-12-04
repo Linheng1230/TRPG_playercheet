@@ -7,6 +7,14 @@
   var params = new URLSearchParams(location.search);
   var fromAcademy = params.get("academy") === "1";
   var fromRoster = !fromAcademy && params.get("view") === "sheet" && params.get("entry") === "roster";
+  var fromReference = !fromAcademy && ["rules","spells","characters","adventures"].includes(params.get("view"));
+  var deferredCreation = null;
+  function referenceStep() {
+    return typeof S !== "undefined" && [8,9,12,13].includes(S.step);
+  }
+  function creationStep() {
+    return typeof S !== "undefined" && ((S.step >= 0 && S.step <= 6) || S.step === 14);
+  }
   var rulesModal = document.getElementById("rulesetModal");
   var headerButton = document.getElementById("btnNewPlayerGuide");
   if (!rulesModal || !headerButton) return;
@@ -87,7 +95,17 @@
     else setGuide("stop");
   }
   document.querySelectorAll("#rulesetModal [data-ruleset]").forEach(function (b) {
-    b.addEventListener("click", function () { setTimeout(finishRuleset, 0); });
+    // A reference-only visitor can inspect a different edition without being
+    // thrown into the creator by the native reset. Never bypass a real role's confirmation.
+    var returnStep = null;
+    b.addEventListener("click", function () {
+      returnStep = referenceStep() && !S.cls ? S.step : null;
+    }, true);
+    b.addEventListener("click", function () {
+      if (returnStep !== null && !S.cls && S.ruleset === b.dataset.ruleset && !rulesModal.classList.contains("open") && S.step !== returnStep) go(returnStep);
+      returnStep = null;
+      setTimeout(finishRuleset, 0);
+    });
   });
   document.getElementById("firstVisitBeginner").addEventListener("click", function () {
     rememberChoice("novice");
@@ -140,6 +158,10 @@
         /* Quiz return already carries a verified academy bridge route. */
         return true;
       }
+      if (fromReference && referenceStep()) {
+        deferredCreation = options || {};
+        return true;
+      }
       if (options && options.hasSaved) { showRuleset(); return true; }
       /* file:// has undefined localStorage persistence; keep offline preview compatible. */
       if (location.protocol === "file:") { showRuleset(); return true; }
@@ -150,6 +172,17 @@
     getMode: readChoice,
     reopen: function () { openMenu(false); }
   };
+  // Delay creator-only prompts until the visitor actually chooses a creator tab.
+  // Capture the existing button before native nav render replaces its DOM.
+  document.addEventListener("click", function (event) {
+    if (!deferredCreation || !event.target.closest("#stepNav button")) return;
+    setTimeout(function () {
+      if (!deferredCreation || !creationStep()) return;
+      var options = deferredCreation;
+      deferredCreation = null;
+      if (!S.cls) window.DND5RFirstVisitGuide.bootstrap(options);
+    }, 0);
+  }, true);
   if (fromRoster) requestAnimationFrame(function () {
     var button = document.getElementById("btnRoster");
     var roster = document.getElementById("rosterModal");

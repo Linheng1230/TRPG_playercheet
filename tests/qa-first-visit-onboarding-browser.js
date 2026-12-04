@@ -132,6 +132,38 @@ async function novice2014(browser,url){
   outcomes.push({mode:"novice-2014",width:390,persisted:true,guideDismissed:true});
  }finally{await ctx.close();}
 }
+async function referenceEntry(browser,url){
+ for(const width of [390,1440]){
+  const {ctx,page,errors}=await makePage(browser,width);
+  try{
+   for(const [view,step] of [["characters",12],["spells",9],["rules",8],["adventures",13]]){
+    await page.goto(url+"index.html?view="+view,{waitUntil:"networkidle"});
+    assert.equal(await page.evaluate(()=>S.step),step);
+    assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0,"reference view must not prompt for creation");
+    assert(await page.locator("main > aside.sheet").isHidden(),"reference view has no unrelated character preview");
+    assert(await page.locator("#btnRuleset").isVisible(),"explicit edition switch remains available");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("dnd5r:first-visit:mode:v1")),null);
+    await noOverflow(page,view+" "+width);
+   }
+   await page.goto(url+"index.html?view=characters",{waitUntil:"networkidle"});
+   await page.locator("#btnRuleset").click();
+   await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
+   assert.equal(await page.evaluate(()=>S.step),12,"explicit reference edition switch stays in encyclopedia");
+   assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open").count(),0);
+   await page.locator("#stepNav .nav-primary button").filter({hasText:/^角色創建$/}).click();
+   await page.locator("#firstVisitModal.open").waitFor({state:"visible"});
+   await page.locator("#firstVisitExpert").click();
+   await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+   assert.equal(await page.evaluate(()=>S.step),0);
+   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
+   assert.equal(await page.evaluate(()=>!!S.cls),false);
+   assert.equal(await page.locator("main > aside.sheet").isVisible(),width===1440);
+   assert.deepEqual(errors,[]);
+   outcomes.push({case:"reference-entry",width,views:4,editionSwitch:true,deferredCreation:true});
+  }finally{await ctx.close();}
+ }
+}
 async function restore(browser,url){
  const {ctx,page,errors}=await makePage(browser,1440);
  try{
@@ -157,6 +189,7 @@ async function restore(browser,url){
   await noviceQuiz(browser,url);
   await novice2014(browser,url);
   await restore(browser,url);
+  await referenceEntry(browser,url);
   console.log("PASS FIRST_VISIT_BROWSER",JSON.stringify(outcomes));
  }finally{
   await browser.close();
