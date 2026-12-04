@@ -9,6 +9,7 @@ const {chromium}=require("playwright");
     await page.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>typeof go==="function"&&typeof renderLevel==="function"&&typeof saveCurrent==="function");
     await page.waitForTimeout(350);
+    if(await page.locator("#firstVisitModal.open").count()){await page.locator("#firstVisitExpert").click();await page.locator("#firstVisitModal.open").waitFor({state:"hidden"});}
     if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
     const init=await page.evaluate(()=>{
       S.ruleset="2024";syncRulesetUI();
@@ -46,6 +47,7 @@ const {chromium}=require("playwright");
     await page.reload();
     await page.waitForFunction(()=>typeof go==="function");
     await page.waitForTimeout(300);
+    if(await page.locator("#firstVisitModal.open").count()){await page.locator("#firstVisitExpert").click();await page.locator("#firstVisitModal.open").waitFor({state:"hidden"});}
     if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
     await page.evaluate(()=>go(5));
     assert.equal(await page.evaluate(()=>S.primalSkillConfirmed),true,"reload restores lock");
