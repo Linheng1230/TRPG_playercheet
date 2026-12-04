@@ -1,0 +1,41 @@
+name: QA Shared Dice Core and Real Player Flow
+on:
+  pull_request:
+    paths:
+      - index.html
+      - assets/shared-dice-*
+      - assets/shared-spell-dice-5r.js
+      - assets/data/shared-spell-dice-5r.js
+      - assets/play-action-deck-*.js
+      - tests/qa-shared-*.cjs
+      - tests/qa-academy-inline-real-flow.js
+      - .github/workflows/qa-shared-dice.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared-dice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact shared core, rules projections and fixture cases
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install --only-shell chromium
+          node tests/qa-shared-dice-core.cjs
+          node tests/qa-shared-spell-dice.cjs
+          node tests/qa-play-action-deck-5r.cjs
+          node tests/qa-shared-dice-browser.cjs
+          node tests/qa-shared-spell-dice-browser.cjs
+      - name: Actual saved roles in 2014 and 2024, dice clicks and reload
+        env:
+          QA_BASE: http://127.0.0.1:18766/
+          QA_SHARED_DICE: '1'
+        run: |
+          python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/shared-dice-http.log 2>&1 &
+          sleep 2
+          node tests/qa-academy-inline-real-flow.js
