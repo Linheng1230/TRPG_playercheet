@@ -20,6 +20,8 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  assert.deepEqual(visibleLabels,["\u5168\u90e8", "\u6230\u9b25", "\u9b54\u6cd5", "\u751f\u6d3b", "\u63a2\u7d22", "\u793e\u4ea4"],"purpose buttons must display Traditional Chinese, no ??");
  const visibleEligibility=await page.locator('label:has([data-gf-eligible-only])').textContent();
  assert(visibleEligibility?.includes("\u53ea\u986f\u793a\u76ee\u524d\u7b26\u5408\u8cc7\u683c\u7684\u901a\u7528\u5c08\u9577"),"eligibility filter label must display correctly");
+ const eligibleSize=await page.locator('label:has([data-gf-eligible-only])').evaluate(e=>({width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}));
+ assert(eligibleSize.width>=180&&eligibleSize.height<45,"eligibility label must fit without desktop/mobile narrow-column wrap");
  const noticeText=await page.locator('[data-gfeat-quick] > p.ref-quick-note').first().textContent();
  assert(noticeText?.includes("\u4e0d\u65b0\u589e\u5148\u6c7a\u689d\u4ef6"),"guidance must explain filters do not add prerequisites");
  assert(!/[?]{2,}|\uFFFD/.test(visibleLabels.join(" ")+visibleEligibility+noticeText),"No mojibake in new filter labels");
