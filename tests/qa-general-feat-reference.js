@@ -5,6 +5,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   const page=await browser.newPage({viewport});
   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"networkidle"});
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(12);refTab="gfeat";renderRef()});
   assert.equal(await page.locator('[data-gfeat-quick="1"]').count(),1,"5R feat quick module missing");

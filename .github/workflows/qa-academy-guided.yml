@@ -22,8 +22,11 @@ on:
       - tests/qa-academy-inline-creator-browser.js
       - tests/qa-academy-inline-ability-matrix.js
       - tests/qa-academy-inline-real-flow.js
+      - tests/qa-academy-first-session-browser.cjs
+      - assets/first-session-tutorial-5r.js
       - tests/qa-academy-guided-creator-browser.js
       - tests/qa-first-visit-onboarding-browser.js
+      - tests/qa-roster-bootstrap-ready.cjs
       - tests/qa-new-player-academy-browser.js
       - tests/qa-new-player-academy-critical-uat.js
       - tests/qa-new-player-academy-roundtrip-uat.js
@@ -81,10 +84,13 @@ jobs:
           export QA_ACADEMY_CRITICAL_REPORT="$RUNNER_TEMP/academy/critical.json"
           export QA_ACADEMY_EVIDENCE_DIR="$RUNNER_TEMP/academy"
           export QA_SCREENSHOT_DIR="$RUNNER_TEMP/academy"
+          node tests/qa-first-session-tutorial-5r.js
+          node tests/qa-academy-first-session-browser.cjs
           node tests/qa-academy-human-path-visual.js
           node tests/qa-academy-quiz-dialogue-browser.js
           node tests/qa-academy-terminology.cjs
           node tests/qa-first-visit-onboarding-browser.js
+          node tests/qa-roster-bootstrap-ready.cjs
           node tests/qa-new-player-academy-browser.js
           node tests/qa-academy-inline-real-flow.js
           node tests/qa-academy-inline-ability-matrix.js

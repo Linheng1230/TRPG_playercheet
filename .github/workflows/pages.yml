@@ -170,6 +170,29 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed final sheet against this run's uploaded package
+        env:
+          QA_BASE: ${{ steps.deployment.outputs.page_url }}
+        run: node tests/qa-final-sheet-release.cjs "$RUNNER_TEMP/dnd5r-pages-site"
+      - name: Live UAT - five widths and fresh 2014 / 2024 creation
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_SHEET_SHA: ${{ github.sha }}
+        run: |
+          export QA_BASE="${SITE_URL%/}"
+          node tests/qa-final-sheet-ux.js
+          node tests/qa-final-sheet-live-ui.js
+      - name: Attach published final sheet screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-sheet-ux-live-${{ github.sha }}
+          path: tmp/qa-final-sheet-ux/*.png
+      - name: Live UAT - published primal knowledge and mastery
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_PRIMAL_SHA: ${{ github.sha }}
+        run: QA_URL="${SITE_URL%/}/index.html" node tests/qa-primal-knowledge-mastery.js
       - name: Live UAT - published proficiency grants and exports
         env:
           QA_BASE: ${{ steps.deployment.outputs.page_url }}
@@ -229,11 +252,11 @@ jobs:
         run: node tests/qa-play-status-undo-live.cjs
       - name: Live UAT - published creature HP controls and save roundtrip
         env:
-          QA_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
         run: node tests/qa-play-creature-hp-browser.js
       - name: Live UAT - primal beast custom artwork upload and persistence
         env:
-          QA_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
         run: node tests/qa-primal-beast-portrait-browser.js
       - name: Live UAT - published watercolor folio and player portrait roundtrip
         env:

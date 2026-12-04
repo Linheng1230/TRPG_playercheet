@@ -8,7 +8,8 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390});
    page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL,{waitUntil:"networkidle"});
-   await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.level=3;S.classLevels={戰士:3};S.gear.gold={pp:0,gp:4000,sp:0,cp:0};S.gear.weapons=[];S.gear.armor="";S.gear.shield=false;go(10)});
+   await require("./enter-expert-creator.cjs")(page);
+   await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.level=3;S.classLevels={戰士:3};S.gear.gold={pp:0,gp:4000,sp:0,cp:0};S.gear.weapons=[];S.gear.armor="";S.gear.shield=false;go(10)});
    await page.locator('[data-shop-tier="metropolis"]').click();
    for(const [category,items] of [["坐騎與交通",["mkt:戰馬","mkt:戰馬","mkt:騎乘鞍座"]],["武器",["w:匕首"]],["護甲",["a:皮甲"]]]){
     await page.locator('[data-shop-cat="'+category+'"]').click();

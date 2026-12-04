@@ -13,9 +13,9 @@ export function GoogleAuthOption({redirectTo}:{redirectTo:()=>string}){
     catch{setFailed(true);}
     finally{setBusy(false);}
   };
-  return <section aria-label="Google 登入">
-    <p>Google 帳號首次登入會建立獨立玩家身分，不會自動合併舊帳密帳號或上傳本機角色。</p>
-    <button type="button" disabled={busy} onClick={()=>void start()}>{busy?"正在前往 Google…":"使用 Google 登入"}</button>
+  return <section className="journey-google-option" aria-label="Google 登入">
+    <button className="journey-google-button" type="button" disabled={busy} onClick={()=>void start()}>{busy?"正在前往 Google…":"使用 Google 登入"}</button>
+    <p>使用同一個 Google 帳號即可存取自己的雲端角色。首次登入不會自動合併舊帳密帳號或上傳本機角色。</p>
     {(failed||flowError)&&<p role="alert">Google 登入未完成。可重試或繼續使用原有帳密登入。</p>}
   </section>;
 }

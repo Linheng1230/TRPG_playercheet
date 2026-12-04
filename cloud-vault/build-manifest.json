@@ -3,6 +3,11 @@
   "mode": "PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED",
   "creatorSync": true,
   "retainedAssets": [
+    "assets/vault-DLOM2JS3.js",
+    "assets/creator-entry-DjWuciV5.js",
+    "assets/creator-entry-Rff-BmKk.css",
+    "assets/creatorBridge-Dx9YfEap.js",
+    "assets/vault-BmgfbOLu.js",
     "assets/creator-entry-CUagkhg0.js",
     "assets/creator-entry-XpGKf3dG.css",
     "assets/creatorBridge-CEX2hNzF.js",
@@ -13,11 +18,35 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "9523556ec4264e41727596890123bf1f17b9cf55c4eda94e51359517d5bf956d"
+      "sha256": "b781ff1a1ba85c1d2a40b5f56c13db0d83b0478aa96402efcbaac8649fedd8c3"
     },
     {
       "file": "creator-bridge.html",
-      "sha256": "13efcabd407ff86a5955dff9d1ec12e71e48afa313f95d3a0493d412cec342ef"
+      "sha256": "7bb05b5c6c8ce5aedb03a03ffaa86782c10d97655db5ca5460ba157ac52f54c4"
+    },
+    {
+      "file": "assets/creator-entry-CDdh5xpy.js",
+      "sha256": "b7a8a6654502fcdef51340e4be26a00ace42c513914635fbace0e621d94300da"
+    },
+    {
+      "file": "assets/creator-entry-CsCaq98i.css",
+      "sha256": "f974def7d0acaad3e2cc20fb60aedf10bb7e1aa99b83e0eabef2c8b643196442"
+    },
+    {
+      "file": "assets/creatorBridge-CH28E-OW.js",
+      "sha256": "44d86401f12211dfee33ccd5ab267f3c95f16c107df6e5531fa9cc49e72e2104"
+    },
+    {
+      "file": "assets/vault-Drk7fsy2.js",
+      "sha256": "36c30953f17686dc33da81bd0cdb3331f539f48518d6511b4f4f303870b6d468"
+    },
+    {
+      "file": "assets/vault-ISex6jF0.css",
+      "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
+    },
+    {
+      "file": "assets/vault-DLOM2JS3.js",
+      "sha256": "2d76c18a0f9996f344ab852563b696b86c6352335cf06d8ed879b3349575729e"
     },
     {
       "file": "assets/creator-entry-DjWuciV5.js",
@@ -34,10 +63,6 @@
     {
       "file": "assets/vault-BmgfbOLu.js",
       "sha256": "bcff6a47a91cea1df2179a09fd82507d6a42a36dbc03ede01478aca2ee60b6d6"
-    },
-    {
-      "file": "assets/vault-ISex6jF0.css",
-      "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
     },
     {
       "file": "assets/creator-entry-CUagkhg0.js",

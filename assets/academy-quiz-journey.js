@@ -241,7 +241,115 @@ function renderQuestion() {
  back.disabled=state.q===0;
  nav.append(back,next);panel.append(nav);main.append(panel);
 }
+function renderWelcome(){
+ const title=document.getElementById("academyTitle");
+ if(title){const art=title.querySelector("img");title.replaceChildren(...(art?[art]:[]),document.createTextNode("新手學院"));}
+ const content=window.ZIZI_NEW_PLAYER_ACADEMY_2024;
+ const lessons=content?.ruleset==="2024"?content.lessons:null;
+ const welcome=lessons?.find(x=>x.id==="lesson.welcome");
+ const checks=lessons?.find(x=>x.id==="lesson.checks");
+ heading("第一次玩 D&D，從這裡開始","第 1 步｜認識玩法 → 選擇規則 → 建立你的角色");
+ if(welcome&&checks){
+  const cards=make("div","academy-foundations-grid");
+  for(const [lesson,art] of [[welcome,"rulebook"],[checks,"d20"]]){
+   const card=make("article","academy-foundations-card");
+   card.append(paintedIcon(art,"academy-foundations-art"),make("h3","",lesson.title),make("p","",lesson.summary));
+   paragraph(card,"舉例",lesson.example);
+   cards.append(card);
+  }
+  main.append(cards);
+ }
+ const choice=make("section","academy-foundations-editions");
+ choice.append(make("h3","","第 2 步｜選擇這次冒險使用的規則"),make("p","academy-caption","請依主持人指定的版本。如果沒有指定，可先從 2024（5R）開始。"));
+ const existing=Object.keys(state.answers).length;
+ const primary=make("a","academy-button academy-foundations-primary",existing===questions.length?"查看已完成的職業推薦":existing?"繼續職業適性測驗（已回答 "+existing+" / "+questions.length+" 題）":"開始 2024 職業適性測驗（10 題）");
+ primary.id="academyContinueQuiz";primary.href="./academy.html?step=quiz.intro";
+ const secondary=make("a","academy-button secondary","使用 2014 或其他規則／直接創角");
+ secondary.id="academyChooseRules";secondary.href="./index.html?view=creator";
+ const rememberNovice=()=>{try{localStorage.setItem("dnd5r:first-visit:mode:v1","novice")}catch(_){}};
+ primary.addEventListener("click",rememberNovice);secondary.addEventListener("click",rememberNovice);
+ choice.append(primary,secondary,make("p","academy-caption","2024 測驗提供玩法建議，不會替你鎖定職業。2014 暫不提供適性測驗，請在原創角器選擇版本並開啟步驟引導。"));
+ main.append(choice);
+}
+/* Read-only first-session lesson. Reuses the original topic and scenario data.
+ * Practice progress is page-local, not a second persisted curriculum or role.
+ * Opening, answering or restarting this lesson never calls bridge.saveProgress.
+ */
+const practice=window.ZIZI_FIRST_SESSION_TUTORIAL_5R;
+const practiceState={scenario:0,step:0,choice:null,started:false,done:false};
+function practiceLink(label,href,cls="academy-button secondary"){
+ const link=make("a",cls,label);link.href=href;return link;
+}
+function renderPractice(){
+ const title=document.getElementById("academyTitle");
+ if(title){const art=title.querySelector("img");title.replaceChildren(...(art?[art]:[]),document.createTextNode("第一次跑團"));}
+ heading("第一次跑團｜2024 規則","從讀懂角色卡，到探索、社交與戰鬥。");
+ if(!practice||practice.meta?.edition!=="2024"||!practice.scenarios?.length){
+  main.append(make("p","academy-warning","教學資料未載入，請重新整理或返回角色卡。"),practiceLink("回角色卡","./index.html?view=sheet"));return;
+ }
+ main.append(make("p","academy-practice-notice",practice.meta.disclaimer+" 這次練習不會寫入你的角色或測驗進度。"));
+ if(practiceState.done){
+  const result=make("article","academy-panel academy-practice-result");
+  result.append(make("h3","","三種情境已練習完畢"),make("p","","你已練習描述行動、和 NPC 互動與戰鬥選擇。真正的成功與失敗仍由 DM 依規則裁定。"),practiceLink("回角色卡，查看自己的數值","./index.html?view=sheet","academy-button"),practiceLink("進入正式跑團工具","./index.html?view=play"),btn("重新練習",()=>{Object.assign(practiceState,{scenario:0,step:0,choice:null,started:false,done:false});render(true);},"academy-button secondary"));
+  main.append(result);return;
+ }
+ if(!practiceState.started){
+  const card=make("article","academy-panel");
+  card.append(make("h3","","先認識角色卡上的重要資訊"),make("p","",practice.meta.description));
+  const topics=make("div","academy-foundations-grid");
+  for(const topic of practice.topics){
+   const d=make("details","academy-foundations-card");
+   d.append(make("summary","",topic.title),make("p","",topic.summary),make("p","academy-example",topic.example),make("p","",topic.nextAction));
+   paragraph(d,"角色卡位置",topic.sheetFields.join("、"));topics.append(d);
+  }
+  card.append(topics,btn("開始探索、社交、戰鬥情境",()=>{practiceState.started=true;render(true);}));
+  card.append(practiceLink("先回角色卡","./index.html?view=sheet"));
+  main.append(card);return;
+ }
+ const scenario=practice.scenarios[practiceState.scenario],step=scenario.steps[practiceState.step];
+ const panel=make("article","academy-panel");
+ panel.append(make("p","academy-progress","情境 "+(practiceState.scenario+1)+" / "+practice.scenarios.length+"｜題目 "+(practiceState.step+1)+" / "+scenario.steps.length),make("h3","",scenario.title+"｜"+step.title),make("p","",scenario.intro),make("p","",step.prompt));
+ const choices=make("div","academy-choice-list");
+ const next=btn("下一步 →",()=>{
+  if(practiceState.choice===null)return;
+  if(practiceState.step+1<scenario.steps.length)practiceState.step++;
+  else if(practiceState.scenario+1<practice.scenarios.length){practiceState.scenario++;practiceState.step=0;}
+  else practiceState.done=true;
+  practiceState.choice=null;render(true);
+ });
+ next.id="academyPracticeNext";next.disabled=practiceState.choice===null;
+ for(const choice of step.choices){
+  const b=btn(choice.label,()=>{practiceState.choice=choice.id;render(false);document.getElementById("academyPracticeFeedback")?.focus();},"academy-choice");
+  b.setAttribute("aria-pressed",String(practiceState.choice===choice.id));choices.append(b);
+ }
+ panel.append(choices);
+ if(practiceState.choice!==null){
+  const f=practice.getFeedback(scenario.id,step.id,practiceState.choice);
+  if(f){const feedback=make("section","academy-foundations-card");feedback.id="academyPracticeFeedback";feedback.tabIndex=-1;feedback.setAttribute("role","status");feedback.append(make("h3","",f.title),make("p","",f.body));paragraph(feedback,"角色卡位置",f.sheetFields.join("、"));panel.append(feedback);}
+ }
+ const actions=make("div","academy-nav");
+ const back=btn("← 上一步",()=>{
+  if(practiceState.step>0)practiceState.step--;
+  else if(practiceState.scenario>0){practiceState.scenario--;practiceState.step=practice.scenarios[practiceState.scenario].steps.length-1;}
+  else practiceState.started=false;
+  practiceState.choice=null;render(true);
+ },"academy-button secondary");
+ actions.append(back,next,practiceLink("結束練習，回角色卡","./index.html?view=sheet"));
+ panel.append(actions);main.append(panel);
+}
 function render(focus=false){
+ const practiceRoute=new URLSearchParams(location.search).get("step")==="practice.intro";
+ document.body.classList.toggle("academy-practice-active",practiceRoute);
+ if(practiceRoute){
+  document.body.classList.remove("academy-show-results","academy-quiz-active","academy-foundations-active");
+  renderPractice();if(focus)focusHeading();return;
+ }
+ const welcome=new URLSearchParams(location.search).get("step")==="lesson.welcome";
+ document.body.classList.toggle("academy-foundations-active",welcome);
+ if(welcome&&ready){
+  document.body.classList.remove("academy-show-results","academy-quiz-active");
+  renderWelcome();if(focus)focusHeading();return;
+ }
  document.body.classList.toggle("academy-show-results",ready&&state.q>=questions.length);
  document.body.classList.toggle("academy-quiz-active",ready&&state.q<questions.length);
  if(!ready){heading("測驗暫時無法載入","職業資料或安全導覽器未就緒。");main.append(btn("直接進入原創角器",()=>window.location.assign("./index.html?view=creator")));return;}

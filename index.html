@@ -6,6 +6,16 @@
 <meta name="dnd5r-build-version" content="__DND5R_BUILD_VERSION__">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <title>D&D 5R 角色建立器</title>
+<script>
+/* Only the shared directory URL is the adventure entry. Preserve every explicit creator link. */
+(function(){
+ const current=new URL(location.href);
+ if(!/^https?:$/.test(current.protocol)||!current.pathname.endsWith("/")||current.hash)return;
+ if([...current.searchParams.keys()].some(key=>key!=="_dnd5r_build"))return;
+ const home=new URL("./home.html",current);home.search=current.search;
+ location.replace(home.href);
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a3342a'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='32' fill='%23f2ebd7'%3ED%26D%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/watercolor-visual-system.css?v=20261115-b2">
 <style>
@@ -1789,6 +1799,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/species-5r-full-rules.js"></script>
 <script src="assets/data/species-lore-2024.js"></script>
 <script src="assets/data/feat-5r-full-rules.js"></script>
+<script src="assets/feat-purpose-5r.js"></script>
+<script src="assets/data/feat-house-2024-catalog.js"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
 <script src="assets/data/magic-items-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=20261027-zh-v4"></script>
@@ -1831,7 +1843,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
-<script src="assets/site-nav-ux-5r.js?v=20261116-steps-always-v3"></script>
+<script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
 <script src="assets/creator-ux-5r.js?v=20261114-creator-b3"></script>
 <script>
 /* ============ 資料 ============ */
@@ -6906,7 +6918,7 @@ function renderLevel(){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
-         <optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>
+         ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS,rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${gf.d}`:sf?sf.d:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}</div>`;
@@ -8307,7 +8319,8 @@ function buildPlayStatusJumpNav(root){
   button.dataset.psJump=target.id;
   button.textContent=label;
   button.setAttribute("aria-controls",target.id);
-  rail.append(button);
+  if(target.id==="psActions")rail.prepend(button);
+  else rail.append(button);
  };
  let next=0;
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.
@@ -9515,7 +9528,7 @@ const GFEAT_CATEGORY_FILTERS_5R=[["all","全部"],["general","通用專長"],["o
 const GFEAT_CATEGORY_LABEL_5R={general:"通用專長",origin:"起源專長",boon:"史詩恩賜"};
 const GFEAT_ABILITY_FILTERS_5R=[["all","全部"],["str","力量"],["dex","敏捷"],["con","體質"],["int","智力"],["wis","感知"],["cha","魅力"],["none","無屬性加值"]];
 const GFEAT_ABILITY_LABEL_5R={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
-const gfeatRefFilter={q:"",ability:"all",category:"all"};
+const gfeatRefFilter={q:"",ability:"all",category:"all",purpose:"all",eligibleOnly:false,edition:"official"};
 /* 專長速查與升級欄位共用 GFEATS/BOONS 與既有 ASI 存檔，不建立第二份專長資料。 */
 let featImportSlotKey="";
 function featImportSlots(){
@@ -9533,6 +9546,7 @@ function openFeatReferenceForSlot(className,lv){
  const slot=featImportSlots().find(s=>s.className===className&&s.lv===lv);
  featImportSlotKey=slot?.key||"";
  gfeatRefFilter.category="general";
+ gfeatRefFilter.ability="all";gfeatRefFilter.purpose="all";gfeatRefFilter.eligibleOnly=false;gfeatRefFilter.q="";
  refTab="gfeat";
  go(12);
  document.querySelectorAll("#refTabs [data-r]").forEach(b=>b.classList.toggle("active",b.dataset.r==="gfeat"));
@@ -9616,11 +9630,13 @@ function filteredGeneralFeats5R(){
  const q=gfeatRefFilter.q.trim().toLowerCase();
  return featReferenceRows5R().filter(f=>{
    if(gfeatRefFilter.category!=="all"&&f.category!==gfeatRefFilter.category)return false;
+   if(gfeatRefFilter.edition==="house"&&!featPurposeMatches5R(f.id,gfeatRefFilter.purpose))return false;
+   if(gfeatRefFilter.eligibleOnly&&(f.category!=="general"||!!featImportReason(f,featImportSelectedSlot())))return false;
    const abs=gfeatAbilities5R(f);
    if(gfeatRefFilter.ability==="none"&&abs.length)return false;
    if(!["all","none"].includes(gfeatRefFilter.ability)&&!abs.includes(gfeatRefFilter.ability))return false;
    const category=GFEAT_CATEGORY_LABEL_5R[f.category]||"";
-   if(q&&!(`${canonicalFeatName5R(f)} ${category} ${f.p||""} ${f.d||""}`).toLowerCase().includes(q))return false;
+   if(q&&!(`${canonicalFeatName5R(f)} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""}`).toLowerCase().includes(q))return false;
    return true;
  });
 }
@@ -9628,17 +9644,45 @@ function renderGeneralFeatQuick5R(){
  const rows=filteredGeneralFeats5R(),all=featReferenceRows5R();
  const categoryButtons=GFEAT_CATEGORY_FILTERS_5R.map(([id,label])=>`<button type="button" data-gf-category="${id}" class="${gfeatRefFilter.category===id?"active":""}">${label}</button>`).join("");
  const abilityButtons=GFEAT_ABILITY_FILTERS_5R.map(([id,label])=>`<button type="button" data-gf-ability="${id}" class="${gfeatRefFilter.ability===id?"active":""}">${label}</button>`).join("");
+ const purposeButtons=[["all","全部"],["life","生活專長"],["combat","戰鬥專長"]].map(([id,label])=>'<button type="button" data-gf-purpose="'+id+'" class="'+(gfeatRefFilter.purpose===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.purpose===id)+'">'+label+'</button>').join("");
+ const editionButtons=[["official","2024 官方版"],["house","2024 房規版"]].map(([id,label])=>'<button type="button" data-gfeat-edition="'+id+'" class="'+(gfeatRefFilter.edition===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.edition===id)+'">'+label+'</button>').join("");
  const slots=featImportSlots(),selected=featImportSelectedSlot();
  const slotButtons=slots.map(s=>`<button type="button" data-feat-import-slot="${escFeatureHTML(s.key)}" class="${selected?.key===s.key?"active":""}" aria-pressed="${selected?.key===s.key}">${escFeatureHTML(displayName5R("classes",s.className))} ${s.lv} 級</button>`).join("");
  const targetHint=slots.length?selected?"已選好導入的等級":"請先選擇導入哪個升級等級":"尚無可使用的升級專長欄位；請先建立角色並提高等級";
  return `<div class="ref-quick-panel" data-gfeat-quick="1">
+   <div class="ref-quick-row" data-feat-edition-selector="1"><span class="ref-quick-label">規則分區</span><div class="ref-quick-chips">${editionButtons}</div></div>
    <div class="ref-quick-tools"><input id="gfeatRefQ" value="${escFeatureHTML(gfeatRefFilter.q)}" placeholder="搜尋專長、先決條件或效果…"></div>
-   <div class="ref-quick-row"><span class="ref-quick-label">分類</span><div class="ref-quick-chips">${categoryButtons}</div></div>
-   <div class="ref-quick-row"><span class="ref-quick-label">屬性</span><div class="ref-quick-chips">${abilityButtons}</div></div>
-   <div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
-   <div class="ref-quick-note" role="status">${targetHint}。通用專長可導入升級；起源專長需在創角選擇，史詩恩賜則須達 19 級。</div>
-   <div class="ref-quick-note">共 ${rows.length} / ${all.length} 項；可依分類與屬性快速縮小範圍，再查看完整先決條件與效果。</div>
+   ${gfeatRefFilter.edition==="house"?`<div class="ref-quick-row"><span class="ref-quick-label">房規分類</span><div class="ref-quick-chips">${purposeButtons}</div></div>
+   <p class="ref-quick-note">2024 房規版：生活、探索、社交合併為<strong>生活專長</strong>；其他歸入戰鬥專長。魔法等是輔助搜尋標籤。<strong>只供查閱，不新增免費生活專長名額，不改變官方資格或效果。</strong></p>`:
+   `<p class="ref-quick-note">2024 官方版：依《玩家手冊》2024 的正式取得類型查閱並導入。<strong>不套用房規分類或未核准的第三方專長。</strong></p>`}
+   <div class="ref-quick-row"><span class="ref-quick-label">取得類型</span><div class="ref-quick-chips">${categoryButtons}</div></div>
+   <div class="ref-quick-row"><span class="ref-quick-label">屬性加值</span><div class="ref-quick-chips">${abilityButtons}</div></div>
+   <div class="ref-quick-row"><span class="ref-quick-label">&#36039;&#26684;</span><div class="ref-quick-chips"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> &#21482;&#39023;&#31034;&#30446;&#21069;&#31526;&#21512;&#36039;&#26684;&#30340;&#36890;&#29992;&#23560;&#38263;</label></div></div>
+   ${gfeatRefFilter.edition==="official"?`<div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
+   <div class="ref-quick-note" role="status">${targetHint}。通用專長可導入升級；起源專長需在創角選擇，史詩恩賜則須達 19 級。</div>`:
+   `<div class="ref-quick-note" role="status">房規版目前僅提供分類與來源查閱。已核准的官方專長請切回「2024 官方版」導入；第三方尚未核准，不提供角色卡匯入。</div>`}
+   <div class="ref-quick-note">官方清單 ${rows.length} / ${all.length} 項（另有 10 項戰鬥風格可在戰鬥風格頁查看）。</div>
  </div>`;
+}
+function renderHouseThirdPartyFeats5R(){
+ const all=window.ZIZI_HOUSE_2024_THIRD_PARTY_FEATS||[];
+ const q=gfeatRefFilter.q.trim().toLowerCase();
+ const rows=all.filter(f=>(gfeatRefFilter.purpose==="all"||f.lane===gfeatRefFilter.purpose)&&(!q||(`${f.en} ${f.category} ${f.source_provenance.work_title} ${f.source_provenance.version} ${f.source_pages}`).toLowerCase().includes(q)));
+ const results=rows.map(f=>{
+  const src=f.source_provenance,label=featSourceLabel5R({id:f.id,source_provenance:src});
+  const link=src.source_url;
+  return `<tr data-house-feat-id="${escFeatureHTML(f.id)}" data-house-feat-lane="${f.lane}">
+   <td>${escFeatureHTML(f.en)}<div class="feat-import-hint">${f.lane==="life"?"生活專長":"戰鬥專長"} · 待核准，無法選取</div></td>
+   <td>${escFeatureHTML(f.category)} · 原書頁 ${escFeatureHTML(f.source_pages||"—")}</td>
+   <td><a href="${escFeatureHTML(link)}" target="_blank" rel="noopener noreferrer" data-third-party-source="1">${escFeatureHTML(label)} · 檢視原始來源</a></td></tr>`;
+ }).join("");
+ return `<section data-house-thirdparty="1" aria-label="第三方專長來源目錄">
+   <h3 style="margin:18px 0 10px">第三方專長來源（${rows.length} / ${all.length}）</h3>
+   <p class="ref-quick-note">此區僅公開專長名稱與來源書目，不含未核准規則效果。所有第三方項目與同名官方專長均有獨立 ID；未獲 DM 核准前不可匯入角色。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
+   <details ${q?"open":""}><summary>展開第三方來源清單（${rows.length} 項，唯讀）</summary>
+   <div style="overflow-x:auto"><table class="ref-table"><thead><tr><th>專長（英文原名）</th><th>原書分類與頁數</th><th>第三方來源</th></tr></thead>
+   <tbody>${results||'<tr><td colspan="3">沒有符合條件的第三方專長</td></tr>'}</tbody></table></div></details>
+ </section>`;
 }
 /* 2024 PHB/SRD 官方速查摘要：不讓 2014 與 2024 的差異互相污染。 */
 const COMBAT_ACTIONS_5R=[
@@ -9755,18 +9799,21 @@ function renderRef(){
        const abBadges=abs.length?`<div class="feat-badges">${abs.map(x=>`<span class="feat-badge">${escFeatureHTML(GFEAT_ABILITY_LABEL_5R[x]||x)}</span>`).join("")}</div>`:`<div class="feat-badges"><span class="feat-badge muted">—</span></div>`;
        const prereq=f.p||"—",preBadge=`<div class="feat-badges"><span class="feat-badge ${prereq==="—"?"muted":"prereq"}">${escFeatureHTML(prereq)}</span></div>`;
        const category=S.ruleset==="2024"?(f.category||"general"):"general";
-       const id=f.id||f.n,action=category==="origin"
+       const id=f.id||f.n,action=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"
+         ?'<span class="feat-import-hint">官方專長｜請至「2024 官方版」導入</span>'
+         :category==="origin"
          ?'<span class="feat-import-hint">請在創角選擇</span>'
          :category==="boon"&&S.level<19
           ?'<span class="feat-import-hint">19 級解鎖</span>'
           :id==="ability-score-improvement"
            ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
            :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
-       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(f.d)}</td></tr>`;
+       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(f.d)}</td></tr>`;
      }).join(""));
+   if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house")h+=renderHouseThirdPartyFeats5R();
  }
  if(refTab==="style"){
-   h+=`<p style="font-size:13px;color:var(--muted);margin-bottom:10px">${S.ruleset==="2014"?"戰鬥風格是職業特性，由戰士 1 級、聖武士與遊俠 2 級取得。":"戰鬥風格是一類專長，由戰士 1 級、聖武士與遊俠 2 級授予。"}</p>`;
+   h+=`<p style="font-size:13px;color:var(--muted);margin-bottom:10px">${S.ruleset==="2014"?"戰鬥風格是職業特性，由戰士 1 級、聖武士與遊俠 2 級取得。":"戰鬥風格屬於「戰鬥專長」，由戰士 1 級、聖武士與遊俠 2 級依職業規則授予。"}</p>`;
    h+=wrap(`<tr><th style="text-align:left">戰鬥風格</th><th style="text-align:left">效果</th></tr>`+
      FSTYLES.map(f=>`<tr><td style="text-align:left;color:var(--parch);white-space:nowrap">${S.ruleset==="2024"?canonicalFeatName5R(f):f.n}</td><td style="text-align:left">${featureSemanticHTML5R(f.d)}</td></tr>`).join(""));
  }
@@ -9822,6 +9869,17 @@ $("refBody").addEventListener("click",e=>{
  // Semantic highlighting can wrap button text in a span: resolve the owning button.
  const gfAbility=e.target?.closest?.("button[data-gf-ability]")?.dataset.gfAbility,
        gfCategory=e.target?.closest?.("button[data-gf-category]")?.dataset.gfCategory;
+ const gfPurpose=e.target.closest?.("[data-gf-purpose]")?.dataset.gfPurpose;
+ const gfEdition=e.target.closest?.("[data-gfeat-edition]")?.dataset.gfeatEdition;
+ if(gfEdition){
+  if(S.ruleset!=="2024"||!["official","house"].includes(gfEdition))return;
+  gfeatRefFilter.edition=gfEdition;
+  Object.assign(gfeatRefFilter,{q:"",category:"all",ability:"all",purpose:"all",eligibleOnly:false});
+  renderRef();return;
+ }
+ if(gfPurpose){gfeatRefFilter.purpose=gfPurpose;renderRef();return}
+ const eligibleFilter=e.target.closest?.("[data-gf-eligible-only]");
+ if(eligibleFilter){gfeatRefFilter.eligibleOnly=eligibleFilter.checked;if(eligibleFilter.checked)gfeatRefFilter.category="general";renderRef();return}
  if(gfAbility){gfeatRefFilter.ability=gfAbility;renderRef();return}
  if(gfCategory){gfeatRefFilter.category=gfCategory;renderRef()}
 });
@@ -10393,10 +10451,20 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
  if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
- else setTimeout(()=>{
-   if(!window.DND5RFirstVisitGuide?.bootstrap?.({restored:false,hasSaved:getRoster().length>0}))
+ {
+   const startFirstVisit=()=>{
+     if(window.DND5RFirstVisitGuide?.bootstrap?.({restored,hasSaved:getRoster().length>0}))return;
+     const params=new URLSearchParams(location.search);
+     if(params.get("academy")!=="1"&&params.get("view")==="sheet"&&params.get("entry")==="roster"){
+       openRoster();return;
+     }
+     if(restored)return;
      $("rulesetModal").classList.add("open");
- },150);
+   };
+   // The external first-visit script is parser-blocking and may arrive after boot.
+   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startFirstVisit,{once:true});
+   else startFirstVisit();
+ }
  loadSpellMeta14();
 })();
 </script>
@@ -10411,8 +10479,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
-<script src="assets/academy-guided-creator.js?v=20261203-canonical-terms-v1"></script>
-<script src="assets/first-visit-onboarding-5r.js?v=20261202-first-visit-v1"></script>
+<script src="assets/academy-guided-creator.js?v=20261204-practice-3"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261204-roster-ready-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=bf086cccde1d08a7"></script>
