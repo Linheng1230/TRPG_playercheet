@@ -1,11 +1,22 @@
 "use strict";
-const assert=require("node:assert/strict"),{chromium}=require("playwright");
+const assert=require("node:assert/strict"),{chromium}=require("playwright"),fs=require("node:fs");
+const PDFLib=require("../assets/vendor/pdf-lib.min.js");
+async function readFeatPdf(page){
+ const request=page.waitForEvent("download",{timeout:90000});
+ await page.evaluate(async()=>{await exportOfficialCharacterSheet()});
+ const download=await request;
+ const doc=await PDFLib.PDFDocument.load(fs.readFileSync(await download.path()));
+ const fields=doc.getForm().getFields();
+ const featFields=fields.filter(x=>x.getName()==="feat-trat"||/^5r-appendix-feat-trat-[1-9]\d*$/.test(x.getName()));
+ assert(featFields.length,"PDF must include feat-trat form field");
+ return featFields.map(f=>f.getText()||"").join("\n").replace(/\s/g,"");
+}
 const URL=process.env.QA_URL||"http://127.0.0.1:18777/index.html";
 (async()=>{
 const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
 try{
 for(const width of [1440,390,320]){
- const page=await browser.newPage({viewport:{width,height:920}}),errors=[];
+ const page=await browser.newPage({viewport:{width,height:920},acceptDownloads:true}),errors=[];
  page.setDefaultTimeout(11000);page.on("pageerror",e=>errors.push(e.message));
  page.on("dialog",d=>d.accept());
  await page.goto(URL,{waitUntil:"networkidle",timeout:30000});
@@ -65,6 +76,12 @@ for(const width of [1440,390,320]){
  }));
  assert.deepEqual(house,{delta:0,map:0,variant:true,stored:"house-2024-life-no-ability-increase",choice:"int"});
  assert.equal(await page.evaluate(()=>serialize().v),11,"house life saves must prevent old v10 clients from silently adding +1");
+ if(width===1440){
+  await page.evaluate(()=>{S.sp=SPECIES_2024.find(x=>x.n==="人類");S.bg=BACKGROUNDS_2024.find(x=>x.n==="賢者");update()});
+  const housePdf=await readFeatPdf(page);
+  assert(housePdf.includes("房規生活專長"),"PDF house feat projection must describe no ASI");
+  assert(!housePdf.includes("智力或感知+1"),"PDF must not keep old +1 benefit");
+ }
  const rule=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.asi[4].feat)?.full||"");
  assert(rule.includes("【2024 房規生活專長】"),"owned feat description must reflect house effect");
  const snapshot=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
@@ -79,6 +96,11 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>featAbilityMap().int),1,"official +1 must still work");
  assert.equal(await page.evaluate(()=>finalScore("int")-15),1);
  assert.equal(await page.evaluate(()=>serialize().v),10,"untouched official selections must preserve legacy v10 file contract");
+ if(width===1440){
+  const officialPdf=await readFeatPdf(page);
+  assert(officialPdf.includes("智力或感知+1"),"official PDF feat must preserve +1");
+  assert(!officialPdf.includes("房規生活專長"),"official PDF cannot be contaminated by house view");
+ }
  // Official combat feats imported from house retain their full official bonus.
  await page.evaluate(()=>{S.asi={};S.featConfirmed={};go(12);refTab="gfeat";gfeatRefFilter.edition="house";gfeatRefFilter.abilities.clear();renderRef()});
  await page.locator('[data-gfeat-id="war-caster"] [data-feat-import]').click();
@@ -106,6 +128,12 @@ for(const width of [1440,390,320]){
  const savedBoon=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
  assert.equal(savedBoon.houseBoonLifeNoAsi,true);
  assert.equal(savedBoon.v,11);
+ if(width===1440){
+  const boonPdf=await readFeatPdf(page);
+  assert(boonPdf.includes("【19級史詩恩賜】"),"2024 epic boon must be exported to PDF");
+  assert(boonPdf.includes("房規生活專長"),"PDF must label adopted house boon effect");
+  assert(!boonPdf.includes("屬性值提升："),"PDF house boon must not include original +1");
+ }
  const boonRules=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.boon)?.full||"");
  assert(!boonRules.includes("屬性值提升："),"house boon rule text must remove the original ability score benefit");
  await page.evaluate(v=>{deserialize(v);renderLevel()},savedBoon);
