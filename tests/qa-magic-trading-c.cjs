@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.resolve(__dirname,".."),source=p=>fs.readFileSync(path.join(root,p),"utf8");
 const doc={createElement:()=>({textContent:""}),head:{appendChild:()=>{}},addEventListener:()=>{}};
-const items=Array.from({length:5},(_,i)=>({id:"magic-test-"+i,name:"Test "+i,rarity:"uncommon",attunement:true,type:"W",source:"XDMG"}));
+const items=Array.from({length:5},(_,i)=>({id:"magic-test-"+i+"|xdmg",name:"Test "+i,rarity:"uncommon",attunement:true,type:"W",source:"XDMG"}));
 const context={PROG_2024:{"遊蕩者":{subs:[{n:"盜賊"}]}},window:{ZIZI_5R_MAGIC_ITEMS:items},document:doc,Date,Math,Number,Set,Map,JSON};
 vm.createContext(context);
 vm.runInContext(source("assets/magic-item-import-5r.js"),context);
