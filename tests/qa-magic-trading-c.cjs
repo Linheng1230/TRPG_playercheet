@@ -190,3 +190,46 @@ cp.cls.n="戰士";assert.deepEqual(values(),[1,0,0,0]);cp.cls.n="法師";
 assert(imp.setAttuned(cp,stone,false).ok);assert.equal(imp.copyDetails(cp,stone,0).effectMode,"");assert(imp.setAttuned(cp,stone,true).ok);assert.deepEqual(values(),[2,2,4,1]);
 assert(imp.setAttuned(cp,power,false).ok);assert(imp.setAttuned(cp,power,true).ok);assert.deepEqual(values(),[0,0,2,1]);
 console.log("STAFF_STONE_EXPLICIT_CONDITIONAL_EFFECTS_PASS");
+
+// Regression: XDMG consumers must not adopt wrong-source/reference-only rows,
+// including collisions with the same item ID and pre-existing saved entries.
+{
+ const safe={window:{ZIZI_5R_MAGIC_ITEMS:[]},document:doc};
+ vm.createContext(safe);
+ vm.runInContext(source("assets/magic-item-import-5r.js"),safe);
+ vm.runInContext(source("assets/shop-market-5r.js"),safe);
+ const imp2=safe.window.MagicItemImport5R,market2=safe.window.ShopMarket5R,w=safe.window;
+ const good={id:"qa-source-guard|xdmg",source:"XDMG",name:"Trusted item",type:"M",rarity:"uncommon",attunement:false};
+ const invalid=[
+  {...good,source:"wow-official",name:"Wrong source"},
+  {...good,referenceOnly:true,name:"Reference only"},
+  {...good,id:"qa-source-guard",name:"No source suffix"},
+  {...good,source:"XDMG_OLD",name:"Invalid source"}
+ ];
+ const sheet=()=>({ruleset:"2024",cls:{n:"戰士"},gear:{magicItems:[],weapons:[],armor:"",shield:false}});
+ w.ZIZI_5R_MAGIC_ITEMS=[good];
+ assert(imp2.add(sheet(),good.id).ok);
+ assert.equal(market2.magic().length,1);
+ for(const bad of invalid){
+  w.ZIZI_5R_MAGIC_ITEMS=[bad];
+  const s=sheet(),id=bad.id;s.gear.magicItems=[{id,qty:1}];
+  const before=JSON.stringify(s);
+  assert(!imp2.add(sheet(),id).ok);
+  assert.equal(imp2.rows(s).length,0);
+  assert.equal(imp2.copyDetails(s,id,0),null);
+  assert.equal(imp2.configuredWeaponLines(s,()=>({w:["軍用近戰","長劍","1d8 揮砍","多用(1d10)"],atk:5,ab:3})).length,0);
+  assert.equal(market2.magic().length,0);
+  assert.equal(JSON.stringify(s),before);
+ }
+ for(const bad of invalid.slice(0,2)){
+  for(const list of [[bad,good],[good,bad]]){
+   w.ZIZI_5R_MAGIC_ITEMS=list;
+   assert(imp2.add(sheet(),good.id).ok);
+   assert.equal(market2.magic().length,1);
+   assert.equal(market2.magic()[0].n,"Trusted item｜Trusted item");
+  }
+ }
+ w.ZIZI_5R_MAGIC_ITEMS=[good];
+ assert.equal(JSON.stringify(imp2.normalize([{id:"legacy-unknown",qty:2}])),'[{"id":"legacy-unknown","qty":2}]');
+}
+console.log("XDMG_SOURCE_AND_REFERENCE_ONLY_NEGATIVE_REGRESSION_PASS");
