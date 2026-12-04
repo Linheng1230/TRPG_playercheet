@@ -4,7 +4,9 @@
   var STORAGE_KEY = "dnd5r:first-visit:mode:v1";
   var memoryChoice = "";
   var waitingForRuleset = false;
-  var fromAcademy = new URLSearchParams(location.search).get("academy") === "1";
+  var params = new URLSearchParams(location.search);
+  var fromAcademy = params.get("academy") === "1";
+  var fromRoster = !fromAcademy && params.get("view") === "sheet" && params.get("entry") === "roster";
   var rulesModal = document.getElementById("rulesetModal");
   var headerButton = document.getElementById("btnNewPlayerGuide");
   if (!rulesModal || !headerButton) return;
@@ -133,7 +135,7 @@
   });
   window.DND5RFirstVisitGuide = {
     bootstrap: function (options) {
-      if (options && options.restored) return true;
+      if (fromRoster || (options && options.restored)) return true;
       if (fromAcademy) {
         /* Quiz return already carries a verified academy bridge route. */
         return true;
@@ -148,4 +150,15 @@
     getMode: readChoice,
     reopen: function () { openMenu(false); }
   };
+  if (fromRoster) requestAnimationFrame(function () {
+    var button = document.getElementById("btnRoster");
+    var roster = document.getElementById("rosterModal");
+    if (!button || !roster) return;
+    button.click(); // Native read/import/cloud actions remain authoritative.
+    if (!roster.classList.contains("open")) return;
+    var hint = roster.querySelector(".mhint");
+    if (hint) hint.textContent = "選擇要繼續的本機角色。如果角色在其他裝置，請匯入 JSON 備份或開啟雲端角色庫。不必先選規則版本。";
+    var target = roster.querySelector("[data-load]:not([disabled])") || document.getElementById("actImport");
+    if (target) target.focus();
+  });
 })();
