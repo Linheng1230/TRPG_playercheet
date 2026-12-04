@@ -3,6 +3,7 @@
   "mode": "PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED",
   "creatorSync": true,
   "retainedAssets": [
+    "assets/vault-DLOM2JS3.js",
     "assets/creator-entry-DjWuciV5.js",
     "assets/creator-entry-Rff-BmKk.css",
     "assets/creatorBridge-Dx9YfEap.js",
@@ -17,7 +18,7 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "a4301bf216ff8b0706eac0b15f1dcffca5de17b0266e89890214366537b79421"
+      "sha256": "b781ff1a1ba85c1d2a40b5f56c13db0d83b0478aa96402efcbaac8649fedd8c3"
     },
     {
       "file": "creator-bridge.html",
@@ -36,12 +37,16 @@
       "sha256": "44d86401f12211dfee33ccd5ab267f3c95f16c107df6e5531fa9cc49e72e2104"
     },
     {
-      "file": "assets/vault-DLOM2JS3.js",
-      "sha256": "2d76c18a0f9996f344ab852563b696b86c6352335cf06d8ed879b3349575729e"
+      "file": "assets/vault-Drk7fsy2.js",
+      "sha256": "36c30953f17686dc33da81bd0cdb3331f539f48518d6511b4f4f303870b6d468"
     },
     {
       "file": "assets/vault-ISex6jF0.css",
       "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
+    },
+    {
+      "file": "assets/vault-DLOM2JS3.js",
+      "sha256": "2d76c18a0f9996f344ab852563b696b86c6352335cf06d8ed879b3349575729e"
     },
     {
       "file": "assets/creator-entry-DjWuciV5.js",
