@@ -10406,13 +10406,14 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
  if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
- else {
+ {
    const startFirstVisit=()=>{
-     if(window.DND5RFirstVisitGuide?.bootstrap?.({restored:false,hasSaved:getRoster().length>0}))return;
+     if(window.DND5RFirstVisitGuide?.bootstrap?.({restored,hasSaved:getRoster().length>0}))return;
      const params=new URLSearchParams(location.search);
      if(params.get("academy")!=="1"&&params.get("view")==="sheet"&&params.get("entry")==="roster"){
        openRoster();return;
      }
+     if(restored)return;
      $("rulesetModal").classList.add("open");
    };
    // The external first-visit script is parser-blocking and may arrive after boot.
