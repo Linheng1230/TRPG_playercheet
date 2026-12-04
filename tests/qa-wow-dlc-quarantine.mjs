@@ -36,7 +36,9 @@ assert.match(creator, /unsupportedDlc\?"DLC（尚未支援編輯）"/);
 // preventing the current engine from editing newer schemas.
 assert.match(creator, /const unsupported=unsupportedDlc\|\|unsupportedFuture/);
 assert.match(creator, /data-load="\$\{safeId\}"\$\{unsupported\?' disabled/);
-assert.match(creator, /data-dup="\$\{safeId\}"\$\{unsupported\?' disabled/);
+assert.match(creator, /const authorizedWow=savedDlc==="wow-2026"&&rawSave\?\.id===e\.id&&wowRestoreIdentity5R\(rawSave\)\.ok/);
+assert.match(creator, /const unsupportedDlc=typeof savedDlc==="string"&&savedDlc\.length>0&&!authorizedWow/);
+assert.match(creator, /data-dup="\$\{safeId\}"\$\{unsupported\|\|authorizedWow\?' disabled/);
 assert.match(creator, /if\(o\.dlcId\)\{toast\("此 DLC 角色尚不能複製/);
 assert.match(creator, /<button data-exp="\$\{safeId\}">匯出<\/button>/);
 // Imported roster text is untrusted, including a locked DLC backup. Test

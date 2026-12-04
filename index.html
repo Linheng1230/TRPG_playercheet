@@ -1761,7 +1761,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=20261114-v1"></script>
+<script src="assets/magic-item-import-5r.js?v=cda8c12e5afd20a0"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=20261127-a"></script>
 <script src="assets/starting-resources-ui-5r.js?v=20261127-a"></script>
@@ -1778,15 +1778,15 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=20261125-creature-hp-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261125-fixed-label-short-v1"></script>
-<script src="assets/play-status-rest-5r.js?v=20261114-v2"></script>
-<script src="assets/play-status-undo-5r.js?v=20261114-v1"></script>
+<script src="assets/play-status-rest-5r.js?v=97fa75c30d75e9ef"></script>
+<script src="assets/play-status-undo-5r.js?v=b41c0a3775abd2f4"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
-<script src="assets/play-action-deck-5r.js?v=20261123-preview1"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=20261123-preview1"></script>
+<script src="assets/play-action-deck-5r.js?v=a3552b8c504d1451"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=3fc39dab5a724286"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -1882,7 +1882,8 @@ function speciesChoiceRule5R(species,trait){
  if(!anchors)return null;
  const original=window.ZIZI_5R_SPECIES_RULES?.[key]||"";
  const selection=(S.sp?.n===species?S.sp.ch:SPECIES_2024.find(x=>x.n===species)?.ch||[])?.find(x=>x.t==="opt");
- const options=SP_OPTS[selection?.opts]||[];
+ const options=wowSpeciesOptionRows5R(selection);
+ const o=wowOriginCore5R(S.spChoices?.wowOriginId);if(o?.row.nativeAdapter==="elf-private-v1"&&selection?.opts===o.restriction?.optionKey){const picked=options.find(x=>x.n===S.spChoices.eLine);return {parent:"已限定此血統；僅該分支生效。",selected:picked?.n||"",selectedLabel:picked?.n||"",detail:picked?.d||"",options:options.map(x=>x.n),parts:options.map(x=>x.d)}}
  const selected=S.sp?.n===species?S.spChoices?.[selection?.k]||"":"";
  const positions=[];let from=0;
  for(const anchor of anchors){
@@ -2262,6 +2263,7 @@ function masteryCount(){
 function masteryPool(){
  if(!S.cls)return [];
  if(S.ruleset==="2024"&&S.cls.n==="野蠻人")return WEAPONS.filter(w=>w[0].includes("近戰"));
+ if(S.ruleset==="2024")return WEAPONS.filter(w=>weaponProf(w));
  if(S.cls.n==="遊蕩者")return WEAPONS.filter(w=>w[0].startsWith("簡易")||/靈巧|輕型/.test(w[3]));
  return WEAPONS;
 }
@@ -2928,7 +2930,7 @@ const EXCLUSIVE_RULE_ANCHORS_5R={
  "德魯伊||原初秩序|1":["你從德魯伊法術列表中額外學會一道戲法","你為戰鬥做足訓練"],
  "牧師||受祝打擊|7":["神聖打擊：","強力施法："],
  "德魯伊||元素之怒|7":["你以任何德魯伊戲法造成的傷害","每個你的回合內一次"],
- "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","每個你的回合一次"],
+ "遊俠|獵人|獵手的殺技|3":["你強而有力的攻擊","僅在你自己的回合中"],
  "遊俠|獵人|防禦戰術|7":["對你發動的藉機攻擊","當一個生物的攻擊檢定命中你"],
  "牧師||強化受祝打擊|14":["神聖打擊：","強力施法："],
  "德魯伊||元素神威|15":["當你施展一道施法距離為10呎","原力蠻擊的額外傷害"],
@@ -3137,11 +3139,14 @@ const CLASS_STYLE_EXTRAS_2024={
 };
 function fightingStyleOptions2024(name){
  const base=FSTYLES.filter(st=>name==="遊俠"||!st.n.includes("僅遊俠"));
- return base.concat(CLASS_STYLE_EXTRAS_2024[name]||[]);
+ const extra=name==="遊俠"?wowPrivateStyleOption5R():null;
+ return base.concat(CLASS_STYLE_EXTRAS_2024[name]||[],extra?[extra]:[]);
 }
+function wowPrivateStyleOption5R(){return window.WowPrivateCreatorProjection?.styleOption?.(wowPrivateProvider5R())||null}
 function fightingStyleExtra2024(style){
- return Object.values(CLASS_STYLE_EXTRAS_2024).flat().find(x=>x.n===style)||null;
+ const extra=wowPrivateStyleOption5R();return Object.values(CLASS_STYLE_EXTRAS_2024).flat().find(x=>x.n===style)||(extra?.n===style?extra:null);
 }
+function fightingStyleLabel2024(style){return fightingStyleExtra2024(style)?.label||canonicalFeatName5R(style)}
 function fightingStyleCantripSpec2024(){return fightingStyleExtra2024(validClassStyle2024())}
 function fightingStyleRefSpan2024(name){
  const core=FSTYLES.find(st=>st.n===name);
@@ -3151,7 +3156,7 @@ function fightingStyleRefSpan2024(name){
  // These two existing TCE optional Fighting Styles have complete rules in the
  // existing CLASS_STYLE_EXTRAS_2024 entries; do not invent PHB2024 feat IDs.
  const raw=extra.d;
- return '<span class="ft" tabindex="0" role="button" aria-haspopup="dialog" data-tip-title="'+escFeatureHTML(extra.n)+'" data-tip="'+escFeatureHTML(raw)+'">'+escFeatureHTML(extra.n)+'</span>';
+ return '<span class="ft" tabindex="0" role="button" aria-haspopup="dialog" data-tip-title="'+escFeatureHTML(extra.label||extra.n)+'" data-tip="'+escFeatureHTML(raw)+'">'+escFeatureHTML(extra.label||extra.n)+'</span>';
 }
 function fightingStyleChoicesPreview2024(options){
  return '<details class="asi-block style-rule-guide"><summary>查看所有戰鬥風格的完整說明</summary><div class="skill-grid">'+options.map(st=>'<span class="skill-chip style-rule-option">'+fightingStyleRefSpan2024(st.n)+'</span>').join('')+'</div></details>';
@@ -3237,16 +3242,16 @@ function featExtraUI2024(v){
  if(fid==="skill-expert"){h+=sel("featSkill","新增技能熟練",ALL_SKILLS);h+=sel("featExpertise","專精技能",[...allSkills(),v.featSkill].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i));}
  if(fid==="keen-mind")h+=sel("featUpgrade","技能提升",["奧秘","歷史","調查","自然","宗教"]);
  if(fid==="observant")h+=sel("featUpgrade","技能提升",["洞悉","調查","察覺"]);
- if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.map(x=>x[1]));
+ if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.filter(weaponProf).map(x=>x[1]));
  return h;
 }
 function featExtraReady2024(v){
  if(!v||v.t!=="feat")return true;
  const fid=featId5R(v.feat);
- if(fid==="elemental-adept")return !!v.featDamage;
+ if(fid==="elemental-adept")return ["酸蝕","寒冷","火焰","閃電","雷鳴"].includes(v.featDamage)&&!asiEntries().some(x=>x.v!==v&&x.v?.t==="feat"&&x.v.feat===v.feat&&x.v.featDamage===v.featDamage);
  if(fid==="skill-expert")return !!v.featSkill&&!!v.featExpertise;
  if(fid==="keen-mind"||fid==="observant")return !!v.featUpgrade;
- if(fid==="weapon-master")return !!v.featMasteryWeapon;
+ if(fid==="weapon-master")return WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w));
  return true;
 }
 function originFeatState2024(key,feat){
@@ -3429,6 +3434,8 @@ function renderClassChoices2024(name,lv){
  const multi=(key,label,opts,max,kind="raw")=>{const got=Array.isArray(st[key])?st[key]:(st[key]=[]);if(kind==="spell"){const action=(sp,on)=>`<button type="button" class="btn ghost upgrade-spell-choice-button" data-c24multi="${escFeatureHTML(name)}" data-c24key="${escFeatureHTML(key)}" data-value="${escFeatureHTML(sp.n)}" data-max="${max}" aria-pressed="${on?"true":"false"}"${!on&&got.length>=max?" disabled":""}>${on?"取消選擇":got.length>=max?"已達上限":"選擇此法術"}</button>`;return `<div class="asi-block"><div class="t">${label} <span style="font-weight:400">${got.length}/${max}</span></div>${classSpellOptionPreview2024(opts,got,label,action)}</div>`}return "<div class=\"asi-block\"><div class=\"t\">"+label+" <span style=\"font-weight:400\">"+got.length+"/"+max+"</span></div><div class=\"skill-grid\">"+opts.map(x=>{const on=got.includes(x),shown=kind==="skill"?displayName5R("skills",x):choiceDisplayName2024(x);return "<button class=\"skill-chip"+(on?" selected":"")+"\" data-c24multi=\""+name+"\" data-c24key=\""+key+"\" data-value=\""+escFeatureHTML(x)+"\" data-max=\""+max+"\""+(!on&&got.length>=max?" disabled":"")+">"+shown+"</button>"}).join("")+"</div></div>"};
  const spellSelect=(key,label,opts,invName="")=>"<div class=\"asi-block\"><div class=\"t\">"+label+"</div><select data-c24=\""+name+"\" data-c24key=\""+key+"\"><option value=\"\">— 選擇法術 —</option>"+opts.map(x=>"<option value=\""+escFeatureHTML(x)+"\""+(st[key]===x?" selected":"")+">"+spellNameText(x)+"</option>").join("")+"</select>"+(invName?invocationRuleNote2024(invName):"")+classSpellOptionPreview2024(opts,[st[key]],label)+"</div>";
  let h="";
+ if(name==="吟遊詩人")h+=multi("classInstruments","初始樂器熟練（任選三種）",INSTRUMENTS_2014,3);
+ if(name==="武僧")h+=sel("monkTool","初始工具熟練（任選一種）",[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014]);
  if(name==="戰士"&&sub==="戰鬥大師"&&lv>=3){
   const max=maneuverCount2024(lv),got=Array.isArray(st.maneuvers)?st.maneuvers:(st.maneuvers=[]);
   h+="<div class=\"asi-block\"><div class=\"t\">戰鬥大師戰技 "+got.length+"/"+max+"</div><div class=\"skill-grid\">"+MANEUVERS_2024.map(x=>{const locked=!got.includes(x)&&got.length>=max,d=window.ZIZI_5R_MANEUVERS?.[x]||"";return "<button class=\"skill-chip ft"+(got.includes(x)?" selected":"")+(locked?" at-limit":"")+"\" data-c24maneuver=\""+name+"\" data-value=\""+x+"\" data-tip-title=\""+escFeatureHTML(displayName5R("maneuvers",x))+"\" data-tip=\""+escFeatureHTML(d)+"\" aria-disabled=\""+(locked?"true":"false")+"\">"+displayName5R("maneuvers",x)+"</button>"}).join("")+"</div><div style=\"font-size:12px;color:var(--muted);margin-top:5px\">3級選3項；7、10、15級各增加2項。升級取得新戰技時可依規則替換既有戰技。</div></div>";
@@ -3503,12 +3510,12 @@ function classChoiceSummary2024(name,rich=false){
  if(current){
    const style=validClassStyle2024(),masters=validMasterySet2024(),exp=validClassExpertiseSet2024(),inv=validInvocationsSet2024(),mm=validMetamagicSet2024();
    if(STYLE_AT[name]!=null&&S.level>=STYLE_AT[name]&&style){
-     add("戰鬥風格",rich?fightingStyleRefSpan2024(style):style);
+     add("戰鬥風格",rich?fightingStyleRefSpan2024(style):(fightingStyleExtra2024(style)?.label||style));
      const spec=fightingStyleExtra2024(style),legal=spec?new Set(spellsFor(spec.code,0).map(x=>x.n)):null,chosen=(S.styleCantrips2024||[]).filter(n=>legal?.has(normalizeSpellName2024(n))).slice(0,spec?.count||0);
      if(chosen.length)add("戰鬥風格授予戲法",chosen.map(n=>spellNameText(n)).join("、"));
    }
    if(masters.size)add("武器精通",[...masters].map(n=>{const w=WEAPONS.find(x=>x[1]===n);return w?displayName5R("weapons",n)+"（"+displayName5R("masteries",w[4])+"）":displayName5R("weapons",n)}).join("、"));
-   if(name==="野蠻人"&&S.level>=3&&classSkillPool(S.cls).includes(S.primalSkill)&&!skillOwnedOutsideClassChoice2024(S.primalSkill))add("原初知識 · 額外技能",displayName5R("skills",S.primalSkill));
+   if(name==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R()&&classSkillPool(S.cls).includes(S.primalSkill)&&!skillOwnedOutsideClassChoice2024(S.primalSkill))add("原初知識 · 額外技能",displayName5R("skills",S.primalSkill));
    if(exp.size)add("專精技能",[...exp].map(n=>displayName5R("skills",n)).join("、"));
    if(name==="牧師"&&DIVINE_ORDER.some(x=>x.n===S.divineOrder))add(displayFeatureName5R("牧師","","神聖秩序",1),rich?selectedExclusiveCard5R("牧師","","神聖秩序",1):displayName5R("classOptions",S.divineOrder));
    if(name==="德魯伊"&&PRIMAL_ORDER.some(x=>x.n===S.primalOrder))add(displayFeatureName5R("德魯伊","","原初秩序",1),rich?selectedExclusiveCard5R("德魯伊","","原初秩序",1):displayName5R("classOptions",S.primalOrder));
@@ -3612,6 +3619,8 @@ function classChoicesReady2024(){
  if(S.ruleset!=="2024"||!S.cls)return true;
  const p=PROG_2024[S.cls.n],selected=activeSubclassRecord2024(),sub=activeCoreSubclass2024()?.n||null,st=classChoiceStore2024(S.cls.n);
  const validList=(arr,opts,n)=>Array.isArray(arr)&&arr.length===n&&new Set(arr).size===n&&arr.every(x=>opts.includes(x));
+ if(S.cls.n==="吟遊詩人"&&!validList(st.classInstruments,INSTRUMENTS_2014,3))return false;
+ if(S.cls.n==="武僧"&&![...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014].includes(st.monkTool))return false;
  const styleLv=STYLE_AT[S.cls.n],validStyle=validClassStyle2024();
  if(styleLv!=null&&S.level>=styleLv&&!validStyle)return false;
  if((styleLv==null||S.level<styleLv)&&S.style)return false;
@@ -3625,7 +3634,7 @@ function classChoicesReady2024(){
  const mc=masteryCount(),mp=new Set(masteryPool().map(x=>x[1]));if(S.mastery.size!==mc||[...S.mastery].some(x=>!mp.has(x)))return false;
  const ec=expertiseCount(),ep=new Set(expertisePool());if(S.expertise.size!==ec||[...S.expertise].some(x=>!ep.has(x)))return false;
  const mmc=metamagicCount(),mmLegal=new Set(METAMAGIC.map(x=>x.n));if(S.metamagic.size!==mmc||[...S.metamagic].some(x=>!mmLegal.has(x)))return false;
- if(S.cls.n==="野蠻人"&&S.level>=3&&(!S.primalSkill||!classSkillPool(S.cls).includes(S.primalSkill)||skillOwnedOutsideClassChoice2024(S.primalSkill)))return false;
+ if(S.cls.n==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R()&&(!S.primalSkill||!classSkillPool(S.cls).includes(S.primalSkill)||skillOwnedOutsideClassChoice2024(S.primalSkill)))return false;
  if(S.cls.n==="牧師"&&!DIVINE_ORDER.some(x=>x.n===S.divineOrder)||S.cls.n==="德魯伊"&&!PRIMAL_ORDER.some(x=>x.n===S.primalOrder))return false;
  if(S.cls.n==="牧師"&&S.level>=7&&!BLESSED_OPTS.some(x=>x.n===S.blessed)||S.cls.n==="德魯伊"&&S.level>=7&&!EFURY_OPTS.some(x=>x.n===S.efury))return false;
  if(S.cls.n==="野蠻人"&&sub==="狂熱者之道"&&S.level>=3&&!ZEALOT_DAMAGE_TYPES_2024.includes(st.zealotDamage))return false;
@@ -3685,7 +3694,7 @@ function classChoicesReady2024(){
  if(!featSpellChoicesReady2024())return false;
  return (p?.asi||[]).filter(lv=>lv<=S.level).every(lv=>{
    const v=S.asi[lv];if(!v)return false;
-   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&(!f.ab||f.ab.length===1||!!v.featAb)&&featExtraReady2024(v)}
+   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&!featEligibility2024(f,lv)&&(!f.ab||f.ab.length===1||f.ab.includes(v.featAb))&&featExtraReady2024(v)}
    return v.t==="a2"?!!v.a1:!!v.a1&&!!v.a2&&v.a1!==v.a2;
  });
 }
@@ -3698,10 +3707,10 @@ function featSpan(t,ctx={}){
  let lv=Number(ctx.lv||0);
  if(S.ruleset==="2024")label=displayFeatureLabel5R(cls,sub,t,lv);
  const styleShown=S.ruleset==="2024"?validClassStyle2024():S.style;
- if(key==="戰鬥風格"&&styleShown)label=displayFeatureLabel5R(cls,sub,t,lv)+":"+canonicalFeatName5R(styleShown);
+ if(key==="戰鬥風格"&&styleShown)label=displayFeatureLabel5R(cls,sub,t,lv)+":"+fightingStyleLabel2024(styleShown);
  let d=(S.ruleset==="2014"?ALLDESC14:ALLDESC)[key];
  if(S.ruleset==="2024"){
-   const full=window.resolveFeatureRule2024?.(cls,sub,key,lv)||"";
+   const full=wowP0BaseFeatureRule5R(cls,sub,key,lv)||(sub?wowPrivateFeature5R(prog()?.subs?.[S.sub],lv,key):"")||window.resolveFeatureRule2024?.(cls,sub,key,lv)||"";
    if(full)d=full;
    else if(CLASSDESC_2024[cls]?.[key])d=CLASSDESC_2024[cls][key];
    if(!full&&key==="靈能力量"&&cls==="遊蕩者"&&sub==="靈魂之刃")d=SUBD["魂刃靈能力量"];
@@ -4524,6 +4533,7 @@ const SPELL_NAME_MIGRATIONS_2024=Object.freeze({"光導劍":"曳光彈","光導�
 function normalizeSpellName2024(n){let cur=String(n??"");cur=SPELL_DISPLAY_SOURCE_BY_NAME_2024[cur]||cur;for(let i=0;i<6;i++){let next=globalThis.SPELLS_2024_LEGACY_NAMES?.[cur]||SPELL_NAME_MIGRATIONS_2024[cur]||cur;if(next===cur){const prior=Object.entries(SPELL_NAME_MIGRATIONS_2024).find(([,mid])=>mid===cur)?.[0],via=prior&&globalThis.SPELLS_2024_LEGACY_NAMES?.[prior];if(via)next=via}if(next===cur)break;cur=next}return cur}
 function spellNameText(spOrName){
  const raw=typeof spOrName==="string"?spOrName:String(spOrName?.n||"");
+ const privateSpell=wowFixedSpell5R(raw);if(privateSpell)return privateSpell.displayName;
  const zh=S.ruleset==="2024"?normalizeSpellName2024(raw):raw;
  const src=typeof spOrName==="object"&&spOrName?.eng?spOrName:spellDb().find(x=>x.n===zh);
  const en=String(src?.eng||"").trim();
@@ -4533,6 +4543,7 @@ function spellNameText(spOrName){
 }
 function spellDisplayZh2024(spOrName){
  const raw=typeof spOrName==="string"?spOrName:String(spOrName?.n||"");
+ const privateSpell=wowFixedSpell5R(raw);if(privateSpell)return privateSpell.displayName;
  if(S.ruleset!=="2024")return raw;
  const zh=normalizeSpellName2024(raw);
  const en=(typeof spOrName==="object"&&spOrName?.eng?spOrName:SPELLS.find(sp=>sp.n===zh))?.eng;
@@ -4544,7 +4555,7 @@ function spellTime14(a){const x=a?.[0];if(!x)return "—";const u={action:"動�
 function spellRange14(r){if(!r)return "—";const d=r.distance||{},unit={self:"自身",touch:"觸碰",feet:"呎",miles:"哩",sight:"視線",unlimited:"無限",plane:"同位面",special:"特殊"}[d.type]||d.type||"";if(["self","touch","sight","unlimited","plane","special"].includes(d.type))return unit;const dist=`${d.amount??""} ${unit}`.trim(),shape={cone:"錐形",cube:"立方體",line:"直線",radius:"半徑",sphere:"球體",hemisphere:"半球體",cylinder:"圓柱",point:""}[r.type]??r.type;return shape?`自身（${dist}${shape}）`:dist}
 function spellComponents14(c){if(!c)return "—";const out=[];if(c.v)out.push("聲音");if(c.s)out.push("姿勢");if(c.m){const m=typeof c.m==="string"?c.m:c.m.text;out.push(`材料${m?`（${clean5eText(m)}）`:""}`)}return out.join("、")||"—"}
 function spellDuration14(a){const d=a?.[0];if(!d)return "—";if(d.type==="instant")return "即效";if(d.type==="special")return "特殊";if(d.type==="permanent")return `永久${d.ends?.length?`（直到${d.ends.map(x=>({dispel:"解除",trigger:"觸發",discharge:"消耗"}[x]||x)).join("或")}）`:""}`;if(d.type==="timed"){const x=d.duration||{},u={round:"輪",minute:"分鐘",hour:"小時",day:"天",week:"週",year:"年"}[x.type]||x.type;return `${x.upTo?"最長 ":""}${x.amount||1} ${u}`}return clean5eText(d.type)}
-function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
+function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.ruleset!=="2014")return;if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
 async function loadSpellMeta14(){try{const r=await fetch("assets/data/spells-phb-2014.json");if(!r.ok)throw Error(r.status);applySpellMeta14(await r.json())}catch(e){console.warn("2014 spell metadata unavailable",e)}}
 Object.values(SPELL_META14).forEach(m=>["time","range","comp","dur"].forEach(k=>{if(String(m[k]||"").includes("?"))m[k]="—"}));
 function spellMetaDb(){return S.ruleset==="2014"?SPELL_META14:SPELL_META}
@@ -4727,8 +4738,15 @@ function fixedSpells2014(className){
 }
 function allFixedSpells2014(){return Object.keys(S.classLevels||{}).flatMap(fixedSpells2014)}
 /* 目前角色的恆定準備法術 */
+function wowEvokerCorePrepared5R(){
+ const p=wowPrivateProvider5R(),b=window.WowPrivateCreatorProjection?.evokerBinding?.(p);
+ if(!b||globalThis.SPELLS_2024_SOURCE?.sha256!=="9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea")return [];
+ const rows=b.core.map(x=>{const matches=SPELLS.filter(sp=>sp.identifier===x.identifier&&sp.fvttItemId===x.itemId&&sp.lv===x.level);if(matches.length!==1)return null;const sp=matches[0];return {n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:b.parent.name,at:3,mode:"prepared",countsAgainstPreparation:false}});
+ return rows.every(Boolean)?rows:[];
+}
 function alwaysPrepared(){
  const out=[];const p=prog();
+ if(S.ruleset==="2024"&&S.wowClassId==="evoker")return wowEvokerCorePrepared5R();
  if(!p||S.sub==null)return out;
  const subN=p.subs[S.sub].n;
  let table=SUB_SPELLS[subN];
@@ -4786,8 +4804,8 @@ function classFeatureGrantedSpells2024(){
    grantSpellEntriesFromRuleText2024(activeOptionText5R("invocations",iv.n,iv.d)).forEach(g=>add(g.sp,{src:"魔能祈喚 · "+canonicalActiveName5R(iv.n),at:iv.lv,mode:g.mode}));
  });
  const styleSpec=fightingStyleCantripSpec2024();
- if(styleSpec&&(S.styleCantrips2024||[]).length){
-   S.styleCantrips2024.forEach(n=>add(SPELLS.find(x=>x.n===normalizeSpellName2024(n)),{src:"戰鬥風格 · "+styleSpec.n,at:STYLE_AT[S.cls?.n]||0,mode:"learned"}));
+ if(styleSpec&&(S.styleCantrips2024||[]).length&&(styleSpec.code!=="K"||(S.styleCantrips2024.length===2&&new Set(S.styleCantrips2024).size===2&&S.styleCantrips2024.every(n=>spellsFor("K",0).some(sp=>sp.n===normalizeSpellName2024(n)))))){
+   S.styleCantrips2024.forEach(n=>add(SPELLS.find(x=>x.n===normalizeSpellName2024(n)),{src:"戰鬥風格 · "+(styleSpec.label||styleSpec.n),at:STYLE_AT[S.cls?.n]||0,mode:"learned"}));
  }
  const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=S.cls&&S.sub!=null?activeCoreSubclass2024()?.n:"";
  if(S.cls?.n==="吟遊詩人"&&sub==="傳識學院"&&S.level>=6){
@@ -4831,6 +4849,11 @@ function invocationRequiredCantrips2024(){
  if(invocationRepeatChoicesReady2024())validInvocationRepeats2024().forEach(rep=>{const kind={痛苦爆轟:"damage",斥退爆轟:"attack",秘法長矛:"spear"}[rep.n];if(kind)take(rep.n,rep.cantrip,kind)});
  return [...new Set(out)];
 }
+function wowOriginPrivateSpellGrants5R(){const p=wowPrivateProvider5R();return p&&S.ruleset==="2024"?(window.WowPrivateCreatorProjection?.originPrivateGrants?.(p)||[]):[]}
+function wowFixedSpellGrants5R(){
+ const p=wowPrivateProvider5R();return p&&S.ruleset==="2024"?[...(window.WowPrivateCreatorProjection?.fixedGrants?.(p)||[]),...wowOriginPrivateSpellGrants5R()]:[];
+}
+function wowFixedSpell5R(n){return typeof n==="string"&&n.startsWith("wow:")?wowFixedSpellGrants5R().find(g=>g.n===n):null}
 function grantedSpells2024(){
  if(S.ruleset!=="2024")return [];
  const out=[],byName=new Map();
@@ -4838,12 +4861,14 @@ function grantedSpells2024(){
    (list||[]).forEach(raw=>{
      const sp=raw?.n?SPELLS.find(x=>x.n===normalizeSpellName2024(raw.n)):spellFromGrant2024(raw);
      if(!sp)return;
-     const item={n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:raw.src||"",at:+raw.at||0,mode:raw.mode||defaultMode||"feature",note:raw.note||""};
+     const item={n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:raw.src||"",at:+raw.at||0,mode:raw.mode||defaultMode||"feature",note:raw.note||"",...(raw.wowOriginGrantKey?{wowOriginGrantKey:raw.wowOriginGrantKey,originNote:raw.note,ability:raw.ability,originOnly:true}: {})};
      const prev=byName.get(sp.n);
      if(prev){
        if(item.src&&!String(prev.src).split("／").includes(item.src))prev.src+=(prev.src?"／":"")+item.src;
        if(prev.mode!=="prepared"&&item.mode==="prepared")prev.mode="prepared";
        if(item.note&&!prev.note)prev.note=item.note;
+       if(!item.originOnly||!prev.originOnly)prev.originOnly=false;
+       if(item.wowOriginGrantKey){prev.wowOriginGrantKey=item.wowOriginGrantKey;prev.originNote=item.originNote;prev.ability=item.ability;if(item.note&&!String(prev.note).includes(item.note))prev.note+=(prev.note?"；":"")+item.note;}
        return;
      }
      byName.set(sp.n,item);out.push(item);
@@ -4852,7 +4877,7 @@ function grantedSpells2024(){
  merge(alwaysPrepared(),"prepared");
  merge(classFeatureGrantedSpells2024(),"feature");
  merge(featGrantedSpells(),"feature");
- return out;
+ return out.concat(wowFixedSpellGrants5R());
 }
 /* 目前角色的施法資訊 */
 function castInfo(){
@@ -4998,6 +5023,76 @@ function featSpellChoicesReady2024(){
  });
 }
 /* 專長實際授予的全部法術(含已選定項,自動過濾失效選擇) */
+function wowBloodCantripChoices5R(p=wowPrivateProvider5R()){const r=wowOriginCore5R(S.spChoices?.wowOriginId,p)?.row;if(r?.id!=="elf:wowsptBloodElf00"||p.manifest.originContract.grantContract?.coreSnapshotSHA!==globalThis.SPELLS_2024_SOURCE?.sha256)return [];return (r.bloodCantripChoices||[]).filter(q=>SPELLS.some(x=>x.n===q.name&&x.identifier===q.id&&x.fvttItemId===q.itemId&&x.lv===0&&x.cls.includes("W"))).map(q=>q.name)}
+function wowOriginCoreSpellGrants5R(){
+ const p=wowPrivateProvider5R(),o=wowOriginCore5R(S.spChoices?.wowOriginId,p),ability=o?.row.nativeAdapter==="elf-private-v1"?S.spChoices?.eCast:S.spChoices?.wowOriginCast;
+ if(S.ruleset!=="2024"||!S.wowClassId||!Number.isSafeInteger(S.level)||S.level<1||S.level>20||!o||!["haranir-v1","draenei-v1","elf-private-v1"].includes(o.row.nativeAdapter)||S.sp!==o.core||!["int","wis","cha"].includes(ability)||p.manifest.originContract.grantContract?.coreSnapshotSHA!==globalThis.SPELLS_2024_SOURCE?.sha256)return [];
+ if(o.row.nativeAdapter==="elf-private-v1"&&S.spChoices?.eLine!==o.restriction?.value)return [];
+ const rows=p.contentBundle.originCatalogue.grants?.filter(g=>g.species===(o.row.nativeAdapter==="elf-private-v1"?"elf":o.row.id)&&g.branch===(o.row.nativeAdapter==="elf-private-v1"?o.restriction.branch:o.row.id==="draenei"?S.spChoices.wowLineage:"")&&g.characterLevel<=S.level&&g.binding.kind==="PHB2024_WEBSITE")||[];
+ return rows.map(g=>{const blood=o.row.id==="elf:wowsptBloodElf00"&&g.rank===0;const pick=blood?o.row.bloodCantripChoices?.find(q=>q.name===S.spChoices.wowBloodCantrip):null;if(blood&&!pick)return null;const matches=SPELLS.filter(x=>x.identifier===(pick?.id||g.binding.identifier)&&x.fvttItemId===(pick?.itemId||g.binding.coreItemId)&&x.lv===g.rank);if(matches.length!==1)return null;const sp=matches[0];return {n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:"WoW 物種 · "+o.definition.wowDisplayName,note:(g.freeLongRest?"每長休免費一次；也可用法術位；":"")+"施法屬性："+ABN[ability],wowOriginGrantKey:g.grantKey,wowOriginFree:g.freeLongRest,ability,mode:g.rank?"prepared":"learned",countsAgainstPreparation:false};}).filter(Boolean);
+}
+const WOW_ORIGIN_SPELL_EFFECT_KEY="wowOriginSpellEffect2024";
+function wowOriginSpellEffectBinding5R(){
+ const p=wowPrivateProvider5R(),g=wowOriginPrivateSpellGrants5R()[0];if(!p||!g||!S.spConfirmed||S.ruleset!=="2024"||!S.play||!S.id)return null;
+ const r=p.contentBundle.originCatalogue.privateSpellRecords?.[g.wowPrivateId],m=r?.mechanics;if(!m)return null;
+ const scope={campaignId:p.campaignId,manifestSha:p.manifestSha,bundleSha:p.contentBundleSha,revision:p.revision,characterId:S.id,originId:S.spChoices.wowOriginId,spellId:r.id};
+ if(r.id==="wowsplArcanePuls"&&r.sourceRecordSHA==="b5c5865b81e4527269fba7315dffa74ff9ff92f1c569a43b4e57f06c881e9118"){
+ const a=m.activities?.fFvNnepSZjTZYfyA,part=a?.damage?.parts?.[0];
+ if(m.level!==0||m.range?.units!=="self"||m.activation?.type!=="action"||m.target?.template?.size!=="10"||a?.damage?.onSave!=="none"||part?.number!==1||part.denomination!==8||part.types?.[0]!=="force"||a.save?.ability?.[0]!=="con"||!a.effects?.some(e=>e._id==="DBXZW9LPVgT50hRa"&&e.onSave===false))return null;
+ return {scope,g,kind:"pulse",dc:8+pb()+mod(finalScore(g.ability))};
+ }
+ if(r.id==="wowsplEntropEmbr"&&r.sourceRecordSHA==="7ba4f66419b56c29cf58d08b0f308f649092998ad122145a7328f6d50e9bf5f0"){
+ const a=m.activities?.I3SOH0EKoV8W5AHr?.damage?.parts?.[0],h=m.activities?.BzToNaX8EKUQw3av?.healing;
+ if(m.level!==1||m.range?.units!=="self"||m.duration?.units!=="minute"||m.duration?.value!=="1"||m.activation?.type!=="reaction"||m.activation?.condition!=="when you make a D20 Test with Advantage or Disadvantage and roll the same number on both dice"||a?.number!==1||a.denomination!==4||a.types?.[0]!=="necrotic"||a.scaling?.mode!=="whole"||a.scaling.number!==1||h?.number!==1||h.denomination!==4||h.scaling?.mode!=="whole"||h.scaling.number!==1)return null;
+ return {scope,g,kind:"embrace"};
+ }return null;
+}
+function wowOriginSpellEffectState5R(binding=wowOriginSpellEffectBinding5R()){
+ const e=S.play?.[WOW_ORIGIN_SPELL_EFFECT_KEY];if(!binding||!e||typeof e!=="object"||Object.keys(binding.scope).some(k=>e.scope?.[k]!==binding.scope[k])||e.kind!==binding.kind)return null;
+ if(e.kind==="embrace")return Number.isSafeInteger(e.rounds)&&e.rounds>=1&&e.rounds<=10&&Number.isSafeInteger(e.slotLevel)&&e.slotLevel>=1&&e.slotLevel<=9&&typeof e.usedThisTurn==="boolean"?e:null;
+ if(e.kind==="pulse"&&Number.isSafeInteger(e.turn)&&e.turn>=0&&Array.isArray(e.targets)&&e.targets.length<=60&&e.targets.every(t=>typeof t.name==="string"&&t.name.length>0&&t.name.length<=80&&Number.isSafeInteger(t.speed)&&t.speed>=0&&t.speed<=1000&&Number.isSafeInteger(t.expires)&&t.expires>e.turn&&t.expires<=e.turn+2))return e;
+ return null;
+}
+function wowOriginSpellCostChoices5R(b){
+ if(b?.kind!=="embrace")return [];const out=[],key="wow:origin-cast:"+b.g.wowOriginGrantKey,used=S.play.res?.[key]??0;
+ if(Number.isSafeInteger(used)&&used===0)out.push({key:"free",resourceKey:key,level:1,label:"物種免費施法"});
+ for(const slot of playStatusSlots()){const level=slot.key==="pact"?castInfo()?.pact?.sl:Number(slot.key.slice(1)),n=S.slotsUsed?.[slot.key]??0;if(Number.isSafeInteger(level)&&level>=1&&level<=9&&Number.isSafeInteger(n)&&n>=0&&n<slot.max)out.push({key:slot.key,level,label:slot.label});}
+ return out;
+}
+function wowOriginSpellEffectHTML5R(){
+ const b=wowOriginSpellEffectBinding5R();if(!b)return "";const e=wowOriginSpellEffectState5R(b),safe=escFeatureHTML,head='<section id="wowOriginSpellEffect" class="ps-section"><h3>'+safe(b.g.displayName)+'</h3>';
+ if(b.kind==="pulse")return head+'<p>GM 目標結算記錄 · 體質豁免 DC '+b.dc+'</p><label>傷害骰結果（1–8）<input id="wowPulseRoll" type="number" min="1" max="8" value="1"></label><label>選定目標（每行：名稱,距離呎,成功或失敗,原速度）<textarea id="wowPulseTargets" rows="3" placeholder="目標甲,5,失敗,30"></textarea></label><label><input id="wowPulseConfirm" type="checkbox">已使用動作；GM 已確認目標與豁免</label><button data-ps-action="wow-pulse-cast" type="button">結算目標</button><p id="wowPulseResult" role="status"></p>'+(e?.targets.length?'<div><b>有效減速</b>'+e.targets.map(t=>'<p>'+safe(t.name)+'：'+t.speed+' → '+Math.max(0,t.speed-10)+' 呎（剩 '+(t.expires-e.turn)+' 個自身回合結束點）</p>').join("")+'<button type="button" data-ps-action="wow-pulse-end">結束自己的回合</button></div>':"")+'</section>';
+ if(e)return head+'<p>剩餘 '+e.rounds+' 輪 · '+e.slotLevel+' 環 · 維持專注的體質豁免自動成功；自身空間輕度遮蔽。</p><label>本回合已造成傷害或治療的單一目標<select id="wowEmbraceTouch"><option value="">選擇</option><option value="damage">額外黯蝕傷害</option><option value="heal">額外治療</option></select></label><label><input id="wowEmbraceTouchConfirm" type="checkbox">自己的回合，GM 已確認目標與原本的傷害／治療</label><button data-ps-action="wow-embrace-touch" type="button" '+(e.usedThisTurn?"disabled":"")+'>記錄額外 '+e.slotLevel+'d4</button><p id="wowEmbraceResult" role="status"></p><button type="button" data-ps-action="wow-embrace-turn">開始下一個自己的回合</button><button type="button" data-ps-action="wow-embrace-round">經過一輪（6 秒）</button></section>';
+ const options=wowOriginSpellCostChoices5R(b);return head+'<label>檢定方式<select id="wowEmbraceMode"><option value="">選擇</option><option value="adv">優勢</option><option value="dis">劣勢</option></select></label><label>第一顆 D20<input id="wowEmbraceD1" type="number" min="1" max="20" value="1"></label><label>第二顆 D20<input id="wowEmbraceD2" type="number" min="1" max="20" value="1"></label><label>消耗<select id="wowEmbraceCost"><option value="">選擇</option>'+options.map(x=>'<option value="'+safe(x.key)+'">'+safe(x.label)+'</option>').join("")+'</select></label><label><input id="wowEmbraceConfirm" type="checkbox">已進行 D20 檢定且反應可用</label><button data-ps-action="wow-embrace-cast" type="button" '+(options.length?"":"disabled")+'>施放</button><p id="wowEmbraceResult" role="status"></p></section>';
+}
+function wowOriginSpellEffectAction5R(action,root){
+ const b=wowOriginSpellEffectBinding5R(),e=wowOriginSpellEffectState5R(b),pl=S.play;if(!b)return null;const val=id=>root.querySelector("#"+id)?.value??"",ck=id=>root.querySelector("#"+id)?.checked===true;
+ const whole=(v,min,max)=>v.trim()!==""&&Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
+ if(b.kind==="pulse"&&action==="wow-pulse-cast"){
+ const roll=whole(val("wowPulseRoll"),1,8),lines=val("wowPulseTargets").trim().split(/\r?\n/);if(roll===null||!ck("wowPulseConfirm")||lines.length>30)return null;
+ const targets=lines.map(line=>{const [name,dist,save,speed,...rest]=line.split(",").map(x=>x.trim());return rest.length||!name||name.length>80||whole(dist||"",0,10)===null||!["成功","失敗"].includes(save)||whole(speed||"",0,1000)===null?null:{name,failed:save==="失敗",speed:Number(speed)}});if(targets.some(x=>!x)||new Set(targets.map(x=>x.name)).size!==targets.length)return null;
+ const turn=e?.turn??0,map=new Map((e?.targets||[]).map(t=>[t.name,t]));for(const t of targets)if(t.failed)map.set(t.name,{name:t.name,speed:t.speed,expires:turn+2});if(map.size>60)return null;
+ pl[WOW_ORIGIN_SPELL_EFFECT_KEY]={scope:b.scope,kind:b.kind,turn,targets:[...map.values()]};
+ return {label:"秘法脈衝",message:targets.map(t=>t.name+"："+(t.failed?roll+" 點力場；速度 "+Math.max(0,t.speed-10)+" 呎":"豁免成功，無效果")).join("；"),resultId:"wowPulseResult"};
+ }
+ if(b.kind==="pulse"&&action==="wow-pulse-end"&&e?.targets.length){const turn=e.turn+1;pl[WOW_ORIGIN_SPELL_EFFECT_KEY]={...e,turn,targets:e.targets.filter(t=>t.expires>turn)};return {label:"回合結束"};}
+ if(b.kind==="embrace"&&action==="wow-embrace-cast"&&!e){
+ const d1=whole(val("wowEmbraceD1"),1,20),d2=whole(val("wowEmbraceD2"),1,20),cost=wowOriginSpellCostChoices5R(b).find(x=>x.key===val("wowEmbraceCost"));
+ if(d1===null||d1!==d2||!["adv","dis"].includes(val("wowEmbraceMode"))||!ck("wowEmbraceConfirm")||!cost)return null;
+ if(cost.key==="free")pl.res[cost.resourceKey]=1;else S.slotsUsed[cost.key]=(S.slotsUsed[cost.key]||0)+1;
+ pl[WOW_ORIGIN_SPELL_EFFECT_KEY]={scope:b.scope,kind:b.kind,rounds:10,slotLevel:cost.level,usedThisTurn:false};return {label:"熵能擁抱"};
+ }
+ if(b.kind==="embrace"&&e){
+ if(action==="wow-embrace-touch"&&!e.usedThisTurn&&ck("wowEmbraceTouchConfirm")&&["damage","heal"].includes(val("wowEmbraceTouch"))){pl[WOW_ORIGIN_SPELL_EFFECT_KEY]={...e,usedThisTurn:true};return {label:"虛空之觸",resultId:"wowEmbraceResult",message:e.slotLevel+"d4 "+(val("wowEmbraceTouch")==="damage"?"額外黯蝕傷害":"額外治療")+"；請 GM 結算單一目標。"};}
+ if(action==="wow-embrace-turn"&&e.usedThisTurn){pl[WOW_ORIGIN_SPELL_EFFECT_KEY]={...e,usedThisTurn:false};return {label:"下一個自己的回合"};}
+ if(action==="wow-embrace-round"){pl[WOW_ORIGIN_SPELL_EFFECT_KEY]=e.rounds===1?null:{...e,rounds:e.rounds-1};return {label:"經過一輪"};}
+ }return null;
+}
+function wowOriginCastProfile5R(){
+ const g=[...wowOriginCoreSpellGrants5R(),...wowOriginPrivateSpellGrants5R()][0],o=wowOriginInfo5R(),score=g?finalScore(g.ability):null;if(!g||!o||!S.spConfirmed||score==null)return null;
+ return {name:o.name+"（物種）",ability:ABN[g.ability],dc:8+pb()+mod(score),attack:pb()+mod(score),origin:true};
+}
+function wowOriginCastProfileHTML5R(){const p=wowOriginCastProfile5R();return p?`<div class="ss-head" data-wow-origin-cast-profile><span><b>${escFeatureHTML(p.name)}</b></span><span>施法屬性 <b>${escFeatureHTML(p.ability)}</b></span><span>豁免 DC <b>${p.dc}</b></span><span>攻擊命中 <b>${fmt(p.attack)}</b></span></div>`:"";}
 function featGrantedSpells(options={}){
  const out=[];
  spellGrantFeats().forEach(g=>{
@@ -5043,12 +5138,15 @@ function featGrantedSpells(options={}){
    Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.natureCantrip)add(st.natureCantrip,"自然領域 · 自然侍祭");if(st.landCantrip)add(st.landCantrip,"大地結社 · 額外戲法");if(name==="武僧"&&subclassNameFor(name)==="陰影之道")add("次級幻影","陰影之道 · 暗影技藝")});
    asiEntries().forEach(({className,lv,v})=>{const src=`${className} ${lv} 級專長「${v.feat}」`;if(v.feat==="魔法學徒"){[v.featCantrip1,v.featCantrip2].filter(Boolean).forEach(n=>add(n,src));if(v.featSpell1)add(v.featSpell1,src,"每長休免費施放一次")}if(v.feat==="儀式施法者")(v.featRituals||[]).forEach(n=>add(n,src,"記錄於儀式書"));if(v.feat==="法術射手"&&v.featCantrip1)add(v.featCantrip1,src)});
  }
+ for(const g of wowOriginCoreSpellGrants5R())if(!out.some(x=>x.n===g.n&&x.src===g.src))out.push(g);
  return out;
 }
 /* 物種選擇授予的技能 */
 function speciesSkills(){
  const out=[];
  ["hSkill","eSkill"].forEach(k=>{if(S.spChoices[k])out.push(S.spChoices[k])});
+ if(S.ruleset==="2024"&&wowOriginInfo5R()?.id==="haranir")out.push("自然","求生");
+ if(S.ruleset==="2024"&&wowOriginInfo5R()?.id==="elf:wowsptNightElf00")out.push("隱匿");
  return out;
 }
 /* ============ 護甲表(2024) ============ */
@@ -5202,7 +5300,21 @@ function hasFeatNamed(name){
  if(originFeats().some(f=>f&&f.split("(")[0]===name))return true;
  return asiEntries().some(({v})=>v&&v.t==="feat"&&v.feat===name);
 }
-function armorProf(){
+function armorProf(beforeLevel=Infinity){
+ if(S.ruleset==="2024"){
+   const a=S.cls?.armor||"",all=a.includes("所有護甲"),sub=S.sub!=null?PROG_2024[S.cls?.n]?.subs?.[S.sub]?.n:"";
+   const valor=S.cls?.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院";
+   const out={輕甲:all||a.includes("輕甲"),中甲:all||a.includes("中甲")||valor||(S.cls?.n==="德魯伊"&&S.primalOrder==="守望者"),重甲:all||a.includes("重甲")||(S.cls?.n==="牧師"&&S.divineOrder==="衛道者"),盾牌:a.includes("盾牌")||valor};
+   // General feats grant only their specified training, at their actual earned level.
+   const slots=PROG_2024[S.cls?.n]?.asi||[];
+   for(const {lv,v} of asiEntries().slice().sort((a,b)=>a.lv-b.lv)){
+     if(lv>=beforeLevel||!slots.includes(lv)||v?.t!=="feat")continue;
+     if(v.feat==="輕甲適應"){out.輕甲=true;out.盾牌=true}
+     if(v.feat==="中甲適應"&&out.輕甲)out.中甲=true;
+     if(v.feat==="重甲精通"&&out.中甲)out.重甲=true;
+   }
+   return out;
+ }
  let a=S.cls?S.cls.armor:"";
  if(S.ruleset==="2014"&&S.cls?.n==="德魯伊")a+=" 中甲";
  if(S.ruleset==="2014")Object.keys(S.classLevels||{}).filter(n=>n!==S.cls?.n).forEach(n=>{if(["野蠻人","牧師","德魯伊","戰士","聖武士","遊俠"].includes(n))a+=" 輕甲、中甲、盾牌";else if(["吟遊詩人","遊蕩者","邪術師"].includes(n))a+=" 輕甲"});
@@ -5217,7 +5329,17 @@ function armorProf(){
  };
 }
 function weaponProf(w){
- if(!S.cls)return false;
+ if(!S.cls||!w)return false;
+ if(S.ruleset==="2024"){
+   const t=S.cls.weapon||"",simple=w[0].startsWith("簡易");
+   if(t.includes("簡易與軍用")||(simple&&t.includes("簡易武器")))return true;
+   if(simple)return false;
+   const sub=S.sub!=null?PROG_2024[S.cls.n]?.subs?.[S.sub]?.n:"";
+   if(S.cls.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院")return true;
+   if((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))return true;
+   if(asiEntries().some(({lv,v})=>(PROG_2024[S.cls.n]?.asi||[]).includes(lv)&&v?.t==="feat"&&v.feat==="軍用武器訓練"))return true;
+   return t.includes("軍用武器中具靈巧或輕型屬性者")?/靈巧|輕型/.test(w[3]):t.includes("軍用武器中具輕型屬性者")&&/輕型/.test(w[3]);
+ }
  const t=S.cls.weapon, simple=w[0].startsWith("簡易");
  if(S.ruleset==="2014"){
    const subrace=S.spChoices.subrace,subs=Object.keys(S.classLevels||{}).map(n=>subclassNameFor(n));
@@ -5240,20 +5362,30 @@ function weaponProf(w){
  if((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))return true;
  return false;
 }
+// Names/identity metadata from the pinned WoW chapter language tables; never use a PHB language list for a qualified WoW origin.
+const WOW_LANGUAGE_FACTS_5R=Object.freeze({"alliance":["通用手語","達納蘇斯語","龍語","德萊尼語","矮人語","地精語","哈拉尼語","熊貓人語","薩拉斯語"],"horde":["獸人手語","龍語","哥布林語","被遺忘者語","哈拉尼語","熊貓人語","夏拉斯語","牛頭人語","薩拉斯語","狐狸人語","贊達拉語"],"neutral":["通用語","獸人語","通用手語","達納蘇斯語","龍語","德萊尼語","矮人語","地精語","哈拉尼語","熊貓人語","薩拉斯語","獸人手語","哥布林語","被遺忘者語","夏拉斯語","牛頭人語","狐狸人語","贊達拉語"],"extra":["通用語","獸人語","通用手語","達納蘇斯語","龍語","德萊尼語","矮人語","地精語","哈拉尼語","熊貓人語","薩拉斯語","獸人手語","哥布林語","被遺忘者語","夏拉斯語","牛頭人語","狐狸人語","贊達拉語","初誕者密文","德魯伊語","艾瑞達語","熊怪語","卡利瑪語","納斯雷茲姆語","納茲札語","納格里什語","奈幽語","巨魔語","其拉語","夏斯亞語","盜賊黑話","泰坦語","維酷語"]});
+function wowLanguageFacts5R(){
+ const p=wowPrivateProvider5R();
+ return S.ruleset==="2024"&&S.wowClassId&&S.classConfirmed&&((p?.manifestSha==="7ed0a70f5ec816e2b8a41c64a1c76d61f608db36fdf706cd60eeb4a44e50a1cc"&&(p.contentBundleSha==="04be9e67ab335125b0532e13399e0cd5f5df47230adabd2c6fade2c4e76b7bcc"||p.contentBundleSha==="c4efd34806854335ee67704858a99a4acabb16a48ea02c919f4230c0df6526f4"))||(p?.manifestSha==="60888faf3ff3a61d165d4cf24d06a4d0c1b2a707cc927003e2a3585f458a6800"&&(p.contentBundleSha==="e51a2d2a35b87948bc8784b7323b3d398f410e0e2e316206aaf923082a521d83"||p.contentBundleSha==="dd1c5c1077fdfcb2ced55b91cf463cca13b7821ba5a88a900185312d23e789db")))?WOW_LANGUAGE_FACTS_5R:null;
+}
 function languageRuleState(){
  const fixed=[],sources=[],slots=[];
  const addFixed=(label,values)=>{const vals=(values||[]).filter(Boolean);if(vals.length){vals.forEach(v=>fixed.push(v));sources.push({label,values:vals})}};
  if(S.ruleset==="2024"){
-   addFixed("規則基礎",["通用語"]);
+   const wow=wowLanguageFacts5R(),origin=wow&&S.spConfirmed?wowOriginInfo5R():null,qualified=origin&&!origin.pendingChoice;
+   const faction=qualified?origin.faction:null,base=qualified?(faction==="alliance"?wow.alliance:faction==="horde"?wow.horde:wow.neutral):STANDARD_LANGUAGES_2024;
+   if(!qualified||faction==="alliance")addFixed("規則基礎",["通用語"]);else if(faction==="horde")addFixed("規則基礎",["獸人語"]);
    sources.push({label:"背景",values:[S.bg?S.bg.n+"（2024 背景不提供額外語言）":"尚未選擇背景"]});
-   slots.push({k:"base1",label:"角色語言一",source:"角色建立",pool:STANDARD_LANGUAGES_2024});
-   slots.push({k:"base2",label:"角色語言二",source:"角色建立",pool:STANDARD_LANGUAGES_2024});
+   slots.push({k:"base1",label:"角色語言一",source:"角色建立",pool:base});
+   slots.push({k:"base2",label:"角色語言二",source:"角色建立",pool:base});
+   if(qualified&&faction!=="alliance"&&faction!=="horde")slots.push({k:"base3",label:"角色語言三",source:"角色建立",pool:base});
+   const extra=wow?wow.extra:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024];
    const lv=S.level||1;
    if(S.cls?.n==="德魯伊"&&lv>=1)addFixed("職業 · 德魯伊 1級",["德魯伊語"]);
-   if(S.cls?.n==="遊蕩者"&&lv>=1){addFixed("職業 · 遊蕩者 1級",["盜賊黑話"]);slots.push({k:"rogue1",label:"遊蕩者額外語言",source:"盜賊黑話",pool:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024]})}
+   if(S.cls?.n==="遊蕩者"&&lv>=1){addFixed("職業 · 遊蕩者 1級",["盜賊黑話"]);slots.push({k:"rogue1",label:"遊蕩者額外語言",source:"盜賊黑話",pool:extra})}
    if(S.cls?.n==="遊俠"&&lv>=2){
-     slots.push({k:"ranger1",label:"遊俠額外語言一",source:"靈巧探險家 · 2級",pool:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024]});
-     slots.push({k:"ranger2",label:"遊俠額外語言二",source:"靈巧探險家 · 2級",pool:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024]});
+     slots.push({k:"ranger1",label:"遊俠額外語言一",source:"靈巧探險家 · 2級",pool:extra});
+     slots.push({k:"ranger2",label:"遊俠額外語言二",source:"靈巧探險家 · 2級",pool:extra});
    }
  }else{
    const racial={"人類":["通用語"],"人類（變體）":["通用語"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
@@ -5279,6 +5411,7 @@ function normalizeLanguageChoices(){
  if(!S.languageLocks||typeof S.languageLocks!=="object")S.languageLocks={};
  const rule=languageRuleState(),valid=new Set(rule.slots.filter(x=>x.store!=="bg14").map(x=>x.k));
  Object.keys(S.languageChoices).forEach(k=>{if(!valid.has(k))delete S.languageChoices[k]});
+ if(wowLanguageFacts5R()&&!valid.has("base3"))delete S.languageLocks["2024|character|角色建立|base3"];
  const used=new Set(rule.fixed);
   for(const slot of rule.slots){
    let locked=lockedLanguageValue(slot);
@@ -5346,22 +5479,32 @@ function renderLanguages(){
    bar.querySelector("#confirmLanguages").onclick=confirmLanguages;
  }
 }
+function featMasterySet2024(){
+ if(S.ruleset!=="2024"||!S.cls)return new Set();
+ const slots=PROG_2024[S.cls.n]?.asi||[];
+ return new Set(asiEntries().filter(({lv,v})=>slots.includes(lv)&&v?.t==="feat"&&v.feat==="武器大師"&&WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w))).map(({v})=>v.featMasteryWeapon));
+}
 function proficiencySummary14(){
  const ap=armorProf(),armor=["輕甲","中甲","重甲","盾牌"].filter(x=>ap[x]);const martial=WEAPONS.filter(w=>!w[0].startsWith("簡易")&&weaponProf(w)),simple=WEAPONS.filter(w=>w[0].startsWith("簡易")&&weaponProf(w));
  const wn=x=>S.ruleset==="2024"?displayName5R("weapons",x):x;const weapons=martial.length===WEAPONS.filter(w=>!w[0].startsWith("簡易")).length?"簡易武器、軍用武器":simple.length===WEAPONS.filter(w=>w[0].startsWith("簡易")).length?`簡易武器${martial.length?`；另有 ${martial.map(x=>wn(x[1])).join("、")}`:""}`:[...simple,...martial].map(x=>wn(x[1])).join("、");
  const tools=[];
- if(S.ruleset==="2024"){
+ if(S.ruleset==="2024"){if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)tools.push(S.spChoices.wowTool1,S.spChoices.wowTool2);
    if(S.bgChoice2024?.tool)tools.push(S.bgChoice2024.tool);
    else (S.bg?.tool||"").split("、").filter(x=>x&&!/^一種/.test(x)&&!x.includes("組合")).forEach(x=>tools.push(x));
    Object.values(S.originFeatChoices||{}).forEach(st=>(st?.picks||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
-   Object.values(S.classChoices2024||{}).forEach(st=>{if(st.studentTool)tools.push(st.studentTool)});
+   const name=S.cls?.n,st=S.classChoices2024?.[name]||{},sub=S.sub!=null?PROG_2024[name]?.subs?.[S.sub]?.n:"";
+   if(name==="吟遊詩人")tools.push(...[...new Set(st.classInstruments||[])].filter(x=>INSTRUMENTS_2014.includes(x)).slice(0,3));
+   if(name==="武僧"&&[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014].includes(st.monkTool))tools.push(st.monkTool);
+   if(name==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&ARTISAN_TOOLS_2014.includes(st.studentTool))tools.push(st.studentTool);
+   if(name==="遊蕩者"){tools.push("盜賊工具");if(sub==="刺客"&&S.level>=3)tools.push("易容工具","毒藥工具")}
+   if(name==="武僧"&&sub==="慈悲之手"&&S.level>=3)tools.push("草藥工具");
    if(hasFeatNamed("廚師"))tools.push("廚師工具");
    if(hasFeatNamed("用毒者"))tools.push("毒藥工具");
  }else{
    (S.bg?.tool||"").split("、").filter(x=>x&&!x.includes("語言")&&!/^一種/.test(x)&&!/^兩種/.test(x)).forEach(x=>tools.push(x));
    Object.entries(S.bgChoices14||{}).filter(([k])=>!k.startsWith("lang")).forEach(([,v])=>{if(v)tools.push(v)});
  }
- Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
+ if(S.ruleset==="2014")Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
  const racial={"人類":["通用語","另選一種語言"],"人類（變體）":["通用語","另選一種語言"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語","另選一種語言"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
  const languages=[...(racial[S.sp?.n]||["通用語"]),...Object.entries(S.bgChoices14||{}).filter(([k])=>k.startsWith("lang")).map(([,v])=>v).filter(Boolean)];Object.values(S.classChoices14||{}).forEach(st=>(st.languages||[]).forEach(x=>languages.push(x)));asiEntries().forEach(({v})=>(v.featLanguages||[]).forEach(x=>languages.push(x)));
  return {armor:armor.join("、")||"無",weapons:weapons||"無",tools:[...new Set(tools)].map(x=>S.ruleset==="2024"?displayName5R("tools",x):x).join("、")||"無",languages:languageSummary().text};
@@ -5382,7 +5525,7 @@ function unarmoredOptions(){
 }
 /* 未指定時自動採用職業的被動無甲防禦 */
 function resolveUnarmored(){
- const list=unarmoredOptions();
+ const list=unarmoredOptions().filter(x=>!S.gear.shield||!x.noShield);
  const k=S.gear.unarmored;
  if(k&&k!=="auto"){const f=list.find(x=>x.k===k);if(f)return f}
  return list.find(x=>x.auto)||list.find(x=>x.k==="none");
@@ -5402,7 +5545,9 @@ function speedInfo(){
  if(n==="遊俠"&&S.level>=6){sp+=10;rows.push({l:"漫遊者(6 級)",v:10})}
  const str=finalScore("str");
  if(a&&a.str&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
- return {total:Math.max(0,sp),rows};
+ if(wowOriginWorgenActive5R()){sp+=10;rows.push({l:"黑暗疾速",v:10})}
+ const wowMove=window.WowPrivateCreatorProjection?.movementBonus?.(wowPrivateProvider5R());if(wowMove){sp+=wowMove.amount;rows.push({l:wowMove.label,v:wowMove.amount})}
+ return {total:Math.max(0,sp),rows,...(wowDracthyrFlightActive5R()?{fly:Math.max(0,sp)}:{})};
 }
 /* ── 豁免:併入職業授予的額外熟練與靈光加值 ── */
 function extraSaveProfs(){
@@ -5428,7 +5573,7 @@ function saveAura(){
 }
 function saveTotal(k){
  const f=finalScore(k);if(f==null)return null;
- return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura();
+ return mod(f)+(saveProfSet().has(k)?pb():0)+saveAura()+(window.MagicItemImport5R?.protectionModifiers(S)?.saves||0);
 }
 function saveNote(){
  const out=[];
@@ -5441,6 +5586,7 @@ function saveNote(){
    out.push("鋼鐵意志:"+pick+"豁免熟練");
  }
  if(saveAura())out.push(`守護靈光:全部豁免 +${saveAura()}`);
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);for(const item of protection?.items||[])if(item.saves)out.push(item.name+":全部豁免 +"+item.saves);out.push(...(protection?.conditionalSaves||[]));
  if(extraSaves().length)out.push("堅韌不拔:"+extraSaves().map(k=>ABN[k]).join("、")+"豁免熟練");
  return out;
 }
@@ -5461,7 +5607,7 @@ function acInfo(){
      total+=use;rows.push({l:`敏捷調整值(中甲上限 +${cap}${hasFeatNamed("中甲大師")?",中甲大師":""})`,v:use});
      if(dm>cap)notes.push(`敏捷調整值 ${fmt(dm)} 超出中甲上限,只計 +${cap}`);
    }else rows.push({l:"重甲不計敏捷調整值",v:0});
-   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練:敏捷與力量的檢定和豁免具有劣勢,且無法施放法術`);
+   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
    const str=finalScore("str");
    if(a.str&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
    if(a.stealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
@@ -5478,8 +5624,8 @@ function acInfo(){
  /* 盾牌 */
  const monkNoShield=!a&&resolveUnarmored().noShield;
  if(g.shield&&!monkNoShield){
-   total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});
-   if(!ap.盾牌)notes.push("你未受過盾牌訓練");
+   if(S.ruleset==="2024"&&!ap.盾牌){rows.push({l:"盾牌（未受訓）",v:0});notes.push("你未受過盾牌訓練，無法獲得盾牌 AC 加值")}
+   else{total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});if(!ap.盾牌)notes.push("你未受過盾牌訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術")}
  }
  /* 戰鬥風格:防禦 */
  const defenseStyle=S.ruleset==="2014"?Object.values(S.classChoices14||{}).some(x=>x.style==="防禦"):validClassStyle2024()==="防禦";
@@ -5487,6 +5633,10 @@ function acInfo(){
  else if(defenseStyle&&!a)notes.push("戰鬥風格「防禦」只在穿著護甲時生效");
  /* 矮人/其他雜項加值 */
  if(g.miscAC){const v=+g.miscAC||0;if(v){total+=v;rows.push({l:g.miscLabel||"其他加值(魔法物品等)",v})}}
+ const protection=window.MagicItemImport5R?.protectionModifiers(S);
+ for(const item of protection?.items||[])if(item.ac){total+=item.ac;rows.push({l:item.name+"（"+(item.condition||"穿戴且同調")+"）",v:item.ac})}
+ notes.push(...(protection?.notes||[]));
+ if(S.spConfirmed&&wowOriginInfo5R()?.id==="tauren"&&S.spChoices.wowLineage==="wowsptTaunka0000"){total++;rows.push({l:"坦卡族",v:1})}
  return {total,rows,notes};
 }
 /* 武器計算 */
@@ -5502,20 +5652,22 @@ function weaponLine(name){
  else {ab=sm;abn="力量"}
  /* 武僧武術:簡易武器與輕型軍用武器可用敏捷 */
  let monkNote="";
- if(S.cls?.n==="武僧"&&(w[0].startsWith("簡易")||/輕型/.test(w[3]))&&!/重型|雙手/.test(w[3])){
+ const monkLv=S.ruleset==="2014"?classLevel("武僧"):(S.cls?.n==="武僧"?S.level:0);
+ if(monkLv>0&&!S.gear?.armor&&!S.gear?.shield&&w[0].includes("近戰")&&(S.ruleset==="2024"?(w[0].startsWith("簡易")||/輕型/.test(w[3])):(w[1]==="短劍"||(w[0].startsWith("簡易")&&!/重型|雙手/.test(w[3]))))){
    if(dm>ab){ab=dm;abn="敏捷"}
-   const md=S.level>=17?12:S.level>=11?10:S.level>=5?8:6;
+   const md=S.ruleset==="2014"?(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4):(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6);
    monkNote=`武術骰 d${md} 可替代傷害骰`;
  }
  const prof=weaponProf(w);
- const atk=ab+(prof?pb():0);
+ const archery=ranged&&(S.ruleset==="2024"?validClassStyle2024()==="射術":Object.values(S.classChoices14||{}).some(x=>x.style==="射術"));
+ const atk=ab+(prof?pb():0)+(archery?2:0);
  const dmgM=w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
  const die=dmgM?dmgM[1]:w[2], type=dmgM?dmgM[2]:"";
  const vers=(w[3].match(/多用\((\d+d\d+)\)/)||[])[1];
- return {w,atk,ab,abn,prof,
+ return {w,atk,ab,abn,prof,archery,
    dmg:`${die}${ab?fmt(ab):""} ${type}`,
    vers:vers?`${vers}${ab?fmt(ab):""} ${type}(雙手)`:null,
-   mastery:(S.ruleset==="2024"?validMasterySet2024():S.mastery).has(name)?w[4]:null, monkNote,
+   mastery:((S.ruleset==="2024"?validMasterySet2024():S.mastery).has(name)||(S.ruleset==="2024"&&featMasterySet2024().has(name)))?w[4]:null, monkNote,
    thrown:(w[3].match(/投擲\(([^)]+)\)/)||[])[1]||null,
    ammo:(w[3].match(/彈藥\(([^)]+)\)/)||[])[1]||null};
 }
@@ -5597,6 +5749,173 @@ function wowPrivateProvider5R(){
  if(new URLSearchParams(location.search).get("wow-private")!=="1"||!p?.ok||!p.manifest||!p.contentBundle)return null;
  return p;
 }
+// Stable origin ID lives in the existing species-choice state; core species remains sole mechanics owner.
+function wowOriginCore5R(id,p=wowPrivateProvider5R()){
+ if(!p||!id||p.manifest.originContract?.mechanicsRelease!==false)return null;
+ const r=p.manifest.originContract.rows?.find(x=>x.id===id),d=p.contentBundle.originCatalogue?.rows?.[id];
+ if(!r||!d||!["CORE_EQUIVALENT_CANDIDATE","CORE_RESTRICTED_CANDIDATE","NATIVE_ADAPTER_CANDIDATE"].includes(r.runtime)||r.save!=="LOCAL_QA"||r.coreSpeciesName!==d.n)return null;
+ if(r.runtime==="NATIVE_ADAPTER_CANDIDATE"){if(!((r.id==="pandaren"&&r.nativeAdapter==="pandaren-v1")||(r.id==="haranir"&&r.nativeAdapter==="haranir-v1")||(r.id==="draenei"&&r.nativeAdapter==="draenei-v1")||(["goblin","earthen","forsaken"].includes(r.id)&&r.nativeAdapter===r.id+"-v1")||(["dracthyr","tauren","troll","vulpera","worgen","gnome:mechagnome"].includes(r.id)&&r.nativeAdapter===r.id.split(":").pop()+"-v1")||(["elf:wowsptNightborne","elf:wowsptVoidElf000","elf:wowsptBloodElf00","elf:wowsptNightElf00"].includes(r.id)&&r.nativeAdapter==="elf-private-v1"))||d.wowNativeSource?.id!==r.rootId||d.wowNativeSource?.rawSHA!==r.rootSHA)return null;return {row:r,definition:d,core:d,restriction:r.branchRestriction};}
+ const core=SPECIES_2024.find(x=>x.n===r.coreSpeciesName),definition=JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k])=>!k.startsWith("wow"))))),q=r.coreRestriction;
+ if(q){const c=definition.ch?.find(x=>x.k===q.key),opts=p.contentBundle.originCatalogue.options?.[q.optionKey],target=SP_OPTS[q.coreOptionKey]?.find(x=>x.n===q.value);if(!c||c.opts!==q.optionKey||opts?.length!==1||JSON.stringify(opts[0])!==JSON.stringify(target))return null;c.opts=q.coreOptionKey;}
+ if(!core||JSON.stringify(definition)!==JSON.stringify(core))return null;
+ return {row:r,definition:d,core,restriction:q};
+}
+function wowOriginSaveValid5R(o,p=wowPrivateProvider5R()){
+ const c=o.spChoices||{},id=c.wowOriginId;
+ if(id===undefined)return c.wowOriginFactionId===undefined;
+ const v=wowOriginCore5R(id,p);if(!v||v.core.n!==o.sp||v.restriction&&c[v.restriction.key]!==v.restriction.value)return false;
+ if(v.row.nativeAdapter==="elf-private-v1"&&(c.eCast!==undefined||o.spConfirmed===true||o.speciesChoicesConfirmed===true)&&!["int","wis","cha"].includes(c.eCast))return false;
+ if(["haranir-v1","draenei-v1"].includes(v.row.nativeAdapter)&&(c.wowOriginCast!==undefined||o.spConfirmed===true||o.speciesChoicesConfirmed===true)&&!["int","wis","cha"].includes(c.wowOriginCast))return false;
+ if(v.row.id==="elf:wowsptBloodElf00"&&!v.row.bloodCantripChoices?.some(x=>x.name===c.wowBloodCantrip))return false;
+ if(v.row.id==="forsaken"&&(c.sizeChoice!==undefined||o.spConfirmed===true||o.speciesChoicesConfirmed===true)&&!["中型","小型"].includes(c.sizeChoice))return false;
+ const r=v.row,confirmed=o.spConfirmed===true||o.speciesChoicesConfirmed===true;if(r.choiceContract){for(const q of r.choiceContract){const active=!q.when||Object.entries(q.when).every(([k,v])=>c[k]===v);if(active&&(confirmed||c[q.k]!==undefined)&&!q.opts.includes(c[q.k]))return false;if(!active&&c[q.k]!==undefined)return false;}if(r.id==="gnome:mechagnome"&&c.wowTool1&&c.wowTool1===c.wowTool2)return false;}
+ const sel=v.row.selection,f=c.wowOriginFactionId;
+ if(sel.mode==="lineage")return f===undefined&&(c.wowLineage===undefined?o.spConfirmed!==true&&o.speciesChoicesConfirmed!==true:sel.options.some(x=>x.id===c.wowLineage));
+ return sel.mode==="fixed"?f===undefined:f===undefined?o.spConfirmed!==true&&o.speciesChoicesConfirmed!==true:sel.options.some(x=>x.id===f);
+}
+function wowOriginInfo5R(){
+ const p=wowPrivateProvider5R(),r=wowOriginCore5R(S.spChoices?.wowOriginId,p);
+ if(!r||S.sp!==r.core||!S.wowClassId||!wowOriginSaveValid5R({sp:S.sp.n,spChoices:S.spChoices,spConfirmed:S.spConfirmed,speciesChoicesConfirmed:S.speciesChoicesConfirmed},p))return null;
+ const sel=r.row.selection,v=sel.mode==="fixed"?sel.options[0]:sel.options.find(x=>x.id===(sel.mode==="lineage"?S.spChoices.wowLineage:S.spChoices.wowOriginFactionId));
+ return {id:r.row.id,name:r.definition.wowDisplayName,organization:p.contentBundle.originCatalogue.organizationLabels[v?.organizationId]||null,faction:v?.parentFactionId??null,startingRenown:v?.startingRenown??null,...(sel.mode==="fixed"?{}:{choiceId:v?.id??null,pendingChoice:!v})};
+}
+function wowOriginRenownContext5R(){
+ const p=wowPrivateProvider5R(),o=wowOriginInfo5R(),r=p?.contentBundle?.originCatalogue?.renownReference;
+ if(!p?.ok||!S.spConfirmed||!o||!S.id||r?.scope!=="REFERENCE_ONLY"||r?.releaseAllowed!==false||p.manifest.originContract.renownReference?.sourceReceiptSHA!==r.sourceReceiptSHA)return null;
+ const row=p.manifest.originContract.rows.find(x=>x.id===o.id),sel=row?.selection,choice=sel?.mode==="fixed"?sel.options[0]:sel?.options.find(x=>x.id===(sel.mode==="lineage"?S.spChoices.wowLineage:S.spChoices.wowOriginFactionId));
+ const neutral=p.manifest.originContract.neutralRenownReference?.referenceSHA==="2614bdaba397e3fadcb4de1a7ac99d4d0ca63011a05c204610edf983ff812604"&&p.contentBundle.originCatalogue.neutralRenownReference?.scope==="NEUTRAL_LEDGER_REFERENCE_ONLY"?p.contentBundle.originCatalogue.neutralRenownReference.organizations:[];
+ return {r:{...r,organizations:[...r.organizations,...neutral.map(x=>({id:x.id,parentFactionId:null}))]},start:choice?.organizationId,score:choice?.startingRenown,labels:p.contentBundle.originCatalogue.organizationLabels}
+}
+function wowOriginRenownPreview5R(org,score,category,merchant=false){
+ const c=wowOriginRenownContext5R();if(!c||!c.r.organizations.some(o=>o.id===org)||typeof score!=="number"||!Number.isFinite(score))return null;
+ const b=c.r.bands.filter(x=>score>=x.min).at(-1),rank=b?.id??null,rankLabel={friendly:"友好",honored:"尊敬",revered:"崇敬",exalted:"崇拜"}[rank]??null,known=["phb-equipment","common","uncommon","rare","very-rare","legendary","artifact","other-equipment"].includes(category);
+ return {organizationId:org,rank,rankLabel,discount:c.r.organizations.find(o=>o.id===org)?.parentFactionId!==null&&merchant===true&&known?(b?.discountPercent>0&&(category==="phb-equipment"||b.rarities.includes(category))?b.discountPercent:0):null,automaticPurchaseAllowed:false,merchantInventory:"NOT_VERIFIED",roundingPolicy:null}
+}
+function wowOriginRenownHTML5R(){
+ const c=wowOriginRenownContext5R();if(!c)return "";const esc=escFeatureHTML,orgs=c.r.organizations;
+ return '<section id="wowOriginRenown" class="ps-section"><h3>陣營聲望 · 一般規則參考</h3><p>創角起始：'+esc(c.labels[c.start]||"無已驗證的起始組織")+(orgs.some(x=>x.id===c.start)&&Number.isFinite(c.score)?' '+esc(c.score):'')+'。輸入 GM 已確認的個人聲望，只供預覽，不存檔、不修改團隊聲望。</p><label>組織<select id="wowRenownOrg">'+orgs.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===c.start?' selected':'')+'>'+esc(c.labels[o.id]||o.id)+'</option>').join("")+'</select></label><label>已確認個人聲望<input id="wowRenownScore" type="number" step="any" value="'+(orgs.some(x=>x.id===c.start)&&Number.isFinite(c.score)?esc(c.score):'')+'"></label><label>商品分類<select id="wowRenownCategory">'+[["phb-equipment","玩家手冊裝備"],["common","普通"],["uncommon","非常見"],["rare","珍稀"],["very-rare","極珍稀"],["legendary","傳奇"],["artifact","神器"],["other-equipment","其他"]].map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></label><label><input id="wowRenownMerchant" type="checkbox">GM 已確認商人屬同一組織</label><button type="button" data-ps-action="wow-renown-preview">計算參考</button><p id="wowRenownResult" role="status"></p><p>未驗證：專屬獎勵、庫存、轉移事件、上下限及價格取整。禁止自動購買。</p></section>';
+}
+function wowDraeneiResistance5R(){const o=wowOriginCore5R(S.spChoices?.wowOriginId);return S.ruleset==="2024"&&S.spConfirmed&&wowOriginInfo5R()?.id==="draenei"?o?.definition.wowLineageResistance?.[S.spChoices.wowLineage]||null:null}
+const WOW_ORIGIN_BASIC_KEYS={goblin:"wow:origins:wowsptfurysmall0",earthen:"wow:origins:wowsptazeritesur",forsaken:"wow:origins:wowspttouchgrave"};
+function wowOriginBasicResource5R(){
+ const id=wowOriginInfo5R()?.id,k=WOW_ORIGIN_BASIC_KEYS[id];if(!k||!S.spConfirmed||!S.play?.res)return null;
+ const max=id==="forsaken"?1:pb(),used=S.play.res[k]??0;if(!Number.isSafeInteger(used)||used<0||used>max)return null;
+ return {id,k,max,used,rest:"long",fixedMax:true,triggerOnly:true,label:{goblin:"小個子之怒",earthen:"艾澤萊晶岩激盪",forsaken:"墓穴之觸"}[id]};
+}
+function wowOriginResistance5R(){const id=wowOriginInfo5R()?.id;return S.spConfirmed?(["earthen","gnome:mechagnome"].includes(id)?"毒素":id==="forsaken"||wowOriginWorgenActive5R()?"黯蝕":id==="vulpera"?"火焰":id==="tauren"&&S.spChoices.wowLineage==="wowsptTaunka0000"?"寒冷":wowDraeneiResistance5R()):null}
+function wowOriginBasicHTML5R(){
+ const r=wowOriginBasicResource5R(),id=wowOriginInfo5R()?.id;let h="";
+ if(r){h='<section id="wowOriginBasic" class="ps-section"><h3>'+r.label+'</h3><p>剩餘 '+(r.max-r.used)+' / '+r.max+'；長休恢復</p>';
+ const check=(id,label)=>'<label><input type="checkbox" id="'+id+'">'+label+'</label>';
+ if(r.id==="goblin")h+='<label>本場回合序號<input type="number" min="1" max="99999" id="wowBasicTurn" value="1"></label><label>原傷害類型<select id="wowBasicDamageType"><option value="">選擇</option>'+["酸蝕","鈍擊","寒冷","火焰","力場","閃電","黯蝕","穿刺","毒素","心靈","光耀","揮砍","雷鳴"].map(x=>'<option>'+x+'</option>').join("")+'</select></label>'+check("wowBasicConfirm","以攻擊或法術實際傷害體型較大的生物；GM 已確認原傷害類型")+'<button type="button" data-ps-action="wow-basic-reset-turn">新遭遇：重設回合序號（不恢復資源）</button>';
+ if(r.id==="earthen")h+=check("wowBasicConfirm","自己的回合，已採取攻擊動作且替換一次攻擊；GM 已確認錐形內各目標");
+ if(r.id==="forsaken")h+='<label>額外黯蝕傷害實際造成量<input id="wowBasicActualDamage" type="number" min="0" max="9999" value="0"></label>'+check("wowBasicConfirm","已對生物造成傷害，已擲 '+pb()+'d4，GM 確認結算後的額外傷害");
+ h+='<button type="button" data-ps-action="wow-basic-use" '+(r.used===r.max?"disabled":"")+'>記錄使用</button><p id="wowBasicResult" role="status"></p></section>';}
+ if(S.spConfirmed&&["goblin","elf:wowsptNightElf00"].includes(id))h+='<section id="wowOriginHide" class="ps-section"><h3>物種附贈動作</h3><label><input id="wowOriginHideConfirm" type="checkbox">自己的回合且有附贈動作可用；GM 確認一般動作條件</label>'+(id==="goblin"?'<select id="wowOriginHideMode"><option value="hide">躲藏</option><option value="disengage">撤離</option></select>':'<label><input id="wowOriginHideLight" type="checkbox">目前處於微光或黑暗</label>')+'<button data-ps-action="wow-origin-hide" type="button">確認可用性</button><p id="wowOriginHideResult" role="status"></p></section>';
+ return h;
+}
+function wowOriginBasicAction5R(action,root,maxHP){
+ const r=wowOriginBasicResource5R(),val=id=>root.querySelector("#"+id)?.value??"",ck=id=>root.querySelector("#"+id)?.checked===true,pl=S.play;
+ if(action==="wow-origin-hide"){const id=wowOriginInfo5R()?.id;if(!S.spConfirmed||!ck("wowOriginHideConfirm")||id==="elf:wowsptNightElf00"&&!ck("wowOriginHideLight")||!["goblin","elf:wowsptNightElf00"].includes(id))return null;return {message:id==="goblin"&&val("wowOriginHideMode")==="disengage"?"符合：附贈動作撤離。":"符合：附贈動作躲藏；依正常躲藏規則結算。",resultId:"wowOriginHideResult",noMutation:true};}
+ if(!r)return null;
+ if(action==="wow-basic-reset-turn"&&r.id==="goblin"){if(!confirm("確認已開始新遭遇？資源次數不會恢復。"))return null;pl.wowOriginTurnUses2024=null;return {label:"新遭遇"};}
+ if(action!=="wow-basic-use"||r.used>=r.max||!ck("wowBasicConfirm"))return null;
+ let message="";
+ if(r.id==="goblin"){const turn=Number(val("wowBasicTurn")),type=val("wowBasicDamageType"),last=pl.wowOriginTurnUses2024??0;if(!Number.isSafeInteger(turn)||turn<1||turn>99999||!Number.isSafeInteger(last)||last<0||turn<=last||!["酸蝕","鈍擊","寒冷","火焰","力場","閃電","黯蝕","穿刺","毒素","心靈","光耀","揮砍","雷鳴"].includes(type))return null;pl.wowOriginTurnUses2024=turn;message="額外 "+pb()+" 點"+type+"傷害；GM 結算。";}
+ if(r.id==="earthen"){const dice=1+Number(S.level>=5)+Number(S.level>=11)+Number(S.level>=17);message="15 呎錐形：選定生物 "+dice+"d10 治療，其餘 "+dice+"d10 光耀，敏捷豁免 DC "+(8+pb()+mod(finalScore("con")))+"，成功半傷。";}
+ if(r.id==="forsaken"){const raw=val("wowBasicActualDamage"),n=Number(raw);if(raw.trim()===""||!Number.isSafeInteger(n)||n<0||n>9999||!Number.isSafeInteger(pl.hp)||pl.hp<0||pl.hp>maxHP)return null;const gain=Math.min(maxHP-pl.hp,n);pl.hp+=gain;message="額外黯蝕 "+n+" 點；自身回復 "+gain+" HP。";}
+ pl.res[r.k]=r.used+1;return {label:r.label,message,resultId:"wowBasicResult"};
+}
+function wowOriginWorgenActive5R(){const p=S.play,n=p?.wowWorgenRounds;return S.ruleset==="2024"&&S.spConfirmed&&wowOriginInfo5R()?.id==="worgen"&&Number.isSafeInteger(n)&&n>0&&n<=10&&Number.isSafeInteger(p.res?.["wow:origins:wowsptdarkflight"])&&p.res["wow:origins:wowsptdarkflight"]>0&&p.res["wow:origins:wowsptdarkflight"]<=pb()}
+const WOW_DRACTHYR_FLIGHT_KEY="wow:origins:wowsptdraconifli";
+function wowDracthyrFlightEligible5R(){
+ const p=wowPrivateProvider5R(),o=wowOriginCore5R(S.spChoices?.wowOriginId,p);
+ return S.ruleset==="2024"&&Number.isInteger(S.level)&&S.level>=5&&S.level<=20&&S.spConfirmed&&wowOriginInfo5R()?.id==="dracthyr"&&o?.row.rootId==="wowspDracthyr000"&&o?.row.rootSHA==="f1b1d661b2b4069d8f31be1d716d80e065d3a059926f49be89d3490084c5562e"&&o?.row.nativeAdapter==="dracthyr-v1"&&p?.ok===true;
+}
+function wowOriginTraitList5R(){const traits=S.sp?.traits||[];return wowDracthyrFlightEligible5R()?[...traits,"巨龍飛行：5級起，自然形態以附贈動作獲得等於速度的飛行速度，10分鐘；長休恢復一次。"]:traits}
+function wowDracthyrFlightActive5R(){const p=S.play,n=p?.wowDracthyrFlightRounds;return wowDracthyrFlightEligible5R()&&Number.isSafeInteger(n)&&n>0&&n<=100&&p.res?.[WOW_DRACTHYR_FLIGHT_KEY]===1}
+function wowOriginAdvancedResources5R(){
+ const id=wowOriginInfo5R()?.id;if(!S.spConfirmed||!S.play?.res)return [];
+ const specs=id==="dracthyr"&&wowDracthyrFlightEligible5R()?[["wowsptdraconifli","巨龍飛行",1,"long"]]:id==="worgen"?[["wowsptdarkflight","黑暗疾速",pb(),"long"]]:id==="gnome:mechagnome"?[["wowsptbuiltsucce","為成功而生",pb(),"long"],["wowsptemergenfai","緊急保護機制",1,"short"]]:[];
+ return specs.map(([key,label,max,rest])=>{const k="wow:origins:"+key,used=S.play.res[k]??0;return {k,label,max,rest,used,fixedMax:true,triggerOnly:true}}).filter(r=>Number.isSafeInteger(r.used)&&r.used>=0&&r.used<=r.max)
+}
+function wowOriginAdvancedHTML5R(){
+ const id=wowOriginInfo5R()?.id;if(!S.spConfirmed||!["worgen","vulpera","dracthyr","troll","tauren","gnome:mechagnome"].includes(id))return "";
+ const r=wowOriginAdvancedResources5R(),p=S.play,ln=S.spChoices.wowLineage,ck=(label)=>'<label><input id="wowAdvancedConfirm" type="checkbox">'+label+'</label>',num=(label,max=999)=>'<label>'+label+'<input id="wowAdvancedNumber" type="number" min="0" max="'+max+'" value="1"></label>',btn=(key,label)=>'<button type="button" data-ps-action="wow-advanced-'+key+'">'+label+'</button>',sel=(opts)=>'<select id="wowAdvancedChoice">'+opts.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select>';
+ let h='<section id="wowOriginAdvanced" class="ps-section"><h3>物種能力 · GM 確認</h3>';
+ for(const x of r)h+='<p>'+x.label+'：'+(x.max-x.used)+' / '+x.max+'</p>';
+ if(id==="worgen"){const active=wowOriginWorgenActive5R();h+='<p>'+(active?'獸形：剩餘 '+p.wowWorgenRounds+' 輪，速度 +10 呎、黯蝕抗性':'未進入獸形')+'</p>'+ck(active?"已滿足附贈動作或反應移動條件":"附贈動作可用，或 GM 已確認擲先攻後觸發")+ (active?btn("worgen-round","經過一輪")+btn("worgen-end","解除獸形")+btn("worgen-move","反應移動（生物在 5 呎內結束回合）"):btn("worgen-start","進入獸形"))}
+ if(id==="vulpera")h+='<p>火焰抗性；首次傷害減免：'+(p.wowVulperaPending===true?'待結算':'未啟用')+'</p>'+ck("GM 已確認新遭遇且已擲先攻（不修改先攻）")+btn("vulpera-start","記錄危險嗅覺")+btn("vulpera-pass","穿過較大生物空間（GM 確認不在其中停留）");
+ if(id==="dracthyr")h+='<p>目前：'+(p.wowDracthyrVisage===true?'人形':'自然形態')+'</p>'+ck("未失能，且已確認對應的魔法／附贈動作或墜落條件")+btn("dracthyr-form","切換外貌")+num("墜落距離（呎）",10000)+btn("dracthyr-glide","計算滑翔")+sel([["push","推離"],["prone","擊倒"]])+btn("dracthyr-shove","確認翼尾推撞（5 呎內且體型至多大一級）");
+ if(id==="dracthyr"&&wowDracthyrFlightEligible5R()){const active=wowDracthyrFlightActive5R();h+='<p data-wow-flight-status>'+(active?"飛行 "+speedInfo().total+" 呎；剩餘 "+p.wowDracthyrFlightRounds+" 輪":"巨龍飛行（5 級）未啟用")+'</p>'+(active?btn("flight-round","經過一輪")+btn("flight-minute","經過一分鐘"):p.wowDracthyrVisage!==true&&r.some(x=>x.k===WOW_DRACTHYR_FLIGHT_KEY&&x.used===0)?btn("flight-start","附贈動作：巨龍飛行"):"")}
+ if(id==="troll"){h+='<p>血性狂熱：'+(p.hp<=hpTotal()/2?'攻擊擲骰具有優勢':'未傷重')+'；短休生命骰取最大值。</p>'+ck("GM 已確認當前血統能力的觸發條件");if(ln==="wowsptAmaniTroll")h+=btn("troll-amani","消耗英雄激勵，恢復一顆生命骰");if(ln==="wowsptDarkspeTro")h+=sel([["ice","冰"],["rubble","瓦礫"],["snow","雪"],["brush","灌木"]])+btn("troll-dash","疾走後至回合結束忽略所選困難地形");if(ln==="wowsptZandalaTro")h+=num("D20 原始結果",20)+btn("troll-zandalari","D20 原始 1，回合結束時獲得英雄激勵")}
+ if(id==="tauren"){h+='<p>牛角：命中後可選擇 1d6＋力量調整值穿刺傷害；武僧等徒手打擊替代規則另由 GM 裁定。</p>'+ck("GM 已確認所選能力的攻擊、距離、移動及目標條件")+num("已移動距離（呎）")+btn("tauren-rush","疾走後衝鋒牛角")+btn("tauren-hammer","命中後猛擊之角");if(ln==="wowsptHighmouTau")h+=btn("tauren-high","高嶺衝撞（每個目標每回合一次）");if(ln==="wowsptMulgoreTau")h+=btn("tauren-mulgore","戰爭踐踏（未倒地、飛行、攀爬或游泳）");if(ln==="wowsptTaunka0000")h+='<p>坦卡族：AC +1、寒冷抗性。</p>'}
+ if(id==="gnome:mechagnome")h+='<p>緊急保護觸發：'+(p.wowMechagnomePending===true?'已進入傷重':'未觸發')+'</p>'+ck("自己的 D20 已擲出尚未結算，或 GM 確認傷重反應可用")+num("D4 或生命骰結果",20)+btn("mech-roll","為成功而生")+btn("mech-heal","緊急保護機制");
+ return h+'<p id="wowAdvancedResult" role="status"></p></section>';
+}
+function wowOriginAdvancedAction5R(action,root,maxHP){
+ const id=wowOriginInfo5R()?.id,p=S.play,ln=S.spChoices.wowLineage;if(!S.spConfirmed)return null;
+ const n=Number(root.querySelector("#wowAdvancedNumber")?.value),choice=root.querySelector("#wowAdvancedChoice")?.value,ck=root.querySelector("#wowAdvancedConfirm")?.checked===true,rs=wowOriginAdvancedResources5R(),result=(label,message,noMutation=false)=>({label,message,noMutation}),use=r=>{if(!r||r.used>=r.max)return false;p.res[r.k]=r.used+1;return true};
+ if(action==="wow-advanced-worgen-round"&&id==="worgen"&&wowOriginWorgenActive5R()){p.wowWorgenRounds--;return result("獸形時間","已經過一輪")}
+ if(id==="dracthyr"&&wowDracthyrFlightActive5R()&&["wow-advanced-flight-round","wow-advanced-flight-minute"].includes(action)){p.wowDracthyrFlightRounds=Math.max(0,p.wowDracthyrFlightRounds-(action.endsWith("minute")?10:1));return result("巨龍飛行時間","已經過時間")}
+ if(!ck)return null;
+ if(id==="worgen"){
+ if(action==="wow-advanced-worgen-start"&&!wowOriginWorgenActive5R()&&use(rs[0])){p.wowWorgenRounds=10;p.thp=Math.max(p.thp||0,2*pb());return result("黑暗疾速","獸形已啟用")}
+ if(action==="wow-advanced-worgen-end"&&wowOriginWorgenActive5R()){p.wowWorgenRounds=0;return result("獸形解除","獸形已解除")}
+ if(action==="wow-advanced-worgen-move"&&wowOriginWorgenActive5R())return result("反應移動","可移動最多 10 呎，不引發藉機攻擊。由 GM 結算。",true)
+ }
+ if(id==="vulpera"){
+ if(action==="wow-advanced-vulpera-start"&&p.wowVulperaPending!==true){p.wowVulperaPending=true;return result("危險嗅覺","下一次傷害先減少角色等級")}
+ if(action==="wow-advanced-vulpera-pass")return result("靈巧","可通過較大生物空間；不得在其空間停留。",true)
+ }
+ if(id==="dracthyr"){
+ if(action==="wow-advanced-dracthyr-form"){p.wowDracthyrVisage=p.wowDracthyrVisage!==true;return result("切換外貌",p.wowDracthyrVisage?"人形":"自然形態")}
+ if(p.wowDracthyrVisage===true)return null;
+ if(action==="wow-advanced-flight-start"&&wowDracthyrFlightEligible5R()&&!wowDracthyrFlightActive5R()&&use(rs.find(x=>x.k===WOW_DRACTHYR_FLIGHT_KEY))){p.wowDracthyrFlightRounds=100;return result("巨龍飛行","飛行速度已啟用，持續 10 分鐘")}
+ if(action==="wow-advanced-dracthyr-glide"&&Number.isSafeInteger(n)&&n>=0&&n<=10000)return result("滑翔","水平最多 "+(2*n)+" 呎；墜落傷害 "+Math.min(20,Math.floor(Math.max(0,n-100)/10))+"d6。由 GM 結算。",true);
+ if(action==="wow-advanced-dracthyr-shove"&&["push","prone"].includes(choice))return result("翼尾推撞","目標選擇力量或敏捷豁免 DC "+(8+pb()+mod(finalScore("str")))+"；失敗："+(choice==="push"?"推離 5 呎":"倒地"),true)
+ }
+ if(id==="troll"){
+ if(action==="wow-advanced-troll-amani"&&ln==="wowsptAmaniTroll"&&p.insp&&p.hd<S.level){p.insp=false;p.hd++;return result("阿曼尼","已恢復一顆生命骰")}
+ if(action==="wow-advanced-troll-dash"&&ln==="wowsptDarkspeTro"&&["ice","rubble","snow","brush"].includes(choice))return result("暗矛","所選地形至本回合結束不消耗額外移動。",true);
+ if(action==="wow-advanced-troll-zandalari"&&ln==="wowsptZandalaTro"&&n===1){if(p.insp)return result("贊達拉","已有英雄激勵，可由 GM 確認轉交。",true);p.insp=true;return result("贊達拉","已獲得英雄激勵")}
+ }
+ if(id==="tauren"){
+ const str=mod(finalScore("str"));
+ if(action==="wow-advanced-tauren-rush"&&n>=20&&Number.isSafeInteger(n))return result("衝鋒牛角","附贈動作牛角徒手打擊；命中加值 "+(pb()+str)+"，1d6＋"+str+" 穿刺。",true);
+ if(action==="wow-advanced-tauren-hammer")return result("猛擊之角","目標力量或敏捷豁免 DC "+(8+pb()+str)+"；失敗推離最多 10 呎或倒地。",true);
+ if(action==="wow-advanced-tauren-high"&&ln==="wowsptHighmouTau")return result("高嶺衝撞","移動最多 "+speedInfo().total+" 呎且不引發藉機攻擊；中型以下目標力量豁免 DC "+(8+pb()+mod(finalScore(S.spChoices.wowHighmountainAbility)))+"；失敗 "+Math.max(0,pb()+str)+" 傷害、倒地。每目標每回合傷害一次由 GM 記錄。",true);
+ if(action==="wow-advanced-tauren-mulgore"&&ln==="wowsptMulgoreTau")return result("戰爭踐踏","5 呎發散，選定生物體質豁免 DC "+(8+pb()+mod(finalScore(S.spChoices.wowMulgoreAbility)))+"；失敗震懾至自己回合結束。",true)
+ }
+ if(id==="gnome:mechagnome"){
+ if(action==="wow-advanced-mech-roll"&&Number.isSafeInteger(n)&&n>=1&&n<=4&&use(rs[0]))return result("為成功而生","檢定額外 +"+n);
+ const die=S.cls?.hd;if(action==="wow-advanced-mech-heal"&&p.wowMechagnomePending===true&&p.hp>0&&p.hp<=maxHP/2&&p.hd>0&&Number.isSafeInteger(n)&&n>=1&&n<=die&&use(rs[1])){p.hd--;p.hp=Math.min(maxHP,p.hp+Math.max(1,n+mod(finalScore("con"))));p.wowMechagnomePending=false;return result("緊急保護機制","已消耗生命骰及反應，恢復生命值")}
+ }
+ return null;
+}
+const WOW_HEROIC_PRESENCE_KEY="wow:origins:wowsptheroicpres";
+function wowHeroicPresenceResource5R(){
+ if(!wowDraeneiResistance5R()||!wowOriginCoreSpellGrants5R().length)return null;
+ const used=S.play?.res?.[WOW_HEROIC_PRESENCE_KEY]??0;if(!Number.isSafeInteger(used)||used<0||used>1)return null;
+ return {k:WOW_HEROIC_PRESENCE_KEY,max:1,rest:"short",fixedMax:true,triggerOnly:true,label:"英雄氣概",used};
+}
+function wowPandarenQuake5R(e){return !!(S.ruleset==="2024"&&S.spConfirmed&&wowOriginInfo5R()?.id==="pandaren"&&e?.ownTurn===true&&e.meleeHit===true&&e.targetCreature===true&&e.sameTarget===true&&e.beforeTurnEnd===true)}
+function wowSpeciesOptionRows5R(c){const p=wowPrivateProvider5R(),o=wowOriginCore5R(S.spChoices?.wowOriginId,p);if(o?.row.nativeAdapter==="elf-private-v1"&&c?.opts===o.restriction?.optionKey)return p.contentBundle.originCatalogue.options[c.opts]||[];return SP_OPTS[c?.opts]||[]}
+function wowOriginChoicesReady5R(){
+ if(S.spChoices?.wowOriginId===undefined)return S.spChoices?.wowOriginFactionId===undefined;
+ const info=wowOriginInfo5R();if(!info||info.pendingChoice)return false;
+ return (S.sp.ch||[]).every(c=>{
+  if(c.when&&!Object.entries(c.when).every(([k,v])=>S.spChoices[k]===v)||c.minLv&&S.level<c.minLv)return true;
+  const v=S.spChoices[c.k];if(!v)return false;
+  if(c.t==="skill")return (c.pool||ALL_SKILLS).includes(v)&&!(S.bg?.sk||[]).includes(v);
+  if(c.t==="ofeat")return originFeatOptions().includes(v)&&(v!==S.bg?.feat||v.startsWith("法術新手"));
+  if(c.t==="castability")return ["int","wis","cha"].includes(v);
+  if(c.t==="spell")return spellsFor(c.code,c.level||0).some(x=>x.n===v);
+  if(c.t==="raw")return c.opts.includes(v);
+  if(c.t==="opt")return wowSpeciesOptionRows5R(c).some(x=>x.n===v);
+  return false;
+ });
+}
 function wowDlcMeta5R(){return window.WowDlcPublicMetadata||null}
 function wowClassMeta5R(id){return wowDlcMeta5R()?.classes?.find(x=>x.id===id)||null}
 function wowSpecMeta5R(id){return wowDlcMeta5R()?.specializations?.find(x=>x.id===id)||null}
@@ -5619,6 +5938,32 @@ function wowSpecLabel5R(id){
 function wowCreatorPrivateReady5R(){
  return S.ruleset==="2024"&&!!wowPrivateProvider5R()&&!!wowDlcMeta5R();
 }
+// Source-bound base feature replacements only; augmentation and above-P0 remain separate.
+const WOW_P0_BASE_REPLACEMENTS_5R=[{"cls":"death-knight","lv":1,"old":"聖療","id":"wowpdnDeathCoil0","sourceSha":"24181917982ee81c4753262d479e30025b74951544b77a897a3c9c2e4740b16c","translationSha":"7a2c1b2274b3cb3e6e63cdfb0eeae57832277f11f1f7aa159573194563d2a228"},{"cls":"death-knight","lv":2,"old":"聖光揮擊","id":"wowpdnRunicSmite","sourceSha":"0393d2cd73ce29b1c98e7ae8c14245bacee587836cc4f6cf6d41a6409870eebc","translationSha":"efafc8b7a0e40a165fda2b457a308e62c725c7e7088ca81f063426044c76b7d4"},{"cls":"shaman","lv":3,"old":"原初知識","id":"wowbrbTotem00000","sourceSha":"c3f5dac465c21cbc32d021a4d3e6aac7b924031507f65a08577995efd839e8b0","translationSha":"4798eef76cc633e83d580c44f1e1f58c7e24a2f25ad9d0439cd1a4aec61b9ace"}];
+const WOW_P0_BASE_MODIFIERS_5R=[{"cls":"demon-hunter","lv":1,"old":"施法","id":"wowrgrSpellcasti","sourceSha":"f9a2447dd7a32a2b6b0373a5dc39e27be4174b4bf4a34104a08f530eee86dfa1","translationSha":"da31ef46a75c1553370dc2298838ece21415eaf5f16fe2f0f1f36a5257282bb1"},{"cls":"demon-hunter","lv":2,"old":"適應探索","id":"wowrgrDeftExplor","sourceSha":"bd0b76763508efe43fc0986039d8045c986d8f6a830674e0f02d3784022ad92e","translationSha":"78b9efc50adb41311784f11924c1b967c4ea21d4d3778760754eae971d86dff5"}];
+function wowP0ReplacementRecord5R(id,level=S.level){return WOW_P0_BASE_REPLACEMENTS_5R.some(v=>v.id===id)?wowP0BaseRecord5R(id,level):null}
+function wowP0BaseRecord5R(id,level=S.level){
+ const p=wowPrivateProvider5R(),x=[...WOW_P0_BASE_REPLACEMENTS_5R,...WOW_P0_BASE_MODIFIERS_5R].find(v=>v.id===id&&v.cls===S.wowClassId);
+ if(!p||!x||S.ruleset!=="2024"||!S.cls||wowCoreClass5R(x.cls)!==S.cls||!Number.isInteger(level)||level<x.lv)return null;
+ const proof=p.manifest.records?.[id],r=p.contentBundle.records?.[id];
+ if(!proof||!r||r.id!==id||r.pack!=="classes"||proof.pack!=="classes"||proof.sourceSha!==x.sourceSha||proof.translationSha!==x.translationSha||r.sourceSha!==x.sourceSha||r.translationSha!==x.translationSha||["semantic","mechanics","nativeMapping"].some(k=>proof[k]!=="PASS"))return null;
+ const rows=(p.manifest.progressionRows||[]).filter(v=>v.classId===x.cls&&v.level===x.lv);
+ if(!rows.length||!rows.every(v=>v.overrideItemIds?.includes(id)))return null;
+ return r;
+}
+function wowP0PrimalReplaced5R(){return !!wowP0ReplacementRecord5R("wowbrbTotem00000")}
+function wowP0BaseFeatureRule5R(cls,sub,key,lv){
+ if(sub||cls!==S.cls?.n)return "";
+ const mod=WOW_P0_BASE_MODIFIERS_5R.find(v=>v.cls===S.wowClassId&&v.lv===lv&&v.old===key),record=mod&&wowP0BaseRecord5R(mod.id);
+ if(record){
+  const core=window.resolveFeatureRule2024?.(cls,"",key,lv)||"";
+  if(mod.id==="wowrgrSpellcasti"&&core.split("德魯伊法器").length===2)return core.replace("德魯伊法器","奧術法器");
+  if(mod.id==="wowrgrDeftExplor"&&wowLanguageFacts5R())return core;
+ }
+ const x=WOW_P0_BASE_REPLACEMENTS_5R.find(v=>v.cls===S.wowClassId&&v.lv===lv);
+ const r=x&&wowP0ReplacementRecord5R(x.id);
+ return r?.name===key?String(r.description||""):"";
+}
 function wowProgression5R(){
  const provider=wowPrivateProvider5R(),meta=wowDlcMeta5R();
  if(!provider||!meta||S.ruleset!=="2024"||!S.cls||!S.wowClassId)return null;
@@ -5632,7 +5977,12 @@ function wowProgression5R(){
      const canonical=NAMES5R.subclasses?.[coreEn+"|"+spec.coreSubclassName]||"";
      const source=base.subs?.find(sub=>sub.n===canonical||displayName5R("subclasses",sub.n,S.cls.n)===canonical);
      if(!source)return null;
-     subs.push({...JSON.parse(JSON.stringify(source)),wowSpecializationId:spec.id,wowLabel:wowSpecLabel5R(spec.id),wowSourceKind:"core"});
+     const copy=JSON.parse(JSON.stringify(source));
+     if(S.wowClassId==="evoker"){
+       const id="wowsrcEvokerSpel",r=records[id],proof=provider.manifest.records?.[id],row=rows.find(x=>x.specializationId===spec.id&&x.level===3);
+       if(row?.overrideItemIds?.includes(id)&&r?.sourceSha===proof?.sourceSha&&r?.translationSha===proof?.translationSha&&r?.sourceSha==="0d19fc192b29417d5b51828b0b94b1ebd28349ee02a47441b24e278b160b635a"&&proof?.semantic==="PASS"&&proof?.mechanics==="PASS"&&proof?.nativeMapping==="PASS"&&typeof copy.f?.[3]==="string"){copy.f[3]=copy.f[3].split("、").map(n=>n==="起源法術"?r.name:n).join("、");copy.wowFeatureIdsByLevel={3:[id]};}
+     }
+     subs.push({...copy,wowSpecializationId:spec.id,wowLabel:wowSpecLabel5R(spec.id),wowSourceKind:"core"});
      continue;
    }
    const row=rows.find(x=>x.specializationId===spec.id&&x.level===3);
@@ -5644,7 +5994,12 @@ function wowProgression5R(){
    subs.push({n:spec.zh,d:"WoW 官方專精（私人授權來源）",f:{3:names.join("、")},wowSpecializationId:spec.id,wowLabel:wowSpecLabel5R(spec.id),wowSourceKind:"wow",wowFeatureIdsByLevel:{3:featureIds}});
  }
  if(subs.length!==specs.length)return null;
- return {...JSON.parse(JSON.stringify(base)),subAtName:"WoW 專精",subs};
+ const copy=JSON.parse(JSON.stringify(base));
+ for(const x of WOW_P0_BASE_REPLACEMENTS_5R.filter(v=>v.cls===S.wowClassId)){
+  const r=wowP0ReplacementRecord5R(x.id,x.lv);
+  if(r&&typeof copy.f?.[x.lv]==="string")copy.f[x.lv]=copy.f[x.lv].split("、").map(n=>n===x.old?r.name:n).join("、");
+ }
+ return {...copy,subAtName:"WoW 專精",subs};
 }
 function wowSaveExtension5R(){
  const p=wowPrivateProvider5R();
@@ -5653,11 +6008,12 @@ function wowSaveExtension5R(){
   wowProvider:{campaignId:p.campaignId,manifestSha:p.manifestSha,contentBundleSha:p.contentBundleSha,sourceSnapshotSha:p.sourceSnapshotSha,revision:p.revision}};
 }
 function wowRestoreIdentity5R(o){
- if(!o?.dlcId)return {ok:true,identity:null};
+ if(!o?.dlcId){if(o?.wowClassId||o?.wowSpecializationId||o?.wowProvider||o?.spChoices?.wowOriginId!==undefined||o?.spChoices?.wowOriginFactionId!==undefined)return {ok:false,reason:"WoW 存檔授權資料不完整"};return {ok:true,identity:null};}
  if(o.dlcId!=="wow-2026")return {ok:false,reason:"不支援的 DLC"};
  const p=wowPrivateProvider5R(),wp=o.wowProvider;
  if(!p||!wp||wp.campaignId!==p.campaignId||wp.manifestSha!==p.manifestSha||wp.contentBundleSha!==p.contentBundleSha||wp.sourceSnapshotSha!==p.sourceSnapshotSha||wp.revision!==p.revision)
    return {ok:false,reason:"本團 WoW 私人規則授權或版本不符"};
+ if(!wowOriginSaveValid5R(o,p))return {ok:false,reason:"WoW 物種身份或來源版本不符"};
  const cls=wowClassMeta5R(o.wowClassId),core=wowCoreClass5R(o.wowClassId);
  if(o.ruleset!=="2024"||!cls||!core||o.cls!==core.n)return {ok:false,reason:"WoW 職業核心身份不符"};
  const minimum=wowClassMinimumLevel5R(o.wowClassId,p);
@@ -5810,12 +6166,13 @@ function backgroundAbilityChoiceSummary2024(){
 function featSkillState2024(includeBoon=true){
  const skills=new Set(S.bg?S.bg.sk:[]),expertise=new Set();
  S.skills.forEach(x=>skills.add(x));
- if(S.primalSkill&&S.cls?.n==="野蠻人"&&S.level>=3&&classSkillPool(S.cls).includes(S.primalSkill))skills.add(S.primalSkill);
+ if(S.primalSkill&&S.cls?.n==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R()&&classSkillPool(S.cls).includes(S.primalSkill))skills.add(S.primalSkill);
  if(S.cls){
    const cs=classChoiceStore2024(S.cls.n),sub=S.sub!=null?activeCoreSubclass2024()?.n:"";
    if(S.cls.n==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&FIGHTER_STUDENT_SKILLS_2024.includes(cs.studentSkill)&&!skillOwnedOutsideClassChoice2024(cs.studentSkill))skills.add(cs.studentSkill);
    if(S.cls.n==="吟遊詩人"&&sub==="傳識學院"&&S.level>=3&&Array.isArray(cs.loreSkills)&&cs.loreSkills.length===3&&new Set(cs.loreSkills).size===3)cs.loreSkills.filter(x=>ALL_SKILLS.includes(x)&&!skillOwnedOutsideClassChoice2024(x)).forEach(x=>skills.add(x));
    if(S.cls.n==="遊俠"&&sub==="精類浪遊者"&&S.level>=3&&FEY_WANDERER_SKILLS_2024.includes(cs.feySkill)&&!skillOwnedOutsideClassChoice2024(cs.feySkill))skills.add(cs.feySkill);
+   if(S.cls.n==="武僧"&&sub==="慈悲之手"&&S.level>=3){skills.add("洞悉");skills.add("醫藥")}
  }
  speciesSkills().forEach(n=>skills.add(n));
  Object.values(S.originFeatChoices||{}).forEach(st=>{
@@ -5915,7 +6272,7 @@ function skillRollNotes(sk){
  const out=[];if(!sk)return out;
  if(allSkills().has(sk.n)&&modifierClassLevel("遊蕩者")>=(S.ruleset==="2014"?11:7))out.push("可靠才能：熟練技能檢定 d20 低於10視為10");
  if(S.ruleset==="2024"){
-   if(modifierClassLevel("野蠻人")>=3&&["雜技","威嚇","察覺","隱匿","求生"].includes(sk.n))out.push("原初知識：狂暴時可使用力量檢定");
+   if(modifierClassLevel("野蠻人")>=3&&!wowP0PrimalReplaced5R()&&["雜技","威嚇","察覺","隱匿","求生"].includes(sk.n))out.push("原初知識：狂暴時可使用力量檢定");
    if(modifierClassLevel("戰士")>=2)out.push("戰術心智：檢定失敗可消耗回氣加1d10，仍失敗不消耗");
    if(modifierClassLevel("戰士")>=3&&modifierSubclass("戰士")==="冠軍"&&sk.n==="運動")out.push("運動健將：力量（運動）檢定具有優勢");
  }
@@ -5997,6 +6354,7 @@ function hpTotal(){
  }
  /* 堅韌(起源專長):生命值上限 +2×等級 */
  if(originFeats().some(f=>f&&f.split("(")[0]==="堅韌"))hp+=2*S.level;
+ hp+=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0;
  return hp;
 }
 
@@ -6228,7 +6586,7 @@ function renderOrigin(){
  const sp=$("spGrid");sp.innerHTML="";
  SPECIES.forEach(s=>{
    const e=document.createElement("button");
-   e.className="pick-card"+(S.sp===s?" selected":"");
+   e.className="pick-card"+(S.sp===s&&!S.spChoices.wowOriginId?" selected":"");
    e.innerHTML=`<div class="name">${bilingualProperTitle5R("species",s.n)}</div><div class="tag">${s.size} · 速度 ${s.speed} 呎</div><div class="desc">${s.desc}</div>`;
    const artKey=SPECIES_WATERCOLOR_5R[s.n];
    if(artKey){
@@ -6239,10 +6597,22 @@ function renderOrigin(){
      portrait.loading="eager";portrait.decoding="async";portrait.draggable=false;
      e.prepend(portrait);
    }
-   e.onclick=()=>{if(S.spConfirmed||S.skillsConfirmed||S.sp===s)return;S.sp=s;S.spChoices={};S.speciesChoicesConfirmed=false;delete S.originFeatChoices.human;delete S.featSpells.oghu;renderOrigin();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
+   e.onclick=()=>{if(S.spConfirmed||S.skillsConfirmed||(S.sp===s&&!S.spChoices.wowOriginId))return;S.sp=s;S.spChoices={};S.speciesChoicesConfirmed=false;delete S.originFeatChoices.human;delete S.featSpells.oghu;renderOrigin();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
    sp.appendChild(e);
  });
+
+ const pOrigin=wowPrivateProvider5R(),originRows=S.ruleset==="2024"&&S.wowClassId&&S.classConfirmed?pOrigin?.manifest.originContract?.rows||[]:[];
+ for(const r of originRows){
+  const d=pOrigin.contentBundle.originCatalogue.rows[r.id],v=wowOriginCore5R(r.id,pOrigin),e=document.createElement("button");
+  e.type="button";e.className="pick-card"+(S.spChoices.wowOriginId===r.id?" selected":"");e.dataset.wowOriginId=r.id;
+  e.textContent="WoW · "+d.wowDisplayName+(v?(r.nativeAdapter?"（原生機制候選）":"（原生核心等價）"):"（機制待驗收）");
+  if(!v)e.dataset.wowOriginBlocked="1";
+  e.onclick=()=>{if(!v||S.spConfirmed||S.skillsConfirmed||wowPrivateProvider5R()!==pOrigin||S.spChoices.wowOriginId===r.id)return;
+   S.sp=v.core;S.spChoices={wowOriginId:r.id};if(r.id==="elf:wowsptBloodElf00")S.spChoices.wowBloodCantrip="魔法伎倆";if(v.restriction){S.spChoices[v.restriction.key]=v.restriction.value;if(v.restriction.key==="eLine"&&v.restriction.value==="高等精靈")S.spChoices.highElfCantrip="魔法伎倆";}S.speciesChoicesConfirmed=false;delete S.originFeatChoices.human;delete S.featSpells.oghu;renderOrigin();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
+  sp.append(e);
+ }
  protectChoiceGrid(sp,"sp",!!S.sp);
+ sp.querySelectorAll('[data-wow-origin-blocked="1"]').forEach(e=>e.disabled=true);
  const sd=$("spDetail");
  if(S.sp){
    sd.hidden=false;
@@ -6256,7 +6626,7 @@ function renderOrigin(){
    const speciesLoreData=S.ruleset==="2024"?globalThis.ZIZI_5R_SPECIES_LORE_2024:null;
    const speciesIntro=speciesLoreData?.species?.[S.sp.n]||"";
    const speciesLoreBlock=speciesIntro?`<section class="species-lore"><div class="species-lore-title">物種介紹</div><p>${escFeatureHTML(speciesIntro)}</p></section>`:"";
-   let sh=`${speciesLoreBlock}${S.ruleset==="2014"?`<div class="row"><span class="label">種族屬性</span><b>${Object.entries(S.sp.ab||{}).map(([k,v])=>`${ABN[k]} +${v}`).join("、")||"依亞種／選項"}</b></div>`:""}<div class="row"><span class="label">特性</span></div><ul class="${S.ruleset==="2024"?"trait-list":""}"${S.ruleset==="2014"?' style="margin-left:18px"':""}>${S.sp.traits.map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
+   let sh=`${speciesLoreBlock}${S.ruleset==="2014"?`<div class="row"><span class="label">種族屬性</span><b>${Object.entries(S.sp.ab||{}).map(([k,v])=>`${ABN[k]} +${v}`).join("、")||"依亞種／選項"}</b></div>`:""}<div class="row"><span class="label">特性</span></div><ul class="${S.ruleset==="2024"?"trait-list":""}"${S.ruleset==="2014"?' style="margin-left:18px"':""}>${wowOriginTraitList5R().map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
    if(S.sp.ch&&S.sp.ch.length){
      sh+=`<div class="species-choice-section" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
        <div class="species-choice-heading">${S.sp.n}需要做出的選擇</div>`;
@@ -6301,9 +6671,9 @@ function renderOrigin(){
       }else if(c.t==="spell"){
         const opts=spellsFor(c.code,c.level||0);sh+=`<select data-spch="${c.k}"><option value="">— 選擇戲法 —</option>${opts.map(x=>`<option value="${x.n}"${cur===x.n?" selected":""}>${spellNameText(x)}</option>`).join("")}</select>`;
       }else if(c.t==="raw"){
-        sh+=`<select data-spch="${c.k}"><option value="">— 選擇 —</option>${c.opts.map(x=>`<option value="${x}"${cur===x?" selected":""}>${x}</option>`).join("")}</select>`;
+        sh+=`<select data-spch="${c.k}"><option value="">— 選擇 —</option>${c.opts.map(x=>`<option value="${x}"${cur===x?" selected":""}>${c.labels?.[x]||x}</option>`).join("")}</select>`;
        }else if(c.t==="opt"){
-         const list=SP_OPTS[c.opts]||[];
+         const restriction=wowOriginCore5R(S.spChoices?.wowOriginId)?.restriction;const list=wowSpeciesOptionRows5R(c).filter(x=>!restriction||restriction.key!==c.k||x.n===restriction.value);
          const o=list.find(x=>x.n===cur);
          const lineageIntro=speciesLoreData?.branches?.[c.opts]?.[cur]||"";
          const lineageLore=lineageIntro?`<div class="species-branch-lore"><b>血系背景</b>　${escFeatureHTML(lineageIntro)}</div>`:"";
@@ -6320,7 +6690,7 @@ function renderOrigin(){
      sh+=`</div>`;
    }
    if(S.ruleset==="2024"){
-     const speciesGrants=featGrantedSpells().filter(x=>String(x.src||"").startsWith(S.sp.n));
+     const speciesGrants=featGrantedSpells().filter(x=>x.wowOriginGrantKey||String(x.src||"").startsWith(S.sp.n));
      if(speciesGrants.length)sh+=grantedSpellGridHTML2024(speciesGrants,"目前物種授予的法術");
    }
    if(S.ruleset==="2024"&&S.sp.n==="阿斯莫"){
@@ -6329,11 +6699,20 @@ function renderOrigin(){
      if(formItems)sh+=`<section class="species-lore species-lore-forms"><div class="species-lore-title">天界啟示（啟動時選擇，非固定亞種）</div><ul>${formItems}</ul></section>`;
    }
    sd.innerHTML=sh;
+   const wowOrigin=wowOriginInfo5R();if(wowOrigin){
+     const row=document.createElement("div");row.className="pb-info";row.dataset.wowOriginSummary=wowOrigin.id;
+     const faction=wowOrigin.faction==="alliance"?"聯盟":wowOrigin.faction==="horde"?"部落":"未歸屬";
+     row.textContent="WoW 物種："+wowOrigin.name+(wowOrigin.pendingChoice?"｜請選擇出身":wowOrigin.organization?"｜起始聲望："+wowOrigin.organization+" "+wowOrigin.startingRenown+"（"+faction+"）":"｜"+faction+"／無指定起始聲望");
+     const sel=wowOriginCore5R(wowOrigin.id)?.row.selection;
+     if(sel?.mode==="choice"){const pick=document.createElement("select");pick.dataset.wowOriginFaction="1";pick.setAttribute("aria-label","WoW 出身");pick.append(new Option("— 選擇出身 —",""));for(const v of sel.options)pick.append(new Option(wowPrivateProvider5R().contentBundle.originCatalogue.choiceLabels?.[v.id]||v.id,v.id));pick.value=wowOrigin.choiceId||"";pick.disabled=!!(S.spConfirmed||S.skillsConfirmed||S.speciesChoicesConfirmed);pick.onchange=()=>{if(S.spConfirmed||S.skillsConfirmed||S.speciesChoicesConfirmed)return;if(pick.value&&!sel.options.some(x=>x.id===pick.value))return;if(pick.value)S.spChoices.wowOriginFactionId=pick.value;else delete S.spChoices.wowOriginFactionId;renderOrigin();update();autoSave()};row.append(pick);}
+     sd.prepend(row);
+   }
    sd.querySelectorAll("[data-spch]").forEach(sel=>{
+     const fixed=wowOriginCore5R(S.spChoices?.wowOriginId)?.restriction?.key===sel.dataset.spch||sel.dataset.spch==="wowBloodCantrip";if(fixed)sel.disabled=true;
      if(S.spConfirmed||S.skillsConfirmed||(S.ruleset==="2024"&&S.speciesChoicesConfirmed))sel.disabled=true;
      sel.onchange=()=>{
-       if(S.spConfirmed||S.skillsConfirmed||(S.ruleset==="2024"&&S.speciesChoicesConfirmed))return;
-       const k=sel.dataset.spch;if(k==="hFeat"&&S.spChoices[k]!==sel.value){delete S.originFeatChoices.human;delete S.featSpells.oghu}S.spChoices[k]=sel.value;
+       if(fixed||S.spConfirmed||S.skillsConfirmed||(S.ruleset==="2024"&&S.speciesChoicesConfirmed))return;
+       const k=sel.dataset.spch;if(k==="hFeat"&&S.spChoices[k]!==sel.value){delete S.originFeatChoices.human;delete S.featSpells.oghu}S.spChoices[k]=sel.value;if(k==="wowLineage"){for(const q of S.sp.ch||[])if(q.when&&!Object.entries(q.when).every(([a,b])=>S.spChoices[a]===b))delete S.spChoices[q.k];}
        if(S.ruleset==="2024"&&k==="eLine"){
          if(sel.value==="高等精靈"&&!S.spChoices.highElfCantrip)S.spChoices.highElfCantrip="魔法伎倆";
          if(sel.value!=="高等精靈")delete S.spChoices.highElfCantrip;
@@ -6530,6 +6909,7 @@ function bonusReady(){
    : (S.bonus.c1&&S.bonus.c2&&S.bonus.c3&&new Set([S.bonus.c1,S.bonus.c2,S.bonus.c3]).size===3);
 }
 function speciesChoicesReady(){
+ if(!wowOriginChoicesReady5R())return false;
  if(!S.sp||!S.sp.ch)return true;
  if(!S.sp.ch.every(c=>deferredSpeciesChoice14(c)||c.when&&!Object.entries(c.when).every(([k,v])=>S.spChoices[k]===v)||!c.minLv||S.level<c.minLv||!!S.spChoices[c.k]))return false;
  if(S.ruleset==="2014"&&S.spChoices.hFeat){const f=GFEATS.find(x=>x.n===S.spChoices.hFeat);if(f?.ab?.length>1&&!S.spChoices.hFeatAb)return false}
@@ -6694,6 +7074,20 @@ function renderSkills(){
 }
 function skillsReady(){return S.skillsConfirmed&&classSkillSelectionValid()}
 
+function subclassPreparedSpellPreview5R(subName){
+ if(S.ruleset!=="2024")return "";
+ const land=subName==="大地結社";
+ const tables=land?Object.entries(LAND_SPELLS):SUB_SPELLS[subName]?[[subName,SUB_SPELLS[subName]]]:[];
+ if(!tables.length)return "";
+ const activeLand=S.spChoices?.land;
+ const renderTable=table=>Object.entries(table).sort((a,b)=>Number(a[0])-Number(b[0])).map(([at,names])=>{
+   const reached=S.level>=Number(at),records=levelUpSpellRecords(names);
+   const missing=names.filter(n=>!records.some(sp=>sp.n===normalizeSpellName2024(n)));
+   const cards=records.map(sp=>levelUpSpellCardHTML(sp)).join("");
+   return `<details class="upgrade-spell-gallery" data-subclass-prepared-tier="${Number(at)}"${reached?" open":""}><summary>${Number(at)} 級・${reached?"已達等級條件":"尚未達等級條件"}（${names.length} 道）</summary><div class="spell-grid upgrade-spell-grid">${cards}</div>${missing.length?`<p class="subclass-feature-warning">法術資料未對應：${escFeatureHTML(missing.join("、"))}</p>`:""}</details>`;
+ }).join("");
+ return `<section data-subclass-prepared-preview="${escFeatureHTML(subName)}"><div class="t">固定準備法術・依職業等級</div><p class="subclass-preview-help">此為子職業預覽；確認子職業並達到對應等級後，依特性取得固定法術，不占一般準備名額。並非一律免費施法。</p>${land?tables.map(([terrain,table],i)=>`<details data-subclass-prepared-terrain="${escFeatureHTML(terrain)}"${terrain===activeLand||(!tables.some(([k])=>k===activeLand)&&i===0)?" open":""}><summary>${escFeatureHTML(terrain)}・地形法術預覽</summary>${renderTable(table)}</details>`).join(""):renderTable(tables[0][1])}</section>`;
+}
 function subclassPreview5R(p,index){
  const sub=p?.subs?.[index];if(!sub||!S.cls)return "";
  const cls=S.cls.n,rows=Object.entries(sub.f||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -6705,7 +7099,7 @@ function subclassPreview5R(p,index){
    const short=S.ruleset==="2024"?(CLASSDESC_2024?.[cls]?.[name]||ALLDESC?.[name]||SUBD?.[name]||""):(ALLDESC14?.[name]||"");
    const desc=String(full||short||"").trim();
    const caption=S.ruleset==="2024"?"規則資料尚未提供此項完整說明，請核對《2024 玩家手冊》。":"本項完整說明請核對《2014 玩家手冊》。";
-   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div></div>`;
+   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div>${lv===3&&name===({"牧師":"領域法術","德魯伊":"結社法術","聖武士":"誓言法術","遊俠":"流派法術","術士":"起源法術","邪術師":"宗主法術"}[cls])?subclassPreparedSpellPreview5R(sub.n):""}</div>`;
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
@@ -6766,10 +7160,10 @@ function renderLevel(){
        S.styleCantrips2024=(S.styleCantrips2024||[]).map(normalizeSpellName2024).filter(n=>legal.has(n)).slice(0,extra.count);
      }else S.styleCantrips2024=[];
      html+=`<h3 class="group-title">戰鬥風格(${styleLv} 級獲得)</h3>
-     <div class="asi-block"><select id="styleSel"><option value="">— 選擇戰鬥風格 —</option>${list.map(st=>`<option value="${st.n}"${S.style===st.n?" selected":""}>${st.n}</option>`).join("")}</select>
+     <div class="asi-block"><select id="styleSel"><option value="">— 選擇戰鬥風格 —</option>${list.map(st=>`<option value="${escFeatureHTML(st.n)}"${S.style===st.n?" selected":""}>${escFeatureHTML(st.label||st.n)}</option>`).join("")}</select>
      <span style="font-size:12.5px;color:var(--muted)">${cur?fightingStyleRefSpan2024(cur.n)+"："+escFeatureHTML(cur.d):"戰鬥風格是一類專長,可在獲得屬性提升時以其他戰鬥風格替換。"}</span>
      ${fightingStyleChoicesPreview2024(list)}
-     ${extra?`<div style="margin-top:9px"><div class="t">${extra.n} · 選擇 ${extra.count} 道${extra.code==="C"?"牧師":"德魯伊"}戲法 <span style="font-weight:400">${S.styleCantrips2024.length}/${extra.count}</span></div>${levelUpSpellChoicesHTML(spellsFor(extra.code,0).map(sp=>sp.n),S.styleCantrips2024,{label:extra.n+"戲法",inline:true,showSelected:false,action:(sp,on)=>{const locked=!on&&S.styleCantrips2024.length>=extra.count;return `<button type="button" class="upgrade-spell-choice-button" data-stylecantrip="${escFeatureHTML(sp.n)}" aria-pressed="${on?"true":"false"}"${locked?" disabled":""}>${on?"取消選擇":locked?"已達上限":"選擇此法術"}</button>`}})}<div style="font-size:12px;color:var(--muted);margin-top:5px">這些戲法由職業特性固定授予，不佔一般已知／準備法術數量，並會自動出現在角色法術表。</div></div>`:""}
+     ${extra?`<div style="margin-top:9px"><div class="t">${escFeatureHTML(extra.label||extra.n)} · 選擇 ${extra.count} 道${extra.code==="C"?"牧師":extra.code==="K"?"邪術師":"德魯伊"}戲法 <span style="font-weight:400">${S.styleCantrips2024.length}/${extra.count}</span></div>${levelUpSpellChoicesHTML(spellsFor(extra.code,0).map(sp=>sp.n),S.styleCantrips2024,{label:(extra.label||extra.n)+"戲法",inline:true,showSelected:false,action:(sp,on)=>{const locked=!on&&S.styleCantrips2024.length>=extra.count;return `<button type="button" class="upgrade-spell-choice-button" data-stylecantrip="${escFeatureHTML(sp.n)}" aria-pressed="${on?"true":"false"}"${locked?" disabled":""}>${on?"取消選擇":locked?"已達上限":"選擇此法術"}</button>`}})}<div style="font-size:12px;color:var(--muted);margin-top:5px">這些戲法由職業特性固定授予，不佔一般已知／準備法術數量，並會自動出現在角色法術表。</div></div>`:""}
      </div>`;
    }else{
      html+=`<div class="pb-info">升至 <b>${styleLv} 級</b>後選擇戰鬥風格。</div>`;
@@ -6777,7 +7171,7 @@ function renderLevel(){
  }
 
  /* 野蠻人:原初知識 */
- if(S.ruleset==="2024"&&S.cls.n==="野蠻人"){
+ if(S.ruleset==="2024"&&S.cls.n==="野蠻人"&&!wowP0PrimalReplaced5R()){
    if(pcLevel>=subLevel()){
      const owned=new Set([...(S.bg?S.bg.sk:[]),...S.skills]);
      const pool=classSkillPool(S.cls).filter(n=>!owned.has(n));
@@ -6928,7 +7322,7 @@ function renderLevel(){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
-         <optgroup label="通用專長">${GFEATS.map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&(!featEligible14(x)||featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`))?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${featEligible14(x)?featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"（已取得）":"":"（未達先決條件）"}</option>`).join("")}</optgroup>
+         <optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${gf.d}`:sf?sf.d:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}</div>`;
@@ -7137,11 +7531,11 @@ function renderLevel(){
  });
  const primalSel=$("primalSel");
  if(primalSel)primalSel.onchange=()=>{if(S.primalSkillConfirmed){renderLevel();return}S.primalSkill=primalSel.value;renderLevel();update();autoSave()};
- if(S.primalSkillConfirmed)addCreatorUnlock($("primalConfirmed"),"primal","原初知識",()=>{S.primalSkillConfirmed=false;renderLevel()});
+ if(S.primalSkillConfirmed&&!wowP0PrimalReplaced5R())addCreatorUnlock($("primalConfirmed"),"primal","原初知識",()=>{S.primalSkillConfirmed=false;renderLevel()});
   const primalConfirm=$("confirmPrimalSkill");
  if(primalConfirm)primalConfirm.onclick=()=>{
    const owned=new Set([...(S.bg?.sk||[]),...S.skills]);
-   if(S.primalSkillConfirmed||S.ruleset!=="2024"||S.cls?.n!=="野蠻人"||S.level<3||!classSkillPool(S.cls).includes(S.primalSkill)||owned.has(S.primalSkill)){toast("請先選擇有效且尚未熟練的野蠻人技能");renderLevel();return}
+   if(S.primalSkillConfirmed||wowP0PrimalReplaced5R()||S.ruleset!=="2024"||S.cls?.n!=="野蠻人"||S.level<3||!classSkillPool(S.cls).includes(S.primalSkill)||owned.has(S.primalSkill)){toast("請先選擇有效且尚未熟練的野蠻人技能");renderLevel();return}
    if(!confirm("確定選擇「"+displayName5R("skills",S.primalSkill)+"」作為原初知識的額外熟練技能？\\n\\n確認後無法修改，請再次確認。"))return;
    S.primalSkillConfirmed=true;renderLevel();update();saveCurrent(true);
  };
@@ -7166,7 +7560,7 @@ function renderLevel(){
        if((r==="t"||r==="feat")&&featIsConfirmed(className,lv)){renderLevel();toast("這項專長已確認，無法修改");return}
        if((r==="t"&&v.t!==el.value)||(r==="feat"&&v.feat!==el.value))delete S.featSpells["asi"+className+lv];
         if(r==="t"){v.t=el.value;if(v.t==="feat"){v.a1="";v.a2=""}else{v.feat="";v.featAb=""}}
-       else if(r==="feat"){v.feat=el.value;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
+       else if(r==="feat"){const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
        else v[r]=el.value;
        if(v.t==="a11"&&v.a1&&v.a1===v.a2)v.a2="";
        store[lv]=v;renderLevel();update();
@@ -7244,7 +7638,7 @@ function renderLevel(){
  });
  const invalidMulti=S.ruleset==="2014"&&Object.keys(S.classLevels).length>1&&Object.keys(S.classLevels).some(n=>!meetsMultiReq(n));
   if(invalidMulti){const warning=document.createElement("div");warning.className="pb-info warn";warning.textContent="屬性修正後不符合兼職先決條件，請先修正屬性或兼職。";body.append(warning)}
-  const needsConfirmation=invalidMulti||(pcLevel>=subLevel()&&!S.subConfirmed)||asiEntries().some(({className,lv,v})=>v?.t==="feat"&&v.feat&&!featIsConfirmed(className,lv))||(S.ruleset==="2024"&&S.level>=19&&!S.boonConfirmed)||(S.ruleset==="2024"&&S.cls.n==="野蠻人"&&pcLevel>=3&&!S.primalSkillConfirmed);
+  const needsConfirmation=invalidMulti||(pcLevel>=subLevel()&&!S.subConfirmed)||asiEntries().some(({className,lv,v})=>v?.t==="feat"&&v.feat&&!featIsConfirmed(className,lv))||(S.ruleset==="2024"&&S.level>=19&&!S.boonConfirmed)||(S.ruleset==="2024"&&S.cls.n==="野蠻人"&&pcLevel>=3&&!wowP0PrimalReplaced5R()&&!S.primalSkillConfirmed);
   $("next5").disabled=needsConfirmation||(S.ruleset==="2014"?!classChoicesReady14():!classChoicesReady2024());
  window.CreatorUX5R?.afterRender("subclass");
  window.CreatorUX5R?.afterLevelRender?.();
@@ -7421,9 +7815,9 @@ function renderSpells(){
    if(grants.length){
      nh+=`<div class="lvl-head"><h4>固定／特性授予法術</h4><span class="cnt">${grants.length} 道 · 不佔一般已知／準備數量</span></div><div class="spell-grid granted-spell-grid">`;
      grants.slice().sort((a,b)=>a.lv-b.lv).forEach(sp=>{
-       nh+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}">
-         <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}<span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span></span><span class="tags">${sp.src}</span></span>
-         <span class="sd">${sp.d}</span></div>`;
+       nh+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}"${sp.wowPrivateId?" data-wow-private-spell=\""+sp.wowPrivateId+"\"":""}>
+         <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}${sp.wowPrivateId?spellNameHTML(sp):'<span class="sref" data-sref="'+sp.n+'">'+spellNameHTML(sp)+'</span>'}</span><span class="tags">${sp.src}</span></span>
+         <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span></div>`;
      });
      nh+=`</div>`;
    }else if(spellGrantFeats().length){
@@ -7434,7 +7828,7 @@ function renderSpells(){
    return;
  }
  /* 固定授予法術不占一般戲法／準備數量，舊存檔若重複選到會自動去重。 */
- grants.forEach(x=>{S.cantrips.delete(x.n);S.prepared.delete(x.n)});
+ grants.forEach(x=>{if(!x.originOnly){S.cantrips.delete(x.n);S.prepared.delete(x.n)}});
  freeBook.forEach(n=>S.spellbook.delete(n));
  /* 清理超出範圍的選擇 */
  [...S.cantrips].forEach(n=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);if(canon!==n){S.cantrips.delete(n);S.cantrips.add(canon)}if(!sp||!sp.cls.includes(ci.code))S.cantrips.delete(canon)});
@@ -7446,7 +7840,7 @@ function renderSpells(){
    <b>${displayName5R("classes",ci.name)}</b> · 施法屬性 <b>${ci.ability}</b> · 可及最高環階 <b>${ci.max} 環</b>`;
  const ab={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
  const f=ab?finalScore(ab):null;
- if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(pb()+mod(f))}</b>`;
+ if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(spellAttackBonus(f))}</b>`;
  h+=`</div>`;
 
  /* 戲法 */
@@ -7455,7 +7849,7 @@ function renderSpells(){
    h+=`<div class="lvl-head"><h4>戲法</h4><span class="cnt${over?" ":""}" style="color:${over?"var(--danger)":"var(--muted)"}">已選 ${S.cantrips.size} / ${ci.cant}</span></div><div class="spell-grid">`;
    spellsFor(ci.code,0).forEach(sp=>{
      const on=S.cantrips.has(sp.n),fixed=grantMap.get(sp.n),required=requiredCantrips.has(sp.n);
-     h+=`<button class="spell-chip${on||fixed?" selected":""}" data-cant="${sp.n}"${fixed||required||(!on&&S.cantrips.size>=ci.cant)?" disabled":""}>
+     h+=`<button class="spell-chip${on||fixed?" selected":""}" data-cant="${sp.n}"${(fixed&&!(on&&fixed.originOnly))||required||(!on&&S.cantrips.size>=ci.cant)?" disabled":""}>
        <span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${fixed?"固定 · "+fixed.src+" ":required?"祈喚指定 · 佔戲法名額 ":""}${sp.con?"專注 ":""}${sp.rit?"儀式":""}</span></span>
        <span class="sd">${sp.d}</span></button>`;
    });
@@ -7492,10 +7886,10 @@ function renderSpells(){
    <div class="spell-grid granted-spell-grid">`;
    grants.slice().sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh")).forEach(sp=>{
      const mode=sp.mode==="prepared"?"始終準備":sp.mode==="learned"?"固定習得":"特性可施放";
-     h+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}">
-       <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}<span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span></span>
+     h+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}"${sp.wowPrivateId?" data-wow-private-spell=\""+sp.wowPrivateId+"\"":""}>
+       <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}${sp.wowPrivateId?spellNameHTML(sp):'<span class="sref" data-sref="'+sp.n+'">'+spellNameHTML(sp)+'</span>'}</span>
        <span class="tags">${mode} · ${sp.src}${sp.con?" · 專注":""}${sp.rit?" · 儀式":""}</span></span>
-       <span class="sd">${sp.d}</span></div>`;
+       <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span></div>`;
    });
    h+=`</div>`;
  }else if(subN&&(SUB_SPELLS[subN]||subN==="大地結社")){
@@ -7522,7 +7916,7 @@ function renderSpells(){
    h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">${picked?`已準備 ${picked} 道`:""}</span></div><div class="spell-grid">`;
    list.forEach(sp=>{
      const on=S.prepared.has(sp.n),fixed=grantMap.get(sp.n);
-     h+=`<button class="spell-chip${on||fixed?" selected":""}" data-prep="${sp.n}"${fixed||(!on&&S.prepared.size>=ci.prep)?" disabled":""}>
+     h+=`<button class="spell-chip${on||fixed?" selected":""}" data-prep="${sp.n}"${(fixed&&!(on&&fixed.originOnly))||(!on&&S.prepared.size>=ci.prep)?" disabled":""}>
        <span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${fixed?"固定 · "+fixed.src+" ":""}${bardSecrets&&!sp.cls.includes("B")?"奧秘 ":""}${sp.con?"專注 ":""}${sp.rit?"儀式":""}</span></span>
        <span class="sd">${sp.d}</span></button>`;
    });
@@ -7623,18 +8017,19 @@ function portraitBlock(){
 /* Compact spell rows reuse the canonical metadata; full rules remain available in the existing popup. */
 function spellSheetEntry(r){
  const name=String(r.n||""),key=S.ruleset==="2024"?normalizeSpellName2024(name):name;
- const sp=(S.ruleset==="2014"?SPELLS14:SPELLS).find(x=>x.n===key);
- const meta=spellMetaDb()[key]||{},esc=escFeatureHTML;
+ const privateSpell=wowFixedSpell5R(key);
+ const sp=privateSpell||(S.ruleset==="2014"?SPELLS14:SPELLS).find(x=>x.n===key);
+ const meta=privateSpell?.meta||spellMetaDb()[key]||{},esc=escFeatureHTML;
  const raw=String(meta.comp||"").trim();
  const comp=raw
    ?(S.ruleset==="2024"?displaySpellComponents2024(raw):raw.replace(/聲音/g,"聲（V）").replace(/姿勢/g,"勢（S）").replace(/材料(?=（|、|$)/g,"材（M）"))
    :(Array.isArray(sp?.signature?.c)&&sp.signature.c.slice(0,3).every(x=>!x)?"無":"未提供");
  const field=(label,value,extra="")=>`<div class="ss-entry-field${extra?" "+extra:""}"><span class="ss-k">${label}</span><span class="ss-v">${esc(String(value||"未提供"))}</span></div>`;
  const lv=typeof r.lv==="number"?(r.lv?r.lv+" 環":"戲法"):String(r.lv||(sp?.lv?sp.lv+" 環":"戲法"));
- const title=sp?`<span class="sref" data-sref="${esc(key)}">${spellNameHTML(sp)}</span>`:esc(name);
+ const title=privateSpell?esc(privateSpell.displayName):sp?`<span class="sref" data-sref="${esc(key)}">${spellNameHTML(sp)}</span>`:esc(name);
  const flags=[sp?.con||r.con?'<span class="ss-flag con">專注</span>':"",sp?.rit||r.rit?'<span class="ss-flag rit">儀式</span>':""].filter(Boolean).join("");
  const role=String(r.tag||"").split(/\s*·\s*/).filter(x=>x&&x!=="專注"&&x!=="儀式").join(" · ");
- let quick=S.ruleset==="2024"&&sp?globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level):null;
+ let quick=S.ruleset==="2024"&&sp&&!privateSpell?globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level):null;
  // Shillelagh modifies a weapon attack: the damage includes the character's casting modifier.
  // Keep generic quick facts rule-based; calculate the character-dependent value only here.
  if(quick&&sp?.identifier==="shillelagh"){
@@ -7676,7 +8071,7 @@ function spellSheet2014(){
  if(shared.length)h+=`<div class="ss-slots"><span class="ss-sl-lab">共用法術位（施法者等級 ${casterLv}）</span>${shared.map((n,i)=>`<span class="ss-sl"><b>${i+1} 環</b>${"□".repeat(n)}</span>`).join("")}</div>`;
  profiles.forEach(ci=>{
    const st=spellStore2014(ci.name),abk={智力:"int",感知:"wis",魅力:"cha"}[ci.ability],score=finalScore(abk),fixed=fixedSpells2014(ci.name);
-   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(pb()+mod(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
+   h+=`<div class="ss-head"><span><b>${ci.name} ${ci.lv}${ci.sub?` · ${ci.sub}`:""}</b></span><span>${ci.ability}施法</span>${score!=null?`<span>DC <b>${8+pb()+mod(score)}</b></span><span>攻擊 <b>${fmt(spellAttackBonus(score))}</b></span>`:""}<span>本職最高 ${ci.max} 環</span></div>`;
    if(ci.name==="邪術師"){const pact=PACT[ci.lv]||[0,0];h+=`<div class="ss-slots"><span class="ss-sl-lab">契約魔法</span><span class="ss-sl"><b>${pact[1]} 環</b>${"□".repeat(pact[0])}</span><span class="ss-note">短休恢復</span></div>`}
    const rows=names=>names.map(n=>{const sp=SPELLS14.find(x=>x.n===n);return {n,lv:sp?.lv||0,d:sp?.d||"",tag:[sp?.con?"專注":"",sp?.rit?"儀式":""].filter(Boolean).join(" · ")}}).sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh"));
    h+=block(`戲法（${st.cantrips.length}/${ci.cant}）`,rows(st.cantrips));
@@ -7695,9 +8090,9 @@ function spellSheet(){
    if(!fg.length)return "";
    const rows=fg.slice().sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh")).map(sp=>({
      mark:"❧",lv:sp.lv?sp.lv+" 環":"戲法",n:sp.n,
-     tag:(sp.mode==="prepared"?"始終準備":sp.mode==="learned"?"固定習得":"特性可施放")+" · "+sp.src,d:sp.d
+     tag:(sp.mode==="prepared"?"始終準備":sp.mode==="learned"?"固定習得":"特性可施放")+" · "+sp.src+(sp.originNote?" · "+sp.originNote:""),d:sp.d
    }));
-   return `<div class="spell-sheet"><div class="ss-title">法術表</div><div class="ss-head"><span><b>固定／特性授予</b></span><span>不佔一般已知／準備數量</span></div>${spellSheetBlock(`固定／特性授予法術<span class="ss-note">（${fg.length}）</span>`,rows,"ss-always")}</div>`;
+   return `<div class="spell-sheet"><div class="ss-title">法術表</div><div class="ss-head"><span><b>固定／特性授予</b></span><span>不佔一般已知／準備數量</span></div>${wowOriginCastProfileHTML5R()}${spellSheetBlock(`固定／特性授予法術<span class="ss-note">（${fg.length}）</span>`,rows,"ss-always")}</div>`;
  }
  const ap=[];
  const hasAny=S.cantrips.size||S.prepared.size||S.customSpells.length||(ci.book&&(S.spellbook.size||freeBook.length))||fg.length||(S.ruleset==="2024"?validMetamagicSet2024().size:S.metamagic.size);
@@ -7712,11 +8107,12 @@ function spellSheet(){
  h+=`<div class="ss-head">
    <span><b>${S.ruleset==="2024"?displayName5R("classes",ci.name):ci.name}</b></span>
    <span>施法屬性 <b>${ci.ability}</b></span>
-   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(pb()+mod(af))}</b></span>`:""}
+   ${af!=null?`<span>豁免 DC <b>${8+pb()+mod(af)}</b></span><span>攻擊命中 <b>${fmt(spellAttackBonus(af))}</b></span>`:""}
    <span>最高 <b>${ci.max} 環</b></span>
    <span>戲法 <b>${S.cantrips.size}/${ci.cant}</b></span>
    <span>已準備 <b>${S.prepared.size}/${ci.prep}</b>${fg.length?` + 固定 <b>${fg.length}</b>`:""}</span>
  </div>`;
+ h+=wowOriginCastProfileHTML5R();
  /* 法術位:列印用格子,勾掉表示已消耗 */
  h+=`<div class="ss-slots"><span class="ss-sl-lab">法術位</span>`;
  if(ci.type==="pact"){
@@ -7744,7 +8140,7 @@ function spellSheet(){
  /* 固定／特性授予法術 */
  if(fg.length){
    const rows=fg.slice().sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,"zh"))
-     .map(sp=>({mark:"❧",lv:sp.lv?sp.lv+" 環":"戲法",n:sp.n,tag:(sp.mode==="prepared"?"始終準備":sp.mode==="learned"?"固定習得":"特性可施放")+" · "+sp.src,d:sp.d}));
+     .map(sp=>({mark:"❧",lv:sp.lv?sp.lv+" 環":"戲法",n:sp.n,tag:(sp.mode==="prepared"?"始終準備":sp.mode==="learned"?"固定習得":"特性可施放")+" · "+sp.src+(sp.originNote?" · "+sp.originNote:""),d:sp.d}));
    h+=block(`固定／特性授予法術<span class="ss-note">（${fg.length}，不佔一般已知／準備數量）</span>`,rows,"ss-always");
  }
  /* 已準備:按環階分組 */
@@ -7817,7 +8213,7 @@ function gearPanel(){
  h+=`<div class="play-box"><div class="pt">護甲與盾牌</div><div class="gear-ctl gear-ctl--armor">
    <select id="armorSel">
      <optgroup label="不著甲">${un.map(u=>`<option value="U:${u.k}"${(!g.armor&&resolveUnarmored().k===u.k)?" selected":""}>${u.label}${u.auto?"（職業特性 · 自動）":""}</option>`).join("")}</optgroup>
-     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":" — 未熟練"}">${
+     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":S.ruleset==="2024"?" — 未受訓":" — 未熟練"}">${
        ARMORS.filter(a=>a.cat===cat).map(a=>`<option value="A:${a.n}"${g.armor===a.n?" selected":""}>${displayName5R("armors",a.n)} · AC ${a.ac}${a.cat==="輕甲"?"+敏":a.cat==="中甲"?"+敏(上限2)":""}${a.str?" · 力量"+a.str:""}${a.stealth?" · 隱匿劣勢":""} · ${a.gp}gp</option>`).join("")
      }</optgroup>`).join("")}
    </select>
@@ -7950,7 +8346,7 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["野蠻人","狂熱者之道","超越死亡之怒",14,"rage-of-the-gods","one","long","神之狂暴","啟動狂暴時變身；每長休一次。形態期間的救援反應另消耗狂暴次數，不消耗此變身計數器。"],
 ]);
 function playStatusClassLimitedUseGrants2024(){
- const n=S.cls?.n,p=PROG_2024[n];if(S.ruleset!=="2024"||!p)return [];
+ const n=S.cls?.n,p=prog();if(S.ruleset!=="2024"||!p)return [];
  const selected=activeCoreSubclass2024(n),sub=selected?.n||"",L=S.level;
  const pbCount=pb(),wis=Math.max(1,mod(finalScore("wis")??10)),cha=Math.max(1,mod(finalScore("cha")??10)),con=Math.max(1,mod(finalScore("con")??10));
  const cap=kind=>kind==="wis"?wis:kind==="cha"?cha:kind==="con"?con:kind==="pb2"?2*pbCount:
@@ -8007,7 +8403,7 @@ function classResources(){
   is24?"消耗功力點啟動疾風連擊、堅強防禦、疾步如風等招式。":"消耗氣點使用連打、防禦、疾步等武僧招式。",
   is24?(L>=15?"短／長休全回；15級起未用運轉周天時，擲先攻可補至4點。":"短／長休全回。"):"短／長休全回（短休須冥想至少30分鐘）。");
  if(n==="聖武士"){
-  add("ld","聖療池",5*L,
+  if(!wowP0ReplacementRecord5R("wowpdnDeathCoil0"))add("ld","聖療池",5*L,
    is24?"附贈動作觸碰治療；或耗5點解除中毒狀態。":"動作觸碰治療；或耗5點解除疾病／毒素。","長休全回。");
   add("cd","引導神力",is24?(L>=11?3:L>=3?2:0):(L>=3?1:0),
    is24?"附贈動作神聖感知，或施展聖誓引導神力。":"使用聖誓提供的引導神力（依各效果動作）。",
@@ -8049,15 +8445,15 @@ function playStatusSpeciesSpellGrants(){
   ? /^(精靈血系|侏儒血系|提夫林|阿斯莫) · /.test(src)
   : ["高等精靈","卓爾魔法","天生幻術師","煉獄遺贈"].includes(src);
  const lineage=S.ruleset==="2024"?(S.spChoices.eLine||S.spChoices.gLine||S.spChoices.fLine||S.sp.n):(S.spChoices.subrace||S.sp.n);
- return featGrantedSpells({keepDistinctSources:true}).filter(g=>g.lv>0&&grantIsSpecies(String(g.src||""))).map(g=>{
+ return [...featGrantedSpells({keepDistinctSources:true}),...wowOriginPrivateSpellGrants5R()].filter(g=>g.lv>0&&(g.wowOriginGrantKey||grantIsSpecies(String(g.src||"")))).map(g=>{
   const note=String(g.note||"");
-  const max=/每長休免費施放次數=熟練加值/.test(note)?pb():/每長休免費(?:施放)?一次/.test(note)?1:null;
+  const max=g.wowOriginGrantKey?g.wowOriginFree:/每長休免費施放次數=熟練加值/.test(note)?pb():/每長休免費(?:施放)?一次/.test(note)?1:null;
   if(max===null)return null;
   const db=(S.ruleset==="2024"?SPELLS:SPELLS14).find(x=>x.n===g.n);
   const id=db?.identifier||db?.eng||g.n;
-  const k="species-cast:"+[S.ruleset,S.sp.n,lineage,id].map(encodeURIComponent).join("|");
+  const k=g.wowOriginGrantKey?"wow:origin-cast:"+g.wowOriginGrantKey:"species-cast:"+[S.ruleset,S.sp.n,lineage,id].map(encodeURIComponent).join("|");
   const rule=[g.src,note].filter(Boolean).join("；");
-  return {k,max,label:g.n+"（物種免費施法）",name:g.n,source:g.src,
+  return {k,max,...(g.wowOriginGrantKey?{fixedMax:true}:{}),label:(g.displayName||g.n)+"（物種免費施法）",name:g.n,source:g.src,
    effect:"物種提供免費施法，不消耗法術位。"+
     (note.includes("也可用法術位")?"亦可另以法術位施放。":"")+
     (note.includes("施法屬性：")?note.slice(note.indexOf("施法屬性：")):""),
@@ -8083,14 +8479,15 @@ function playStatusSlots(){
  }
  return rows;
 }
+function spellAttackBonus(score){return pb()+mod(score)+(S.ruleset==="2024"?(window.MagicItemImport5R?.protectionModifiers(S)?.spellAttack||0):0)}
 function playStatusSpellcasting(){
  const profiles=S.ruleset==="2014"?castingProfiles2014():(castInfo()?[castInfo()]:[]);
- return profiles.map(ci=>{
+ const rows=profiles.map(ci=>{
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:pb()+mod(score)};
- }).filter(Boolean);
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:spellAttackBonus(score)};
+ }).filter(Boolean);const origin=wowOriginCastProfile5R();if(origin)rows.push(origin);return rows;
 }
 function playStatusResourceCanonicalRule(r){
  const lookup={
@@ -8112,7 +8509,7 @@ function playStatusFeatureCards(){
  const append=(cls,sub,level,raw)=>{
   for(const token of String(raw||"").split("、").map(x=>x.trim()).filter(Boolean)){
    const key=token.split("(")[0].trim();
-   const full=S.ruleset==="2024"?(window.resolveFeatureRule2024?.(cls,sub,key,Number(level))||""):(ALLDESC14?.[key]||"");
+   const full=S.ruleset==="2024"?(wowP0BaseFeatureRule5R(cls,sub,key,Number(level))||(sub?wowPrivateFeature5R(prog()?.subs?.[S.sub],Number(level),key):"")||window.resolveFeatureRule2024?.(cls,sub,key,Number(level))||""):(ALLDESC14?.[key]||"");
    const title=S.ruleset==="2024"?displayFeatureLabel5R(cls,sub,token,Number(level)):token;
    const name=sub?(S.ruleset==="2024"?displayName5R("subclasses",sub):sub):(S.ruleset==="2024"?displayName5R("classes",cls):cls);
    if(!groups.has(name))groups.set(name,[]);
@@ -8129,7 +8526,7 @@ function playStatusFeatureCards(){
   }
  };
  if(S.ruleset==="2024"){
-  const p=PROG_2024[S.cls.n],selected=activeCoreSubclass2024();
+  const p=prog(),selected=activeSubclassRecord2024();
   const index=selected?p?.subs?.findIndex(x=>x.n===selected.n):-1;
   addProg(S.cls.n,S.level,index>=0?index:null,p);
  }
@@ -8254,7 +8651,7 @@ function playStatusSpeciesFeatures(){
  const edition=S.ruleset,rows=[];
  const validSubrace=(S.sp.ch||[]).find(c=>c.k==="subrace")?.opts||[];
  const selectedSubrace=edition==="2014"&&validSubrace.includes(S.spChoices.subrace)?S.spChoices.subrace:"";
- const all=[...S.sp.traits.map(t=>({raw:t,group:S.sp.n}))];
+ const all=[...wowOriginTraitList5R().map(t=>({raw:t,group:S.sp.n}))];
  if(selectedSubrace&&SUBRACE14[selectedSubrace]){
   SUBRACE14[selectedSubrace].traits.forEach(t=>all.push({raw:t,group:selectedSubrace}));
  }
@@ -8291,14 +8688,14 @@ const PLAY_SPECIES_RESOURCE_META=Object.freeze({
 });
 function playStatusSpeciesResources(){
  const edition=S.ruleset,sp=S.sp?.n;
- return playStatusSpeciesFeatures().flatMap(f=>{
+ const hero=wowHeroicPresenceResource5R(),basic=wowOriginBasicResource5R();return [...wowOriginAdvancedResources5R(),...(basic?[basic]:[]),...(hero?[hero]:[]),...playStatusSpeciesFeatures().flatMap(f=>{
   const meta=PLAY_SPECIES_RESOURCE_META[edition+"|"+sp+"|"+f.name];
   if(!meta)return [];
   const max=meta.kind==="pb"?pb():1;
   return [{k:f.key,max,rest:meta.rest,label:f.shown,rule:f.full,
    effect:f.brief||f.selectedRule||f.full||"請參考本角色種族特性說明。",
    recovery:meta.rest==="short"?"短休或長休恢復全部。":"長休恢復全部；短休不恢復。"}];
- });
+ })];
 }
 function playStatusSpeciesFeatureCards(){
  const entries=playStatusSpeciesFeatures();if(!entries.length)return "";
@@ -8400,9 +8797,11 @@ function renderPlayStatusTab(){
  const resHTML=resources.map(x=>`<div class="ps-resource-entry" data-ps-resource="${safe(x.k)}">${counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)}</div>`).join("")
   +pl.custom.map((x,i)=>counter("custom",String(i),x.n+"（"+({short:"短休恢復",long:"長休恢復",manual:"手動恢復"}[x.rest||"manual"]||"手動恢復")+"）",x.max,x.used)).join("");
  const speciesHTML=speciesSpells.length?'<div class="ps-line"><b>物種／種族免費施法</b></div>'+
-  speciesSpells.map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)+'</div>').join(""):"";
+  speciesSpells.map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,x.fixedMax?x.max:(pl.resMax[x.k]??x.max),pl.res[x.k]||0,x)+'</div>').join(""):"";
+ const hero=wowHeroicPresenceResource5R();
+ const heroicHTML=hero?`<div id="wowHeroicPresence" class="ps-line"><b>英雄氣概</b><div><label>已施展的血統法術<select id="wowHeroicSpell"><option value="">選擇</option>${wowOriginCoreSpellGrants5R().map(g=>`<option value="${safe(g.wowOriginGrantKey)}">${safe(g.n)}</option>`).join("")}</select></label><label><input id="wowHeroicConfirmed" type="checkbox">已完成施法（法術位或免費次數已另行記錄）</label><button type="button" data-ps-action="wow-heroic-presence" ${hero.used===1||pl.insp?"disabled":""}>獲得英雄激勵</button><span>剩餘 ${1-hero.used}／1</span></div></div>`:"";
  const speciesPowerHTML=speciesPowers.length?'<div class="ps-line"><b>物種／種族能力次數</b></div>'+
-  speciesPowers.map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)+'</div>').join(""):"";
+  speciesPowers.filter(x=>!x.triggerOnly).map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)+'</div>').join(""):"";
  const creatureHTML=window.PlayStatusCreatures5R?.render(S)||"";
  const actionDeckHTML=playStatusActionDeckHTML();
  const featureHTML=playStatusFeatureCards();
@@ -8421,7 +8820,7 @@ function renderPlayStatusTab(){
    </div>
    <div class="ps-run-keyvals">
      <div class="ps-run-metric"><span>AC</span><strong>${safe(acInfo().total)}</strong></div>
-     <div class="ps-run-metric"><span>速度</span><strong>${hudSpeed==null?"—":safe(hudSpeed)+" 呎"}</strong></div>
+     <div class="ps-run-metric"><span>速度</span><strong>${hudSpeed==null?"—":safe(hudSpeed)+" 呎"}</strong>${speed?.fly!==undefined?'<small>飛行 '+safe(hudSpeed)+' 呎</small>':""}</div>
      <div class="ps-run-metric"><span>生命骰 d${safe(S.cls.hd)}</span><strong>${safe(pl.hd)} / ${safe(S.level)}</strong>
        <button type="button" data-mrm-action="hd" data-ps-action="hd" data-ps-delta="-1" aria-label="使用 1 顆生命骰" ${pl.hd<=0?"disabled":""}>使用 −1</button></div>
    </div>
@@ -8446,7 +8845,7 @@ function renderPlayStatusTab(){
     <div class="ps-vitals-main">
      <div class="ps-line ps-vitals-summary"><b>目前 HP</b><span class="ps-count">${pl.hp} / ${maxHP}</span><span>暫時 HP：<b>${pl.thp||0}</b></span></div>
      <div class="ps-controls ps-vitals-hp"><input id="psHPAmount" type="number" min="1" max="9999" value="1" aria-label="生命值變化量">
-      <button type="button" class="ps-primary" data-ps-action="damage">受傷</button><button type="button" data-ps-action="heal">治療</button>
+      <button type="button" class="ps-primary" data-ps-action="damage">受傷</button><button type="button" data-ps-action="heal">治療</button>${wowOriginResistance5R()?`<button type="button" data-ps-action="wow-origin-resist-damage">${safe(wowOriginResistance5R())}傷害（抗性）</button>`:""}${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?'<button type="button" data-ps-action="wow-fall-damage">墜落鈍擊（抗性）</button>':""}
      </div>
     </div>
     <div class="ps-vitals-side">
@@ -8457,10 +8856,15 @@ function renderPlayStatusTab(){
     </div>
    </div>
   </section>
+  ${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?"<div id=\"wowPandarenOriginalRun\" class=\"ps-line\"><b>震掌 · 條件檢查</b><div><label><input type=\"checkbox\" data-wow-panda-check=\"0\">自身回合</label> <label><input type=\"checkbox\" data-wow-panda-check=\"1\">近戰攻擊命中</label> <label><input type=\"checkbox\" data-wow-panda-check=\"2\">目標是生物</label> <label><input type=\"checkbox\" data-wow-panda-check=\"3\">移動涉及同一目標</label> <label><input type=\"checkbox\" data-wow-panda-check=\"4\">仍在該回合內</label> <button type=\"button\" data-ps-action=\"wow-pandaren-quake\">檢查</button><span id=\"wowPandarenQuakeResult\" role=\"status\"></span></div></div>":""}
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
-  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
+  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${heroicHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
+  ${wowOriginBasicHTML5R()}
+  ${wowOriginAdvancedHTML5R()}
+  ${wowOriginRenownHTML5R()}
+  ${wowOriginSpellEffectHTML5R()}
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
  arrangePlayActionWorkspace(root);
@@ -8509,18 +8913,25 @@ function renderPlayStatusTab(){
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
    renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);return;
   }
+  if(action==="wow-pandaren-quake"){const keys=["ownTurn","meleeHit","targetCreature","sameTarget","beforeTurnEnd"],e=Object.fromEntries(keys.map((k,i)=>[k,root.querySelector('[data-wow-panda-check="'+i+'"]')?.checked===true]));const out=root.querySelector("#wowPandarenQuakeResult");if(out)out.textContent=wowPandarenQuake5R(e)?"符合：請 GM 僅對同一名生物裁定本回合移動。":"不符合條件。";return;}
   const before=undo?.snapshot(S);
-  const undoLabels={damage:"受傷",heal:"治療",damage1:"受傷 1 點",heal1:"治療 1 點",temp:"給予暫時 HP",tempclear:"清除暫時 HP",hd:"生命骰變更",ds:"死亡豁免變更",inspiration:"英雄激勵變更",slot:"法術位變更",res:"職業資源變更",custom:"自訂資源變更",addcustom:"新增自訂計數器"};
+  if(action==="wow-renown-preview"){const out=root.querySelector("#wowRenownResult"),o=root.querySelector("#wowRenownOrg")?.value,raw=root.querySelector("#wowRenownScore")?.value??"",cat=root.querySelector("#wowRenownCategory")?.value,merchant=root.querySelector("#wowRenownMerchant")?.checked===true,r=raw.trim()?wowOriginRenownPreview5R(o,Number(raw),cat,merchant):null;if(out)out.textContent=r?("聲望階級："+(r.rankLabel||"未定義")+(r.discount===null?"；未確認同組織商人":"；一般折扣參考："+r.discount+"%")+"；非正式交易授權"):"未取得有效聲望資料";return;}
+  if(action.startsWith("wow-advanced-")){const r=wowOriginAdvancedAction5R(action,root,maxHP);if(!r){toast("條件未確認或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave()}const out=root.querySelector("#wowAdvancedResult");if(out)out.textContent=r.message||"";return;}
+  if(action.startsWith("wow-basic-")||action==="wow-origin-hide"){const r=wowOriginBasicAction5R(action,root,maxHP);if(!r){toast("條件未確認、數值無效或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();}if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
+  if(action.startsWith("wow-pulse-")||action.startsWith("wow-embrace-")){const r=wowOriginSpellEffectAction5R(action,root);if(!r){toast("條件未確認、數值無效或資源不足");return;}undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
+  if(action==="wow-heroic-presence"){const h=wowHeroicPresenceResource5R(),g=root.querySelector("#wowHeroicSpell")?.value;if(!h||h.used!==0||pl.insp||root.querySelector("#wowHeroicConfirmed")?.checked!==true||!wowOriginCoreSpellGrants5R().some(x=>x.wowOriginGrantKey===g))return;pl.insp=true;pl.res[h.k]=1;undo?.record(S,"英雄氣概",before,maxHP);renderPlayStatusTab();autoSave();return;}
+  const undoLabels={"wow-origin-resist-damage":"物種抗性傷害","wow-fall-damage":"墜落鈍擊（抗性）",damage:"受傷",heal:"治療",damage1:"受傷 1 點",heal1:"治療 1 點",temp:"給予暫時 HP",tempclear:"清除暫時 HP",hd:"生命骰變更",ds:"死亡豁免變更",inspiration:"英雄激勵變更",slot:"法術位變更",res:"職業資源變更",custom:"自訂資源變更",addcustom:"新增自訂計數器"};
   const num=id=>{const n=Number(root.querySelector("#"+id)?.value);return Number.isInteger(n)&&n>=0&&n<=9999?n:NaN};
   if(action==="rest-short"||action==="rest-long"){
    const rest=window.PlayStatusRest5R;
    if(!rest){toast("休息功能尚未載入，請重新整理網頁");return}
    rest.open(action==="rest-short"?"short":"long",{
-    state:Object.assign({},S,{className:S.cls.n}),maxHP,hitDie:S.cls.hd,
-    conMod:mod(finalScore("con")??10),
+    state:Object.assign({},S,{className:S.cls.n}),maxHP:maxHP-(window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0),hitDie:S.cls.hd,
+    conMod:mod(finalScore("con")??10),originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
     diceTypes:S.ruleset==="2014"?Object.entries(S.classLevels||{}).map(([name,level])=>({name,level,hitDie:CLASSES.find(c=>c.n===name)?.hd||S.cls.hd})):[],
-    resources:[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()],slots:playStatusSlots(),
-    notify:toast,onUpdate:()=>{undo?.record(S,action==="rest-short"?"短休":"長休",before,maxHP);renderPlayStatusTab();autoSave()}
+    resources:[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources(),...(window.WowPrivateCreatorProjection?.restResources?.(wowPrivateProvider5R())||[])],slots:playStatusSlots(),
+    longRestChoice:action==="rest-long"&&S.spConfirmed&&wowBloodCantripChoices5R().length?{label:"血精靈：長休後戲法",current:S.spChoices.wowBloodCantrip,options:wowBloodCantripChoices5R()}:null,
+    notify:toast,onUpdate:(choice)=>{if(wowOriginInfo5R()?.id==="dracthyr")S.play.wowDracthyrFlightRounds=0;S.play.wowWorgenRounds=0;S.play.wowVulperaPending=false;S.play.wowMechagnomePending=false;if(wowOriginInfo5R()?.id==="goblin")S.play.wowOriginTurnUses2024=null;if(wowOriginSpellEffectState5R())S.play[WOW_ORIGIN_SPELL_EFFECT_KEY]=null;if(action==="rest-long"&&choice&&wowBloodCantripChoices5R().includes(choice)){S.spChoices.wowBloodCantrip=choice;renderOrigin();renderSpells();}window.WowPrivateCreatorProjection?.clearMovement?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearTotem?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearVampiricBlood?.(wowPrivateProvider5R());if(action==="rest-long")window.WowPrivateCreatorProjection?.runeLongRest?.(wowPrivateProvider5R());undo?.record(S,action==="rest-short"?"短休":"長休",before,syncPlayHP());renderPlayStatusTab();autoSave()}
    });return;
   }
   if(action==="creatureHp"){
@@ -8550,15 +8961,16 @@ function renderPlayStatusTab(){
    if(target.tagName==="DETAILS")target.open=true;
    target.scrollIntoView({block:"start",behavior:"auto"});return;
   }
-  if(action==="damage"||action==="heal"||action==="damage1"||action==="heal1"){
-   const amt=action.endsWith("1")?1:num("psHPAmount");
+  if(action==="damage"||action==="heal"||action==="damage1"||action==="heal1"||action==="wow-fall-damage"||action==="wow-origin-resist-damage"){
+   const fall=action==="wow-fall-damage",resist=action==="wow-origin-resist-damage";if(fall&&!(wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed)||resist&&!wowOriginResistance5R())return;
+   const raw=action.endsWith("1")?1:num("psHPAmount");const reduce=wowOriginInfo5R()?.id==="vulpera"&&S.spConfirmed&&pl.wowVulperaPending===true&&(action.startsWith("damage")||resist)&&Number.isSafeInteger(raw)&&raw>0;const base=reduce?Math.max(0,raw-S.level):raw,amt=(fall||resist)?Math.floor(base/2):base;if(reduce){pl.wowVulperaPending=false;if(amt===0){undo?.record(S,"危險嗅覺",before,maxHP);renderPlayStatusTab();autoSave();return;}}if((fall||resist)&&amt===0&&raw===1){toast("抗性結算後為 0");return;}
    if(!Number.isInteger(amt)||amt<1){toast("請輸入有效的生命值變化量");return}
-   if(action.startsWith("damage")){
-    if(S.ruleset==="2024")DND5RSessionEffects.damage(pl,amt);
+   if(action.startsWith("damage")||fall||resist){
+    if(S.ruleset==="2024"&&wowOriginSpellEffectState5R()?.kind!=="embrace")DND5RSessionEffects.damage(pl,amt);
     let remain=amt;
     const taken=Math.min(pl.thp||0,remain);pl.thp=(pl.thp||0)-taken;remain-=taken;
-    pl.hp=Math.max(0,pl.hp-remain);
-   }else pl.hp=Math.min(maxHP,pl.hp+amt);
+    const oldHP=pl.hp;pl.hp=Math.max(0,pl.hp-remain);if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)pl.wowMechagnomePending=oldHP>maxHP/2&&pl.hp>0&&pl.hp<=maxHP/2;
+   }else{const vb=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R());if(vb&&pl.hp<maxHP){const raw=prompt("確認血族之裔仍有效，輸入本次額外 "+vb.slot+"d6 治療骰總和；若已到期請取消並解除。");if(raw===null)return;const extra=raw.trim()===""?NaN:Number(raw),next=window.WowPrivateCreatorProjection?.vampiricHealing?.(wowPrivateProvider5R(),amt,extra,maxHP);if(next==null){toast("額外治療骰值無效");return}pl.hp=next;}else pl.hp=Math.min(maxHP,pl.hp+amt); }
   }else if(action==="temp"){const n=num("psTempAmount");if(!Number.isInteger(n)){toast("請輸入有效的暫時生命值");return}pl.thp=Math.max(pl.thp||0,n)}
   else if(action==="tempclear")pl.thp=0;
   else if(action==="hd")pl.hd=Math.max(0,Math.min(S.level,pl.hd+d));
@@ -8569,7 +8981,9 @@ function renderPlayStatusTab(){
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   const limit=pl.resMax[r.k]??r.max;
+   if(r.triggerOnly)return;
+   const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
+   if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
    pl.res[r.k]=Math.max(0,Math.min(limit,(pl.res[r.k]||0)+d));
   }else if(action==="custom"){
    const ix=Number(b.dataset.psKey),c=pl.custom[ix];if(!c)return;
@@ -8651,7 +9065,7 @@ function deserialize(o){
  S.languageLocks=o.languageLocks&&typeof o.languageLocks==="object"&&!Array.isArray(o.languageLocks)
    ?Object.fromEntries(Object.entries(o.languageLocks).filter(([k,v])=>k.length<=180&&typeof v==="string"&&v.length<=80)):{};
 
- const sp=SPECIES.find(x=>x.n===o.sp);if(o.sp&&!sp)warn.push(`物種「${o.sp}」已不存在`);S.sp=sp||null;S.bgConfirmed=false;S.spConfirmed=false;S.abilitiesConfirmed=false;S.speciesChoicesConfirmed=!!(S.ruleset==="2024"&&S.sp&&o.speciesChoicesConfirmed===true);
+ const sp=o.spChoices?.wowOriginId!==undefined?wowOriginCore5R(o.spChoices.wowOriginId)?.core:SPECIES.find(x=>x.n===o.sp);if(o.sp&&!sp)warn.push(`物種「${o.sp}」已不存在`);S.sp=sp||null;S.bgConfirmed=false;S.spConfirmed=false;S.abilitiesConfirmed=false;S.speciesChoicesConfirmed=!!(S.ruleset==="2024"&&S.sp&&o.speciesChoicesConfirmed===true);
  S.level=Math.min(20,Math.max(1,+o.level||1));
  S.classLevels=o.classLevels&&typeof o.classLevels==="object"?Object.fromEntries(Object.entries(o.classLevels).filter(([n,v])=>CLASSES.some(c=>c.n===n)&&+v>0).map(([n,v])=>[n,Math.min(20,+v)])):(S.cls?{[S.cls.n]:S.level}:{});if(S.ruleset!=="2014"&&S.cls)S.classLevels={[S.cls.n]:S.level};
  S.classSubs=o.classSubs&&typeof o.classSubs==="object"?{...o.classSubs}:{};
@@ -8688,7 +9102,7 @@ function deserialize(o){
  Object.values(S.asiByClass).flatMap(x=>Object.values(x||{})).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!GFEATS.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
  S.boon=BOONS.some(b=>b.n===o.boon)?o.boon:(o.boon?(warn.push(`史詩恩賜「${o.boon}」已不存在`),""):"");
  S.boonAb=o.boonAb||"";S.boonChoices=o.boonChoices&&typeof o.boonChoices==="object"?JSON.parse(JSON.stringify(o.boonChoices)):{energy:[],skill:""};
- S.style=[...FSTYLES,...Object.values(CLASS_STYLE_EXTRAS_2024).flat()].some(f=>f.n===o.style)?o.style:"";
+ S.style=[...FSTYLES,...Object.values(CLASS_STYLE_EXTRAS_2024).flat()].some(f=>f.n===o.style)||wowPrivateStyleOption5R()?.n===o.style?o.style:"";
  const styleSpec=fightingStyleExtra2024(S.style);
  S.styleCantrips2024=Array.isArray(o.styleCantrips2024)&&styleSpec?o.styleCantrips2024.map(normalizeSpellName2024).filter(n=>SPELLS.some(s=>s.n===n&&s.lv===0&&s.cls.includes(styleSpec.code))).slice(0,styleSpec.count):[];
  S.mastery=new Set((o.mastery||[]).filter(n=>WEAPONS.some(w=>w[1]===n)));
@@ -8696,15 +9110,17 @@ function deserialize(o){
    const invalid=[...S.mastery].filter(n=>!WEAPONS.some(w=>w[1]===n&&w[0].includes("近戰")));
    if(invalid.length){invalid.forEach(n=>S.mastery.delete(n));warn.push("野蠻人的武器精通僅限近戰武器；已取消舊存檔中的不合法遠程精通："+invalid.map(n=>displayName5R("weapons",n)).join("、"))}
  }
- S.primalSkill=ALL_SKILLS.includes(o.primalSkill)?o.primalSkill:"";
- S.primalSkillConfirmed=!!(o.primalSkillConfirmed===true&&S.ruleset==="2024"&&S.cls?.n==="野蠻人"&&S.level>=3&&classSkillPool(S.cls).includes(S.primalSkill));
+ S.primalSkill=!wowP0PrimalReplaced5R()&&ALL_SKILLS.includes(o.primalSkill)?o.primalSkill:"";
+ S.primalSkillConfirmed=!!(!wowP0PrimalReplaced5R()&&o.primalSkillConfirmed===true&&S.ruleset==="2024"&&S.cls?.n==="野蠻人"&&S.level>=3&&classSkillPool(S.cls).includes(S.primalSkill));
  S.spChoices={};
+ if(o.spChoices?.wowOriginId!==undefined)S.spChoices.wowOriginId=o.spChoices.wowOriginId;
+ if(o.spChoices?.wowOriginFactionId!==undefined)S.spChoices.wowOriginFactionId=o.spChoices.wowOriginFactionId;
  if(o.spChoices&&LAND_SPELLS[o.spChoices.land])S.spChoices.land=o.spChoices.land;
  if(o.spChoices&&PHB14_LAND_SPELLS[o.spChoices.land14])S.spChoices.land14=o.spChoices.land14;
  if(o.spChoices&&ABILITIES.some(a=>a.k===o.spChoices.hFeatAb))S.spChoices.hFeatAb=o.spChoices.hFeatAb;
  if(o.spChoices&&S.sp&&S.sp.ch)S.sp.ch.forEach(c=>{
    const v=normalizeSpellName2024(o.spChoices[c.k]);if(!v)return;
-   const ok=c.t==="skill"?ALL_SKILLS.includes(v):c.t==="ofeat"?originFeatOptions().includes(v):c.t==="subrace"?c.opts.includes(v):c.t==="castability"?["int","wis","cha"].includes(v):c.t==="ability"?ABILITIES.some(a=>a.k===v):c.t==="raw"?c.opts.includes(v):c.t==="spell"?spellsFor(c.code,c.level||0).some(x=>x.n===v):(SP_OPTS[c.opts]||[]).some(x=>x.n===v);
+   const ok=c.t==="skill"?ALL_SKILLS.includes(v):c.t==="ofeat"?originFeatOptions().includes(v):c.t==="subrace"?c.opts.includes(v):c.t==="castability"?["int","wis","cha"].includes(v):c.t==="ability"?ABILITIES.some(a=>a.k===v):c.t==="raw"?c.opts.includes(v):c.t==="spell"?spellsFor(c.code,c.level||0).some(x=>x.n===v):wowSpeciesOptionRows5R(c).some(x=>x.n===v);
    if(ok)S.spChoices[c.k]=v;else warn.push(`物種選項「${v}」已不存在`);
  });
  if(S.ruleset==="2024"&&S.sp?.n==="精靈"&&S.spChoices.eLine==="高等精靈"&&!S.spChoices.highElfCantrip)S.spChoices.highElfCantrip="魔法伎倆";
@@ -8742,7 +9158,8 @@ function deserialize(o){
     if(S.sp&&o.spConfirmed===undefined)S.spConfirmed=true;
     if(!S.bgConfirmed||!S.spConfirmed||!S.classConfirmed)S.skillsConfirmed=false;
   }
- normalizeLanguageChoices();
+ const oldWowLanguageChoices=wowLanguageFacts5R()?{...S.languageChoices}:null;normalizeLanguageChoices();
+ if(oldWowLanguageChoices){const removed=Object.keys(oldWowLanguageChoices).filter(k=>oldWowLanguageChoices[k]&&oldWowLanguageChoices[k]!==S.languageChoices[k]);if(removed.length)warn.push("WoW 語言來源已修正；原存檔保留，請重新確認不符合本團規則的語言："+removed.map(k=>oldWowLanguageChoices[k]).join("、"))}
  S.gear=Object.assign({armor:"",unarmored:"auto",shield:false,weapons:[],magicItems:[],magicAttuned:[],shopLedger:[],shopOrders:[],shopHistory:[],shopMounts:[],shopEquipped:{},shopWorn:"",miscAC:0,miscLabel:"",items:"",gold:{pp:0,gp:0,sp:0,cp:0},purchases:{}},o.gear||{});S.gear.purchases=S.gear.purchases&&typeof S.gear.purchases==="object"?S.gear.purchases:{};S.gear.magicItems=window.MagicItemImport5R?.normalize(S.gear.magicItems)||[];S.gear.shopLedger=Array.isArray(S.gear.shopLedger)?S.gear.shopLedger.filter(x=>x&&typeof x.id==="string"&&Number.isSafeInteger(x.cp)&&x.cp>=0&&x.cp<=999999999&&(!x.shopId||typeof x.shopId==="string")).slice(-5000):[];
  if(S.gear.armor&&!ARMORS.some(a=>a.n===S.gear.armor)){warn.push(`護甲「${S.gear.armor}」已不存在`);S.gear.armor=""}
  if(!S.gear.armor&&S.gear.unarmored==="none"&&(o.v||0)<5)S.gear.unarmored="auto";
@@ -8755,8 +9172,9 @@ function deserialize(o){
  if(!o.gear||!Object.prototype.hasOwnProperty.call(o.gear,"shopEquipped"))delete S.gear.shopEquipped;
  window.ShopGearLink5R?.sync(S);
  S.play=Object.assign({hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:""},o.play||{});
- syncPlayHP();
+ window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  S.id=o.id||newId();
+ syncPlayHP();
  const m=o.meta||{};
  [["fName","name"],["fPlayer","player"],["fAlign","align"],["fFaith","faith"],["fGender","gender"],["fAge","age"]]
    .forEach(([id,k])=>{$(id).value=id==="fAlign"?normalizeAlignment(m[k]):(m[k]||"")});
@@ -8857,6 +9275,8 @@ function rosterEntry(save){
    cls:save.cls,sub:subN,level:save.level,ts:save.ts,thumb:save.portrait||""};
 }
 function saveCurrent(silent){
+ if(S.spChoices?.wowOriginId!==undefined&&!wowOriginInfo5R()){if(!silent)toast("WoW 物種來源未通過驗證");return false;}
+ if(S.wowClassId&&!wowPrivateProvider5R()){if(!silent)toast("WoW 私人規則授權未載入；原始角色保持不變");return false;}
  if(!storageAvailable())return false;
  if(!S.id)S.id=newId();
  // Never let an older tab overwrite the first saved dice with an empty pool.
@@ -8867,7 +9287,7 @@ function saveCurrent(silent){
  }
  const save=serialize();
  const p=PROG[save.cls];
- if(save.sub!=null&&p&&p.subs[save.sub])save.subName=p.subs[save.sub].n;
+ if(!save.wowClassId&&save.sub!=null&&p&&p.subs[save.sub])save.subName=p.subs[save.sub].n;
  try{localStorage.setItem(SK.char(S.id),JSON.stringify(save))}catch(e){
    toast(S.portrait?"儲存空間不足 — 試試移除畫像或換更小的圖":"儲存空間不足,儲存失敗");return false}
  const r=getRoster().filter(x=>x.id!==S.id);
@@ -8886,6 +9306,7 @@ window.addEventListener("storage",event=>{
 });
 let autoT=null;
 function autoSave(){
+ window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  if(!storageAvailable()||!S.cls)return;
  clearTimeout(autoT);
  autoT=setTimeout(()=>saveCurrent(true),900);
@@ -9112,21 +9533,24 @@ function renderRoster(){
    const when=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
    // The raw Save takes precedence over stale roster metadata for edition/permission safety.
    let rawSave=null;try{rawSave=JSON.parse(localStorage.getItem(SK.char(e.id))||"null")}catch(err){}
-   const savedDlc=e.dlcId||rawSave?.dlcId||"";
-   const unsupportedDlc=typeof savedDlc==="string"&&savedDlc.length>0;
+   const savedDlc=rawSave?.dlcId||e.dlcId||"";
+   const authorizedWow=savedDlc==="wow-2026"&&rawSave?.id===e.id&&wowRestoreIdentity5R(rawSave).ok;
+   const unsupportedDlc=typeof savedDlc==="string"&&savedDlc.length>0&&!authorizedWow;
    const unsupportedFuture=Number.isInteger(rawSave?.v)&&rawSave.v>SAVE_VERSION;
    const unsupported=unsupportedDlc||unsupportedFuture;
-   const editionLabel=unsupportedDlc?"DLC（尚未支援編輯）":unsupportedFuture?`新版存檔 v${rawSave.v}（目前僅供備份）`:e.ruleset==="2014"?"5E 2014":"5R 2024";
+   const editionLabel=unsupportedDlc?"DLC（尚未支援編輯）":authorizedWow&&!unsupportedFuture?"WoW · 5R 2024":unsupportedFuture?`新版存檔 v${rawSave.v}（目前僅供備份）`:e.ruleset==="2014"?"5E 2014":"5R 2024";
    const safeId=rosterHtmlText(e.id),safeName=rosterHtmlText(e.name);
    const safeThumb=rosterHtmlText(e.thumb);
-   const safeDetail=rosterHtmlText([e.cls||"未選職業",e.sub,e.level+" 級"].filter(Boolean).join(" · "));
+   const savedClass=savedDlc==="wow-2026"?wowClassLabel5R(rawSave?.wowClassId):"";
+   const savedSpec=savedDlc==="wow-2026"?wowSpecLabel5R(rawSave?.wowSpecializationId):"";
+   const safeDetail=rosterHtmlText([savedClass||e.cls||"未選職業",savedSpec||e.sub,e.level+" 級"].filter(Boolean).join(" · "));
    return `<div class="roster-row${e.id===S.id?" cur":""}">
      ${e.thumb?`<img class="rthumb" src="${safeThumb}" alt="">`:""}
      <div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}
        <small>${editionLabel} · ${safeDetail} · ${when}</small></div>
      <div class="racts">
        <button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>
-       <button data-dup="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
+       <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
        <button data-exp="${safeId}">匯出</button>
        <button class="danger" data-del="${safeId}">刪除</button>
      </div></div>`;
@@ -9561,24 +9985,40 @@ function openFeatReferenceForSlot(className,lv){
  go(12);
  document.querySelectorAll("#refTabs [data-r]").forEach(b=>b.classList.toggle("active",b.dataset.r==="gfeat"));
 }
+function featPrerequisiteScore2024(k,lv){
+ if(S.base[k]==null)return null;
+ let n=S.base[k]+(bonusMap()[k]||0);
+ for(const entry of asiEntries()){
+   if(entry.lv>=lv)continue;
+   const v=entry.v;
+   if(v.t==="a2"&&v.a1===k)n+=2;
+   if(v.t==="a11"&&(v.a1===k||v.a2===k))n+=1;
+   if(v.t==="feat"){
+     const f=GFEATS.find(x=>x.n===v.feat);
+     if(f?.ab&&(f.ab.length===1?f.ab[0]:v.featAb)===k)n+=1;
+   }
+ }
+ return Math.min(20,n);
+}
+function featEligibility2024(f,lv){
+ if(!S.cls||!f||!Number.isInteger(lv)||lv>S.level||!(PROG_2024[S.cls.n]?.asi||[]).includes(lv))return "不是有效的升級專長欄位";
+ if(f.id==="ability-score-improvement"||f.n==="屬性值提升")return "請使用屬性值提升選項";
+ const p=String(f.p||"");
+ if(/13\s*\+/.test(p)){
+   const abilities=[...new Set(p.match(/力量|敏捷|體質|智力|感知|魅力/g)||[])];
+   if(abilities.length&&!abilities.some(name=>{const a=ABILITIES.find(x=>x.n===name);return a&&featPrerequisiteScore2024(a.k,lv)>=13}))return "屬性尚未達到先決條件（13+）";
+ }
+ if(p.includes("具有施法特性")&&!castInfo())return "尚未具有施法或契約魔法特性";
+ const armor=armorProf(lv);
+ for(const [label,key] of [["輕甲訓練","輕甲"],["中甲訓練","中甲"],["重甲訓練","重甲"],["盾牌訓練","盾牌"]])if(p.includes(label)&&!armor[key])return "尚未具有"+label;
+ if(f.n!=="元素專家"&&asiEntries().some(x=>x.lv<lv&&x.v?.t==="feat"&&x.v.feat===f.n))return "先前升級欄位已取得此專長";
+ return "";
+}
 function featImportReason(f,slot){
  if(!S.cls||!slot)return "請先選擇要導入的升級等級";
- if(!GFEATS.some(x=>x.n===f.n))return "這項專長不屬於升級可選的通用專長";
- if(!featEligible14(f)||featTakenElsewhere14(f.n,`${slot.className}:${slot.lv}`))return "不符合先決條件或已取得";
- if(S.ruleset==="2024"){
-  const p=String(f.p||"");
-  if(/13\s*\+/.test(p)){
-   const abilities=[...new Set((p.match(/力量|敏捷|體質|智力|感知|魅力/g)||[]))];
-   if(abilities.length&&!abilities.some(name=>{const a=ABILITIES.find(x=>x.n===name);if(!a)return false;const current=asiStore(slot.className)?.[slot.lv],boost=current?.t==="feat"&&current.feat===f.n?(f.ab?.length===1?f.ab[0]===a.k:current.featAb===a.k):false;return (finalScore(a.k)||0)-(boost?1:0)>=13}))return "屬性尚未達到先決條件（13+）";
-  }
-  if(p.includes("具有施法特性")&&!castInfo())return "尚未具有施法特性";
-  const armor=armorProf();
-  for(const [label,key] of [["輕甲訓練","輕甲"],["中甲訓練","中甲"],["重甲訓練","重甲"],["盾牌訓練","盾牌"]]){
-   if(p.includes(label)&&!armor[key])return "尚未具有"+label;
-  }
-  if(f.n!=="元素專家"&&asiEntries().some(x=>x.v?.t==="feat"&&x.v.feat===f.n&&!(x.className===slot.className&&x.lv===slot.lv)))return "其他升級欄位已選擇此專長";
- }
- return "";
+ if(!f||!GFEATS.some(x=>x.n===f.n))return "這項專長不屬於升級可選的通用專長";
+ if(S.ruleset==="2024")return slot.className===S.cls.n?featEligibility2024(f,slot.lv):"職業不符合";
+ return !featEligible14(f)||featTakenElsewhere14(f.n,`${slot.className}:${slot.lv}`)?"不符合先決條件或已取得":"";
 }
 function importFeatFromReference(id,category){
  if(category==="origin"){toast("起源專長請到角色創建的背景／物種欄位選擇");return}
@@ -9906,7 +10346,7 @@ function renderFinal(){
  const prof=allSkills();
  const saveSet=saveProfSet();
  const finalCastGlance=playStatusSpellcasting();
- const finalPrimaryCast=finalCastGlance.length===1?finalCastGlance[0]:null;
+ const finalPrimaryCast=finalCastGlance.length===1?finalCastGlance[0]:(finalCastGlance.some(x=>x.origin)&&finalCastGlance.filter(x=>!x.origin).length===1?finalCastGlance.find(x=>!x.origin):null);
 
  const first=[...name][0]||"?", restName=[...name].slice(1).join("");
  let html=`<div class="print-template-title" aria-hidden="true"></div><div class="sheet-head">${portraitBlock()}
@@ -9924,11 +10364,11 @@ function renderFinal(){
    <div class="stat-box"><div class="sv">${ac.total}</div><div class="sl">護甲等級</div>
      <label class="ac-toggle"><input type="checkbox" id="acChk" ${S.showAC?"checked":""}>明細</label></div>
    <div class="stat-box"><div class="sv" title="${escFeatureHTML([...(initiativeDetails()?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...(initiativeDetails()?.notes||[])].join(" · "))}">${initiativeDetails()!=null?fmt(initiativeDetails().total):"—"}</div><div class="sl">先攻${initiativeDetails()?.notes.length?" · 優勢":""}</div></div>
-   <div class="stat-box"><div class="sv"${spd&&spd.rows.length>1?` class="sv ft" tabindex="0" data-tip="${spd.rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v).join(" · ")}"`:""}>${spd?spd.total+"呎":"—"}</div><div class="sl">速度</div></div>
+   <div class="stat-box"><div class="sv"${spd&&spd.rows.length>1?` class="sv ft" tabindex="0" data-tip="${spd.rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v).join(" · ")}"`:""}>${spd?spd.total+"呎":"—"}</div><div class="sl">速度${spd?.fly!==undefined?"｜飛行 "+spd.fly+"呎":""}</div></div>
    <div class="stat-box"><div class="sv">${fmt(pb())}</div><div class="sl">熟練加值</div></div>
    <div class="stat-box"><div class="sv">${passivePerceptionTotal()??"—"}</div><div class="sl">被動察覺</div></div>
-   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?.dc??"—"}</div><div class="sl">法術豁免 DC</div></div>
-   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?fmt(finalPrimaryCast.attack):"—"}</div><div class="sl">法術攻擊命中</div></div>
+   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?.dc??"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術豁免 DC</div></div>
+   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?fmt(finalPrimaryCast.attack):"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術攻擊命中</div></div>
  </div>
  ${S.showAC?`<div class="ac-detail"><table>
    ${ac.rows.map(r=>`<tr><td>${r.l}</td><td class="v">${r.v>=0?"+":""}${r.v}</td></tr>`).join("")}
@@ -9979,7 +10419,7 @@ function renderFinal(){
    else{
    const exArm=(S.cls.n==="牧師"&&S.divineOrder==="衛道者")?`、重甲(${displayName5R("classOptions","衛道者")})`:(S.cls.n==="德魯伊"&&S.primalOrder==="守望者")?`、中甲(${displayName5R("classOptions","守望者")})`:"";
    const exWep=((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))?"、軍用武器(秩序特性)":"";
-   html+=`<li>護甲:${S.cls.armor}${exArm}</li><li>武器:${S.cls.weapon}${exWep}</li>`;
+   const ps=proficiencySummary14();html+=`<li>護甲:${ps.armor}</li><li>武器:${ps.weapons}</li>`;
    if(S.cls.n==="牧師"&&S.divineOrder)html+=`<li>${displayFeatureName5R("牧師","","神聖秩序",1)}:${displayName5R("classOptions",S.divineOrder)}</li>`;
    if(S.cls.n==="德魯伊"&&S.primalOrder)html+=`<li>${displayFeatureName5R("德魯伊","","原初秩序",1)}:${displayName5R("classOptions",S.primalOrder)}</li>`;
    if(S.cls.n==="牧師"&&S.blessed&&S.level>=7)html+=`<li>${displayFeatureName5R("牧師","","受祝打擊",7)}:${displayName5R("classOptions",S.blessed)}</li>`;
@@ -10005,7 +10445,7 @@ function renderFinal(){
    const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
    const af=abk?finalScore(abk):null;
    html+=`<div class="fs-sec"><div class="st">施法</div>
-     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(pb()+mod(af))}`:""} · 最高 ${ci.max} 環</div>`;
+     施法屬性 ${ci.ability}${af!=null?` · 豁免 DC ${8+pb()+mod(af)} · 攻擊 ${fmt(spellAttackBonus(af))}`:""} · 最高 ${ci.max} 環</div>`;
  }
  html+=`</div><div>`;
 
@@ -10052,11 +10492,11 @@ function renderFinal(){
      return speciesTraitHTML5R(S.sp?.n||"",name,detail);
    };
    const sr=S.ruleset==="2014"?SUBRACE14[S.spChoices.subrace]:null;
-   html+=`<div class="fs-sec"><div class="st">${S.ruleset==="2014"?"種族":"物種"}特性:${S.ruleset==="2024"?displayName5R("species",S.sp.n):S.sp.n}</div><ul class="${S.ruleset==="2024"?"trait-list":""}">${S.sp.traits.map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
+   html+=`<div class="fs-sec"><div class="st">${S.ruleset==="2014"?"種族":"物種"}特性:${S.ruleset==="2024"?displayName5R("species",S.sp.n):S.sp.n}</div><ul class="${S.ruleset==="2024"?"trait-list":""}">${wowOriginTraitList5R().map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
    const picks=(S.sp.ch||[]).filter(c=>S.spChoices[c.k]);
    if(picks.length)html+=`<ul style="margin-top:5px">${picks.map(c=>{
      const v=S.spChoices[c.k];
-     const o=(SP_OPTS[c.opts]||[]).find(x=>x.n===v);
+     const o=wowSpeciesOptionRows5R(c).find(x=>x.n===v);
      const shown=c.t==="skill"?displayName5R("skills",v):c.t==="spell"?spellDisplayZh2024(v):c.t==="opt"?speciesOptionDisplayName5R(v):c.t==="castability"?(ABN[v]||v):v;
      return `<li><span class="flv">${c.label.split(" · ")[0]}</span><b>${shown}</b>${o?`<br><span class="dim">${canonicalSpellText2024(o.d)}</span>`:""}</li>`;
    }).join("")}</ul>`;
@@ -10204,9 +10644,9 @@ function update(){
    const bgAb=backgroundAbilityChoiceSummary2024();if(bgAb)items.push(`背景屬性加值：<b>${bgAb}</b>`);
    if(S.cls)classChoiceSummary2024(S.cls.n).forEach(x=>items.push(`職業選擇：<b>${x}</b>`));
  }else{
-   if(S.primalSkill&&S.cls?.n==="野蠻人"&&S.level>=3)items.push(`原初知識:<b>${displayName5R("skills",S.primalSkill)}</b>`);
+   if(S.primalSkill&&S.cls?.n==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R())items.push(`原初知識:<b>${displayName5R("skills",S.primalSkill)}</b>`);
    if(S.mastery.size)items.push(`武器精通:<b>${[...S.mastery].map(n=>{const w=WEAPONS.find(x=>x[1]===n);return w?displayName5R("weapons",n)+"("+displayName5R("masteries",w[4])+")":displayName5R("weapons",n)}).join("、")}</b>`);
-   if(S.style)items.push(`戰鬥風格:<b>${canonicalFeatName5R(S.style)}</b>`);
+   if(S.style)items.push(`戰鬥風格:<b>${(S.ruleset==="2024"?fightingStyleLabel2024(S.style):canonicalFeatName5R(S.style))}</b>`);
  }
  if(S.sub!=null&&prog()){
    const s=prog().subs[S.sub];
@@ -10226,7 +10666,7 @@ function update(){
  if(S.spChoices.hFeat)items.push(`額外起源專長:<b>${S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat}</b><br><span class="dim" style="font-size:11.5px">${featDesc(S.spChoices.hFeat)}</span>`);
  if(S.ruleset==="2024"&&S.bg)items.push(`起源專長:<b>${canonicalFeatName5R(S.bg.feat)}</b><br><span class="dim" style="font-size:11.5px">${featDesc(S.bg.feat)}</span>`);
  if(S.ruleset==="2014"&&S.bg)items.push(`背景特性:<b>${S.bg.feature}</b>`);
- if(S.sp){const addTrait=t=>{if(S.ruleset==="2024"){const m=String(t).match(/^([^:：]+)[:：](.*)$/),n=m?m[1].trim():String(t).trim(),d=m?m[2].trim():"";items.push(`<b>${speciesTraitDisplayName5R(n)}</b>${d?`：${canonicalSpellText2024(d)}`:""}`)}else items.push(`<b>${t}</b>${RACE_TRAIT_DESC14[t]?`：${RACE_TRAIT_DESC14[t]}`:""}`)};S.sp.traits.forEach(addTrait);const sr=S.ruleset==="2014"?SUBRACE14[S.spChoices.subrace]:null;if(sr)sr.traits.forEach(addTrait)}
+ if(S.sp){const addTrait=t=>{if(S.ruleset==="2024"){const m=String(t).match(/^([^:：]+)[:：](.*)$/),n=m?m[1].trim():String(t).trim(),d=m?m[2].trim():"";items.push(`<b>${speciesTraitDisplayName5R(n)}</b>${d?`：${canonicalSpellText2024(d)}`:""}`)}else items.push(`<b>${t}</b>${RACE_TRAIT_DESC14[t]?`：${RACE_TRAIT_DESC14[t]}`:""}`)};wowOriginTraitList5R().forEach(addTrait);const sr=S.ruleset==="2014"?SUBRACE14[S.spChoices.subrace]:null;if(sr)sr.traits.forEach(addTrait)}
  tr.innerHTML=items.length?items.map(t=>`<li>${t}</li>`).join(""):`<li class="dim">—</li>`;
 
  const ciS=castInfo(),fixedNow=S.ruleset==="2024"?grantedSpells2024():[];
@@ -10243,7 +10683,7 @@ function update(){
  autoSave();
  const profs=[];
  if(S.cls&&S.ruleset==="2014"){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons);profs.push("工具:"+ps.tools);profs.push("語言:"+languageSummary().text)}
- else{if(S.cls){profs.push("護甲:"+S.cls.armor);profs.push("武器:"+S.cls.weapon)}if(S.bg)profs.push("工具:"+proficiencySummary14().tools);profs.push("語言:"+languageSummary().text)}
+ else{if(S.cls){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons)}if(S.bg)profs.push("工具:"+proficiencySummary14().tools);profs.push("語言:"+languageSummary().text)}
  $("shProfs").textContent=profs.join(" ｜ ")||"—";
  $("shProfs").className=profs.length?"":"dim";
  normalizeVisibleClassTerms5R();
@@ -10251,31 +10691,37 @@ function update(){
 
 /* ============ 匯出 ============ */
 function exportJSON(){
+ if(S.spChoices?.wowOriginId!==undefined&&!wowOriginInfo5R()){toast("WoW 物種來源未通過驗證");return;}
+ if(S.wowClassId&&!wowPrivateProvider5R()){toast("WoW 私人規則授權未載入；請從角色庫匯出原始備份");return;}
+ const ac=S.base.dex!=null?acInfo():null;
  const data={
    版本:S.ruleset==="2014"?"D&D 5e PHB (2014)":"D&D 5R (2024)",等級:S.level,熟練加值:pb(),
    姓名:$("fName").value,玩家:$("fPlayer").value,陣營:$("fAlign").value,
    信仰:$("fFaith").value,性別:$("fGender").value,年齡:$("fAge").value,
-   職業:S.cls?displayName5R("classes",S.cls.n):null,職業等級:S.ruleset==="2014"?{...S.classLevels}:null,兼職子職業:S.ruleset==="2014"?{...S.classSubs}:null,子職業:(S.sub!=null&&prog())?(S.ruleset==="2024"?displayName5R("subclasses",prog().subs[S.sub].n):prog().subs[S.sub].n):null,
+   職業:S.wowClassId&&wowPrivateProvider5R()?wowClassLabel5R(S.wowClassId):S.cls?displayName5R("classes",S.cls.n):null,職業等級:S.ruleset==="2014"?{...S.classLevels}:null,兼職子職業:S.ruleset==="2014"?{...S.classSubs}:null,子職業:S.wowSpecializationId&&wowPrivateProvider5R()?wowSpecLabel5R(S.wowSpecializationId):(S.sub!=null&&prog())?(S.ruleset==="2024"?displayName5R("subclasses",prog().subs[S.sub].n):prog().subs[S.sub].n):null,
    背景:S.ruleset==="2024"&&S.bg?displayName5R("backgrounds",S.bg.n):(S.bg?.n??null),物種:S.ruleset==="2024"&&S.sp?displayName5R("species",S.sp.n):(S.sp?.n??null),物種體型:S.ruleset==="2024"?(S.spChoices.sizeChoice||S.sp?.size||null):null,
    PHB2014背景選擇:S.ruleset==="2014"?{...S.bgChoices14}:null,PHB2014背景裝備:S.ruleset==="2014"&&S.bg?BG14_DETAILS[S.bg.n]?.gear||null:null,
+   ...(wowOriginInfo5R()?{WoW物種起始聲望:wowOriginInfo5R()}:{}),
    起源專長:S.ruleset==="2024"&&S.bg?canonicalFeatName5R(S.bg.feat):(S.bg?.feat??null),
    起源專長說明:S.ruleset==="2024"&&S.bg?featDesc(S.bg.feat):null,
    屬性:Object.fromEntries(ABILITIES.map(a=>[a.n,{基礎:S.base[a.k],背景加值:bonusMap()[a.k],升級加值:asiAbilityMap()[a.k],專長加值:featAbilityMap()[a.k],恩賜加值:boonAbilityMap()[a.k],最終:finalScore(a.k),調整值:finalScore(a.k)!=null?mod(finalScore(a.k)):null}])),
    豁免:S.cls?Object.fromEntries(ABILITIES.map(a=>[a.n,{熟練:saveProfSet().has(a.k),加值:saveTotal(a.k)!=null?fmt(saveTotal(a.k)):null}])):null,
    豁免加成來源:saveNote(),
    技能熟練:[...allSkills()].map(n=>S.ruleset==="2024"?displayName5R("skills",n):n),
-   原初知識額外技能:(S.cls?.n==="野蠻人"&&S.level>=3)?(S.ruleset==="2024"?displayName5R("skills",S.primalSkill):(S.primalSkill||null)):null,
+   原初知識額外技能:(S.cls?.n==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R())?(S.ruleset==="2024"?displayName5R("skills",S.primalSkill):(S.primalSkill||null)):null,
    工具熟練:proficiencySummary14().tools,
    語言:languageSummary().languages,
    語言選擇:{...(S.languageChoices||{})},
+   護甲受訓:proficiencySummary14().armor,
+   武器熟練:proficiencySummary14().weapons,
    PHB2014合併熟練:S.ruleset==="2014"?proficiencySummary14():null,
-   物種特性:S.sp?.traits??[],
+   物種特性:wowOriginTraitList5R(),
    物種選擇:(S.sp&&S.sp.ch)?Object.fromEntries(S.sp.ch.filter(c=>S.spChoices[c.k]).map(c=>[c.label.split(" · ")[0],S.spChoices[c.k]])):null,
    額外起源專長:S.spChoices.hFeat?(S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat):null,
    屬性提升與專長:Object.fromEntries(asiEntries().map(({className,lv,v})=>[(S.ruleset==="2014"?className+" ":"")+lv+" 級",v.t==="feat"?("專長:"+(S.ruleset==="2024"?canonicalFeatName5R(v.feat):v.feat)):v.t==="a2"?(ABN[v.a1]+" +2"):[v.a1,v.a2].filter(Boolean).map(k=>ABN[k]+" +1").join("、")])),
    史詩恩賜:S.level>=19&&S.boon?(S.ruleset==="2024"?canonicalFeatName5R(S.boon):S.boon):null,
    史詩恩賜選擇:S.level>=19?boonChoiceSummary2024():null,
-   戰鬥風格:(S.ruleset==="2024"?validClassStyle2024():S.style)?canonicalFeatName5R(S.ruleset==="2024"?validClassStyle2024():S.style):null,
+   戰鬥風格:(S.ruleset==="2024"?validClassStyle2024():S.style)?(S.ruleset==="2024"?fightingStyleLabel2024(validClassStyle2024()):canonicalFeatName5R(S.style)):null,
    PHB2014初始裝備:S.ruleset==="2014"?startingGearText2014():null,
    PHB2014職業選擇:S.ruleset==="2014"?Object.fromEntries(Object.keys(S.classLevels).map(n=>[n,classChoiceSummaryAll14(n)])):null,
    PHB2024職業選擇:S.ruleset==="2024"?classChoiceSummary2024(S.cls?.n||""):null,
@@ -10283,16 +10729,18 @@ function exportJSON(){
    PHB2024起源專長選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.originFeatChoices||{})):null,
    PHB2024通用專長詳細選擇:S.ruleset==="2024"?Object.fromEntries(asiEntries().filter(({v})=>v?.t==="feat").map(({className,lv,v})=>[className+" "+lv+"級",JSON.parse(JSON.stringify(v))])):null,
    PHB2024專長法術選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.featSpells||{})):null,
-   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
-     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?pb()+mod(af):null,最高環階:ci.max,
+   施法:(()=>{if(S.ruleset==="2014"){const profiles=castingProfiles2014();if(!profiles.length)return null;return {合併施法者等級:multiclassCasterLevel(),共用法術位:(SLOTS_FULL[multiclassCasterLevel()]||[]).map((v,i)=>`${i+1}環×${v}`),各職業:Object.fromEntries(profiles.map(ci=>{const st=spellStore2014(ci.name),abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability],af=finalScore(abk);return [ci.name,{職業等級:ci.lv,子職業:ci.sub,施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,戲法:st.cantrips,已知法術:ci.kind==="known"?st.known:null,已準備法術:ci.kind==="prepared"?st.known:st.prepared,法術書:ci.kind==="book"?st.book:null,恆定準備法術:fixedSpells2014(ci.name).map(x=>x.n)}]}))}}const ci=castInfo(),fixed=grantedSpells2024();if(!ci&&!fixed.length)return null;if(!ci)return {固定授予法術:fixed.map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}${x.originNote?"；"+x.originNote:""}）`)};const abk={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];const af=abk?finalScore(abk):null;
+     return {施法屬性:ci.ability,豁免DC:af!=null?8+pb()+mod(af):null,攻擊加值:af!=null?spellAttackBonus(af):null,最高環階:ci.max,
        法術位:ci.type==="pact"?`契約魔法 ${ci.pact.n}×${ci.pact.sl}環`:ci.slots.map((v,i)=>(i+1)+"環×"+v).join(" "),
        戲法:[...S.cantrips].map(spellDisplayZh2024),已準備法術:[...S.prepared].map(n=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);return sp?sp.lv+"環 "+spellDisplayZh2024(sp):spellDisplayZh2024(n)}).sort(),
-       恆定準備法術:alwaysPrepared().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src} ${x.at}級）`),
-       固定授予法術:grantedSpells2024().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}）`),
+       恆定準備法術:[...alwaysPrepared(),...wowFixedSpellGrants5R()].map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src} ${x.at}級）`),
+       ...(wowFixedSpellGrants5R().length?{WoW固定授予法術ID:wowFixedSpellGrants5R().map(x=>x.wowPrivateId)}:{}),
+       固定授予法術:grantedSpells2024().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}（${x.src}；${x.mode}${x.originNote?"；"+x.originNote:""}）`),
        自訂法術:S.customSpells.map(c=>`${c.lv?c.lv+"環":"戲法"} ${c.n}${c.note?"（"+c.note+"）":""}`),
        法術書:ci.book?wizardBookNames2024().map(spellDisplayZh2024):null};})(),
    武器精通:[...(S.ruleset==="2024"?validMasterySet2024():S.mastery)].map(n=>{const w=WEAPONS.find(x=>x[1]===n);return w?{武器:S.ruleset==="2024"?displayName5R("weapons",w[1]):w[1],傷害:w[2],精通屬性:S.ruleset==="2024"?displayName5R("masteries",w[4]):w[4],規則:MASTERY[w[4]]}:{武器:S.ruleset==="2024"?displayName5R("weapons",n):n}}),
    魔法物品:window.MagicItemImport5R?.readable(S)||[],
+   背包紀錄:window.MagicItemImport5R?.inventoryReadable(S)||null,
    已同調魔法物品ID:window.MagicItemImport5R?.attuned(S)||[],
    特殊訂貨:window.ShopTrading5R?.orders(S)||[],
    購物歷程:window.ShopTrading5R?.history(S)||[],
@@ -10302,8 +10750,12 @@ function exportJSON(){
    角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes},
    職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>[n,Object.entries(PROG_2014[n].f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)])):(prog()?Object.entries(prog().f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"","",+l)):[]),
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"",prog().subs[S.sub].n,+l)):[],
-   生命值上限:hpTotal(),無甲AC:$("shAC").textContent,
+   生命值上限:hpTotal(),護甲等級:ac?.total??null,
+   護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
+   護甲等級備註:ac?.notes||[],目前護甲:S.gear.armor||null,持盾:!!S.gear.shield,
+   創角確認狀態:{職業:!!S.classConfirmed,背景:!!S.bgConfirmed,物種:!!S.spConfirmed,屬性:!!S.abilitiesConfirmed,技能:!!S.skillsConfirmed,子職業:!!S.subConfirmed},
    速度:speedInfo()?speedInfo().total:null,
+   ...(speedInfo()?.fly!==undefined?{飛行速度:speedInfo().fly}:{}),
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null
  };
  data._save=serialize();
@@ -10402,8 +10854,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=20261127-pdf-skill-parity-v1"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-49dc303b249e276b"></script>
+<script src="assets/character-sheet-export.js?v=5e5f2d61791ad925"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-b10b1bc06d8c6124"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>
@@ -10414,6 +10866,6 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=inline-20261120-1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
-<script defer src="assets/wow-dlc-entry.js?v=wow-caf0b68771777bc8"></script>
+<script defer src="assets/wow-dlc-entry.js?v=wow-f9dd0b09ce71a9dd"></script>
 </body>
 </html>

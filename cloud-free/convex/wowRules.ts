@@ -7,6 +7,7 @@ import {
   assertWowPrivateCanonicalHashes,
   validateWowPrivateContentBundleJson,
   validateWowPrivateManifestJson,
+  wowPrivateCanonicalPair,
 } from "./lib/wowPrivateManifest";
 
 async function requireCampaignRuleReader(ctx: any, campaignId: any) {
@@ -54,12 +55,13 @@ export const upsertForCampaign = mutation({
     const { campaignId, manifestJson, contentBundleJson, manifestSha,
       contentBundleSha, expectedRevision } = args;
     await requireCampaignOwner(ctx, campaignId);
-    if (manifestSha !== WOW_PRIVATE_LV1_3_MANIFEST_SHA256 ||
-        contentBundleSha !== WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256)
+    const pair=wowPrivateCanonicalPair(manifestSha,contentBundleSha);
+    if (!pair)
       throw new Error("CANONICAL_PROVIDER_HASH_REQUIRED");
-    await assertWowPrivateCanonicalHashes(manifestJson, contentBundleJson);
-    const { sourceSnapshotSha, manifest } = validateWowPrivateManifestJson(manifestJson);
-    validateWowPrivateContentBundleJson(contentBundleJson, manifest);
+    const actual=await assertWowPrivateCanonicalHashes(manifestJson, contentBundleJson);
+    if(actual.manifestSha!==manifestSha||actual.contentBundleSha!==contentBundleSha)throw Error("CANONICAL_PROVIDER_HASH_REQUIRED");
+    const { sourceSnapshotSha, manifest } = validateWowPrivateManifestJson(manifestJson,pair.recordCount);
+    validateWowPrivateContentBundleJson(contentBundleJson, manifest,pair);
     const existing = await ctx.db.query("wowRuleManifests")
       .withIndex("by_campaign", q => q.eq("campaignId", campaignId)).unique();
     const now = Date.now();
@@ -73,6 +75,7 @@ export const upsertForCampaign = mutation({
       return { id, revision: 1, sourceSnapshotSha, manifestSha, contentBundleSha };
     }
     if (expectedRevision !== existing.revision) throw new Error("REVISION_CONFLICT");
+    if(existing.manifestSha!==manifestSha||existing.contentBundleSha!==contentBundleSha)throw Error("PROVIDER_VERSION_CHANGE_REQUIRES_NEW_CAMPAIGN");
     const revision = existing.revision + 1;
     await ctx.db.patch(existing._id, { ...value, revision });
     return { id: existing._id, revision, sourceSnapshotSha, manifestSha, contentBundleSha };

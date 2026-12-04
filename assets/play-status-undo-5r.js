@@ -5,12 +5,13 @@
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const own = (obj,k) => Object.prototype.hasOwnProperty.call(obj||{},k);
   const fields = ["hp","hpMax","thp","hd","ds","insp","res","resMax","custom"];
-  const effectFields = ["concentration2024","concentrationChecks2024","conditions2024","exhaustion2024"];
+  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024"];
 
   function snapshot(state) {
     const play = state.play || {}, out = {};
     [...fields,...effectFields].forEach(k => { out[k] = own(play,k) ? clone(play[k]) : null; });
     out.slotsUsed = clone(state.slotsUsed || {});
+    if(state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00"&&typeof state.spChoices.wowBloodCantrip==="string")out.wowBloodCantrip=state.spChoices.wowBloodCantrip;
     return out;
   }
 
@@ -59,6 +60,7 @@
     // 同一份 S.play 保持物件身分；不變動角色筆記、能力選項、裝備與其他資料。
     [...fields,...effectFields].forEach(k => { if(own(old,k))state.play[k]=old[k]; });
     state.slotsUsed=old.slotsUsed;
+    if(own(old,"wowBloodCantrip")&&state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00")state.spChoices.wowBloodCantrip=old.wowBloodCantrip;
     delete state.play.undo; // 一次性撤銷；不可撤銷撤銷動作
     return {ok:true,label};
   }

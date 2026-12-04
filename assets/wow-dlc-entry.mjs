@@ -24,14 +24,20 @@ async function installPrivateCreatorProjection(root, provider) {
   const win = root?.defaultView;
   if (!win || !provider?.ok || !win.WowDlcPublicMetadata) return null;
   if (win.WowPrivateCreatorProjection) {
-    win.WowPrivateCreatorProjection.renderAll?.();
-    return win.WowPrivateCreatorProjection;
+    if(win.WowPrivateCreatorProjection.matchesProvider?.(provider)){
+      win.WowPrivateCreatorProjection.renderAll?.();return win.WowPrivateCreatorProjection;
+    }
+    win.WowPrivateCreatorProjection.clear?.();
+    delete win.WowPrivateCreatorProjection;
   }
   if (wowPrivateProjectionPromise) return wowPrivateProjectionPromise;
   wowPrivateProjectionPromise = (async () => {
-    const url = new URL("assets/wow-private-creator-projection.mjs", win.location.href).href;
+    const url = new URL("assets/wow-private-creator-projection.mjs?v=4b861cd95500ca12", win.location.href).href;
     const mod = await import(url);
     const bridge = {
+      isCurrentProvider: () => win.WowPrivateRulesProvider===provider,
+      snapshotResource: () => {try{return win.PlayStatusUndo5R?.snapshot(S)}catch{return null}},
+      recordResource: (before,label) => {try{if(before)win.PlayStatusUndo5R?.record(S,label,before,syncPlayHP())}catch{}},
       getState: () => {
         try { return typeof S !== "undefined" ? S : null; } catch { return null; }
       },
@@ -50,6 +56,12 @@ async function installPrivateCreatorProjection(root, provider) {
       update: () => {
         try { if (typeof update === "function") update(); } catch {}
       },
+      slots: () => {try{return playStatusSlots()}catch{return []}},
+      classResources: () => {try{return classResources()}catch{return []}},
+      originContext: () => {try{return typeof wowOriginInfo5R==="function"?wowOriginInfo5R():null}catch{return null}},
+      runeWeapons:()=>{try{return [...new Set(S.gear.weapons||[])].filter(n=>S.gear.weapons.filter(x=>x===n).length===1&&WEAPONS.some(w=>w[1]===n&&w[0].includes("近戰")))}catch{return []}},
+      renderSpells:()=>{try{renderSpells()}catch{}},
+      notify:m=>{try{toast(m)}catch{}},
       resourceContext: () => {
         try {
           const abilities={};
@@ -85,7 +97,7 @@ async function installPrivateCreatorProjection(root, provider) {
       if (typeof original !== "function" || original.__wowPrivateProjectionWrapped) continue;
       const wrapper = function (...args) {
         const result = original.apply(this, args);
-        queueMicrotask(() => api[after]?.());
+        queueMicrotask(() => win.WowPrivateCreatorProjection?.[after]?.());
         return result;
       };
       Object.defineProperty(wrapper, "__wowPrivateProjectionWrapped", { value: true });
@@ -94,11 +106,21 @@ async function installPrivateCreatorProjection(root, provider) {
     }
     // Some creator functions may be global lexical bindings instead of window properties.
     // In that case, user interactions still refresh the projection without mutating core state.
-    if (wrapped < hooks.length) {
-      const refresh = () => queueMicrotask(() => api.renderAll?.());
+    if (wrapped < hooks.length && !win.__wowPrivateRefreshBound) {
+      win.__wowPrivateRefreshBound=true;
+      const refresh = () => queueMicrotask(() => win.WowPrivateCreatorProjection?.renderAll?.());
       root.addEventListener?.("click", refresh, true);
       root.addEventListener?.("change", refresh, true);
     }
+    // Boot may have refused the save before the authenticated provider arrived.
+    // Restore only the existing selected, authorized save when no draft/class is active.
+    try {
+      if(typeof S!=="undefined"&&!S.cls&&typeof storageAvailable==="function"&&storageAvailable()){
+        const id=win.localStorage.getItem(SK.cur);
+        const saved=id&&JSON.parse(win.localStorage.getItem(SK.char(id))||"null");
+        if(saved?.id===id&&saved.dlcId==="wow-2026"&&wowRestoreIdentity5R(saved).ok&&deserialize(saved).ok)refreshAll();
+      }
+    } catch {}
     api.renderAll?.();
     // Close only after the private projection has installed on the 2024 creator.
     if (bridge.getState()?.ruleset === "2024") root.getElementById("rulesetModal")?.classList.remove("open");
@@ -111,7 +133,7 @@ async function consumePrivateProvider(root) {
   const win = root.defaultView;
   if (!win || new URLSearchParams(win.location.search).get("wow-private") !== "1") return null;
   try {
-    const url = new URL("assets/wow-dlc-private-provider-session.mjs", win.location.href).href;
+    const url = new URL("assets/wow-dlc-private-provider-session.mjs?v=926894b33733c803", win.location.href).href;
     const mod = await import(url);
     const result = await mod.consumeStagedWowPrivateRules({ storage: win.sessionStorage });
     if (result?.ok) {
@@ -138,6 +160,7 @@ export function installWowDlcEntry(root = document) {
     win.addEventListener("wow-private-provider-ready", () => {
       const provider = win.WowPrivateRulesProvider;
       if (provider?.ok) void installPrivateCreatorProjection(root, provider);
+      else {win.WowPrivateCreatorProjection?.clear?.();try{if(S?.play?.wowVampiricBlood2024){S.play.wowVampiricBlood2024=null;syncPlayHP();update();renderPlayStatusTab();}}catch{}}
     });
   }
   if (!host) return { ok: false, reason: "CHOOSER_NOT_FOUND" };
@@ -208,7 +231,7 @@ export function installWowDlcEntry(root = document) {
       const subtitle = entry.querySelector?.("span");
       if (title) title.textContent = "魔獸世界 DLC · 私人規則已驗證";
       if (subtitle) subtitle.textContent = "本團 Lv1–3 官方職業／法術映射已通過授權與完整性驗證；正式可玩仍等待 Creator／Save／Live-UAT Gate。";
-      privateStatus.textContent = "已載入本團授權的 WoW Lv1–3 私人來源映射與 47 筆完整能力內容（13 職業／40 專精）。資料只保留於本頁記憶體；尚未完成的 Creator progression、Save/JSON/PDF/Cloud/FVTT 與 Live-UAT Gate 不會被繞過。";
+      privateStatus.textContent = "已載入本團授權的 WoW Lv1–3 私人來源映射與 "+Object.keys(result.contentBundle.records).length+" 筆完整能力內容（13 職業／40 專精）。資料只保留於本頁記憶體；尚未完成的 Creator progression、Save/JSON/PDF/Cloud/FVTT 與 Live-UAT Gate 不會被繞過。";
       win?.dispatchEvent(new Event("wow-private-provider-ready"));
       void installPrivateCreatorProjection(root, result);
     } else {

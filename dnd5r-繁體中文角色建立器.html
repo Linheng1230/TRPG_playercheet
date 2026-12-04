@@ -1084,6 +1084,7 @@ function masteryCount(){
 /* 該職業可掌握的武器範圍(依其武器熟練) */
 function masteryPool(){
  if(!S.cls)return [];
+ if(S.ruleset==="2024")return WEAPONS.filter(w=>weaponProf(w));
  if(S.cls.n==="遊蕩者")return WEAPONS.filter(w=>w[0].startsWith("簡易")||/靈巧|輕型/.test(w[3]));
  return WEAPONS;
 }
@@ -1501,7 +1502,7 @@ const GFEATS_2024=[
  {n:"法師殺手",p:"敏捷或智力 13+",d:"敏捷或智力+1;對施法者的近戰攻擊可打斷其專注;你對法術豁免具有優勢。",ab:["dex", "int"]},
  {n:"軍用武器訓練",p:"—",d:"力量或敏捷+1;獲得軍用武器熟練。",ab:["str", "dex"]},
  {n:"中甲大師",p:"具有中甲訓練",d:"力量或敏捷+1;穿中甲時敏捷加值上限提高至+3,且中甲不再影響隱匿檢定。",ab:["str", "dex"]},
- {n:"中甲適應",p:"具有輕甲訓練",d:"力量或敏捷+1;獲得中甲訓練與盾牌熟練。",ab:["str", "dex"]},
+ {n:"中甲適應",p:"具有輕甲訓練",d:"力量或敏捷+1;獲得中甲訓練。",ab:["str", "dex"]},
  {n:"騎戰高手",p:"力量 13+",d:"力量+1;騎乘時對小於坐騎體型的目標攻擊具有優勢;可將針對坐騎的攻擊轉移到自己身上。",ab:["str"]},
  {n:"明察",p:"智力或感知 13+",d:"智力或感知+1;獲得洞悉、調查或察覺之一的熟練;你可用附贈動作搜尋或讀唇。",ab:["int", "wis"]},
  {n:"穿刺者",p:"—",d:"力量或敏捷+1;每回合一次,穿刺傷害可重擲一枚傷害骰;穿刺重擊可額外擲一枚傷害骰。",ab:["str", "dex"]},
@@ -1529,6 +1530,35 @@ const PHB14_FEAT_DESC={"演員":"精通於模仿和戲劇表演，讓你獲得�
 const GFEATS_2014=PHB14_FEAT_NAMES.map(n=>({n,p:PHB14_FEAT_PRE[n]||"—",d:PHB14_FEAT_DESC[n]||"PHB 2014 專長",ab:PHB14_FEAT_AB[n],save:n==="適應力"}));
 let GFEATS=GFEATS_2024;
 function canCast2014(){return castingProfiles2014().length>0}
+function featPrerequisiteScore2024(k,lv){
+ if(S.base[k]==null)return null;
+ let n=S.base[k]+(bonusMap()[k]||0);
+ for(const entry of asiEntries()){
+   if(entry.lv>=lv)continue;
+   const v=entry.v;
+   if(v.t==="a2"&&v.a1===k)n+=2;
+   if(v.t==="a11"&&(v.a1===k||v.a2===k))n+=1;
+   if(v.t==="feat"){
+     const f=GFEATS.find(x=>x.n===v.feat);
+     if(f?.ab&&(f.ab.length===1?f.ab[0]:v.featAb)===k)n+=1;
+   }
+ }
+ return Math.min(20,n);
+}
+function featEligibility2024(f,lv){
+ if(!S.cls||!f||!Number.isInteger(lv)||lv>S.level||!(PROG_2024[S.cls.n]?.asi||[]).includes(lv))return "不是有效的升級專長欄位";
+ if(f.id==="ability-score-improvement"||f.n==="屬性值提升")return "請使用屬性值提升選項";
+ const p=String(f.p||"");
+ if(/13\s*\+/.test(p)){
+   const abilities=[...new Set(p.match(/力量|敏捷|體質|智力|感知|魅力/g)||[])];
+   if(abilities.length&&!abilities.some(name=>{const a=ABILITIES.find(x=>x.n===name);return a&&featPrerequisiteScore2024(a.k,lv)>=13}))return "屬性尚未達到先決條件（13+）";
+ }
+ if(p.includes("具有施法特性")&&!castInfo())return "尚未具有施法或契約魔法特性";
+ const armor=armorProf(lv);
+ for(const [label,key] of [["輕甲訓練","輕甲"],["中甲訓練","中甲"],["重甲訓練","重甲"],["盾牌訓練","盾牌"]])if(p.includes(label)&&!armor[key])return "尚未具有"+label;
+ if(f.n!=="元素專家"&&asiEntries().some(x=>x.lv<lv&&x.v?.t==="feat"&&x.v.feat===f.n))return "先前升級欄位已取得此專長";
+ return "";
+}
 function featEligible14(f){if(S.ruleset!=="2014"||!f)return true;const p=f.p||"—",score=k=>finalScore(k)||0;if(/力量 13/.test(p)&&score("str")<13)return false;if(/敏捷 13/.test(p)&&score("dex")<13)return false;if(/魅力 13/.test(p)&&score("cha")<13)return false;if(/智力或感知 13/.test(p)&&score("int")<13&&score("wis")<13)return false;if(/能夠施法/.test(p)&&!canCast2014())return false;const ap=armorProf();if(/輕甲熟練/.test(p)&&!ap.輕甲||/中甲熟練/.test(p)&&!ap.中甲||/重甲熟練/.test(p)&&!ap.重甲)return false;return true}
 function featTakenElsewhere14(name,current){if(S.ruleset!=="2014")return false;if(S.spChoices.hFeat===name&&current!=="species")return true;return asiEntries().some(x=>x.v?.t==="feat"&&x.v.feat===name&&`${x.className}:${x.lv}`!==current)}
 /* 史詩恩賜(19 級) */
@@ -2927,7 +2957,21 @@ function hasFeatNamed(name){
  if(originFeats().some(f=>f&&f.split("(")[0]===name))return true;
  return asiEntries().some(({v})=>v&&v.t==="feat"&&v.feat===name);
 }
-function armorProf(){
+function armorProf(beforeLevel=Infinity){
+ if(S.ruleset==="2024"){
+   const a=S.cls?.armor||"",all=a.includes("所有護甲"),sub=S.sub!=null?PROG_2024[S.cls?.n]?.subs?.[S.sub]?.n:"";
+   const valor=S.cls?.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院";
+   const out={輕甲:all||a.includes("輕甲"),中甲:all||a.includes("中甲")||valor||(S.cls?.n==="德魯伊"&&S.primalOrder==="守望者"),重甲:all||a.includes("重甲")||(S.cls?.n==="牧師"&&S.divineOrder==="衛道者"),盾牌:a.includes("盾牌")||valor};
+   // General feats grant only their specified training, at their actual earned level.
+   const slots=PROG_2024[S.cls?.n]?.asi||[];
+   for(const {lv,v} of asiEntries().slice().sort((a,b)=>a.lv-b.lv)){
+     if(lv>=beforeLevel||!slots.includes(lv)||v?.t!=="feat")continue;
+     if(v.feat==="輕甲適應"){out.輕甲=true;out.盾牌=true}
+     if(v.feat==="中甲適應"&&out.輕甲)out.中甲=true;
+     if(v.feat==="重甲精通"&&out.中甲)out.重甲=true;
+   }
+   return out;
+ }
  let a=S.cls?S.cls.armor:"";
  if(S.ruleset==="2014"&&S.cls?.n==="德魯伊")a+=" 中甲";
  if(S.ruleset==="2014")Object.keys(S.classLevels||{}).filter(n=>n!==S.cls?.n).forEach(n=>{if(["野蠻人","牧師","德魯伊","戰士","聖武士","遊俠"].includes(n))a+=" 輕甲、中甲、盾牌";else if(["吟遊詩人","遊蕩者","邪術師"].includes(n))a+=" 輕甲"});
@@ -2942,7 +2986,17 @@ function armorProf(){
  };
 }
 function weaponProf(w){
- if(!S.cls)return false;
+ if(!S.cls||!w)return false;
+ if(S.ruleset==="2024"){
+   const t=S.cls.weapon||"",simple=w[0].startsWith("簡易");
+   if(t.includes("簡易與軍用")||(simple&&t.includes("簡易武器")))return true;
+   if(simple)return false;
+   const sub=S.sub!=null?PROG_2024[S.cls.n]?.subs?.[S.sub]?.n:"";
+   if(S.cls.n==="吟遊詩人"&&S.level>=3&&sub==="勇氣學院")return true;
+   if((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))return true;
+   if(asiEntries().some(({lv,v})=>(PROG_2024[S.cls.n]?.asi||[]).includes(lv)&&v?.t==="feat"&&v.feat==="軍用武器訓練"))return true;
+   return t.includes("軍用武器中具靈巧或輕型屬性者")?/靈巧|輕型/.test(w[3]):t.includes("軍用武器中具輕型屬性者")&&/輕型/.test(w[3]);
+ }
  const t=S.cls.weapon, simple=w[0].startsWith("簡易");
  if(S.ruleset==="2014"){
    const subrace=S.spChoices.subrace,subs=Object.keys(S.classLevels||{}).map(n=>subclassNameFor(n));
@@ -2965,10 +3019,15 @@ function weaponProf(w){
  if((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))return true;
  return false;
 }
+function featMasterySet2024(){
+ if(S.ruleset!=="2024"||!S.cls)return new Set();
+ const slots=PROG_2024[S.cls.n]?.asi||[];
+ return new Set(asiEntries().filter(({lv,v})=>slots.includes(lv)&&v?.t==="feat"&&v.feat==="武器大師"&&WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w))).map(({v})=>v.featMasteryWeapon));
+}
 function proficiencySummary14(){
  const ap=armorProf(),armor=["輕甲","中甲","重甲","盾牌"].filter(x=>ap[x]);const martial=WEAPONS.filter(w=>!w[0].startsWith("簡易")&&weaponProf(w)),simple=WEAPONS.filter(w=>w[0].startsWith("簡易")&&weaponProf(w));
  const weapons=martial.length===WEAPONS.filter(w=>!w[0].startsWith("簡易")).length?"簡易武器、軍用武器":simple.length===WEAPONS.filter(w=>w[0].startsWith("簡易")).length?`簡易武器${martial.length?`；另有 ${martial.map(x=>x[1]).join("、")}`:""}`:[...simple,...martial].map(x=>x[1]).join("、");
- const tools=[];(S.bg?.tool||"").split("、").filter(x=>x&&!x.includes("語言")&&!/^一種/.test(x)&&!/^兩種/.test(x)).forEach(x=>tools.push(x));
+ const tools=[];if(S.ruleset==="2024"&&S.cls?.n==="遊蕩者"){tools.push("盜賊工具");if(S.level>=3&&PROG_2024[S.cls.n]?.subs?.[S.sub]?.n==="刺客")tools.push("易容工具","毒藥工具")}if(S.ruleset==="2024"&&S.cls?.n==="武僧"&&S.level>=3&&PROG_2024[S.cls.n]?.subs?.[S.sub]?.n==="慈悲之手")tools.push("草藥工具");(S.bg?.tool||"").split("、").filter(x=>x&&!x.includes("語言")&&!/^一種/.test(x)&&!/^兩種/.test(x)).forEach(x=>tools.push(x));
  Object.entries(S.bgChoices14||{}).filter(([k])=>!k.startsWith("lang")).forEach(([,v])=>{if(v)tools.push(v)});
  Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
  const racial={"人類":["通用語","另選一種語言"],"人類（變體）":["通用語","另選一種語言"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語","另選一種語言"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
@@ -2991,7 +3050,7 @@ function unarmoredOptions(){
 }
 /* 未指定時自動採用職業的被動無甲防禦 */
 function resolveUnarmored(){
- const list=unarmoredOptions();
+ const list=unarmoredOptions().filter(x=>!S.gear.shield||!x.noShield);
  const k=S.gear.unarmored;
  if(k&&k!=="auto"){const f=list.find(x=>x.k===k);if(f)return f}
  return list.find(x=>x.auto)||list.find(x=>x.k==="none");
@@ -3060,7 +3119,7 @@ function acInfo(){
      total+=use;rows.push({l:`敏捷調整值(中甲上限 +${cap}${hasFeatNamed("中甲大師")?",中甲大師":""})`,v:use});
      if(dm>cap)notes.push(`敏捷調整值 ${fmt(dm)} 超出中甲上限,只計 +${cap}`);
    }else rows.push({l:"重甲不計敏捷調整值",v:0});
-   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練:敏捷與力量的檢定和豁免具有劣勢,且無法施放法術`);
+   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
    const str=finalScore("str");
    if(a.str&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
    if(a.stealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
@@ -3077,8 +3136,8 @@ function acInfo(){
  /* 盾牌 */
  const monkNoShield=!a&&resolveUnarmored().noShield;
  if(g.shield&&!monkNoShield){
-   total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});
-   if(!ap.盾牌)notes.push("你未受過盾牌訓練");
+   if(S.ruleset==="2024"&&!ap.盾牌){rows.push({l:"盾牌（未受訓）",v:0});notes.push("你未受過盾牌訓練，無法獲得盾牌 AC 加值")}
+   else{total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});if(!ap.盾牌)notes.push("你未受過盾牌訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術")}
  }
  /* 戰鬥風格:防禦 */
  const defenseStyle=S.ruleset==="2014"?Object.values(S.classChoices14||{}).some(x=>x.style==="防禦"):S.style==="防禦";
@@ -3101,20 +3160,22 @@ function weaponLine(name){
  else {ab=sm;abn="力量"}
  /* 武僧武術:簡易武器與輕型軍用武器可用敏捷 */
  let monkNote="";
- if(S.cls?.n==="武僧"&&(w[0].startsWith("簡易")||/輕型/.test(w[3]))&&!/重型|雙手/.test(w[3])){
+ const monkLv=S.ruleset==="2014"?classLevel("武僧"):(S.cls?.n==="武僧"?S.level:0);
+ if(monkLv>0&&!S.gear?.armor&&!S.gear?.shield&&w[0].includes("近戰")&&(S.ruleset==="2024"?(w[0].startsWith("簡易")||/輕型/.test(w[3])):(w[1]==="短劍"||(w[0].startsWith("簡易")&&!/重型|雙手/.test(w[3]))))){
    if(dm>ab){ab=dm;abn="敏捷"}
-   const md=S.level>=17?12:S.level>=11?10:S.level>=5?8:6;
+   const md=S.ruleset==="2014"?(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4):(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6);
    monkNote=`武術骰 d${md} 可替代傷害骰`;
  }
  const prof=weaponProf(w);
- const atk=ab+(prof?pb():0);
+ const archery=ranged&&(S.ruleset==="2024"?(STYLE_AT[S.cls?.n]!=null&&S.level>=STYLE_AT[S.cls.n]?S.style:"")==="射術":Object.values(S.classChoices14||{}).some(x=>x.style==="射術"));
+ const atk=ab+(prof?pb():0)+(archery?2:0);
  const dmgM=w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
  const die=dmgM?dmgM[1]:w[2], type=dmgM?dmgM[2]:"";
  const vers=(w[3].match(/多用\((\d+d\d+)\)/)||[])[1];
- return {w,atk,ab,abn,prof,
+ return {w,atk,ab,abn,prof,archery,
    dmg:`${die}${ab?fmt(ab):""} ${type}`,
    vers:vers?`${vers}${ab?fmt(ab):""} ${type}(雙手)`:null,
-   mastery:S.mastery.has(name)?w[4]:null, monkNote,
+   mastery:(S.mastery.has(name)||(S.ruleset==="2024"&&featMasterySet2024().has(name)))?w[4]:null, monkNote,
    thrown:(w[3].match(/投擲\(([^)]+)\)/)||[])[1]||null,
    ammo:(w[3].match(/彈藥\(([^)]+)\)/)||[])[1]||null};
 }
@@ -3884,7 +3945,7 @@ function renderLevel(){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
        html+=`<select data-role="feat"><option value="">— 選擇專長 —</option>
-         <optgroup label="通用專長">${GFEATS.map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&(!featEligible14(x)||featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`))?" disabled":""}>${x.n}${featEligible14(x)?featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"（已取得）":"":"（未達先決條件）"}</option>`).join("")}</optgroup>
+         <optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${x.n}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${gf.d}`:sf?sf.d:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}</div>`;
@@ -4123,7 +4184,7 @@ function renderLevel(){
      };
    });
  });
- $("next5").disabled=S.ruleset==="2014"&&!classChoicesReady14();
+ $("next5").disabled=S.ruleset==="2014"?!classChoicesReady14():asiEntries().some(({lv,v})=>v.t==="feat"&&GFEATS.some(f=>f.n===v.feat&&featEligibility2024(f,lv)));
 }
 
 /* ============ 第7步:法術 ============ */
@@ -4553,7 +4614,7 @@ function gearPanel(){
  h+=`<div class="play-box"><div class="pt">護甲與盾牌</div><div class="gear-ctl">
    <select id="armorSel">
      <optgroup label="不著甲">${un.map(u=>`<option value="U:${u.k}"${(!g.armor&&resolveUnarmored().k===u.k)?" selected":""}>${u.label}${u.auto?"（職業特性 · 自動）":""}</option>`).join("")}</optgroup>
-     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":" — 未熟練"}">${
+     ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":S.ruleset==="2024"?" — 未受訓":" — 未熟練"}">${
        ARMORS.filter(a=>a.cat===cat).map(a=>`<option value="A:${a.n}"${g.armor===a.n?" selected":""}>${a.n} · AC ${a.ac}${a.cat==="輕甲"?"+敏":a.cat==="中甲"?"+敏(上限2)":""}${a.str?" · 力量"+a.str:""}${a.stealth?" · 隱匿劣勢":""} · ${a.gp}gp</option>`).join("")
      }</optgroup>`).join("")}
    </select>
@@ -5291,7 +5352,7 @@ function renderFinal(){
    else{
    const exArm=(S.cls.n==="牧師"&&S.divineOrder==="衛道者")?"、重甲(衛道者)":(S.cls.n==="德魯伊"&&S.primalOrder==="守望者")?"、中甲(守望者)":"";
    const exWep=((S.cls.n==="牧師"&&S.divineOrder==="衛道者")||(S.cls.n==="德魯伊"&&S.primalOrder==="守望者"))?"、軍用武器(秩序特性)":"";
-   html+=`<li>護甲:${S.cls.armor}${exArm}</li><li>武器:${S.cls.weapon}${exWep}</li>`;
+   const ps=proficiencySummary14();html+=`<li>護甲:${ps.armor}</li><li>武器:${ps.weapons}</li>`;
    if(S.cls.n==="牧師"&&S.divineOrder)html+=`<li>神聖秩序:${S.divineOrder}</li>`;
    if(S.cls.n==="德魯伊"&&S.primalOrder)html+=`<li>原初秩序:${S.primalOrder}</li>`;
    if(S.cls.n==="牧師"&&S.blessed&&S.level>=7)html+=`<li>受祝打擊:${S.blessed}</li>`;
@@ -5579,13 +5640,14 @@ function update(){
  autoSave();
  const profs=[];
  if(S.cls&&S.ruleset==="2014"){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons);profs.push("工具／語言:"+ps.tools)}
- else{if(S.cls){profs.push("護甲:"+S.cls.armor);profs.push("武器:"+S.cls.weapon)}if(S.bg)profs.push("工具:"+S.bg.tool)}
+ else{if(S.cls){const ps=proficiencySummary14();profs.push("護甲:"+ps.armor);profs.push("武器:"+ps.weapons)}if(S.bg)profs.push("工具:"+S.bg.tool)}
  $("shProfs").textContent=profs.join(" ｜ ")||"—";
  $("shProfs").className=profs.length?"":"dim";
 }
 
 /* ============ 匯出 ============ */
 function exportJSON(){
+ const ac=S.base.dex!=null?acInfo():null;
  const data={
    版本:S.ruleset==="2014"?"D&D 5e PHB (2014)":"D&D 5R (2024)",等級:S.level,熟練加值:pb(),
    姓名:$("fName").value,玩家:$("fPlayer").value,陣營:$("fAlign").value,
@@ -5600,7 +5662,9 @@ function exportJSON(){
    豁免加成來源:saveNote(),
    技能熟練:[...allSkills()],
    原初知識額外技能:(S.cls?.n==="野蠻人"&&S.level>=3)?(S.primalSkill||null):null,
-   工具熟練:S.bg?.tool??null,
+   工具熟練:proficiencySummary14().tools,
+   護甲受訓:proficiencySummary14().armor,
+   武器熟練:proficiencySummary14().weapons,
    PHB2014合併熟練:S.ruleset==="2014"?proficiencySummary14():null,
    物種特性:S.sp?.traits??[],
    物種選擇:(S.sp&&S.sp.ch)?Object.fromEntries(S.sp.ch.filter(c=>S.spChoices[c.k]).map(c=>[c.label.split(" · ")[0],S.spChoices[c.k]])):null,
@@ -5622,7 +5686,10 @@ function exportJSON(){
    角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes},
    職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>[n,Object.entries(PROG_2014[n].f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)])):(prog()?Object.entries(prog().f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+v):[]),
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+v):[],
-   生命值上限:hpTotal(),無甲AC:$("shAC").textContent,
+   生命值上限:hpTotal(),護甲等級:ac?.total??null,
+   護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
+   護甲等級備註:ac?.notes||[],目前護甲:S.gear.armor||null,持盾:!!S.gear.shield,
+   創角確認狀態:null,
    速度:speedInfo()?speedInfo().total:null,
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null
  };

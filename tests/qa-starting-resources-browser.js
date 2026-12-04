@@ -17,7 +17,19 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   const g=pane.locator("input[type=number]").first();await g.fill("5");await g.press("Tab");
   const common=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="common").id);
   const staff="staff-of-the-python|xdmg",slots=pane.locator(".sr5-slot"),c=slots.nth(0),u=slots.nth(1);
-  await c.locator("select").first().selectOption("choose");await c.locator("select").last().selectOption(common);
+  for(const theme of ["arcana","armaments","implements","relics"]){
+   await c.locator("select").nth(1).selectOption(theme);
+   assert.equal(await c.locator("a").first().getAttribute("href"),await page.evaluate(t=>StartingResources5R.tableURL(t),theme));
+   assert.equal(await c.locator("a").nth(1).getAttribute("href"),"https://www.dndbeyond.com/sources/dnd/dmg-2024");
+   assert.equal(await c.locator("a").first().getAttribute("target"),"_blank");
+  }
+  await c.locator("input[type=number]").fill("17");await c.locator("input[type=number]").press("Tab");
+  const untouched=await page.evaluate(()=>JSON.stringify({d10:S.gear.startingResourcesDraft2024.d10,slot:S.gear.startingResourcesDraft2024.slots[1]}));
+  await c.getByRole("button",{name:"改用自由選擇／DM 指定",exact:true}).click();
+  assert.equal(await c.locator("select").first().inputValue(),"choose");
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.slots[0].d100),null);
+  assert.equal(await page.evaluate(()=>JSON.stringify({d10:S.gear.startingResourcesDraft2024.d10,slot:S.gear.startingResourcesDraft2024.slots[1]})),untouched);
+  await c.locator("select").last().selectOption(common);
   assert.equal(await u.locator("select").nth(1).inputValue(),"armaments");
   await u.locator("select").nth(1).selectOption("relics");const d100=u.locator("input[type=number]");await d100.fill("88");await d100.press("Tab");
   // Synthetic local test table, not published or represented as official.
