@@ -8312,7 +8312,8 @@ function buildPlayStatusJumpNav(root){
   button.dataset.psJump=target.id;
   button.textContent=label;
   button.setAttribute("aria-controls",target.id);
-  rail.append(button);
+  if(target.id==="psActions")rail.prepend(button);
+  else rail.append(button);
  };
  let next=0;
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.

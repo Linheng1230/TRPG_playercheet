@@ -15,6 +15,8 @@ on:
       - tests/qa-final-spell-sheet-metadata.js
       - tests/qa-final-sheet-live-ui.js
       - tests/qa-mobile-character-preview.js
+      - tests/qa-final-sheet-release.cjs
+      - .github/workflows/pages.yml
       - .github/workflows/qa-final-sheet-ux.yml
   pull_request:
     paths:
@@ -29,6 +31,8 @@ on:
       - tests/qa-final-spell-sheet-metadata.js
       - tests/qa-final-sheet-live-ui.js
       - tests/qa-mobile-character-preview.js
+      - tests/qa-final-sheet-release.cjs
+      - .github/workflows/pages.yml
       - .github/workflows/qa-final-sheet-ux.yml
 
 permissions:
@@ -49,6 +53,7 @@ jobs:
           npx playwright install --only-shell chromium
       - name: Validate UX JavaScript and CSS existence
         run: |
+          node tests/qa-final-sheet-release.cjs --self-test
           node --check tests/qa-final-sheet-ux.js
           node --check tests/qa-final-sheet-live-ui.js
           node --check tests/qa-mobile-character-preview.js
@@ -78,33 +83,6 @@ jobs:
         run: node tests/qa-spell-readability.js
       - name: Spell sheet canonical and export consistency
         run: node tests/qa-final-spell-sheet-metadata.js
-      - name: Wait for exact deployed source parity (index + UX stylesheet)
-        if: github.ref == 'refs/heads/main'
-        run: |
-          expected_index=$(sha256sum index.html | cut -d ' ' -f1)
-          expected_css=$(sha256sum assets/final-sheet-ux-5r.css | cut -d ' ' -f1)
-          ready=0
-          for i in $(seq 1 30); do
-            if curl -fsSL --max-time 15 -H 'Cache-Control: no-cache' -o /tmp/uxc-live-index.html "https://linheng1230.github.io/TRPG_playercheet/index.html?uat_build=$GITHUB_SHA" &&
-               curl -fsSL --max-time 15 -H 'Cache-Control: no-cache' -o /tmp/uxc-live.css "https://linheng1230.github.io/TRPG_playercheet/assets/final-sheet-ux-5r.css?uat_build=$GITHUB_SHA" &&
-               test "$(sha256sum /tmp/uxc-live-index.html | cut -d ' ' -f1)" = "$expected_index" &&
-               test "$(sha256sum /tmp/uxc-live.css | cut -d ' ' -f1)" = "$expected_css"; then
-              ready=1
-              break
-            fi
-            sleep 10
-          done
-          test "$ready" = 1
-      - name: Real GitHub Pages browser acceptance (2024 and 2014)
-        if: github.ref == 'refs/heads/main'
-        env:
-          QA_BASE: https://linheng1230.github.io/TRPG_playercheet
-        run: node tests/qa-final-sheet-ux.js
-      - name: Real GitHub Pages human-equivalent click UAT (fresh 2014 / 2024)
-        if: github.ref == 'refs/heads/main'
-        env:
-          QA_BASE: https://linheng1230.github.io/TRPG_playercheet
-        run: node tests/qa-final-sheet-live-ui.js
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
