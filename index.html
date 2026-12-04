@@ -1832,8 +1832,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
-<script src="assets/play-action-deck-5r.js?v=a3552b8c504d1451"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=3fc39dab5a724286"></script>
+<link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
+<script src="assets/shared-dice-core.js?v=1862bae3"></script>
+<script src="assets/shared-dice-ui.js?v=207-v1"></script>
+<script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
+<script src="assets/shared-spell-dice-5r.js?v=207-v2"></script>
+<script src="assets/play-action-deck-5r.js?v=d41ee251853361c1"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=7302bf7781154b3d"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -5725,6 +5730,7 @@ const S={
  level:1,sub:null,wowClassId:null,wowSpecializationId:null,classConfirmed:false,subConfirmed:false,speciesChoicesConfirmed:false,featConfirmed:{},boonConfirmed:false,classLevels:{},classSubs:{},spellByClass:{},asiByClass:{},startGear14:{},classChoices14:{},classChoices2024:{},bgChoices14:{},bgChoice2024:{tool:""},originFeatChoices:{},languageChoices:{},languageLocks:{},hpMode:"avg",hpRolls:{},hpRollsByClass:{},asi:{},boon:"",boonChoices:{energy:[],skill:""},mastery:new Set(),style:"",styleCantrips2024:[],boonAb:"",primalSkill:"",primalSkillConfirmed:false,cantrips:new Set(),spellbook:new Set(),prepared:new Set(),customSpells:[],slotsUsed:{},metamagic:new Set(),featSpells:{},invocations:new Set(),expertise:new Set(),divineOrder:"",primalOrder:"",blessed:"",efury:"",showAC:false,portrait:"",spChoices:{},gear:{armor:"",unarmored:"auto",shield:false,weapons:[],magicItems:[],magicAttuned:[],shopLedger:[],shopOrders:[],shopHistory:[],shopMounts:[],shopEquipped:{},shopWorn:"",miscAC:0,miscLabel:"",items:"",gold:{pp:0,gp:0,sp:0,cp:0}},id:null,play:{hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:""},bio:{look:"",traits:"",story:"",allies:"",notes:""},
  familiar:null,creatureLibrary:{wildShape:[],summons:[],mounts:[]},step:0
 };
+window.CreatorDiceUI?.setContext(()=>S);
 let pendingSubclass=null;
 let pendingWowClassId=null;
 const STANDARD=[15,14,13,12,10,8];
@@ -8525,7 +8531,7 @@ function playStatusSpellcasting(){
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),attack:spellAttackBonus(score)};
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),abilityMod:mod(score),attack:spellAttackBonus(score)};
  }).filter(Boolean);const origin=wowOriginCastProfile5R();if(origin)rows.push(origin);return rows;
 }
 function playStatusResourceCanonicalRule(r){
@@ -8791,7 +8797,9 @@ function buildPlayStatusJumpNav(root){
  }
 }
 
+function creatorDiceD20(v,label,display){return window.CreatorDiceUI?.d20(v,label,display)??escFeatureHTML(String(display??"\u2014"));}
 function renderPlayStatusTab(){
+ window.CreatorDiceUI?.sync();
  const root=$("playStatusBody");if(!root)return;
  if(!S.cls||hpTotal()==null){
   root.innerHTML='<div class="ps-root ps-empty"><h3>尚未建立可使用的角色</h3><p>先完成職業及屬性選擇，或從角色庫讀取已儲存的角色，即可在此查看跑團數值。</p><button type="button" data-ps-action="create" class="ps-primary">返回角色創建</button></div>';
@@ -8822,7 +8830,7 @@ function renderPlayStatusTab(){
  const abilities=ABILITIES.map(a=>{
   const v=finalScore(a.k),base=v==null?null:mod(v),sv=saveTotal(a.k),shown=base==null?null:affectedD20(base),shownSave=sv==null?null:affectedD20(sv);
   const detail=d20Penalty?`屬性 ${v??"—"} · 基礎調整值 ${base==null?"—":fmt(base)} → D20 ${shown==null?"—":fmt(shown)} · 豁免 ${sv==null?"—":fmt(sv)} → ${shownSave==null?"—":fmt(shownSave)}`:`屬性 ${v??"—"} · 豁免 ${sv==null?"—":fmt(sv)}`;
-  return `<div class="ps-ability"><span>${safe(a.n)}</span><b>${shown==null?"—":fmt(shown)}</b><small>${safe(detail)}</small></div>`;
+  return `<div class="ps-ability"><span>${safe(a.n)}</span><b>${creatorDiceD20(shown,a.n+"檢定",shown==null?"—":fmt(shown))}</b><small>${safe(detail)}</small>${shownSave==null?"":creatorDiceD20(shownSave,a.n+"豁免","豁免 "+fmt(shownSave))}</div>`;
  }).join("");
  const counter=(type,key,label,max,used,help=null)=>{
   max=Math.max(0,Number(max)||0);used=Math.max(0,Math.min(max,Number(used)||0));
@@ -8843,14 +8851,14 @@ function renderPlayStatusTab(){
  const speciesPowerHTML=speciesPowers.length?'<div class="ps-line"><b>物種／種族能力次數</b></div>'+
   speciesPowers.filter(x=>!x.triggerOnly).map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)+'</div>').join(""):"";
  const creatureHTML=window.PlayStatusCreatures5R?.render(S)||"";
- const actionDeckHTML=playStatusActionDeckHTML();
+ const actionDeckHTML=playStatusActionDeckHTML(affectedD20);
  const featureHTML=playStatusFeatureCards();
  const speciesFeatureHTML=playStatusSpeciesFeatureCards();
  const selectedFeatHTML=playStatusSelectedFeatCards();
  const hudSpeed=speed?(effectProjection?effectProjection.effectiveSpeed:speed.total):null;
  const hudMagic=spells.map((profile,index)=>`<div class="ps-run-magic-pair" data-ps-caster="${safe(profile.name||"")}">
    ${spells.length>1?`<span class="ps-run-magic-name">${safe(profile.name||("施法來源 "+(index+1)))}</span>`:""}
-   <div class="ps-run-magic-stat"><span>法術攻擊命中加值</span><strong>${safe(fmt(affectedD20(profile.attack)))}</strong></div>
+   <div class="ps-run-magic-stat"><span>法術攻擊命中加值</span><strong>${creatorDiceD20(affectedD20(profile.attack),profile.name+"法術攻擊",fmt(affectedD20(profile.attack)))}</strong></div>
    <div class="ps-run-magic-stat"><span>法術豁免 DC</span><strong>${safe(profile.dc)}</strong></div>
   </div>`).join("");
  const hud=`<section class="ps-run-hud" aria-label="跑團戰鬥速覽">
@@ -10417,6 +10425,7 @@ function renderFinalJumpNav(){
 }
 
 function renderFinal(){
+ window.CreatorDiceUI?.sync();
  const el=$("finalSheet");
  el.className=`final-sheet sheet-${S.ruleset}`;
  const p=prog();
@@ -10448,7 +10457,7 @@ function renderFinal(){
    <div class="stat-box"><div class="sv">${S.play.hp??"—"}<small> / ${displayMaxHP??"—"}</small></div><div class="sl">生命值（目前／上限）${S.play.thp>0?` · 暫時 ${S.play.thp}`:""}</div></div>
    <div class="stat-box"><div class="sv">${ac.total}</div><div class="sl">護甲等級</div>
      <label class="ac-toggle"><input type="checkbox" id="acChk" ${S.showAC?"checked":""}>明細</label></div>
-   <div class="stat-box"><div class="sv" title="${escFeatureHTML([...(initiativeDetails()?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...(initiativeDetails()?.notes||[])].join(" · "))}">${initiativeDetails()!=null?fmt(initiativeDetails().total):"—"}</div><div class="sl">先攻${initiativeDetails()?.notes.length?" · 優勢":""}</div></div>
+   <div class="stat-box"><div class="sv" title="${escFeatureHTML([...(initiativeDetails()?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...(initiativeDetails()?.notes||[])].join(" · "))}">${creatorDiceD20(initiativeDetails()?.total,"先攻",initiativeDetails()!=null?fmt(initiativeDetails().total):"—")}</div><div class="sl">先攻${initiativeDetails()?.notes.length?" · 優勢":""}</div></div>
    <div class="stat-box"><div class="sv"${spd&&spd.rows.length>1?` class="sv ft" tabindex="0" data-tip="${spd.rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v).join(" · ")}"`:""}>${spd?spd.total+"呎":"—"}</div><div class="sl">速度${spd?.fly!==undefined?"｜飛行 "+spd.fly+"呎":""}</div></div>
    <div class="stat-box"><div class="sv">${fmt(pb())}</div><div class="sl">熟練加值</div></div>
    <div class="stat-box"><div class="sv">${passivePerceptionTotal()??"—"}</div><div class="sl">被動察覺</div></div>
@@ -10467,9 +10476,9 @@ function renderFinal(){
    const sv=saveTotal(a.k)!=null?fmt(saveTotal(a.k)):"—";
    return `<div class="ab-box" title="${escFeatureHTML(abilityScoreBreakdown(a.k))}">
      <div class="an">${a.n}</div>
-     <div class="am" aria-label="${a.n}調整值 ${f!=null?fmt(mod(f)):"尚未設定"}">${f!=null?fmt(mod(f)):"—"}</div>
+     <div class="am" aria-label="${a.n}調整值 ${f!=null?fmt(mod(f)):"尚未設定"}">${creatorDiceD20(f!=null?mod(f):null,a.n+"檢定",f!=null?fmt(mod(f)):"—")}</div>
      <div class="as as-score">屬性值 ${f??"—"}</div>
-     <div class="as as-save">豁免 ${sv}${saveProf?" · 熟練":""}</div>
+     <div class="as as-save">豁免 ${creatorDiceD20(saveTotal(a.k),a.n+"豁免",sv)}${saveProf?" · 熟練":""}</div>
      <details class="ab-source"><summary>加值來源</summary><div class="ab-breakdown">${escFeatureHTML(abilityScoreBreakdown(a.k))}</div></details>
     </div>`;
  }).join("")}</div>`;
@@ -10484,7 +10493,7 @@ function renderFinal(){
    const b=total!=null?fmt(total):"—";
    const info=skillCheckDetails(sk),notes=skillRollNotes(sk);
    const breakdown=[...(info?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...notes].join(" · ");
-   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${b}</b></li>`;
+   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b></li>`;
  });
  html+=`</ul>${S.ruleset==="2014"&&hasFeatNamed("敏銳觀察")?`<div class="dim" style="font-size:12px;margin-top:6px">敏銳觀察：被動察覺 ${passivePerceptionTotal()} · 被動調查 ${passiveInvestigationTotal()}（各 +5）</div>`:""}${S.ruleset==="2014"&&modifierClassLevel("戰士")>=7&&modifierSubclass("戰士")==="冠軍"?`<div class="dim" style="font-size:12px;margin-top:6px">冠軍：運動健將，未熟練的力量／敏捷／體質屬性檢定 +${Math.ceil(pb()/2)}</div>`:""}${modifierClassLevel("吟遊詩人")>=2?`<div class="dim" style="font-size:12px;margin-top:6px">${S.ruleset==="2014"?"全能高手":"萬事通"}：未熟練${S.ruleset==="2014"?"屬性檢定":"技能檢定"} +${Math.floor(pb()/2)}（半熟練）</div>`:""}${modifierClassLevel("遊俠")>=3&&modifierSubclass("遊俠")==="精類浪遊者"?`<div class="dim" style="font-size:12px;margin-top:6px">異界魅力：魅力檢定額外 +${Math.max(1,mod(finalScore("wis")||10))}</div>`:""}</div>`;
 
