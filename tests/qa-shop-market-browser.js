@@ -8,7 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},hasTouch:width===390,isMobile:width===390});
    page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL,{waitUntil:"networkidle"});
-   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   await require("./enter-expert-creator.cjs")(page);
    await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=2;S.classLevels={戰士:2};S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
    assert.equal(await page.locator("[data-shop-tier]").count(),5);
    await page.locator('[data-shop-tier="village"]').click();

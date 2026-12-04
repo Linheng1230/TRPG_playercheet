@@ -188,6 +188,11 @@ jobs:
         with:
           name: final-sheet-ux-live-${{ github.sha }}
           path: tmp/qa-final-sheet-ux/*.png
+      - name: Live UAT - published primal knowledge and mastery
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          QA_PRIMAL_SHA: ${{ github.sha }}
+        run: QA_URL="${SITE_URL%/}/index.html" node tests/qa-primal-knowledge-mastery.js
       - name: Live UAT - published proficiency grants and exports
         env:
           QA_BASE: ${{ steps.deployment.outputs.page_url }}
