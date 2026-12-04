@@ -169,7 +169,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
   }
   // The 2014 beginner follows its own rule chooser and native starting-gear,
   // racial-ability and language controls; never route it through the 2024 quiz.
-  for(const width of [390,1440]){
+  for(const [width,caster] of [[390,false],[1440,false],[390,true],[1440,true]]){
    const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    try{
@@ -179,7 +179,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
     assert(await page.locator("#firstVisitOpenQuiz").isHidden());
     await page.locator("#firstVisitStartGuide").click();
-    await page.locator("#classGrid [data-class-name='野蠻人']").click();
+    const chosen=caster?"術士":"野蠻人";
+    await page.locator("#classGrid [data-class-name="+JSON.stringify(chosen)+"]").click();
     await page.locator('[data-step="0"] .class-confirm-controls button').click();
     for(let i=0;i<12;i++){
      const select=page.locator('select[data-sg14-weapon]:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
@@ -203,7 +204,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     }
     await page.locator(".confirm-sp button").click();
     await page.locator("#next1").click();
-    for(const [i,k] of ["str","dex","con","int","wis","cha"].entries())await page.locator('#abilityGrid select[data-ab="'+k+'"]').selectOption(String([15,13,14,8,12,10][i]));
+    for(const [i,k] of ["str","dex","con","int","wis","cha"].entries())await page.locator('#abilityGrid select[data-ab="'+k+'"]').selectOption(String((caster?[8,14,13,10,12,15]:[15,13,14,8,12,10])[i]));
     await page.locator("#confirmAbilities").click();
     await page.locator("#next2").click();
     for(let i=0;i<12&&!await page.locator(".confirm-skills button").isEnabled();i++){
@@ -221,8 +222,25 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     const confirmLang=page.locator("#confirmLanguages");
     if(await confirmLang.count()){assert(await confirmLang.isEnabled());await confirmLang.click();}
     await page.locator("#next4").click();
+    if(caster){
+     const sub=page.locator("#lvlBody [data-sub]").first();
+     await sub.click();
+     await page.locator("#confirmSubclass").click();
+     for(let i=0;i<8;i++){
+      const sel=page.locator('#lvlBody select[data-c14]:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();
+      if(!await sel.count())break;
+      await sel.selectOption({index:1});
+     }
+    }
     assert(await page.evaluate(()=>classChoicesReady14()));
     await page.locator("#next5").click();
+    if(caster){
+     const ci=await page.evaluate(()=>castingProfiles2014().find(x=>x.name==="術士"));
+     assert(ci&&ci.kind==="known"&&ci.cant>0&&ci.prep>0);
+     for(let i=0;i<ci.cant;i++)await page.locator('#spellBody button[data-sk="cantrips"]:not(.selected):not([disabled])').first().click({position:{x:5,y:5}});
+     for(let i=0;i<ci.prep;i++)await page.locator('#spellBody button[data-sk="known"]:not(.selected):not([disabled])').first().click({position:{x:5,y:5}});
+     assert.deepEqual(await page.evaluate(()=>({cantrips:spellStore2014("術士").cantrips.length,known:spellStore2014("術士").known.length})),{cantrips:ci.cant,known:ci.prep});
+    }
     assert(await page.evaluate(()=>spellsReady2014()));
     await page.locator("#next6").click();
     assert.equal(await page.evaluate(()=>S.step),7);
@@ -232,15 +250,24 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     await page.locator("#academySaveCharacter").click();
     const snap=await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14(),stored:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
     assert(snap.stored&&snap.stored.ruleset==="2014"&&snap.stored.meta.name===snap.name&&snap.skills&&snap.lang&&snap.gear&&snap.choices);
+    const spells=await page.evaluate(()=>S.cls.n==="術士"?JSON.parse(JSON.stringify(spellStore2014("術士"))):null);
     await page.locator(".fs-to-play").click();
     const hp=page.locator("#playStatusBody .ps-run-hp-row strong"),undo=page.locator('#playStatusBody [data-ps-action="undo"]');
     const initial=await hp.innerText();await page.locator('#playStatusBody [data-ps-action="damage1"]').click();assert.notEqual(await hp.innerText(),initial);await undo.click();assert.equal(await hp.innerText(),initial);
+    if(caster){
+     const slot=page.locator('#playStatusBody [data-ps-action="slot"][data-ps-key="l1"][data-ps-delta="1"]');
+     const count=()=>slot.locator("xpath=../..").locator(".ps-count").innerText();
+     const before=await count();await slot.click();assert.notEqual(await count(),before);
+     await undo.click();assert.equal(await count(),before);
+    }
     await page.waitForTimeout(1100);await page.reload({waitUntil:"domcontentloaded"});
     if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
     assert.deepEqual(await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14()})),{id:snap.id,name:snap.name,ruleset:"2014",skills:true,lang:true,gear:true,choices:true});
     await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
-    assert.equal(await hp.innerText(),initial);assert.deepEqual(errors,[]);
-    report.push({width,ruleset:"2014",cls:"野蠻人",confirmed:"complete native UI, save, HP undo and reload",errors});
+    assert.equal(await hp.innerText(),initial);
+    if(caster)assert.deepEqual(await page.evaluate(()=>spellStore2014("術士")),spells);
+    assert.deepEqual(errors,[]);
+    report.push({width,ruleset:"2014",cls:chosen,confirmed:"complete native UI, save, HP and spell slots as applicable, undo and reload",errors});
    }finally{await ctx.close()}
   }
   console.log("PASS ACADEMY_INLINE_REAL_CREATOR_PATH",JSON.stringify(report));
