@@ -10406,10 +10406,20 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
  if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
- else setTimeout(()=>{
-   if(!window.DND5RFirstVisitGuide?.bootstrap?.({restored:false,hasSaved:getRoster().length>0}))
+ {
+   const startFirstVisit=()=>{
+     if(window.DND5RFirstVisitGuide?.bootstrap?.({restored,hasSaved:getRoster().length>0}))return;
+     const params=new URLSearchParams(location.search);
+     if(params.get("academy")!=="1"&&params.get("view")==="sheet"&&params.get("entry")==="roster"){
+       openRoster();return;
+     }
+     if(restored)return;
      $("rulesetModal").classList.add("open");
- },150);
+   };
+   // The external first-visit script is parser-blocking and may arrive after boot.
+   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startFirstVisit,{once:true});
+   else startFirstVisit();
+ }
  loadSpellMeta14();
 })();
 </script>
@@ -10425,7 +10435,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
 <script src="assets/academy-guided-creator.js?v=20261204-practice-3"></script>
-<script src="assets/first-visit-onboarding-5r.js?v=20261202-first-visit-v1"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261204-roster-ready-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=bf086cccde1d08a7"></script>
