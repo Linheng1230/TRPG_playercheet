@@ -109,8 +109,13 @@ const featureText=(verbose=true)=>{const out=[];if(S.ruleset==="2014"){
 const speciesTraitText2024=()=>{if(!S.sp)return "";const trait=x=>{const m=String(x).match(/^([^:：]+)[:：](.*)$/),name=m?m[1].trim():String(x).trim(),shown=speciesTraitDisplayName5R(name),split=speciesChoiceRule5R(S.sp.n,name),canonical=split?(split.error||split.parent+(split.selected?"\n該血系效果："+split.detail:"")):(window.ZIZI_5R_SPECIES_RULES?.[`${S.sp.n}|${name}`]||(m?m[2].trim():"")),detail=pdfRuleCompact(canonical);return `${shown}${detail?`：${detail}`:""}`};return [`【物種：${displayName5R("species",S.sp.n)}】`,...S.sp.traits.map(trait),...Object.entries(S.spChoices||{}).map(([k,v])=>{const c=S.sp?.ch?.find(x=>x.k===k);if(!(c&&v&&c.t!=="ofeat"))return "";const shown=c.t==="skill"?displayName5R("skills",v):c.t==="spell"?normalizeSpellName2024(v):c.t==="opt"?speciesOptionDisplayName5R(v):c.t==="castability"?(ABN[v]||v):v;return `${c.label.split(" · ")[0]}：${shown}`}).filter(Boolean)].join("\n")};
 // Homebrew life selections use a derived view of the original rule; never alter PHB canonical records.
 const featDescription2024=(name,houseLifeNoAsi=false)=>{
- const source=(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"")||featDesc(name)||featRuleText(name);
- return houseLifeNoAsi?houseLifeFeatRuleText5R(source):source;
+ const source=featDesc(name)||featRuleText(name)||(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
+ if(houseLifeNoAsi)return houseLifeFeatRuleText5R(source);
+ // Some long PHB2024 feat bodies omit the ability increase that the canonical creator
+ // tracks separately. Keep the FULL rule text and add only its official quick-fact bonus.
+ const quick=(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
+ const boost=quick.match(/^([^；;]{1,62}\+1(?:\s*(?:\([^)]*\)|（[^）]*）))?)[；;]/);
+ return boost&&!/屬性值提升[：:]/.test(source)?"屬性值提升："+boost[1]+"。 "+source:source;
 };
 const featText2024=()=>{
  const rows=[];

@@ -81,6 +81,7 @@ for(const width of [1440,390,320]){
   const housePdf=await readFeatPdf(page);
   assert(housePdf.includes("房規生活專長"),"PDF house feat projection must describe no ASI");
   assert(!housePdf.includes("智力或感知+1"),"PDF must not keep old +1 benefit");
+  assert(housePdf.includes("敏銳觀察")&&housePdf.includes("快速搜尋"),"house PDF must preserve ALL other full canon feat mechanics");
  }
  const rule=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.asi[4].feat)?.full||"");
  assert(rule.includes("【2024 房規生活專長】"),"owned feat description must reflect house effect");
@@ -100,6 +101,7 @@ for(const width of [1440,390,320]){
   const officialPdf=await readFeatPdf(page);
   assert(officialPdf.includes("智力或感知+1"),"official PDF feat must preserve +1");
   assert(!officialPdf.includes("房規生活專長"),"official PDF cannot be contaminated by house view");
+  assert(officialPdf.includes("敏銳觀察")&&officialPdf.includes("快速搜尋"),"official PDF must retain full canonical feat rule text");
  }
  // Official combat feats imported from house retain their full official bonus.
  await page.evaluate(()=>{S.asi={};S.featConfirmed={};go(12);refTab="gfeat";gfeatRefFilter.edition="house";gfeatRefFilter.abilities.clear();renderRef()});
