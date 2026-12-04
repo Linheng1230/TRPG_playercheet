@@ -43,7 +43,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    await page.locator('#referenceHostCharacter5R #refTabs [data-r="class"]').click();
    assert.equal(await page.locator(".cr5r-class").count(),12,kind+" class reference intact");
    const afterRef=await preview();
-   assert.equal(afterRef.display==="none",!expected,kind+" preview visibility in quick reference");
+   assert.equal(afterRef.display,"none",kind+" full-width reference intentionally hides character preview");
    assert.equal(afterRef.overflow<=1,true,kind+" quick reference overflow");
    await page.evaluate(()=>go(7));
    const afterCard=await preview();
