@@ -34,25 +34,33 @@
  const light=r=>r.light===true;
  for(const [i,r] of (rows||[]).entries()){
   if(!r?.name)continue;
-  action.push({...r,id:"weapon:"+i,mode:"attack"});
+  action.push({...r,id:"weapon:"+i,mode:"attack",damageBonus:(r.ability||0)+(r.fixedDamageBonus||0)});
   const otherLight=(rows||[]).some((x,j)=>j!==i&&light(x)&&(edition!=="2014"||!x.ranged));
   const modExtra=twoWeaponStyle?r.ability:Math.min(0,r.ability||0);
   const damageWith=mod=>{const n=mod+(r.fixedDamageBonus||0);return r.die+(n>0?"+"+n:n<0?String(n):"")+" "+r.damageType;};
   const extraDmg=damageWith(modExtra),crossbowLight=edition==="2024"&&crossbowExpert&&r.crossbow===true&&light(r);
   if(edition==="2024"&&dualWielder&&!r.ranged&&!r.twoHanded&&otherLight){
-   bonus.push({...r,id:"weapon:"+i+":dual",damage:extraDmg,mode:"dual",note:[r.note,"必須保留附贈動作；不得與同回合另一個附贈動作攻擊並用",shield?"目前持盾，須符合實際持握與換武器時機":""].filter(Boolean).join(" · ")});
+   bonus.push({...r,id:"weapon:"+i+":dual",damage:extraDmg,damageBonus:modExtra+(r.fixedDamageBonus||0),mode:"dual",note:[r.note,"必須保留附贈動作；不得與同回合另一個附贈動作攻擊並用",shield?"目前持盾，須符合實際持握與換武器時機":""].filter(Boolean).join(" · ")});
   }
   if(!light(r)||(edition==="2014"&&r.ranged)||!otherLight)continue;
-  const extra={...r,id:"weapon:"+i+":extra",damage:crossbowLight?damageWith(r.ability||0):extraDmg,mode:"light",note:[r.note,edition==="2014"&&shield?"目前持盾；須先解除盾牌並符合雙手各持武器的條件":"",edition==="2024"&&shield?"目前持盾；須符合實際持用與換武器時機":""] .filter(Boolean).join(" · ")};
+  const extra={...r,id:"weapon:"+i+":extra",damage:crossbowLight?damageWith(r.ability||0):extraDmg,damageBonus:(crossbowLight?(r.ability||0):modExtra)+(r.fixedDamageBonus||0),mode:"light",note:[r.note,edition==="2014"&&shield?"目前持盾；須先解除盾牌並符合雙手各持武器的條件":"",edition==="2024"&&shield?"目前持盾；須符合實際持用與換武器時機":""] .filter(Boolean).join(" · ")};
   if(edition==="2024"&&r.nick)action.push({...extra,mode:"nick"});
   else bonus.push(extra);
  }
  return {action,bonus,reaction:[],other:[]};
 }
 function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false}={}){
+    const dice=typeof window!=="undefined"?window.CreatorDiceUI:null;
+    const rollHit=r=>dice?dice.d20(r.attackBonus,r.name||"\u5f92\u624b\u6253\u64ca",r.attack):escape(r.attack);
+    const rollDamage=r=>{
+      if(!dice||typeof r.die!=="string"||!/^\d+d\d+$/.test(r.die)||!Number.isInteger(r.damageBonus))return escape(r.damage);
+      const add=r.damageBonus>0?"+"+r.damageBonus:r.damageBonus<0?String(r.damageBonus):"";
+      const name=r.name+"\u50b7\u5bb3";
+      return dice.button(r.die+add,name,r.damage,"damage")+" \u00b7 "+dice.button(r.die.replace(/^(\d+)d/,(_,n)=>(Number(n)*2)+"d")+add,name+" \u91cd\u64ca","\u91cd\u64ca","damage");
+    };
     const groups=group(rows),wg=weaponGroups(weapons,{edition,twoWeaponStyle,shield,dualWielder,crossbowExpert});
-    const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+escape(unarmed.attack)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
-    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small><p>命中 '+escape(r.attack)+' · 每次命中 '+escape(r.damage)+'</p><p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
+    const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+rollHit(unarmed)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
+    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small><p>命中 '+rollHit(r)+' · 每次命中 '+rollDamage(r)+'</p><p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
     const shell=(r)=>{
       const label=(Number(r.lv)||0)===0?"戲法":String(r.lv)+" 環";
       const badge=[label,r.time||"時間待核對",r.range||"",r.src||""].filter(Boolean).map(escape).join(" · ");
@@ -65,11 +73,12 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       const shortcuts=[];
       if(r.freeResource)shortcuts.push('<button type="button" data-ps-jump="psResources">前往免費施法次數</button>');
       if(r.slotAvailable)shortcuts.push('<button type="button" data-ps-jump="psSlots">前往法術位計數器</button>');
+      const rollOptions=dice&&r.rollOptions?.length?'<div class="ps-ad-usage" data-spell-dice><p>\u4f9d\u898f\u5247\u64f2\u9ab0\uff0c\u4e0d\u81ea\u52d5\u5957\u7528\u689d\u4ef6\u3001\u6d88\u8017\u8cc7\u6e90\u6216\u589e\u6e1b HP\u3002</p>'+r.rollOptions.map(x=>dice.button(x.expression,r.name+" "+x.label,x.label+" "+x.expression,x.kind==="d20"?"d20":"damage")).join(" ")+'</div>':"";
       const usage=shortcuts.length?'<div class="ps-ad-usage"><p>施放後在原有計數器記錄消耗，這裡不另存使用次數。</p>'+shortcuts.join("")+'</div>':"";
       // Metadata appears once in the closed summary; opening reveals only the
       // existing canonical full rule and links back to the original resource counters.
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
-      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+usage+'</div></details>';
+      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
     };
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+

@@ -147,6 +147,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
    assert.equal(await page.evaluate(()=>S.id),completed.id);
    await page.locator(".fs-to-play").click();
+   const diceReceipt=process.env.QA_SHARED_DICE==="1"?await require("./qa-shared-dice-real-player.cjs").exercise(page,{width,caster}):null;
    const hp=page.locator("#playStatusBody .ps-run-hp-row strong");
    const undo=page.locator('#playStatusBody [data-ps-action="undo"]');
    const initial=await hp.innerText();
@@ -166,6 +167,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    assert.deepEqual(await page.evaluate(()=>({cantrips:[...S.cantrips].sort(),prepared:[...S.prepared].sort()})),{cantrips:completed.cantrips,prepared:completed.prepared},"reload preserves exact spell selections");
    await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
    assert.equal(await hp.innerText(),initial);
+   if(diceReceipt)await require("./qa-shared-dice-real-player.cjs").reloaded(page,diceReceipt);
    if(width===390&&!caster){
     await page.goto(base+"home.html",{waitUntil:"networkidle"});
     await page.getByRole("link",{name:"我已有角色，開啟角色庫"}).click();
@@ -266,7 +268,14 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     const snap=await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14(),stored:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
     assert(snap.stored&&snap.stored.ruleset==="2014"&&snap.stored.meta.name===snap.name&&snap.skills&&snap.lang&&snap.gear&&snap.choices);
     const spells=await page.evaluate(()=>S.cls.n==="術士"?JSON.parse(JSON.stringify(spellStore2014("術士"))):null);
+    if(process.env.QA_SHARED_DICE==="1"&&!caster){
+     // 2014 starting kit records ownership, while the native gear selector chooses equipped weapons.
+     const weapon=await page.evaluate(()=>startingWeapons2014()[0]);assert(weapon,"2014 kit supplies a weapon");
+     if(!await page.evaluate(()=>S.gear.weapons.length))await page.locator("#wpnAdd").selectOption(weapon);
+     assert(await page.evaluate(w=>S.gear.weapons.includes(w),weapon),"actual gear selector equipped the starting weapon");
+    }
     await page.locator(".fs-to-play").click();
+    const diceReceipt=process.env.QA_SHARED_DICE==="1"?await require("./qa-shared-dice-real-player.cjs").exercise(page,{width,caster}):null;
     const hp=page.locator("#playStatusBody .ps-run-hp-row strong"),undo=page.locator('#playStatusBody [data-ps-action="undo"]');
     const initial=await hp.innerText();await page.locator('#playStatusBody [data-ps-action="damage1"]').click();assert.notEqual(await hp.innerText(),initial);await undo.click();assert.equal(await hp.innerText(),initial);
     if(caster){
@@ -280,6 +289,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     assert.deepEqual(await page.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,ruleset:S.ruleset,skills:skillsReady(),lang:languageSummary().confirmed,gear:startingGearReady2014(),choices:classChoicesReady14()})),{id:snap.id,name:snap.name,ruleset:"2014",skills:true,lang:true,gear:true,choices:true});
     await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
     assert.equal(await hp.innerText(),initial);
+    if(diceReceipt)await require("./qa-shared-dice-real-player.cjs").reloaded(page,diceReceipt);
     if(caster)assert.deepEqual(await page.evaluate(()=>spellStore2014("術士")),spells);
     assert.deepEqual(errors,[]);
     report.push({width,ruleset:"2014",cls:chosen,confirmed:"complete native UI, save, HP and spell slots as applicable, undo and reload",errors});
