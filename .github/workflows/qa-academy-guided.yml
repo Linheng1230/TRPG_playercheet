@@ -23,6 +23,9 @@ on:
       - tests/qa-academy-inline-ability-matrix.js
       - tests/qa-academy-inline-real-flow.js
       - tests/qa-academy-first-session-browser.cjs
+      - tests/qa-academy-practice-dice.cjs
+      - assets/academy-practice-dice-5r.js
+      - assets/shared-dice-core.js
       - assets/first-session-tutorial-5r.js
       - tests/qa-academy-guided-creator-browser.js
       - tests/qa-first-visit-onboarding-browser.js
@@ -85,6 +88,7 @@ jobs:
           export QA_SCREENSHOT_DIR="$RUNNER_TEMP/academy"
           node tests/qa-first-session-tutorial-5r.js
           node tests/qa-academy-first-session-browser.cjs
+          node tests/qa-academy-practice-dice.cjs
           node tests/qa-academy-human-path-visual.js
           node tests/qa-academy-quiz-dialogue-browser.js
           node tests/qa-academy-terminology.cjs

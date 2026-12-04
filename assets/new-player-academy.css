@@ -247,3 +247,12 @@ body.academy-practice-active .academy-hero{padding-block:12px}
 .academy-practice-notice{padding:12px;border-left:4px solid #85774d;background:#f4eddb;line-height:1.6;color:#423a2c}
 .academy-practice-active .academy-foundations-card summary{font-weight:700;cursor:pointer}
 .academy-practice-active .academy-panel>a,.academy-practice-result>a,.academy-practice-result>button{margin:6px 8px 6px 0;min-height:44px}
+/* Training rolls use the same core; never represent actual character resources. */
+.academy-practice-dice{margin:18px 0;padding:14px;border:1px solid #aa9b77;border-radius:12px;background:#f6f1e4;color:#3c3428}
+.academy-practice-dice h3,.academy-practice-dice h4{color:#34594a;margin:0 0 8px}
+.academy-practice-dice p{line-height:1.65;margin:8px 0;overflow-wrap:anywhere}
+.academy-dice-card{border-top:1px solid #c6b99d;margin-top:12px;padding-top:12px}
+.academy-dice-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.academy-dice-buttons button{min-height:44px;white-space:normal}
+.academy-dice-result{background:#fffaf0;border-left:3px solid #627a5c;padding:10px;min-height:44px}
+@media(max-width:390px){.academy-dice-buttons button{flex:1 1 100%}.academy-practice-dice{padding:10px}}
