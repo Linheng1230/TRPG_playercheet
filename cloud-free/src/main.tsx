@@ -214,7 +214,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   };
   return <><header className="topbar"><span className="eyebrow">D&D 5R｜雲端卷宗</span><SiteAccountLinks root="../" current="vault"/><div className="topbar-actions"><a href="../index.html?view=sheet" aria-label="返回角色卡">返回角色卡</a><button type="button" disabled={pending} onClick={()=>{clearSyncSession();void signOut();}}>登出</button></div></header>
     <main>
-      <section className="hero"><h1>我的冒險角色庫</h1><p>換裝置登入後，按「開啟角色」即可從雲端取回角色並直接進入原角色卡，不必手動匯入 JSON。編輯後會先保存在這個瀏覽器；要更新雲端版本仍須在此頁重新儲存，且不同版本會先詢問，不會自動覆寫。</p></section>
+      <section className="hero"><h1>我的冒險角色庫</h1><p>換裝置時，用同一個帳號登入，在「我的角色」按「開啟角色」就能接著玩。編輯後會先存到本機。{import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"?"只有已啟用自動同步的角色會自動更新。其他角色請手動儲存到雲端。":"請手動儲存到雲端，讓其他裝置讀到最新版本。"}</p></section>
       {message&&<p className="message" role="status">{message}</p>}
       {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。可手動選擇角色上傳；遇到雲端版本不同時，系統會先要求確認。</p>}
       {import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"&&<CreatorCloudSyncEntry rows={itemList.map(x=>({_id:String(x._id),characterId:String(x.characterId),ownerId:String(x.ownerId),revision:Number(x.revision),displayName:x.displayName}))}/>}
@@ -230,7 +230,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
             <button type="button" disabled={pending} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
           </div></article>)}</div>}
         </div>
-        {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">尚未儲存角色，請先選擇 JSON 檔。</p>:<div className="items">
+        {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">雲端還沒有角色。若角色在這個瀏覽器，請按「儲存此角色到雲端」。若在其他裝置或瀏覽器，可在原處登入儲存，或匯出角色 JSON 再到這裡上傳。</p>:<div className="items">
           {itemList.map((x:AnyDoc)=><article className="item" key={String(x._id)}><div><strong>{x.displayName || "未命名冒險者"}</strong><span>{x.ruleset} 規則・Save v{x.saveVersion}・修訂 {x.revision}</span></div><div className="actions">
             <button disabled={pending} onClick={()=>void openCloudCharacter(x._id)}>開啟角色</button>
             <button disabled={pending} onClick={()=>void download(x._id,x.displayName || "角色")}>下載 JSON</button>
