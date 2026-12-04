@@ -14,10 +14,39 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.level=4;S.classLevels={"\u6cd5\u5e2b":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});
  const coverage=await page.evaluate(()=>({core:Object.keys(window.ZIZI_5R_FEAT_RULES).length,meta:Object.keys(window.ZIZI_FEAT_PURPOSE_5R).length,match:Object.keys(window.ZIZI_5R_FEAT_RULES).every(k=>k in window.ZIZI_FEAT_PURPOSE_5R),coreCount:GFEATS_2024.length,groups:Object.groupBy(Object.keys(window.ZIZI_FEAT_PURPOSE_5R),featPurpose5R)}));
  assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,43);
+ const binary=await page.evaluate(()=>{
+  const ids=Object.keys(window.ZIZI_5R_FEAT_RULES),roles=window.ZIZI_FEAT_PURPOSE_5R;
+  const counts=ids.reduce((acc,id)=>(acc[roles[id]]=(acc[roles[id]]||0)+1,acc),{});
+  return {counts,unknown:ids.filter(id=>!["life","combat"].includes(roles[id])),
+    origin:featSourceLabel5R({id:"crafter"}),
+    thirdparty:featSourceLabel5R({id:"mock",source_provenance:{source_type:"third_party",work_title:"Doki Revised Feats for 5th Edition",version:"v9.1",source_url:"https://www.gmbinder.com/share/-M-2WEw7thUuz0wON-pN"}}),
+    missing:featSourceLabel5R({id:"unknown",source_provenance:{source_type:"third_party",work_title:"Bad",version:"v1"}}),
+    styles:FSTYLES.every(x=>featPurpose5R(x.id)==="combat")
+  };
+ });
+ assert.deepEqual(binary.counts,{life:23,combat:52},"binary classifier must cover all official PHB2024 feats");
+ assert.equal(binary.unknown.length,0,"no official feat may be unclassified");
+ assert(binary.styles,"all fighting-style feats are combat");
+ const semantics=await page.evaluate(()=>{
+  const t=FEAT_NAV_TAGS_5R,ids=new Set([...t.life,...t.exploration,...t.social]);
+  const failures=[...ids].filter(id=>featPurpose5R(id)!=="life");
+  const cases={alert:featPurpose5R("alert"),lucky:featPurpose5R("lucky"),
+    speedy:featPurpose5R("speedy"),skulker:featPurpose5R("skulker"),
+    boonSpeed:featPurpose5R("boon-of-speed"),warCaster:featPurpose5R("war-caster")};
+  return {failures,cases};
+ });
+ assert.deepEqual(semantics.failures,[],"all Life/Exploration/Social tagged feats must be Life");
+ assert.deepEqual(semantics.cases,{alert:"life",lucky:"life",speedy:"life",skulker:"life",boonSpeed:"life",warCaster:"combat"});
+ assert(binary.origin.includes("官方")&&binary.origin.includes("2024"));
+ assert(binary.thirdparty.includes("第三方")&&binary.thirdparty.includes("Doki")&&binary.thirdparty.includes("v9.1"));
+ assert(binary.missing.includes("來源不完整"),"missing third-party provenance must never display as official");
  await page.locator('[data-feat-browse="4"]').click();
+ assert.equal(await page.locator('[data-gfeat-edition="official"].active').count(),1);
+ await page.locator('[data-gfeat-edition="house"]').click();
+ await page.evaluate(()=>{Object.assign(gfeatRefFilter,{category:"all",ability:"all",purpose:"all",q:"",eligibleOnly:false});renderRef()});
  assert.equal(await page.locator('[data-gfeat-quick="1"]').count(),1);
  const visibleLabels=await page.locator('[data-gf-purpose]').allTextContents();
- assert.deepEqual(visibleLabels,["\u5168\u90e8", "\u6230\u9b25", "\u9b54\u6cd5", "\u751f\u6d3b", "\u63a2\u7d22", "\u793e\u4ea4"],"purpose buttons must display Traditional Chinese, no ??");
+ assert.deepEqual(visibleLabels,["全部","生活專長","戰鬥專長"],"main feat classification must be Life and Combat only");
  const visibleEligibility=await page.locator('label:has([data-gf-eligible-only])').textContent();
  assert(visibleEligibility?.includes("\u53ea\u986f\u793a\u76ee\u524d\u7b26\u5408\u8cc7\u683c\u7684\u901a\u7528\u5c08\u9577"),"eligibility filter label must display correctly");
  const eligibleSize=await page.locator('label:has([data-gf-eligible-only])').evaluate(e=>{
@@ -27,16 +56,23 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  });
  assert(eligibleSize.height<=eligibleSize.lineHeight*1.65&&eligibleSize.width<=eligibleSize.parentWidth+2,"eligibility text wrapped or overflowed: "+JSON.stringify(eligibleSize));
  const noticeText=await page.locator('[data-gfeat-quick] > p.ref-quick-note').first().textContent();
- assert(noticeText?.includes("\u4e0d\u65b0\u589e\u5148\u6c7a\u689d\u4ef6"),"guidance must explain filters do not add prerequisites");
+ assert(noticeText?.includes("不新增免費生活專長名額"),"guidance must explain filters do not add prerequisites");
  assert(!/[?]{2,}|\uFFFD/.test(visibleLabels.join(" ")+visibleEligibility+noticeText),"No mojibake in new filter labels");
+ const officialOrigin=page.locator('[data-gfeat-id="crafter"] [data-feat-source]');
+ assert((await officialOrigin.textContent()).includes("官方"),"visible feat source needed");
+ assert((await officialOrigin.textContent()).includes("2024"));
  await page.locator('[data-gf-purpose="life"]').click();
  assert.equal(await page.locator('[data-gfeat-id="chef"]').count(),1,"Chef is life");
- assert.equal(await page.locator('[data-gfeat-id="actor"]').count(),0,"Actor is social, not life");
+ assert.equal(await page.locator('[data-gfeat-id="actor"]').count(),1,"Actor is life, not a third main category");
  assert.equal(await page.locator('[data-gfeat-id="sentinel"]').count(),0,"Sentinel is combat");
+ assert.equal(await page.locator('[data-gfeat-id="lucky"]').count(),1,"Social/Exploration-tagged Lucky is Life");
+ assert.equal(await page.locator('[data-gfeat-id="alert"]').count(),1,"Exploration-tagged Alert is Life");
  await page.locator('[data-gf-purpose="combat"]').click();
  assert.equal(await page.locator('[data-gfeat-id="sentinel"]').count(),1);
  assert.equal(await page.locator('[data-gfeat-id="actor"]').count(),0,"Actor is not combat");
- assert.equal(await page.locator('[data-gfeat-id="magic-initiate"]').count(),0,"Magic Initiate is magic");
+ assert.equal(await page.locator('[data-gfeat-id="lucky"]').count(),0,"Lucky classified as Life");
+ assert.equal(await page.locator('[data-gfeat-id="alert"]').count(),0,"Alert classified as Life");
+ assert.equal(await page.locator('[data-gfeat-id="magic-initiate"]').count(),1,"Magic Initiate is Combat; magic remains a secondary tag");
  await page.locator('[data-gf-purpose="all"]').click();
  assert.equal(await page.locator('[data-feat-tree-preview]').count(),0);
  for(const ability of ["str","dex","con","int","wis","cha","none"]){
@@ -53,11 +89,12 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  await page.locator('[data-gf-ability="all"]').click();
  await page.screenshot({path:path.join(QA_SCREENSHOT_DIR,"reference-no-tree-"+width+".png"),fullPage:false});
  await page.locator('[data-gf-purpose="all"]').click();
- for(const [purpose,id] of [["magic","war-caster"],["exploration","observant"],["social","actor"]]){
+ for(const [purpose,id] of [["combat","war-caster"],["life","observant"],["life","actor"]]){
    await page.locator('[data-gf-purpose="'+purpose+'"]').click();
    assert.equal(await page.locator('[data-gfeat-id="'+id+'"]').count(),1,purpose+" "+id);
  }
  await page.locator('[data-gf-purpose="all"]').click();
+ await page.locator('[data-gfeat-edition="official"]').click();
  await page.locator('[data-gf-eligible-only]').check();
  assert.equal(await page.locator('[data-gfeat-id="actor"]').count(),1,"CHA15 eligible");
  await page.evaluate(()=>{S.base.cha=8;renderRef()});
@@ -72,7 +109,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  const select=page.locator('[data-asilv="4"] [data-role="feat"]');
  assert.equal(await select.inputValue(),"\u6f14\u54e1");
  const all=await select.evaluate(e=>({groups:[...e.querySelectorAll("optgroup")].map(g=>g.label),values:[...e.querySelectorAll("option")].filter(o=>o.value).map(o=>o.value)}));
- assert(all.groups.includes("\u6230\u9b25")&&all.groups.includes("\u793e\u4ea4")&&all.groups.includes("\u9b54\u6cd5")&&all.groups.includes("\u63a2\u7d22"),"2024 feat groups should reflect actual tags, not Mixed");
+ assert.deepEqual(all.groups,["生活專長","戰鬥專長"],"upgrade feat chooser must have exactly two life/combat groups");
  assert.equal(all.values.length,new Set(all.values).size);
  assert.equal(await page.evaluate(values=>GFEATS_2024.every(f=>values.includes(f.n)),all.values),true);
  let save=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));

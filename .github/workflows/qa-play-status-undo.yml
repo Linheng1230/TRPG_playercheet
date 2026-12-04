@@ -48,7 +48,9 @@ permissions:
 jobs:
   undo:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 650 species spell + 1408 species feature + full class-use UI matrices exceed 15 min on Actions.
+    # Preserve all cases; this is a CI budget correction, not a rule or QA relaxation.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Verify one-step undo rules, state and syntax
