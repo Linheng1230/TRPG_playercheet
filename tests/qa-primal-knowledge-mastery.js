@@ -8,8 +8,12 @@ const {chromium}=require("playwright");
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>typeof go==="function"&&typeof renderLevel==="function"&&typeof saveCurrent==="function");
-    await page.waitForTimeout(350);
-    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+    await require("./enter-expert-creator.cjs")(page);
+    if(process.env.QA_PRIMAL_SHA){
+      assert.equal(await page.locator('meta[name="dnd5r-build-version"]').getAttribute("content"),process.env.QA_PRIMAL_SHA);
+      const html=await page.content();
+      assert(html.includes("primalSkillConfirmed")&&html.includes("mastery-groups"));
+    }
     const init=await page.evaluate(()=>{
       S.ruleset="2024";syncRulesetUI();
       S.cls=CLASSES.find(c=>c.n==="野蠻人");

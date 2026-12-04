@@ -8,8 +8,8 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL,{waitUntil:"networkidle"});
+   await require("./enter-expert-creator.cjs")(page);
    await page.evaluate(()=>{
-    document.getElementById("rulesetModal")?.classList.remove("open");
     S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:1};S.level=1;
     S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10);
    });
@@ -52,7 +52,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.evaluate(save=>deserialize(save),charSave);
    assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty),1);
    await page.reload({waitUntil:"networkidle"});
-   await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");go(10)});
+   await page.evaluate(()=>{go(10)});
    assert.equal(await page.locator("#ssSelect option").count(),2);
    assert.equal(await page.locator("#ssSelect").inputValue(),first.id);
    await page.locator("[data-ss-toggle]").click();
