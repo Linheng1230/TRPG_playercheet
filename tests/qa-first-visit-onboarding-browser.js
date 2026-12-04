@@ -132,6 +132,49 @@ async function novice2014(browser,url){
   outcomes.push({mode:"novice-2014",width:390,persisted:true,guideDismissed:true});
  }finally{await ctx.close();}
 }
+async function delayedGuide(browser,url){
+ const route="**/assets/first-visit-onboarding-5r.js*";
+ for(const [mode,width] of [["delay",320],["delay",390],["delay",1440],["abort",390],["normal",390],["expert",390],["novice",390],["academy",390],["invalid",390],["reference",390]]){
+  const {ctx,page,errors}=await makePage(browser,width);
+  try{
+   if(["delay","expert","novice","reference"].includes(mode))await page.route(route,async r=>{await new Promise(resolve=>setTimeout(resolve,1200));await r.continue()});
+   if(mode==="abort")await page.route(route,r=>r.abort());
+   await page.addInitScript(()=>{
+    window.__modalTrace=[];
+    new MutationObserver(ms=>{for(const m of ms){const n=m.target;if(["rulesetModal","rosterModal","firstVisitModal","firstVisitGuideMenu"].includes(n.id))window.__modalTrace.push({id:n.id,open:n.classList.contains("open")})}}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]});
+   });
+   const roster=["delay","abort","normal"].includes(mode);
+   const q=roster?"?view=sheet&entry=roster":mode==="academy"?"?view=creator&academy=1":mode==="invalid"?"?entry=roster":mode==="reference"?"?view=characters":"?view=creator";
+   await page.goto(url+"index.html"+q,{waitUntil:"networkidle"});
+   if(roster){
+    await page.locator("#rosterModal.open").waitFor({state:"visible"});
+    assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0);
+    assert(await page.locator("#actImport").isVisible());
+    assert(await page.locator("#actCloudVault").isVisible());
+    assert.equal(await page.evaluate(()=>!!S.cls),false);
+    assert.deepEqual(await page.evaluate(()=>window.__modalTrace.filter(x=>x.id==="rulesetModal"&&x.open)),[],"ruleset must never open for roster");
+   }else if(mode==="academy"||mode==="reference"){
+    assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open,#rosterModal.open").count(),0);
+    if(mode==="reference")assert.equal(await page.evaluate(()=>S.step),12);
+   }else{
+    await page.locator("#firstVisitModal.open").waitFor({state:"visible"});
+    assert.equal(await page.locator("#rulesetModal.open,#rosterModal.open").count(),0);
+    if(mode==="expert"){
+     await page.locator("#firstVisitExpert").click();
+     await page.locator("#rulesetModal.open").waitFor({state:"visible"});
+     await page.locator("#closeRuleset").click();
+    }else if(mode==="novice"){
+     await page.locator("#firstVisitBeginner").click();
+     await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+     await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
+     assert(await page.locator("#firstVisitOpenQuiz").isHidden());
+    }
+   }
+   assert.deepEqual(errors,[]);
+   outcomes.push({case:"script-load-race",mode,width,passed:true});
+  }finally{await ctx.close();}
+ }
+}
 async function referenceEntry(browser,url){
  for(const width of [390,1440]){
   const {ctx,page,errors}=await makePage(browser,width);
@@ -190,6 +233,7 @@ async function restore(browser,url){
   await novice2014(browser,url);
   await restore(browser,url);
   await referenceEntry(browser,url);
+  await delayedGuide(browser,url);
   console.log("PASS FIRST_VISIT_BROWSER",JSON.stringify(outcomes));
  }finally{
   await browser.close();
