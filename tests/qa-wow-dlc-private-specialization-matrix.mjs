@@ -10,7 +10,7 @@ const N=sandbox.globalThis.ZIZI_5R_CANONICAL_NAMES||{};
 const M=sandbox.globalThis.ZIZI_5R_NAME_MIGRATIONS||{};
 const migrate=(kind,name)=>(M[kind]||{})[String(name)]||String(name);
 
-const html=fs.readFileSync("index.html","utf8");
+const html=fs.readFileSync("index.html","utf8").replace(/\r\n/g,"\n");
 const start=html.indexOf("const PROG_2024=");
 const end=html.indexOf(";\nconst PHB14_FEATURES",start);
 assert.ok(start>=0&&end>start,"PROG_2024 extraction anchors must exist");

@@ -1,0 +1,34 @@
+name: QA Pages Subclass Preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-pages-subclass-preview.yml'
+      - 'tests/qa-levelup-subclass-early-preview.js'
+      - 'tests/qa-first-visit-onboarding-browser.js'
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the Pages browser test version
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Run the existing Pages subclass and first-visit checks
+        env:
+          QA_FIRST_VISIT_EVIDENCE: ${{ runner.temp }}/qa-first-visit
+        run: |
+          node tests/qa-levelup-subclass-early-preview.js
+          node tests/qa-first-visit-onboarding-browser.js

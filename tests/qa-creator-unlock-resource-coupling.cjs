@@ -6,7 +6,9 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
   page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
-  await page.goto(base,{waitUntil:"networkidle"});if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+  await page.goto(base,{waitUntil:"networkidle"});
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>{
    resetAll();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="遊俠");S.bg=BACKGROUNDS.find(x=>x.n==="隱士");S.sp=SPECIES.find(x=>x.n==="矮人");S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;
    S.base={str:10,dex:15,con:14,int:10,wis:15,cha:8};S.level=5;S.gear={armor:"",unarmored:"auto",shield:false,weapons:[],magicItems:[],magicAttuned:[],miscAC:0,miscLabel:"",items:"",gold:{pp:0,gp:0,sp:0,cp:0},purchases:{}};renderFinal();go(14);
@@ -17,23 +19,28 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   const g=pane.locator("input[type=number]").first();await g.fill("5");await g.press("Tab");
   const common=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="common").id);
   const staff="staff-of-the-python|xdmg",slots=pane.locator(".sr5-slot"),c=slots.nth(0),u=slots.nth(1);
-  await c.locator("select").first().selectOption("choose");await c.locator("select").last().selectOption(common);
-  assert.equal(await u.locator("select").nth(1).inputValue(),"armaments");
-  await u.locator("select").nth(1).selectOption("relics");const d100=u.locator("input[type=number]");await d100.fill("88");await d100.press("Tab");
-  // Synthetic local test table, not published or represented as official.
-  const alternative=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="uncommon"&&x.id!=="staff-of-the-python|xdmg").id);
-  await pane.locator("details summary").click();
-  await pane.locator("input[type=file]").setInputFiles({name:"synthetic-test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({tables:{"relics:uncommon":[{min:1,max:85,id:alternative},{min:86,max:90,id:staff},{min:91,max:100,id:alternative}]}}))});
-  await page.waitForFunction(()=>document.querySelector(".sr5-slot:last-child")?.textContent.includes("已使用本機表查詢"));
-  assert.equal(await u.locator("select").last().locator("option").count(),2);
-  assert.equal(await u.locator("select").last().inputValue(),staff,"exact row is auto-selected after authorized local import");
+  for(const slot of [c,u]){
+   assert.deepEqual(await slot.locator("select").first().locator("option").evaluateAll(es=>es.map(e=>e.value)),["choose","custom"]);
+   assert.equal(await slot.locator("select").first().inputValue(),"choose");
+   assert.equal(await slot.locator("a,input[type=number]").count(),0);
+  }
+  assert.equal(await pane.locator("input[type=file]").count(),1);
+  assert.equal(await pane.locator("a").count(),0);
+
+  await c.locator("select").first().selectOption("custom");
+  await c.locator("button").click();
+  const drawn=await c.locator("select").last().inputValue();
+  assert(await page.evaluate(id=>ZIZI_5R_MAGIC_ITEMS.some(x=>x.id===id&&x.rarity==="common"),drawn));
+  await c.locator("select").first().selectOption("choose");
+  await c.locator("select").last().selectOption(common);
+  await u.locator("select").last().selectOption(staff);
   assert(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).isEnabled());
   assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=3,"overflow");
   if(process.env.QA_SCREENSHOT_DIR)await pane.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,"starting-resources-"+width+".png")});
   await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
   const snap=await page.evaluate(()=>serialize());
   assert.equal(snap.gear.gold.gp,682);assert.equal(snap.gear.magicItems.find(x=>x.id===staff).qty,1);assert.equal(snap.gear.magicItems.find(x=>x.id===common).qty,1);
-  assert.deepEqual(snap.gear.magicAttuned,[]);assert.equal(snap.gear.startingResources2024.records[1].verification,"local-table");
+  assert.deepEqual(snap.gear.magicAttuned,[]);assert.equal(snap.gear.startingResources2024.records[1].verification,"not-official-table");
   assert.equal(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).count(),0);
   await page.locator("[data-startgear-final]").click();await page.locator("#nextGear").click();
   assert.equal(await page.locator("#finalSheet .pr-magic-owned").count(),2);
@@ -76,7 +83,7 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   console.log("PASS background correction after resources",width,"receipt retained, background grant rolled back only");
   console.log("PASS class correction after resources",width,"retain level, receipt, items; class grant rollback only; no duplicate resources");
   assert.deepEqual(errors,[]);
-  console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; local table lookup; final sheet; persisted reload; no second grant; no overflow");
+  console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; DM choice/custom pool, no external table links; final sheet; persisted reload; no second grant; no overflow");
   await page.close();
  }
  }finally{await browser.close()}

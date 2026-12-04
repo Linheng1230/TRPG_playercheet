@@ -8,8 +8,12 @@ const {chromium}=require("playwright");
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>typeof go==="function"&&typeof renderLevel==="function"&&typeof saveCurrent==="function");
-    await page.waitForTimeout(350);
-    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+    await require("./enter-expert-creator.cjs")(page);
+    if(process.env.QA_PRIMAL_SHA){
+      assert.equal(await page.locator('meta[name="dnd5r-build-version"]').getAttribute("content"),process.env.QA_PRIMAL_SHA);
+      const html=await page.content();
+      assert(html.includes("primalSkillConfirmed")&&html.includes("mastery-groups"));
+    }
     const init=await page.evaluate(()=>{
       S.ruleset="2024";syncRulesetUI();
       S.cls=CLASSES.find(c=>c.n==="野蠻人");
@@ -27,11 +31,11 @@ const {chromium}=require("playwright");
     assert.equal(await page.locator("#confirmPrimalSkill").isDisabled(),true);
     await page.locator("#primalSel").selectOption("自然");
     assert.equal(await page.locator("#confirmPrimalSkill").isEnabled(),true);
-    page.once("dialog",d=>d.dismiss());
-    await page.locator("#confirmPrimalSkill").click();
-    assert.equal(await page.evaluate(()=>S.primalSkillConfirmed),false,"cancel keeps choice editable");
-    page.once("dialog",d=>d.accept());
-    await page.locator("#confirmPrimalSkill").click();
+    const extraDialogs=[];
+    const catchDialog=d=>{extraDialogs.push(d.message());return d.dismiss()};
+    page.on("dialog",catchDialog);
+    try{await page.locator("#confirmPrimalSkill").click()}finally{page.off("dialog",catchDialog)}
+    assert.deepEqual(extraDialogs,[],"single click locks primal knowledge without extra dialog");
     assert.equal(await page.evaluate(()=>S.primalSkillConfirmed),true,"confirmation locks choice");
     assert.equal(await page.locator("#primalSel").isDisabled(),true);
     assert.match(await page.locator("#primalConfirmed").innerText(),/已鎖定，無法修改/);

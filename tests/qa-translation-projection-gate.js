@@ -4,6 +4,7 @@
 // is automatically included in the visible-surface sweep.
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const verifyAcademyTerminology=require("./qa-academy-terminology.cjs");
 const BASE=process.env.QA_BASE||"http://127.0.0.1:18766";
 const sizes=[[1440,900,"desktop"],[390,844,"mobile"]];
 const output=[];
@@ -21,6 +22,7 @@ function leak(text,legacy){
    await page.goto(BASE+"/index.html?translation-gate="+label,{waitUntil:"domcontentloaded"});
    await page.locator('#refTabs [data-r="class"]').waitFor({state:"attached"});
    await page.waitForTimeout(250);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal").evaluate(el=>el.classList.contains("open")))
     await page.locator("#closeRuleset").click();
    const model=await page.evaluate(()=>{
@@ -68,6 +70,16 @@ function leak(text,legacy){
      await page.locator('#refTabs [data-r="'+tab+'"]').first().click();
      const surface=page.locator("#refBody");
      const visible=await surface.innerText();
+     if(tab==="gfeat"&&await surface.locator('[data-gfeat-edition="house"]').count()){
+      await surface.locator('[data-gfeat-edition="house"]').click();
+      const mode=await surface.innerText();
+      assert(mode.includes("2024 房規版")&&mode.includes("生活專長")&&mode.includes("戰鬥專長"),label+": house-feat variant must be included in canonical translation gate");
+      assert.equal(await surface.locator('[data-feat-import]').count(),0,label+": unapproved house catalog must be read only");
+      assert.equal(await surface.locator('tr[data-house-feat-id]').count(),130,label+": house source catalog provenance count");
+      const ancient=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));
+      for(const item of leak(mode,ancient))violations.push({step,tab,edition:"house",kind:"text",...item});
+      await surface.locator('[data-gfeat-edition="official"]').click();
+     }
      const longLegacy=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));
      for(const item of leak(visible,longLegacy))violations.push({step,tab,kind:"text",...item});
      const uiLabels=await surface.locator('button,label,summary,option,th,dt,h1,h2,h3,h4,h5,h6,[role="option"]').allTextContents();
@@ -154,6 +166,7 @@ function leak(text,legacy){
    assert(viewport.documentWidth<=viewport.viewport+2,label+": horizontal overflow");
    output.push({label,checkedClasses:checked,referenceTabs:tabCount,companionSourceCards:companions.length,termViolations:0,errors:0,viewport});
    await page.close();
+   output[output.length-1].academy=await verifyAcademyTerminology(browser,BASE,width,height);
   }
   console.log(JSON.stringify({PASS:true,gate:"2024 canonical translation projection",output},null,2));
  }finally{await browser.close();}

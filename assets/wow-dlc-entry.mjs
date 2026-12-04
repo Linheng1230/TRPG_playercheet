@@ -3,7 +3,7 @@
  * No paid text, no entitlement claims, and no edits to 5R character state.
  * Future full creator activation must occur through the private release gates.
  */
-import { WOW_DLC_RELEASE, WOW_DLC_ID, WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_PUBLIC_SPECIALIZATIONS } from "./wow-dlc-policy.mjs";
+import { WOW_DLC_RELEASE, WOW_DLC_ID, WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_PUBLIC_SPECIALIZATIONS, WOW_PUBLIC_ORIGIN_BRANCHES } from "./wow-dlc-policy.mjs";
 
 const P0 = Object.freeze([
   "創角步驟、物種與特性",
@@ -173,8 +173,8 @@ export function installWowDlcEntry(root = document) {
   entry.className = "ruleset-card";
   entry.setAttribute("aria-haspopup", "dialog");
   entry.setAttribute("aria-label", "魔獸世界 DLC，查看開團日期及尚未完成的創角範圍");
-  entry.appendChild(createText("b", "魔獸世界 DLC · 施工中", root));
-  entry.appendChild(createText("span", "2026/12/19《死亡礦坑》｜4 人 Lv2。尚未開放正式 WoW 創角。", root));
+  entry.appendChild(createText("b", "魔獸世界 DLC · 施工中／選項預覽", root));
+  entry.appendChild(createText("span", "2026/12/19《死亡礦坑》｜4 人 Lv2。13 職業／40 專精名稱預覽，正式創角尚未開放。", root));
 
   const dlg = root.createElement("dialog");
   dlg.id = "wowDlcReadiness";
@@ -206,7 +206,22 @@ export function installWowDlcEntry(root = document) {
   };
   addNames("WoW 物種來源章節 16 類", WOW_PUBLIC_SPECIES);
   addNames("WoW 職業來源章節 13 類", WOW_PUBLIC_CLASSES);
-  addNames("WoW 官方專精 40 類", WOW_PUBLIC_SPECIALIZATIONS);
+  const detail=root.createElement("details");
+  detail.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #786443;border-radius:8px";
+  detail.appendChild(createText("summary","40 個專精（僅名稱預覽）",root));
+  for(const cls of WOW_PUBLIC_CLASSES){
+    const p=createText("p","",root);
+    p.appendChild(createText("b",cls.zh+" "+cls.en+"：",root));
+    p.appendChild(createText("span",WOW_PUBLIC_SPECIALIZATIONS.filter(x=>x.classId===cls.id).map(x=>x.zh+" "+x.en).join("、"),root));
+    detail.appendChild(p);
+  }
+  dlg.appendChild(detail);
+  const branch=root.createElement("details");
+  branch.style.cssText=detail.style.cssText;
+  branch.appendChild(createText("summary","5 個物種分支（僅名稱預覽）",root));
+  branch.appendChild(createText("p",WOW_PUBLIC_ORIGIN_BRANCHES.map(x=>x.zh).join("、"),root));
+  dlg.appendChild(branch);
+  dlg.appendChild(createText("p","目前已完成部分 Lv3 本機創角與雲端分享驗收；公開版只供選角前參考，不包含私人規則及正式遊玩功能。",root));
   dlg.appendChild(createText("p", "注意：上述只有名稱與來源章節，不代表種族分支、職業能力、法術、專長或 GM 核准已完成，也不能用來建立正式 WoW 角色。", root));
   dlg.appendChild(createText("p", "現有 D&D 5E（2014）和 D&D 5R（2024）角色建立流程不受此 DLC 預告影響。", root));
   const close = createText("button", "返回規則選擇", root);

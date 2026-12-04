@@ -8,8 +8,11 @@ const stableState=raw=>{const x=JSON.parse(raw);delete x.ts;return x};
 async function start(page){
  const resp=await page.goto(BASE+"/index.html",{waitUntil:"domcontentloaded"});
  assert.equal(resp.status(),200);
+ if(process.env.QA_SHEET_SHA)assert.equal(await page.locator('meta[name="dnd5r-build-version"]').getAttribute("content"),process.env.QA_SHEET_SHA,"rendered release SHA");
  await page.waitForFunction(()=>typeof go==="function"&&typeof renderFinal==="function"&&typeof window.getComputedStyle==="function");
  await page.waitForTimeout(400);
+ // Browser QA follows the real experienced-player route so its saved-state test is unobstructed.
+ if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
 }
 async function makeCharacter(page,ruleset,cls){

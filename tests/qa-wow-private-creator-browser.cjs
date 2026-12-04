@@ -2,15 +2,25 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
+async function finishWowTestEntry(page){
+ await page.waitForTimeout(350);
+ if(await page.locator('#firstVisitModal.open').count())
+   await page.locator('#firstVisitExpert').click();
+ if(await page.locator('#rulesetModal.open').count()){
+   if(await page.evaluate(()=>S.ruleset)==='2024')
+     await page.locator('#closeRuleset').click();
+   else await page.locator('#rulesetModal.open [data-ruleset="2024"]').click();
+ }
+ await page.waitForFunction(()=>!document.querySelector('#firstVisitModal.open,#rulesetModal.open'));
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto(url+'?view=creator&wow-private=1',{waitUntil:'domcontentloaded'});
-  if(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open'))){
-    await page.locator('#rulesetModal [data-ruleset="2024"]').click();
-  }
+  await finishWowTestEntry(page);
   await page.waitForFunction(()=>window.WowDlcPublicMetadata?.classes?.length===13&&window.WowDlcPublicMetadata?.specializations?.length===40);
   await page.evaluate(()=>{
     const meta=window.WowDlcPublicMetadata;
@@ -56,6 +66,7 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
   const belowMinimum=await page.evaluate(()=>{const save=serialize();save.level=2;save.classLevels={[S.cls.n]:2};const result=deserialize(save);return{result,level:S.level}});
   assert.equal(belowMinimum.result.ok,false,"英雄職業低等級存檔必須拒絕");assert.equal(belowMinimum.level,3);
   await page.evaluate(()=>{resetState();go(0);renderClasses();window.WowPrivateCreatorProjection?.renderClasses?.()});
+  await finishWowTestEntry(page);
   await page.waitForFunction(()=>document.querySelectorAll('#classGrid [data-wow-class-id]').length===13);
   await page.locator('#classGrid [data-wow-class-id="monk"]').click();
   assert.match(await page.locator('[data-step="0"] > .class-confirm-controls').innerText(),/武僧|Monk/);

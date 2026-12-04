@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
    const errors=[];page.on("pageerror",err=>errors.push(err.message));
    await page.goto(url,{waitUntil:"domcontentloaded"});
    await page.waitForLoadState("networkidle",{timeout:18000}).catch(()=>{});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    const close=page.locator("#closeRuleset");
    if(await close.isVisible())await close.click();
    await page.locator("#btnRuleset").click();

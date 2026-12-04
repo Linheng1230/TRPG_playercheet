@@ -601,6 +601,29 @@ export const WOW_PUBLIC_SPECIALIZATIONS = Object.freeze([
   }
 ].map(x=>Object.freeze(x)));
 
+export const WOW_PUBLIC_ORIGIN_BRANCHES = Object.freeze([
+  {
+    "id": "gnome:mechagnome",
+    "zh": "機械地精"
+  },
+  {
+    "id": "elf:wowsptBloodElf00",
+    "zh": "血精靈"
+  },
+  {
+    "id": "elf:wowsptNightElf00",
+    "zh": "夜精靈"
+  },
+  {
+    "id": "elf:wowsptVoidElf000",
+    "zh": "虛無精靈"
+  },
+  {
+    "id": "elf:wowsptNightborne",
+    "zh": "夜裔"
+  }
+].map(Object.freeze));
+
 export function validateWowClassAtLevel(choice, context = {}) {
   if (!choice || typeof choice !== "object") return { ok: false, reason: "INVALID_CLASS_CHOICE" };
   const expected = WOW_BASE_CLASS_IDS[choice.wowClassId];

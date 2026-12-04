@@ -36,6 +36,7 @@ const setup=({ruleset,species,eLine,gLine,fLine,subrace,level})=>{
    const page=await browser.newPage({viewport:{width,height:850}});
    const errors=[];page.on("pageerror",x=>errors.push(String(x)));
    await page.goto(URL+"?qa-species="+Date.now()+width,{waitUntil:"networkidle"});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    for(const item of cases){
     const state=await page.evaluate(setup,item);

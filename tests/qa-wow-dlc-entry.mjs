@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installWowDlcEntry } from "../assets/wow-dlc-entry.mjs";
-import { WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_PUBLIC_SPECIALIZATIONS, WOW_BASE_CLASS_IDS } from "../assets/wow-dlc-policy.mjs";
+import { WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_BASE_CLASS_IDS, WOW_PUBLIC_SPECIALIZATIONS, WOW_PUBLIC_ORIGIN_BRANCHES } from "../assets/wow-dlc-policy.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.match(html, /<script defer src="assets\/wow-dlc-entry\.js/);
@@ -57,14 +57,22 @@ for (const row of [...WOW_PUBLIC_SPECIES, ...WOW_PUBLIC_CLASSES]) {
 }
 for (const row of WOW_PUBLIC_CLASSES) assert.equal(row.coreClassId, WOW_BASE_CLASS_IDS[row.id]);
 const previews=dialog.nodes.filter(x => x.tagName === "DETAILS");
-assert.equal(previews.length, 3);
+assert.equal(previews.length, 4);
+assert.equal(WOW_PUBLIC_SPECIALIZATIONS.length,40);
+assert.equal(WOW_PUBLIC_ORIGIN_BRANCHES.length,5);
+assert.equal(previews[2].nodes.length,14);
+assert.match(previews[2].nodes[0].textContent,/40 個專精/);
+assert.match(previews[3].nodes[1].textContent,/機械地精.*虛無精靈/);
+assert.equal(new Set(WOW_PUBLIC_SPECIALIZATIONS.map(x=>x.id)).size,40);
+assert.ok(WOW_PUBLIC_SPECIALIZATIONS.every(x=>WOW_PUBLIC_CLASSES.some(c=>c.id===x.classId)&&["classId,en,id,zh","classId,coreSubclassName,en,id,sourceKind,zh"].includes(Object.keys(x).sort().join())));
 assert.match(previews[0].nodes[0].textContent, /16 類.*僅名稱預覽/);
 assert.match(previews[1].nodes[0].textContent, /13 類.*僅名稱預覽/);
-assert.match(previews[2].nodes[0].textContent, /40 類.*僅名稱預覽/);
+assert.match(previews[2].nodes[0].textContent, /40 個專精.*僅名稱預覽/);
 assert.match(previews[0].nodes[1].textContent, /龍希爾 Dracthyr/);
 assert.match(previews[0].nodes[1].textContent, /哈拉尼爾 Haranir/);
 assert.match(previews[1].nodes[1].textContent, /死亡騎士 Death Knight/);
-assert.match(previews[2].nodes[1].textContent, /酒仙 Brewmaster/);
+const nestedText=node=>[node.textContent||"",...(node.nodes||[]).map(nestedText)].join(" ");
+assert.match(nestedText(previews[2]), /酒仙 Brewmaster/);
 assert.ok(!dialog.nodes.some(x => x.textContent.includes("已開放正式創角")));
 assert.equal(dialog.nodes.find(x => x.tagName === "H3").textContent, "魔獸世界 DLC｜創角預告");
 assert.match(dialog.nodes.find(x => x.tagName === "BUTTON").style.cssText, /background:#b89a5d;color:#20190f/);

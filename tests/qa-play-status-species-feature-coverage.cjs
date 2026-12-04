@@ -145,6 +145,7 @@ function setup(o){
    await page.evaluate(setup,{ruleset,species,cls,lv});
    // Page startup can schedule the ruleset modal 150 ms later (index.html boot); dismiss it via UI after startup settles.
    await page.waitForTimeout(280);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.locator("#rulesetModal").waitFor({state:"hidden",timeout:5000});
    const row=page.locator('#psResources [data-ps-resource^="species-feature:"]').first();

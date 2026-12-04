@@ -33,6 +33,8 @@ async function startServer(){
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto(url,{waitUntil:"domcontentloaded",timeout:30000});
   await page.waitForFunction(()=>typeof renderPlayStatusTab==="function"&&!!window.PlayActionDeck5R,{timeout:30000});
+  await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:7000});
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   const basics=await page.evaluate(()=>{
    S.ruleset="2024";

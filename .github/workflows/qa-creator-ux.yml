@@ -28,6 +28,7 @@ on:
       - tests/qa-creator-spell-compact-color-2024.js
       - tests/qa-creator-spell-compact-browser-2024.cjs
       - tests/qa-creator-ux-responsive-preview.js
+      - tests/qa-locked-choice-preview.cjs
       - tests/qa-creator-levelup-continuity.js
       - tests/qa-all-class-subclass-previews.js
       - tests/qa-subclass-semantic-readability-20261123.cjs
@@ -68,6 +69,7 @@ on:
       - tests/qa-creator-spell-compact-color-2024.js
       - tests/qa-creator-spell-compact-browser-2024.cjs
       - tests/qa-creator-ux-responsive-preview.js
+      - tests/qa-locked-choice-preview.cjs
       - tests/qa-creator-levelup-continuity.js
       - tests/qa-all-class-subclass-previews.js
       - tests/qa-subclass-semantic-readability-20261123.cjs
@@ -162,6 +164,10 @@ jobs:
         env:
           QA_BASE: http://127.0.0.1:18766
         run: node tests/qa-creator-ux-responsive-preview.js
+      - name: Read-only locked choice comparison and character isolation
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-locked-choice-preview.cjs
       - name: Repeated level-up focus and subclass expansion regression
         env:
           QA_BASE: http://127.0.0.1:18766
@@ -235,11 +241,11 @@ jobs:
           "$RUNNER_TEMP/pdf-skill-venv/bin/python" -m pip install --disable-pip-version-check pymupdf==1.28.2 pypdfium2==5.15.2 pillow==13.0.0
           node tests/qa-pdf-skill-parity.cjs
           "$RUNNER_TEMP/pdf-skill-venv/bin/python" tests/qa-pdf-skill-raster.py "$QA_PDF_DIR"
-      - name: Production Pages SHA and four branch option Live UAT
+      - name: Production smoke - four branch option previews (no candidate parity claim)
         env:
           QA_LIVE_SITE: https://linheng1230.github.io/TRPG_playercheet/
-          QA_SKIP_PARITY: '1' # PR probes current production; SHA parity gates post-deploy
-          QA_EXPECTED_SHA: ${{ github.event.pull_request.base.sha }}
+          QA_SKIP_PARITY: '1' # Probe deployed production; exact artifact parity gates post-deploy.
+          QA_EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node tests/qa-class-subclass-live-uat-20261117.js
       - name: Save screenshots for visual review
         if: always()

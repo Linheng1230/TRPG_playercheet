@@ -59,6 +59,8 @@ async function clickScenario(browser,cfg,report){
  page.on("dialog",d=>d.accept());
  await page.goto(URL+"?class-free-click="+Date.now()+"-"+encodeURIComponent(cfg.class),{waitUntil:"networkidle",timeout:45000});
  await page.waitForFunction(()=>typeof window.ClassResourceMetrics5R!=="undefined",null,{timeout:15000});
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:10000});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  const snap=await page.evaluate(setup,{edition:"2024",class:cfg.class,level:cfg.level,sub:cfg.sub??null});
  await page.waitForTimeout(300);
@@ -114,6 +116,8 @@ async function clickScenario(browser,cfg,report){
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL+"?class-use-matrix="+width+"-"+Date.now(),{waitUntil:"networkidle",timeout:50000});
    await page.waitForFunction(()=>typeof window.ClassResourceMetrics5R!=="undefined",null,{timeout:15000});
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:10000});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const source=await page.evaluate(()=>{
     const manifest=PLAY_CLASS_LIMITED_USE_META_2024;

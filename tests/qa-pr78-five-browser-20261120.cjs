@@ -56,6 +56,7 @@ async function creator(page){
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(url+"?pr78-shadow-qa="+width,{waitUntil:"networkidle",timeout:50000});
    await page.waitForFunction(()=>window.spellSemanticAudit2024?.total===98,{timeout:15000});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    await creator(page);
    const found=await page.evaluate(cues=>{

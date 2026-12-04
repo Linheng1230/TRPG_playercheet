@@ -36,6 +36,9 @@ const sv=http.createServer((req,res)=>{
    await page.locator(".wcs-home-card[data-route='sheet']").click();
    await page.waitForURL(/index\.html\?view=sheet/);
    await page.waitForLoadState("networkidle");
+   await page.locator("#rosterModal.open").waitFor({state:"visible"});
+   await page.locator("#closeRoster").click();
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
    const primary=page.locator("nav.steps .nav-primary > button:not(.nav-ux-back)");
    assert.equal(await primary.count(),8,"8 canonical view groups remain");

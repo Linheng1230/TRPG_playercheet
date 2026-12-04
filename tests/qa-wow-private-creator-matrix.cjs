@@ -2,6 +2,18 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
+async function finishWowTestEntry(page){
+ await page.waitForTimeout(350);
+ if(await page.locator('#firstVisitModal.open').count())
+   await page.locator('#firstVisitExpert').click();
+ if(await page.locator('#rulesetModal.open').count()){
+   if(await page.evaluate(()=>S.ruleset)==='2024')
+     await page.locator('#closeRuleset').click();
+   else await page.locator('#rulesetModal.open [data-ruleset="2024"]').click();
+ }
+ await page.waitForFunction(()=>!document.querySelector('#firstVisitModal.open,#rulesetModal.open'));
+}
+
 
 async function installSyntheticProvider(page){
   await page.waitForFunction(()=>window.WowDlcPublicMetadata?.classes?.length===13&&window.WowDlcPublicMetadata?.specializations?.length===40);
@@ -52,8 +64,7 @@ async function installSyntheticProvider(page){
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto(url+'?view=creator&wow-private=1',{waitUntil:'domcontentloaded'});
-  if(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open')))
-    await page.locator('#rulesetModal [data-ruleset="2024"]').click();
+  await finishWowTestEntry(page);
   await installSyntheticProvider(page);
   assert.equal(await page.locator('#rulesetModal').evaluate(el=>el.classList.contains('open')),false);
   const meta=await page.evaluate(()=>({
@@ -66,8 +77,8 @@ async function installSyntheticProvider(page){
     await page.evaluate(()=>{
       resetState();S.ruleset='2024';syncRulesetUI();go(0);renderClasses();
       window.WowPrivateCreatorProjection?.renderClasses?.();
-      document.querySelector('#rulesetModal')?.classList.remove('open');
     });
+    await finishWowTestEntry(page);
     await page.waitForFunction(()=>document.querySelectorAll('#classGrid [data-wow-class-id]').length===13);
     if(hero.has(classId)){
       await page.waitForFunction(id=>!!document.querySelector('#wowHeroStartControls [data-wow-hero-start="'+CSS.escape(id)+'"]'),classId);

@@ -14,6 +14,14 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});
   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto("http://127.0.0.1:"+server.address().port+"/index.html",{waitUntil:"networkidle"});
+  // A fresh player must finish the welcome and ruleset choices before the subclass flow.
+  const firstVisit=page.locator("#firstVisitModal.open");
+  if(await firstVisit.isVisible()){
+   await firstVisit.locator("#firstVisitExpert").click();
+   await firstVisit.waitFor({state:"hidden"});
+   await page.locator('#rulesetModal.open [data-ruleset="2024"]').click();
+   await page.locator("#rulesetModal.open").waitFor({state:"hidden"});
+  }
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   const audit=await page.evaluate(()=>{
    S.ruleset="2024";S.level=1;S.sub=null;S.subConfirmed=false;pendingSubclass=null;

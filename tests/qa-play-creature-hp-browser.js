@@ -7,12 +7,18 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
    const page=await browser.newPage({viewport:{width,height:900}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    let releaseMeta;const metaGate=new Promise(r=>releaseMeta=r);await page.route("**/assets/data/spells-phb-2014.json",async route=>{await metaGate;await route.continue()});
-   await page.goto(process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   // Bare directory URLs now intentionally lead to the adventure home.
+   // This suite tests the Creator directly, not homepage onboarding.
+   const target=new URL(process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href);
+   if(target.pathname.endsWith("/"))target.pathname+="index.html";
+   await page.goto(target.href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.ShopGearLink5R&&typeof go==="function");
    const loaded=await page.evaluate(()=>[...document.scripts].map(x=>x.src).filter(Boolean));
    for(const [asset,version] of [["play-status-creatures-5r.js","20261125-fixed-label-short-v1"],["shop-gear-link-5r.js","20261125-creature-hp-v1"]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.locator("#rulesetModal.open").waitFor({state:"visible"});await page.locator("#closeRuleset").click();
    const ids=await page.evaluate(()=>{
     const c=window.ZIZI_5R_CREATURES;

@@ -36,6 +36,17 @@ fs.mkdirSync(output,{recursive:true});
   page.on("pageerror",e=>errors.push(e.message));
   try{
    await page.goto(url+spec.file,{waitUntil:"domcontentloaded",timeout:45000});
+   const isReference=["spells","characters","adventures","rules"].includes(spec.route);
+   if(spec.file.startsWith("index.html")){
+    if(isReference){
+     await page.waitForLoadState("networkidle");
+     assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0,"reference entries must not force character creation");
+     assert(await page.locator("main > aside.sheet").isHidden(),"reference entries do not waste width on a character preview");
+    }else{
+     await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:7000});
+     if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+    }
+   }
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    if(spec.route==="play"){
     await page.waitForFunction(()=>typeof go==="function",{timeout:15000});
@@ -93,6 +104,7 @@ fs.mkdirSync(output,{recursive:true});
        assert(section.width>=metric.sheet.width*.9,"final sheet section wastes available width "+JSON.stringify(metric));
       }
     }
+    if(isReference)assert(metric.workspace.width>=canvas.width*.98,"reference workspace must use available canvas "+JSON.stringify(metric));
     if(spec.route==="play"){
       assert(metric.workspace.width>=spec.width*.9,"play workspace still clamped "+JSON.stringify(metric));
       assert(metric.play&&metric.play.width>=spec.width*.87,"play status width-capped "+JSON.stringify(metric));

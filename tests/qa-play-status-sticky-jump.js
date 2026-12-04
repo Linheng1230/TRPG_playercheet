@@ -19,12 +19,13 @@ const server=http.createServer((req,res)=>{
  const output=process.env.QA_SCREEN_DIR||"";
  if(output)fs.mkdirSync(output,{recursive:true});
  try{
-  for(const width of [390,480,1440]){
+  for(const width of [320,390,480,1440]){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},reducedMotion:"reduce"});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(8000);
    await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof go==="function"&&window.PlayStatusCreatures5R);
    await page.waitForTimeout(250);
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
     S.ruleset="2024";S.cls=CLASSES.find(c=>c.n==="德魯伊");S.level=4;S.classLevels={德魯伊:4};
@@ -45,6 +46,11 @@ const server=http.createServer((req,res)=>{
    assert(labels.length>=expected.length,"all headings and subsection shortcuts present");
    assert.equal(new Set(labels).size,labels.length,"no duplicate navigation labels");
    const targetIds=await nav.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psJump));
+   assert.equal(targetIds[0],"psActions","turn shortcut must be first in keyboard order");
+   assert(await nav.locator('[data-ps-jump="psActions"]').evaluate(button=>{
+    const r=button.getBoundingClientRect(),rail=button.parentElement.getBoundingClientRect();
+    return r.width>0 && r.left>=rail.left-1 && r.right<=Math.min(rail.right,innerWidth)+1;
+   }),"turn shortcut must fit without horizontal scrolling");
    assert.equal(new Set(targetIds).size,targetIds.length,"no duplicate target links");
    assert.equal(await page.locator('#psLife [data-ps-action="damage1"],#psLife [data-ps-action="heal1"],#psLife [data-ps-action="hd"][data-ps-delta="-1"]').count(),0,"duplicated detail quick controls removed");
    assert.equal(await page.locator('.ps-run-hud [data-ps-action="damage1"],.ps-run-hud [data-ps-action="heal1"],.ps-run-hud [data-ps-action="hd"][data-ps-delta="-1"]').count(),3,"single primary HUD controls remain");

@@ -58,7 +58,8 @@ const base = (process.env.QA_BASE || "http://127.0.0.1:18766/").replace(/\/?$/, 
       const expected = await page.evaluate(answers => ZIZI_CLASS_FIT_5R.evaluate(answers, DND5RAcademyCatalog2024), chosen);
       assert.equal(expected.status, "READY");
       const visibleNames = await page.locator("#academyResult1 h3,#academyResult2 h3,#academyResult3 h3").allTextContents();
-      assert.deepEqual(visibleNames, expected.recommendations.map(r => r.className), "UI result unchanged");
+      const displayNames=await page.evaluate(refs=>refs.map(ref=>ZIZI_5R_PROJECT_NAME("classes",ref)),expected.recommendations.map(r=>r.classRef));
+      assert.deepEqual(visibleNames,displayNames,"UI uses canonical display names while classRef stays unchanged");
       assert.equal(new Set(visibleNames).size, 3);
       const icons=page.locator(".academy-result-card .academy-class-art");
       assert.equal(await icons.count(),3);
