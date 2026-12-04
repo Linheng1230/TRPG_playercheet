@@ -8315,13 +8315,15 @@ function buildPlayStatusJumpNav(root){
   rail.append(button);
  };
  let next=0;
+ // Keep the turn shortcut first in both visual and keyboard order. add() skips absent or repeated targets.
+ add(root.querySelector("#psActions"),"行動速查");
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.
  for(const section of root.querySelectorAll(".ps-section,.ps-secondary-stats,.ps-rest-shortcuts,.session-current")){
   if(section.closest(".session-condition-dialog"))continue;
   const heading=section.querySelector(":scope > h3, :scope > summary");
   if(!heading&&!section.matches(".ps-rest-shortcuts,.session-current"))continue;
   if(!section.id)section.id="psSectionJump"+(++next);
-  const names={psActions:"行動速查",psResources:"職業資源",psCurrentConditions:"目前狀態",psRest:"短休／長休",psStats:"數值速查"};
+  const names={psResources:"職業資源",psCurrentConditions:"目前狀態",psRest:"短休／長休",psStats:"數值速查"};
   const label=names[section.id]||heading?.textContent.trim().replace(/\s*已記錄\s+\d+\s*筆.*$/,"")||"";
   if(!label)continue;
   add(section,label);
