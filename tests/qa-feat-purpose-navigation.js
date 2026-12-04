@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
 const QA_URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html",QA_SCREENSHOT_DIR=process.env.QA_SCREENSHOT_DIR||path.join(os.tmpdir(),"dnd5r-feat-purpose-navigation");
 fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try {
  for(const width of [1440,390]){
  const page=await browser.newPage({viewport:{width,height:900}});

@@ -9,12 +9,18 @@ on:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - assets/feat-purpose-5r.js
+      - tests/qa-feat-purpose-navigation.js
+      - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
     paths:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - assets/feat-purpose-5r.js
+      - tests/qa-feat-purpose-navigation.js
+      - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
 
 permissions:
@@ -41,3 +47,10 @@ jobs:
         env:
           QA_BASE: http://127.0.0.1:18766
         run: node tests/qa-reference-sticky-nav.js
+      - name: Verify feat navigation, six abilities and unchanged selection 390/1440
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+          QA_SCREENSHOT_DIR: tests/artifacts/feat-purpose
+        run: node tests/qa-feat-purpose-navigation.js
+      - name: Verify canonical PHB2024 feat identities 75/75
+        run: node tests/qa-feat-identity-75.js
