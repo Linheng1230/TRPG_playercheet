@@ -53,4 +53,6 @@ jobs:
           QA_SCREENSHOT_DIR: tests/artifacts/feat-purpose
         run: node tests/qa-feat-purpose-navigation.js
       - name: Verify canonical PHB2024 feat identities 75/75
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-feat-identity-75.js
