@@ -11,7 +11,10 @@ const contrast=(front,back)=>{
 };
 
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.QA_BRAVE||"C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe"});
+ const launch={headless:true};
+ const brave=process.env.QA_BRAVE||(process.platform==="win32"?"C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe":null);
+ if(brave&&fs.existsSync(brave))launch.executablePath=brave;
+ const browser=await chromium.launch(launch);
  const results=[];fs.mkdirSync(out,{recursive:true});
  try{
   for(const width of [320,390,1440]){
