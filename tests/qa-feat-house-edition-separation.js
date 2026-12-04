@@ -14,11 +14,11 @@ for(const width of [1440,390]){
  await page.evaluate(()=>{
   S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");
   S.level=4;S.classLevels={"法師":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;
-  gfeatRefFilter.edition="official";Object.assign(gfeatRefFilter,{q:"",purpose:"all",category:"all",ability:"all",eligibleOnly:false});
+  gfeatRefFilter.edition="official";Object.assign(gfeatRefFilter,{q:"",purpose:"all",category:"all",eligibleOnly:false});gfeatRefFilter.abilities.clear();
   go(5);
  });
  await page.locator('[data-feat-browse="4"]').click();
- await page.evaluate(()=>{Object.assign(gfeatRefFilter,{q:"",category:"all",purpose:"all",ability:"all",eligibleOnly:false});renderRef()});
+ await page.evaluate(()=>{Object.assign(gfeatRefFilter,{q:"",category:"all",purpose:"all",eligibleOnly:false});gfeatRefFilter.abilities.clear();renderRef()});
  assert.equal(await page.locator('[data-gfeat-edition="official"].active').count(),1);
  assert.equal(await page.locator('[data-gfeat-edition="house"]').count(),1);
  assert.equal(await page.locator('[data-house-thirdparty]').count(),0,"official area must NOT show third-party");
@@ -33,7 +33,7 @@ for(const width of [1440,390]){
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),130);
  assert.equal(await page.locator('tr[data-gfeat-id]').count(),65);
  assert.equal(await page.locator('[data-house-thirdparty] [data-feat-import]').count(),0);
- assert.equal(await page.locator('[data-gfeat-id] [data-feat-import]').count(),0,"house preview may not import official or third-party feats");
+ assert.equal(await page.locator('[data-gfeat-id] [data-feat-import]').count(),42,"house must import the same 2024 official eligible/general feats; origin and ASI excluded");
  const meta=await page.evaluate(()=>{
   const list=window.ZIZI_HOUSE_2024_THIRD_PARTY_FEATS||[];
   const ids=list.map(x=>x.id);
@@ -63,7 +63,7 @@ for(const width of [1440,390]){
  assert.equal(await page.locator('[data-gf-purpose]').count(),0);
  assert.deepEqual(errors,[],"page Javascript errors");
  assert((await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"mobile horizontal overflow");
- console.log("PASS",width,"2024 OFFICIAL isolated / HOUSE 23 Life+52 Combat / 130 third-party source-only / no unapproved imports");
+ console.log("PASS",width,"2024 official/house isolated / 42 official import options + 130 third-party source-only / 23 Life+52 Combat");
  await page.close();
 }
 }finally{await browser.close()}
