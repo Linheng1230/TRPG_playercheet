@@ -8,7 +8,7 @@ assert(html.includes('gear:JSON.parse(JSON.stringify(S.gear))'),"Save serializat
 assert(html.includes('魔法物品:window.MagicItemImport5R?.readable(S)'),"Readable JSON missing");
 assert(pdf.includes("MagicItemImport5R?.equipmentText(S)"),"PDF export missing");
 assert(xlsx.includes("MagicItemImport5R?.weaponRows(S)")&&xlsx.includes("MagicItemImport5R?.readable(S)"),"Workbook export missing");
-assert(ref.includes('MagicItemImport5R?.actionHTML(S,x)'),"435 item actions missing");
+assert(ref.includes('MagicItemImport5R?.actionHTML(S,x)'),"Canonical item actions missing");
 const noop=()=>{},doc={addEventListener:noop,getElementById:()=>null,querySelectorAll:()=>[],createElement:()=>({textContent:""}),head:{appendChild:noop}};
 const cx={window:{addEventListener:noop},document:doc,S:{cls:{n:"戰士"},step:8,gear:{weapons:[],magicItems:[]}},escFeatureHTML:s=>String(s),toast:noop,autoSave:noop,update:noop,renderFinal:noop,setTimeout:noop,location:{search:""},URLSearchParams};
 vm.createContext(cx);
@@ -16,9 +16,9 @@ vm.runInContext(read("assets/data/magic-items-5r.js"),cx);
 vm.runInContext(read("assets/magic-item-import-5r.js"),cx);
 vm.runInContext(ref,cx);
 const api=cx.window.MagicItemImport5R,all=cx.window.ZIZI_5R_MAGIC_ITEMS;
-assert.equal(all.length,435);assert.equal(new Set(all.map(x=>x.id)).size,435);
+assert.equal(all.length,621);assert.equal(all.filter(x=>!x.variantRule).length,435);assert.equal(new Set(all.map(x=>x.id)).size,621);
 const rendered=vm.runInContext("renderMagicItemRef()",cx);
-assert.equal((rendered.match(/data-magic-add=/g)||[]).length,435,"435 buttons");
+assert.equal((rendered.match(/data-magic-add=/g)||[]).length,621,"621 buttons");
 const weapon=all.find(x=>x.type==="M"),armor=all.find(x=>["LA","MA","HA","S"].includes(x.type)),other=all.find(x=>x.type==="P");
 for(const x of [weapon,armor,other])assert(api.add(cx.S,x.id).ok);
 assert.deepEqual(Array.from(api.rows(cx.S),r=>r.group),["weapon","armor","equipment"]);
@@ -33,10 +33,10 @@ assert(api.remove(loaded,other.id));assert.equal(api.rows(loaded).find(r=>r.id==
 const empty={gear:{magicItems:[]}};assert(!api.add(empty,other.id).ok);assert.equal(api.rows(empty).length,0);
 assert.equal(api.normalize([{id:"legacy-missing",qty:2}]).length,1,"Unknown IDs must survive migration");
 assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"),"Mobile layout missing");
-console.log("PASS 435 magic item import actions, routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
+console.log("PASS 621 magic item import actions (435 original + 186 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
 
 // Synthetic variant types only: do not add unpublished rule records to the catalog.
-const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
+const ranged={id:"qa-ranged|xdmg",source:"XDMG",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo|xdmg",source:"XDMG",name:"QA ammunition",type:"A",rarity:"uncommon"};
 cx.window.ZIZI_5R_MAGIC_ITEMS=[...all,ranged,ammo];
 const variantState={ruleset:"2024",cls:{n:"Fighter"},gear:{magicItems:[],weapons:[]}};
 assert(api.add(variantState,ranged.id).ok);assert(api.add(variantState,ammo.id).ok);
@@ -44,7 +44,7 @@ assert.deepEqual(Array.from(api.rows(variantState),r=>r.group),["weapon","equipm
 assert.equal(api.weaponRows(variantState).length,1);assert.equal(api.weaponRows(variantState)[0].attack,null);
 assert(vm.runInContext("PR_ITEM_TYPE.R",cx)==="\u9060\u7a0b\u6b66\u5668");assert(vm.runInContext("PR_ITEM_TYPE.A",cx)==="\u5f48\u85e5");
 assert.equal(api.normalWeightSummary({ruleset:"2024",gear:{weapons:["\u6230\u9318"]}}).knownLb,5);
-assert.equal(all.length,435);
+assert.equal(all.length,621);
 console.log("PASS variant R/A routing, no unverified attack bonus, SRD 5.2.1 Warhammer weight 5 lb, original 435 intact");
 
 // Normalization caps distinct owned item records; grant must reject rather than silently lose an item.
@@ -52,3 +52,120 @@ const capState={cls:{n:"Fighter"},gear:{magicItems:Array.from({length:1000},(_,i
 const beforeCap=JSON.stringify(capState.gear);
 assert.equal(api.add(capState,ranged.id).ok,false);assert.equal(JSON.stringify(capState.gear),beforeCap);
 console.log("PASS inventory capacity rejects without data loss");
+
+vm.runInContext(read("assets/data/magic-items-5r-zh.js"),cx);
+const variants=all.filter(x=>x.variantRule==="numeric-weapon-srd521");
+assert.equal(variants.length,114);
+const baseNames=new Set(variants.map(x=>x.baseNameZh));assert.equal(baseNames.size,38);
+const registry=html.match(/const WEAPONS=\[([\s\S]*?)\n\];/);
+assert(registry);const bases=vm.runInNewContext("["+registry[1]+"]");
+assert.deepEqual([...baseNames].sort(),Array.from(bases,x=>x[1]).sort());
+for(const v of variants){
+ const n=Number(v.bonusWeapon),base=bases.find(x=>x[1]===v.baseNameZh);
+ assert(base);assert.equal(v.type,base[0].includes("\u9060\u7aef")?"R":"M");
+ assert.equal(v.rarity,["","uncommon","rare","very rare"][n]);assert(!v.attunement);
+ const z=cx.window.ZIZI_5R_MAGIC_ITEMS_ZH[v.id];assert(z.bodyZh.includes(v.bonusWeapon));
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{weapons:[],magicItems:[]}};
+ assert(api.add(s,v.id).ok);assert.equal(api.rows(s)[0].group,"weapon");
+ const resolve=()=>({w:base,atk:5,ab:3,prof:true,vers:null});
+ assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+ assert(api.setCopyDetails(s,v.id,0,{worn:true}).ok);
+ let a=api.configuredWeaponLines(s,resolve);assert.equal(a.length,1);
+ assert.equal(a[0].atk,5+n);assert(a[0].dmg.includes("+"+(3+n)));
+ assert.equal(s.gear.weapons.length,0);
+ let reload=JSON.parse(JSON.stringify(s));assert.equal(api.configuredWeaponLines(reload,resolve)[0].atk,5+n);
+ assert(api.setCopyDetails(reload,v.id,0,{worn:false}).ok);
+ assert.equal(api.configuredWeaponLines(reload,resolve).length,0);
+ assert(api.remove(s,v.id));assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+}
+const longsword=variants.find(x=>x.id==="1-longsword|xdmg");
+const wt={ruleset:"2024",cls:{n:"Fighter"},gear:{magicItems:[],weapons:[]}};
+assert(api.add(wt,longsword.id).ok);assert.equal(api.copyDetails(wt,longsword.id,0).weightLb,3);
+console.log("PASS 114 SRD numeric weapons: base, rarity, bonus, wear, save/reload/remove, weight");
+
+const armorVariants=all.filter(x=>x.variantRule==="numeric-armor-srd521");
+assert.equal(armorVariants.length,39);
+assert.equal(armorVariants.filter(x=>x.type==="S").length,3);
+const armorRegistry=vm.runInNewContext("["+html.match(/const ARMORS=\[([\s\S]*?)\n\];/)[1]+"]");
+for(const x of armorVariants){
+ const isShield=x.type==="S",n=Number(x.bonusAc);
+ assert.equal(x.rarity,(isShield?["","uncommon","rare","very rare"]:["","rare","very rare","legendary"])[n]);
+ assert(!x.attunement);assert(isShield?x.baseNameZh==="\u76fe\u724c":armorRegistry.some(a=>a.n===x.baseNameZh));
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{armor:"\u76ae\u7532",shield:false,magicItems:[]}};
+ assert(api.add(s,x.id).ok);assert(!api.effectiveEquipment(s).armorCopy&&!api.effectiveEquipment(s).shieldCopy);
+ assert(api.setCopyDetails(s,x.id,0,{worn:true}).ok);
+ const slot=isShield?"shield":"armor",e=api.effectiveEquipment(s);
+ assert.equal(e[slot+"Copy"].bonus,n);assert.equal(e[slot],isShield?true:x.baseNameZh);
+ assert.equal(s.gear.armor,"\u76ae\u7532");assert.equal(s.gear.shield,false);
+ assert.equal(api.copyDetails(s,x.id,0).weightLb,isShield?6:armorRegistry.find(a=>a.n===x.baseNameZh).w);
+ const r=JSON.parse(JSON.stringify(s));assert.equal(api.effectiveEquipment(r)[slot+"Copy"].id,x.id);
+ r.gear.miscAC=n;r.gear.miscLabel=x.name;assert.equal(api.effectiveEquipment(r)[slot+"Copy"].bonus,0);
+ r.gear.miscLabel="DM other";assert.equal(api.effectiveEquipment(r)[slot+"Copy"].bonus,0);
+ assert(api.setCopyDetails(r,x.id,0,{worn:true,reviewMiscAC:true}).ok);assert.equal(api.effectiveEquipment(r)[slot+"Copy"].bonus,n);
+ api.clearNumericWear(r,slot);assert.equal(api.effectiveEquipment(r)[slot+"Copy"],null);
+ assert(api.remove(s,x.id));assert.equal(api.effectiveEquipment(s)[slot+"Copy"],null);
+}
+const two={ruleset:"2024",cls:{n:"Fighter"},gear:{armor:"\u76ae\u7532",shield:true,magicItems:[]}};
+for(const id of ["1-plate-armor|xdmg","2-chain-mail|xdmg","3-shield|xdmg"])assert(api.add(two,id).ok);
+assert(api.setCopyDetails(two,"1-plate-armor|xdmg",0,{worn:true}).ok);
+assert(api.setCopyDetails(two,"2-chain-mail|xdmg",0,{worn:true}).ok);
+assert(!api.copyDetails(two,"1-plate-armor|xdmg",0).worn);
+assert(api.setCopyDetails(two,"3-shield|xdmg",0,{worn:true}).ok);
+assert.equal(api.effectiveEquipment(two).armorCopy.id,"2-chain-mail|xdmg");
+assert.equal(api.effectiveEquipment(two).shieldCopy.bonus,3);
+two.gear.magicItemDetails["1-plate-armor|xdmg"][0].worn=true;
+assert.equal(api.effectiveEquipment(two).armorCopy,null);
+assert(api.effectiveEquipment(two).notes.length);
+assert.equal(api.effectiveEquipment({...two,ruleset:"2014"}).armorCopy,null);
+console.log("PASS 39 numeric armor/shield variants, exact rarity and base, one per slot, reload, duplicate AC review, weight and removal");
+
+const ammoVariants=all.filter(x=>x.variantRule==="numeric-ammo-srd521");
+assert.equal(ammoVariants.length,15);
+const ammoBase={"arrow|xphb":"\u9577\u5f13","bolt|xphb":"\u8f15\u5f29","firearm bullet|xphb":"\u706b\u69cd","needle|xphb":"\u5439\u7bad\u7b52","sling bullet|xphb":"\u6295\u77f3\u7d22"};
+for(const x of ammoVariants){
+ const n=Number(x.bonusWeapon),weapon=ammoBase[x.baseItem];
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{weapons:[weapon,"\u9577\u528d"],magicItems:[]}};
+ assert.equal(x.rarity,["","uncommon","rare","very rare"][n]);assert.equal(x.type,"A");assert(!x.attunement);
+ assert(api.add(s,x.id,20).ok);assert.equal(api.rows(s)[0].qty,20);assert.equal(api.copyDetails(s,x.id,0).weightLb,x.unitWeightLb);
+ const resolve=k=>({w:["ranged",k,"1d8 piercing","ammo"],dmg:"1d8+3 piercing",atk:5,ab:3,ammo:"80/320"});
+ const opts=api.ammoOptions(s,x.id,resolve);assert.equal(opts.length,1);assert.equal(opts[0].attack,5+n);assert.equal(opts[0].damage,"1d8+"+(3+n)+" piercing");
+ assert.equal(api.configuredWeaponLines(s,resolve).length,0);
+ assert(api.setCopyDetails(s,x.id,1,{notes:"preserve next copy"}).ok);
+ assert(api.resolveAmmoShot(s,x.id,0,"miss-recovered").ok);assert.equal(api.rows(s)[0].qty,20);
+ assert(api.resolveAmmoShot(s,x.id,0,"hit-recovered").ok);assert.equal(api.rows(s)[0].qty,19);assert.equal(api.copyDetails(s,x.id,0).notes,"preserve next copy");assert.equal(api.customRows(s)[0].qty,1);
+ assert(api.resolveAmmoShot(s,x.id,0,"hit-lost").ok);assert(api.resolveAmmoShot(s,x.id,0,"miss-lost").ok);assert.equal(api.rows(s)[0].qty,17);
+ const reload=JSON.parse(JSON.stringify(s));assert.equal(api.rows(reload)[0].qty,17);assert.equal(api.customRows(reload)[0].qty,1);
+ assert(!api.add(s,x.id,83).ok);assert.equal(api.rows(s)[0].qty,17);assert(!api.resolveAmmoShot(s,x.id,99,"hit-lost").ok);
+}
+const resource=require(root+"/assets/starting-resources-5r.js"),ammoId="1-arrow|xdmg",commonId=all.find(x=>x.rarity==="common").id;
+const start={ruleset:"2024",level:5,cls:{n:"Fighter"},gear:{gold:{gp:0},magicItems:[]}};
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId]},all,api.add).ok);
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,100]},all,api.add).ok);
+assert.equal(start.gear.gold.gp,0);assert.equal(start.gear.magicItems.length,0);
+assert(resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,api.add).ok);
+assert.equal(start.gear.magicItems.find(x=>x.id===ammoId).qty,20);assert.equal(start.gear.startingResources2024.quantities[1],20);assert.equal(start.gear.gold.gp,625);
+assert(!resource.grant(start,{d10:5,ids:[commonId,ammoId],quantities:[1,20]},all,api.add).ok);
+console.log("PASS 15 numeric ammunition: per-piece quantity, matching weapon, one-shot bonus, four outcomes, exact copy removal, save, atomic grant, no duplicates");
+
+const specialArmors=all.filter(x=>x.variantRule==="special-armor-srd521");
+assert.equal(specialArmors.length,18);
+for(const [mode,count] of [["adamantine",8],["mithral",8],["elven",2]])assert.equal(specialArmors.filter(x=>x.armorMode===mode).length,count);
+for(const x of specialArmors){
+ const s={ruleset:"2024",cls:{n:"Fighter"},gear:{armor:"\u76ae\u7532",shield:false,magicItems:[],miscAC:0}};
+ assert(!x.attunement);assert(["MA","HA"].includes(x.type));assert.notEqual(x.baseItem,"hide armor|xphb");assert.equal(x.rarity,x.armorMode==="elven"?"rare":"uncommon");
+ assert(api.add(s,x.id).ok);assert.equal(api.effectiveEquipment(s).armorCopy,null);
+ assert(api.setCopyDetails(s,x.id,0,{worn:true}).ok);
+ let e=api.effectiveEquipment(s);
+ assert.equal(e.armor,x.baseNameZh);assert.equal(e.armorCopy.bonus,x.armorMode==="elven"?1:0);
+ assert.equal(e.armorCopy.ignoreStrength,x.armorMode==="mithral");assert.equal(e.armorCopy.ignoreArmorStealth,x.armorMode==="mithral");
+ assert.equal(e.armorCopy.trainedWithThisArmor,x.armorMode==="elven");assert.equal(e.armorCopy.normalHitInsteadOfCritical,x.armorMode==="adamantine");
+ assert(e.notes.length);assert(api.playArmorRuleHTML(s).includes("data-special-armor-active"));
+ assert.equal(api.copyDetails(s,x.id,0).weightLb,armorRegistry.find(a=>a.n===x.baseNameZh).w);
+ assert.equal(api.effectiveEquipment(JSON.parse(JSON.stringify(s))).armorCopy.id,x.id);
+ assert.equal(api.effectiveEquipment({...s,ruleset:"2014"}).armorCopy,null);
+ assert(api.add(s,"1-plate-armor|xdmg").ok);assert(api.setCopyDetails(s,"1-plate-armor|xdmg",0,{worn:true}).ok);
+ assert(!api.copyDetails(s,x.id,0).worn);assert.equal(api.effectiveEquipment(s).armorCopy.id,"1-plate-armor|xdmg");
+ assert(api.setCopyDetails(s,x.id,0,{worn:true}).ok);assert(!api.copyDetails(s,"1-plate-armor|xdmg",0).worn);
+ api.clearNumericWear(s,"armor");assert.equal(api.effectiveEquipment(s).armor,"\u76ae\u7532");assert.equal(api.playArmorRuleHTML(s),"");
+}
+console.log("PASS 18 special armor variants: exact family, wear, flags, base weight, exclusivity, reload, 2014 isolation and restoration");

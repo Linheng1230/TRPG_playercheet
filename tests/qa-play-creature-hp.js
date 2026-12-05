@@ -11,13 +11,17 @@ const animals=[
 const context={document:fake,window:{ZIZI_5R_CREATURES:animals,ZIZI_5R_CREATURES_ZH:{},CreatureImport5R:{
  selectedCompanion:s=>s.companion?animals[0]:null,
  primalCompanionStats5R:(x,s)=>({ready:true,hp:s.level*5+5,ac:17,hit:6,damageDie:"1d8",damageFlat:6,dc:14,level:s.level,proficiency:2,wisdom:4,acBase:13,hpBase:5,hpPer:5,damageBase:2}),
+ stat:(x,s)=>"<div class='shared-fixture'>"+x.id+" 固定傷害加值</div>",
  wildEligible:()=>true
- }},MutationObserver:class{},URLSearchParams};
+ },WarlockFamiliar:{selectedStats:s=>"<div class='shared-familiar-fixture'>"+s.familiar.creatureId+"</div>",eligible:()=>true,permission:()=>false}},MutationObserver:class{},URLSearchParams};
 vm.runInNewContext(source,context);
 const api=context.window.PlayStatusCreatures5R;
 const state={cls:{n:"遊俠"},ruleset:"2024",level:3,companion:true,play:{},familiar:{creatureId:"cat",status:"present"},creatureLibrary:{wildShape:["cat"],mounts:["cat"],summons:[{creatureId:"spirit",spell:"Summon Beast"},{creatureId:"steed",spell:"Find Steed"}]}};
 const hp=(k,x,spell)=>api.hpStatus(state,k,animals.find(z=>z.id===x),k==="companion"?{ready:true,hp:5+state.level*5}:null,spell).current;
 assert.match(api.render(state),/目前生命值/);
+assert.match(api.render(state),/shared-fixture/);
+assert.match(api.render(state),/shared-familiar-fixture/);
+assert.doesNotMatch(api.render(state),/class="psc-grid"/);
 assert.match(api.render(state),/固定傷害加值/,"原初野獸傷害常數必須有明確標示");
 assert.doesNotMatch(api.render(state),/不等於熟練加值/,"原初野獸固定傷害提示應保持精簡");
 assert.equal(hp("companion","land"),20);

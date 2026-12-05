@@ -1367,7 +1367,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=20261121-lorebook-pc-v1">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=1">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
-<link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
+<link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261205-step-title-bg-full-v1">
 <link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261205-spotlight">
 </head>
 <body class="wcs-inner">
@@ -1802,29 +1802,29 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/feat-purpose-5r.js"></script>
 <script src="assets/data/feat-house-2024-catalog.js"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
-<script src="assets/data/magic-items-5r.js?v=20261026-ref-v1"></script>
-<script src="assets/data/magic-items-5r-zh.js?v=20261027-zh-v4"></script>
+<script src="assets/data/magic-items-5r.js?v=14f6c2581250f7c4"></script>
+<script src="assets/data/magic-items-5r-zh.js?v=5a7a47a5db923b21"></script>
 <script src="assets/data/creatures-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
-<script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
-<script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=c38e01fd6f3617b0"></script>
+<script src="assets/data/player-reference-5r-meta.js?v=7b094885192895e4"></script>
+<script src="assets/data/player-reference-zh-meta.js?v=689633d489efc4db"></script>
+<script src="assets/magic-item-import-5r.js?v=17d33cab36d0324a"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
-<script src="assets/starting-resources-5r.js?v=20261127-a"></script>
-<script src="assets/starting-resources-ui-5r.js?v=60bd32b9b7d86779"></script>
-<script src="assets/shop-market-5r.js?v=20261114-v1"></script>
+<script src="assets/starting-resources-5r.js?v=c92bccc498687fde"></script>
+<script src="assets/starting-resources-ui-5r.js?v=334ef13a21cd20ae"></script>
+<script src="assets/shop-market-5r.js?v=5b1cd3f40beaf3b5"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=20261114c"></script>
-<script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
+<script src="assets/player-reference-5r.js?v=faf2d5f9011e38a3"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
 <script src="assets/class-reference-5r.js?v=20261127-encyclopedia-completeness-v1"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=20261113-warlock-v1"></script>
-<script src="assets/creature-import-5r.js?v=20261125-fixed-label-short-v1"></script>
+<script src="assets/warlock-familiar-5r.js?v=20261205-creature-sheet-parity-v1"></script>
+<script src="assets/creature-import-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=20261125-creature-hp-v1"></script>
-<script src="assets/play-status-creatures-5r.js?v=20261125-fixed-label-short-v1"></script>
+<script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
+<script src="assets/play-status-creatures-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/play-status-rest-5r.js?v=20261114-v2"></script>
 <script src="assets/play-status-undo-5r.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
@@ -1838,7 +1838,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/play-action-deck-5r.js?v=207-v2"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=207-v2"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=magic196-dice-integrate-20261205"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -5486,8 +5486,9 @@ function unarmoredOptions(){
  return out;
 }
 /* 未指定時自動採用職業的被動無甲防禦 */
+function effectiveGear5R(){return window.MagicItemImport5R?.effectiveEquipment(S)||{armor:S.gear?.armor||"",shield:!!S.gear?.shield,notes:[]}}
 function resolveUnarmored(){
- const list=unarmoredOptions().filter(x=>!S.gear.shield||!x.noShield);
+ const list=unarmoredOptions().filter(x=>!effectiveGear5R().shield||!x.noShield);
  const k=S.gear.unarmored;
  if(k&&k!=="auto"){const f=list.find(x=>x.k===k);if(f)return f}
  return list.find(x=>x.auto)||list.find(x=>x.k==="none");
@@ -5498,15 +5499,15 @@ function speedInfo(){
  let sp=S.sp.speed;const rows=[{l:S.sp.n+"(基礎)",v:sp}];
  if(S.sp.n==="精靈"&&(S.spChoices.eLine==="木精靈"||S.ruleset==="2014"&&S.spChoices.subrace==="木精靈")&&sp<35){rows.push({l:"木精靈血統",v:35-sp});sp=35}
  const n=S.cls?.n,barbLv=S.ruleset==="2014"?classLevel("野蠻人"):(n==="野蠻人"?S.level:0),monkLv=S.ruleset==="2014"?classLevel("武僧"):(n==="武僧"?S.level:0);
- const a=ARMORS.find(x=>x.n===S.gear.armor);
+ const eq=effectiveGear5R(),a=ARMORS.find(x=>x.n===eq.armor);
  if(barbLv>=5&&(!a||a.cat!=="重甲")){sp+=10;rows.push({l:"快速移動(野蠻人 5 級)",v:10})}
- if(monkLv>=2&&!S.gear.armor&&!S.gear.shield){
+ if(monkLv>=2&&!eq.armor&&!eq.shield){
    const b=monkLv>=18?30:monkLv>=14?25:monkLv>=10?20:monkLv>=6?15:10;
    sp+=b;rows.push({l:`無甲移動(${S.level} 級)`,v:b});
  }
  if(n==="遊俠"&&S.level>=6){sp+=10;rows.push({l:"漫遊者(6 級)",v:10})}
  const str=finalScore("str");
- if(a&&a.str&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
+ if(a&&a.str&&!eq.armorCopy?.ignoreStrength&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
  return {total:Math.max(0,sp),rows};
 }
 /* ── 豁免:併入職業授予的額外熟練與靈光加值 ── */
@@ -5556,8 +5557,8 @@ function acInfo(){
  const dm=dex!=null?mod(dex):0;
  const rows=[],notes=[];
  let total=0;
- const g=S.gear, ap=armorProf();
- const a=ARMORS.find(x=>x.n===g.armor);
+ const g=S.gear, ap=armorProf(),eq=effectiveGear5R();
+ const a=ARMORS.find(x=>x.n===eq.armor);
  if(a){
    total=a.ac;rows.push({l:`${a.n}(${a.cat}基礎)`,v:a.ac});
    if(a.cat==="輕甲"){total+=dm;rows.push({l:"敏捷調整值",v:dm})}
@@ -5567,10 +5568,10 @@ function acInfo(){
      total+=use;rows.push({l:`敏捷調整值(中甲上限 +${cap}${hasFeatNamed("中甲大師")?",中甲大師":""})`,v:use});
      if(dm>cap)notes.push(`敏捷調整值 ${fmt(dm)} 超出中甲上限,只計 +${cap}`);
    }else rows.push({l:"重甲不計敏捷調整值",v:0});
-   if(!ap[a.cat])notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
+   if(!ap[a.cat]&&!eq.armorCopy?.trainedWithThisArmor)notes.push(`你未受過${a.cat}訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術`);
    const str=finalScore("str");
-   if(a.str&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
-   if(a.stealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
+   if(a.str&&!eq.armorCopy?.ignoreStrength&&str!=null&&str<a.str)notes.push(`${a.n}需要力量 ${a.str}(你為 ${str}):速度降低 10 呎`);
+   if(a.stealth&&!eq.armorCopy?.ignoreArmorStealth)notes.push(`${a.n}使隱匿檢定具有劣勢`);
  }else{
    const u=resolveUnarmored();
    total=u.base;rows.push({l:u.label.split("(")[0]+"(基礎)",v:u.base});
@@ -5579,15 +5580,18 @@ function acInfo(){
      const f=finalScore(u.extra);const em=f!=null?mod(f):0;
      total+=em;rows.push({l:ABN[u.extra]+"調整值",v:em});
    }
-   if(u.noShield&&g.shield)notes.push("武僧的無甲防禦要求不持盾,盾牌加值不計入");
+   if(u.noShield&&eq.shield)notes.push("武僧的無甲防禦要求不持盾,盾牌加值不計入");
  }
  /* 盾牌 */
  const monkNoShield=!a&&resolveUnarmored().noShield;
- if(g.shield&&!monkNoShield){
+ if(eq.shield&&!monkNoShield){
    if(S.ruleset==="2024"&&!ap.盾牌){rows.push({l:"盾牌（未受訓）",v:0});notes.push("你未受過盾牌訓練，無法獲得盾牌 AC 加值")}
    else{total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});if(!ap.盾牌)notes.push("你未受過盾牌訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術")}
  }
  /* 戰鬥風格:防禦 */
+ if(a&&eq.armorCopy?.bonus){total+=eq.armorCopy.bonus;rows.push({l:eq.armorCopy.name,v:eq.armorCopy.bonus})}
+ if(eq.shieldCopy?.bonus&&!monkNoShield&&ap.\u76fe\u724c){total+=eq.shieldCopy.bonus;rows.push({l:eq.shieldCopy.name,v:eq.shieldCopy.bonus})}
+ notes.push(...(eq.notes||[]));
  const defenseStyle=S.ruleset==="2014"?Object.values(S.classChoices14||{}).some(x=>x.style==="防禦"):validClassStyle2024()==="防禦";
  if(defenseStyle&&a){total+=1;rows.push({l:"戰鬥風格:防禦",v:1})}
  else if(defenseStyle&&!a)notes.push("戰鬥風格「防禦」只在穿著護甲時生效");
@@ -5612,7 +5616,7 @@ function weaponLine(name){
  /* 武僧武術:簡易武器與輕型軍用武器可用敏捷 */
  let monkNote="";
  const monkLv=S.ruleset==="2014"?classLevel("武僧"):(S.cls?.n==="武僧"?S.level:0);
- if(monkLv>0&&!S.gear?.armor&&!S.gear?.shield&&w[0].includes("近戰")&&(S.ruleset==="2024"?(w[0].startsWith("簡易")||/輕型/.test(w[3])):(w[1]==="短劍"||(w[0].startsWith("簡易")&&!/重型|雙手/.test(w[3]))))){
+ if(monkLv>0&&!effectiveGear5R().armor&&!effectiveGear5R().shield&&w[0].includes("近戰")&&(S.ruleset==="2024"?(w[0].startsWith("簡易")||/輕型/.test(w[3])):(w[1]==="短劍"||(w[0].startsWith("簡易")&&!/重型|雙手/.test(w[3]))))){
    if(dm>ab){ab=dm;abn="敏捷"}
    const md=S.ruleset==="2014"?(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4):(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6);
    monkNote=`武術骰 d${md} 可替代傷害骰`;
@@ -7822,13 +7826,14 @@ document.addEventListener("click",e=>{const b=e.target.closest?.("[data-market-s
 /* 裝備面板 */
 function gearPanel(){
  if(!S.cls)return "";
- const g=S.gear, ap=armorProf();
+ const g=S.gear, ap=armorProf(),eq=effectiveGear5R();
  let h=`<div class="fs-sec" style="grid-column:1/-1"><div class="st">裝備</div>`;
  if(S.ruleset==="2014")h+=`<div class="play-box"><div class="pt">PHB 2014 初始裝備</div><div style="font-size:12.5px;line-height:1.7">${startGearMode2014()==="gold"?`已選擇全部起始金錢${S.startGear14?.goldGp?`：${S.startGear14.goldGp} gp`:"（尚未擲骰）"}`:`已在職業頁選擇起始套裝：${startingGearText2014()}`}</div><button type="button" data-go="0" style="margin-top:7px">返回職業頁調整</button></div>`;
  else h+=`<div class="play-box"><div class="pt">2024 初始裝備</div><p>${isStartingGear24Final()?"✓ 職業與背景的初始裝備已確認，已加入下方裝備與金錢。":"尚未最終確認初始裝備。請至創角的初始裝備步驟選取職業與背景方案。"} </p><button type="button" data-go="14">${isStartingGear24Final()?"查看或調整初始裝備":"前往初始裝備選擇"} →</button></div>`;
  /* 護甲 */
  const un=unarmoredOptions();
  h+=`<div class="play-box"><div class="pt">護甲與盾牌</div><div class="gear-ctl gear-ctl--armor">
+   ${eq.armorCopy||eq.shieldCopy?'<div class="row" data-effective-magic-armor><span>\u5be6\u969b\u914d\u7f6e\uff1a'+escFeatureHTML(eq.armorCopy?.name||eq.armor||"\u7121\u7532")+' / '+escFeatureHTML(eq.shieldCopy?.name||(eq.shield?"\u76fe\u724c":"\u7121\u76fe"))+'\uff1b\u4e0b\u65b9\u70ba\u666e\u901a\u88dd\u5099\u5099\u7528\u914d\u7f6e\u3002</span><button type="button" id="restoreOrdinaryArmor">\u6062\u5fa9\u666e\u901a\u88dd\u5099</button></div>':""}
    <select id="armorSel">
      <optgroup label="不著甲">${un.map(u=>`<option value="U:${u.k}"${(!g.armor&&resolveUnarmored().k===u.k)?" selected":""}>${u.label}${u.auto?"（職業特性 · 自動）":""}</option>`).join("")}</optgroup>
      ${["輕甲","中甲","重甲"].map(cat=>`<optgroup label="${cat}${ap[cat]?"":S.ruleset==="2024"?" — 未受訓":" — 未熟練"}">${
@@ -8480,7 +8485,7 @@ function renderPlayStatusTab(){
   </section>
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
-  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
+  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}${window.MagicItemImport5R?.playAmmoHTML(S)||""}${window.MagicItemImport5R?.playArmorRuleHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
@@ -10223,11 +10228,13 @@ function renderFinal(){
  const asel=$("armorSel");
  if(asel)asel.onchange=()=>{
    const v=asel.value;
+   window.MagicItemImport5R?.clearNumericWear(S,"armor");
    if(v.startsWith("U:")){g.armor="";g.unarmored=v.slice(2)}else{g.armor=v.slice(2)}
    renderFinal();update();autoSave();
  };
  const sc=$("shieldChk");
- if(sc)sc.onchange=()=>{g.shield=sc.checked;renderFinal();update();autoSave()};
+ if(sc)sc.onchange=()=>{window.MagicItemImport5R?.clearNumericWear(S,"shield");g.shield=sc.checked;renderFinal();update();autoSave()};
+ const restoreArmor=$("restoreOrdinaryArmor");if(restoreArmor)restoreArmor.onclick=()=>{window.MagicItemImport5R?.clearNumericWear(S,"armor");window.MagicItemImport5R?.clearNumericWear(S,"shield");renderFinal();update();autoSave()};
  const ma=$("miscAC"), ml=$("miscLabel");
  if(ma)ma.onchange=()=>{g.miscAC=parseInt(ma.value)||0;renderFinal();update();autoSave()};
  if(ml)ml.oninput=()=>{g.miscLabel=ml.value;autoSave()};
@@ -10408,7 +10415,7 @@ function exportJSON(){
    子職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>{const si=n===S.cls?.n?S.sub:S.classSubs[n],sub=si!==undefined&&si!==null?PROG_2014[n].subs[+si]:null;return [n,sub?{名稱:sub.n,特性:Object.entries(sub.f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)}:null]})):(S.sub!=null&&prog())?Object.entries(prog().subs[S.sub].f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"",prog().subs[S.sub].n,+l)):[],
    生命值上限:hpTotal(),護甲等級:ac?.total??null,
    護甲等級構成:ac?ac.rows.map(r=>({名稱:r.l,加值:r.v})):[],
-   護甲等級備註:ac?.notes||[],目前護甲:S.gear.armor||null,持盾:!!S.gear.shield,
+   護甲等級備註:ac?.notes||[],目前護甲:effectiveGear5R().armorCopy?.name||effectiveGear5R().armor||null,持盾:effectiveGear5R().shield,魔法護甲ID:effectiveGear5R().armorCopy?.id||null,魔法盾牌ID:effectiveGear5R().shieldCopy?.id||null,有效魔法護甲:effectiveGear5R().armorCopy||null,
    創角確認狀態:{職業:!!S.classConfirmed,背景:!!S.bgConfirmed,物種:!!S.spConfirmed,屬性:!!S.abilitiesConfirmed,技能:!!S.skillsConfirmed,子職業:!!S.subConfirmed},
    速度:speedInfo()?speedInfo().total:null,
    速度構成:speedInfo()?speedInfo().rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v):null
@@ -10519,8 +10526,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=f0aaff20c9f252a4"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-d45f2a070f8a4390"></script>
+<script src="assets/character-sheet-export.js?v=f17f831c73556305"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=xlsx-0989557d425a3ad4"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>

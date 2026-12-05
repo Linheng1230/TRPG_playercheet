@@ -5,7 +5,7 @@ Upstream: 5etools-mirror-3/5etools-src v2.37.0, commit 8c026b807fac21862a309379a
 ## Scope
 
 - Raw XDMG item-source records: 584. This includes mundane treasure/trade goods and must not be called 584 magic items.
-- Actual generated XDMG magic items (`rarity != none`): 435.
+- Direct XDMG magic items (`rarity != none`): 435; 114 reviewed concrete numeric weapons, 39 armor/shields, and 15 ammunition variants, and 18 special armor variants; total 621.
 - Creatures: XMM 503 + XPHB 15 + XDMG 2 = 520.
 - Builder: `scripts/build-5r-player-reference.py`.
 - Generated data: `assets/data/magic-items-5r.js`, `assets/data/creatures-5r.js`, `assets/data/player-reference-5r-meta.js`.
@@ -55,3 +55,21 @@ Other spell-referenced summons and Large Beast mount candidates are optional **r
 PHB 2024 Equipment > Mounts and Other Animals is the provenance for eight standard listed animal forms: Camel, Elephant, Draft Horse, Riding Horse, Mastiff, Mule, Pony, Warhorse. Exact XMM canonical English names are used for this deliberate whitelist. Mounted Combat independently requires a willing creature with suitable anatomy, one size category larger than the rider. Only trained mounts can be controlled. Medium Mastiff/Mule/Pony are suitable by size only for Small-or-smaller riders; the PHB equipment table does not waive these conditions.
 
 The XPHB Otherworldly Steed belongs to Find Steed, its own spell category. Other derived Large+ non-swarm walking Beasts remain special candidates requiring DM adjudication. The three mutually exclusive tiers partition the combined mount filter (8 standard + 1 spell + 37 other = 46). No canonical stat block or schema modified. Saved mount reference IDs must use the same classifier to retain Medium standard mounts through JSON save-load, and adding reference cards never grants a creature, saddle, training or spell.
+
+## Reviewed open-rule numeric weapon variants
+
+Original 435 records and translations are preserved. The existing builder expands the three reviewed +1/+2/+3 Weapon definitions into 114 fixed-base choices (38 existing 2024 weapons each), total 549. Base stats remain in the existing creator weapon registry; fixed attack/damage bonus applies only when the specific copy is held. No premium DMG text or private loot tables added. DM price review continues through the existing shop.
+
+The new summaries and independent Traditional Chinese adaptation are based on the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode). Changes: concise restatement, translation and concrete base-weapon expansion. Existing Chinese corpus attribution remains unchanged.
+
+### Reviewed numeric armor and shields
+
+SRD 5.2.1 pp. 210, 243: 36 concrete armor variants and 3 shields; total 588 entries in this candidate. Ordinary gear is retained as a backup configuration. Exactly one magic armor and one magic shield can replace it while explicitly worn/held; untrained shield bonuses are not applied. Other AC bonuses require duplicate review. See the attribution above. No private loot tables or non-SRD rules added.
+
+### Reviewed numeric ammunition
+
+SRD 5.2.1 p.209: 15 concrete single-piece ammunition variants; total 603. The initial resource grant requires an explicit DM-approved quantity, records it atomically and preserves earlier receipts. The shop uses a DM-approved price per piece; ten pieces have the value of a potion of the same rarity. The combat resource panel previews a single shot with the compatible configured weapon, never modifies permanent weapon stats, and records the player/DM-confirmed hit and recovery outcome. Recovered hits become mundane inventory; recovered misses retain magic. No premium source or private tables are distributed.
+
+### Reviewed special armor
+
+SRD 5.2.1 pp.209, 220, 231: eight adamantine armor, eight mithral armor and two elven chain choices. Uses the existing one-per-slot effective equipment projection. Mithral removes only its own armor Strength and Stealth restrictions; elven training applies only to the specific equipped armor and adds +1 AC. Adamantine converts incoming critical hits to normal hits while worn: the player/DM resolves the attack outcome manually with an active rule reminder. No global training, blanket Stealth advantage, or automatic damage reduction. No premium data distributed.

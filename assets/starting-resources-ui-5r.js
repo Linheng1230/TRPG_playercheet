@@ -8,6 +8,7 @@ const modes={official:"本機 D100 表（已載入）",choose:"自由選擇／DM
 const localTables=new Map();
 const loadedThemes=rarity=>R.themes.filter(t=>localTables.has(t+":"+rarity));
 const catalog=()=>window.ZIZI_5R_MAGIC_ITEMS||[];
+const ammo=x=>x?.variantRule==="numeric-ammo-srd521";
 const name=x=>{const z=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]?.nameZh;return z?z+" "+x.name:x.name};
 const roll=n=>1+Math.floor(Math.random()*n);
 const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
@@ -50,7 +51,7 @@ function receiptText(el,s,r,items){
  node("p","已領取（創角 Lv"+r.level+"）：額外 "+r.gp+" GP。",el);
  if(r.level!==s.level)node("p","目前等級與領取時不同；不會自動補發、回收或重擲。請由 DM 裁定。",el);
  const ul=node("ul",undefined,el);
- for(const id of r.ids||[]){const x=items.find(v=>v.id===id);node("li",x?name(x):id,ul)}
+ for(const [i,id] of (r.ids||[]).entries()){const x=items.find(v=>v.id===id);node("li",(x?name(x):id)+(r.quantities?.[i]?" ?"+r.quantities[i]:""),ul)}
 }
 function render(parent,s,refresh,save,notify){
  if(!parent||s.ruleset!=="2024"||!s.gear||!s.cls)return;
@@ -115,12 +116,17 @@ function render(parent,s,refresh,save,notify){
   const allowed=candidates(slot,rarity,items);
   const sorted=[...allowed].sort((a,b)=>name(a).localeCompare(name(b),"zh-Hant"));
   const itemSelect=select(card,"取得物品",[["","— 請選擇 —"],...sorted.map(x=>[x.id,name(x)+(x.attunement?"（需同調）":"")])],allowed.some(x=>x.id===slot.id)?slot.id:"",v=>{slot.id=v;change()});if(slot.mode==="custom")itemSelect.disabled=true;
-  const x=allowed.find(x=>x.id===slot.id);if(x)node("p",x.attunement?"需同調；領取不等於已同調或已裝備。":"無同調要求；領取不等於已裝備。",card);
+  const x=allowed.find(x=>x.id===slot.id);
+  if(ammo(x)){
+   if(slot.ammoId!==slot.id){slot.ammoId=slot.id;slot.ammoQty=null}
+   numeric(card,"DM \u6838\u5b9a\u5f48\u85e5\u767c\u6578\uff08\u901a\u5e38 10 \u6216 20\uff09",99,slot.ammoQty,v=>{slot.ammoQty=v;change()});
+  }else{slot.ammoId=null;slot.ammoQty=null}
+  if(x)node("p",x.attunement?"需同調；領取不等於已同調或已裝備。":"無同調要求；領取不等於已裝備。",card);
  });
- const validPlan=()=> (!b.multiplier||valid(d.d10,10))&&d.slots.every((slot,i)=>["official","choose","custom"].includes(slot.mode)&&candidates(slot,b.slots[i],items).some(x=>x.id===slot.id));
+ const validPlan=()=> (!b.multiplier||valid(d.d10,10))&&d.slots.every((slot,i)=>["official","choose","custom"].includes(slot.mode)&&candidates(slot,b.slots[i],items).some(x=>x.id===slot.id&&(!ammo(x)||slot.ammoId===slot.id&&valid(slot.ammoQty,99))));
  const apply=btn(box,"DM 已同意，確認領取額外資源",()=>{
   if(!validPlan()||!confirm("確認本次創角額外資源？金幣與物品將加入既有背包；不得於一般升級重複領取。"))return;
-  const result=R.grant(s,{d10:d.d10,ids:d.slots.map(x=>x.id),records:d.slots.map((x,i)=>({mode:x.mode,theme:x.mode==="official"?x.theme:null,themeRoll:x.mode==="official"?x.themeRoll:null,d100:x.mode==="official"?x.d100:null,verification:x.mode==="official"?"local-table":"not-official-table"}))},items,(state,id)=>window.MagicItemImport5R.add(state,id));
+  const result=R.grant(s,{d10:d.d10,ids:d.slots.map(x=>x.id),quantities:d.slots.map(x=>ammo(items.find(v=>v.id===x.id))?x.ammoQty:1),records:d.slots.map((x,i)=>({mode:x.mode,theme:x.mode==="official"?x.theme:null,themeRoll:x.mode==="official"?x.themeRoll:null,d100:x.mode==="official"?x.d100:null,verification:x.mode==="official"?"local-table":"not-official-table"}))},items,(state,id,qty)=>window.MagicItemImport5R.add(state,id,qty));
   if(!result.ok){notify("無法領取："+result.reason);return}
   delete s.gear.startingResourcesDraft2024;save(true);notify("已加入角色背包；不會自動同調");refresh();
  });

@@ -10,6 +10,12 @@ on:
       - assets/starting-resources-5r.css
       - tests/qa-starting-resources-5r.js
       - tests/qa-starting-resources-browser.js
+      - tests/qa-srd-numeric-weapon-browser.cjs
+      - tests/qa-srd-numeric-armor-browser.cjs
+      - tests/qa-srd-numeric-ammo-browser.cjs
+      - tests/qa-srd-special-armor-browser.cjs
+      - assets/data/magic-items-5r.js
+      - assets/magic-item-import-5r.js
       - assets/site-nav-ux-5r.js
       - assets/academy-guided-creator.js
       - tests/qa-class-starting-gear-2024.js
@@ -66,6 +72,10 @@ jobs:
           export QA_SCREENSHOT_DIR="$RUNNER_TEMP/gear"
           node tests/qa-class-starting-gear-ui-2024.js
           node tests/qa-starting-resources-browser.js
+          node tests/qa-srd-numeric-weapon-browser.cjs
+          node tests/qa-srd-numeric-armor-browser.cjs
+          node tests/qa-srd-numeric-ammo-browser.cjs
+          node tests/qa-srd-special-armor-browser.cjs
           node tests/qa-creator-initial-gear-live-browser.js
           node tests/qa-global-nav-roundtrip.js
           export QA_PDF_FILE="$RUNNER_TEMP/gear/valor-proficiency.pdf"

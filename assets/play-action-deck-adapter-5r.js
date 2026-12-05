@@ -2,7 +2,7 @@
 function playStatusActionDeckHTML(affectedD20=x=>x){
  const api=window.PlayActionDeck5R;
  if(!api)return "";
- const edition=S.ruleset;
+ const edition=S.ruleset,eq=typeof effectiveGear5R==="function"?effectiveGear5R():{armor:S.gear?.armor,shield:S.gear?.shield};
  const db=edition==="2014"?SPELLS14:SPELLS;
  const byName=new Map(db.map(sp=>[sp.n,sp]));
  const metadata=spellMetaDb();
@@ -71,14 +71,15 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   r.rollOptions=window.SharedSpellDice5R?.options(edition,r.rollSpell,S.level,ranks,profile)||[];
  }
  const crossbowExpert=edition==="2024"&&hasFeatNamed("弩術專家");
- const weapons=(S.gear?.weapons||[]).map(n=>{
-  const w=weaponLine(n);if(!w)return null;
+ const projectWeapon=(w,n,name,magic=false)=>{
+  if(!w)return null;
   const d=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
   if(!d)return null;
-  return {name:displayName5R("weapons",n),attack:fmt(affectedD20(w.atk)),attackBonus:affectedD20(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
- }).filter(Boolean);
+  return {name, ...(magic?{fixedDamageBonus:w.bonus}:{}),attack:fmt(affectedD20(w.atk)),attackBonus:affectedD20(w.atk),damage:w.dmg,die:w.die||d[1],damageType:w.type||d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[magic?w.note:"",w.monkNote,w.archery?"射術：命中 +2":"",w.prof?"熟練":"未熟練",/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",eq.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};
+ };
+ const weapons=(S.gear?.weapons||[]).map(n=>projectWeapon(weaponLine(n),n,displayName5R("weapons",n))).filter(Boolean);
  for(const w of window.MagicItemImport5R?.configuredWeaponLines(S,weaponLine)||[]){
-  weapons.push({name:w.name,attack:fmt(affectedD20(w.atk)),attackBonus:affectedD20(w.atk),damage:w.dmg,die:w.die,damageType:w.type,ability:w.ab,fixedDamageBonus:w.bonus,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"),vers:w.vers,note:[w.note,w.prof?"熟練":"未熟練"].join(" · ")});
+  const row=projectWeapon(w,w.w[1],w.name,true);if(row)weapons.push(row);
  }
  const style=edition==="2024"?validClassStyle2024():Object.values(S.classChoices14||{}).map(x=>x.style).join("、");
  for(const w of weapons){
@@ -103,7 +104,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const sm=mod(finalScore("str")),dm=finalScore("dex")!=null?mod(finalScore("dex")):null,monkLv=modifierClassLevel("武僧");
   const note=["基礎徒手打擊，熟練；非輕型武器"];
   if(edition==="2024")note.push("也可依規則選擇擒抱或推撞");
-  if(monkLv&&!S.gear?.armor&&!S.gear?.shield&&dm!=null){
+  if(monkLv&&!eq.armor&&!eq.shield&&dm!=null){
    const die=edition==="2024"?(monkLv>=17?12:monkLv>=11?10:monkLv>=5?8:6):(monkLv>=17?10:monkLv>=11?8:monkLv>=5?6:4);
    const ab=Math.max(sm,dm);
    note.push("武術選項：未穿甲、不持盾且徒手或只持武僧武器時，命中 "+fmt(ab+pb())+"，1d"+die+(ab?fmt(ab):"")+" 鈍擊");
@@ -111,7 +112,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   if(edition==="2024"&&/徒手戰鬥|Unarmed Fighting/i.test(style||""))note.push("徒手戰鬥風格：1d6"+(sm?fmt(sm):"")+" 鈍擊；未持武器或盾牌時可用 1d8"+(sm?fmt(sm):""));
   unarmed={attack:fmt(affectedD20(sm+pb())),attackBonus:affectedD20(sm+pb()),damage:Math.max(0,1+sm)+" 鈍擊",note:note.join(" · ")};
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,unarmed,shield:!!eq.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }

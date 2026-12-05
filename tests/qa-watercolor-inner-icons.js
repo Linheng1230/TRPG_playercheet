@@ -56,6 +56,7 @@ const sv=http.createServer((req,res)=>{
        return {activeStep:panel?.dataset.step||"none",currentText:current?.textContent?.trim()||"",
          navBg:navIcon.backgroundImage,navSize:[navIcon.width,navIcon.height],navDisplay:navIcon.display,
          titleBg:titleIcon?.backgroundImage||"none",titleDisplay:header?getComputedStyle(header).display:"missing",
+         titlePanelBg:header?getComputedStyle(header).backgroundImage:"none",titlePanelBgSize:header?getComputedStyle(header).backgroundSize:"none",
          primaryRows:[...new Set(items.map(b=>Math.round(b.getBoundingClientRect().top)))].length,
          overhang:document.documentElement.scrollWidth-innerWidth,
          backCount:document.querySelectorAll("nav.steps .nav-primary .nav-ux-back").length,
@@ -66,6 +67,10 @@ const sv=http.createServer((req,res)=>{
      assert.ok(result.navBg.includes("/"+slug+".png"),"correct transparent icon "+name);
      assert.equal(result.primaryRows,1,"one-row site navigation "+name+" "+width);
      assert.ok(result.overhang<=1,"horizontal overflow "+name+" "+width+" "+result.overhang);
+     if(["creator","shop"].includes(slug)){
+       assert.ok(result.titlePanelBg.includes("linear-gradient"),"heading background present "+name+" "+width);
+       assert.equal(result.titlePanelBgSize,"100% 100%","full-width painted heading, no orphan square "+name+" "+width);
+     }
      if(step!=="7")assert.ok(result.titleBg.includes("/"+slug+".png"),"matching heading icon "+name);
      if(["sheet","spells","shop","play"].includes(slug))
        await page.screenshot({path:path.join(out,slug+"-"+width+".png")});

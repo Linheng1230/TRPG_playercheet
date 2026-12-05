@@ -37,13 +37,20 @@ function grant(state,plan,catalog,add){
  try{
   const b=budget(state.level),ids=plan.ids,byId=new Map(catalog.map(x=>[x.id,x]));
   if(state.level===1||!Array.isArray(ids)||ids.length!==b.slots.length||ids.some((id,i)=>byId.get(id)?.rarity!==b.slots[i]))throw new Error("invalid slots");
+  const quantities=plan.quantities??ids.map(()=>1);
+  const ammo=id=>byId.get(id)?.variantRule==="numeric-ammo-srd521";
+  if(!Array.isArray(quantities)||quantities.length!==ids.length||ids.some((id,i)=>!Number.isSafeInteger(quantities[i])||quantities[i]<1||quantities[i]>99||(!ammo(id)&&quantities[i]!==1)||(ammo(id)&&!Array.isArray(plan.quantities))))throw new Error("invalid or unconfirmed quantities");
   const gp=gold(state.level,plan.d10);
   const draft={...state,gear:JSON.parse(JSON.stringify(state.gear))};
   const wallet=draft.gear.gold||{pp:0,gp:0,sp:0,cp:0};
   if(!Number.isSafeInteger(wallet.gp)||wallet.gp<0||!Number.isSafeInteger(wallet.gp+gp))throw new Error("invalid wallet");
-  for(const id of ids)if(!add(draft,id)?.ok)throw new Error("item import failed");
+  for(const [i,id] of ids.entries()){
+   const count=()=>Number(draft.gear.magicItems?.find(x=>x.id===id)?.qty||0),before=count();
+   if(!add(draft,id,quantities[i])?.ok)throw new Error("item import failed");
+   if(ammo(id)&&count()!==before+quantities[i])throw new Error("ammunition quantity mismatch");
+  }
   draft.gear.gold={...wallet,gp:wallet.gp+gp};
-  draft.gear.startingResources2024={version:1,level:state.level,gp,d10:b.multiplier?plan.d10:null,ids:[...ids],records:Array.isArray(plan.records)?JSON.parse(JSON.stringify(plan.records)):[]};
+  draft.gear.startingResources2024={version:1,level:state.level,gp,d10:b.multiplier?plan.d10:null,ids:[...ids],...(ids.some(ammo)?{quantities:[...quantities]}:{}),records:Array.isArray(plan.records)?JSON.parse(JSON.stringify(plan.records)):[]};
   state.gear=draft.gear;return {ok:true,receipt:state.gear.startingResources2024};
  }catch(e){return {ok:false,reason:e.message}}
 }

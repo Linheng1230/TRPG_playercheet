@@ -202,9 +202,25 @@ pairs={}
 for src in (cn_items,cn_mon,cn_spells):
     collect_pairs(src,pairs)
 
+from importlib.util import spec_from_file_location, module_from_spec
+_variant_spec=spec_from_file_location("player_reference_builder",REPO/"scripts/build-5r-player-reference.py")
+_variant_builder=module_from_spec(_variant_spec)
+_variant_spec.loader.exec_module(_variant_builder)
 item_zh={}
 missing=[]
 for x in items:
+    if x.get("variantRule")=="numeric-weapon-srd521":
+        item_zh[x["id"]]=_variant_builder.numeric_weapon_zh(x)
+        continue
+    if x.get("variantRule")=="numeric-armor-srd521":
+        item_zh[x["id"]]=_variant_builder.numeric_armor_zh(x)
+        continue
+    if x.get("variantRule")=="numeric-ammo-srd521":
+        item_zh[x["id"]]=_variant_builder.numeric_ammo_zh(x)
+        continue
+    if x.get("variantRule")=="special-armor-srd521":
+        item_zh[x["id"]]=_variant_builder.special_armor_zh(x)
+        continue
     src=item_ix.get((x["name"],"XDMG"))
     if not src:
         missing.append(("item",x["name"])); continue
@@ -287,8 +303,8 @@ if missing:
 
 out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
-(out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
+(out/"magic-items-5r-zh.js").write_text(license_header+'/* SRD 5.2.1 reviewed weapon, armor and ammunition variants: independent Traditional Chinese adaptation, CC BY 4.0; attribution in docs/PLAYER_REFERENCE_DATA_SOURCE.md. */\n'+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
 (out/"creatures-5r-zh.js").write_text(license_header+"window.ZIZI_5R_CREATURES_ZH=Object.freeze("+json.dumps(creature_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
-meta={"source":"tjliqy/5etools-cn","sourceUrl":"https://github.com/tjliqy/5etools-cn","branch":"cn2.0","commit":CN_COMMIT,"license":"CC BY-NC-SA 4.0","items":len(item_zh),"creatures":len(creature_zh),"conversion":"OpenCC s2twp","canonicalEnglishUnchanged":True}
+meta={"source":"tjliqy/5etools-cn","sourceUrl":"https://github.com/tjliqy/5etools-cn","branch":"cn2.0","commit":CN_COMMIT,"license":"CC BY-NC-SA 4.0","items":len(item_zh),"srdNumericWeaponVariants":sum(x.get("variantRule")=="numeric-weapon-srd521" for x in items),"srdNumericArmorVariants":sum(x.get("variantRule")=="numeric-armor-srd521" for x in items),"srdNumericAmmoVariants":sum(x.get("variantRule")=="numeric-ammo-srd521" for x in items),"srdSpecialArmorVariants":sum(x.get("variantRule")=="special-armor-srd521" for x in items),"creatures":len(creature_zh),"conversion":"OpenCC s2twp","canonicalEnglishUnchanged":True}
 (out/"player-reference-zh-meta.js").write_text("window.ZIZI_5R_PLAYER_REFERENCE_ZH_META=Object.freeze("+json.dumps(meta,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
 print(json.dumps(meta,ensure_ascii=False,indent=2))
