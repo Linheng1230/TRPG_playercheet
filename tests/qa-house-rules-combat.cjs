@@ -57,3 +57,49 @@ check("scroll cooldown and illegal cast do not roll; original mode untouched",()
  const x=h.crossListScroll(house,{...scroll,spellLevel:0,arcanaModifier:0},{rng:()=>10});assert.equal(x.dc,10);assert(x.castAllowed);
 });
 console.log("HOUSE COMBAT POLICY "+count+"/"+count+" PASS (no website activation)");
+
+if(process.argv.includes("--deck-browser")){
+ const path=require("node:path");
+ const {chromium}=require("playwright");
+ (async()=>{
+  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||"chrome"});
+  try{
+   const page=await browser.newPage({viewport:{width:390,height:844}});
+   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+   await page.setContent('<!doctype html><html lang="zh-TW"><body><main id="actions"></main></body></html>');
+   const add=async name=>page.addScriptTag({path:path.resolve(__dirname,"../assets",name)});
+   for(const name of ["shared-dice-core.js","house-rules-p0-5r.js","shared-dice-ui.js","play-action-deck-5r.js"])await add(name);
+   await page.evaluate(()=>{
+    window.qaProfile=window.HouseRulesP0.PROFILE;
+    window.qaRender=(profile,edition="2024",ability=3)=>{
+     const weapons=[{name:"刺劍",die:"1d8",damageType:"穿刺",ability,attack:"+5",attackBonus:5,damage:"1d8"+(ability>=0?"+":"")+ability+" 穿刺"}];
+     document.getElementById("actions").innerHTML=window.PlayActionDeck5R.render([],{weapons,edition,houseProfile:profile});
+    };
+    window.qaRender(window.qaProfile);
+   });
+   assert.match(await page.locator("#actions").innerText(),/房規重擊尚未載入/);
+   assert.equal(await page.locator("#actions [data-sd-expr]").count(),2);
+   await add("house-rules-combat-5r.js");
+   await page.evaluate(()=>{
+    window.crypto.getRandomValues=buf=>{buf.fill(2);return buf};
+    window.qaRender(window.qaProfile);
+   });
+   const crit=page.locator('#actions button[data-sd-label$="房規重擊（基礎骰）"]');
+   assert.equal(await crit.getAttribute("data-sd-expr"),"1d8+11");
+   await crit.click();
+   assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"14");
+   assert.match(await page.locator(".sd-history .sd-result").first().innerText(),/房規重擊/);
+   await page.evaluate(()=>window.qaRender(null));
+   const normal=page.locator('#actions button[data-sd-label$="重擊"]');
+   assert.equal(await normal.getAttribute("data-sd-expr"),"2d8+3");
+   await normal.click();
+   assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"9");
+   await page.evaluate(()=>window.qaRender(window.qaProfile,"2014"));
+   assert.equal(await page.locator('#actions button[data-sd-label$="重擊"]').getAttribute("data-sd-expr"),"2d8+3");
+   await page.evaluate(()=>window.qaRender(window.qaProfile,"2024",-2));
+   assert.equal(await page.locator('#actions button[data-sd-label$="房規重擊（基礎骰）"]').getAttribute("data-sd-expr"),"1d8+6");
+   assert.deepEqual(errors,[]);
+   console.log("PASS action deck fixture: actual shared dice dock click, house/official/2014, missing-module safety, negative modifier; no creator routing claim");
+  }finally{await browser.close()}
+ })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
+}

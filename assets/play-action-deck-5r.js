@@ -49,14 +49,28 @@
  }
  return {action,bonus,reaction:[],other:[]};
 }
-function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false}={}){
+function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false,houseProfile=null}={}){
     const dice=typeof window!=="undefined"?window.CreatorDiceUI:null;
+    const houseContext={ruleset:edition,profile:houseProfile};
+    const houseActive=typeof window!=="undefined"&&window.HouseRulesP0?.enabled(edition,houseProfile)===true;
+    const combat=houseActive?window.HouseRulesCombat5R:null;
     const rollHit=r=>dice?dice.d20(r.attackBonus,r.name||"\u5f92\u624b\u6253\u64ca",r.attack):escape(r.attack);
     const rollDamage=r=>{
       if(!dice||typeof r.die!=="string"||!/^\d+d\d+$/.test(r.die)||!Number.isInteger(r.damageBonus))return escape(r.damage);
       const add=r.damageBonus>0?"+"+r.damageBonus:r.damageBonus<0?String(r.damageBonus):"";
       const name=r.name+"\u50b7\u5bb3";
-      return dice.button(r.die+add,name,r.damage,"damage")+" \u00b7 "+dice.button(r.die.replace(/^(\d+)d/,(_,n)=>(Number(n)*2)+"d")+add,name+" \u91cd\u64ca","\u91cd\u64ca","damage");
+      const normal=dice.button(r.die+add,name,r.damage,"damage");
+      if(houseActive){
+        if(!combat)return normal+' · <small>房規重擊尚未載入</small>';
+        const parts=r.die.match(/^(\d+)d(\d+)$/);
+        try{
+          const plan=combat.damagePlan(houseContext,{kind:"attack",critical:true,playerControlled:true,
+            base:[{count:Number(parts[1]),faces:Number(parts[2])}],modifier:r.damageBonus});
+          return normal+" · "+dice.button(plan.expression,name+" 房規重擊（基礎骰）","房規重擊（基礎骰）","damage")+
+            '<small> · 確認重擊後使用；偷襲等額外傷害骰依來源另擲。</small>';
+        }catch(_){return normal+' · <small>此武器重擊請依規則手動擲骰</small>'}
+      }
+      return normal+" \u00b7 "+dice.button(r.die.replace(/^(\d+)d/,(_,n)=>(Number(n)*2)+"d")+add,name+" \u91cd\u64ca","\u91cd\u64ca","damage");
     };
     const groups=group(rows),wg=weaponGroups(weapons,{edition,twoWeaponStyle,shield,dualWielder,crossbowExpert});
     const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+rollHit(unarmed)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
