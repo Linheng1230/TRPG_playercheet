@@ -46,7 +46,7 @@ const order={
 const labels={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 const valueList=[15,14,13,12,10,8];
 const sourceClass=()=>S.cls?.n||(typeof pendingClassChoice!=="undefined"?pendingClassChoice?.n:null);
-const canUse=()=>Number.isInteger(S.step)&&S.step>=0&&(S.step<=7||S.step===14);
+const canUse=()=>Number.isInteger(S.step)&&S.step>=0&&(S.step<=7||S.step===14||S.step===11);
 function plan(){
  const cls=sourceClass(),keys=order[cls];
  if(!keys||keys.length!==6||new Set(keys).size!==6)return null;
@@ -183,58 +183,135 @@ function reviewFinish(){
  playButton.disabled=!S.cls;
 }
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
-const pointer=document.createElement("div");pointer.id="dnd5rGuidePointer";pointer.setAttribute("aria-hidden","true");pointer.hidden=true;document.body.append(pointer);
+const pointer=document.createElement("div");pointer.id="dnd5rGuidePointer";pointer.setAttribute("role","group");pointer.setAttribute("aria-label","操作提示");pointer.hidden=true;document.body.append(pointer);
+const shade=document.createElement("div");
+shade.id="journeyShade";shade.hidden=true;shade.setAttribute("aria-hidden","true");document.body.append(shade);
+const caption=document.createElement("div");
+caption.setAttribute("aria-live","polite");
+const back=coachButton("journeyBack","上一步"),next=coachButton("journeyNext","下一步"),skip=coachButton("journeySkip","跳過"),close=coachButton("journeyClose","關閉");
+pointer.append(caption,back,next,skip,close);
+pointer.addEventListener("keydown",event=>{
+ if(event.key==="ArrowRight"){event.preventDefault();if(!next.disabled)next.click();}
+ if(event.key==="ArrowLeft"){event.preventDefault();back.click();}
+});
+back.onclick=()=>hintPrev.click();
+next.onclick=()=>{
+ if(!hintNext.disabled)hintNext.click();
+ else if(S.step===11)hintStop.click();
+};
+skip.onclick=()=>{
+ if(!hintNext.disabled){hintNext.click();return;}
+ if(S.step===11){hintStop.click();return;}
+ suppressedGuideStep=S.step;
+ paintHint();
+};
+close.onclick=()=>hintStop.click();
+const dialogOpen=()=>!!document.querySelector(".modal-bg.open,dialog[open],#sharedDicePanel:not([hidden])");
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&!event.defaultPrevented&&!pointer.hidden&&!dialogOpen()){
+  hintStop.click();document.getElementById("btnNewPlayerGuide")?.focus();
+ }
+});
 const coachTargets={
-  0:[["#classGrid","先選一張感興趣的職業卡"],["#classDetail","閱讀說明後再確認職業"]],
+  0:[["#classGrid","先挑一個想玩的職業。點選卡片就會帶你看詳細能力。"],["#classDetail","看完職業能力後，按原本的「確定職業」。再按網頁的下一步，教學會跟著你前進。"]],
   1:[["#bgGrid","先選背景，再確認背景選項"],["#spGrid","接著選擇你的物種或種族"]],
-  2:[["#methodTabs","選擇屬性的產生方式"],["[data-step='2'] .step-nav","完成分配並確認屬性"]],
-  3:[["[data-step='3'] .step-title","根據職業挑選需要的技能"],["[data-step='3'] .step-nav","確認技能後前往下一步"]],
+  2:[["#methodTabs","六項屬性代表不同能力。快速創角可先用建議分配，再核對數值。"],["#academyAbilitySuggestion","想快速分配？先看建議，確認適合再套用。"],["#abilityGrid",()=>S.method==="point"?document.getElementById("methodInfo").textContent+"。調整分數後，這裡會同步更新。":"擲骰通常加的是調整值，例如 8 分是 −1。先把高分留給職業常用的屬性。"],["[data-step='2'] .step-nav","完成分配並確認屬性"]],
+  3:[["#skillGrid","技能是你做事的方法，例如潛行。選熟練技能，檢定時角色卡會自動算入熟練加值。點技能詳情了解用途。"],["[data-step='3'] .step-nav","確認技能後前往下一步"]],
   4:[["#fName","填寫角色名稱與個人資訊"],["[data-step='4'] .step-nav","檢查角色資訊"]],
   5:[["[data-step='5'] .step-title","查看職業升級與子職業"],["[data-step='5'] .step-nav","完成升級選擇後繼續"]],
-  6:[["[data-step='6'] .step-title","施法者在此選擇法術"],["[data-step='6'] .step-nav","確認法術後繼續"]],
-  7:[["#finalSheet","核對角色卡內容"],["[data-step='7'] .fs-toolbar","查看跑團入口與匯出選項"]],
+  6:[["#spellBody .spell-grid","先開啟法術詳情，看施法時間、距離和持續時間，再決定要選哪一道。"],["[data-step='6'] .step-nav","有選項就核對法術，沒有選項可直接繼續"]],
+  7:[
+   ["#finalSheet .head-info","這張角色卡記錄你已經選好的職業、物種、背景與等級，不必重新填寫。"],
+   ["#finalSheet .fs-statrow","HP 是生命值，AC 是護甲等級。先攻用來排戰鬥順序，速度表示每回合能走多遠。點先攻數字即可試擲。"],
+   ["#finalSheet .fs-abrow","六項屬性代表你的基本能力。點調整值做屬性檢定；主持人要求抵抗危險時，點對應豁免。"],
+   ["#final-jump-skills","想察覺陷阱或悄悄移動？找對應技能並點數字。角色卡會使用已算好的熟練與調整值。"],
+   ["#final-jump-class","這裡是你目前等級擁有的職業特性。跑團時遇到適合的時機，再使用對應能力。"],
+   ["#finalSheet .spell-sheet","如果角色有法術，可在這裡查看已選法術及施法資訊；不需要另外抄寫法術內容。"],
+   ["#final-jump-equipment","核對武器、護甲、道具與金幣。裝備的數值會沿用角色卡原本的計算。"],
+   ["#finalJumpNav","用上方章節導覽快速找到角色資料，不用從頭捲到尾。"],
+   ["[data-step='7'] .fs-toolbar","確認角色後，可下載角色紙或點原本的「進入跑團狀態」。教學會繼續帶你認識實際操作。"]
+  ],
+  11:[
+   [".ps-run-hud","HP 是還能承受多少傷害。攻擊總值通常達到 AC 就命中。速度是每回合可移動的距離。先看數字，暫時不用扣血。"],
+   ["#psStats","先攻決定出手順序。展開進階數值，點先攻。D20 是二十面骰，骰面加上調整值就是結果。"],
+   ["#psSkills","想悄悄走過守衛？展開技能，點潛行的數值。熟練已算入。優勢擲兩顆取高，劣勢取低。"],
+   [".ps-abilities","主動嘗試時點屬性檢定。遇到危險要抵抗時，依主持人指定點豁免。負數會從骰面扣掉。"],
+   ["#psActions","輪到你時通常有一次動作。特性允許時可再用一次附贈動作。反應要等指定時機，用過到自己下回合開始才恢復。"],
+   [".ps-run-magic","施法前看法術說明。戲法不用法術位，其他法術通常要用對應或更高環位。同時只能維持一個專注法術。"],
+   ["#psRest","短休可花生命骰回血，長休可恢復更多資源。等全隊真的休息再按。結束提示不會替你休息。"]
+  ],
   14:[["[data-step='14'] .step-title","選擇起始裝備方案"],["[data-step='14'] .step-nav","確認領取後繼續"]]
 };
-let hintIndex=0,lastGuideStep=-1,activeHighlight=null;
+let hintIndex=0,lastGuideStep=-1,activeHighlight=null,suppressedGuideStep=-1;
 function targets(){return(coachTargets[S.step]||[]).filter(([selector])=>{const el=document.querySelector(selector);return el&&el.getClientRects().length;});}
 function clearPointer(){
  if(activeHighlight)activeHighlight.classList.remove("dnd5r-guide-focus");
- activeHighlight=null;pointer.hidden=true;
+ activeHighlight=null;shade.hidden=true;pointer.hidden=true;
+}
+function pointerSpace(){
+ const nav=document.querySelector("#stepNav");
+ const top=Math.max(0,nav?.getBoundingClientRect().bottom||0);
+ pointer.hidden=false;
+ const jump=document.querySelector(".ps-jump-nav");
+ const sheetNav=S.step===7?document.getElementById("finalJumpNav"):null;
+ return {top:top+(jump?.offsetHeight||0)+(sheetNav?.offsetHeight||0),height:pointer.getBoundingClientRect().height};
 }
 function positionPointer(){
- if(!enabled||collapsed||guide.hidden||!activeHighlight){pointer.hidden=true;return;}
+ shade.hidden=true;
+ if(!enabled||collapsed||guide.hidden||!activeHighlight?.isConnected||dialogOpen()){pointer.hidden=true;return;}
  const r=activeHighlight.getBoundingClientRect();
  if(r.bottom<0||r.top>innerHeight||r.width<4){pointer.hidden=true;return;}
- const maxX=Math.max(8,innerWidth-260);
- pointer.style.left=Math.min(maxX,Math.max(8,r.left+Math.min(r.width*.4,115)))+"px";
- const navBottom=document.querySelector("nav.steps")?.getBoundingClientRect().bottom||0;
- const minTop=Math.min(innerHeight-44,Math.max(8,navBottom+8));
- pointer.style.top=Math.max(minTop,Math.min(innerHeight-44,r.top-40))+"px";
- pointer.hidden=false;
+ const {top,height}=pointerSpace();
+ let y=r.top-height-8;
+ if(y<top+4&&r.bottom+height+12<innerHeight)y=r.bottom+8;
+ // Once the target scrolls under the sticky navigation, keep its controls readable.
+ if(y<top+4||y+height>innerHeight){pointer.hidden=true;return;}
+ const maxX=innerWidth-pointer.offsetWidth-8;
+ pointer.style.left=Math.max(8,Math.min(maxX,r.left+Math.min(r.width*.4,115)))+"px";
+ pointer.style.top=y+"px";
+ Object.assign(shade.style,{left:(r.left-5)+"px",top:(r.top-5)+"px",width:(r.width+10)+"px",height:(r.height+10)+"px"});
+ shade.hidden=false;
 }
 function paintHint(){
  if(!enabled||collapsed||guide.hidden){clearPointer();return;}
+ if(suppressedGuideStep===S.step){
+  clearPointer();
+  coachHint.textContent="已略過此頁提示。完成原有選項後，下一頁會繼續引導；按「定位選項」可重開此頁提示。";
+  hintPrev.disabled=true;hintNext.disabled=true;
+  return;
+ }
  const entries=targets();
  if(!entries.length){clearPointer();coachHint.textContent="依畫面上的提示完成選擇。";return;}
  hintIndex=Math.max(0,Math.min(entries.length-1,hintIndex));
- const [selector,note]=entries[hintIndex];const target=document.querySelector(selector);
+ const [selector,explain]=entries[hintIndex];
+ const note=typeof explain==="function"?explain():explain;const target=document.querySelector(selector);
  if(activeHighlight!==target){clearPointer();activeHighlight=target;activeHighlight.classList.add("dnd5r-guide-focus");}
  coachHint.textContent="操作位置："+note+"（"+(hintIndex+1)+" / "+entries.length+"）";
- pointer.textContent="↓ "+note;
+ if(caption.textContent!==coachHint.textContent)caption.textContent=coachHint.textContent;
  hintPrev.disabled=hintIndex===0;hintNext.disabled=hintIndex===entries.length-1;
+ back.disabled=hintPrev.disabled;
+ skip.disabled=S.step===11&&hintNext.disabled;
+ next.disabled=S.step!==11&&hintNext.disabled;
+ next.textContent=hintNext.disabled?(S.step===11?"完成教學":S.step===0&&entries.length===1?"請選職業":"請操作"):"下一步";
  positionPointer();
 }
-function locateHint(){if(activeHighlight){activeHighlight.scrollIntoView({block:"center",behavior:"instant"});requestAnimationFrame(positionPointer);}}
+function locateHint(){
+ if(!activeHighlight?.isConnected||collapsed||!enabled||dialogOpen())return;
+ const {top,height}=pointerSpace();
+ // Align the beginning even when the highlighted group is taller than the viewport.
+ window.scrollBy({top:activeHighlight.getBoundingClientRect().top-top-height-18,behavior:"instant"});
+ positionPointer();
+}
 hintPrev.addEventListener("click",()=>{hintIndex=Math.max(0,hintIndex-1);paintHint();locateHint();});
 hintNext.addEventListener("click",()=>{hintIndex++;paintHint();locateHint();});
-hintLocate.addEventListener("click",locateHint);
+hintLocate.addEventListener("click",()=>{suppressedGuideStep=-1;paintHint();locateHint();});
 hintStop.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("dnd5r:guide-control",{detail:{action:"stop"}})));
 window.addEventListener("scroll",()=>requestAnimationFrame(positionPointer),{passive:true});
 window.addEventListener("resize",()=>requestAnimationFrame(positionPointer),{passive:true});
 const collapsedKey="dnd5r:creator:coachCollapsed:v1";
 const activeKey="dnd5r:creator:guideActive:v1";
 let enabled=!!quizEntry;
-try{if(sessionStorage.getItem(activeKey)==="true")enabled=true;}catch(_){}
+try{const saved=sessionStorage.getItem(activeKey);if(saved!==null)enabled=saved==="true";}catch(_){}
 let collapsed=!quizEntry;
 try{if(!quizEntry&&sessionStorage.getItem(collapsedKey)==="false")collapsed=false;}catch(_){}
 function setCollapsed(value){
@@ -305,13 +382,13 @@ function update(){
  try{
   if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();abilityBar();return;}
   guide.hidden=false;
-  if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;}
-  preselectOrigin();
+  if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;suppressedGuideStep=-1;requestAnimationFrame(locateHint);}
+  if(S.step!==11)preselectOrigin();
   const step=S.step;
   const count=S.ruleset==="2024"?9:8;
-  heading.textContent="創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
+  heading.textContent=step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
   reviewFinish();
-  message.textContent=step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":step===2&&S.ruleset==="2014"?"依 2014 規則分配六項屬性，確認種族能力加值與屬性選項。":instructions[step];
+  message.textContent=step===6&&!document.querySelector("#spellBody .spell-grid")?"依此角色可用的選項繼續。":step===11?"跟著提示試擲。只有你按下資源按鈕才會改變紀錄。":step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":step===2&&S.ruleset==="2014"?"依 2014 規則分配六項屬性，確認種族能力加值與屬性選項。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));
@@ -329,12 +406,35 @@ preselectClass();
 const panels=[...document.querySelectorAll(".step-panel")];
 const observer=new MutationObserver(()=>requestAnimationFrame(update));
 for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:["class"]});
-document.addEventListener("click",()=>requestAnimationFrame(update),true);
+document.addEventListener("click",event=>{
+ // Only a real class-card click may advance its contextual hint; never change the selection.
+ const choseClass=event.isTrusted&&enabled&&!collapsed&&S.step===0&&activeHighlight?.id==="classGrid"&&event.target instanceof Element&&event.target.closest("#classGrid [data-class-name]");
+ requestAnimationFrame(()=>{
+  update();
+  if(choseClass&&S.step===0&&!dialogOpen()){
+   const detailIndex=targets().findIndex(([selector])=>selector==="#classDetail");
+   if(detailIndex>=0){hintIndex=detailIndex;paintHint();locateHint();}
+  }
+ });
+},true);
+const liveGuideObserver=new MutationObserver(()=>requestAnimationFrame(paintHint));
+ for(const id of ["playStatusBody","finalSheet"]){
+  const panel=document.getElementById(id);
+  if(panel)liveGuideObserver.observe(panel,{childList:true});
+ }
+// Observe modal state only. The pointer itself changes visibility during measurement.
+const modalObserver=new MutationObserver(()=>requestAnimationFrame(positionPointer));
+for(const modal of document.querySelectorAll(".modal-bg,dialog,#sharedDiceDock")){
+ modalObserver.observe(modal,{subtree:modal.id==="sharedDiceDock",attributes:true,attributeFilter:["open","hidden","aria-expanded","class"]});
+}
+document.addEventListener("toggle",()=>requestAnimationFrame(positionPointer),true);
+new ResizeObserver(positionPointer).observe(workspace);
 document.addEventListener("change",()=>requestAnimationFrame(update),true);
 document.addEventListener("dnd5r:guide-control",event=>{
  const action=event.detail?.action;
  if(action==="start"){
-   enabled=true;hintIndex=0;lastGuideStep=-1;setCollapsed(false);
+   enabled=true;hintIndex=0;lastGuideStep=-1;suppressedGuideStep=-1;setCollapsed(false);
+   requestAnimationFrame(locateHint);
  }else if(action==="stop"){
    enabled=false;clearPointer();
  }
