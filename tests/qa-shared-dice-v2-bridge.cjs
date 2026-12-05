@@ -1,0 +1,20 @@
+"use strict";
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),path=require("node:path");
+const base=process.env.QA_BASE;if(!base)throw Error("QA_BASE required");
+(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{
+ for(const width of [320,390,1440]){
+  const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:"block"});const p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
+  try{
+   await p.goto(new URL("index.html?qa=v2-bridge",base).href,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>window.CreatorDiceUI&&window.SharedDiceCore&&document.querySelector("#sharedDicePanel"));
+   await require("./enter-expert-creator.cjs")(p);
+   // Fixture scope: actual dice UI + isolated role context, no network/GM credentials.
+   await p.evaluate(()=>{window.qaRole={id:"qa-v2-a",ruleset:"2024"};CreatorDiceUI.setContext(()=>window.qaRole);CreatorDiceUI.sync();window.qaShares=[];window.addEventListener("dnd5r:dice-share-request",e=>{e.preventDefault();window.qaShares.push(e.detail)});});
+   const dock=p.locator("#sharedDiceDock"),panel=p.locator("#sharedDicePanel"),share=panel.locator("[data-sd-share]");await dock.locator(".sd-toggle").click();assert(await panel.isVisible());assert(await share.isHidden(),"disabled deployment has no share control");await p.evaluate(()=>window.dispatchEvent(new CustomEvent("dnd5r:dice-share-ready",{detail:true})));assert(await share.isVisible());assert.equal(await share.getAttribute("aria-label"),"分享最新一骰給 GM");assert(await share.isDisabled());
+   await panel.locator("input").fill("2d6+3");await panel.locator("form button").click();assert(await share.isEnabled());assert.equal(await p.evaluate(()=>window.qaShares.length),0,"default private");const b=await panel.boundingBox();assert(b&&b.x>=0&&b.x+b.width<=width+1);assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"panel overflow");
+   const before=await p.evaluate(()=>JSON.stringify({...localStorage}));await share.click();let events=await p.evaluate(()=>window.qaShares);assert.equal(events.length,1);const e=events[0];assert.equal(e.expression,"2d6+3");assert.equal(e.localId,"qa-v2-a");assert.equal(e.ruleset,"2024");assert(Number.isFinite(e.total));assert(/^[0-9a-f-]{36}$/.test(e.eventId));assert.deepEqual(Object.keys(e).sort(),["detail","eventId","expression","label","localId","ruleset","total"]);assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before,"sharing request never changes storage");await share.click();events=await p.evaluate(()=>window.qaShares);assert.equal(events[1].eventId,e.eventId,"retry stable event id");
+   await p.evaluate(()=>{window.qaRole={id:"qa-v2-b",ruleset:"2014"};CreatorDiceUI.sync()});assert(await share.isDisabled());assert.equal(await panel.locator(".sd-result").count(),0);
+   await p.evaluate(()=>{window.qaRole={id:"qa-v2-a",ruleset:"2024"};CreatorDiceUI.sync()});assert.equal(await panel.locator(".sd-result").count(),1);assert(await share.isDisabled(),"old role history remains private");
+   await panel.locator("[data-sd-quick='1d20']").click();assert(await share.isEnabled());await panel.locator("[data-sd-clear]").click();assert(await share.isDisabled());assert.equal(await p.evaluate(()=>window.qaShares.length),2,"no auto share on new roll/clear");await panel.locator("[data-sd-quick='1d20']").click();await p.evaluate(()=>window.dispatchEvent(new CustomEvent("dnd5r:dice-share-ready",{detail:false})));assert(await share.isHidden());await p.evaluate(()=>window.dispatchEvent(new CustomEvent("dnd5r:dice-share-ready",{detail:true})));assert(await share.isDisabled(),"logout removes pending share");assert.deepEqual(errors,[]);console.log("PASS V2 explicit bridge",width,"private default, single roll payload, stable retry, role isolation, old history blocked");
+  }finally{await c.close()}
+ }
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
