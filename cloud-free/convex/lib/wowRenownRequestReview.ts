@@ -24,6 +24,21 @@ export type LastApprovedRenownRequest = {
   scoreAtApproval:number;
 };
 
+/** A GM-recorded event loaded from the same existing Convex wowRenownEvents ledger.
+ * Never accept events supplied directly by a player/client as reward authority.
+ */
+export type RenownRequestEvent = {
+  campaignId:string;
+  subjectKey:string;
+  manifestSha:string;
+  contentBundleSha:string;
+  revision:number;
+  organizationId:string;
+  operation:"baseline"|"adjust";
+  from:number|null;
+  to:number;
+};
+
 export type RequestReviewStatus =
   | "PROVENANCE_HOLD"
   | "ORGANIZATION_NOT_IN_REFERENCE"
@@ -37,6 +52,7 @@ export type RenownRequestReview = {
   currentScore:number|null;
   previousApprovedScore:number|null;
   scoreIncreaseEvidenced:boolean;
+  witnessEventRevision:number|null;
   requiresGMApproval:true;
   sourcePerkQualification:"NOT_VERIFIED";
   canAutomaticallyGrant:false;
@@ -54,10 +70,12 @@ export function reviewRepeatRenownRequest(input:{
   expectedContentBundleSha:string;
   account:RenownRequestAccount;
   lastApprovedRequest:LastApprovedRenownRequest|null;
+  /** Server-owned GM renown events only; a missing or truncated witness remains HOLD. */
+  events:ReadonlyArray<RenownRequestEvent>;
 }):RenownRequestReview{
   const {account:a,lastApprovedRequest:last,organizationId:id}=input;
-  const out=(status:RequestReviewStatus,currentScore:number|null=null,previousApprovedScore:number|null=null):RenownRequestReview=>({
-    status,currentScore,previousApprovedScore,
+  const out=(status:RequestReviewStatus,currentScore:number|null=null,previousApprovedScore:number|null=null,witnessEventRevision:number|null=null):RenownRequestReview=>({
+    status,currentScore,previousApprovedScore,witnessEventRevision,
     scoreIncreaseEvidenced:status==="INCREASE_EVIDENCED_GM_REVIEW",
     requiresGMApproval:true,
     sourcePerkQualification:"NOT_VERIFIED",
@@ -72,7 +90,15 @@ export function reviewRepeatRenownRequest(input:{
      new Set(input.referenceOrganizationIds).size!==input.referenceOrganizationIds.length||
      !Array.isArray(a.entries)||
      new Set(a.entries.map(e=>e.organizationId)).size!==a.entries.length||
-     a.entries.some(e=>!e.organizationId||!Number.isSafeInteger(e.score))){
+     a.entries.some(e=>!e.organizationId||!Number.isSafeInteger(e.score))||
+     !Array.isArray(input.events)||
+     input.events.some(e=>!e||e.campaignId!==a.campaignId||e.subjectKey!==a.subjectKey||
+       e.manifestSha!==a.manifestSha||e.contentBundleSha!==a.contentBundleSha||
+       !input.referenceOrganizationIds.includes(e.organizationId)||
+       !validRevision(e.revision)||e.revision>a.revision||
+       !["baseline","adjust"].includes(e.operation)||
+       (e.from!==null&&!Number.isSafeInteger(e.from))||!Number.isSafeInteger(e.to))||
+     new Set(input.events.map(e=>e.revision)).size!==input.events.length){
     return out("PROVENANCE_HOLD");
   }
   if(!input.referenceOrganizationIds.includes(id))return out("ORGANIZATION_NOT_IN_REFERENCE");
@@ -85,8 +111,14 @@ export function reviewRepeatRenownRequest(input:{
      !Number.isSafeInteger(last.scoreAtApproval)){
     return out("PROVENANCE_HOLD",entry.score);
   }
-  if(a.revision>last.accountRevision&&entry.score>last.scoreAtApproval){
-    return out("INCREASE_EVIDENCED_GM_REVIEW",entry.score,last.scoreAtApproval);
+  // "Renown Score increases" is an event after the GM-approved request,
+  // not necessarily a net score higher than at approval (it can fall first).
+  // Require a real positive adjust in the same organization's existing ledger.
+  const witness=input.events.find(e=>e.organizationId===id&&e.operation==="adjust"&&
+    e.revision>last.accountRevision&&e.revision<=a.revision&&
+    e.from!==null&&e.to>e.from);
+  if(witness){
+    return out("INCREASE_EVIDENCED_GM_REVIEW",entry.score,last.scoreAtApproval,witness.revision);
   }
   return out("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE",entry.score,last.scoreAtApproval);
 }

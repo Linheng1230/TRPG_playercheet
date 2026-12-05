@@ -3,7 +3,8 @@ import {applyRenownEvent} from "../convex/lib/wowRenownLedger";
 import {
   reviewRepeatRenownRequest,
   type LastApprovedRenownRequest,
-  type RenownRequestAccount
+  type RenownRequestAccount,
+  type RenownRequestEvent
 } from "../convex/lib/wowRenownRequestReview";
 
 const manifest="a".repeat(64);
@@ -28,6 +29,18 @@ const claim=():LastApprovedRenownRequest=>({
   accountRevision:4,
   scoreAtApproval:10
 });
+const event=(overrides:Partial<RenownRequestEvent>={}):RenownRequestEvent=>({
+  campaignId:campaign,
+  subjectKey:account().subjectKey,
+  manifestSha:manifest,
+  contentBundleSha:content,
+  revision:5,
+  organizationId:originId,
+  operation:"adjust",
+  from:10,
+  to:11,
+  ...overrides
+});
 function inspect(overrides:Partial<Parameters<typeof reviewRepeatRenownRequest>[0]>={}){
   return reviewRepeatRenownRequest({
     campaignId:campaign,
@@ -37,6 +50,7 @@ function inspect(overrides:Partial<Parameters<typeof reviewRepeatRenownRequest>[
     expectedContentBundleSha:content,
     account:account(),
     lastApprovedRequest:claim(),
+    events:[],
     ...overrides
   });
 }
@@ -50,8 +64,9 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
     const s=account();
     const recorded=applyRenownEvent({reference,origin:null,entries:s.entries.map(e=>({...e,reached:[]})),
       automation:false,organizationId:originId,operation:"adjust",amount:1});
-    const v=inspect({account:{...s,revision:5,entries:recorded.entries}});
-    expect(v).toMatchObject({status:"INCREASE_EVIDENCED_GM_REVIEW",currentScore:11,previousApprovedScore:10,scoreIncreaseEvidenced:true});
+    const v=inspect({account:{...s,revision:5,entries:recorded.entries},
+      events:[event({from:recorded.from,to:recorded.to})]});
+    expect(v).toMatchObject({status:"INCREASE_EVIDENCED_GM_REVIEW",currentScore:11,previousApprovedScore:10,scoreIncreaseEvidenced:true,witnessEventRevision:5});
   });
   it("does not unlock on a new revision without a higher score",()=>{
     expect(inspect({account:{...account(),revision:5}}).status).toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
@@ -73,7 +88,7 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
   it("ignores item-use counters rather than treating them as GM renown requests",()=>{
     const args={campaignId:campaign,organizationId:originId,referenceOrganizationIds:others,
       expectedManifestSha:manifest,expectedContentBundleSha:content,
-      account:{...account(),revision:5},lastApprovedRequest:claim()};
+      account:{...account(),revision:5},lastApprovedRequest:claim(),events:[]};
     const expected=reviewRepeatRenownRequest(args);
     expect(expected.status).toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
     for(const itemUsesSpent of [0,1,2,3]){
@@ -110,7 +125,7 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
   });
   it("accepts legitimate negative renown values but never grants directly",()=>{
     const v=inspect({account:{...account(),revision:5,entries:[{organizationId:originId,score:-2}]},
-      lastApprovedRequest:{...claim(),scoreAtApproval:-3}});
+      lastApprovedRequest:{...claim(),scoreAtApproval:-3},events:[event({from:-3,to:-2})]});
     expect(v.status).toBe("INCREASE_EVIDENCED_GM_REVIEW");
   });
   it("never returns reward grant authority or release approval",()=>{
@@ -151,7 +166,61 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
   it("accepts same campaign party evidence as GM review, not automatic award",()=>{
     const acct={...account(),subjectKey:"party",revision:5,entries:[{organizationId:originId,score:11}]};
     const old={...claim(),subjectKey:"party"};
-    expect(inspect({account:acct,lastApprovedRequest:old})).toMatchObject({
+    expect(inspect({account:acct,lastApprovedRequest:old,events:[event({subjectKey:"party"})]})).toMatchObject({
       status:"INCREASE_EVIDENCED_GM_REVIEW",requiresGMApproval:true,canAutomaticallyGrant:false,releaseAllowed:false});
+  });
+
+  it("does not treat a new final score as proof without a logged GM event",()=>{
+    const acct={...account(),revision:5,entries:[{organizationId:originId,score:11}]};
+    expect(inspect({account:acct}).status).toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
+  });
+  it("accepts a positive event after a prior decrease even when final score remains below request time",()=>{
+    const acct={...account(),revision:6,entries:[{organizationId:originId,score:9}]};
+    const decline=event({revision:5,from:10,to:8});
+    const recovery=event({revision:6,from:8,to:9});
+    expect(inspect({account:acct,events:[recovery,decline]})).toMatchObject({
+      status:"INCREASE_EVIDENCED_GM_REVIEW",currentScore:9,previousApprovedScore:10,
+      scoreIncreaseEvidenced:true,witnessEventRevision:6,requiresGMApproval:true,canAutomaticallyGrant:false});
+  });
+  it("does not reapprove based on a positive event before or at the last request revision",()=>{
+    expect(inspect({events:[event({revision:4,from:8,to:10})]}).status).toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
+  });
+  it("ignores positive GM event for another organization",()=>{
+    const acct={...account(),revision:5};
+    expect(inspect({account:acct,events:[event({organizationId:"org-b",from:3,to:20})]}).status)
+      .toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
+  });
+  it("does not treat a first-time baseline as a repeat-request increase",()=>{
+    expect(inspect({account:{...account(),revision:5},events:[event({operation:"baseline",from:null,to:20})]}).status)
+      .toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
+  });
+  it("does not accept zero, negative, or invalid GM adjustments as an increase",()=>{
+    for(const [from,to] of [[10,10],[10,9],[-2,-2]]){
+      expect(inspect({account:{...account(),revision:5},events:[event({from,to})]}).status)
+        .toBe("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE");
+    }
+    expect(inspect({events:[event({from:Number.NaN})]}).status).toBe("PROVENANCE_HOLD");
+  });
+  it("fails closed when event provenance differs from account campaign, subject, manifest or bundle",()=>{
+    for(const changed of [
+      {campaignId:"another-campaign"},{subjectKey:"party"},
+      {manifestSha:"c".repeat(64)},{contentBundleSha:"d".repeat(64)}
+    ]){
+      expect(inspect({account:{...account(),revision:5},events:[event(changed)]}).status)
+        .toBe("PROVENANCE_HOLD");
+    }
+  });
+  it("rejects stale, future, duplicate, or corrupt event revisions",()=>{
+    expect(inspect({events:[event({revision:6})]}).status).toBe("PROVENANCE_HOLD");
+    expect(inspect({account:{...account(),revision:5},events:[event(),event()]}).status).toBe("PROVENANCE_HOLD");
+    expect(inspect({account:{...account(),revision:5},events:[event({revision:1.5})]}).status)
+      .toBe("PROVENANCE_HOLD");
+  });
+  it("rejects missing event array (do not use client-supplied score alone)",()=>{
+    const args={campaignId:campaign,organizationId:originId,referenceOrganizationIds:others,
+      expectedManifestSha:manifest,expectedContentBundleSha:content,
+      account:{...account(),revision:5},lastApprovedRequest:claim()};
+    expect(reviewRepeatRenownRequest({...args,events:undefined as unknown as RenownRequestEvent[]}).status)
+      .toBe("PROVENANCE_HOLD");
   });
 });
