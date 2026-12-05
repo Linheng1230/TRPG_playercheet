@@ -347,7 +347,7 @@ function renderPractice(){
  if(!practice||practice.meta?.edition!=="2024"||!practice.scenarios?.length){
   main.append(make("p","academy-warning","教學資料未載入，請重新整理或返回角色卡。"),practiceLink("回角色卡","./index.html?view=sheet"));return;
  }
- main.append(make("p","academy-practice-notice",practice.meta.disclaimer+" 這次練習不會寫入你的角色或測驗進度。"));
+ main.append(make("p","academy-practice-notice","你可以先用示範數值實際擲骰，再練習情境選擇題。情境題不擲骰，由 DM 裁定結果。練習不改角色資料、不消耗資源，也不影響測驗進度。"));
  if(practiceState.done){
   const result=make("article","academy-panel academy-practice-result");
   result.append(make("h3","","三種情境已練習完畢"),make("p","","你已練習描述行動、和 NPC 互動與戰鬥選擇。真正的成功與失敗仍由 DM 依規則裁定。"),practiceLink("回角色卡，查看自己的數值","./index.html?view=sheet","academy-button"),practiceLink("進入正式跑團工具","./index.html?view=play"),btn("重新練習",()=>{Object.assign(practiceState,{scenario:0,step:0,choice:null,started:false,done:false});render(true);},"academy-button secondary"));
@@ -362,7 +362,9 @@ function renderPractice(){
    d.append(make("summary","",topic.title),make("p","",topic.summary),make("p","academy-example",topic.example),make("p","",topic.nextAction));
    paragraph(d,"角色卡位置",topic.sheetFields.join("、"));topics.append(d);
   }
-  card.append(topics,btn("開始探索、社交、戰鬥情境",()=>{practiceState.started=true;render(true);}));
+  card.append(topics);
+  window.AcademyPracticeDice5R?.mount(card,window.SharedDiceCore);
+  card.append(btn("開始探索、社交、戰鬥情境",()=>{practiceState.started=true;render(true);}));
   card.append(practiceLink("先回角色卡","./index.html?view=sheet"));
   main.append(card);return;
  }

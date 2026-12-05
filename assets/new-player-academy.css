@@ -310,3 +310,12 @@ body.academy-foundations-active .academy-foundations-editions h3{color:#20543c}
 
 body.academy-foundations-active #academyContent .academy-d20-jump{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;margin:5px 0 10px;background:#205c7b;border-color:#194d68;color:#fff;font-size:16px;min-height:45px}
 #academyFirstDiceLesson{scroll-margin-top:18px}
+/* Training rolls use the same core; never represent actual character resources. */
+.academy-practice-dice{margin:18px 0;padding:14px;border:1px solid #aa9b77;border-radius:12px;background:#f6f1e4;color:#3c3428}
+.academy-practice-dice h3,.academy-practice-dice h4{color:#34594a;margin:0 0 8px}
+.academy-practice-dice p{line-height:1.65;margin:8px 0;overflow-wrap:anywhere}
+.academy-dice-card{border-top:1px solid #c6b99d;margin-top:12px;padding-top:12px}
+.academy-dice-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.academy-dice-buttons button{min-height:44px;white-space:normal}
+.academy-dice-result{background:#fffaf0;border-left:3px solid #627a5c;padding:10px;min-height:44px}
+@media(max-width:390px){.academy-dice-buttons button{flex:1 1 100%}.academy-practice-dice{padding:10px}}
