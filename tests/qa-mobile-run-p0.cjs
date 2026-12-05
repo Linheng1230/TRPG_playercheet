@@ -69,7 +69,13 @@ async function responsive(browser) {
     assert(first.buttons.every(v=>v>=43.5),"quick action height below 44px at "+width);
     const file=path.join(out,"mobile-p0-"+width+"-first-screen.png");
     await page.screenshot({path:file,fullPage:false});
-    await page.evaluate(()=>scrollTo(0,document.body.scrollHeight));
+    // Sticky status chips are scoped to the run-mode panel, not the whole document.
+    // Check them during real panel scrolling, before the panel leaves the viewport.
+    await page.evaluate(()=>{
+      const root=document.querySelector(".ps-root");
+      const top=Math.max(0,scrollY+root.getBoundingClientRect().top+Math.min(800,root.getBoundingClientRect().height/2));
+      scrollTo(0,top);
+    });
     await page.waitForTimeout(140);
     const sticky=await page.evaluate(()=>{
       const j=document.querySelector(".ps-jump-nav").getBoundingClientRect();
