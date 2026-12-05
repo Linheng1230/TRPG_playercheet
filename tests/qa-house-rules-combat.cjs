@@ -98,7 +98,69 @@ if(process.argv.includes("--deck-browser")){
    assert.equal(await page.locator('#actions button[data-sd-label$="重擊"]').getAttribute("data-sd-expr"),"2d8+3");
    await page.evaluate(()=>window.qaRender(window.qaProfile,"2024",-2));
    assert.equal(await page.locator('#actions button[data-sd-label$="房規重擊（基礎骰）"]').getAttribute("data-sd-expr"),"1d8+6");
+   // Existing dice dock is the only roller/history, even when its quick
+   // mode differs from the explicit contextual final roll state.
+   await page.locator("[data-sd-close]").click();
+   await page.locator("[data-house-judge] summary").click();
+   const form=page.locator("form[data-house-d20]"),out=form.locator("[data-house-outcome]");
+   const set=async(name,value)=>form.locator('[name="'+name+'"]').fill(String(value));
+   const choose=async(name,value)=>form.locator('[name="'+name+'"]').selectOption(value);
+   const run=async(values)=>{
+    await page.evaluate(v=>{window.qaRng=v.slice();window.qaCalls=0;window.crypto.getRandomValues=buf=>{window.qaCalls++;if(!window.qaRng.length)throw Error("Unexpected additional RNG");buf.fill(window.qaRng.shift());return buf}},values);
+    await form.locator('button[type="submit"]').click();
+   };
+   await set("modifier",5);await set("dc",15);
+   await form.locator('[name="flank"]').check();
+   const before=await page.locator(".sd-history .sd-result").count();
+   await run([7]);
+   assert.equal(await page.evaluate(()=>window.qaCalls),0,"illegal attempt must not roll");
+   assert.equal(await page.locator(".sd-history .sd-result").count(),before);
+   await form.locator('[name="legal"]').check();
+   await run([7]);
+   assert.match(await out.innerText(),/自然 8.*總值 15.*命中.*夾擊/);
+   assert.equal(await page.evaluate(()=>window.qaCalls),1);
+   await page.locator("[data-sd-mode=adv]").click();
+   await page.locator("[data-sd-close]").click();
+   await choose("rollState","advantage");await run([0,19]);
+   assert.match(await out.innerText(),/自然 20.*總值 25.*重擊命中/);
+   assert(!/夾擊/.test(await out.innerText()));
+   assert.equal(await page.evaluate(()=>window.qaCalls),2);
+   await page.locator("[data-sd-close]").click();
+   await choose("rollState","disadvantage");await run([19,0]);
+   assert.match(await out.innerText(),/自然 1.*總值 8.*未命中.*夾擊.*DM/);
+   await page.locator("[data-sd-close]").click();
+   await choose("kind","check");assert(await form.locator('[name="flank"]').isDisabled());
+   await choose("rollState","normal");await set("modifier",-5);await set("dc",30);await run([19]);
+   assert.match(await out.innerText(),/自然 20.*總值 15.*成功/);
+   assert.equal(await page.evaluate(()=>window.qaCalls),1,"explicit normal ignores dock advantage");
+   await page.locator("[data-sd-close]").click();
+   await choose("kind","save");await set("modifier",20);await set("dc",5);await run([0]);
+   assert.match(await out.innerText(),/自然 1.*總值 21.*失敗/);
+   await page.locator("[data-sd-close]").click();
+   // Use the canonical projected spell options, not handwritten dice.
+   await add("data/shared-spell-dice-5r.js");await add("shared-spell-dice-5r.js");
+   await page.evaluate(()=>{
+    const rows=[["Fire Bolt",0],["Eldritch Blast",0],["Guiding Bolt",1],["Witch Bolt",1],["Fireball",3],["Magic Missile",1],["Sorcerous Burst",0]].map(([eng,lv])=>{
+     const sp={eng,lv,n:eng};return {id:eng,n:eng,name:eng,lv,time:"動作",rollOptions:window.SharedSpellDice5R.options("2024",sp,5,[2,3],{abilityMod:3,attack:5})};
+    });
+    window.qaSpells=rows;
+    document.getElementById("actions").innerHTML=window.PlayActionDeck5R.render(rows,{edition:"2024",houseProfile:window.qaProfile});
+   });
+   const bySpell=name=>page.locator('[data-ps-action-spell="'+name+'"]');
+   const spellCrit=name=>bySpell(name).locator('button[data-sd-label$="房規重擊（基礎骰）"]');
+   assert.equal(await spellCrit("Fire Bolt").getAttribute("data-sd-expr"),"2d10+20");
+   assert.equal(await spellCrit("Eldritch Blast").getAttribute("data-sd-expr"),"1d10+10");
+   assert.deepEqual(await spellCrit("Guiding Bolt").evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["4d6+24","5d6+30","6d6+36"]);
+   assert.deepEqual(await spellCrit("Witch Bolt").evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["2d12+24","3d12+36","4d12+48"]);
+   for(const name of ["Fireball","Magic Missile","Sorcerous Burst"])assert.equal(await spellCrit(name).count(),0,name);
+   await bySpell("Eldritch Blast").locator("summary").click();
+   await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
+   await spellCrit("Eldritch Blast").click();
+   assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"13");
+   await page.evaluate(()=>{document.getElementById("actions").innerHTML=window.PlayActionDeck5R.render(window.qaSpells,{edition:"2024"})});
+   assert.equal(await page.locator('[data-house-judge],#actions button[data-sd-label$="房規重擊（基礎骰）"]').count(),0);
    assert.deepEqual(errors,[]);
+   console.log("PASS contextual AC/DC natural 20/1, flank +2, explicit advantage, illegal no-roll and canonical spell crit browser fixture");
    console.log("PASS action deck fixture: actual shared dice dock click, house/official/2014, missing-module safety, negative modifier; no creator routing claim");
   }finally{await browser.close()}
  })().catch(e=>{console.error(e.stack||e);process.exitCode=1});

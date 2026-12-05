@@ -49,6 +49,50 @@
  }
  return {action,bonus,reaction:[],other:[]};
 }
+  // One optional contextual judgement in the existing action deck. Rolls
+  // use the original dock exactly once; no separate history or game state.
+  function houseJudgeHTML(){
+    return '<details class="ps-ad-card" data-house-judge><summary>房規判定｜AC／DC、自然20／1、夾擊</summary>'+
+      '<div class="ps-ad-usage"><p>一般攻擊、能力檢定及豁免可輸入本次實際加值與 AC／DC。先由 DM 確認可以嘗試；死亡豁免、先攻、繳械對抗與特殊替換骰面另依規則。</p>'+
+      '<form data-house-d20><p><label>判定類型 <select name="kind"><option value="melee">近戰攻擊</option><option value="attack">其他攻擊</option><option value="check">能力檢定</option><option value="save">豁免檢定</option></select></label></p>'+
+      '<p><label>本次加值 <input name="modifier" type="number" step="1" min="-1000" max="1000" value="0" required></label> <label>AC／DC <input name="dc" type="number" step="1" min="0" max="1000" placeholder="例如 15" required></label></p>'+
+      '<p><label>最終優劣勢 <select name="rollState"><option value="normal">正常（含優劣相消）</option><option value="advantage">優勢</option><option value="disadvantage">劣勢</option></select></label></p>'+
+      '<p><label><input type="checkbox" name="flank"> 已符合夾擊且本次為近戰攻擊（+2，不與優勢同時生效）</label></p>'+
+      '<p><label><input type="checkbox" name="legal" required> 已確認本次目標合法、可嘗試</label></p>'+
+      '<button type="submit">擲骰並判定</button><p role="status" data-house-outcome aria-live="polite"></p></form></div></details>';
+  }
+  if(typeof window!=="undefined"&&typeof document!=="undefined"){
+    document.addEventListener("change",e=>{
+      const form=e.target.closest?.("form[data-house-d20]");
+      if(!form||e.target.name!=="kind")return;
+      const flank=form.elements.namedItem("flank");
+      flank.disabled=e.target.value!=="melee";
+      if(flank.disabled)flank.checked=false;
+    });
+    document.addEventListener("submit",e=>{
+      const form=e.target;
+      if(!form.matches?.("form[data-house-d20]"))return;
+      e.preventDefault();
+      const combat=window.HouseRulesCombat5R,dice=window.CreatorDiceUI,house=window.HouseRulesP0;
+      const output=form.querySelector("[data-house-outcome]");
+      if(!combat||!dice||!house||!form.checkValidity())return;
+      const fields=form.elements,kind=fields.namedItem("kind").value;
+      const melee=kind==="melee",type=melee?"attack":kind;
+      const base=Number(fields.namedItem("modifier").value),dc=Number(fields.namedItem("dc").value);
+      const rollState=fields.namedItem("rollState").value,legal=fields.namedItem("legal").checked;
+      if(!legal||!["attack","check","save"].includes(type)||!Number.isInteger(base)||!Number.isInteger(dc))return;
+      const ctx={ruleset:"2024",profile:house.PROFILE};
+      const flank=combat.flankBonus(ctx,{qualified:fields.namedItem("flank").checked,melee,rollState});
+      const mod=base+flank,expression=(rollState==="advantage"?"2d20kh1":rollState==="disadvantage"?"2d20kl1":"1d20")+(mod>=0?"+":"")+mod;
+      const label=(type==="attack"?"攻擊":type==="check"?"能力檢定":"豁免")+" 房規判定"+(flank?"（夾擊 +2）":"");
+      const receipt=dice.roll(expression,label,"house-context");
+      if(!receipt){output.textContent="擲骰未完成，未套用結果。";return}
+      const result=combat.evaluateD20(ctx,{kind:type,face:receipt.total-mod,modifier:mod,dc,legal});
+      const outcome=result.critical?"重擊命中":result.status==="success"?(type==="attack"?"命中":"成功"):(type==="attack"?"未命中":"失敗");
+      output.textContent="自然 "+result.face+"｜總值 "+result.total+"｜"+(type==="attack"?"AC ":"DC ")+dc+"｜"+outcome+
+        (flank?"（夾擊 +2）":"")+(result.minorDmConsequence?"；DM 可裁定輕微情境後果。":"");
+    });
+  }
 function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false,houseProfile=null}={}){
     const dice=typeof window!=="undefined"?window.CreatorDiceUI:null;
     const houseContext={ruleset:edition,profile:houseProfile};
@@ -75,6 +119,16 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
     const groups=group(rows),wg=weaponGroups(weapons,{edition,twoWeaponStyle,shield,dualWielder,crossbowExpert});
     const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+rollHit(unarmed)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
     const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small><p>命中 '+rollHit(r)+' · 每次命中 '+rollDamage(r)+'</p><p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
+    const spellRollButton=(r,x)=>{
+      const normal=dice.button(x.expression,r.name+" "+x.label,x.label+" "+x.expression,x.kind==="d20"?"d20":"damage");
+      if(!combat||x.attackDamage!==true||x.kind!=="damage")return normal;
+      const m=String(x.expression).match(/^(\d+)d(\d+)([+-]\d+)?$/);
+      if(!m)return normal;
+      try{
+        const plan=combat.damagePlan(houseContext,{kind:"attack",critical:true,playerControlled:true,base:[{count:Number(m[1]),faces:Number(m[2])}],modifier:Number(m[3]||0)});
+        return normal+" "+dice.button(plan.expression,r.name+" "+x.label+" 房規重擊（基礎骰）",x.label+" 房規重擊 "+plan.expression,"damage");
+      }catch(_){return normal}
+    };
     const shell=(r)=>{
       const label=(Number(r.lv)||0)===0?"戲法":String(r.lv)+" 環";
       const badge=[label,r.time||"時間待核對",r.range||"",r.src||""].filter(Boolean).map(escape).join(" · ");
@@ -87,7 +141,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       const shortcuts=[];
       if(r.freeResource)shortcuts.push('<button type="button" data-ps-jump="psResources">前往免費施法次數</button>');
       if(r.slotAvailable)shortcuts.push('<button type="button" data-ps-jump="psSlots">前往法術位計數器</button>');
-      const rollOptions=dice&&r.rollOptions?.length?'<div class="ps-ad-usage" data-spell-dice><p>\u4f9d\u898f\u5247\u64f2\u9ab0\uff0c\u4e0d\u81ea\u52d5\u5957\u7528\u689d\u4ef6\u3001\u6d88\u8017\u8cc7\u6e90\u6216\u589e\u6e1b HP\u3002</p>'+r.rollOptions.map(x=>dice.button(x.expression,r.name+" "+x.label,x.label+" "+x.expression,x.kind==="d20"?"d20":"damage")).join(" ")+'</div>':"";
+      const rollOptions=dice&&r.rollOptions?.length?'<div class="ps-ad-usage" data-spell-dice><p>\u4f9d\u898f\u5247\u64f2\u9ab0\uff0c\u4e0d\u81ea\u52d5\u5957\u7528\u689d\u4ef6\u3001\u6d88\u8017\u8cc7\u6e90\u6216\u589e\u6e1b HP\u3002</p>'+r.rollOptions.map(x=>spellRollButton(r,x)).join(" ")+(combat&&r.rollOptions.some(x=>x.attackDamage===true)?'<p>僅確認該次攻擊重擊後使用；多道射線／多個目標分別判定，額外骰與特殊法術效果另依原規則。</p>':"")+'</div>':"";
       const usage=shortcuts.length?'<div class="ps-ad-usage"><p>施放後在原有計數器記錄消耗，這裡不另存使用次數。</p>'+shortcuts.join("")+'</div>':"";
       // Metadata appears once in the closed summary; opening reveals only the
       // existing canonical full rule and links back to the original resource counters.
@@ -97,6 +151,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+
        '<p class="ps-ad-explain">依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(dualWielder?'<p class="ps-ad-explain">雙持客：獨立於輕型詞條的附贈動作選項；仍須遵守每回合僅一個附贈動作，迅捷可保留該附贈動作。</p>':"")+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次輕型附贈動作攻擊。</p>':'')+
+       (combat&&dice?houseJudgeHTML():"")+
        ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+(groups[key].length+wg[key].length+(key==="action"&&unarmed?1:0))+'）</span></summary>'+
           (groups[key].length||wg[key].length||(key==="action"&&unarmed)?'<div class="ps-ad-list">'+wg[key].map(weapon).join("")+(key==="action"?unarmedCard:"")+groups[key].map(shell).join("")+'</div>':'<p class="ps-ad-empty">目前沒有此類武器攻擊或法術</p>')+'</details>').join("")+
        '</section>';

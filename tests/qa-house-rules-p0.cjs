@@ -131,6 +131,16 @@ if(process.argv.includes("--browser")){
     await crit.click();
     assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),String(3+expected));
     await page.locator("[data-sd-close]").click();
+    await page.locator("[data-house-judge] summary").click();
+    const judge=page.locator("form[data-house-d20]");
+    await judge.locator('[name="modifier"]').fill("10");
+    await judge.locator('[name="dc"]').fill("15");
+    await judge.locator('[name="flank"]').check();
+    await judge.locator('[name="legal"]').check();
+    await judge.locator('button[type="submit"]').click();
+    assert.match(await judge.locator("[data-house-outcome]").innerText(),/自然 3.*總值 15.*命中.*夾擊/);
+    await page.locator("[data-sd-close]").click();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"house judgement mobile overflow");
     assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
     await page.evaluate(()=>go(5));
     const missingProfile=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.method="custom";return deserialize(x).ok});
@@ -149,6 +159,30 @@ if(process.argv.includes("--browser")){
     const officialCrit=page.locator('[data-ps-action-weapon] button[data-sd-label$="重擊"]');
     assert.equal(await officialCrit.count(),1);
     assert.match(await officialCrit.getAttribute("data-sd-expr"),/^2d8(?:[+-]\d+)?$/);
+    assert.equal(await page.locator("[data-house-judge]").count(),0);
+    // Fresh synthetic caster fixture, then actual creator opt-in and play controls.
+    await page.evaluate(()=>{
+     resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");S.classConfirmed=true;S.classLevels={"法師":1};S.sp=SPECIES[0];S.bg=BACKGROUNDS[0];renderMethod();go(2);
+    });
+    await page.locator("#enableHouseP0").click();
+    const spellNames=await page.evaluate(()=>{
+     ABILITIES.forEach(a=>S.base[a.k]=12);S.base.int=15;
+     const fire=SPELLS.find(x=>x.eng==="Fire Bolt"),witch=SPELLS.find(x=>x.eng==="Witch Bolt");
+     S.cantrips=new Set([fire.n]);S.prepared=new Set([witch.n]);go(11);return [fire.n,witch.n];
+    });
+    const fire=page.locator("[data-ps-action-spell]").filter({hasText:spellNames[0]}).first();
+    await fire.locator("summary").click();
+    const fireCrit=fire.locator('button[data-sd-label$="房規重擊（基礎骰）"]');
+    assert.equal(await fireCrit.getAttribute("data-sd-expr"),"1d10+10");
+    await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
+    await fireCrit.click();
+    assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"13");
+    await page.locator("[data-sd-close]").click();
+    const witch=page.locator("[data-ps-action-spell]").filter({hasText:spellNames[1]}).first();
+    await witch.locator("summary").click();
+    assert.equal(await witch.locator('button[data-sd-label$="房規重擊（基礎骰）"]').count(),1);
+    assert.equal(await witch.locator('button[data-sd-label$="房規重擊（基礎骰）"]').getAttribute("data-sd-expr"),"2d12+24");
+    console.log("PASS actual caster spell crit and contextual D20 "+width+"px");
     assert.deepEqual(errors,[]);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mobile overflow");
     console.log("PASS house creator browser "+width+"px: opt-in, ordered whole-group, real save/reload, HP d10+1, entitlement, malformed save rejection, official fallback");

@@ -20,7 +20,12 @@ function options(edition,spell,level,slotLevels,profile){
    let expression=part.up?scaledDice(base,part.up,rank-data.level):base;
    if(part.ability){const n=profile.abilityMod;expression+=(n>=0?"+":"")+n;}
    const label=(part.kind==="heal"?"治療骰":labels[part.label]||"傷害骰")+(rank?" · "+rank+"環":"");
-   results.push({expression,label,kind:part.kind,rank});
+    // Direct-hit metadata only. Complex/rule-specific projections require
+    // further source review before adding an automated critical control.
+    const special=["Sorcerous Burst","Spiritual Weapon","Grasping Vine"].includes(key);
+    const attackDamage=edition==="2024"&&data.attack===true&&part.kind==="damage"&&!special&&
+      (part.label==="initial"||part.label==="perRay"||(data.parts.length===1&&!part.label));
+    results.push({expression,label,kind:part.kind,rank,...(attackDamage?{attackDamage:true}:{})});
   }
  }
  if(data.attack&&Number.isInteger(profile?.attack))results.unshift({expression:"1d20"+(profile.attack>=0?"+":"")+profile.attack,label:"法術命中",kind:"d20",rank:data.level});

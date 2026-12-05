@@ -20,6 +20,8 @@ on:
       - assets/play-action-deck-5r.js
       - assets/play-action-deck-adapter-5r.js
       - tests/qa-house-rules-combat.cjs
+      - assets/shared-spell-dice-5r.js
+      - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
@@ -38,6 +40,8 @@ on:
       - assets/play-action-deck-5r.js
       - assets/play-action-deck-adapter-5r.js
       - tests/qa-house-rules-combat.cjs
+      - assets/shared-spell-dice-5r.js
+      - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
 
@@ -87,4 +91,6 @@ jobs:
         run: node tests/qa-house-rules-p0.cjs --browser
 
       - name: Verify house combat and weapon critical dice through shared dice dock
-        run: node tests/qa-house-rules-combat.cjs --deck-browser
+        run: |
+          node tests/qa-shared-spell-dice.cjs
+          node tests/qa-house-rules-combat.cjs --deck-browser
