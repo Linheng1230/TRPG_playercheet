@@ -1,0 +1,16 @@
+# GM live dice feed V2 ? isolated release candidate
+
+Issue #235. Explicit opt-in for one roll only. V1 core pinned SHA-256 `1862bae39bf6da9d7c4a32579b7304e0e868eb75e5f506623b59823064883cf2`; no new parser, no local history upload or character-state changes. A private roll stays on device unless the player confirms one specific existing campaign. A local character must be explicitly bound to the authenticated owner via existing cloud synchronization. The target query lists only owned cloud characters with current campaign membership and character share.
+
+The mutation rechecks authenticated owner, native local ID, edition, membership, exact current share ID and campaign. Client-reported results are not cryptographically verified server rolls; the UI says so. Bounded payload, server timestamp, idempotent retry, 30 new rows/minute per feed and last 60 rows per campaign/character; GM receives latest 100 from current shares only. Revoke/leave/delete or edition change hides prior feed; re-share starts a new identity, old feed is not exposed. Historical capped data may remain server-side, not a permanent deletion feature. No auto-spending HP, spell slots, resources or cloud sync.
+
+## Release HOLD
+- Source-only candidate: no generated production cloud-vault assets, no production deployment, no production account or campaign writes. Existing Convex production safety denial from Cloud owner task `dnd5r-line-cloud-20261116` remains in force. Do not route around it.
+- `VITE_ENABLE_GM_DICE_FEED` defaults off. Creator share button hidden without authenticated bridge, GM feed disabled. Must preserve existing production client and schema.
+- First validate actual isolated Convex transactions and live subscriptions with authorized nonproduction synthetic accounts; tests here use actual exported handlers with a transaction stub, and actual browser UI with a fixture bridge. Not equivalent to real hosted ACL/live subscriptions. Confirm current backend ownership, cloud scope and release permission; do not merge/deploy while blocked.
+- Once authorized: backend-first additive migration with rollback compatibility; verify actual current share authorization and simultaneous two clients. Then rebuild the existing cloud-vault package with the feature flag, preserve current build manifest and old cached assets, coordinate index.html owner for dice UI JS/CSS cache keys; run exact CI, Pages and actual signed-in GM/player live acceptance. If any gate fails, flag stays off. No new hosting, plan upgrade, public test accounts, or production writes for QA.
+
+## Candidate evidence
+- 74/74 Vitest (10 new handler cases), TypeScript frontend/backend, enabled source-only Vite build with `https://qa.invalid` (never contacted). UTF-8 label/payload edge checks corrected PowerShell pipeline encoding. Detail is capped at 4096 UTF-8 bytes.
+- Actual browser fixture bridge at 320/390/1440: private default, exact latest-roll payload, stable retry ID, role switch/reload/clear/logout isolation, responsive panel, Traditional Chinese accessible label. V1 core23, spell15, browser36+14 and action-deck regression PASS.
+- This is not end-to-end authenticated Convex evidence. Production flag remains disabled; no cloud-vault or index.html changes.
