@@ -1,0 +1,77 @@
+/* House rule policy adapter — Issue #232, AUDIT-001 v0.48.
+ * No character state, automatic grants, or second dice engine.
+ * The creator must explicitly opt in and persist the roll receipts. */
+(function(root){
+"use strict";
+const PROFILE="house-2024-v0.48";
+const dice=typeof module==="object"&&module.exports?require("./shared-dice-core.js"):root.SharedDiceCore;
+const level=n=>{if(!Number.isInteger(n)||n<1||n>20)throw new RangeError("Invalid character level");return n;};
+const hitDie=n=>{if(![6,8,10,12].includes(n))throw new RangeError("Invalid hit die");return n;};
+const enabled=(ruleset,profile)=>ruleset==="2024"&&profile===PROFILE;
+function abilityValues(values){
+ if(!Array.isArray(values)||values.length!==6||values.some(v=>!Number.isInteger(v)||v<3||v>18))throw new RangeError("Invalid base ability scores");
+ return values.slice();
+}
+function compensationSlots(ruleset,profile,method,values){
+ if(!enabled(ruleset,profile)||method!=="double-ordered")return 0;
+ const a=abilityValues(values);
+ return 1+Number(a.reduce((sum,v)=>sum+v,0)<72||Math.max(...a)<14);
+}
+function lifeSlotIds(ruleset,profile,totalLevel){
+ return enabled(ruleset,profile)?[4,8,12,16].filter(n=>n<=level(totalLevel)).map(n=>"house-life-level-"+n):[];
+}
+function getRoll(expression,options){
+ if(!dice||typeof dice.roll!=="function")throw new Error("Shared dice core required");
+ return dice.roll(expression,options);
+}
+function rollAbilityGroups(options){
+ return Array.from({length:2},()=>Array.from({length:6},()=>{
+  const result=getRoll("4d6kh3",options);
+  return {dice:result.rolls.map(r=>r.result),value:result.total};
+ }));
+}
+function chooseAbilityGroup(groups,index){
+ if(!Array.isArray(groups)||groups.length!==2||![0,1].includes(index))throw new RangeError("Select one complete group");
+ const validated=groups.map(group=>{
+  if(!Array.isArray(group)||group.length!==6)throw new RangeError("Invalid group");
+  return group.map(row=>{
+   if(!Array.isArray(row?.dice)||row.dice.length!==4||row.dice.some(n=>!Number.isInteger(n)||n<1||n>6))throw new RangeError("Invalid roll receipt");
+   const total=row.dice.slice().sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0);
+   if(total!==row.value)throw new RangeError("Roll receipt mismatch");
+   return total;
+  });
+ });
+ return validated[index];
+}
+function acceptedRoll(faces,sequence){
+ if(!Array.isArray(sequence)||!sequence.length||sequence.length>2000||sequence.some((v,i)=>!Number.isInteger(v)||v<1||v>faces||(i<sequence.length-1?v!==1:v===1)))throw new RangeError("Invalid reroll receipt");
+ return sequence[sequence.length-1];
+}
+function resolveHpRoll(faces,totalLevel,receipt){
+ hitDie(faces);level(totalLevel);
+ if(totalLevel===1)throw new RangeError("Level 1 has no upgrade roll");
+ const first=acceptedRoll(faces,receipt?.first);
+ const needsExtra=totalLevel<=4&&first<Math.floor(faces/2)+1;
+ if(!needsExtra&&receipt?.extra!=null)throw new RangeError("Unexpected extra roll");
+ const extra=needsExtra?acceptedRoll(faces,receipt?.extra):null;
+ return Math.max(first,extra??first)+1;
+}
+function rollHp(faces,totalLevel,options){
+ hitDie(faces);level(totalLevel);
+ if(totalLevel===1)throw new RangeError("Level 1 has no upgrade roll");
+ const draw=()=>{
+  const rolls=[];
+  do{
+   if(rolls.length>=2000)throw new RangeError("Reroll limit");
+   rolls.push(getRoll("1d"+faces,options).total);
+  }while(rolls[rolls.length-1]===1);
+  return rolls;
+ };
+ const first=draw();
+ const extra=totalLevel<=4&&first[first.length-1]<Math.floor(faces/2)+1?draw():null;
+ const receipt={first,extra};
+ return {receipt,die:resolveHpRoll(faces,totalLevel,receipt)};
+}
+const api=Object.freeze({PROFILE,enabled,compensationSlots,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,rollHp});
+if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
+})(globalThis);

@@ -1,0 +1,121 @@
+"use strict";
+const assert=require("node:assert/strict");
+const h=require("../assets/house-rules-p0-5r.js");
+const p=h.PROFILE;
+let cases=0;
+function check(name,fn){fn();cases++;console.log("PASS "+name);}
+const comp=(a,method="double-ordered",ruleset="2024",profile=p)=>h.compensationSlots(ruleset,profile,method,a);
+check("explicit 2024 opt-in only",()=>{assert(h.enabled("2024",p));for(const id of ["2014","wow",undefined])assert(!h.enabled(id,p));assert(!h.enabled("2024",undefined));});
+check("exact sum72 max14 boundary",()=>assert.equal(comp([14,12,12,12,11,11]),1));
+check("sum71 only",()=>assert.equal(comp([15,12,12,12,10,10]),2));
+check("max13 only",()=>assert.equal(comp([13,13,13,13,10,10]),2));
+check("both thresholds grant just one extra",()=>assert.equal(comp([13,10,10,10,10,10]),2));
+check("ordinary methods and legacy not granted",()=>{for(const m of ["roll","point","standard"])assert.equal(comp([8,8,8,8,8,8],m),0);assert.equal(comp([8,8,8,8,8,8],"double-ordered","2014"),0);assert.equal(comp([8,8,8,8,8,8],"double-ordered","2024","official"),0);});
+check("life slots stable total-level IDs at every boundary",()=>{for(let lv=1;lv<=20;lv++){const expected=[4,8,12,16].filter(n=>n<=lv).map(n=>"house-life-level-"+n);assert.deepEqual(h.lifeSlotIds("2024",p,lv),expected);}assert.deepEqual(h.lifeSlotIds("2014",p,20),[]);assert.deepEqual(h.lifeSlotIds("2024",null,20),[]);});
+check("double ordered groups use shared core and whole group",()=>{let i=0;const raw=[1,2,3,4,6,6,6,6];const g=h.rollAbilityGroups({rng:()=>raw[i++%raw.length]});assert.equal(i,48);assert.deepEqual(h.chooseAbilityGroup(g,0),[9,18,9,18,9,18]);assert.deepEqual(h.chooseAbilityGroup(g,1),[9,18,9,18,9,18]);g[1][0].value=18;assert.throws(()=>h.chooseAbilityGroup(g,0));});
+check("different groups preserve ordered values",()=>{let i=0;const g=h.rollAbilityGroups({rng:()=>++i<=24?2:5});assert.deepEqual(h.chooseAbilityGroup(g,0),[6,6,6,6,6,6]);assert.deepEqual(h.chooseAbilityGroup(g,1),[15,15,15,15,15,15]);assert.throws(()=>h.chooseAbilityGroup(g,2));});
+check("HP early low rolls with reroll1 both attempts",()=>{const raw=[1,1,2,1,7];const r=h.rollHp(8,3,{rng:()=>raw.shift()});assert.deepEqual(r,{receipt:{first:[1,1,2],extra:[1,7]},die:8});assert.equal(h.resolveHpRoll(8,3,JSON.parse(JSON.stringify(r.receipt))),8);assert.equal(raw.length,0);});
+check("HP Lv2-4 inclusive and choose high",()=>{for(const lv of [2,3,4])assert.equal(h.resolveHpRoll(8,lv,{first:[4],extra:[2]}),5);});
+check("HP equal average no extra",()=>assert.equal(h.resolveHpRoll(8,4,{first:[5],extra:null}),6));
+check("HP max dice plus one is legal",()=>{for(const d of [6,8,10,12])assert.equal(h.resolveHpRoll(d,2,{first:[d],extra:null}),d+1);});
+check("HP Lv5+ never adds second roll",()=>{for(let lv=5;lv<=20;lv++)assert.equal(h.resolveHpRoll(8,lv,{first:[1,2],extra:null}),3);assert.throws(()=>h.resolveHpRoll(8,5,{first:[2],extra:[8]}));});
+check("reject invalid and incomplete HP receipts",()=>{for(const first of [[],[1],[9],[2,3],[0]])assert.throws(()=>h.resolveHpRoll(8,5,{first,extra:null}));assert.throws(()=>h.resolveHpRoll(8,4,{first:[2],extra:null}));assert.throws(()=>h.resolveHpRoll(8,1,{first:[8],extra:null}));assert.throws(()=>h.resolveHpRoll(20,2,{first:[8],extra:null}));});
+console.log("HOUSE P0 POLICY "+cases+"/"+cases+" PASS (isolated; no UI or persistence claim)");
+
+if(process.argv.includes("--browser")){
+ const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+ const {chromium}=require("playwright"),root=path.resolve(__dirname,"..");
+ const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".pdf":"application/pdf",".woff2":"font/woff2"};
+ const server=http.createServer((req,res)=>{
+  try{
+   const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+   const file=path.resolve(root,"."+pathname);
+   if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");
+   res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res);
+  }catch(_){res.writeHead(404);res.end("not found")}
+ });
+ (async()=>{
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const url="http://127.0.0.1:"+server.address().port+"/index.html";
+  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+  try{
+   for(const width of [320,390,1440]){
+    const page=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});
+    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(20000);
+    await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
+    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+    await page.evaluate(()=>{
+     document.getElementById("rulesetModal")?.classList.remove("open");
+     resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.classLevels={"戰士":1};S.sp=SPECIES.find(x=>x.n==="人類")||SPECIES[0];S.bg=BACKGROUNDS[0];
+     go(2);
+    });
+    assert.equal(await page.evaluate(()=>serialize().v),10);
+    assert.equal(await page.locator("#houseOrderedMethod").isVisible(),false);
+    await page.locator("#enableHouseP0").click();
+    assert.equal(await page.evaluate(()=>serialize().v),12);
+    await page.locator("#houseOrderedMethod").click();
+    await page.locator("#houseRollGroups").click();
+    const groups=await page.evaluate(()=>JSON.parse(JSON.stringify(S.houseP0.groups)));
+    assert.equal(groups.length,2);assert(groups.every(g=>g.length===6));
+    assert.equal(await page.locator("#houseRollGroups").count(),0);
+    await page.locator('[data-house-group="1"]').click();
+    const picked=groups[1].map(r=>r.value);
+    assert.deepEqual(await page.evaluate(()=>ABILITIES.map(a=>S.base[a.k])),picked);
+    assert.equal(await page.locator("#methodTabs button:enabled").count(),0);
+    assert.equal(await page.locator("[data-house-group]:enabled").count(),0);
+    const before=await page.evaluate(()=>serialize());
+    assert.equal(before.houseP0.choice,1);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.choice),1);
+    await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
+    await page.evaluate(id=>{document.getElementById("rulesetModal")?.classList.remove("open");const saved=JSON.parse(localStorage.getItem(SK.char(id)));if(!saved||!deserialize(saved).ok)throw Error("Reload failed");go(2)},before.id);
+    assert.deepEqual(await page.evaluate(()=>S.houseP0.groups),groups);
+    assert.deepEqual(await page.evaluate(()=>ABILITIES.map(a=>S.base[a.k])),picked);
+    await page.evaluate(()=>go(5));
+    for(let i=0;i<3;i++)await page.locator("#lvUp").click();
+    assert.equal(await page.evaluate(()=>S.level),4);
+    assert.equal(await page.evaluate(()=>houseP0Entitlement().life.length),1);
+    const fixed=await page.evaluate(()=>hpTotal());
+    await page.locator('[data-hm="roll"]').click();
+    await page.evaluate(()=>{window.crypto.getRandomValues=arr=>{arr.fill(9);return arr}});
+    await page.locator('[data-house-hp="2"]').click();
+    assert.equal(await page.evaluate(()=>S.houseP0.hp[2].roll.first[0]),10);
+    assert.equal(await page.evaluate(()=>hpTotal()),fixed+5);
+    assert.equal(await page.locator('[data-house-hp="2"]').count(),0);
+    assert(await page.locator('[data-hm="avg"]').isDisabled());
+    const save=await page.evaluate(()=>{saveCurrent(true);return serialize()});
+    const savedHp=await page.evaluate(()=>hpTotal());
+    await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
+    await page.evaluate(id=>{document.getElementById("rulesetModal")?.classList.remove("open");if(!deserialize(JSON.parse(localStorage.getItem(SK.char(id)))).ok)throw Error("HP reload failed");go(5)},save.id);
+    assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
+    assert.equal(await page.locator('[data-house-hp="2"]').count(),0);
+    assert.equal(await page.evaluate(()=>document.getElementById("shHP").textContent),String(savedHp));
+    assert.deepEqual(await page.evaluate(()=>serialize().houseP0),save.houseP0);
+    if(width===390){
+     const PDFLib=require("../assets/vendor/pdf-lib.min.js");
+     const downloadPromise=page.waitForEvent("download",{timeout:90000});
+     await page.evaluate(async()=>{await exportOfficialCharacterSheet()});
+     const dl=await downloadPromise;
+     const doc=await PDFLib.PDFDocument.load(fs.readFileSync(await dl.path()));
+     assert.equal(doc.getForm().getTextField("max").getText(),String(savedHp));
+     console.log("PASS actual PDF max HP "+savedHp);
+    }
+    const missingProfile=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.method="custom";return deserialize(x).ok});
+    assert.equal(missingProfile,false);
+    const forgedLegacyHp=await page.evaluate(()=>{const x=serialize();x.hpRolls={3:10};return deserialize(x).ok});
+    assert.equal(forgedLegacyHp,false);
+    const reject=await page.evaluate(()=>{const x=serialize();x.base.str++;return deserialize(x).ok});
+    assert.equal(reject,false);
+    assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
+    const invalidHp=await page.evaluate(()=>{const x=serialize();x.houseP0.hp[2].roll.first=[1];return deserialize(x).ok});
+    assert.equal(invalidHp,false);
+    const clean=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.v=10;x.method="custom";x.id="qa-standard";x.hpMode="avg";const r=deserialize(x);return [r.ok,houseP0Enabled(),serialize().v,hpTotal()]});
+    assert.deepEqual(clean,[true,false,10,fixed]);
+    assert.deepEqual(errors,[]);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mobile overflow");
+    console.log("PASS house creator browser "+width+"px: opt-in, ordered whole-group, real save/reload, HP d10+1, entitlement, malformed save rejection, official fallback");
+    await page.close();
+   }
+  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
+ })().catch(e=>{console.error(e.stack||e);server.close();process.exitCode=1});
+}
