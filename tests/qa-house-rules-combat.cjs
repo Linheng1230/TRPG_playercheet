@@ -62,7 +62,7 @@ if(process.argv.includes("--deck-browser")){
  const path=require("node:path");
  const {chromium}=require("playwright");
  (async()=>{
-  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||"chrome"});
+  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
   try{
    const page=await browser.newPage({viewport:{width:390,height:844}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
