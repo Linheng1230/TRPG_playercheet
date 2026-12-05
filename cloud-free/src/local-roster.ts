@@ -133,6 +133,7 @@ export function importCloudSaveToLocal(
         storage.getItem(characterStorageKey(id)) !== null ||
         roster.some(row => row?.id === id)) throw Error("COPY_ID_COLLISION");
     const original = JSON.parse(raw) as LocalSave;
+    if(original.dlcId==="wow-2026")throw Error("WOW_CHARACTER_COPY_REQUIRES_AUTHORIZATION");
     storedRaw = JSON.stringify({ ...original, id, ts: Date.now() });
     validateCharacterJson(storedRaw);
     status = "copied";

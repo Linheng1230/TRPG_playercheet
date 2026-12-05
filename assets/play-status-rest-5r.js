@@ -21,7 +21,7 @@
   function recovery(state, kind, resources, slots) {
     const play = state.play, result = {kind, changes:[], reminders:[]};
     (resources || []).forEach(r => {
-      const max = clamp(play.resMax && play.resMax[r.k] != null ? play.resMax[r.k] : r.max, 0, 9999);
+      const max = clamp(!r.fixedMax && play.resMax && play.resMax[r.k] != null ? play.resMax[r.k] : r.max, 0, 9999);
       const was = spent(play.res, r.k, max);
       const gain = kind === "long" ? was : Math.min(was, r.rest === "short" ? was : r.rest === "short-one" ? 1 : shortRestGain(state, r.k, was));
       if (gain) result.changes.push({scope:"resource", key:r.k, label:r.label, before:was, after:was-gain, gain});
@@ -69,9 +69,10 @@
     let healed = 0;
     // 全部前置驗證完成後才更動持久狀態。
     for (let i=0;i<count;i++) {
-      const rolled = clamp(Math.floor((options.random || Math.random)() * die) + 1, 1, die);
-      const gain = Math.max(1, rolled + con);
-      draws.push({die, rolled, con, gain}); healed += gain;
+      const rolled = state.ruleset==="2024"&&options.originMaxDie===true?die:clamp(Math.floor((options.random || Math.random)() * die) + 1, 1, die);
+      const originBonus = state.ruleset==="2024"&&options.originDieBonus===1?1:0;
+      const gain = Math.max(1, rolled + con)+originBonus;
+      draws.push({die, rolled, con, gain,...(originBonus?{originBonus}:{} )}); healed += gain;
     }
     const beforeHP = clamp(play.hp, 0, maxHP), beforeDice = remaining;
     const plan = recovery(state, kind, options.resources, options.slots);
@@ -105,7 +106,7 @@
     result.changes.forEach(c => lines.push(c.scope === "inspiration" ? "<li>" + safe(c.label) + "：已獲得</li>" : "<li>" + safe(c.label) + "：恢復 " + c.gain + " 次</li>"));
     if (result.kind === "long") lines.push("<li>暫時 HP 已清除；死亡豁免計數歸零。</li>");
     if (!result.changes.length && result.kind === "short") lines.push("<li>本次沒有需要自動恢復的其他資源。</li>");
-    const rolls = result.rolls.length ? '<p class="ps-rest-rolls">生命骰：' + result.rolls.map(x => "d" + x.die + " 擲出 " + x.rolled + (x.con>=0?"+":"") + x.con + " → " + x.gain).join("；") + "</p>" : "";
+    const rolls = result.rolls.length ? '<p class="ps-rest-rolls">生命骰：' + result.rolls.map(x => "d" + x.die + " 擲出 " + x.rolled + (x.con>=0?"+":"") + x.con + (x.originBonus?" ＋ "+x.originBonus+"（物種）":"") + " → " + x.gain).join("；") + "</p>" : "";
     const notes = result.reminders.length ? '<p class="ps-rest-notes">' + result.reminders.map(safe).join("<br>") + "</p>" : "";
     return '<ul class="ps-rest-result">' + lines.join("") + "</ul>" + rolls + notes;
   }
@@ -131,15 +132,15 @@
     const labels=preview.changes.map(x=>safe(x.label)+"（+"+x.gain+"）");
     const applicable=labels.length ? labels.join("、") : "目前沒有已消耗且可自動恢復的資源";
     const notes=preview.reminders.length?'<p class="ps-rest-notes">'+preview.reminders.map(safe).join("<br>")+"</p>":"";
-    const perform=(count,setupDialog)=>{
+    const perform=(count,setupDialog,choice)=>{
       try {
-        const result=apply(state,kind,{diceCount:count,hitDie:data.hitDie,conMod:data.conMod,diceTypes:data.diceTypes,resources:data.resources,slots:data.slots,maxHP:data.maxHP});
+        const result=apply(state,kind,{diceCount:count,hitDie:data.hitDie,conMod:data.conMod,originDieBonus:data.originDieBonus,originMaxDie:data.originMaxDie,diceTypes:data.diceTypes,resources:data.resources,slots:data.slots,maxHP:data.maxHP});
         if(setupDialog?.open)setupDialog.close();
-        data.onUpdate();
+        data.onUpdate(choice);
         showDialog(kindLabel(kind)+"完成",summaryHTML(result),null,null);
       } catch(e) {data.notify(e.message);}
     };
-    if (kind === "long") {perform(0);return;}
+    if (kind === "long") {const c=data.longRestChoice;if(c&&Array.isArray(c.options)&&c.options.includes(c.current)){showDialog("長休",'<label>'+safe(c.label)+'<select id="psLongRestChoice">'+c.options.map(x=>'<option value="'+safe(x)+'"'+(x===c.current?' selected':'')+'>'+safe(x)+'</option>').join("")+'</select></label>',"完成長休",dlg=>{const v=dlg.querySelector("#psLongRestChoice")?.value;if(!c.options.includes(v)){data.notify("戲法選擇無效");return;}perform(0,dlg,v);});return;}perform(0);return;}
     const diceField = mix
       ? '<p class="ps-rest-notes">2014 多職業角色可能持有不同骰型的生命骰。為避免錯擲，本次請使用既有生命骰／治療欄位手動記錄；短休資源仍可自動恢復。</p>'
       : '<fieldset class="ps-rest-choice"><legend>是否使用生命骰？</legend>'

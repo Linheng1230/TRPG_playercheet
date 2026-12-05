@@ -59,7 +59,7 @@ for(const key of ["id","level","ruleset","classLevels"]){
  const old=make();assert.equal(api.available(old,40),null);
  assert.equal(api.undo(old,40).ok,false);
 }
-assert.match(page,/play-status-undo-5r\.js\?v=20261114-v1/);
+assert.ok(page.includes("play-status-undo-5r.js?v="+require("node:crypto").createHash("sha256").update(src).digest("hex").slice(0,16)),"undo script cache fingerprint matches actual source");
 assert.match(page,/data-ps-action="undo"/);
 assert.match(page,/undo\?\.record\(S,action==="rest-short"/);
 assert.match(page,/undo\?\.record\(S,undoLabels\[action\]/);
