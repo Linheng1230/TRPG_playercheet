@@ -9,6 +9,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
    const response=await page.goto(url,{waitUntil:"networkidle"});assert.equal(response.status(),200);
    await require("./enter-expert-creator.cjs")(page);
+   await page.waitForFunction(()=>!!window.ShopTrading5R&&!!window.ShopStores5R&&!!window.MagicItemImport5R,null,{timeout:15000}).catch(e=>{throw Error("Shop module startup failed after onboarding: "+errors.join(" | ")+"; "+e.message)});
    assert(await page.evaluate(()=>!!window.ShopTrading5R&&!!window.ShopStores5R&&!!window.MagicItemImport5R));
    await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:1};S.level=1;S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
    await page.locator("[data-ss-toggle]").click();
