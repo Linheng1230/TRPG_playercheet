@@ -223,4 +223,36 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
     expect(reviewRepeatRenownRequest({...args,events:undefined as unknown as RenownRequestEvent[]}).status)
       .toBe("PROVENANCE_HOLD");
   });
+
+  it("fails closed instead of throwing on malformed persisted account entries",()=>{
+    const badEntries=[null,undefined,{},4,{organizationId:originId,score:"12"},{organizationId:" ",score:10}];
+    for(const bad of badEntries){
+      const acct={...account(),entries:[bad] as unknown as RenownRequestAccount["entries"]};
+      expect(()=>inspect({account:acct})).not.toThrow();
+      expect(inspect({account:acct}).status).toBe("PROVENANCE_HOLD");
+    }
+  });
+  it("fails closed on corrupt organization IDs from the private source reference",()=>{
+    for(const bad of [null,undefined,0,{}, " "]){
+      const ids=[originId,bad] as unknown as string[];
+      expect(()=>inspect({referenceOrganizationIds:ids})).not.toThrow();
+      expect(inspect({referenceOrganizationIds:ids}).status).toBe("PROVENANCE_HOLD");
+    }
+  });
+  it("rejects empty, blank, or non-string campaign and subject identities",()=>{
+    const mismatch=(campaignId:unknown,subjectKey:unknown)=>inspect({
+      campaignId:campaignId as string,
+      account:{...account(),campaignId:campaignId as string,subjectKey:subjectKey as string},
+      lastApprovedRequest:null
+    });
+    for(const scope of [" ",null,12]){
+      expect(()=>mismatch(scope,account().subjectKey)).not.toThrow();
+      expect(mismatch(scope,account().subjectKey).status).toBe("PROVENANCE_HOLD");
+    }
+    for(const subject of [" ",null,12]){
+      expect(()=>mismatch(campaign,subject)).not.toThrow();
+      expect(mismatch(campaign,subject).status).toBe("PROVENANCE_HOLD");
+    }
+    expect(inspect({organizationId:" "}).status).toBe("PROVENANCE_HOLD");
+  });
 });
