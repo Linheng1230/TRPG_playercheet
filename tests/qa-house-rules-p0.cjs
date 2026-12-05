@@ -146,6 +146,8 @@ if(process.argv.includes("--browser")){
     const pid="potion-of-healing|xdmg",key="magic:"+pid;
     await page.evaluate(id=>{
      S.gear.gold={pp:0,gp:200,sp:0,cp:0};
+     const shop=ShopStores5R.create({town:"QA",name:"QA 補給商人",tier:"city"});
+     if(!shop.ok||!ShopStores5R.setItem(shop.id,"magic:"+id,1,50,shopCatalog()).ok)throw Error("potion stock fixture");
      if(!MagicItemImport5R.add(S,id).ok)throw Error("gift import failed");
      S.play.hp=1;shopFilter.q="Potion of Healing";shopFilter.cat="魔法物品";shopFilter.tier="city";go(10);
     },pid);

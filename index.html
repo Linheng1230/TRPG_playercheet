@@ -1815,9 +1815,9 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=house-p0-v1"></script>
+<script src="assets/shop-market-5r.js?v=house-p0-v2"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
-<script src="assets/shop-trading-5r.js?v=20261114c"></script>
+<script src="assets/shop-trading-5r.js?v=house-p0-v1"></script>
 <script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
@@ -5182,8 +5182,12 @@ function priceText(cp){if(cp>=100&&cp%100===0)return cp/100+" gp";if(cp>=10&&cp%
 function shopBought(){return S.gear.purchases||(S.gear.purchases={})}
 function buyShopItem(id){
  const item=shopCatalog().find(x=>x.id===id);if(!item)return;
- const restriction=window.ShopMarket5R?.housePurchaseRestriction?.(S,item);if(restriction){toast(restriction);return}
  const shop=S.ruleset==="2024"?window.ShopStores5R?.selected():null;
+ const market=window.ShopMarket5R,restriction=market?.housePurchaseRestriction?.(S,item,shop);if(restriction){toast(restriction);return}
+ const houseMagic=item.marketKind==="magic"&&market?.houseActive?.(S);
+ const drawPurchase=houseMagic&&!market.isBasic(item);
+ if(houseMagic&&!houseP0CanRoll())return;
+ const previous=houseMagic?JSON.parse(JSON.stringify(S.gear)):null;
  const offer=shop?window.ShopStores5R.offer(item,shop):null;
  if(shop&&(!offer?.listed||!offer.available)){toast(offer?.reason||"這間店沒有販售此商品");return}
  if(!shop&&S.ruleset==="2024"&&window.ShopMarket5R&&!window.ShopMarket5R.availability(item,shopFilter.tier).available){toast("目前聚落沒有一般供貨");return}
@@ -5205,6 +5209,9 @@ function buyShopItem(id){
  S.gear.shopLedger.push({id,cp,shopId:shop?.id||null});if(S.gear.shopLedger.length>5000)S.gear.shopLedger=S.gear.shopLedger.slice(-5000);
  window.ShopTrading5R?.record(S,"buy",{itemId:id,cp,shopId:shop?.id||null,label:item.n});
  window.ShopTrading5R?.fulfil(S,id,shop?.id||null);
+ if(houseMagic&&((drawPurchase&&!market.closeDraw(S,shop,"purchased",id))||!saveCurrent(true))){
+  S.gear=previous;if(shop)window.ShopStores5R.stockChange(shop.id,id,1);toast("無法保存本次成交，已取消扣款；請由 DM 確認庫存");return
+ }
  renderShop();if(S.step===7)renderFinal();update();autoSave();
 }
 function refundShopItem(id){
@@ -6382,6 +6389,12 @@ function houseP0SaveConflict(previous,enabling=false){
  }
  if(!houseP0Enabled()||previous.houseP0.profile!==S.houseP0.profile)return true;
  const a=previous.houseP0,b=S.houseP0;
+ const oldDraws=previous.gear?.houseMerchantDraws,newDraws=S.gear?.houseMerchantDraws;
+ if(Array.isArray(oldDraws)&&oldDraws.some((old,i)=>{
+  const next=newDraws?.[i];if(!next)return true;
+  const {status:os,...o}=old,{status:ns,...n}=next;
+  return JSON.stringify(o)!==JSON.stringify(n)||os!==ns&&!(os==="offered"&&["purchased","declined"].includes(ns));
+ }))return true;
  if(previous.rolled?.length&&S.method==="double-ordered")return true;
  if(a.groups&&JSON.stringify(a.groups)!==JSON.stringify(b.groups))return true;
  if(a.choice!=null&&a.choice!==b.choice)return true;
@@ -7903,12 +7916,13 @@ function spellSheet(){
 }
 let shopFilter={q:"",cat:"全部",tier:"town",showAll:false};
 function renderShop(){
- const root=$("shopBody");if(!root)return;const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x)||"";
+ const root=$("shopBody");if(!root)return;const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x,shop)||"";
  const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||(label+" "+x.note).toLowerCase().includes(q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
  const balance=moneyCp(),owned=Object.entries(shopBought()),lookup=new Map(all.map(x=>[x.id,x]));
  root.innerHTML=`<div class="shop-balance">目前持有：${priceText(balance)}（${balance} cp）</div>
  <div class="shop-owned"><h3>已購買</h3>${owned.length?`<ul>${owned.map(([id,qty])=>{const x=lookup.get(id);return x?`<li><span>${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n} ×${qty} <small class="dim">${x.cat}</small></span><b>${shopPaidTotal(id,qty,x)==null?"原成交價待查":priceText(shopPaidTotal(id,qty,x))}</b><button data-refund="${id}">退回 1 件</button></li>`:""}).join("")}</ul>`:`<p class="dim">尚未購買任何物品。</p>`}</div>
  ${stores?stores.panel(all):""}
+ ${market?.drawHTML?.(S,all,shop)||""}
  ${S.ruleset==="2024"?(window.ShopTrading5R?.orderHTML(S,all,shop)||""):""}
  ${shop?'<div class="shop-settlement"><label><input type="checkbox" id="shopShowAll" '+(shopFilter.showAll?"checked":"")+'> 顯示店鋪未上架的商品以提出特殊訂貨</label></div>':""}
  ${market&&!shop?'<div class="shop-settlement"><h3>購物地點 · 建議供貨範本</h3><div class="settlement-buttons">'+Object.entries(market.names).map(([k,v])=>'<button type="button" data-shop-tier="'+k+'" class="'+(shopFilter.tier===k?"active":"")+'">'+v+'</button>').join("")+'</div><label><input type="checkbox" id="shopShowAll" '+(shopFilter.showAll?"checked":"")+'> 顯示可能缺貨的商品</label><p>聚落供貨是便利性建議；DM 可決定現貨與價格，魔法物品購買仍需 DM 核准。</p></div>':""}
@@ -7920,6 +7934,25 @@ function renderShop(){
  $("shopQ").oninput=e=>{shopFilter.q=e.target.value;if(liveSearchIsComposing("shopQ",e))return;scheduleSearchRender("shopQ",renderShop)};root.querySelectorAll("[data-shop-cat]").forEach(b=>b.onclick=()=>{shopFilter.cat=b.dataset.shopCat;renderShop()});
  root.querySelectorAll("[data-shop-tier]").forEach(b=>b.onclick=()=>{shopFilter.tier=b.dataset.shopTier;renderShop()});const check=$("shopShowAll");if(check)check.onchange=e=>{shopFilter.showAll=e.target.checked;renderShop()};
  root.querySelectorAll("[data-market-detail]").forEach(b=>b.onclick=()=>{if(typeof itemRefState==="undefined")return;itemRefState.q=b.dataset.marketDetail;itemRefState.rarity="all";itemRefState.attune="all";refTab="item";go(13);renderRef()});
+ const drawStart=root.querySelector("[data-house-draw-start]");
+ if(drawStart)drawStart.onclick=()=>{
+  if(!houseP0CanRoll())return;
+  const event=prompt("輸入 DM 核定的本次商人遭遇識別（相同遭遇不得重抽）");
+  if(!event||!confirm("DM 已確認此為新的合法遭遇？抽中後不能任意重抽。"))return;
+  const previous=S.gear,result=market.draw(S,shop,all,event,true,expr=>window.CreatorDiceUI?.roll(expr,"魔法商人抽選","damage"));
+  if(!result.ok){toast(result.message);return}
+  if(!saveCurrent(true)){S.gear=previous;toast("無法保存抽選；請停止重抽並由 DM 記錄結果");return}
+  renderShop();toast("已取得一件購買資格，尚未扣款");
+ };
+ const drawBuy=root.querySelector("[data-house-draw-buy]");
+ if(drawBuy)drawBuy.onclick=()=>buyShopItem(market.currentDraw(S,shop)?.itemId);
+ const drawDecline=root.querySelector("[data-house-draw-decline]");
+ if(drawDecline)drawDecline.onclick=()=>{
+  if(!houseP0CanRoll()||!confirm("確認放棄本次購買資格？不能重新抽選。"))return;
+  const previous=JSON.parse(JSON.stringify(S.gear));
+  if(!market.closeDraw(S,shop,"declined")||!saveCurrent(true)){S.gear=previous;toast("未保存放棄紀錄");return}
+  renderShop();
+ };
  root.querySelectorAll("[data-shop-order]").forEach(b=>b.onclick=()=>{
   const item=all.find(x=>x.id===b.dataset.shopOrder);if(houseBlocked(item)){toast(houseBlocked(item));return}const quoted=item&&shop?{...item,cp:offer(item)?.cp}:item,result=window.ShopTrading5R?.request(S,quoted,shop?.id||null);
   toast(result?.message||"特殊訂貨建立失敗");if(result?.ok){renderShop();update();autoSave()}

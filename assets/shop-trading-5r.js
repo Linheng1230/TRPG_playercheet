@@ -8,6 +8,7 @@ const history=s=>array(s?.gear?.shopHistory,500).filter(x=>x&&typeof x.itemId===
 const coin=cp=>Number.isSafeInteger(cp)?(cp/100).toLocaleString("zh-TW",{maximumFractionDigits:2})+" gp":"DM 核價";
 function request(s,item,shopId){
  if(!s?.gear||!item?.id)return {ok:false,message:"找不到角色或商品"};
+ if(window.ShopMarket5R?.houseActive?.(s)&&item.marketKind==="magic"&&!window.ShopMarket5R.isBasic(item))return {ok:false,message:"房規魔法物品須透過抽選購買，特殊訂貨不得保證供貨"};
  const pending=orders(s).find(x=>x.itemId===item.id&&(x.shopId||null)===(shopId||null)&&x.status==="pending");
  if(pending)return {ok:false,message:"此商品已有待處理的特殊訂貨"};
  if(orders(s).filter(x=>x.status==="pending").length>=80)return {ok:false,message:"待處理訂貨已達上限"};
