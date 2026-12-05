@@ -59,7 +59,16 @@ for(const key of ["id","level","ruleset","classLevels"]){
  const old=make();assert.equal(api.available(old,40),null);
  assert.equal(api.undo(old,40).ok,false);
 }
-assert.match(page,/play-status-undo-5r\.js\?v=20261114-v1/);
+{
+ const s=make();s.gear={magicItems:[{id:"potion",qty:2}],purchases:{"magic:potion":1},shopLedger:[{id:"magic:potion",cp:5000}]};
+ const before=capture(s,true);
+ s.gear={magicItems:[{id:"potion",qty:1}],purchases:{},shopLedger:[]};s.play.hp=22;
+ assert(api.record(s,"使用治療藥水",before,40));
+ const saved=JSON.parse(JSON.stringify(s));assert(api.available(saved,40));
+ assert(api.undo(saved,40).ok);assert.equal(saved.play.hp,12);assert.deepEqual(JSON.parse(JSON.stringify(saved.gear)),JSON.parse(JSON.stringify(before.inventory)));
+ s.gear.magicItems[0].qty=2;assert.equal(api.available(s,40),null,"inventory change must invalidate potion undo");
+}
+assert.match(page,/play-status-undo-5r\.js\?v=house-p0-v1/);
 assert.match(page,/data-ps-action="undo"/);
 assert.match(page,/undo\?\.record\(S,action==="rest-short"/);
 assert.match(page,/undo\?\.record\(S,undoLabels\[action\]/);
