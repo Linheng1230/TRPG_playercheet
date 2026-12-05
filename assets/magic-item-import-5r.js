@@ -2,7 +2,7 @@
 "use strict";
 const armorTypes=new Set(["HA","LA","MA","S"]),kind=x=>["M","R"].includes(x.type)?"weapon":armorTypes.has(x.type)?"armor":"equipment",titles={weapon:"武器",armor:"護甲",equipment:"裝備"};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-const catalog=()=>window.ZIZI_5R_MAGIC_ITEMS||[],zh=x=>window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]||{},name=x=>(zh(x).nameZh||x.name)+"｜"+x.name;
+const catalog=()=>(Array.isArray(window.ZIZI_5R_MAGIC_ITEMS)?window.ZIZI_5R_MAGIC_ITEMS:[]).filter(x=>x && typeof x.id==="string" && x.id.endsWith("|xdmg") && x.source==="XDMG" && x.referenceOnly!==true),zh=x=>window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]||{},name=x=>(zh(x).nameZh||x.name)+"｜"+x.name;
 function normalize(list){
  const map=new Map();if(!Array.isArray(list))return [];
  list.slice(0,1000).forEach(v=>{if(typeof v?.id!=="string"||!v.id.trim())return;const n=Number(v.qty);if(!Number.isFinite(n))return;const qty=Math.max(0,Math.min(99,Math.trunc(n)));if(qty)map.set(v.id,Math.min(99,(map.get(v.id)||0)+qty))});

@@ -36,7 +36,7 @@ assert(read("assets/magic-item-import-5r.js").includes("@media(max-width:520px)"
 console.log("PASS 621 magic item import actions (435 original + 186 reviewed), routing, roundtrip, quantities, remove, JSON/PDF/XLSX, mobile styling");
 
 // Synthetic variant types only: do not add unpublished rule records to the catalog.
-const ranged={id:"qa-ranged",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo",name:"QA ammunition",type:"A",rarity:"uncommon"};
+const ranged={id:"qa-ranged|xdmg",source:"XDMG",name:"QA ranged",type:"R",rarity:"uncommon"},ammo={id:"qa-ammo|xdmg",source:"XDMG",name:"QA ammunition",type:"A",rarity:"uncommon"};
 cx.window.ZIZI_5R_MAGIC_ITEMS=[...all,ranged,ammo];
 const variantState={ruleset:"2024",cls:{n:"Fighter"},gear:{magicItems:[],weapons:[]}};
 assert(api.add(variantState,ranged.id).ok);assert(api.add(variantState,ammo.id).ok);

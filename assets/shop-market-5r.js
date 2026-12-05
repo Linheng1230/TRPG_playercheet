@@ -41,7 +41,7 @@ function quote(x){
  return {cp:price*100,label:price.toLocaleString("en-US")+" gp",reason:"稀有度參考價"+(x.type==="P"?" · 消耗品半價":"")};
 }
 function magic(){
- return (window.ZIZI_5R_MAGIC_ITEMS||[]).map(x=>{
+ return (Array.isArray(window.ZIZI_5R_MAGIC_ITEMS)?window.ZIZI_5R_MAGIC_ITEMS:[]).filter(x=>x && typeof x.id==="string" && x.id.endsWith("|xdmg") && x.source==="XDMG" && x.referenceOnly!==true).map(x=>{
   const z=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]||{},p=quote(x);
   return {id:"magic:"+x.id,magicId:x.id,en:x.name,n:(z.nameZh||x.name)+"｜"+x.name,
    cp:p.cp,priceLabel:p.label,cat:"魔法物品",marketKind:"magic",minimum:minMagic[x.rarity]??99,
