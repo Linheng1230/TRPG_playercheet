@@ -24,6 +24,15 @@ const contrast=(front,back)=>{
    const response=await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle",timeout:40000});
    assert.equal(response.status(),200);
    await page.locator("#academyRollD20").waitFor({state:"visible"});
+   const sharedCore=await page.evaluate(()=>{
+    const core=window.SharedDiceCore;
+    if(!core||typeof core.roll!=="function")return null;
+    const originalRoll=core.roll;
+    window.__academyDiceCoreExpressions=[];
+    window.SharedDiceCore={...core,roll(expression){window.__academyDiceCoreExpressions.push(expression);return originalRoll(expression)}};
+    return {version:core.version};
+   });
+   assert(sharedCore?.version?.startsWith("native-2.28.1-"),"academy must load the already-shared dice core");
    const meta=await page.evaluate(()=>{
     const text=(selector)=>document.querySelector(selector)?.textContent||"";
     const cs=sel=>{const s=getComputedStyle(document.querySelector(sel));return {font:s.fontSize,lineHeight:s.lineHeight,background:s.backgroundColor,color:s.color}};
@@ -54,7 +63,16 @@ const contrast=(front,back)=>{
     assert(result.scrollWidth<=width+1,"roll creates horizontal overflow");
     outcomes.add(result.outcome);
    }
+   const sharedCalls=await page.evaluate(()=>window.__academyDiceCoreExpressions);
+   assert.equal(sharedCalls.length,35,"every tutorial roll must call the common core exactly once");
+   assert(sharedCalls.every(expression=>expression==="1d20"),"tutorial should use the shared 1d20 expression");
    assert(outcomes.has("success")&&outcomes.has("failure"),"both success and failure must be observable during 35 actual rolls");
+   await page.evaluate(()=>{window.SharedDiceCore=undefined});
+   await page.locator("#academyRollD20").click();
+   const missingCore=await page.evaluate(()=>({outcome:document.querySelector("#academyD20Feedback").dataset.outcome,feedback:document.querySelector("#academyD20Feedback").textContent,face:document.querySelector("#academyD20Rolled").textContent,total:document.querySelector("#academyD20Total").textContent}));
+   assert.equal(missingCore.outcome,"error","missing core must not silently use another RNG");
+   assert(missingCore.feedback.includes("擲骰暫時無法使用"));
+   assert.equal(missingCore.face,"？");assert.equal(missingCore.total,"？");
    const after=await page.evaluate(()=>JSON.stringify({...localStorage}));
    assert.equal(after,meta.storage,"dice exercise must not save or modify localStorage");
    const imageName="academy-d20-"+width+".png";
