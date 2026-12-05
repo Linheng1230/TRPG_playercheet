@@ -64,5 +64,14 @@ assert.equal(m.draw(house,shop,magic,"encounter-2",true,()=>({total:2})).ok,true
 assert.equal(m.currentDraw(house,shop).itemId,temporary.id);assert.equal(m.housePurchaseRestriction(house,temporary,shop),"");
 assert(m.closeDraw(house,shop,"declined"));
 assert.equal(m.draw(house,shop,magic,"encounter-2",true,roll).ok,false);
+assert(m.validDraws(house));
+for(const malformed of [[null], [{...rec,face:99}], [{...rec}, {...rec}], [{...rec,itemId:"magic:other"}], "bad"]){
+ const bad={...house,gear:{houseMerchantDraws:malformed}};
+ assert.equal(m.validDraws(bad),false);assert.equal(m.currentDraw(bad,shop),null);
+ assert(m.housePurchaseRestriction(bad,potion,shop));
+ assert.equal(m.draw(bad,shop,magic,"bad",true,()=>{throw Error("must not roll")}).ok,false);
+ assert(m.drawHTML(bad,magic,shop).includes("紀錄異常"));
+}
+console.log("PASS malformed merchant save fails closed without clearing history");
 console.log("PASS house merchant: nine ability-setting IDs, all magic gated, basic stock, two distinct draw outcomes, price drift, purchase/decline and no repeated encounter");
 console.log("PASS settlement shop: 5 tiers; 435 magic items; prices and DM gates; mount/equipment; save-friendly import and refund; JS syntax");
