@@ -121,7 +121,7 @@
   document.getElementById("firstVisitStartGuide").addEventListener("click", activateGuide);
   document.getElementById("firstVisitOpenQuiz").addEventListener("click", function () {
     closeDialog(menu);
-    if (edition() === "2024") window.location.assign("./academy.html");
+    if (edition() === "2024") window.location.assign("./home.html?step=quiz.intro");
   });
   document.getElementById("firstVisitCloseGuide").addEventListener("click", function () {
     closeDialog(menu);

@@ -147,7 +147,7 @@ const finishNote=document.createElement("p");
 const missing=document.createElement("div");missing.className="coach-acts";
 const saveButton=coachButton("academySaveCharacter","儲存目前角色");
 const saveStatus=document.createElement("p");saveStatus.setAttribute("role","status");
-const practiceLink=document.createElement("a");practiceLink.id="academyFirstSession";practiceLink.href="./academy.html?step=practice.intro";practiceLink.textContent="學習第一次跑團（2024）";
+const practiceLink=document.createElement("a");practiceLink.id="academyFirstSession";practiceLink.href="./home.html?step=practice.intro";practiceLink.textContent="學習第一次跑團（2024）";
 const playButton=coachButton("academyStartPlay","直接進入跑團狀態");
 playButton.addEventListener("click",()=>go(11));
 saveButton.addEventListener("click",()=>{

@@ -81,7 +81,7 @@ async function noviceQuiz(browser,url){
   await page.locator("#firstVisitGuideMenu.open").waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem("dnd5r:first-visit:mode:v1")),"novice");
   await page.locator("#firstVisitOpenQuiz").click();
-  await page.waitForURL(/academy\.html/);
+  await page.waitForURL(/home\.html\?step=quiz\.intro/);
   await page.locator(".academy-choice").first().waitFor();
   await noOverflow(page,"novice quiz 390");
   for(let i=0;i<10;i++){
