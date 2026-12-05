@@ -1815,7 +1815,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=20261114-v1"></script>
+<script src="assets/shop-market-5r.js?v=house-p0-v1"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=20261114c"></script>
 <script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
@@ -5182,6 +5182,7 @@ function priceText(cp){if(cp>=100&&cp%100===0)return cp/100+" gp";if(cp>=10&&cp%
 function shopBought(){return S.gear.purchases||(S.gear.purchases={})}
 function buyShopItem(id){
  const item=shopCatalog().find(x=>x.id===id);if(!item)return;
+ const restriction=window.ShopMarket5R?.housePurchaseRestriction?.(S,item);if(restriction){toast(restriction);return}
  const shop=S.ruleset==="2024"?window.ShopStores5R?.selected():null;
  const offer=shop?window.ShopStores5R.offer(item,shop):null;
  if(shop&&(!offer?.listed||!offer.available)){toast(offer?.reason||"這間店沒有販售此商品");return}
@@ -7902,7 +7903,7 @@ function spellSheet(){
 }
 let shopFilter={q:"",cat:"全部",tier:"town",showAll:false};
 function renderShop(){
- const root=$("shopBody");if(!root)return;const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;
+ const root=$("shopBody");if(!root)return;const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x)||"";
  const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||(label+" "+x.note).toLowerCase().includes(q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
  const balance=moneyCp(),owned=Object.entries(shopBought()),lookup=new Map(all.map(x=>[x.id,x]));
  root.innerHTML=`<div class="shop-balance">目前持有：${priceText(balance)}（${balance} cp）</div>
@@ -7914,13 +7915,13 @@ function renderShop(){
  <div class="method-tabs shop-tabs" id="shopTabs">${(market?["全部","武器","護甲","工具","冒險用品","坐騎與交通","魔法物品"]:["全部","武器","護甲","工具","冒險用品"]).map(x=>`<button data-shop-cat="${x}" class="${x===shopFilter.cat?"active":""}">${x}</button>`).join("")}</div>
  <div class="shop-toolbar"><input id="shopQ" value="${escFeatureHTML(shopFilter.q)}" placeholder="搜尋裝備／魔法物品名稱…"><button data-go="7">回角色卡調整金錢</button></div>
  <p class="shop-result-count">符合 ${matched.length} 件 · 顯示 ${shown.length} 件${matched.length>100?"，請搜尋縮小範圍":""}</p>
- <div class="shop-grid">${shown.map(x=>`<div class="shop-item"><div class="sn">${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n}</div><div class="sm">${x.note}</div><div class="shop-market-price">${shop?(Number.isFinite(offer(x)?.cp)?priceText(offer(x).cp):"請 DM 核價"):(x.priceLabel||(Number.isFinite(x.cp)?priceText(x.cp):"請 DM 核價"))}</div>${shop?`<p class="ss-shop-stock">店內庫存：${offer(x)?.stock??0} 件</p>`:""}<button data-buy="${x.id}"${(shop?(!offer(x)?.available||balance<offer(x).cp):(!Number.isFinite(x.cp)||balance<x.cp||(market&&!market.availability(x,shopFilter.tier).available)))?" disabled":""}>${x.marketKind==="magic"?"DM 核准後購買":"購買"}</button>${S.ruleset==="2024"&&(shop?!offer(x)?.available:!market.availability(x,shopFilter.tier).available||!Number.isFinite(x.cp))?`<button type="button" class="shop-order-btn" data-shop-order="${x.id}">特殊訂貨（不扣款）</button>`:""}${x.marketKind==="magic"?`<button type="button" class="shop-market-detail" data-market-detail="${escFeatureHTML(x.en)}">查閱完整規則</button>`:""}</div>`).join("")||`<div class="shop-item">找不到符合條件的裝備。</div>`}</div>
+ <div class="shop-grid">${shown.map(x=>`<div class="shop-item"><div class="sn">${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n}</div><div class="sm">${x.note}</div><div class="shop-market-price">${shop?(Number.isFinite(offer(x)?.cp)?priceText(offer(x).cp):"請 DM 核價"):(x.priceLabel||(Number.isFinite(x.cp)?priceText(x.cp):"請 DM 核價"))}</div>${shop?`<p class="ss-shop-stock">店內庫存：${offer(x)?.stock??0} 件</p>`:""}${houseBlocked(x)?`<p class="dim" data-house-shop-restriction>${escFeatureHTML(houseBlocked(x))}</p>`:""}<button data-buy="${x.id}"${(houseBlocked(x)|| (shop?(!offer(x)?.available||balance<offer(x).cp):(!Number.isFinite(x.cp)||balance<x.cp||(market&&!market.availability(x,shopFilter.tier).available))))?" disabled":""}>${x.marketKind==="magic"?"DM 核准後購買":"購買"}</button>${!houseBlocked(x)&&S.ruleset==="2024"&&(shop?!offer(x)?.available:!market.availability(x,shopFilter.tier).available||!Number.isFinite(x.cp))?`<button type="button" class="shop-order-btn" data-shop-order="${x.id}">特殊訂貨（不扣款）</button>`:""}${x.marketKind==="magic"?`<button type="button" class="shop-market-detail" data-market-detail="${escFeatureHTML(x.en)}">查閱完整規則</button>`:""}</div>`).join("")||`<div class="shop-item">找不到符合條件的裝備。</div>`}</div>
  <p class="dim" style="margin-top:14px">一般裝備參考 2024 玩家手冊；魔法物品參考 2024 地下城主指南。特殊物品、卷軸與基底裝備價格須先由 DM 核定。</p>`;
  $("shopQ").oninput=e=>{shopFilter.q=e.target.value;if(liveSearchIsComposing("shopQ",e))return;scheduleSearchRender("shopQ",renderShop)};root.querySelectorAll("[data-shop-cat]").forEach(b=>b.onclick=()=>{shopFilter.cat=b.dataset.shopCat;renderShop()});
  root.querySelectorAll("[data-shop-tier]").forEach(b=>b.onclick=()=>{shopFilter.tier=b.dataset.shopTier;renderShop()});const check=$("shopShowAll");if(check)check.onchange=e=>{shopFilter.showAll=e.target.checked;renderShop()};
  root.querySelectorAll("[data-market-detail]").forEach(b=>b.onclick=()=>{if(typeof itemRefState==="undefined")return;itemRefState.q=b.dataset.marketDetail;itemRefState.rarity="all";itemRefState.attune="all";refTab="item";go(13);renderRef()});
  root.querySelectorAll("[data-shop-order]").forEach(b=>b.onclick=()=>{
-  const item=all.find(x=>x.id===b.dataset.shopOrder),quoted=item&&shop?{...item,cp:offer(item)?.cp}:item,result=window.ShopTrading5R?.request(S,quoted,shop?.id||null);
+  const item=all.find(x=>x.id===b.dataset.shopOrder);if(houseBlocked(item)){toast(houseBlocked(item));return}const quoted=item&&shop?{...item,cp:offer(item)?.cp}:item,result=window.ShopTrading5R?.request(S,quoted,shop?.id||null);
   toast(result?.message||"特殊訂貨建立失敗");if(result?.ok){renderShop();update();autoSave()}
  });
  root.querySelectorAll("[data-shop-cancel]").forEach(b=>b.onclick=()=>{

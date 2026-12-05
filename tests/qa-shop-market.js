@@ -35,4 +35,13 @@ assert(html.includes('purchasedText("坐騎與交通")'));
 assert(src("assets/player-reference-5r.js").includes("data-market-shop"));
 const js=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x=>!/\bsrc\s*=/.test(x[1])).map(x=>x[2]);
 for(const script of js)if(script.trim())new Function(script);
+const H=require("../assets/house-rules-p0-5r.js");cx.window.HouseRulesP0=H;
+const house={ruleset:"2024",houseP0:{profile:H.PROFILE}};
+const blocked=magic.filter(x=>m.housePurchaseRestriction(house,x));
+assert.equal(blocked.length,9);
+for(const x of blocked){assert.match(m.housePurchaseRestriction(house,x),/不可指定購買/);assert.equal(m.housePurchaseRestriction({ruleset:"2024"},x),"");assert.equal(m.housePurchaseRestriction({...house,ruleset:"2014"},x),"")}
+for(const x of magic.filter(x=>/^Potion of .*Giant Strength$/.test(x.en)))assert.equal(m.housePurchaseRestriction(house,x),"");
+assert.equal(m.housePurchaseRestriction(house,potion),"");
+assert.equal(m.housePurchaseRestriction(house,m.extraGear()[0]),"");
+console.log("PASS house direct-setting item restriction: nine reviewed IDs, official/legacy and temporary potions unaffected");
 console.log("PASS settlement shop: 5 tiers; 435 magic items; prices and DM gates; mount/equipment; save-friendly import and refund; JS syntax");

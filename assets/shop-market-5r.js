@@ -53,7 +53,18 @@ function availability(x,tier){
  const min=x.minTier||(x.cat==="武器"?(["火槍","手槍"].includes(x.n)?4:1):x.cat==="護甲"?(x.cp>=20000?3:1):x.cat==="工具"?(x.cp>=3000?2:1):x.cp>=5000?2:1);
  return {available:rank>=min,priced:Number.isFinite(x.cp),reason:rank<min?"建議無現貨":"可詢問 DM"};
 }
-window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,availability});
+// EQUIP-001/002: reviewed permanent ability-setting items, not ordinary
+// stat bonuses or temporary potions. Direct checkout only; awarded/imported
+// loot stays available. Random merchant entitlements are a separate feature.
+const directSetIds=new Set([
+ "amulet-of-health|xdmg","gauntlets-of-ogre-power|xdmg","headband-of-intellect|xdmg",
+ ...["hill","stone","frost","fire","cloud","storm"].map(t=>"belt-of-"+t+"-giant-strength|xdmg")
+]);
+function housePurchaseRestriction(s,item){
+ if(window.HouseRulesP0?.enabled(s?.ruleset,s?.houseP0?.profile)!==true||item?.marketKind!=="magic")return "";
+ return directSetIds.has(item.magicId)?"房規：此物品不可指定購買或訂貨；可由 DM 核准冒險獎勵或魔法商人隨機抽選取得。":"";
+}
+window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,availability,housePurchaseRestriction});
 const style=document.createElement("style");
 style.textContent=".shop-settlement{padding:10px 12px;border:1px solid var(--line-soft);margin:10px 0;background:rgba(255,255,255,.13)}.shop-settlement h3{font-size:14px;margin:0 0 8px}.shop-settlement .settlement-buttons{display:flex;flex-wrap:wrap;gap:6px}.shop-settlement button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;min-height:40px;border-radius:4px}.shop-settlement button.active{background:var(--red);color:#fff}.shop-settlement label,.shop-settlement p,.shop-result-count{font:12px/1.65 var(--sans);color:var(--muted)}.shop-market-price{font-weight:700;margin:5px 0}.shop-market-detail{min-height:38px;margin-top:6px}@media(max-width:520px){.shop-settlement .settlement-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.shop-settlement button{min-height:44px}}";
 document.head.appendChild(style);

@@ -40,6 +40,27 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert(overflow<=2,"Unexpected horizontal overflow "+overflow);
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({pass:true,width,purchasedWarhorse:true,magicRefund:true,crossNavigation:true,overflow}));
+   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=1;S.classLevels={戰士:1};renderMethod();go(2)});
+   await page.locator("#enableHouseP0").click();
+   await page.evaluate(()=>{S.gear.gold={pp:0,gp:100000,sp:0,cp:0};go(10)});
+   await page.locator('[data-shop-tier="special"]').click();
+   await page.locator('[data-shop-cat="魔法物品"]').click();
+   await page.locator("#shopQ").fill("Belt of Hill Giant Strength");
+   const itemId="magic:belt-of-hill-giant-strength|xdmg";
+   const target=page.locator('[data-buy="'+itemId+'"]');
+   await target.waitFor({state:"visible"});
+   assert(await target.isDisabled());
+   assert.match(await target.locator("..").innerText(),/不可指定購買或訂貨/);
+   assert.equal(await page.locator('[data-shop-order="'+itemId+'"]').count(),0);
+   const guard=await page.evaluate(id=>{const old=moneyCp();buyShopItem(id);return [old,moneyCp(),S.gear.magicItems.length,Object.keys(S.gear.purchases).length]},itemId);
+   assert.deepEqual(guard,[10000000,10000000,0,0]);
+   assert.equal(await page.evaluate(()=>MagicItemImport5R.add(S,"belt-of-hill-giant-strength|xdmg").ok),true,"DM award import is not a direct purchase");
+   await page.locator("#shopQ").fill("Potion of Hill Giant Strength");
+   const temporary=page.locator('[data-buy="magic:potion-of-hill-giant-strength|xdmg"]');
+   await temporary.waitFor({state:"visible"});
+   assert(await temporary.isEnabled(),"temporary potion must retain ordinary availability");
+   assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({pass:true,width,houseDirectSettingBlocked:true,actualCheckoutGuard:true,awardImport:true,temporaryPotion:true}));
    await page.close();
   }
  }finally{await browser.close()}
