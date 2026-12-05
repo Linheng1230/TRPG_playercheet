@@ -1,0 +1,50 @@
+"use strict";
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR||path.join(require("node:os").tmpdir(),"dnd5r-novice-ui"); fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});try{
+for(const width of [390,1440]){
+ const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
+ const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));
+ const loc=s=>p.locator(s).first(),click=s=>loc(s).click();
+ const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));assert.equal(await loc("#academyGuidedCoach").isVisible(),true);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
+ await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
+ await click('[data-journey-mode="novice"]');
+ await p.waitForURL(/academy\.html/);
+ await click("#academyRollD20");await click("#academyContinueQuiz");
+ for(let i=0;i<10;i++){await click(".academy-choice");await p.locator(".academy-nav button").last().click();}
+ await click("#academyResult2 [data-action=academy-start-class]");
+ await p.waitForURL(/index\.html\?view=creator/);
+ await p.waitForLoadState("networkidle");
+ if(await loc("#rulesetModal.open").isVisible())await click("#closeRuleset");
+ await active(0);
+ assert.equal(await p.evaluate(()=>S.cls),null);
+ await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");await click("#next0");
+ await active(1);
+ await p.locator("#bgGrid .pick-card").filter({hasText:"士兵"}).first().click();
+ if(await loc("[data-bg24tool]").count())await loc("[data-bg24tool]").selectOption({index:1});
+ await click(".confirm-bg button.btn-next");
+ await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
+ await loc('[data-spch="eSkill"]').selectOption("求生");await loc('[data-spch="eLine"]').selectOption("卓爾");await loc('[data-spch="eCast"]').selectOption("wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");await click("#next1");
+ await active(2);
+ await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");await click("#next2");
+ await active(3);
+ for(let i=0;i<12&&!await loc(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):not(:disabled)");
+ await click(".confirm-skills button.btn-next");await click("#next3");
+ await active(4);await loc("#fName").fill("教學驗收角色");
+ await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");await click("#next4");
+ await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
+ assert(await loc("#next5").isEnabled(),"level choices must be complete");await click("#next5");
+ await active(6);if(!await loc("#next6").isEnabled()){console.log("SPELL_REQUIRED",await p.locator("#spellBody").innerText());throw Error("Unexpected spell requirements")}
+ await click("#next6");await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
+ await active(7);
+ const snapshot=await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
+ assert(snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
+ await p.screenshot({path:path.join(out,"novice-sheet-"+width+".png")});
+ await click(".fs-to-play");await active(11);
+ await click("#psStats summary");await click("#psStats [data-sd-expr]");assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ await p.screenshot({path:path.join(out,"novice-play-"+width+".png")});
+ await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
+ assert.deepEqual(await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
+ assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,JSON.stringify(snapshot));await ctx.close();
+}
+}finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});
