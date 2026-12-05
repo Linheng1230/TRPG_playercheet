@@ -43,7 +43,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  await page.locator('[data-feat-browse="4"]').click();
  assert.equal(await page.locator('[data-gfeat-edition="official"].active').count(),1);
  await page.locator('[data-gfeat-edition="house"]').click();
- await page.evaluate(()=>{Object.assign(gfeatRefFilter,{category:"all",ability:"all",purpose:"all",q:"",eligibleOnly:false});renderRef()});
+ await page.evaluate(()=>{Object.assign(gfeatRefFilter,{category:"all",purpose:"all",q:"",eligibleOnly:false});gfeatRefFilter.abilities.clear();renderRef()});
  assert.equal(await page.locator('[data-gfeat-quick="1"]').count(),1);
  const visibleLabels=await page.locator('[data-gf-purpose]').allTextContents();
  assert.deepEqual(visibleLabels,["全部","生活專長","戰鬥專長"],"main feat classification must be Life and Combat only");
@@ -56,7 +56,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  });
  assert(eligibleSize.height<=eligibleSize.lineHeight*1.65&&eligibleSize.width<=eligibleSize.parentWidth+2,"eligibility text wrapped or overflowed: "+JSON.stringify(eligibleSize));
  const noticeText=await page.locator('[data-gfeat-quick] > p.ref-quick-note').first().textContent();
- assert(noticeText?.includes("不新增免費生活專長名額"),"guidance must explain filters do not add prerequisites");
+ assert(noticeText?.includes("不新增免費專長名額"),"house guidance must not promise free feat slots");
  assert(!/[?]{2,}|\uFFFD/.test(visibleLabels.join(" ")+visibleEligibility+noticeText),"No mojibake in new filter labels");
  const officialOrigin=page.locator('[data-gfeat-id="crafter"] [data-feat-source]');
  assert((await officialOrigin.textContent()).includes("官方"),"visible feat source needed");
@@ -76,10 +76,21 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  await page.locator('[data-gf-purpose="all"]').click();
  assert.equal(await page.locator('[data-feat-tree-preview]').count(),0);
  for(const ability of ["str","dex","con","int","wis","cha","none"]){
+   await page.locator('[data-gf-ability="all"]').click();
    await page.locator('[data-gf-ability="'+ability+'"]').click();
    const r=await page.evaluate(ability=>({actual:[...document.querySelectorAll('tr[data-gfeat-id]')].map(e=>e.dataset.gfeatId),expected:featReferenceRows5R().filter(f=>f.category===gfeatRefFilter.category||gfeatRefFilter.category==="all").filter(f=>ability==="none"?gfeatAbilities5R(f).length===0:gfeatAbilities5R(f).includes(ability)).map(f=>f.id||f.n)}),ability);
    assert.deepEqual(r.actual,r.expected,"ability filter "+ability);
  }
+ await page.locator('[data-gf-ability="all"]').click();
+ await page.locator('[data-gf-ability="str"]').click();
+ await page.locator('[data-gf-ability="dex"]').click();
+ const multi=await page.evaluate(()=>({
+  selected:[...gfeatRefFilter.abilities],
+  actual:[...document.querySelectorAll('tr[data-gfeat-id]')].map(e=>e.dataset.gfeatId),
+  expected:featReferenceRows5R().filter(f=>["str","dex"].some(ab=>gfeatAbilities5R(f).includes(ab))).map(f=>f.id||f.n)
+ }));
+ assert.deepEqual(multi.selected,["str","dex"],"multi-select must retain both pressed attributes");
+ assert.deepEqual(multi.actual,multi.expected,"multi-select uses union, not intersection");
  await page.locator('[data-gf-ability="all"]').click();
  await page.locator('[data-gf-purpose="life"]').click();
  await page.locator('[data-gf-ability="cha"]').click();
