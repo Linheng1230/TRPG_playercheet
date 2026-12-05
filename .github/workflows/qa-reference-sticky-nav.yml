@@ -9,12 +9,24 @@ on:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - assets/feat-purpose-5r.js
+      - assets/data/feat-house-2024-catalog.js
+      - tests/qa-feat-purpose-navigation.js
+      - tests/qa-feat-house-edition-separation.js
+      - tests/qa-house-feat-ability-multiselect-import.js
+      - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
     paths:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - assets/feat-purpose-5r.js
+      - assets/data/feat-house-2024-catalog.js
+      - tests/qa-feat-purpose-navigation.js
+      - tests/qa-feat-house-edition-separation.js
+      - tests/qa-house-feat-ability-multiselect-import.js
+      - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
 
 permissions:
@@ -41,3 +53,20 @@ jobs:
         env:
           QA_BASE: http://127.0.0.1:18766
         run: node tests/qa-reference-sticky-nav.js
+      - name: Verify feat navigation, six abilities and unchanged selection 390/1440
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+          QA_SCREENSHOT_DIR: tests/artifacts/feat-purpose
+        run: node tests/qa-feat-purpose-navigation.js
+      - name: Verify official/house 2024 edition separation and third-party provenance
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-feat-house-edition-separation.js
+      - name: Verify house Life feat no-ASI, official/house import and multi-attribute filters
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-house-feat-ability-multiselect-import.js
+      - name: Verify canonical PHB2024 feat identities 75/75
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-feat-identity-75.js

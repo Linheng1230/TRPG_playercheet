@@ -37,7 +37,7 @@ assert.equal((canonicalPreview.match(/class="ss-entry"/g)||[]).length,1,"expande
 assert.equal(rows.length,5,"input not modified");
 const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const adapter=fs.readFileSync(path.join(root,"assets/play-action-deck-adapter-5r.js"),"utf8");
-assert(index.includes("playStatusActionDeckHTML()")&&index.includes("buildPlayStatusJumpNav(root)"),"action deck must use live section navigation");
+assert(index.includes("playStatusActionDeckHTML(affectedD20)")&&index.includes("buildPlayStatusJumpNav(root)"),"action deck must use live section navigation");
 assert(index.includes('psActions:"行動速查"')&&index.includes("data-ps-jump"),"action deck anchor must remain reachable");
 assert(index.includes("actionDeckHTML")&&index.includes("play-action-deck-adapter-5r.js"));
 assert(adapter.includes("spellMetaDb()")&&adapter.includes("grantedSpells2024()"));

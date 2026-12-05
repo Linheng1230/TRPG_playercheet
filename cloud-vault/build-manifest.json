@@ -1,10 +1,84 @@
 {
   "source": "cloud-free React/Vite original build",
   "mode": "PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED",
+  "creatorSync": true,
+  "retainedAssets": [
+    "assets/vault-DLOM2JS3.js",
+    "assets/creator-entry-DjWuciV5.js",
+    "assets/creator-entry-Rff-BmKk.css",
+    "assets/creatorBridge-Dx9YfEap.js",
+    "assets/vault-BmgfbOLu.js",
+    "assets/creator-entry-CUagkhg0.js",
+    "assets/creator-entry-XpGKf3dG.css",
+    "assets/creatorBridge-CEX2hNzF.js",
+    "assets/vault-Cx6E1GYi.js",
+    "assets/index-BlyFKIUm.js",
+    "assets/index-ISex6jF0.css"
+  ],
   "files": [
     {
       "file": "index.html",
-      "sha256": "998e62253b088e5ff70a12c4520a405587fd5c74dcb49877a5f3a602d7d4f672"
+      "sha256": "b781ff1a1ba85c1d2a40b5f56c13db0d83b0478aa96402efcbaac8649fedd8c3"
+    },
+    {
+      "file": "creator-bridge.html",
+      "sha256": "7bb05b5c6c8ce5aedb03a03ffaa86782c10d97655db5ca5460ba157ac52f54c4"
+    },
+    {
+      "file": "assets/creator-entry-CDdh5xpy.js",
+      "sha256": "b7a8a6654502fcdef51340e4be26a00ace42c513914635fbace0e621d94300da"
+    },
+    {
+      "file": "assets/creator-entry-CsCaq98i.css",
+      "sha256": "f974def7d0acaad3e2cc20fb60aedf10bb7e1aa99b83e0eabef2c8b643196442"
+    },
+    {
+      "file": "assets/creatorBridge-CH28E-OW.js",
+      "sha256": "44d86401f12211dfee33ccd5ab267f3c95f16c107df6e5531fa9cc49e72e2104"
+    },
+    {
+      "file": "assets/vault-Drk7fsy2.js",
+      "sha256": "36c30953f17686dc33da81bd0cdb3331f539f48518d6511b4f4f303870b6d468"
+    },
+    {
+      "file": "assets/vault-ISex6jF0.css",
+      "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
+    },
+    {
+      "file": "assets/vault-DLOM2JS3.js",
+      "sha256": "2d76c18a0f9996f344ab852563b696b86c6352335cf06d8ed879b3349575729e"
+    },
+    {
+      "file": "assets/creator-entry-DjWuciV5.js",
+      "sha256": "30074baa312a5eb629fdadaf8ebe05cd44af53d1ac43397e8723ad89eb24869f"
+    },
+    {
+      "file": "assets/creator-entry-Rff-BmKk.css",
+      "sha256": "15dea61000c307e416dcceee0c31f2497f5fb6de9ec87ab692e7256446ddfdff"
+    },
+    {
+      "file": "assets/creatorBridge-Dx9YfEap.js",
+      "sha256": "724904a9394b01e6577a11815012b3be9208e8e7a38f55e16210eec798fc339d"
+    },
+    {
+      "file": "assets/vault-BmgfbOLu.js",
+      "sha256": "bcff6a47a91cea1df2179a09fd82507d6a42a36dbc03ede01478aca2ee60b6d6"
+    },
+    {
+      "file": "assets/creator-entry-CUagkhg0.js",
+      "sha256": "30074baa312a5eb629fdadaf8ebe05cd44af53d1ac43397e8723ad89eb24869f"
+    },
+    {
+      "file": "assets/creator-entry-XpGKf3dG.css",
+      "sha256": "c70ef61bdbb8689f098241f02701b03367afd950fabd236a5148f7f32add1170"
+    },
+    {
+      "file": "assets/creatorBridge-CEX2hNzF.js",
+      "sha256": "4dff883d781bc42f4eef66e288b4cca4a93aa85bfdb24326cba4aea8585d2431"
+    },
+    {
+      "file": "assets/vault-Cx6E1GYi.js",
+      "sha256": "b4a2501792ff7dd371b86adf5600ac4545e29cba2b0dd1754e5f649ffb32b801"
     },
     {
       "file": "assets/index-BlyFKIUm.js",

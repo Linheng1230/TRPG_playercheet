@@ -56,9 +56,10 @@ const report=[];
       await page.goto(base+"home.html",{waitUntil:"networkidle"});
       assert.equal(await page.locator(".wcs-home-card").count(),8,"8 original feature cards");
       assert.equal(await page.locator(".wcs-home-card .wcs-alpha-icon").count(),8,"No duplicate card illustrations");
-      assert.equal(await page.locator(".dossier-entry-link").count(),2);
-      assert.equal(await page.locator(".dossier-entry-link img.dossier-icon").count(),2);
-      assert.equal(await page.locator(".wcs-hero-nav img.dossier-nav-art").count(),10);
+      assert.equal(await page.locator(".journey-paths > a").count(),3,"Three clear starting paths");
+      assert.equal(await page.locator(".journey-paths > a img").count(),3,"Three illustrated starting paths");
+      assert.equal(await page.locator(".wcs-hero-nav a").count(),0,"Retire the redundant ten-link homepage menu");
+      assert.equal(await page.locator(".wcs-home-card[data-route=creator]").count(),1,"One creator entry");
       const homeMetrics=await page.evaluate(()=>{
         const e=document.querySelector(".wcs-home-card");
         const c=getComputedStyle(e);
@@ -71,6 +72,8 @@ const report=[];
       assert(homeMetrics.overflow<=2,"home overflow "+width+" "+homeMetrics.overflow);
       await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
       await page.waitForURL(/academy\.html/);
+      assert.equal(await page.locator(".academy-foundations-card").count(),2);
+      await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
       const academy=await page.evaluate(()=>{
         const hero=getComputedStyle(document.querySelector(".academy-hero"));
         const c=document.querySelector(".academy-choice");

@@ -107,8 +107,26 @@ const featureText=(verbose=true)=>{const out=[];if(S.ruleset==="2014"){
  }
  if(S.ruleset==="2014")asiEntries().forEach(({className,lv,v})=>{if(v.t==="feat")out.push(`${displayName5R("classes",className)} ${lv}級：${v.feat}${featChoiceSummary14(v)?`（${featChoiceSummary14(v)}）`:""}`)});return canonicalClassTermText5R(out.join("\n"))};
 const speciesTraitText2024=()=>{if(!S.sp)return "";const trait=x=>{const m=String(x).match(/^([^:：]+)[:：](.*)$/),name=m?m[1].trim():String(x).trim(),shown=speciesTraitDisplayName5R(name),split=speciesChoiceRule5R(S.sp.n,name),canonical=split?(split.error||split.parent+(split.selected?"\n該血系效果："+split.detail:"")):(window.ZIZI_5R_SPECIES_RULES?.[`${S.sp.n}|${name}`]||(m?m[2].trim():"")),detail=pdfRuleCompact(canonical);return `${shown}${detail?`：${detail}`:""}`};return [`【物種：${displayName5R("species",S.sp.n)}】`,...S.sp.traits.map(trait),...Object.entries(S.spChoices||{}).map(([k,v])=>{const c=S.sp?.ch?.find(x=>x.k===k);if(!(c&&v&&c.t!=="ofeat"))return "";const shown=c.t==="skill"?displayName5R("skills",v):c.t==="spell"?normalizeSpellName2024(v):c.t==="opt"?speciesOptionDisplayName5R(v):c.t==="castability"?(ABN[v]||v):v;return `${c.label.split(" · ")[0]}：${shown}`}).filter(Boolean)].join("\n")};
-const featDescription2024=name=>featDesc(name)||(GFEATS.find(x=>x.n===name)?.d||"");
-const featText2024=()=>{const rows=[];if(S.bg?.feat)rows.push(`【背景起源專長】${canonicalFeatName5R(S.bg.feat)}：\n${featDescription2024(S.bg.feat)}`);if(S.spChoices.hFeat)rows.push(`【額外起源專長】${canonicalFeatName5R(S.spChoices.hFeat)}：\n${featDescription2024(S.spChoices.hFeat)}`);asiEntries().forEach(({lv,v})=>{if(v?.t==="feat"&&v.feat)rows.push(`【${lv}級專長】${canonicalFeatName5R(v.feat)}：\n${featDescription2024(v.feat)||featChoiceSummary14(v)}`)});return rows.join("\n")};
+// Homebrew life selections use a derived view of the original rule; never alter PHB canonical records.
+const featDescription2024=(name,houseLifeNoAsi=false)=>{
+ const source=featDesc(name)||featRuleText(name)||(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
+ if(houseLifeNoAsi)return houseLifeFeatRuleText5R(source);
+ // Some long PHB2024 feat bodies omit the ability increase that the canonical creator
+ // tracks separately. Keep the FULL rule text and add only its official quick-fact bonus.
+ const quick=(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
+ const boost=quick.match(/^([^；;]{1,62}\+1(?:\s*(?:\([^)]*\)|（[^）]*）))?)[；;]/);
+ return boost&&!/屬性值提升[：:]/.test(source)?"屬性值提升："+boost[1]+"。 "+source:source;
+};
+const featText2024=()=>{
+ const rows=[];
+ if(S.bg?.feat)rows.push("【背景起源專長】"+canonicalFeatName5R(S.bg.feat)+"：\n"+featDescription2024(S.bg.feat));
+ if(S.spChoices.hFeat)rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat)+"：\n"+featDescription2024(S.spChoices.hFeat));
+ asiEntries().forEach(({lv,v})=>{
+  if(v?.t==="feat"&&v.feat)rows.push("【"+lv+"級專長】"+canonicalFeatName5R(v.feat)+"：\n"+featDescription2024(v.feat,isHouseLifeFeatChoice5R(v)));
+ });
+ if(S.level>=19&&S.boon)rows.push("【19級史詩恩賜】"+canonicalFeatName5R(S.boon)+"：\n"+featDescription2024(S.boon,isHouseLifeBoonChoice5R()));
+ return rows.join("\n");
+};
 const backgroundGear2014=()=>{const raw=BG14_DETAILS?.[S.bg?.n]?.gear||"",re=/[（(]\s*(\d+)\s*gp\s*[）)]|(?:^|、)\s*(\d+)\s*gp(?=、|$)/gi,money=[...raw.matchAll(re)].reduce((n,m)=>n+(+(m[1]||m[2])||0),0);return {text:raw.replace(re,"").replace(/、+/g,"、").replace(/^、|、$/g,""),gp:money}};
 const gearText=(compact=false)=>{const magic=window.MagicItemImport5R?.equipmentText(S)||"";const bought=[typeof purchasedText==="function"&&purchasedText("工具"),typeof purchasedText==="function"&&purchasedText("冒險用品"),typeof purchasedText==="function"&&purchasedText("坐騎與交通")].filter(Boolean).join("、");if(S.ruleset!=="2014"){const worn=S.gear?.armor?displayName5R("armors",S.gear.armor):"";const eq=typeof effectiveGear5R==="function"?effectiveGear5R():{},equippedArmor=worn&&!bought.includes(worn)?(eq.armorCopy?"備用護甲：":"護甲：")+worn:"";return [S.gear?.items,equippedArmor,bought,magic,...(S.gear?.weapons||[]).map(n=>displayName5R("weapons",n))].filter(Boolean).flat().join("、");}const sg=expandedStartingGear2014?.()||{raw:"",packs:[]},bg=backgroundGear2014().text,armor=[S.gear?.armor,S.gear?.shield?"盾牌":""].filter(Boolean).join("、"),weapons=(S.gear?.weapons||[]).join("、"),rows=[`職業裝備：\n${sg.raw}`,...sg.packs.map(x=>`${x.replace("：","：\n")}`),bg&&`背景裝備：\n${bg}`,armor&&`護甲：\n${armor}`,weapons&&`武器：\n${weapons}`,bought&&`購買物品：\n${bought}`,S.gear?.items&&`其他裝備：\n${S.gear.items}`,magic].filter(Boolean);return compact?wrapFeatureText(rows.join("\n"),18):rows.join("\n")};
 const weaponDamageParts=value=>{const raw=String(value||"").trim(),m=raw.match(/^(.*?)(?:\s+)(鈍擊|穿刺|揮砍)$/);return m?{damage:m[1].trim(),type:m[2]}:{damage:raw,type:""}};

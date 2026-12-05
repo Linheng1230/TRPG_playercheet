@@ -7,8 +7,8 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
   for(const width of [1440,480,390]){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},hasTouch:width<500,isMobile:width<500});
    const errors=[];page.on("pageerror",e=>errors.push(String(e)));
-   await page.goto(URL,{waitUntil:"networkidle"});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
-   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   await page.goto(URL,{waitUntil:"networkidle"});
+   await require("./enter-expert-creator.cjs")(page);
    await page.evaluate(()=>{
     S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=3;S.classLevels={戰士:3};S.sub=null;
     go(8);refTab="item";renderRef();

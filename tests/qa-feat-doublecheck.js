@@ -4,6 +4,7 @@ const {chromium}=require("playwright"),assert=require("assert");
 for(const width of [390,1440]){
 const p=await browser.newPage({viewport:{width,height:844}}),errs=[];p.on("pageerror",e=>errs.push(e.message));
 await p.goto(process.env.QA_URL||"http://127.0.0.1:18949/index.html",{waitUntil:"networkidle"});
+if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
 await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");S.level=4;S.classLevels={"法師":4};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.asi={};S.featConfirmed={};S.boonConfirmed=false;go(5)});
 await p.locator('.asi-block[data-asilv="4"] [data-role="t"]').selectOption("feat");
 await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').selectOption("演員");
@@ -46,6 +47,7 @@ await p.close();
 }
 const p=await browser.newPage({viewport:{width:390,height:844}});
 await p.goto(process.env.QA_URL||"http://127.0.0.1:18949/index.html",{waitUntil:"networkidle"});
+if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
 await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");S.ruleset="2014";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");S.level=8;S.classLevels={"法師":8};S.asiByClass={};S.asi={};S.featConfirmed={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};go(5)});
 await p.locator('.asi-block[data-asilv="4"] [data-role="t"]').selectOption("feat");
 await p.locator('.asi-block[data-asilv="4"] [data-role="feat"]').selectOption("演員");

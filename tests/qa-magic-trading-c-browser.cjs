@@ -8,6 +8,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
    const context=await browser.newContext({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});
    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
    const response=await page.goto(url,{waitUntil:"networkidle"});assert.equal(response.status(),200);
+   await require("./enter-expert-creator.cjs")(page);
    assert(await page.evaluate(()=>!!window.ShopTrading5R&&!!window.ShopStores5R&&!!window.MagicItemImport5R));
    await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:1};S.level=1;S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
    await page.locator("[data-ss-toggle]").click();
@@ -224,6 +225,23 @@ const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
    const mw=await page.evaluate(()=>{const base=weaponLine("匕首"),w=MagicItemImport5R.configuredWeaponLines(S,weaponLine).find(x=>x.magicId==="dagger-of-venom|xdmg");return {base:base.atk,attack:w.atk,dmg:w.dmg,ab:base.ab,readable:MagicItemImport5R.readable(S).find(x=>x.id===w.magicId).配置攻擊,rows:MagicItemImport5R.weaponRows(S)}});
    assert.equal(mw.attack,mw.base+1);assert(mw.dmg.includes("1d4+"+(mw.ab+1)));assert.equal(mw.readable[0].命中,mw.attack);assert(mw.rows.some(w=>w.attack===mw.attack&&w.damage===mw.dmg));
    await page.evaluate(()=>go(11));const magicCard=page.locator('[data-ps-action-weapon]').filter({hasText:"Dagger of Venom"});assert.equal(await magicCard.count(),1);assert((await magicCard.innerText()).includes(mw.dmg));
+
+   // Cross-consumer regression: equipped magic weapon must roll through the SAME shared D20 engine.
+   const rolls=magicCard.locator('button[data-sd-expr]');assert(await rolls.count()>=3,"Magic attack, damage and crit need roll buttons");
+   const formula=await rolls.evaluateAll(nodes=>nodes.map(n=>n.dataset.sdExpr));
+   assert(formula.includes("1d20+"+mw.attack),"Magic attack must include the exactly-once +1 weapon bonus");
+   assert(formula.includes("1d4+"+(mw.ab+1)),"Magic damage must include the exactly-once +1 weapon bonus");
+   const immutable=await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed}));
+   for(const expr of ["1d20+"+mw.attack,"1d4+"+(mw.ab+1)]){
+    const button=magicCard.locator('button[data-sd-expr="'+expr+'"]').first();assert(await button.count(),"Missing roll "+expr);
+    await button.click();
+    const result=page.locator("#sharedDicePanel .sd-result").first();
+    await result.waitFor({state:"visible",timeout:10000});
+    assert((await result.locator("small").innerText()).replace(/\s/g,"").startsWith(expr),"Incorrect displayed roll formula "+expr);
+    await page.locator("#sharedDicePanel [data-sd-close]").click();
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed})),immutable,"Rolling must not mutate inventory, HP or slots");
+   console.log("MAGIC_SHARED_DICE_BRIDGE_PASS",JSON.stringify({width,attack:mw.attack,damage:"1d4+"+(mw.ab+1),noMutation:true}));
    await page.evaluate(()=>go(7));
    const magicPdfEvent=page.waitForEvent("download",{timeout:45000});await page.evaluate(()=>exportOfficialCharacterSheet());const magicPdf=await PDFLib.PDFDocument.load(fs.readFileSync(await (await magicPdfEvent).path()));const mf=magicPdf.getForm();
    const wp=[1,2,3,4,5,6].find(i=>(mf.getTextField("attack-wp-name"+i).getText()||"").includes("Dagger of Venom"));assert(wp,"PDF must contain configured magic weapon");assert.equal(Number(mf.getTextField("tohit"+wp).getText()),mw.attack);assert.equal(mf.getTextField("dmg-type"+wp).getText(),mw.dmg);

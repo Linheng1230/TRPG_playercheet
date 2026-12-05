@@ -7,6 +7,8 @@ on:
       - index.html
       - home.html
       - assets/academy-quiz-journey.js
+      - assets/data/name-migrations-5r.js
+      - tests/qa-academy-terminology.cjs
       - assets/new-player-academy.css
       - assets/academy-guided-creator.js
       - assets/first-visit-onboarding-5r.js
@@ -20,8 +22,15 @@ on:
       - tests/qa-academy-inline-creator-browser.js
       - tests/qa-academy-inline-ability-matrix.js
       - tests/qa-academy-inline-real-flow.js
+      - tests/qa-academy-first-session-browser.cjs
+      - tests/qa-academy-first-d20.cjs
+      - tests/qa-academy-practice-dice.cjs
+      - assets/academy-practice-dice-5r.js
+      - assets/shared-dice-core.js
+      - assets/first-session-tutorial-5r.js
       - tests/qa-academy-guided-creator-browser.js
       - tests/qa-first-visit-onboarding-browser.js
+      - tests/qa-roster-bootstrap-ready.cjs
       - tests/qa-new-player-academy-browser.js
       - tests/qa-new-player-academy-critical-uat.js
       - tests/qa-new-player-academy-roundtrip-uat.js
@@ -51,6 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check assets/academy-quiz-journey.js
+          node --check tests/qa-academy-first-d20.cjs
           node --check tests/qa-academy-quiz-dialogue.js
           node --check tests/qa-academy-quiz-dialogue-browser.js
           node --check assets/academy-guided-creator.js
@@ -79,9 +89,15 @@ jobs:
           export QA_ACADEMY_CRITICAL_REPORT="$RUNNER_TEMP/academy/critical.json"
           export QA_ACADEMY_EVIDENCE_DIR="$RUNNER_TEMP/academy"
           export QA_SCREENSHOT_DIR="$RUNNER_TEMP/academy"
+          node tests/qa-first-session-tutorial-5r.js
+          node tests/qa-academy-first-session-browser.cjs
+          QA_OUT_DIR="$RUNNER_TEMP/academy/first-d20" node tests/qa-academy-first-d20.cjs
+          node tests/qa-academy-practice-dice.cjs
           node tests/qa-academy-human-path-visual.js
           node tests/qa-academy-quiz-dialogue-browser.js
+          node tests/qa-academy-terminology.cjs
           node tests/qa-first-visit-onboarding-browser.js
+          node tests/qa-roster-bootstrap-ready.cjs
           node tests/qa-new-player-academy-browser.js
           node tests/qa-academy-inline-real-flow.js
           node tests/qa-academy-inline-ability-matrix.js

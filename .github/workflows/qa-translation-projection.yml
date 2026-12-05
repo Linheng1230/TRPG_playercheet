@@ -4,8 +4,10 @@ on:
   pull_request:
     paths:
       - index.html
+      - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
       - tests/qa-feature-structural-cards-browser.js
       - tests/qa-feature-font-magic-human-flow.js
@@ -16,8 +18,10 @@ on:
     branches: [main]
     paths:
       - index.html
+      - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
       - tests/qa-feature-structural-cards-browser.js
       - tests/qa-feature-font-magic-human-flow.js

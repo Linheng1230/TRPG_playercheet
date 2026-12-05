@@ -117,7 +117,11 @@ async function browserTest(){
       assert.equal(await confirmButton.isEnabled(),true,"Species with no branches must be confirmable");
       page.once("dialog",d=>d.accept());
       await confirmButton.click();
-      assert.equal(await page.locator("#spGrid .pick-card:not([disabled])").count(),0,"Locked species must disable other cards");
+      assert.equal(await page.locator("#spGrid .pick-card.selected[disabled]").count(),1,"Committed species remains locked");
+      assert.equal(await page.locator("#spGrid .pick-card.creator-preview-only:not([disabled])").count(),count-1,"Alternative species cards remain previewable");
+      await page.locator("#spGrid .pick-card.creator-preview-only").first().click();
+      assert.equal(await page.evaluate(()=>S.sp.n),"矮人","Alternative preview must not change committed species");
+      await page.locator('[data-creator-comparison="sp"] .creator-comparison-close').click();
       assert((await page.locator("#spDetail .species-lore p").first().textContent()).includes("矮人"),"Lore must survive confirmation");
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
       assert(overflow<=2,"Horizontal overflow at "+width+"px: "+overflow);
