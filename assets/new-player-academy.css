@@ -344,3 +344,9 @@ body.journey-teaching-active .journey-inner > section[aria-labelledby="journey-s
  #academyHome #academyMain{width:calc(100% - 12px)}
  #academyHome .academy-hero{margin-top:6px}
 }
+/* Preserve the canonical uncapped desktop canvas after scoping the teaching styles. */
+@media screen and (min-width:1050px){
+ body.academy-dossier .academy-wrap{width:calc(100% - 2 * var(--site-canvas-gutter));max-width:var(--site-canvas-max)}
+ body.journey-teaching-active .journey-inner{width:100%;max-width:none}
+ #academyHome #academyMain,#academyHome .academy-footer{width:calc(100% - 2 * var(--site-canvas-gutter));max-width:none}
+}
