@@ -1,0 +1,89 @@
+import type {RenownEntry} from "./wowRenownLedger";
+
+/**
+ * GM-facing evidence only. Private source perk qualification is NOT_VERIFIED.
+ * This helper never approves, issues, or refreshes a reward; it must never
+ * replace GM authorization, a source entitlement check, or an audited claim.
+ */
+export type RenownRequestAccount = {
+  subjectKey:string;
+  manifestSha:string;
+  contentBundleSha:string;
+  revision:number;
+  entries:ReadonlyArray<Pick<RenownEntry,"organizationId"|"score">>;
+};
+
+export type LastApprovedRenownRequest = {
+  subjectKey:string;
+  organizationId:string;
+  manifestSha:string;
+  contentBundleSha:string;
+  accountRevision:number;
+  scoreAtApproval:number;
+};
+
+export type RequestReviewStatus =
+  | "PROVENANCE_HOLD"
+  | "ORGANIZATION_NOT_IN_REFERENCE"
+  | "RENOWN_SCORE_MISSING"
+  | "FIRST_REQUEST_GM_REVIEW"
+  | "WAIT_FOR_POST_REQUEST_RENOWN_INCREASE"
+  | "INCREASE_EVIDENCED_GM_REVIEW";
+
+export type RenownRequestReview = {
+  status:RequestReviewStatus;
+  currentScore:number|null;
+  previousApprovedScore:number|null;
+  scoreIncreaseEvidenced:boolean;
+  requiresGMApproval:true;
+  sourcePerkQualification:"NOT_VERIFIED";
+  canAutomaticallyGrant:false;
+  releaseAllowed:false;
+};
+
+const sha256=(x:string)=>/^[0-9a-f]{64}$/.test(x);
+const validRevision=(x:number)=>Number.isSafeInteger(x)&&x>=0;
+
+export function reviewRepeatRenownRequest(input:{
+  organizationId:string;
+  referenceOrganizationIds:readonly string[];
+  expectedManifestSha:string;
+  expectedContentBundleSha:string;
+  account:RenownRequestAccount;
+  lastApprovedRequest:LastApprovedRenownRequest|null;
+}):RenownRequestReview{
+  const {account:a,lastApprovedRequest:last,organizationId:id}=input;
+  const out=(status:RequestReviewStatus,currentScore:number|null=null,previousApprovedScore:number|null=null):RenownRequestReview=>({
+    status,currentScore,previousApprovedScore,
+    scoreIncreaseEvidenced:status==="INCREASE_EVIDENCED_GM_REVIEW",
+    requiresGMApproval:true,
+    sourcePerkQualification:"NOT_VERIFIED",
+    canAutomaticallyGrant:false,
+    releaseAllowed:false
+  });
+  if(!a||!id||!a.subjectKey||!validRevision(a.revision)||
+     !sha256(input.expectedManifestSha)||!sha256(input.expectedContentBundleSha)||
+     a.manifestSha!==input.expectedManifestSha||
+     a.contentBundleSha!==input.expectedContentBundleSha||
+     !Array.isArray(input.referenceOrganizationIds)||
+     new Set(input.referenceOrganizationIds).size!==input.referenceOrganizationIds.length||
+     !Array.isArray(a.entries)||
+     new Set(a.entries.map(e=>e.organizationId)).size!==a.entries.length||
+     a.entries.some(e=>!e.organizationId||!Number.isSafeInteger(e.score))){
+    return out("PROVENANCE_HOLD");
+  }
+  if(!input.referenceOrganizationIds.includes(id))return out("ORGANIZATION_NOT_IN_REFERENCE");
+  const entry=a.entries.find(x=>x.organizationId===id);
+  if(!entry)return out("RENOWN_SCORE_MISSING");
+  if(last===null)return out("FIRST_REQUEST_GM_REVIEW",entry.score);
+  if(!last || last.subjectKey!==a.subjectKey||last.organizationId!==id||
+     last.manifestSha!==a.manifestSha||last.contentBundleSha!==a.contentBundleSha||
+     !validRevision(last.accountRevision)||last.accountRevision>a.revision||
+     !Number.isSafeInteger(last.scoreAtApproval)){
+    return out("PROVENANCE_HOLD",entry.score);
+  }
+  if(a.revision>last.accountRevision&&entry.score>last.scoreAtApproval){
+    return out("INCREASE_EVIDENCED_GM_REVIEW",entry.score,last.scoreAtApproval);
+  }
+  return out("WAIT_FOR_POST_REQUEST_RENOWN_INCREASE",entry.score,last.scoreAtApproval);
+}
