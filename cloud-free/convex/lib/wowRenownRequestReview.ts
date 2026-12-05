@@ -6,6 +6,7 @@ import type {RenownEntry} from "./wowRenownLedger";
  * replace GM authorization, a source entitlement check, or an audited claim.
  */
 export type RenownRequestAccount = {
+  campaignId:string;
   subjectKey:string;
   manifestSha:string;
   contentBundleSha:string;
@@ -14,6 +15,7 @@ export type RenownRequestAccount = {
 };
 
 export type LastApprovedRenownRequest = {
+  campaignId:string;
   subjectKey:string;
   organizationId:string;
   manifestSha:string;
@@ -45,6 +47,7 @@ const sha256=(x:string)=>/^[0-9a-f]{64}$/.test(x);
 const validRevision=(x:number)=>Number.isSafeInteger(x)&&x>=0;
 
 export function reviewRepeatRenownRequest(input:{
+  campaignId:string;
   organizationId:string;
   referenceOrganizationIds:readonly string[];
   expectedManifestSha:string;
@@ -61,7 +64,7 @@ export function reviewRepeatRenownRequest(input:{
     canAutomaticallyGrant:false,
     releaseAllowed:false
   });
-  if(!a||!id||!a.subjectKey||!validRevision(a.revision)||
+  if(!a||!id||!a.subjectKey||!input.campaignId||!a.campaignId||a.campaignId!==input.campaignId||!validRevision(a.revision)||
      !sha256(input.expectedManifestSha)||!sha256(input.expectedContentBundleSha)||
      a.manifestSha!==input.expectedManifestSha||
      a.contentBundleSha!==input.expectedContentBundleSha||
@@ -76,7 +79,7 @@ export function reviewRepeatRenownRequest(input:{
   const entry=a.entries.find(x=>x.organizationId===id);
   if(!entry)return out("RENOWN_SCORE_MISSING");
   if(last===null)return out("FIRST_REQUEST_GM_REVIEW",entry.score);
-  if(!last || last.subjectKey!==a.subjectKey||last.organizationId!==id||
+  if(!last || !last.campaignId||last.campaignId!==a.campaignId||last.subjectKey!==a.subjectKey||last.organizationId!==id||
      last.manifestSha!==a.manifestSha||last.contentBundleSha!==a.contentBundleSha||
      !validRevision(last.accountRevision)||last.accountRevision>a.revision||
      !Number.isSafeInteger(last.scoreAtApproval)){

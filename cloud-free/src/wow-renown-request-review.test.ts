@@ -9,8 +9,10 @@ import {
 const manifest="a".repeat(64);
 const content="b".repeat(64);
 const originId="org-a";
+const campaign="campaign-one";
 const others=["org-a","org-b"];
 const account=():RenownRequestAccount=>({
+  campaignId:campaign,
   subjectKey:"character:test-character",
   manifestSha:manifest,
   contentBundleSha:content,
@@ -18,6 +20,7 @@ const account=():RenownRequestAccount=>({
   entries:[{organizationId:originId,score:10},{organizationId:"org-b",score:3}]
 });
 const claim=():LastApprovedRenownRequest=>({
+  campaignId:campaign,
   subjectKey:account().subjectKey,
   organizationId:originId,
   manifestSha:manifest,
@@ -27,6 +30,7 @@ const claim=():LastApprovedRenownRequest=>({
 });
 function inspect(overrides:Partial<Parameters<typeof reviewRepeatRenownRequest>[0]>={}){
   return reviewRepeatRenownRequest({
+    campaignId:campaign,
     organizationId:originId,
     referenceOrganizationIds:others,
     expectedManifestSha:manifest,
@@ -67,7 +71,7 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
     }
   });
   it("ignores item-use counters rather than treating them as GM renown requests",()=>{
-    const args={organizationId:originId,referenceOrganizationIds:others,
+    const args={campaignId:campaign,organizationId:originId,referenceOrganizationIds:others,
       expectedManifestSha:manifest,expectedContentBundleSha:content,
       account:{...account(),revision:5},lastApprovedRequest:claim()};
     const expected=reviewRepeatRenownRequest(args);
@@ -127,5 +131,27 @@ describe("WoW private renown reward re-request: advisory only, no grant",()=>{
     const a=account(),c=claim(),src=[...others],snapshot=structuredClone({a,c,src});
     inspect({account:a,lastApprovedRequest:c,referenceOrganizationIds:src});
     expect({a,c,src}).toEqual(snapshot);
+  });
+
+  it("rejects claim from another campaign with identical party key and source SHA",()=>{
+    const acct={...account(),campaignId:"campaign-two",subjectKey:"party",revision:5,entries:[{organizationId:originId,score:11}]};
+    const old={...claim(),subjectKey:"party"};
+    expect(inspect({campaignId:"campaign-two",account:acct,lastApprovedRequest:old}).status).toBe("PROVENANCE_HOLD");
+  });
+  it("rejects current account from another campaign even with higher score",()=>{
+    const acct={...account(),campaignId:"campaign-two",revision:5,entries:[{organizationId:originId,score:11}]};
+    expect(inspect({account:acct}).status).toBe("PROVENANCE_HOLD");
+    expect(inspect({account:acct,campaignId:"campaign-two",lastApprovedRequest:claim()}).status).toBe("PROVENANCE_HOLD");
+  });
+  it("rejects missing and changed campaign scope before first request",()=>{
+    expect(inspect({campaignId:""}).status).toBe("PROVENANCE_HOLD");
+    expect(inspect({account:{...account(),campaignId:""}}).status).toBe("PROVENANCE_HOLD");
+    expect(inspect({account:{...account(),campaignId:"campaign-two"},lastApprovedRequest:null}).status).toBe("PROVENANCE_HOLD");
+  });
+  it("accepts same campaign party evidence as GM review, not automatic award",()=>{
+    const acct={...account(),subjectKey:"party",revision:5,entries:[{organizationId:originId,score:11}]};
+    const old={...claim(),subjectKey:"party"};
+    expect(inspect({account:acct,lastApprovedRequest:old})).toMatchObject({
+      status:"INCREASE_EVIDENCED_GM_REVIEW",requiresGMApproval:true,canAutomaticallyGrant:false,releaseAllowed:false});
   });
 });
