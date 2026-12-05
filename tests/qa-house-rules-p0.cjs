@@ -54,6 +54,9 @@ if(process.argv.includes("--browser")){
     assert.equal(await page.locator("#houseOrderedMethod").isVisible(),false);
     await page.locator("#enableHouseP0").click();
     assert.equal(await page.evaluate(()=>serialize().v),12);
+    const methods=await page.locator("#methodTabs button:visible").evaluateAll(btns=>btns.map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)})));
+    assert.equal(methods.length,5,"opt-in shows all five methods");
+    assert(methods.every(m=>m.h>=44&&m.font>=15),"accessible house method controls "+width+" "+JSON.stringify(methods));
     await page.locator("#houseOrderedMethod").click();
     await page.locator("#houseRollGroups").click();
     const groups=await page.evaluate(()=>JSON.parse(JSON.stringify(S.houseP0.groups)));
