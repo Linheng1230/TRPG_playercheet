@@ -17,6 +17,22 @@ function compensationSlots(ruleset,profile,method,values){
  const a=abilityValues(values);
  return 1+Number(a.reduce((sum,v)=>sum+v,0)<72||Math.max(...a)<14);
 }
+// ATTR-001 explicitly permits official Origin feats, plus individually
+// approved General feats. Phase 1 supports the six Origin feats with no
+// subchoice UI; this is implementation coverage, NOT a new life whitelist.
+const compensationOriginFeats=Object.freeze(["警覺","治療者","幸運","蠻力攻擊者","酒館鬥士","堅韌"]);
+function compensationSlotIds(count){
+ if(!Number.isInteger(count)||count<0||count>2)throw RangeError("Invalid compensation entitlement");
+ return Array.from({length:count},(_,i)=>"house-compensation-"+(i+1));
+}
+function validateCompensationSelections(raw,count){
+ if(raw==null)return {};
+ const slots=compensationSlotIds(count);
+ if(typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid compensation selections");
+ const entries=Object.entries(raw);
+ if(entries.some(([k,v])=>!slots.includes(k)||!compensationOriginFeats.includes(v))||new Set(entries.map(([,v])=>v)).size!==entries.length)throw Error("Invalid compensation feat or duplicate");
+ return Object.fromEntries(entries);
+}
 function lifeSlotIds(ruleset,profile,totalLevel){
  return enabled(ruleset,profile)?[4,8,12,16].filter(n=>n<=level(totalLevel)).map(n=>"house-life-level-"+n):[];
 }
@@ -82,6 +98,6 @@ function rollHp(faces,totalLevel,options){
  const receipt={first,extra};
  return {receipt,die:resolveHpRoll(faces,totalLevel,receipt)};
 }
-const api=Object.freeze({PROFILE,enabled,compensationSlots,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

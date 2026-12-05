@@ -26,6 +26,7 @@ check("per-level fixed value excludes +1 and rejects conflicting receipts",()=>{
  assert.throws(()=>h.resolveHpEntry(8,4,{mode:"fixed",roll:{first:[8]}}));
  assert.throws(()=>h.resolveHpEntry(8,4,{mode:"unknown"}));
 });
+check("compensation origin slot count and stable identities",()=>{assert.deepEqual(h.compensationSlotIds(0),[]);assert.deepEqual(h.compensationSlotIds(2),["house-compensation-1","house-compensation-2"]);assert.deepEqual(h.validateCompensationSelections({"house-compensation-1":"堅韌"},1),{"house-compensation-1":"堅韌"});assert.throws(()=>h.validateCompensationSelections({"house-compensation-2":"堅韌"},1));assert.throws(()=>h.validateCompensationSelections({"house-compensation-1":"堅韌","house-compensation-2":"堅韌"},2));assert.throws(()=>h.validateCompensationSelections({"house-life-level-4":"堅韌"},2));assert.throws(()=>h.validateCompensationSelections({"house-compensation-1":"屬性值提升"},1));});
 console.log("HOUSE P0 POLICY "+cases+"/"+cases+" PASS (isolated; no UI or persistence claim)");
 
 if(process.argv.includes("--browser")){
@@ -73,6 +74,23 @@ if(process.argv.includes("--browser")){
     assert.deepEqual(await page.evaluate(()=>ABILITIES.map(a=>S.base[a.k])),picked);
     assert.equal(await page.locator("#methodTabs button:enabled").count(),0);
     assert.equal(await page.locator("[data-house-group]:enabled").count(),0);
+    await page.evaluate(()=>go(5));
+    const compSlots=page.locator("[data-house-feat-slot]");
+    assert.equal(await compSlots.count(),await page.evaluate(()=>houseP0Entitlement().compensation));
+    const hpWithoutFeat=await page.evaluate(()=>hpTotal());
+    const scoreWithoutFeat=await page.evaluate(()=>ABILITIES.map(a=>finalScore(a.k)));
+    page.once("dialog",d=>d.accept());
+    await page.locator('[data-house-compensation-choice="house-compensation-1"]').selectOption("堅韌");
+    await page.locator('[data-house-compensation-confirm="house-compensation-1"]').click();
+    assert.equal(await page.evaluate(()=>hpTotal()),hpWithoutFeat+2);
+    assert.deepEqual(await page.evaluate(()=>ABILITIES.map(a=>finalScore(a.k))),scoreWithoutFeat);
+    assert.equal(await page.evaluate(()=>originFeats().filter(x=>x==="堅韌").length),1);
+    assert.equal(await page.evaluate(()=>playStatusSelectedFeats().filter(x=>x.name==="堅韌"&&x.source.includes("創角補償")).length),1);
+    assert.equal(await page.locator('[data-house-compensation-choice="house-compensation-1"]').count(),0);
+    assert.equal(await page.locator('[data-house-compensation-choice] option[value="堅韌"]').count(),0);
+    assert.equal(await page.evaluate(()=>serialize().houseP0.compensation["house-compensation-1"]),"堅韌");
+    assert.deepEqual(await page.evaluate(()=>CharacterSheetProjection5R.collect().features.filter(r=>r[0].includes("創角補償"))),await page.evaluate(()=>houseCompensationRows().map(x=>[x.source,canonicalFeatName5R(x.feat)])));
+    await page.evaluate(()=>go(2));
     const before=await page.evaluate(()=>serialize());
     assert.equal(before.houseP0.choice,1);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.choice),1);
@@ -84,6 +102,10 @@ if(process.argv.includes("--browser")){
     for(let i=0;i<3;i++)await page.locator("#lvUp").click();
     assert.equal(await page.evaluate(()=>S.level),4);
     assert.equal(await page.evaluate(()=>houseP0Entitlement().life.length),1);
+    assert.equal(await page.locator('[data-house-life-slot="house-life-level-4"]').count(),1);
+    assert.equal(await page.evaluate(()=>houseCompensationRows()[0]?.feat),"堅韌");
+    assert.equal(await page.evaluate(()=>originFeats().filter(x=>x==="堅韌").length),1);
+    assert.equal(await page.evaluate(()=>{const s=serialize();s.houseP0.compensation["house-compensation-99"]="幸運";return deserialize(s).ok}),false);
     const fixed=await page.evaluate(()=>hpTotal());
     assert.equal(await page.evaluate(()=>houseP0PendingHp()),3);
     assert.equal(await page.locator("[data-hm]").count(),0);
@@ -262,7 +284,7 @@ if(process.argv.includes("--browser")){
     const invalidHp=await page.evaluate(()=>{const x=serialize();x.houseP0.hp[2].roll.first=[1];return deserialize(x).ok});
     assert.equal(invalidHp,false);
     const clean=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.v=10;x.method="custom";x.id="qa-standard";x.hpMode="avg";const r=deserialize(x);return [r.ok,houseP0Enabled(),serialize().v,hpTotal()]});
-    assert.deepEqual(clean,[true,false,10,fixed]);
+    assert.deepEqual(clean,[true,false,10,fixed-2*4]);
     await page.evaluate(()=>{S.gear.weapons=["刺劍"];go(11)});
     assert.equal(await page.locator('[data-ps-action-weapon] button[data-sd-label$="房規重擊（基礎骰）"]').count(),0);
     const officialCrit=page.locator('[data-ps-action-weapon] button[data-sd-label$="重擊"]');

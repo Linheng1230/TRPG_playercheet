@@ -121,6 +121,7 @@ const featText2024=()=>{
  const rows=[];
  if(S.bg?.feat)rows.push("【背景起源專長】"+canonicalFeatName5R(S.bg.feat)+"：\n"+featDescription2024(S.bg.feat));
  if(S.spChoices.hFeat)rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat)+"：\n"+featDescription2024(S.spChoices.hFeat));
+ if(typeof houseCompensationRows==="function")houseCompensationRows().forEach(x=>rows.push("【"+x.source+"】"+canonicalFeatName5R(x.feat)+"：\n"+featDescription2024(x.feat)));
  asiEntries().forEach(({lv,v})=>{
   if(v?.t==="feat"&&v.feat)rows.push("【"+lv+"級專長】"+canonicalFeatName5R(v.feat)+"：\n"+featDescription2024(v.feat,isHouseLifeFeatChoice5R(v)));
  });

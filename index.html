@@ -1837,7 +1837,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
-<script src="assets/house-rules-p0-5r.js?v=2"></script>
+<script src="assets/house-rules-p0-5r.js?v=3"></script>
 <script src="assets/house-rules-combat-5r.js?v=3"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -4999,7 +4999,7 @@ function originFeatOptions(){
 }
 function validLessonInvocationSelections2024(){
  if(S.ruleset!=="2024"||S.cls?.n!=="邪術師"||!validInvocationsSet2024().has("先民教誨"))return [];
- const st=classChoiceStore2024("邪術師"),out=[],seen=new Set([S.bg?.feat,S.spChoices.hFeat].filter(Boolean));
+ const st=classChoiceStore2024("邪術師"),out=[],seen=new Set([S.bg?.feat,S.spChoices.hFeat,...houseCompensationRows().map(x=>x.feat)].filter(Boolean));
  const add=(feat,key,spellKey,rep=null)=>{
    if(!feat||!originFeatOptions().includes(feat)||seen.has(feat))return;const spec=originFeatChoiceSpec2024(feat),os=S.originFeatChoices?.[key];
    if(spec&&(!os||os.feat!==feat||!Array.isArray(os[spec.key])||os[spec.key].length!==spec.max||new Set(os[spec.key]).size!==spec.max||os[spec.key].some(v=>!spec.opts.includes(v))))return;
@@ -5015,6 +5015,7 @@ function originFeats(){
  if(S.ruleset==="2024"&&S.bg)out.push(S.bg.feat);
  if(S.spChoices.hFeat)out.push(S.spChoices.hFeat);
  validLessonInvocationSelections2024().forEach(x=>out.push(x.feat));
+ houseCompensationRows().forEach(x=>out.push(x.feat));
  return out;
 }
 /* ============ 專長授予的法術 ============ */
@@ -6383,6 +6384,30 @@ function houseP0Entitlement(){
  const values=h.groups&&h.choice!=null?api.chooseAbilityGroup(h.groups,h.choice):null;
  return {compensation:values?api.compensationSlots(S.ruleset,h.profile,S.method,values):0,life:api.lifeSlotIds(S.ruleset,h.profile,S.level)};
 }
+// Independent entitlement and source; never insert these into official ASI.
+function houseCompensationRows(){
+ if(!houseP0Enabled())return [];
+ const api=window.HouseRulesP0,e=houseP0Entitlement(),used=new Set([S.bg?.feat,S.spChoices?.hFeat].filter(Boolean));
+ let selected;
+ try{selected=api.validateCompensationSelections(S.houseP0.compensation,e.compensation)}catch{return []}
+ return Object.entries(selected).filter(([,feat])=>FEATS[feat]&&!used.has(feat)).map(([key,feat])=>({key,feat,source:"房規 · 創角補償 "+key.split("-").pop()}));
+}
+function houseCompensationOptions(){
+ if(!houseP0Enabled())return [];
+ const used=new Set([...originFeats(),...Object.values(S.houseP0.compensation||{})]);
+ return window.HouseRulesP0.compensationOriginFeats.filter(x=>FEATS[x]&&!used.has(x));
+}
+function houseFeatSlotsHTML(){
+ const e=houseP0Entitlement(),api=window.HouseRulesP0,selected=S.houseP0.compensation||{},active=houseCompensationRows(),choices=houseCompensationOptions();
+ return '<h3 class="group-title">房規專長名額</h3><div class="pb-info">創角補償：<b>'+e.compensation+'</b>；額外生活專長：<b>'+e.life.length+'</b>。與官方升級專長獨立，不增加附帶屬性。可以保留未使用名額。</div>'+
+ api.compensationSlotIds(e.compensation).map((key,i)=>{
+  const feat=selected[key],valid=active.some(x=>x.key===key);
+  return '<div class="asi-block" data-house-feat-slot="'+key+'"><div class="t">創角補償 '+(i+1)+'</div>'+
+   (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?'':' · 與官方起源專長衝突，暫不授予效果；請由 DM 核對')+'</p>'+(valid?'<p>'+featureInlineHTML(featDesc(feat))+'</p>':''):
+   '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>先開放已支援完整授予的六種無額外選擇起源專長。工具／技能／施法選擇及通用白名單尚待整合。</p>')+'</div>';
+ }).join("")+
+ e.life.map(key=>'<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+key.split("-").pop()+' · 獨立生活專長</div><p>名額已保留，待核准白名單；可略過，不阻擋升級。</p></div>').join("");
+}
 function houseP0SaveConflict(previous,enabling=false){
  if(!previous||previous.id!==S.id)return false;
  if(!previous.houseP0){
@@ -6390,6 +6415,7 @@ function houseP0SaveConflict(previous,enabling=false){
  }
  if(!houseP0Enabled()||previous.houseP0.profile!==S.houseP0.profile)return true;
  const a=previous.houseP0,b=S.houseP0;
+ if(Object.entries(a.compensation||{}).some(([k,v])=>b.compensation?.[k]!==v))return true;
  if(window.ShopMarket5R?.validDraws&&(!window.ShopMarket5R.validDraws(previous)||!window.ShopMarket5R.validDraws(S)))return true;
  const oldDraws=previous.gear?.houseMerchantDraws,newDraws=S.gear?.houseMerchantDraws;
  if(Array.isArray(oldDraws)&&oldDraws.some((old,i)=>{
@@ -6441,7 +6467,7 @@ function renderHouseP0(){
   };
   row.append(label,b);area.append(row);
  });
- if(h.choice!=null){const e=document.createElement("strong");e.textContent="補償專長名額："+houseP0Entitlement().compensation+"（純能力、不加屬性；選項待核准）";area.append(e)}
+ if(h.choice!=null){const e=document.createElement("strong");e.textContent="補償專長名額："+houseP0Entitlement().compensation+"（純能力、不加屬性；於升級頁選擇）";area.append(e)}
 }
 $("enableHouseP0").onclick=()=>{
  if(!houseP0CanEnable()||!window.HouseRulesP0||!houseP0CanRoll(true))return;
@@ -6856,10 +6882,7 @@ function renderLevel(){
      <div style="font-size:12px;color:var(--muted);margin-top:6px">兼職必須同時符合目前職業與新職業的屬性先決條件；總角色等級上限 20。</div></div>`;
  }
 
- if(houseP0Enabled()){
-   const e=houseP0Entitlement();
-   html+='<h3 class="group-title">房規專長名額</h3><div class="pb-info">創角補償：<b>'+e.compensation+'</b>；額外生活專長：<b>'+e.life.length+'</b>（'+(e.life.map(id=>"Lv"+id.split("-").pop()).join("、")||"尚未達 Lv4")+'）。名額與官方專長獨立，未核准選項不授予效果。</div>';
- }
+ if(houseP0Enabled())html+=houseFeatSlotsHTML();
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
@@ -7236,6 +7259,17 @@ function renderLevel(){
  body.querySelectorAll("[data-clremove]").forEach(b=>b.onclick=()=>{delete S.classLevels[b.dataset.clremove];delete S.classSubs[b.dataset.clremove];ensureClassLevels();renderLevel();update()});
  if($("multiAdd"))$("multiAdd").onchange=e=>{const n=e.target.value;if(n&&meetsMultiReq(n)&&meetsMultiReq(S.cls.n)){S.classLevels[n]=1;ensureClassLevels();renderLevel();update()}};
  body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{if(houseP0Enabled())return;S.hpMode=b.dataset.hm;renderLevel();update()});
+ body.querySelectorAll("[data-house-compensation-confirm]").forEach(b=>b.onclick=()=>{
+  if(!houseP0Enabled()||!houseP0CanRoll())return;
+  const key=b.dataset.houseCompensationConfirm,choice=body.querySelector('[data-house-compensation-choice="'+key+'"]')?.value;
+  const api=window.HouseRulesP0,e=houseP0Entitlement(),previous=S.houseP0;
+  if(previous.compensation?.[key]||!api.compensationSlotIds(e.compensation).includes(key)||!houseCompensationOptions().includes(choice)){toast("請選擇未取得且符合資格的起源專長");return}
+  if(!confirm("確認使用創角補償名額取得「"+canonicalFeatName5R(choice)+"」？不會獲得額外屬性。"))return;
+  const selected=api.validateCompensationSelections({...previous.compensation,[key]:choice},e.compensation);
+  S.houseP0={...previous,compensation:selected};
+  if(!saveCurrent(true)){S.houseP0=previous;toast("未能保存專長，未授予效果");return}
+  renderLevel();update();
+ });
  body.querySelectorAll("[data-house-hp],[data-house-hp-fixed]").forEach(b=>b.onclick=()=>{
   const fixed=b.hasAttribute("data-house-hp-fixed"),lv=Number(fixed?b.dataset.houseHpFixed:b.dataset.houseHp);
   if(!houseP0Enabled()||S.houseP0.hp[lv]||!Number.isInteger(lv)||lv<2||lv>S.level||!houseP0CanRoll())return;
@@ -8344,6 +8378,7 @@ function playStatusSelectedFeats(){
    full:String(houseLifeNoAsi?houseLifeFeatRuleText5R(styleRule||featRuleText(name)||""):(styleRule||featRuleText(name)||"")).trim(),choices:choices.join("；"),originKey,spellKey});
  };
  if(S.ruleset==="2024"&&S.bg?.feat)add(S.bg.feat,"背景 · 起源專長","background","ogbg");
+ houseCompensationRows().forEach(x=>add(x.feat,x.source,x.key));
  if(S.spChoices?.hFeat)add(S.spChoices.hFeat,(S.ruleset==="2024"?"物種":"種族")+" · 額外專長","human","oghu");
  if(S.ruleset==="2024"){
   validLessonInvocationSelections2024().forEach(x=>add(x.feat,
@@ -8896,7 +8931,9 @@ function validateHouseP0Save(o){
   if(!cls||String(lv)!==key||r?.cls!==cls.n||r.faces!==cls.hd)throw Error("HP class mismatch");
   api.resolveHpEntry(cls.hd,lv,r);
  });
- return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp))};
+ const count=h.groups&&h.choice!=null?api.compensationSlots(o.ruleset,h.profile,o.method,api.chooseAbilityGroup(h.groups,h.choice)):0;
+ const compensation=api.validateCompensationSelections(h.compensation,count);
+ return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{})};
 }
 /* 容錯讀取:認不出的條目跳過並彙總告知 */
 function deserialize(o){
@@ -10418,6 +10455,7 @@ function renderFinal(){
  if(S.ruleset==="2014"&&S.bg){const bd=BG14_DETAILS[S.bg.n];html+=`<div class="fs-sec"><div class="st">背景特性:${S.bg.feature}</div>${S.bg.tool||""}${Object.keys(S.bgChoices14||{}).length?`<br>${Object.values(S.bgChoices14).join("、")}`:""}${bd?.gear?`<br><b>背景裝備：</b>${bd.gear}`:""}</div>`}
  if(S.spChoices.hFeat)html+=`<div class="fs-sec"><div class="st">額外起源專長:${featRefSpan(S.spChoices.hFeat,S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat)}</div>${featDesc(S.spChoices.hFeat)}</div>`;
  html+=`</div></div>`;
+ houseCompensationRows().forEach(x=>{html+='<div class="fs-sec"><div class="st">'+escFeatureHTML(x.source)+'：'+featRefSpan(x.feat)+'</div>'+featDesc(x.feat)+'</div>'});
  html+=spellSheet();
  html+=gearPanel();
 
@@ -10573,6 +10611,7 @@ function update(){
  });
  if(S.spChoices.hFeat)items.push(`額外起源專長:<b>${S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat}</b><br><span class="dim" style="font-size:11.5px">${featDesc(S.spChoices.hFeat)}</span>`);
  if(S.ruleset==="2024"&&S.bg)items.push(`起源專長:<b>${canonicalFeatName5R(S.bg.feat)}</b><br><span class="dim" style="font-size:11.5px">${featDesc(S.bg.feat)}</span>`);
+ houseCompensationRows().forEach(x=>items.push(escFeatureHTML(x.source)+':<b>'+escFeatureHTML(canonicalFeatName5R(x.feat))+'</b><br><span class="dim">'+featDesc(x.feat)+'</span>'));
  if(S.ruleset==="2014"&&S.bg)items.push(`背景特性:<b>${S.bg.feature}</b>`);
  if(S.sp){const addTrait=t=>{if(S.ruleset==="2024"){const m=String(t).match(/^([^:：]+)[:：](.*)$/),n=m?m[1].trim():String(t).trim(),d=m?m[2].trim():"";items.push(`<b>${speciesTraitDisplayName5R(n)}</b>${d?`：${canonicalSpellText2024(d)}`:""}`)}else items.push(`<b>${t}</b>${RACE_TRAIT_DESC14[t]?`：${RACE_TRAIT_DESC14[t]}`:""}`)};S.sp.traits.forEach(addTrait);const sr=S.ruleset==="2014"?SUBRACE14[S.spChoices.subrace]:null;if(sr)sr.traits.forEach(addTrait)}
  tr.innerHTML=items.length?items.map(t=>`<li>${t}</li>`).join(""):`<li class="dim">—</li>`;
@@ -10631,6 +10670,7 @@ function exportJSON(){
    PHB2014職業選擇:S.ruleset==="2014"?Object.fromEntries(Object.keys(S.classLevels).map(n=>[n,classChoiceSummaryAll14(n)])):null,
    PHB2024職業選擇:S.ruleset==="2024"?classChoiceSummary2024(S.cls?.n||""):null,
    PHB2024背景工具選擇:S.ruleset==="2024"&&S.bgChoice2024?.tool?displayName5R("tools",S.bgChoice2024.tool):null,
+   房規補償專長:houseP0Enabled()?houseCompensationRows().map(x=>({欄位:x.key,名稱:canonicalFeatName5R(x.feat),來源:x.source})):null,
    PHB2024起源專長選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.originFeatChoices||{})):null,
    PHB2024通用專長詳細選擇:S.ruleset==="2024"?Object.fromEntries(asiEntries().filter(({v})=>v?.t==="feat").map(({className,lv,v})=>[className+" "+lv+"級",JSON.parse(JSON.stringify(v))])):null,
    PHB2024專長法術選擇:S.ruleset==="2024"?JSON.parse(JSON.stringify(S.featSpells||{})):null,
@@ -10767,8 +10807,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=f0aaff20c9f252a4"></script>
-<script src="assets/character-sheet-xlsx-export.js?v=xlsx-d45f2a070f8a4390"></script>
+<script src="assets/character-sheet-export.js?v=house-p0-v1"></script>
+<script src="assets/character-sheet-xlsx-export.js?v=house-p0-v1"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>

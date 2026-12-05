@@ -34,6 +34,7 @@ function ensureExportData(){
  if(S.sp)featRows.push(...(S.sp.traits||[]).map(x=>["物種特性",TEXT(x)]));
  for(const [key,value] of Object.entries(S.spChoices||{})){if(value!==""&&value!=null&&value!==false)featRows.push(["物種選擇",key+"："+(Array.isArray(value)?value.join("、"):typeof value==="object"?Object.entries(value).map(([k,v])=>k+"="+TEXT(v)).join("、"):TEXT(value))]);}
  if(S.bg?.feat)featRows.push(["起源專長",TEXT(safe(()=>canonicalFeatName5R(S.bg.feat),S.bg.feat))]);
+ for(const x of safe(()=>houseCompensationRows(),[]))featRows.push([x.source,TEXT(safe(()=>canonicalFeatName5R(x.feat),x.feat))]);
  if(S.boon)featRows.push(["史詩恩賜",TEXT(S.boon)]);
  if(S.style)featRows.push(["戰鬥風格",TEXT(S.style)]);
  for(const entry of safe(()=>asiEntries(),[])){const v=entry.v;if(v?.t==="feat"&&v.feat)featRows.push(["通用專長 "+entry.lv+" 級",TEXT(v.feat)]);}
