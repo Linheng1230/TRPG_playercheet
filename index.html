@@ -1368,7 +1368,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=1">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
-<link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261202-first-visit-v1">
+<link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261205-spotlight">
 </head>
 <body class="wcs-inner">
 
@@ -8489,9 +8489,9 @@ function renderPlayStatusTab(){
  const speciesPowers=playStatusSpeciesResources();
  const safe=x=>escFeatureHTML(String(x??""));
  const undoRecord=window.PlayStatusUndo5R?.available(S,maxHP);
- const stat=(name,value,note="")=>`<div class="ps-stat"><div class="ps-label">${safe(name)}</div><div class="ps-value">${safe(value)}</div>${note?`<div class="ps-caption">${safe(note)}</div>`:""}</div>`;
+ const stat=(name,value,note="",roll=null)=>`<div class="ps-stat"><div class="ps-label">${safe(name)}</div><div class="ps-value">${roll==null?safe(value):creatorDiceD20(roll,name,fmt(roll))}</div>${note?`<div class="ps-caption">${safe(note)}</div>`:""}</div>`;
  const summary=[
-  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiative?(d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:(initiative.notes?.length?"擲骰有特殊規則":"")):""),
+  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiative?(d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:(initiative.notes?.length?"擲骰有特殊規則":"")):"",initiative?affectedD20(initiative.total):null),
   stat("熟練加值",fmt(pb())),
   stat("被動察覺",passivePerceptionTotal()??"—")
  ].join("");
@@ -8550,6 +8550,13 @@ function renderPlayStatusTab(){
 	  <div id="psRest" class="ps-rest-shortcuts" role="group" aria-label="休息操作"><button type="button" data-ps-action="rest-short"><span class="ps-term ps-term-rest">短休</span> · 1 小時</button><button type="button" class="ps-primary" data-ps-action="rest-long"><span class="ps-term ps-term-rest">長休</span> · 8 小時</button></div>
   <div class="ps-undo-row"><button type="button" data-ps-action="undo" ${undoRecord?"":"disabled"}>↶ 撤銷上一步</button><small aria-live="polite">${undoRecord?"可還原："+safe(undoRecord.label):"尚無可撤銷操作；僅保留最近一次狀態變更。"}</small></div>
   ${actionDeckHTML}
+  <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
+   ${SKILLS.map(sk=>{
+    const total=skillCheckTotal(sk),value=total==null?null:affectedD20(total);
+    const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
+    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}</div>`;
+   }).join("")}
+  </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
 	  ${spells.length>1?`<div class="ps-section"><h3>各職業施法數值</h3>${spells.map(x=>`<div class="ps-line"><b>${safe(x.name)}</b> DC ${x.dc} · 命中 ${fmt(affectedD20(x.attack))}${d20Penalty?`（基礎 ${fmt(x.attack)} · 力竭 ${fmt(d20Penalty)}）`:""}</div>`).join("")}</div>`:""}
 	  <section class="ps-section"><h3>屬性調整值／豁免</h3><div class="ps-abilities">${abilities}</div></section>
@@ -10653,7 +10660,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261120-1"></script>
-<script src="assets/academy-guided-creator.js?v=20261204-practice-3"></script>
+<script src="assets/academy-guided-creator.js?v=20261205-spotlight-spell-safe"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261204-roster-ready-v1"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
