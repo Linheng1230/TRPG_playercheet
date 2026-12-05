@@ -277,10 +277,22 @@ function renderBeginnerDiceTrial(){
   const result=make("p","academy-d20-result","還沒擲骰。點一下，看看今天哥布林有沒有發現你！");
   result.id="academyD20Feedback";result.setAttribute("role","status");result.setAttribute("aria-live","polite");
   const roll=btn("🎲 擲一顆 d20，看看能不能溜過去",()=>{
-    const bucket=new Uint32Array(1),limit=4294967280;
-    let random;
-    do{window.crypto.getRandomValues(bucket);random=bucket[0];}while(random>=limit);
-    const value=random%20+1,score=value+2,success=score>=12;
+    let value;
+    try{
+      const outcome=window.SharedDiceCore?.roll("1d20");
+      value=outcome?.rolls?.[0]?.result;
+      if(!Number.isInteger(value)||value<1||value>20||outcome.total!==value){
+        throw new Error("Invalid shared dice result");
+      }
+    }catch(_error){
+      face.textContent="？";total.textContent="？";
+      result.className="academy-d20-result academy-warning";
+      result.dataset.outcome="error";
+      result.textContent="擲骰暫時無法使用，請重新整理頁面再試一次。";
+      roll.textContent="🎲 重試擲骰";
+      return;
+    }
+    const score=value+2,success=score>=12;
     face.textContent=String(value);total.textContent=String(score);
     result.className="academy-d20-result "+(success?"academy-d20-win":"academy-d20-lose");
     result.dataset.outcome=success?"success":"failure";
