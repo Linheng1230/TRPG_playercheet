@@ -82,15 +82,18 @@ export function reviewRepeatRenownRequest(input:{
     canAutomaticallyGrant:false,
     releaseAllowed:false
   });
-  if(!a||!id||!a.subjectKey||!input.campaignId||!a.campaignId||a.campaignId!==input.campaignId||!validRevision(a.revision)||
+  if(!a||typeof id!=="string"||!id.trim()||typeof input.campaignId!=="string"||!input.campaignId.trim()||
+     typeof a.subjectKey!=="string"||!a.subjectKey.trim()||
+     typeof a.campaignId!=="string"||!a.campaignId.trim()||a.campaignId!==input.campaignId||!validRevision(a.revision)||
      !sha256(input.expectedManifestSha)||!sha256(input.expectedContentBundleSha)||
      a.manifestSha!==input.expectedManifestSha||
      a.contentBundleSha!==input.expectedContentBundleSha||
      !Array.isArray(input.referenceOrganizationIds)||
+     input.referenceOrganizationIds.some(id=>typeof id!=="string"||!id.trim())||
      new Set(input.referenceOrganizationIds).size!==input.referenceOrganizationIds.length||
      !Array.isArray(a.entries)||
+     a.entries.some(e=>!e||typeof e.organizationId!=="string"||!e.organizationId.trim()||!Number.isSafeInteger(e.score))||
      new Set(a.entries.map(e=>e.organizationId)).size!==a.entries.length||
-     a.entries.some(e=>!e.organizationId||!Number.isSafeInteger(e.score))||
      !Array.isArray(input.events)||
      input.events.some(e=>!e||e.campaignId!==a.campaignId||e.subjectKey!==a.subjectKey||
        e.manifestSha!==a.manifestSha||e.contentBundleSha!==a.contentBundleSha||
