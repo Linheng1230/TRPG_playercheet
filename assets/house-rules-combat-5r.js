@@ -29,7 +29,8 @@ function rollD20(c,input,options){
  if(input.legal!==true)return {status:"not-legal"};
  const s=state(input.rollState??"normal");
  const expression=s==="advantage"?"2d20kh1":s==="disadvantage"?"2d20kl1":"1d20";
- const receipt=dice.roll(expression,options);
+ const receipt=typeof options?.rollReceipt==="function"?options.rollReceipt(expression):dice.roll(expression,options);
+ if(!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<1||receipt.total>20)throw new Error("Invalid D20 receipt");
  return {...evaluateD20(c,{...input,face:receipt.total}),receipt};
 }
 function term(t){

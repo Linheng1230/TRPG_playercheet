@@ -1811,7 +1811,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=house-p0-v1"></script>
+<script src="assets/magic-item-import-5r.js?v=house-p0-v2"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1838,7 +1838,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-rules-p0-5r.js?v=2"></script>
-<script src="assets/house-rules-combat-5r.js?v=2"></script>
+<script src="assets/house-rules-combat-5r.js?v=3"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=house-p0-v2"></script>
@@ -8592,7 +8592,7 @@ function renderPlayStatusTab(){
      </div>
     </div>
    </div>
-   ${window.MagicItemImport5R?.playPotionHTML?.(S)||""}
+   ${window.MagicItemImport5R?.playPotionHTML?.(S)||""}${window.MagicItemImport5R?.playScrollHTML?.(S)||""}
   </section>
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
@@ -8648,6 +8648,38 @@ function renderPlayStatusTab(){
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
    if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;toast("無法儲存撤銷，已保留原狀態");return}
    renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);return;
+  }
+  if(action==="house-scroll"||action==="house-scroll-unlock"){
+   const items=window.MagicItemImport5R;
+   if(!houseP0Enabled()||!items?.attemptScroll||!houseP0CanRoll())return;
+   const id=b.dataset.psKey,index=Number(b.dataset.scrollIndex),rec=items.scrollRecord(S,id,index);
+   const previous={gear:S.gear,play:S.play};
+   let result;
+   if(action==="house-scroll-unlock"){
+    const event=prompt("請輸入 DM 核定的長休事件或紀錄（不是任意角色按下長休）");
+    if(!event||!confirm("DM 已確認此張卷軸的長休冷卻解除？"))return;
+    result=items.unlockScroll(S,{id,index,event,confirmed:true});
+   }else{
+    if(rec?.locked){toast("這張卷軸尚在長休冷卻");return}
+    const typed=rec?.spell||prompt("輸入此張卷軸的實際法術名稱（繁中或英文）");
+    if(!typed)return;
+    const rank=items.scrollRank(id),spell=SPELLS.find(x=>x.lv===rank&&(x.n===typed.trim()||String(x.eng||"").toLowerCase()===typed.trim().toLowerCase()));
+    if(!spell){toast("找不到此環級的正式法術，請先核對卷軸");return}
+    const ci=castInfo(),hasSpellcasting=!!ci;
+    if(ci&&spell.cls.includes(ci.code)){toast("自身職業列表請按原版卷軸規則處理");return}
+    const arcana=skillCheckTotal(SKILLS.find(x=>x.n==="奧秘"));
+    if(!Number.isInteger(arcana)){toast("請先完成屬性與奧秘檢定數值");return}
+    const adv=b.closest("[data-house-scroll-copy]")?.querySelector("[data-scroll-adv]")?.value;
+    if(!["normal","advantage","disadvantage","both"].includes(adv))return;
+    if(!confirm("確認此卷軸確實記載「"+spell.n+"」，不屬於自身任何法術列表（含職業能力例外），目前能合法完成施法時間、取用與其他條件？\n奧秘 "+fmt(affectedD20(arcana))+"，DC "+(10+rank)+(hasSpellcasting?"":"，非施法職劣勢")))return;
+    result=items.attemptScroll(S,{id,index,spell:spell.n,eligible:true,hasSpellcasting,arcanaModifier:affectedD20(arcana),advantage:adv==="advantage"||adv==="both",disadvantage:adv==="disadvantage"||adv==="both"},
+     {rollReceipt:expr=>window.CreatorDiceUI?.roll(expr,"跨列表卷軸："+spell.n,"house-context")});
+   }
+   if(!result.ok){toast(result.message);return}
+   if(!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;toast("無法保存卷軸紀錄，請停止重試並由 DM 確認本次結果");return}
+   renderPlayStatusTab();
+   toast(action==="house-scroll-unlock"?"已記錄 DM 核准的長休解除":("自然 "+result.face+"｜總值 "+result.total+"｜DC "+result.dc+"｜"+(result.destroyed?"自然1，卷軸損毀":result.castAllowed?"成功，消耗卷軸；依法術原規則處理效果":"失敗，這張卷軸進入長休冷卻")));
+   return;
   }
   if(action==="house-potion"){
    const items=window.MagicItemImport5R;

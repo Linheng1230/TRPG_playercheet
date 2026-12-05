@@ -142,7 +142,7 @@ if(process.argv.includes("--browser")){
     await page.locator("[data-sd-close]").click();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"house judgement mobile overflow");
     // Actual checkout, canonical gift, real self-use, persisted one-step undo.
-    page.on("dialog",d=>d.accept());
+    let promptReply="";page.on("dialog",d=>d.type()==="prompt"?d.accept(promptReply):d.accept());
     const pid="potion-of-healing|xdmg",key="magic:"+pid;
     await page.evaluate(id=>{
      S.gear.gold={pp:0,gp:200,sp:0,cp:0};
@@ -196,6 +196,57 @@ if(process.argv.includes("--browser")){
     });
     assert.deepEqual(maxima,[[true,10,11,0],[true,20,21,0],[true,40,41,0],[true,60,61,0]]);
     console.log("PASS actual potion use, paid receipt retired, persisted undo, HP cap, 0 HP, all four potion tiers "+width+"px");
+    // Two distinct copies of the same rank: failure locks only the attempted
+    // copy; ordinary remove and stale undo cannot clear its cooldown.
+    const scrollId="spell-scroll-level-1|xdmg";
+    const scrolls=page.locator("[data-house-scrolls]");
+    await page.evaluate(id=>{
+     S.play.hp=hpTotal();
+     if(!MagicItemImport5R.add(S,id).ok||!MagicItemImport5R.add(S,id).ok)throw Error("scroll fixture");
+     go(11);
+    },scrollId);
+    promptReply="Magic Missile";
+    const useScroll=async(index,action,face)=>{
+     await page.evaluate(n=>{window.crypto.getRandomValues=buf=>{buf.fill(n-1);return buf}},face);
+     await scrolls.locator("summary").click();
+     await scrolls.locator('[data-ps-action="'+action+'"][data-scroll-index="'+index+'"]').click();
+    };
+    // Force a normal failure on the retained disadvantage die (not a N1).
+    await useScroll(0,"house-scroll",2);
+    const locked=await page.evaluate(id=>MagicItemImport5R.scrollRecord(S,id,0),scrollId);
+    assert.equal(locked.locked,true);
+    assert.equal(await page.locator(".sd-history .sd-result").first().locator("small").innerText().then(x=>x.includes("2d20kl1")),true);
+    await page.locator("[data-sd-close]").click();
+    const noRetry=await page.evaluate(id=>{
+     let rolls=0;
+     const r=MagicItemImport5R.attemptScroll(S,{id,index:0,spell:MagicItemImport5R.scrollRecord(S,id,0).spell,eligible:true,hasSpellcasting:false,arcanaModifier:20},{rollReceipt:()=>{rolls++;return {total:20}}});
+     return [r.ok,rolls,S.gear.magicItems.find(x=>x.id===id).qty,!!S.play.undo];
+    },scrollId);
+    assert.deepEqual(noRetry,[false,0,2,false]);
+    // A natural 1 destroys the second copy, preserving the first copy's ID.
+    await useScroll(1,"house-scroll",1);
+    await page.locator("[data-sd-close]").click();
+    assert.equal(await page.evaluate(id=>S.gear.magicItems.find(x=>x.id===id).qty,scrollId),1);
+    assert.deepEqual(await page.evaluate(id=>MagicItemImport5R.scrollRecord(S,id,0),scrollId),locked);
+    assert.equal(await page.evaluate(id=>MagicItemImport5R.remove(S,id),scrollId),false);
+    const scrollSaved=await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed");return S.id});
+    await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
+    await page.evaluate(id=>{document.getElementById("rulesetModal")?.classList.remove("open");if(!deserialize(JSON.parse(localStorage.getItem(SK.char(id)))).ok)throw Error("scroll reload failed");go(11)},scrollSaved);
+    assert.deepEqual(await page.evaluate(id=>MagicItemImport5R.scrollRecord(S,id,0),scrollId),locked);
+    assert.equal(await page.evaluate(id=>MagicItemImport5R.unlockScroll(S,{id,index:0,event:"",confirmed:true}).ok,scrollId),false);
+    promptReply="QA DM 核定長休 1";
+    await useScroll(0,"house-scroll-unlock",20);
+    const unlocked=await page.evaluate(id=>MagicItemImport5R.scrollRecord(S,id,0),scrollId);
+    assert.equal(unlocked.uid,locked.uid);assert.equal(unlocked.locked,false);
+    assert.equal(unlocked.lastUnlock,promptReply);
+    await useScroll(0,"house-scroll",20);
+    await page.locator("[data-sd-close]").click();
+    assert.equal(await page.evaluate(id=>S.gear.magicItems.some(x=>x.id===id),scrollId),false);
+    assert.equal(await scrolls.count(),0);
+    assert.equal(await page.evaluate(()=>PlayStatusUndo5R.available(S,hpTotal())),null);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"scroll controls overflow");
+    console.log("PASS actual scroll per-copy lock, no reroll, natural1 destroys other copy, persisted ID, DM unlock, natural20 consumes "+width+"px");
+
 
     assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
     await page.evaluate(()=>go(5));

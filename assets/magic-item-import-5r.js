@@ -344,7 +344,7 @@ function add(s,id){
  if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};entry.qty++}else list.push({id,qty:1});
  s.gear.magicItems=list;return {ok:true,message:"已導入"+titles[kind(x)]+"欄："+(zh(x).nameZh||x.name)};
 }
-function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find(x=>x.id===id);if(!row)return false;const chosen=resolvedAttunedCopy(s,id,row.qty),wasAttuned=attuned(s).includes(id);row.qty--;
+function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find(x=>x.id===id);if(!row||scrollRecord(s,id,row.qty-1)?.locked)return false;const chosen=resolvedAttunedCopy(s,id,row.qty),wasAttuned=attuned(s).includes(id);row.qty--;
  const copy={...attunedCopyMap(s)};
  if(wasAttuned&&chosen===row.qty){s.gear.magicAttuned=attuned(s).filter(x=>x!==id);delete copy[id]}
  else if(row.qty===0)delete copy[id];
@@ -396,6 +396,76 @@ function consumeHealingPotion(s,{id,mode,eligible,maxHp},options){
   s.gear=draft.gear;s.play=draft.play;
   return {ok:true,...result,name:potionName,retiredPurchase:paid>0};
  }catch(e){return {ok:false,message:e.message||"藥水使用失敗"}}
+}
+// EQUIP-003/AUDIT-001: cooldown belongs to the physical scroll copy.
+function scrollRank(id){
+ if(id==="spell-scroll-cantrip|xdmg")return 0;
+ const m=/^spell-scroll-level-([1-9])\|xdmg$/.exec(id);
+ return m?Number(m[1]):null;
+}
+function scrollRecord(s,id,index){
+ if(scrollRank(id)===null)return null;
+ const rec=detailMap(s)[id]?.[index]?.houseScroll;
+ return rec&&typeof rec.uid==="string"&&typeof rec.spell==="string"?rec:null;
+}
+function playScrollHTML(s){
+ if(!housePotionEnabled(s)||!window.HouseRulesCombat5R)return "";
+ const list=rows(s).filter(r=>scrollRank(r.id)!==null);
+ if(!list.length)return "";
+ return '<details class="play-box" data-house-scrolls><summary><b>房規跨列表法術卷軸</b></summary><p>先確認實際卷軸法術、合法施法、職業列表及特殊能力。自己列表與超環級依原規則，不使用此入口。成功耗卷、自然1損毀、普通失敗鎖定該張卷軸。冷卻只能依 DM 核定的長休事件解除；本機尚不支援跨角色移轉。</p>'+
+ list.map(r=>'<div class="ps-line"><b>'+esc(name(r.x))+' ×'+r.qty+'</b><span>奧秘 DC '+(10+scrollRank(r.id))+'</span>'+
+ Array.from({length:r.qty},(_,i)=>{
+  const rec=scrollRecord(s,r.id,i),attrs=' data-ps-key="'+esc(r.id)+'" data-scroll-index="'+i+'"';
+  return '<div data-house-scroll-copy="'+esc(r.id)+':'+i+'"><p>第 '+(i+1)+' 張'+(rec?' · '+esc(rec.spell)+' · '+esc(rec.uid.slice(0,8)):"")+(rec?.locked?' · 長休冷卻（不可移除或退款）':"")+'</p>'+
+  (rec?.locked?'<button type="button" data-ps-action="house-scroll-unlock"'+attrs+'>DM 確認長休解除</button>':
+  '<label>其他優劣勢 <select data-scroll-adv><option value="normal">無</option><option value="advantage">優勢</option><option value="disadvantage">劣勢</option><option value="both">兩者皆有</option></select></label> <button type="button" data-ps-action="house-scroll"'+attrs+(s.play?.hp<=0?' disabled':'')+'>嘗試跨列表施法</button>')+'</div>';
+ }).join("")+'</div>').join("")+'</details>';
+}
+function attemptScroll(s,{id,index,spell,eligible,hasSpellcasting,arcanaModifier,advantage=false,disadvantage=false},options){
+ const rank=scrollRank(id),combat=window.HouseRulesCombat5R;
+ if(!housePotionEnabled(s)||!combat||rank===null||eligible!==true||!s?.gear||!s?.play||!(s.play.hp>0))return {ok:false,message:"未確認合法施法或目前無法施法"};
+ const q=owned(s).find(x=>x.id===id)?.qty||0;
+ if(!Number.isInteger(index)||index<0||index>=q||copyDetails(s,id,index)?.bagIndex!=null)return {ok:false,message:"找不到可取用的卷軸副本"};
+ const old=scrollRecord(s,id,index);
+ if(old?.locked)return {ok:false,message:"這張卷軸尚在長休冷卻"};
+ if(typeof spell!=="string"||!spell.trim()||spell.length>200||old&&old.spell!==spell)return {ok:false,message:"須使用此卷軸已確認的法術"};
+ try{
+  const draft={...s,gear:JSON.parse(JSON.stringify(s.gear)),play:JSON.parse(JSON.stringify(s.play))};
+  const map=detailMap(draft),list=Array.from({length:q},(_,i)=>({...map[id]?.[i]}));
+  const key="magic:"+id,bag=draft.gear.purchases||(draft.gear.purchases={});
+  const paid=bag[key]??0,ledger=draft.gear.shopLedger||[];
+  if(!Number.isSafeInteger(paid)||paid<0||paid>q||!Array.isArray(ledger)||ledger.filter(x=>x?.id===key).length>paid)throw Error("購買收據與持有數量不一致");
+  const rec=old||{uid:crypto.randomUUID(),spell,locked:false};
+  const result=combat.crossListScroll({ruleset:s.ruleset,profile:s.houseP0.profile},{spellLevel:rank,eligible:true,hasSpellcasting,arcanaModifier,advantage,disadvantage,scrollLocked:false},options);
+  if(result.status!=="success"&&result.status!=="failure")throw Error("卷軸未完成判定");
+  list[index]={...list[index],houseScroll:{...rec,locked:result.scrollLongRestCooldown===true}};
+  if(result.consumeScroll){
+   // Remove exactly the selected scroll. Preserve order and metadata of every other copy.
+   if(catalog().find(x=>x.id===id)?.attunement)throw Error("特殊卷軸請另依物品規則");
+   const chosen=list.splice(index,1)[0];list.push(chosen);
+   draft.gear.magicItemDetails={...map,[id]:list};
+   if(!remove(draft,id))throw Error("無法消耗卷軸");
+   if(paid){
+    if(paid===1)delete bag[key];else bag[key]=paid-1;
+    const last=ledger.findLastIndex(x=>x?.id===key);if(last>=0)ledger.splice(last,1);
+    draft.gear.shopLedger=ledger;
+   }
+  }else draft.gear.magicItemDetails={...map,[id]:list};
+  // An earlier HP-only/inventory undo cannot erase a subsequent dice outcome.
+  delete draft.play.undo;
+  s.gear=draft.gear;s.play=draft.play;
+  return {ok:true,...result,uid:rec.uid,spell};
+ }catch(e){return {ok:false,message:e.message||"卷軸判定失敗"}}
+}
+function unlockScroll(s,{id,index,event,confirmed}){
+ if(!housePotionEnabled(s)||confirmed!==true||typeof event!=="string"||!event.trim()||event.length>200)return {ok:false,message:"需由 DM 核定長休事件"};
+ const rec=scrollRecord(s,id,index),copy=copyDetails(s,id,index);
+ if(!rec?.locked||!copy)return {ok:false,message:"找不到冷卻中的卷軸"};
+ const map=detailMap(s),list=map[id].slice();
+ list[index]={...list[index],houseScroll:{...rec,locked:false,lastUnlock:event.trim()}};
+ s.gear={...s.gear,magicItemDetails:{...map,[id]:list}};
+ s.play={...s.play};delete s.play.undo;
+ return {ok:true,uid:rec.uid};
 }
 function actionHTML(s,x){const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<button type="button" class="pr-magic-add" data-magic-add="'+esc(x.id)+'">＋ 導入'+titles[kind(x)]+'欄</button><span class="pr-magic-count" data-magic-count="'+esc(x.id)+'">'+(q?"已持有 ×"+q:"尚未持有")+'</span>'}
 // Use the existing feature semantic renderer rather than inventing item-specific colors.
@@ -492,7 +562,7 @@ function weaponRows(s){
  }
  return out;
 }
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,playScrollHTML,attemptScroll,unlockScroll,scrollRecord,scrollRank,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;
