@@ -10,7 +10,7 @@ bridge.configure({
  getCreatorStep:()=>S.step,
  hasCharacter:()=>!!S.cls,
  navigateCreator:step=>{go(step);return true;},
- navigateAcademy:url=>{window.location.assign(url);return true;},
+ navigateAcademy:(url,step)=>{window.location.assign(params.get("academyHost")==="home"?"./home.html?step="+encodeURIComponent(step):url);return true;},
  isValidSuggestion:(kind,ref,edition)=>{
   if(edition!=="2024")return false;
   if(kind==="class")return CLASSES.some(c=>c.n===ref);

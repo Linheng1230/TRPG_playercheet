@@ -36,7 +36,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
      await page.goto(base+"home.html",{waitUntil:"networkidle"});
     }
     await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
-    await page.waitForURL(/academy\.html/);await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
+    await page.waitForURL(/home\.html\?step=lesson\.welcome/);await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
     assert.equal(await page.locator(".academy-foundations-card").count(),2);
     assert.match(await page.locator(".academy-foundations-card").last().innerText(),/d20/i);
     assert.equal(await page.locator(".academy-choice").count(),0);
@@ -58,7 +58,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
       assert.equal(await p.evaluate(()=>S.ruleset),"2014");
      }finally{await legacy.close()}
     }
-    await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
+    await page.locator("#academyContinueQuiz").click();await page.waitForURL(/home\.html\?step=quiz\.intro/);await page.locator(".academy-choice").first().waitFor({state:"visible"});
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),modeKey),"novice");
     assert.equal(await page.locator(".academy-choice").count(),4);
     await page.locator(".academy-choice").first().click();await page.locator(".academy-nav button").last().click();
@@ -71,7 +71,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert.equal(await practice.count(),1);
     assert((await practice.boundingBox()).height>=44);
     await practice.click();
-    await page.waitForURL(/academy\.html\?step=practice\.intro/);
+    await page.waitForURL(/home\.html\?step=practice\.intro/);
     await page.locator("details.academy-foundations-card").first().waitFor({state:"visible"});
     assert.equal(await page.locator("details.academy-foundations-card").count(),12);
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforePractice);
