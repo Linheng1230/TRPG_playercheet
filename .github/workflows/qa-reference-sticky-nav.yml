@@ -13,6 +13,7 @@ on:
       - assets/data/feat-house-2024-catalog.js
       - tests/qa-feat-purpose-navigation.js
       - tests/qa-feat-house-edition-separation.js
+      - tests/qa-house-feat-ability-multiselect-import.js
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
@@ -24,6 +25,7 @@ on:
       - assets/data/feat-house-2024-catalog.js
       - tests/qa-feat-purpose-navigation.js
       - tests/qa-feat-house-edition-separation.js
+      - tests/qa-house-feat-ability-multiselect-import.js
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
 
@@ -60,6 +62,10 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-feat-house-edition-separation.js
+      - name: Verify house Life feat no-ASI, official/house import and multi-attribute filters
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-house-feat-ability-multiselect-import.js
       - name: Verify canonical PHB2024 feat identities 75/75
         env:
           QA_URL: http://127.0.0.1:18766/index.html

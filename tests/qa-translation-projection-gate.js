@@ -74,7 +74,8 @@ function leak(text,legacy){
       await surface.locator('[data-gfeat-edition="house"]').click();
       const mode=await surface.innerText();
       assert(mode.includes("2024 房規版")&&mode.includes("生活專長")&&mode.includes("戰鬥專長"),label+": house-feat variant must be included in canonical translation gate");
-      assert.equal(await surface.locator('[data-feat-import]').count(),0,label+": unapproved house catalog must be read only");
+      assert.equal(await surface.locator('[data-house-thirdparty] [data-feat-import]').count(),0,label+": unapproved third-party options must stay read-only");
+      assert.equal(await surface.locator('tr[data-gfeat-id] [data-feat-import]').count(),42,label+": official feat import stays available in house mode");
       assert.equal(await surface.locator('tr[data-house-feat-id]').count(),130,label+": house source catalog provenance count");
       const ancient=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));
       for(const item of leak(mode,ancient))violations.push({step,tab,edition:"house",kind:"text",...item});
