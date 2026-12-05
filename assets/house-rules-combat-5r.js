@@ -74,18 +74,18 @@ function potionHealing(c,{mode,eligible,currentHp,maxHp,healingDice,modifier=0},
  return {status:"resolved",rawHealing,healing:Math.max(0,Math.min(rawHealing,maxHp-currentHp)),consumePotion:true,maximum,receipt};
 }
 // EQUIP-003 / COMBAT-002: only the cross-list route. The caller must own
-// scroll identity, personal cooldown, inventory and the actual cast.
+// scroll identity, scroll-specific cooldown, inventory and the actual cast.
 function crossListScroll(c,input,options){
  if(!active(c))return {status:"not-applicable"};
  if(input.eligible!==true)return {status:"not-legal"};
- if(input.onPersonalCooldown===true)return {status:"cooldown"};
+ if(input.scrollLocked===true)return {status:"cooldown"};
  const level=integer(input.spellLevel,"spell level");
  if(level<0||level>9||typeof input.hasSpellcasting!=="boolean")throw new RangeError("Invalid scroll input");
  const advantage=input.advantage===true, disadvantage=input.disadvantage===true||!input.hasSpellcasting;
  const rollState=advantage===disadvantage?"normal":advantage?"advantage":"disadvantage";
  const result=rollD20(c,{kind:"check",legal:true,dc:10+level,modifier:integer(input.arcanaModifier,"Arcana modifier"),rollState},options);
  const success=result.status==="success",destroyed=result.face===1;
- return {...result,dc:10+level,rollState,consumeScroll:success||destroyed,destroyed,personalLongRestCooldown:!success&&!destroyed,castAllowed:success};
+ return {...result,dc:10+level,rollState,consumeScroll:success||destroyed,destroyed,scrollLongRestCooldown:!success&&!destroyed,castAllowed:success};
 }
 const api=Object.freeze({flankBonus,evaluateD20,rollD20,damagePlan,rollDamage,potionHealing,crossListScroll});
 if(node)module.exports=api;else root.HouseRulesCombat5R=api;

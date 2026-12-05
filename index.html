@@ -1837,12 +1837,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
-<script src="assets/house-rules-p0-5r.js?v=1"></script>
+<script src="assets/house-rules-p0-5r.js?v=2"></script>
+<script src="assets/house-rules-combat-5r.js?v=1"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=207-v2"></script>
-<script src="assets/play-action-deck-5r.js?v=207-v2"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=207-v2"></script>
+<script src="assets/play-action-deck-5r.js?v=house-p0-v1"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=house-p0-v1"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=20261127-a"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -6016,7 +6017,7 @@ function hpTotal(){
    });
  }else for(let lv=2;lv<=S.level;lv++){
    const receipt=houseP0Enabled()?S.houseP0.hp?.[lv]:null;
-   const die=S.hpMode==="avg"?avg:houseP0Enabled()?(receipt?window.HouseRulesP0.resolveHpRoll(S.cls.hd,lv,receipt.roll):avg):Math.min(S.cls.hd,Math.max(1,+S.hpRolls[lv]||avg));
+   const die=houseP0Enabled()?(receipt?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,receipt):avg):S.hpMode==="avg"?avg:Math.min(S.cls.hd,Math.max(1,+S.hpRolls[lv]||avg));
    hp+=Math.max(1,die+cm)+dw;
  }
  /* 堅韌(起源專長):生命值上限 +2×等級 */
@@ -6362,6 +6363,10 @@ function renderOrigin(){
 /* ============ 第3步:屬性 ============ */
 function houseP0Enabled(){return window.HouseRulesP0?.enabled(S.ruleset,S.houseP0?.profile)===true}
 function houseP0HasHp(){return !!Object.keys(S.houseP0?.hp||{}).length}
+function houseP0PendingHp(){
+ if(!houseP0Enabled())return 0;
+ return Array.from({length:Math.max(0,S.level-1)},(_,i)=>i+2).filter(lv=>!S.houseP0.hp[lv]).length;
+}
 function houseP0CanEnable(){return S.ruleset==="2024"&&!houseP0Enabled()&&!S.abilitiesConfirmed&&S.level===1&&!S.rolled.length&&(!S.hpRolls||!Object.keys(S.hpRolls).length)}
 function houseP0Entitlement(){
  if(!houseP0Enabled())return null;
@@ -6840,20 +6845,29 @@ function renderLevel(){
    html+='<h3 class="group-title">房規專長名額</h3><div class="pb-info">創角補償：<b>'+e.compensation+'</b>；額外生活專長：<b>'+e.life.length+'</b>（'+(e.life.map(id=>"Lv"+id.split("-").pop()).join("、")||"尚未達 Lv4")+'）。名額與官方專長獨立，未核准選項不授予效果。</div>';
  }
  /* 生命值方式 */
+ if(houseP0Enabled()){
+   const pending=houseP0PendingHp();
+   html+='<h3 class="group-title">生命值提升</h3><div class="pb-info">每級選擇固定值或擲骰，確認後不可更改。固定值不加1；擲骰重擲所有1，Lv2～4首次有效骰低於固定值時追加一次取高，再加1（不封頂）。</div>';
+   if(S.level===1)html+='<div class="pb-info">Lv1：使用職業生命骰最大值。</div>';
+   else{
+     html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
+       const lv=i+2,r=S.houseP0.hp[lv],die=r?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,r):null;
+       const result=r?(r.mode==="fixed"?"固定值 "+die:"擲骰 "+die+"（"+r.roll.first.join("→")+(r.roll.extra?"／追加 "+r.roll.extra.join("→"):"")+"；已含 +1）"):null;
+       return '<div class="hlab">Lv'+lv+'：'+(r?'<b>'+result+'</b>（已確認）':'<button type="button" data-house-hp-fixed="'+lv+'">固定 '+avg+'</button> <button type="button" data-house-hp="'+lv+'">擲生命骰</button>')+'</div>';
+     }).join("")+'</div>';
+     if(pending)html+='<div class="pb-info warn">尚有 '+pending+' 級未選定生命值；目前總生命值暫以固定值預覽。請完成選擇再進入下一步。</div>';
+   }
+ }else{
+ /* 生命值方式 */
  html+=`<h3 class="group-title">生命值提升</h3>
  <div class="bonus-mode">
-   <button data-hm="avg" class="${S.hpMode==="avg"?"active":""}"${houseP0Enabled()&&houseP0HasHp()?" disabled":""}>固定值${S.ruleset==="2014"?"（依各職業生命骰）":`(${avg} + 體質調整值/級)`}</button>
+   <button data-hm="avg" class="${S.hpMode==="avg"?"active":""}">固定值${S.ruleset==="2014"?"（依各職業生命骰）":`(${avg} + 體質調整值/級)`}</button>
    <button data-hm="roll" class="${S.hpMode==="roll"?"active":""}">自行擲生命骰</button>
  </div>`;
  if(S.hpMode==="roll"&&S.level>1){
    if(S.ruleset==="2014")Object.entries(S.classLevels).forEach(([name,count])=>{const cl=CLASSES.find(x=>x.n===name),start=name===S.cls.n?2:1,av=Math.floor(cl.hd/2)+1,rolls=(S.hpRollsByClass[name]||(S.hpRollsByClass[name]={}));if(count>=start)html+=`<div class="hp-inputs"><b>${name} d${cl.hd}</b> `+Array.from({length:count-start+1},(_,i)=>{const lv=start+i;return `<label class="hlab">${lv} 級 <input type="number" min="1" max="${cl.hd}" data-hpclass="${name}" data-hpclv="${lv}" value="${rolls[lv]??""}" placeholder="${av}"></label>`}).join("")+`</div>`});
-   else if(houseP0Enabled()){
-    html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
-      const lv=i+2,r=S.houseP0.hp[lv],die=r?window.HouseRulesP0.resolveHpRoll(S.cls.hd,lv,r.roll):null;
-      return '<div class="hlab">Lv'+lv+'：'+(r?'<b>'+die+'</b>（骰 '+r.roll.first.join("→")+(r.roll.extra?"／追加 "+r.roll.extra.join("→"):"")+'；已含 +1）':'<button type="button" data-house-hp="'+lv+'">擲生命骰</button> 未擲暫按固定 '+avg)+'</div>';
-    }).join("")+'<div class="pb-info">重擲所有 1；Lv2～4 首次有效骰低於固定值時追加一次取高。擲骰結果 +1（不封頂），已記錄不可再擲。</div></div>';
-   }
    else{html+=`<div class="hp-inputs">`;for(let lv=2;lv<=S.level;lv++)html+=`<span class="hlab">${lv} 級</span>`;html+=`<br>`;for(let lv=2;lv<=S.level;lv++)html+=`<input type="number" min="1" max="${S.cls.hd}" data-hplv="${lv}" value="${S.hpRolls[lv]??""}" placeholder="${avg}">`;html+=`<div style="font-size:12px;color:var(--muted);margin-top:4px">留空按固定值 ${avg} 計;每級生命值增量最低為 1。</div></div>`}
+ }
  }
  html+=`<div class="pb-info" style="margin-top:10px">當前生命值上限:<b>${hpTotal()??"需先完成屬性分配"}</b>${S.ruleset==="2014"?S.spChoices.subrace==="丘陵矮人"?"(含矮人堅韌每級 +1)":"":S.sp&&S.sp.n==="矮人"?"(含矮人堅毅每級 +1)":""}</div>`;
 
@@ -7205,12 +7219,13 @@ function renderLevel(){
  body.querySelectorAll("[data-cldown]").forEach(b=>b.onclick=()=>{const n=b.dataset.cldown;if(S.classLevels[n]>1){S.classLevels[n]--;ensureClassLevels();renderLevel();update()}});
  body.querySelectorAll("[data-clremove]").forEach(b=>b.onclick=()=>{delete S.classLevels[b.dataset.clremove];delete S.classSubs[b.dataset.clremove];ensureClassLevels();renderLevel();update()});
  if($("multiAdd"))$("multiAdd").onchange=e=>{const n=e.target.value;if(n&&meetsMultiReq(n)&&meetsMultiReq(S.cls.n)){S.classLevels[n]=1;ensureClassLevels();renderLevel();update()}};
- body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{if(houseP0Enabled()&&houseP0HasHp()&&b.dataset.hm==="avg")return;S.hpMode=b.dataset.hm;renderLevel();update()});
- body.querySelectorAll("[data-house-hp]").forEach(b=>b.onclick=()=>{
-  const lv=Number(b.dataset.houseHp);
-  if(!houseP0Enabled()||S.hpMode!=="roll"||S.houseP0.hp[lv]||lv<2||lv>S.level||!houseP0CanRoll())return;
-  const r=window.HouseRulesP0.rollHp(S.cls.hd,lv);
-  S.houseP0.hp[lv]={cls:S.cls.n,faces:S.cls.hd,roll:r.receipt};
+ body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{if(houseP0Enabled())return;S.hpMode=b.dataset.hm;renderLevel();update()});
+ body.querySelectorAll("[data-house-hp],[data-house-hp-fixed]").forEach(b=>b.onclick=()=>{
+  const fixed=b.hasAttribute("data-house-hp-fixed"),lv=Number(fixed?b.dataset.houseHpFixed:b.dataset.houseHp);
+  if(!houseP0Enabled()||S.houseP0.hp[lv]||!Number.isInteger(lv)||lv<2||lv>S.level||!houseP0CanRoll())return;
+  const entry={cls:S.cls.n,faces:S.cls.hd,mode:fixed?"fixed":"roll"};
+  if(!fixed){entry.roll=window.HouseRulesP0.rollHp(S.cls.hd,lv).receipt;S.hpMode="roll"}
+  S.houseP0.hp[lv]=entry;
   houseP0Persist();renderLevel();update();
  });
  body.querySelectorAll("[data-hplv]").forEach(inp=>inp.onchange=()=>{
@@ -7358,7 +7373,7 @@ function renderLevel(){
  const invalidMulti=S.ruleset==="2014"&&Object.keys(S.classLevels).length>1&&Object.keys(S.classLevels).some(n=>!meetsMultiReq(n));
   if(invalidMulti){const warning=document.createElement("div");warning.className="pb-info warn";warning.textContent="屬性修正後不符合兼職先決條件，請先修正屬性或兼職。";body.append(warning)}
   const needsConfirmation=invalidMulti||(pcLevel>=subLevel()&&!S.subConfirmed)||asiEntries().some(({className,lv,v})=>v?.t==="feat"&&v.feat&&!featIsConfirmed(className,lv))||(S.ruleset==="2024"&&S.level>=19&&!S.boonConfirmed)||(S.ruleset==="2024"&&S.cls.n==="野蠻人"&&pcLevel>=3&&!S.primalSkillConfirmed);
-  $("next5").disabled=needsConfirmation||(S.ruleset==="2014"?!classChoicesReady14():!classChoicesReady2024());
+  $("next5").disabled=needsConfirmation||houseP0PendingHp()>0||(S.ruleset==="2014"?!classChoicesReady14():!classChoicesReady2024());
  window.CreatorUX5R?.afterRender("subclass");
  window.CreatorUX5R?.afterLevelRender?.();
 }
@@ -8774,11 +8789,11 @@ function validateHouseP0Save(o){
  if(Object.keys(o.hpRolls||{}).length||Object.keys(o.hpRollsByClass||{}).length)throw Error("Unexpected legacy HP override");
  const hp=Object.entries(h.hp);
  const cls=CLASSES.find(c=>c.n===o.cls);
- if(hp.length&&o.hpMode!=="roll")throw Error("HP mode mismatch");
+ if(hp.some(([,r])=>r?.mode!=="fixed")&&o.hpMode!=="roll")throw Error("HP mode mismatch");
  hp.forEach(([key,r])=>{
   const lv=Number(key);
   if(!cls||String(lv)!==key||r?.cls!==cls.n||r.faces!==cls.hd)throw Error("HP class mismatch");
-  api.resolveHpRoll(cls.hd,lv,r.roll);
+  api.resolveHpEntry(cls.hd,lv,r);
  });
  return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp))};
 }

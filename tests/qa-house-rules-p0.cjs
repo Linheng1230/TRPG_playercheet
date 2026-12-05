@@ -20,6 +20,12 @@ check("HP equal average no extra",()=>assert.equal(h.resolveHpRoll(8,4,{first:[5
 check("HP max dice plus one is legal",()=>{for(const d of [6,8,10,12])assert.equal(h.resolveHpRoll(d,2,{first:[d],extra:null}),d+1);});
 check("HP Lv5+ never adds second roll",()=>{for(let lv=5;lv<=20;lv++)assert.equal(h.resolveHpRoll(8,lv,{first:[1,2],extra:null}),3);assert.throws(()=>h.resolveHpRoll(8,5,{first:[2],extra:[8]}));});
 check("reject invalid and incomplete HP receipts",()=>{for(const first of [[],[1],[9],[2,3],[0]])assert.throws(()=>h.resolveHpRoll(8,5,{first,extra:null}));assert.throws(()=>h.resolveHpRoll(8,4,{first:[2],extra:null}));assert.throws(()=>h.resolveHpRoll(8,1,{first:[8],extra:null}));assert.throws(()=>h.resolveHpRoll(20,2,{first:[8],extra:null}));});
+check("per-level fixed value excludes +1 and rejects conflicting receipts",()=>{
+ for(const d of [6,8,10,12])assert.equal(h.resolveHpEntry(d,2,{mode:"fixed"}),Math.floor(d/2)+1);
+ assert.equal(h.resolveHpEntry(8,4,{mode:"roll",roll:{first:[8],extra:null}}),9);
+ assert.throws(()=>h.resolveHpEntry(8,4,{mode:"fixed",roll:{first:[8]}}));
+ assert.throws(()=>h.resolveHpEntry(8,4,{mode:"unknown"}));
+});
 console.log("HOUSE P0 POLICY "+cases+"/"+cases+" PASS (isolated; no UI or persistence claim)");
 
 if(process.argv.includes("--browser")){
@@ -79,13 +85,24 @@ if(process.argv.includes("--browser")){
     assert.equal(await page.evaluate(()=>S.level),4);
     assert.equal(await page.evaluate(()=>houseP0Entitlement().life.length),1);
     const fixed=await page.evaluate(()=>hpTotal());
-    await page.locator('[data-hm="roll"]').click();
+    assert.equal(await page.evaluate(()=>houseP0PendingHp()),3);
+    assert.equal(await page.locator("[data-hm]").count(),0);
+    await page.locator('[data-house-hp-fixed="3"]').click();
+    assert.equal(await page.evaluate(()=>S.houseP0.hp[3].mode),"fixed");
+    assert.equal(await page.locator('[data-house-hp="3"],[data-house-hp-fixed="3"]').count(),0);
+    assert.equal(await page.evaluate(()=>hpTotal()),fixed);
+    assert.equal(await page.evaluate(()=>houseP0PendingHp()),2);
     await page.evaluate(()=>{window.crypto.getRandomValues=arr=>{arr.fill(9);return arr}});
     await page.locator('[data-house-hp="2"]').click();
     assert.equal(await page.evaluate(()=>S.houseP0.hp[2].roll.first[0]),10);
     assert.equal(await page.evaluate(()=>hpTotal()),fixed+5);
     assert.equal(await page.locator('[data-house-hp="2"]').count(),0);
-    assert(await page.locator('[data-hm="avg"]').isDisabled());
+    assert.equal(await page.locator('[data-house-hp-fixed="2"]').count(),0);
+    await page.locator('[data-house-hp-fixed="4"]').click();
+    assert.equal(await page.evaluate(()=>houseP0PendingHp()),0);
+    await page.locator("#lvDown").click();await page.locator("#lvUp").click();
+    assert.equal(await page.locator('[data-house-hp="4"],[data-house-hp-fixed="4"]').count(),0);
+    assert.equal(await page.evaluate(()=>hpTotal()),fixed+5);
     const save=await page.evaluate(()=>{saveCurrent(true);return serialize()});
     const savedHp=await page.evaluate(()=>hpTotal());
     await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
@@ -94,6 +111,8 @@ if(process.argv.includes("--browser")){
     assert.equal(await page.locator('[data-house-hp="2"]').count(),0);
     assert.equal(await page.evaluate(()=>document.getElementById("shHP").textContent),String(savedHp));
     assert.deepEqual(await page.evaluate(()=>serialize().houseP0),save.houseP0);
+    assert.equal(await page.evaluate(()=>houseP0PendingHp()),0);
+    assert.equal(await page.locator('[data-house-hp="3"],[data-house-hp-fixed="3"]').count(),0);
     if(width===390){
      const PDFLib=require("../assets/vendor/pdf-lib.min.js");
      const downloadPromise=page.waitForEvent("download",{timeout:90000});
@@ -103,6 +122,17 @@ if(process.argv.includes("--browser")){
      assert.equal(doc.getForm().getTextField("max").getText(),String(savedHp));
      console.log("PASS actual PDF max HP "+savedHp);
     }
+    await page.evaluate(()=>{S.gear.weapons=["刺劍"];go(11)});
+    const crit=page.locator('[data-ps-action-weapon] button[data-sd-label$="房規重擊（基礎骰）"]');
+    assert.equal(await crit.count(),1);
+    const expected=await page.evaluate(()=>{const w=weaponLine("刺劍");return 8+w.ab});
+    assert.equal(await crit.getAttribute("data-sd-expr"),"1d8"+(expected>=0?"+":"")+expected);
+    await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
+    await crit.click();
+    assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),String(3+expected));
+    await page.locator("[data-sd-close]").click();
+    assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
+    await page.evaluate(()=>go(5));
     const missingProfile=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.method="custom";return deserialize(x).ok});
     assert.equal(missingProfile,false);
     const forgedLegacyHp=await page.evaluate(()=>{const x=serialize();x.hpRolls={3:10};return deserialize(x).ok});
@@ -114,6 +144,11 @@ if(process.argv.includes("--browser")){
     assert.equal(invalidHp,false);
     const clean=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.v=10;x.method="custom";x.id="qa-standard";x.hpMode="avg";const r=deserialize(x);return [r.ok,houseP0Enabled(),serialize().v,hpTotal()]});
     assert.deepEqual(clean,[true,false,10,fixed]);
+    await page.evaluate(()=>{S.gear.weapons=["刺劍"];go(11)});
+    assert.equal(await page.locator('[data-ps-action-weapon] button[data-sd-label$="房規重擊（基礎骰）"]').count(),0);
+    const officialCrit=page.locator('[data-ps-action-weapon] button[data-sd-label$="重擊"]');
+    assert.equal(await officialCrit.count(),1);
+    assert.match(await officialCrit.getAttribute("data-sd-expr"),/^2d8(?:[+-]\d+)?$/);
     assert.deepEqual(errors,[]);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mobile overflow");
     console.log("PASS house creator browser "+width+"px: opt-in, ordered whole-group, real save/reload, HP d10+1, entitlement, malformed save rejection, official fallback");

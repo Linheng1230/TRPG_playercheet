@@ -56,6 +56,16 @@ function resolveHpRoll(faces,totalLevel,receipt){
  const extra=needsExtra?acceptedRoll(faces,receipt?.extra):null;
  return Math.max(first,extra??first)+1;
 }
+function resolveHpEntry(faces,totalLevel,entry){
+ hitDie(faces);level(totalLevel);
+ if(totalLevel===1||!entry||typeof entry!=="object"||Array.isArray(entry))throw new RangeError("Invalid upgrade choice");
+ if(entry.mode==="fixed"){
+  if(entry.roll!=null)throw new RangeError("Fixed choice cannot contain a roll");
+  return Math.floor(faces/2)+1;
+ }
+ if(entry.mode!==undefined&&entry.mode!=="roll")throw new RangeError("Invalid upgrade mode");
+ return resolveHpRoll(faces,totalLevel,entry.roll);
+}
 function rollHp(faces,totalLevel,options){
  hitDie(faces);level(totalLevel);
  if(totalLevel===1)throw new RangeError("Level 1 has no upgrade roll");
@@ -72,6 +82,6 @@ function rollHp(faces,totalLevel,options){
  const receipt={first,extra};
  return {receipt,die:resolveHpRoll(faces,totalLevel,receipt)};
 }
-const api=Object.freeze({PROFILE,enabled,compensationSlots,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,rollHp});
+const api=Object.freeze({PROFILE,enabled,compensationSlots,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

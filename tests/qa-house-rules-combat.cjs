@@ -36,13 +36,13 @@ check("potion HP cap, no automatic effect in official mode or illegal target",()
 });
 const scroll={eligible:true,spellLevel:3,hasSpellcasting:true,arcanaModifier:2};
 check("cross-list scroll uses Arcana DC10+level; success consumes scroll",()=>{
- const r=h.crossListScroll(house,scroll,{rng:()=>11});assert.equal(r.dc,13);assert.equal(r.status,"success");assert(r.consumeScroll&&r.castAllowed&&!r.personalLongRestCooldown);
+ const r=h.crossListScroll(house,scroll,{rng:()=>11});assert.equal(r.dc,13);assert.equal(r.status,"success");assert(r.consumeScroll&&r.castAllowed&&!r.scrollLongRestCooldown);
 });
-check("ordinary scroll failure retains scroll and sets personal long-rest cooldown",()=>{
- const r=h.crossListScroll(house,scroll,{rng:()=>10});assert.equal(r.status,"failure");assert(!r.consumeScroll&&!r.castAllowed&&r.personalLongRestCooldown);
+check("ordinary scroll failure retains scroll and sets scroll-specific long-rest cooldown",()=>{
+ const r=h.crossListScroll(house,scroll,{rng:()=>10});assert.equal(r.status,"failure");assert(!r.consumeScroll&&!r.castAllowed&&r.scrollLongRestCooldown);
 });
 check("natural one destroys scroll, natural twenty succeeds",()=>{
- const a=h.crossListScroll(house,{...scroll,arcanaModifier:40},{rng:()=>1});assert(a.destroyed&&a.consumeScroll&&!a.castAllowed&&!a.personalLongRestCooldown);
+ const a=h.crossListScroll(house,{...scroll,arcanaModifier:40},{rng:()=>1});assert(a.destroyed&&a.consumeScroll&&!a.castAllowed&&!a.scrollLongRestCooldown);
  const b=h.crossListScroll(house,{...scroll,arcanaModifier:-40},{rng:()=>20});assert(b.castAllowed&&b.consumeScroll&&!b.destroyed);
 });
 check("noncaster scroll disadvantage cancels other advantage as usual",()=>{
@@ -51,7 +51,7 @@ check("noncaster scroll disadvantage cancels other advantage as usual",()=>{
 });
 check("scroll cooldown and illegal cast do not roll; original mode untouched",()=>{
  const options={rng:()=>{throw Error("must not roll")}};
- assert.deepEqual(h.crossListScroll(house,{...scroll,onPersonalCooldown:true},options),{status:"cooldown"});
+ assert.deepEqual(h.crossListScroll(house,{...scroll,scrollLocked:true},options),{status:"cooldown"});
  assert.deepEqual(h.crossListScroll(house,{...scroll,eligible:false},options),{status:"not-legal"});
  assert.deepEqual(h.crossListScroll(official,scroll,options),{status:"not-applicable"});
  const x=h.crossListScroll(house,{...scroll,spellLevel:0,arcanaModifier:0},{rng:()=>10});assert.equal(x.dc,10);assert(x.castAllowed);
