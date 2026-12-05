@@ -350,6 +350,53 @@ function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find
  else if(row.qty===0)delete copy[id];
  else if(wasAttuned&&chosen===null)copy[id]=null;
  s.gear.magicAttunedCopy=copy;if(id===bagId)detachBag(s,row.qty);s.gear.magicItems=list.filter(x=>x.qty>0);const m=detailMap(s);if(Object.hasOwn(m,id)){const next={...m};if(row.qty===0)delete next[id];else if(Array.isArray(next[id]))next[id]=next[id].slice(0,row.qty);s.gear.magicItemDetails=next}s.gear.magicAttuned=attuned(s);return true}
+// EQUIP-003: reviewed canonical IDs and 2024 healing formulas.
+const healingPotions=Object.freeze({
+ "potion-of-healing|xdmg":{count:2,modifier:2},
+ "potion-of-greater-healing|xdmg":{count:4,modifier:4},
+ "potion-of-superior-healing|xdmg":{count:8,modifier:8},
+ "potion-of-supreme-healing|xdmg":{count:10,modifier:20}
+});
+function housePotionEnabled(s){return window.HouseRulesP0?.enabled(s?.ruleset,s?.houseP0?.profile)===true}
+function playPotionHTML(s){
+ if(!housePotionEnabled(s)||!window.HouseRulesCombat5R)return "";
+ const list=rows(s).filter(r=>Object.hasOwn(healingPotions,r.id));
+ if(!list.length)return "";
+ const disabled=s.play?.hp<=0;
+ return '<details class="play-box" data-house-potions><summary><b>房規治療藥水（自己使用）</b></summary>'+
+ '<p>確認有合法行動、可取用藥水後使用。附贈動作擲骰；主要動作或場外有充裕時間取最大值。每次消耗一瓶；若有已購買數量，優先註銷一筆購買退款資格。餵隊友由 DM 另行處理。</p>'+
+ (disabled?'<p>目前 0 HP，不能自行喝藥水。</p>':"")+
+ list.map(r=>'<div class="ps-line"><b>'+esc(name(r.x))+' ×'+r.qty+'</b><div class="ps-counter-actions">'+
+ [["bonus","附贈動作"],["action","主要動作"],["out-of-combat","場外充裕時間"]].map(([mode,label])=>'<button type="button" data-ps-action="house-potion" data-ps-key="'+esc(r.id)+'" data-potion-mode="'+mode+'"'+(disabled?" disabled":"")+'>'+label+'</button>').join("")+'</div></div>').join("")+'</details>';
+}
+function consumeHealingPotion(s,{id,mode,eligible,maxHp},options){
+ const spec=healingPotions[id],combat=window.HouseRulesCombat5R;
+ if(!housePotionEnabled(s)||!combat||!Object.hasOwn(healingPotions,id)||eligible!==true||!s?.gear||!s?.play)return {ok:false,message:"此操作不適用或尚未確認合法"};
+ if(!Number.isSafeInteger(s.play.hp)||s.play.hp<=0||!Number.isSafeInteger(maxHp)||s.play.hp>maxHp)return {ok:false,message:"目前無法自行使用藥水"};
+ const q=owned(s).find(x=>x.id===id)?.qty||0;
+ if(!q)return {ok:false,message:"沒有此藥水"};
+ const copy=copyDetails(s,id,q-1);
+ if(copy?.bagIndex!=null)return {ok:false,message:"請先依法取出最後一瓶藥水"};
+ try{
+  const draft={...s,gear:JSON.parse(JSON.stringify(s.gear)),play:JSON.parse(JSON.stringify(s.play))};
+  const key="magic:"+id,bag=draft.gear.purchases||(draft.gear.purchases={});
+  const paid=bag[key]??0,ledger=draft.gear.shopLedger||[];
+  if(!Number.isSafeInteger(paid)||paid<0||paid>q||!Array.isArray(ledger)||ledger.filter(x=>x?.id===key).length>paid)throw new Error("購買收據與持有數量不一致，請由 DM 整理");
+  if(!remove(draft,id))throw new Error("找不到藥水");
+  if(paid){
+   if(paid===1)delete bag[key];else bag[key]=paid-1;
+   const last=ledger.findLastIndex(x=>x?.id===key);
+   if(last>=0)ledger.splice(last,1);
+   draft.gear.shopLedger=ledger;
+  }
+  const result=combat.potionHealing({ruleset:s.ruleset,profile:s.houseP0.profile},{mode,eligible:true,currentHp:s.play.hp,maxHp,healingDice:[{count:spec.count,faces:4}],modifier:spec.modifier},options);
+  if(result.status!=="resolved"||!result.consumePotion)throw new Error("藥水未成功使用");
+  draft.play.hp+=result.healing;
+  const potionName=name(catalog().find(x=>x.id===id));
+  s.gear=draft.gear;s.play=draft.play;
+  return {ok:true,...result,name:potionName,retiredPurchase:paid>0};
+ }catch(e){return {ok:false,message:e.message||"藥水使用失敗"}}
+}
 function actionHTML(s,x){const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<button type="button" class="pr-magic-add" data-magic-add="'+esc(x.id)+'">＋ 導入'+titles[kind(x)]+'欄</button><span class="pr-magic-count" data-magic-count="'+esc(x.id)+'">'+(q?"已持有 ×"+q:"尚未持有")+'</span>'}
 // Use the existing feature semantic renderer rather than inventing item-specific colors.
 function semanticRule(raw){return typeof featureSemanticHTML5R==="function"?featureSemanticHTML5R(String(raw??""),false):esc(raw)}
@@ -445,7 +492,7 @@ function weaponRows(s){
  }
  return out;
 }
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;

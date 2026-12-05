@@ -69,7 +69,8 @@ function potionHealing(c,{mode,eligible,currentHp,maxHp,healingDice,modifier=0},
  const terms=healingDice.map(term);
  const maximum=mode!=="bonus";
  const plan=damagePlan(c,{kind:"nonattack",base:terms,modifier});
- const receipt=maximum?null:dice.roll(plan.expression,options);
+ const receipt=maximum?null:(typeof options?.rollReceipt==="function"?options.rollReceipt(plan.expression):dice.roll(plan.expression,options));
+ if(!maximum&&(!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<terms.reduce((n,t)=>n+t.count,modifier)||receipt.total>terms.reduce((n,t)=>n+t.count*t.faces,modifier)))throw new Error("Invalid healing dice receipt");
  const rawHealing=maximum?terms.reduce((n,t)=>n+t.count*t.faces,modifier):receipt.total;
  return {status:"resolved",rawHealing,healing:Math.max(0,Math.min(rawHealing,maxHp-currentHp)),consumePotion:true,maximum,receipt};
 }

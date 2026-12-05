@@ -141,6 +141,62 @@ if(process.argv.includes("--browser")){
     assert.match(await judge.locator("[data-house-outcome]").innerText(),/自然 3.*總值 15.*命中.*夾擊/);
     await page.locator("[data-sd-close]").click();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"house judgement mobile overflow");
+    // Actual checkout, canonical gift, real self-use, persisted one-step undo.
+    page.on("dialog",d=>d.accept());
+    const pid="potion-of-healing|xdmg",key="magic:"+pid;
+    await page.evaluate(id=>{
+     S.gear.gold={pp:0,gp:200,sp:0,cp:0};
+     if(!MagicItemImport5R.add(S,id).ok)throw Error("gift import failed");
+     S.play.hp=1;shopFilter.q="Potion of Healing";shopFilter.cat="魔法物品";shopFilter.tier="city";go(10);
+    },pid);
+    await page.locator('[data-buy="'+key+'"]').click();
+    assert.deepEqual(await page.evaluate(id=>[moneyCp(),S.gear.purchases["magic:"+id],S.gear.magicItems.find(x=>x.id===id).qty],pid),[15000,1,2]);
+    await page.evaluate(()=>go(11));
+    const potions=page.locator("[data-house-potions]");
+    const use=async mode=>{await potions.locator("summary").click();await potions.locator('[data-ps-key="'+pid+'"][data-potion-mode="'+mode+'"]').click()};
+    const status=()=>page.evaluate(id=>[S.play.hp,S.gear.magicItems.find(x=>x.id===id)?.qty||0,S.gear.purchases["magic:"+id]||0,S.gear.shopLedger.filter(x=>x.id==="magic:"+id).length,moneyCp()],pid);
+    await use("action");
+    assert.deepEqual(await status(),[11,1,0,0,15000]);
+    const potionSaved=await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed");return S.id});
+    await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0);
+    await page.evaluate(id=>{document.getElementById("rulesetModal")?.classList.remove("open");if(!deserialize(JSON.parse(localStorage.getItem(SK.char(id)))).ok)throw Error("potion reload failed");go(11)},potionSaved);
+    assert.deepEqual(await status(),[11,1,0,0,15000]);
+    assert(await page.locator('[data-ps-action="undo"]').isEnabled(),"persisted inventory undo must be available");
+    await page.locator('[data-ps-action="undo"]').click();
+    assert.deepEqual(await status(),[1,2,1,1,15000]);
+    assert.equal(await page.evaluate(()=>PlayStatusUndo5R.available(S,hpTotal())),null);
+    await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
+    await use("bonus");
+    assert.deepEqual(await status(),[9,1,0,0,15000]);
+    assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"8");
+    await page.locator("[data-sd-close]").click();
+    await page.evaluate(()=>go(10));
+    assert.equal(await page.locator('[data-refund="'+key+'"]').count(),0);
+    await page.evaluate(id=>refundShopItem("magic:"+id),pid);
+    assert.deepEqual(await status(),[9,1,0,0,15000]);
+    await page.evaluate(()=>{S.play.hp=0;go(11)});
+    await potions.locator("summary").click();
+    assert(await potions.locator('[data-potion-mode="bonus"]').isDisabled());
+    assert.equal(await page.evaluate(id=>MagicItemImport5R.consumeHealingPotion(S,{id,mode:"action",eligible:true,maxHp:hpTotal()}).ok,pid),false);
+    assert.deepEqual(await status(),[0,1,0,0,15000]);
+    await page.evaluate(()=>{S.play.hp=hpTotal()-1;go(11)});
+    await use("out-of-combat");
+    assert.deepEqual(await status(),[savedHp,0,0,0,15000]);
+    assert.equal(await potions.count(),0);
+    await page.locator('[data-ps-action="undo"]').click();
+    assert.deepEqual(await status(),[savedHp-1,1,0,0,15000]);
+    // All four canonical formula maxima, isolated copies of actual State.
+    const maxima=await page.evaluate(()=>{
+     return ["potion-of-healing|xdmg","potion-of-greater-healing|xdmg","potion-of-superior-healing|xdmg","potion-of-supreme-healing|xdmg"].map(id=>{
+      const draft={...S,gear:{magicItems:[],purchases:{},shopLedger:[]},play:{hp:1}};
+      if(!MagicItemImport5R.add(draft,id).ok)throw Error("missing catalog");
+      const r=MagicItemImport5R.consumeHealingPotion(draft,{id,mode:"action",eligible:true,maxHp:100});
+      return [r.ok,r.rawHealing,draft.play.hp,draft.gear.magicItems.length];
+     });
+    });
+    assert.deepEqual(maxima,[[true,10,11,0],[true,20,21,0],[true,40,41,0],[true,60,61,0]]);
+    console.log("PASS actual potion use, paid receipt retired, persisted undo, HP cap, 0 HP, all four potion tiers "+width+"px");
+
     assert.equal(await page.evaluate(()=>hpTotal()),savedHp);
     await page.evaluate(()=>go(5));
     const missingProfile=await page.evaluate(()=>{const x=serialize();delete x.houseP0;x.method="custom";return deserialize(x).ok});

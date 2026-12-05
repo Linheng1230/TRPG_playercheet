@@ -1811,7 +1811,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
-<script src="assets/magic-item-import-5r.js?v=c38e01fd6f3617b0"></script>
+<script src="assets/magic-item-import-5r.js?v=house-p0-v1"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1829,7 +1829,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shop-gear-link-5r.js?v=20261125-creature-hp-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261125-fixed-label-short-v1"></script>
 <script src="assets/play-status-rest-5r.js?v=20261114-v2"></script>
-<script src="assets/play-status-undo-5r.js?v=20261114-v1"></script>
+<script src="assets/play-status-undo-5r.js?v=house-p0-v1"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
@@ -1838,7 +1838,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-rules-p0-5r.js?v=2"></script>
-<script src="assets/house-rules-combat-5r.js?v=1"></script>
+<script src="assets/house-rules-combat-5r.js?v=2"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=house-p0-v2"></script>
@@ -8592,6 +8592,7 @@ function renderPlayStatusTab(){
      </div>
     </div>
    </div>
+   ${window.MagicItemImport5R?.playPotionHTML?.(S)||""}
   </section>
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
@@ -8641,9 +8642,25 @@ function renderPlayStatusTab(){
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
+   const inventoryUndo=undo?.available(S,maxHP)?.before?.inventory;
+   const previous=inventoryUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed}:null;
    const r=undo?.undo(S,maxHP);
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
+   if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;toast("無法儲存撤銷，已保留原狀態");return}
    renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);return;
+  }
+  if(action==="house-potion"){
+   const items=window.MagicItemImport5R;
+   if(!houseP0Enabled()||!undo||!items?.consumeHealingPotion||!houseP0CanRoll())return;
+   if(!confirm("確認自己可取用藥水、具備本次合法行動或場外時間？將消耗一瓶；已購買數量優先消耗，不退款。"))return;
+   const before=undo.snapshot(S,true),previous={gear:S.gear,play:S.play};
+   const result=items.consumeHealingPotion(S,{id:b.dataset.psKey,mode:b.dataset.potionMode,eligible:true,maxHp:maxHP},
+    {rollReceipt:expr=>window.CreatorDiceUI?.roll(expr,"治療藥水","damage")});
+   if(!result.ok){toast(result.message);return}
+   if(!undo.record(S,"使用治療藥水",before,maxHP)||!saveCurrent(true)){
+    S.gear=previous.gear;S.play=previous.play;toast("無法保存藥水消耗，HP 與背包未變更");return
+   }
+   renderPlayStatusTab();toast(result.name+"：恢復 "+result.healing+" HP（治療量 "+result.rawHealing+"），消耗 1 瓶");return;
   }
   const before=undo?.snapshot(S);
   const undoLabels={damage:"受傷",heal:"治療",damage1:"受傷 1 點",heal1:"治療 1 點",temp:"給予暫時 HP",tempclear:"清除暫時 HP",hd:"生命骰變更",ds:"死亡豁免變更",inspiration:"英雄激勵變更",slot:"法術位變更",res:"職業資源變更",custom:"自訂資源變更",addcustom:"新增自訂計數器"};
