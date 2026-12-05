@@ -71,6 +71,7 @@ function isStartingGear24Final(){
 function finalizeStartingGear24(){
  if(!startingGear24ReadyToConfirm()){toast("請先完成職業與背景的初始裝備方案");return}
  if(isStartingGear24Final())return;
+ if(window.StartingResources5R?.isHouse(S)&&!S.gear.startingResources2024){toast("請先完成房規額外金幣與補給領取");return}
  if(!S.gear.startingResources2024)S.gear.startingResources2024={version:1,level:S.level,skipped:true};
  delete S.gear.startingResourcesDraft2024;
  S.gear.startingGearFinal24={

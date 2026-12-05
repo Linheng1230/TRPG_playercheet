@@ -88,6 +88,83 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="staff-of-the-python|xdmg").qty),1);
   assert.deepEqual(errors,[]);
   console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; local table unique/multi variant, fail-closed missing table, exact local receipt, DM/custom choice, no external links; final sheet; persisted reload; no second grant; no overflow");
+  // Fresh house-mode synthetic creation fixture; use real controls for opt-in,
+  // equipment choices, one-time roll, grant, final confirmation and reload.
+  await page.evaluate(()=>{
+   resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="遊俠");S.bg=BACKGROUNDS.find(x=>x.n==="隱士");S.sp=SPECIES.find(x=>x.n==="矮人");
+   S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;S.classLevels={"遊俠":1};renderMethod();go(2);
+  });
+  await page.locator("#enableHouseP0").click();
+  assert.equal(await page.evaluate(()=>houseP0Enabled()),true);
+  await page.evaluate(()=>{
+   S.base={str:10,dex:15,con:14,int:10,wis:15,cha:8};S.level=3;go(14);
+  });
+  await page.locator('[data-classgear="A"]').click();await page.locator('[data-bggear="B"]').click();
+  assert.equal(await page.evaluate(()=>S.gear.gold.gp),57);
+  assert.match(await pane.innerText(),/房規創角.*額外金幣/);
+  assert.equal(await pane.locator(".sr5-slot").count(),1);
+  await page.locator("[data-startgear-final]").click();
+  assert.equal(await page.evaluate(()=>isStartingGear24Final()),false,"must not silently skip house grant");
+  assert(await page.locator("#nextGear").isDisabled());
+  await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(4);return buf}});
+  await pane.getByRole("button",{name:"擲 D10（一次）",exact:true}).click();
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
+  assert.equal(await pane.getByRole("button",{name:"擲 D10（一次）",exact:true}).count(),0);
+  assert.match(await pane.innerText(),/50＋1d10×10 GP = 100 GP/);
+  // A changed draft tier must not provide another random draw.
+  await page.evaluate(()=>{S.level=4;go(14);S.level=3;go(14)});
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
+  const draftId=await page.evaluate(()=>{saveCurrent(true);return S.id});
+  await page.reload({waitUntil:"networkidle"});
+  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+  await page.evaluate(id=>{loadChar(id);go(14)},draftId);
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
+  assert.equal(await pane.getByRole("button",{name:"擲 D10（一次）",exact:true}).count(),0);
+  const houseCommon=await page.evaluate(()=>ZIZI_5R_MAGIC_ITEMS.find(x=>x.rarity==="common"&&x.id!==StartingResources5R.potionId).id);
+  await pane.locator(".sr5-slot select").last().selectOption(houseCommon);
+  await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
+  const houseSnap=await page.evaluate(()=>serialize());
+  assert.equal(houseSnap.v,12);
+  assert.equal(houseSnap.gear.gold.gp,157);
+  assert.equal(houseSnap.gear.magicItems.find(x=>x.id===houseCommon).qty,1);
+  assert.equal(houseSnap.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg").qty,1);
+  assert.deepEqual(houseSnap.gear.magicAttuned,[]);
+  assert.equal(houseSnap.gear.startingResources2024.giftPotionId,"potion-of-healing|xdmg");
+  assert.equal(houseSnap.gear.startingResources2024.gp,100);
+  await page.locator("[data-startgear-final]").click();
+  assert(await page.locator("#nextGear").isEnabled());
+  await page.evaluate(()=>saveCurrent(true));
+  await page.reload({waitUntil:"networkidle"});
+  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+  await page.evaluate(id=>{loadChar(id);go(14)},houseSnap.id);
+  assert.equal(await page.evaluate(()=>S.gear.gold.gp),157);
+  assert.deepEqual(await page.evaluate(()=>S.gear.startingResources2024),houseSnap.gear.startingResources2024);
+  await page.locator("[data-startgear-reopen]").click();
+  await page.evaluate(()=>{S.level=5;go(14)});
+  assert.equal(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).count(),0);
+  assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg").qty),1);
+  assert.equal(await page.evaluate(()=>S.gear.gold.gp),157);
+  assert.deepEqual(errors,[]);
+  assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=3,"house resource overflow");
+  console.log("PASS HOUSE",width,"Lv3 +100 GP (D10=5); one common + gift potion; no reroll, finalized receipt, actual reload and level-up no regrant");
+  if(width===390){
+   await page.evaluate(()=>{
+    resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="遊俠");S.bg=BACKGROUNDS.find(x=>x.n==="隱士");S.sp=SPECIES.find(x=>x.n==="矮人");
+    S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;S.classLevels={"遊俠":1};renderMethod();go(2);
+   });
+   await page.locator("#enableHouseP0").click();
+   await page.evaluate(()=>{S.base={str:10,dex:15,con:14,int:10,wis:15,cha:8};go(14)});
+   await page.locator('[data-classgear="A"]').click();await page.locator('[data-bggear="B"]').click();
+   assert.equal(await pane.locator(".sr5-slot").count(),0);
+   assert.match(await pane.innerText(),/額外金幣：無/);
+   await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
+   assert.equal(await page.evaluate(()=>S.gear.gold.gp),57);
+   assert.deepEqual(await page.evaluate(()=>S.gear.magicItems),[{id:"potion-of-healing|xdmg",qty:1}]);
+   await page.locator("[data-startgear-final]").click();
+   assert(await page.locator("#nextGear").isEnabled());
+   assert.deepEqual(errors,[]);
+   console.log("PASS HOUSE Lv1 actual gift potion, no extra gold or item slot");
+  }
   await page.close();
  }
  }finally{await browser.close()}
