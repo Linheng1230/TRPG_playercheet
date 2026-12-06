@@ -111,7 +111,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   if(edition==="2024"&&/徒手戰鬥|Unarmed Fighting/i.test(style||""))note.push("徒手戰鬥風格：1d6"+(sm?fmt(sm):"")+" 鈍擊；未持武器或盾牌時可用 1d8"+(sm?fmt(sm):""));
   unarmed={attack:fmt(affectedD20(sm+pb())),attackBonus:affectedD20(sm+pb()),damage:Math.max(0,1+sm)+" 鈍擊",note:note.join(" · ")};
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,houseProfile:S.houseP0?.profile??null,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }

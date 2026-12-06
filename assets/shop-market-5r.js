@@ -53,7 +53,81 @@ function availability(x,tier){
  const min=x.minTier||(x.cat==="武器"?(["火槍","手槍"].includes(x.n)?4:1):x.cat==="護甲"?(x.cp>=20000?3:1):x.cat==="工具"?(x.cp>=3000?2:1):x.cp>=5000?2:1);
  return {available:rank>=min,priced:Number.isFinite(x.cp),reason:rank<min?"建議無現貨":"可詢問 DM"};
 }
-window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,availability});
+// EQUIP-001/002: reviewed permanent ability-setting items, not ordinary
+// stat bonuses or temporary potions. Direct checkout only; awarded/imported
+// loot stays available. Random merchant entitlements are a separate feature.
+const directSetIds=new Set([
+ "amulet-of-health|xdmg","gauntlets-of-ogre-power|xdmg","headband-of-intellect|xdmg",
+ ...["hill","stone","frost","fire","cloud","storm"].map(t=>"belt-of-"+t+"-giant-strength|xdmg")
+]);
+const houseActive=s=>window.HouseRulesP0?.enabled(s?.ruleset,s?.houseP0?.profile)===true;
+const basicSupply=new Set(["potion-of-healing|xdmg","spell-scroll-cantrip|xdmg","spell-scroll-level-1|xdmg"]);
+const isBasic=x=>x?.marketKind==="magic"&&basicSupply.has(x.magicId);
+function validDraws(s){
+ const rows=s?.gear?.houseMerchantDraws;
+ if(rows==null)return true;
+ if(!Array.isArray(rows)||rows.length>2000)return false;
+ const seen=new Set(),offered=new Set();
+ for(const x of rows){
+  if(!x||typeof x.shopId!=="string"||!x.shopId||x.shopId.length>90||typeof x.encounter!=="string"||!x.encounter.trim()||x.encounter.length>120||typeof x.itemId!=="string"||!Number.isSafeInteger(x.cp)||x.cp<0||x.cp>999999999||!Array.isArray(x.pool)||x.pool.length<1||x.pool.length>435||new Set(x.pool).size!==x.pool.length||x.pool.some(id=>typeof id!=="string"||!id.startsWith("magic:")||id.length>240)||!Number.isSafeInteger(x.face)||x.face<1||x.face>x.pool.length||x.itemId!==x.pool[x.face-1]||!["offered","purchased","declined"].includes(x.status))return false;
+  const key=JSON.stringify([x.shopId,x.encounter]);
+  if(seen.has(key)||offered.has(x.shopId))return false;
+  seen.add(key);if(x.status==="offered")offered.add(x.shopId);
+ }
+ return true;
+}
+const entries=s=>Array.isArray(s?.gear?.houseMerchantDraws)?s.gear.houseMerchantDraws:[];
+const currentDraw=(s,shop)=>shop&&validDraws(s)?entries(s).findLast(x=>x.shopId===shop.id):null;
+const e=x=>String(x??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function drawPool(catalog,shop){
+ if(!shop?.id||!window.ShopStores5R)return [];
+ return catalog.filter(x=>x.marketKind==="magic"&&!isBasic(x)&&x.minimum<99&&window.ShopStores5R.offer(x,shop)?.available).sort((a,b)=>a.id.localeCompare(b.id));
+}
+function draw(s,shop,catalog,encounter,confirmed,roll){
+ if(!houseActive(s)||!s.gear||!shop?.id||confirmed!==true||typeof encounter!=="string"||!encounter.trim()||encounter.length>120)return {ok:false,message:"請由 DM 確認店鋪與本次遭遇"};
+ if(!validDraws(s))return {ok:false,message:"抽選紀錄異常，請由 DM 核對原始存檔，不得重抽"};
+ encounter=encounter.trim();
+ const old=entries(s);
+ if(old.length>=2000||old.some(x=>x.shopId===shop.id&&x.encounter===encounter)||currentDraw(s,shop)?.status==="offered")return {ok:false,message:"本次遭遇已抽選，或上一筆資格尚未結清"};
+ const pool=drawPool(catalog,shop);
+ if(!pool.length)return {ok:false,message:"沒有已核價且有庫存的抽選商品"};
+ let result;
+ try{
+  // Use the existing dice engine even for a one-entry pool.
+  const receipt=roll("1d"+pool.length);
+  if(!receipt||!Number.isInteger(receipt.total)||receipt.total<1||receipt.total>pool.length)throw Error("無效抽選結果");
+  const item=pool[receipt.total-1],quote=window.ShopStores5R.offer(item,shop);
+  result={shopId:shop.id,encounter,itemId:item.id,cp:quote.cp,pool:pool.map(x=>x.id),face:receipt.total,status:"offered"};
+ }catch(err){return {ok:false,message:err.message||"抽選未完成"}}
+ s.gear={...s.gear,houseMerchantDraws:[...old,result]};
+ return {ok:true,result};
+}
+function closeDraw(s,shop,status,itemId=null){
+ const rec=currentDraw(s,shop);
+ if(!houseActive(s)||!rec||rec.status!=="offered"||!["purchased","declined"].includes(status)||status==="purchased"&&itemId!==rec.itemId)return false;
+ s.gear.houseMerchantDraws=entries(s).map(x=>x===rec?{...x,status}:x);
+ return true;
+}
+function housePurchaseRestriction(s,item,shop=null){
+ if(!houseActive(s)||item?.marketKind!=="magic")return "";
+ if(!validDraws(s))return "抽選紀錄異常，請由 DM 核對原始存檔";
+ const offer=shop&&window.ShopStores5R?.offer(item,shop);
+ if(isBasic(item))return offer?.available?"":"房規：基本補給須有 DM 設定的有限庫存及售價。";
+ const rec=currentDraw(s,shop);
+ if(rec?.status==="offered"&&rec.itemId===item.id&&offer?.available&&offer.cp===rec.cp)return "";
+ return directSetIds.has(item.magicId)?"房規：此物品不可指定購買或訂貨；可由 DM 核准冒險獎勵或魔法商人隨機抽選取得。":"房規：請先取得本次魔法商人的抽選購買資格。";
+}
+function drawHTML(s,catalog,shop){
+ if(!houseActive(s))return "";
+ if(!validDraws(s))return '<section class="shop-trading"><h3>房規魔法商人</h3><p>抽選紀錄異常，暫停抽選及魔法物品購買；保留原始紀錄供 DM 核對。</p></section>';
+ if(!shop)return '<section class="shop-trading"><h3>房規魔法商人</h3><p>請先選擇 DM 設定的店鋪與庫存；通用市場不提供無限魔法物品。</p></section>';
+ const rec=currentDraw(s,shop),item=rec&&catalog.find(x=>x.id===rec.itemId);
+ return '<section class="shop-trading" data-house-merchant><h3>房規魔法商人 · 抽1取1</h3><p>每次 DM 核定的商人遭遇，每位角色只抽一件購買資格。不是免費贈品，也不保留跨角色庫存。已抽結果不隨重載、搜尋或拒買改變。</p>'+
+ (rec?'<p>遭遇：'+e(rec.encounter)+'｜'+e(item?.n||rec.itemId)+'｜'+(rec.cp/100).toLocaleString("zh-TW")+' GP｜'+({offered:"待決定",purchased:"已購買",declined:"已放棄"}[rec.status]||"待核對")+'</p>':"")+
+ (rec?.status==="offered"?'<button type="button" data-house-draw-buy>購買抽中商品</button> <button type="button" data-house-draw-decline>放棄本次資格</button>':'<button type="button" data-house-draw-start>DM 確認本次遭遇並抽選</button>')+
+ '<p>現有可抽商品 '+drawPool(catalog,shop).length+' 種；基本補給依店鋪實際庫存購買。新遭遇需 DM 另行確認，不提供自動刷新。</p></section>';
+}
+window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,availability,housePurchaseRestriction,houseActive,isBasic,validDraws,currentDraw,drawPool,draw,closeDraw,drawHTML});
 const style=document.createElement("style");
 style.textContent=".shop-settlement{padding:10px 12px;border:1px solid var(--line-soft);margin:10px 0;background:rgba(255,255,255,.13)}.shop-settlement h3{font-size:14px;margin:0 0 8px}.shop-settlement .settlement-buttons{display:flex;flex-wrap:wrap;gap:6px}.shop-settlement button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;min-height:40px;border-radius:4px}.shop-settlement button.active{background:var(--red);color:#fff}.shop-settlement label,.shop-settlement p,.shop-result-count{font:12px/1.65 var(--sans);color:var(--muted)}.shop-market-price{font-weight:700;margin:5px 0}.shop-market-detail{min-height:38px;margin-top:6px}@media(max-width:520px){.shop-settlement .settlement-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.shop-settlement button{min-height:44px}}";
 document.head.appendChild(style);

@@ -14,6 +14,14 @@ on:
       - tests/qa-feat-purpose-navigation.js
       - tests/qa-feat-house-edition-separation.js
       - tests/qa-house-feat-ability-multiselect-import.js
+      - assets/house-rules-p0-5r.js
+      - tests/qa-house-rules-p0.cjs
+      - assets/house-rules-combat-5r.js
+      - assets/play-action-deck-5r.js
+      - assets/play-action-deck-adapter-5r.js
+      - tests/qa-house-rules-combat.cjs
+      - assets/shared-spell-dice-5r.js
+      - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
@@ -26,6 +34,14 @@ on:
       - tests/qa-feat-purpose-navigation.js
       - tests/qa-feat-house-edition-separation.js
       - tests/qa-house-feat-ability-multiselect-import.js
+      - assets/house-rules-p0-5r.js
+      - tests/qa-house-rules-p0.cjs
+      - assets/house-rules-combat-5r.js
+      - assets/play-action-deck-5r.js
+      - assets/play-action-deck-adapter-5r.js
+      - tests/qa-house-rules-combat.cjs
+      - assets/shared-spell-dice-5r.js
+      - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
       - .github/workflows/qa-reference-sticky-nav.yml
 
@@ -70,3 +86,11 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-feat-identity-75.js
+
+      - name: Verify house P0 profile, ordered abilities, upgrade HP and local PDF/Save parity
+        run: node tests/qa-house-rules-p0.cjs --browser
+
+      - name: Verify house combat and weapon critical dice through shared dice dock
+        run: |
+          node tests/qa-shared-spell-dice.cjs
+          node tests/qa-house-rules-combat.cjs --deck-browser

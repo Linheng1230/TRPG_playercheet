@@ -4,6 +4,7 @@ const assert=require('assert');
  const browser=await chromium.launch({headless:true,channel:'chrome'}),page=await browser.newPage({viewport:{width:1280,height:900}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
+ await require('./enter-expert-creator.cjs')(page);
  await page.evaluate(()=>{document.getElementById('rulesetModal')?.classList.remove('open');S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(x=>x.n==='遊蕩者');S.classLevels={遊蕩者:1};S.bg=BACKGROUNDS.find(x=>x.n==='罪犯');S.sp=SPECIES.find(x=>x.n==='人類');S.gear={armor:'',unarmored:'auto',shield:false,weapons:[],miscAC:0,miscLabel:'',items:'',gold:{pp:0,gp:0,sp:0,cp:0},purchases:{}};S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;go(14)});
  await page.click('[data-bggear="A"]');
  let state=await page.evaluate(()=>({cp:moneyCp(),weapons:S.gear.weapons.slice(),marker:S.gear.bgPackage24,mode:S.gear.bgPackage24Mode}));
