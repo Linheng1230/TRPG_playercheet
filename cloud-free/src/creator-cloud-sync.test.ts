@@ -59,6 +59,17 @@ describe("existing Convex upload/read adapter (fixture transport, not hosted run
 
 describe("P0 cross-browser F5 cloud revision recovery, synthetic Lv4 to Lv6",()=>{
  const leveled=(level:number,ts=1)=>JSON.stringify({...JSON.parse(raw(21,ts)),level});
+ it("proves the original F5 upload-only path rejects a clean older Lv4 after cloud advances to Lv6",async()=>{
+  const brave=storage(leveled(4)),chrome=storage(),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  await readNativeCloudSave(chrome,server.api,"ownerA","cloudRow",current);
+  chrome.setItem(characterStorageKey(id),leveled(6,2));
+  await syncNativeSave(chrome,server.api,"ownerA",id,current);
+  // This is the old resuming call, NOT the new safe read path.
+  await expect(syncNativeSave(brave,server.api,"ownerA",id,current)).rejects.toThrow("REVISION_CONFLICT");
+  expect(readLocalRaw(brave,id)).toBe(leveled(4));
+  expect(server.row?.revision).toBe(2);
+ });
  it("F5 on a clean bound Brave Lv4 safely fast-forwards cloud Chrome Lv6 and never uploads old data",async()=>{
   const brave=storage(leveled(4)),chrome=storage(),server=backend();
   await syncNativeSave(brave,server.api,"ownerA",id,current);
