@@ -22,6 +22,22 @@ describe("D&D 5R canonical JSON upload contract", () => {
     expect(validateCharacterJson(raw)).toEqual({characterId:"c12345",saveVersion:12,ruleset:"2024"});
     expect(JSON.parse(raw).houseP0.profile).toBe("house-2024-v0.48");
   });
+  it("v12 House P0 rejects WoW DLC identities at the Cloud boundary without blocking ordinary v10 WoW saves",()=>{
+    const house={...save(12,"2024"),houseP0:{profile:"house-2024-v0.48",hp:{}}};
+    for(const marker of [
+      {dlcId:"wow-2026"},
+      {wowClassId:"monk"},
+      {wowSpecializationId:"windwalker"},
+      {wowProvider:{private:true}},
+      {spChoices:{wowOriginId:"elf:wowsptBloodElf00"}}
+    ]){
+      const mixed={...house,...marker};
+      expect(()=>validateCharacterJson(JSON.stringify(mixed))).toThrow("HOUSE_WOW_MODE_CONFLICT");
+      const wowV10={...mixed,v:10,houseP0:undefined};
+      expect(validateCharacterJson(JSON.stringify(wowV10)).saveVersion).toBe(10);
+    }
+    expect(validateCharacterJson(JSON.stringify({...house,spChoices:{hFeat:"Skilled"}})).saveVersion).toBe(12);
+  });
   it("fails closed for v11/v12 2014, no house profile, wrong profile shape, and future v13",()=>{
     expect(()=>validateCharacterJson(JSON.stringify(save(11,"2014")))).toThrow("UNSUPPORTED_SAVE_RULESET");
     expect(()=>validateCharacterJson(JSON.stringify({...save(12,"2014"),houseP0:{profile:"house-2024-v0.48",hp:{}}}))).toThrow("UNSUPPORTED_SAVE_RULESET");
