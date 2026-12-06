@@ -39,6 +39,14 @@ export function validateCharacterJson(originalJson: string): ValidatedCharacter 
   if ((save.v === 11 || save.v === 12) && save.ruleset !== "2024") throw new Error("UNSUPPORTED_SAVE_RULESET");
   if (save.houseP0 != null && save.v !== 12) throw new Error("HOUSE_PROFILE_VERSION_MISMATCH");
   if (save.v === 12) {
+    // The actual Creator rejects House P0 on WoW identities. Cloud must fail
+    // closed too, even for hand-edited JSON; v9-v11 opaque saves stay readable.
+    const choices = save.spChoices;
+    const wowOrigin = choices != null && typeof choices === "object" && !Array.isArray(choices) &&
+      Boolean((choices as Record<string, unknown>).wowOriginId);
+    if (save.dlcId === "wow-2026" || Boolean(save.wowClassId) ||
+        Boolean(save.wowSpecializationId) || Boolean(save.wowProvider) || wowOrigin)
+      throw new Error("HOUSE_WOW_MODE_CONFLICT");
     const house = save.houseP0;
     if (!house || typeof house !== "object" || Array.isArray(house)) throw new Error("INVALID_HOUSE_PROFILE");
     const profile = house as Record<string, unknown>;
