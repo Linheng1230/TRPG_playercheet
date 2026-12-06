@@ -33,3 +33,5 @@ header .hdr-acts #site-account-root{display:flex;align-items:center;gap:8px;flex
 .auth-wrap:has(.site-account-links){flex-direction:column;gap:14px}
 .auth-wrap>.site-account-links{max-width:min(420px,100%);justify-content:center;padding:8px 12px;box-sizing:border-box}
 #site-account-root .site-account-links{border-top:1px solid #d4c29d;margin:12px 0;padding-top:10px}
+
+#site-account-root [aria-label="分享擲骰給 GM"] select{box-sizing:border-box;display:block;width:100%;min-height:44px;padding:8px;border:1px solid #bca987;background:#fffdf7;color:#30271b;border-radius:4px}#site-account-root [aria-label="分享擲骰給 GM"] p{overflow-wrap:anywhere}

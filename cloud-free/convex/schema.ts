@@ -37,6 +37,17 @@ export default defineSchema({
   })
     .index("by_campaign", ["campaignId"])
     .index("by_character_campaign", ["characterId", "campaignId"]),
+  // A bounded feed per campaign/character; a new share identity starts a fresh feed.
+  campaignDiceFeeds: defineTable({
+    campaignId: v.id("campaigns"),
+    characterId: v.id("characters"),
+    shareId: v.id("characterShares"),
+    ruleset: v.union(v.literal("2014"), v.literal("2024")),
+    rows: v.array(v.object({
+      eventId: v.string(), label: v.string(), expression: v.string(),
+      detail: v.string(), total: v.number(), createdAt: v.number(),
+    })),
+  }).index("by_character_campaign", ["characterId", "campaignId"]),
   inviteJoinAttempts: defineTable({
     userId: v.id("users"),
     windowStartedAt: v.number(),

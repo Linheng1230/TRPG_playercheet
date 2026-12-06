@@ -3,10 +3,11 @@ import {createRoot} from "react-dom/client";
 import {useConvexAuth,useQuery} from "convex/react";
 import {ConvexAuthProvider,useAuthActions} from "@convex-dev/auth/react";
 import {anyApi} from "convex/server";
-import {client,syncEnabled} from "./cloud-client";
+import {client,syncEnabled,diceFeedEnabled} from "./cloud-client";
 import {AuthPanel} from "./shared-auth-panel";
 import {SiteAccountLinks} from "./site-account-links";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
+import {CreatorDiceShareEntry} from "./creator-dice-share";
 import "./creator-entry.css";
 type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string};
 function prepareNative(){
@@ -42,6 +43,7 @@ function SiteConnected({native}:{native:HTMLElement|null}){
     else dialog.current?.showModal();
   };
   return <>
+    {diceFeedEnabled&&native&&auth.isAuthenticated&&<CreatorDiceShareEntry/>}
     {native&&<>
       <button ref={syncTrigger} type="button" className="site-cloud-sync-trigger" data-sync-status={auth.isAuthenticated?syncStatus:"idle"} disabled={auth.isLoading} onClick={openSync}>
         雲端同步{auth.isAuthenticated&&syncStatus!=="idle"&&<span className="site-sync-indicator" aria-label={syncStatus==="active"?"同步中":"需確認"}/>}
