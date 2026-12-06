@@ -6378,13 +6378,14 @@ function renderOrigin(){
 }
 
 /* ============ 第3步:屬性 ============ */
-function houseP0Enabled(){return window.HouseRulesP0?.enabled(S.ruleset,S.houseP0?.profile)===true}
+function houseP0DlcBlocked(state){return state?.dlcId==="wow-2026"||!!state?.wowClassId||!!state?.wowSpecializationId||!!state?.wowProvider||!!state?.spChoices?.wowOriginId}
+function houseP0Enabled(){return !houseP0DlcBlocked(S)&&window.HouseRulesP0?.enabled(S.ruleset,S.houseP0?.profile)===true}
 function houseP0HasHp(){return !!Object.keys(S.houseP0?.hp||{}).length}
 function houseP0PendingHp(){
  if(!houseP0Enabled())return 0;
  return Array.from({length:Math.max(0,S.level-1)},(_,i)=>i+2).filter(lv=>!S.houseP0.hp[lv]).length;
 }
-function houseP0CanEnable(){return S.ruleset==="2024"&&!houseP0Enabled()&&!S.abilitiesConfirmed&&S.level===1&&!S.rolled.length&&(!S.hpRolls||!Object.keys(S.hpRolls).length)}
+function houseP0CanEnable(){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!houseP0Enabled()&&!S.abilitiesConfirmed&&S.level===1&&!S.rolled.length&&(!S.hpRolls||!Object.keys(S.hpRolls).length)}
 function houseP0Entitlement(){
  if(!houseP0Enabled())return null;
  const h=S.houseP0,api=window.HouseRulesP0;
@@ -6497,7 +6498,7 @@ function houseP0CanRoll(enabling=false){
 function houseP0Persist(){if(!saveCurrent(true))toast("房規紀錄尚未儲存；請保留本頁並重新確認存檔")}
 function renderHouseP0(){
  const active=houseP0Enabled(),h=S.houseP0;
- $("houseP0Mode").hidden=S.ruleset!=="2024";
+ $("houseP0Mode").hidden=S.ruleset!=="2024"||houseP0DlcBlocked(S);
  $("enableHouseP0").hidden=active;
  $("enableHouseP0").disabled=!houseP0CanEnable();
  $("houseP0ModeNote").textContent=active?"已啟用｜此角色使用 2024 房規存檔 v12，目前雲端同步尚未支援；請保留本機與 JSON 備份。未核准專長效果不開放。":"一般 2024 角色不受影響。確認屬性或投骰前可選用。";
@@ -8973,6 +8974,7 @@ function serialize(){
 function validateHouseP0Save(o){
  const h=o.houseP0,api=window.HouseRulesP0;
  if(h==null){if(o.v===SAVE_VERSION||o.method==="double-ordered")throw Error("Missing house profile");return null}
+ if(houseP0DlcBlocked(o))throw Error("WoW DLC cannot carry House P0 profile")
  if(!api?.enabled(o.ruleset,h.profile)||o.v!==SAVE_VERSION||typeof h!=="object"||Array.isArray(h)||!h.hp||typeof h.hp!=="object"||Array.isArray(h.hp))throw Error("Invalid profile");
  if(window.ShopMarket5R?.validDraws&&!window.ShopMarket5R.validDraws(o))throw Error("Invalid merchant draw history");
  if(!["array","point","roll","custom","double-ordered"].includes(o.method))throw Error("Invalid method");
