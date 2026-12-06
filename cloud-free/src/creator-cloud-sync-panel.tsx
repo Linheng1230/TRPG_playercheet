@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,readNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
 
@@ -52,15 +52,16 @@ function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSy
     run.current=true;setBusy(true);setBinding(null);
     try{
       if(!resuming)prepareNative?.();
-      const result=remote?await readNativeCloudSave(localStorage,api,owner,id,current):
-        await syncNativeSave(localStorage,api,owner,id,current);
+      const resumed=resuming?await resumeNativeCloudSave(localStorage,api,owner,id,current):null;
+      const result=resumed?.record??(remote?await readNativeCloudSave(localStorage,api,owner,id,current):
+        await syncNativeSave(localStorage,api,owner,id,current));
       if(!current())return;
-      if(!resuming){
-        localStorage.setItem(LEGACY_CURRENT_CHARACTER_KEY,result.characterId);
-        if(openNative)openNative(result.characterId);
-      }
+      if(!resuming)localStorage.setItem(LEGACY_CURRENT_CHARACTER_KEY,result.characterId);
+      // F5 can fast-forward only a clean cloud-bound save; reopen canonical in-memory State.
+      if(openNative&&(!resuming||resumed?.refreshed))openNative(result.characterId);
       setBinding({id:result.characterId,revision:result.revision,raw:result.originalJson});
       setNotice("已確認雲端修訂 "+result.revision+"，自動同步已開啟。");
+      if(resumed?.refreshed)setNotice("\u5df2\u5f9e\u96f2\u7aef\u5b89\u5168\u66f4\u65b0\u81f3\u4fee\u8a02 "+result.revision+"\u3002");
     }catch(e){failure(e);}
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };

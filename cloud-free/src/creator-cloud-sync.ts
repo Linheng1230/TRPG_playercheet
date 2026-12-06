@@ -73,6 +73,30 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
   if(remote.revision!==saved.revision||remote.originalJson!==raw)throw Error("CLOUD_READBACK_MISMATCH");
   return remember(storage,ownerId,id,remote,isCurrent);
 }
+/** Resume a previously opted-in session: clean stale copies may fast-forward, dirty copies must not be replaced. */
+export async function resumeNativeCloudSave(storage:RosterStorage,api:CloudApi,ownerId:string,id:string,isCurrent:()=>boolean){
+  assertCurrent(isCurrent);assertOwner(storage,id,ownerId);
+  const local=readLocalRaw(storage,id);
+  const baseline=getBinding(storage,id)?.baseline;
+  if(!baseline)return {record:await syncNativeSave(storage,api,ownerId,id,isCurrent),refreshed:false};
+  const rows=(await api.list()).filter(x=>x.characterId===id);
+  assertCurrent(isCurrent);
+  if(rows.length!==1)throw Error("REVISION_CONFLICT");
+  const remote=await api.read(rows[0]._id);
+  assertCurrent(isCurrent);checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
+  if(remote.revision<rows[0].revision||remote.revision<baseline.revision)throw Error("CLOUD_STALE_READ");
+  const remoteDigest=await saveDigest(remote.originalJson);
+  const localDigest=await saveDigest(local);
+  assertCurrent(isCurrent);
+  if(remote.revision>baseline.revision){
+    if(localDigest!==baseline.digest&&localDigest!==remoteDigest)throw Error("LOCAL_REVISION_CONFLICT");
+    const record=await readNativeCloudSave(storage,api,ownerId,rows[0]._id,isCurrent);
+    return {record,refreshed:localDigest!==remoteDigest};
+  }
+  // An unchanged revision must not conceal changed server bytes or a rollback.
+  if(remoteDigest!==baseline.digest)throw Error("CLOUD_BASELINE_MISMATCH");
+  return {record:await syncNativeSave(storage,api,ownerId,id,isCurrent),refreshed:false};
+}
 /** Explicit fresh-device read or fast-forward of a proven clean local Save. */
 export async function readNativeCloudSave(storage:RosterStorage,api:CloudApi,ownerId:string,recordId:string,isCurrent:()=>boolean){
   assertCurrent(isCurrent);
