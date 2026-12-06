@@ -8,6 +8,8 @@ on:
       - assets/magic-item-import-5r.js
       - tests/qa-house-origin-repeat-policy.cjs
       - tests/qa-house-rules-p0.cjs
+      - tests/qa-house-origin-p0-adapter.cjs
+      - tests/qa-house-origin-p0-browser.cjs
       - tests/qa-house-rules-combat.cjs
       - .github/workflows/qa-house-p0-origin.yml
   workflow_dispatch:
@@ -26,6 +28,7 @@ jobs:
         run: |
           node --check assets/house-origin-repeat-policy-5r.js
           node tests/qa-house-rules-p0.cjs
+          node tests/qa-house-origin-p0-adapter.cjs
           node tests/qa-house-rules-combat.cjs
       - name: Prepare Chromium for actual house potion and undo browser checks
         run: |
@@ -33,3 +36,5 @@ jobs:
           npx playwright install --only-shell chromium
       - name: Verify 320 390 1440px house potion UI and persisted inventory
         run: node tests/qa-house-rules-p0.cjs --browser
+      - name: Verify 320 390 1440px repeatable Origin feat grants and save roundtrip
+        run: node tests/qa-house-origin-p0-browser.cjs

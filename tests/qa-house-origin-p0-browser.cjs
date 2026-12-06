@@ -1,13 +1,26 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
-const URL=process.env.QA_URL||"http://127.0.0.1:18833/index.html";
+const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const root=path.resolve(__dirname,"..");
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2"};
+const server=http.createServer((req,res)=>{
+ try{
+  const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+  const file=path.resolve(root,"."+pathname);
+  if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");
+  res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+ }catch(_){res.writeHead(404);res.end("not found")}
+});
 (async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const targetURL=process.env.QA_URL||"http://127.0.0.1:"+server.address().port+"/index.html";
  const browser=await chromium.launch({headless:true});
  try{
   for(const width of [320,390,1440]){
    const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(URL,{waitUntil:"domcontentloaded"});
+   await page.goto(targetURL,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof window.HouseOriginRepeatPolicy5R==="object"&&typeof window.HouseRulesP0==="object");
    const actual=await page.evaluate(()=>{
     resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.level=1;S.classLevels={"戰士":1};
@@ -66,5 +79,5 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18833/index.html";
    console.log("PASS origin repeated-list and Skilled options "+width+"px");
    await page.close();
   }
- }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
