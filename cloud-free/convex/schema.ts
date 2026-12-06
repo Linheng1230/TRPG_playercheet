@@ -10,7 +10,7 @@ export default defineSchema({
     ownerId: v.id("users"),
     characterId: v.string(),
     originalJson: v.string(),
-    saveVersion: v.union(v.literal(9), v.literal(10)),
+    saveVersion: v.union(v.literal(9), v.literal(10), v.literal(11), v.literal(12)),
     ruleset: v.union(v.literal("2014"), v.literal("2024")),
     revision: v.number(),
     updatedAt: v.number(),

@@ -3,7 +3,7 @@ import { importCloudSaveToLocal, type RosterStorage } from "./local-roster";
 export const LEGACY_CURRENT_CHARACTER_KEY = "dnd5r:current";
 export type CloudOpenResult = { id: string; status: "created" | "copied" | "identical" };
 
-/** Thin cross-page handoff to the existing v9/v10 creator; no explicit second import step.
+/** Thin cross-page handoff to the existing v9?v12 creator; no explicit second import step.
  * Never replaces a different existing local save; uses the canonical adapter's copy branch.
  */
 export function stageCloudCharacterForOpen(
