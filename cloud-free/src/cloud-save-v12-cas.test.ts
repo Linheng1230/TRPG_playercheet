@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {syncNativeSave,readNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {syncNativeSave,readNativeCloudSave,resumeNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalRaw,importCloudSaveToLocal,type RosterStorage} from "./local-roster";
 
 const id="cHouseContractQA",owner="test-owner-1";
@@ -60,6 +60,30 @@ describe("v10/v11/v12 cloud source-preserving upgrade with owner CAS",()=>{
     await expect(syncNativeSave(a,remote.api,owner,id,active)).rejects.toThrow("REVISION_CONFLICT");
     await expect(readNativeCloudSave(a,remote.api,owner,"cloudHouseRow",active)).rejects.toThrow("LOCAL_REVISION_CONFLICT");
     expect(readLocalRaw(a,id)).toBe(base(11,5));
+    expect(remote.row?.originalJson).toBe(base(12,6));
+  });
+  it("F5 fast-forwards a clean bound 2024 v11 local Save to remote v12 without uploading old bytes",async()=>{
+    const brave=client(base(11,5)),chrome=client(),remote=backend();
+    await syncNativeSave(brave,remote.api,owner,id,active);
+    await readNativeCloudSave(chrome,remote.api,owner,"cloudHouseRow",active);
+    chrome.setItem(characterStorageKey(id),base(12,6));
+    await syncNativeSave(chrome,remote.api,owner,id,active);
+    const noUpload:CloudApi={...remote.api,upload:async()=>{throw Error("OLD_VERSION_UPLOAD_FORBIDDEN")}};
+    const reloaded=await resumeNativeCloudSave(brave,noUpload,owner,id,active);
+    expect(reloaded.refreshed).toBe(true);
+    expect(reloaded.record.revision).toBe(2);
+    expect(readLocalRaw(brave,id)).toBe(base(12,6));
+    expect(remote.row?.originalJson).toBe(base(12,6));
+  });
+  it("F5 refuses to overwrite dirty v11 life-feat edits after another device saved v12",async()=>{
+    const brave=client(base(10,4)),chrome=client(),remote=backend();
+    await syncNativeSave(brave,remote.api,owner,id,active);
+    await readNativeCloudSave(chrome,remote.api,owner,"cloudHouseRow",active);
+    brave.setItem(characterStorageKey(id),base(11,5));
+    chrome.setItem(characterStorageKey(id),base(12,6));
+    await syncNativeSave(chrome,remote.api,owner,id,active);
+    await expect(resumeNativeCloudSave(brave,remote.api,owner,id,active)).rejects.toThrow("LOCAL_REVISION_CONFLICT");
+    expect(readLocalRaw(brave,id)).toBe(base(11,5));
     expect(remote.row?.originalJson).toBe(base(12,6));
   });
   it("denies another owner a v12 character even when character ID is known",async()=>{
