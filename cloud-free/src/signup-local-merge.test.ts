@@ -59,6 +59,19 @@ describe("one-time new account local->cloud additive merge",()=>{
     expect(x.mutations).toEqual([a,b]);expect([...x.storage.data.entries()]).toEqual(localBefore);
     expect(x.cloud.get("cNew2014")?.raw).toBe(b);
   });
+  it("uploads explicitly allowed v11/v12 local saves byte-for-byte and leaves legacy saves intact",async()=>{
+    const old=save("cLegacy2014","2014");
+    const life=JSON.stringify({...JSON.parse(save("cLife")),v:11,houseBoonLifeNoAsi:true});
+    const house=JSON.stringify({...JSON.parse(save("cHouse")),v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
+    const x=setup(old,life,house);const before=[...x.storage.data.entries()];
+    const r=await mergeLocalIntoCloud(x.storage,x.api);
+    expect(r).toMatchObject({eligible:3,added:3,unsupported:0});
+    expect(x.mutations).toEqual([old,life,house]);
+    expect(x.cloud.get("cHouse")?.raw).toBe(house);
+    expect([...x.storage.data.entries()]).toEqual(before);
+    const again=await mergeLocalIntoCloud(x.storage,x.api);
+    expect(again).toMatchObject({added:0,identical:3});
+  });
   it("is idempotent: a second merge skips identical bytes",async()=>{
     const x=setup(save("cSame"));
     await mergeLocalIntoCloud(x.storage,x.api);

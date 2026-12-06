@@ -6,14 +6,20 @@
     "cloud-free/src/creator-cloud-sync.ts": "7d0dcc556a4da5004b09e13c30d0660d8d331fec2f6f5fd7a77d4cef84962c14",
     "cloud-free/src/creator-cloud-sync-panel.tsx": "286eb9d9179045972d0bc44cd6fe11a1333022d8a80a6f9b9ec19f692b76f35a",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
-    "cloud-free/src/local-roster.ts": "3382772e5f51df4fed1d216587e72eff09b1a14f8428bc32716150b4629d8658",
-    "cloud-free/src/main.tsx": "cae9e7afb5669633d56fc20c66cb8e07ce49cecc545adb44e50a02954b8bdc49",
+    "cloud-free/src/local-roster.ts": "8f1b95c79aef13b4e10c5749a9277e90c5deaa257bc1ce65af0b7bcd848a905d",
+    "cloud-free/src/main.tsx": "2960dfc6df5546f7e4bf6550e8e3a8e2fae4191f2e4334c198d1c5a2c53e6100",
     "cloud-free/src/creator-entry.tsx": "0d103d62c2bef5eb066499709d69bb49c460dcae0b91885e1f4a7fceaa3c0396",
-    "cloud-free/src/signup-local-merge.ts": "093f03a6c3d58edd3cf20abe27d15588c95a30b00e26b6a09e42637d0eaffba9",
-    "cloud-free/src/vault-actions.ts": "e5232d404040f034d0574a3c835eb1573a89fd977c549ee37c1295a1fd190700",
-    "cloud-free/convex/lib/characterPayload.ts": "c5b9a49d393d5b882132d55dcea2dcf26d5b721cf665ca0b10d640bfecf2839f"
+    "cloud-free/src/signup-local-merge.ts": "57efc480444ca887245129263a84d43ef251d0d351cfb8962c09b7c7438f42a5",
+    "cloud-free/src/vault-actions.ts": "4b5c0ee35e9f6d84481b6d308f78bf4500d2ba1767de6f5d4de4af27ccd1918f",
+    "cloud-free/convex/lib/characterPayload.ts": "b4d3e2d740565988fc5565937f85e77f596ed6b1c257a92806f87c5760e3c8df"
   },
   "retainedAssets": [
+    "assets/creator-entry-CmHgH4pc.js",
+    "assets/creatorBridge-BKLZkDid.js",
+    "assets/vault-Ba0JKN5K.js",
+    "assets/creator-entry-otmjzq1A.js",
+    "assets/creatorBridge-t-QFkw53.js",
+    "assets/vault-Ce5w5zlv.js",
     "assets/creator-entry-CDdh5xpy.js",
     "assets/creatorBridge-CH28E-OW.js",
     "assets/vault-Drk7fsy2.js",
@@ -32,15 +38,43 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "938551462c20c7475c9c2dc71eec81236ead9cd52b8c616a8b38f5015237534e"
+      "sha256": "3dcca601e947abee5833d20e150fd9aa31d101cac43efa6b3339343a539209c6"
     },
     {
       "file": "creator-bridge.html",
-      "sha256": "e6c158b014f90736d0713fd1df252b87e1fae4b0b7fd81e2119c2258fd73e6a0"
+      "sha256": "203fae6a1a41116ca2ef11541b9331168318973474c40575d1e17f50ea2d713d"
+    },
+    {
+      "file": "assets/creator-entry-C72q6Bgc.js",
+      "sha256": "bd62d702a84b09d1dba6a9662c0276712add31c2f070eeb7a728378c5c28e2e3"
     },
     {
       "file": "assets/creator-entry-CsCaq98i.css",
       "sha256": "f974def7d0acaad3e2cc20fb60aedf10bb7e1aa99b83e0eabef2c8b643196442"
+    },
+    {
+      "file": "assets/creatorBridge-DL65qXRk.js",
+      "sha256": "41049fdf22fdbb99062f85a561143d49e858688712da4b96eae1decddec0dc1c"
+    },
+    {
+      "file": "assets/vault-CQVVEzrm.js",
+      "sha256": "b29d8dfc150d1e824f5c531ebcc13bfe27ec4bd5688cba77e02ba04fb26e23a1"
+    },
+    {
+      "file": "assets/vault-ISex6jF0.css",
+      "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
+    },
+    {
+      "file": "assets/creator-entry-CmHgH4pc.js",
+      "sha256": "d5eb9718637e5925b63de5b58a2cc102adadf88612ebc6748ac89b247c82cc19"
+    },
+    {
+      "file": "assets/creatorBridge-BKLZkDid.js",
+      "sha256": "802d9d6dbf2152d10d50b1f112d44c5d65de9412123590dc6fe40e129bbb2a03"
+    },
+    {
+      "file": "assets/vault-Ba0JKN5K.js",
+      "sha256": "2103985bf453f67ef453ad5f2dc744d0b88b4ccf8d3b274519ea975a4c4cef51"
     },
     {
       "file": "assets/creator-entry-otmjzq1A.js",
@@ -53,10 +87,6 @@
     {
       "file": "assets/vault-Ce5w5zlv.js",
       "sha256": "25f55805a8b6f8bb27cbda17334e51691371d47b0db48e69365c959b86e57eef"
-    },
-    {
-      "file": "assets/vault-ISex6jF0.css",
-      "sha256": "0e914990b3d94105aec04af1ced69027567d1fec10f4dc8bc3c2eb49a59e12f9"
     },
     {
       "file": "assets/creator-entry-CDdh5xpy.js",

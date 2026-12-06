@@ -8,7 +8,7 @@ class FakeStorage implements RosterStorage {
   setItem(k:string,v:string){if(k===this.rejectKey)throw Error("STORAGE_QUOTA");this.data.set(k,v)}
   removeItem(k:string){this.data.delete(k)}
 }
-const save=(id:string, ruleset:"2014"|"2024"="2024",v:9|10=10)=>
+const save=(id:string, ruleset:"2014"|"2024"="2024",v:9|10|11|12=10)=>
   JSON.stringify({v,id,ruleset,ts:122,meta:{name:"奈瑟琳"},cls:"德魯伊",level:4,spells:["x"],custom:{unknown:"must-preserve"}});
 const init=(...saves:string[])=>{
  const storage=new FakeStorage();
@@ -93,6 +93,27 @@ describe("canonical localStorage adapter, no auto-sync",()=>{
   });
 });
 
+describe("house save compatibility in original local roster",()=>{
+  const v11=save("cHouseLife","2024",11);
+  const v12=JSON.stringify({...JSON.parse(save("cHouseP0","2024",12)),houseP0:{profile:"house-2024-v0.48",hp:{level2:{rolled:7}}},houseFeats:{life:"synthetic"}});
+  it("lists v11 and v12 with unchanged stable IDs and original raw bytes",()=>{
+    const st=init(v11,v12);
+    expect(readLocalCharacters(st).map(r=>[r.id,r.saveVersion])).toEqual([["cHouseLife",11],["cHouseP0",12]]);
+    expect(readLocalRaw(st,"cHouseLife")).toBe(v11);
+    expect(readLocalRaw(st,"cHouseP0")).toBe(v12);
+  });
+  it("imports/copies a v12 save without downgrading rule profile, extra data or overwriting originals",()=>{
+    const st=init(v11);
+    const before=st.getItem(characterStorageKey("cHouseLife"));
+    expect(importCloudSaveToLocal(st,v12)).toEqual({status:"created",id:"cHouseP0"});
+    expect(st.getItem(characterStorageKey("cHouseP0"))).toBe(v12);
+    expect(st.getItem(characterStorageKey("cHouseLife"))).toBe(before);
+    expect(importCloudSaveToLocal(st,v12)).toEqual({status:"identical",id:"cHouseP0"});
+    const next=JSON.stringify({...JSON.parse(v12),level:6});
+    expect(importCloudSaveToLocal(st,next)).toEqual({status:"conflict",id:"cHouseP0"});
+    expect(st.getItem(characterStorageKey("cHouseP0"))).toBe(v12);
+  });
+});
 describe("legacy roster HTML safety of imported cloud metadata",()=>{
   it("entity-escapes unsafe name and class strings and never interpolates portrait URL into HTML",()=>{
     const storage=new FakeStorage();
