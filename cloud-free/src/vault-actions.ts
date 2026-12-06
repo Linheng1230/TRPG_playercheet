@@ -14,6 +14,7 @@ export function stageCloudCharacterForOpen(
 ): CloudOpenResult {
   let result = importCloudSaveToLocal(storage, originalJson);
   if (result.status === "conflict") {
+    if (JSON.parse(originalJson)?.dlcId === "wow-2026") throw new Error("WoW 角色有不同本機版本，已保留雙方資料；請先處理版本衝突。");
     if (!confirmCopy()) throw new Error("已取消開啟；本機與雲端資料均保留。");
     result = importCloudSaveToLocal(storage, originalJson, "copy", newId);
     if (result.status !== "copied") throw new Error("無法保留雲端角色副本。");

@@ -2,6 +2,8 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/authz";
 import { characterDisplayName, validateCharacterJson } from "./lib/characterPayload";
+import { readWowCharacterScope } from "./lib/wowCharacterScope";
+import { requireWowCharacterAccess } from "./lib/wowCharacterAccess";
 
 export const listMine = query({
   args: {},
@@ -39,6 +41,7 @@ export const upload = mutation({
     if (expectedOwnerId !== undefined && expectedOwnerId !== ownerId)
       throw new Error("ACCOUNT_CHANGED");
     const parsed = validateCharacterJson(originalJson);
+    const wowScope = await requireWowCharacterAccess(ctx, ownerId, originalJson);
     const existing = await ctx.db
       .query("characters")
       .withIndex("by_owner_character", (q) =>
@@ -58,6 +61,8 @@ export const upload = mutation({
       return { id, revision: 1 };
     }
     if (expectedRevision !== existing.revision) throw new Error("REVISION_CONFLICT");
+    const oldScope = readWowCharacterScope(existing.originalJson);
+    if (oldScope && (!wowScope || oldScope.campaignId !== wowScope.campaignId)) throw new Error("WOW_CHARACTER_SCOPE_CHANGE_REQUIRES_MIGRATION");
     const revision = existing.revision + 1;
     await ctx.db.patch(existing._id, {
       originalJson,

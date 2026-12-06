@@ -30,12 +30,13 @@ function ensureExportData(){
  const catalog=safe(()=>shopCatalog(),[]),catMap=new Map(catalog.map(x=>[x.id,x]));
  const bought=Object.entries(gear.purchases||{}).filter(([,n])=>Number(n)>0).map(([id,n])=>{const e=catMap.get(id);return {name:e?label(e.cat==="武器"?"weapons":e.cat==="護甲"?"armors":e.cat==="工具"?"tools":"items",e.n):id,qty:+n,category:e?.cat||"購買",price:e?.cp==null?null:e.cp*n}});
  const weapons=(gear.weapons||[]).map(n=>{const x=safe(()=>weaponLine(n),null),parts=String(x?.dmg||"").match(/^(\S+)\s+(.+)$/);return {name:label("weapons",n),attack:x?.atk??null,damage:TEXT(parts?.[1]||x?.dmg||""),type:TEXT(parts?.[2]||""),property:TEXT(x?.w?.[3]||""),proficient:!!x?.prof,notes:TEXT(x?.monkNote||"")};}).concat((window.MagicItemImport5R?.weaponRows(S)||[]).map(w=>{const parts=String(w.damage||"").match(/^(\S+)\s+(.+)$/);return parts?{...w,damage:parts[1],type:parts[2]}:w;}));
- const featRows=[];
- if(S.sp)featRows.push(...(S.sp.traits||[]).map(x=>["物種特性",TEXT(x)]));
- for(const [key,value] of Object.entries(S.spChoices||{})){if(value!==""&&value!=null&&value!==false)featRows.push(["物種選擇",key+"："+(Array.isArray(value)?value.join("、"):typeof value==="object"?Object.entries(value).map(([k,v])=>k+"="+TEXT(v)).join("、"):TEXT(value))]);}
+ const featRows=[],wowOrigin=S.ruleset==="2024"&&typeof wowOriginInfo5R==="function"?wowOriginInfo5R():null;
+ if(wowOrigin){featRows.push(["WoW 物種",TEXT(wowOrigin.name)],["WoW 陣營",wowOrigin.faction==="alliance"?"聯盟":wowOrigin.faction==="horde"?"部落":"未歸屬"]);if(wowOrigin.organization&&wowOrigin.startingRenown!=null)featRows.push(["起始聲望",TEXT(wowOrigin.organization+" "+wowOrigin.startingRenown)]);const p=typeof wowOriginCastProfile5R==="function"?wowOriginCastProfile5R():null;if(p)featRows.push(["物種施法",TEXT(p.ability+"／DC "+p.dc+"／命中 "+(p.attack>=0?"+":"")+p.attack)]);const r=typeof wowDraeneiResistance5R==="function"?wowDraeneiResistance5R():null;if(r)featRows.push(["血統抗性",TEXT(r)]); }
+ if(S.sp)featRows.push(...(typeof wowOriginTraitList5R==="function"?wowOriginTraitList5R():(S.sp.traits||[])).map(x=>["物種特性",TEXT(x)]));
+ for(const [key,value] of Object.entries(S.spChoices||{})){if(key==="wowOriginId"||key==="wowOriginFactionId")continue;if(value!==""&&value!=null&&value!==false)featRows.push(["物種選擇",key+"："+(Array.isArray(value)?value.join("、"):typeof value==="object"?Object.entries(value).map(([k,v])=>k+"="+TEXT(v)).join("、"):TEXT(value))]);}
  if(S.bg?.feat)featRows.push(["起源專長",TEXT(safe(()=>canonicalFeatName5R(S.bg.feat),S.bg.feat))]);
  if(S.boon)featRows.push(["史詩恩賜",TEXT(S.boon)]);
- if(S.style)featRows.push(["戰鬥風格",TEXT(S.style)]);
+ if(S.style)featRows.push(["戰鬥風格",TEXT(S.ruleset==="2024"?safe(()=>fightingStyleLabel2024(S.style),S.style):S.style)]);
  for(const entry of safe(()=>asiEntries(),[])){const v=entry.v;if(v?.t==="feat"&&v.feat)featRows.push(["通用專長 "+entry.lv+" 級",TEXT(v.feat)]);}
  const p=safe(()=>prog(),null);
  if(p?.f)for(const [lv,desc] of Object.entries(p.f)){if(+lv<=S.level)featRows.push(["職業 "+lv+" 級",TEXT(safe(()=>featureLineText5R(desc,S.cls.n,"",+lv),desc))]);}
@@ -43,26 +44,26 @@ function ensureExportData(){
  const subdata=p?.subs?.[S.sub];
  if(subdata?.f)for(const [lv,desc] of Object.entries(subdata.f)){if(+lv<=S.level)featRows.push(["子職業 "+sub+" "+lv+" 級",TEXT(safe(()=>featureLineText5R(desc,S.cls.n,sub,+lv),desc))]);}
  const bio=S.bio||{},play=S.play||{},spellStore=spellData();
- return {name:field("fName")||"未命名冒險者",player:field("fPlayer"),alignment:field("fAlign"),faith:field("fFaith"),sex:field("fGender"),age:field("fAge"),ruleset:rule,level:S.level,className:S.ruleset==="2014"?safe(()=>classSummary(),S.cls.n):label("classes",S.cls.n),subclass:label("subclasses",sub),species:label("species",S.sp.n),background:label("backgrounds",S.bg.n),size:TEXT(S.spChoices?.sizeChoice||S.sp.size||""),abilities,skills,proficiency:safe(()=>pb()),hp:safe(()=>hpTotal()),currentHP:play.hp??null,tempHP:play.thp??0,ac,initiative:safe(()=>initiativeDetails()?.total,null),initiativeNotes:safe(()=>initiativeDetails()?.notes?.join("、"),""),speed:speed?.total??null,passive:safe(()=>passivePerceptionTotal()),passiveInvestigation:safe(()=>passiveInvestigationTotal()),weapons,features:featRows,gear,bought,coins:coin,moneyCp:safe(()=>moneyCp()),bio,play,spellStore,familiar:S.familiar?JSON.parse(JSON.stringify(S.familiar)):null,creatureLibrary:JSON.parse(JSON.stringify(S.creatureLibrary||{})),portrait:TEXT(S.portrait||""),languages:safe(()=>languageSummary()?.text,""),tools:safe(()=>proficiencySummary14()?.tools,""),saveNotes:safe(()=>saveNote()?.join("、"),""),sessionRows:[]};
+ const wowReady=S.ruleset==="2024"&&typeof wowPrivateProvider5R==="function"&&!!wowPrivateProvider5R(),wowClass=wowReady&&S.wowClassId&&typeof wowClassLabel5R==="function"?wowClassLabel5R(S.wowClassId):"",wowSub=wowReady&&S.wowSpecializationId&&typeof wowSpecLabel5R==="function"?wowSpecLabel5R(S.wowSpecializationId):"";return {name:field("fName")||"未命名冒險者",player:field("fPlayer"),alignment:field("fAlign"),faith:field("fFaith"),sex:field("fGender"),age:field("fAge"),ruleset:rule,level:S.level,className:S.ruleset==="2014"?safe(()=>classSummary(),S.cls.n):(wowClass||label("classes",S.cls.n)),subclass:wowSub||label("subclasses",sub),species:wowOrigin?wowOrigin.name+"（WoW）":label("species",S.sp.n),background:label("backgrounds",S.bg.n),size:TEXT(S.spChoices?.sizeChoice||S.sp.size||""),abilities,skills,proficiency:safe(()=>pb()),hp:safe(()=>hpTotal()),currentHP:play.hp??null,tempHP:play.thp??0,ac,initiative:safe(()=>initiativeDetails()?.total,null),initiativeNotes:safe(()=>initiativeDetails()?.notes?.join("、"),""),speed:speed?.total??null,passive:safe(()=>passivePerceptionTotal()),passiveInvestigation:safe(()=>passiveInvestigationTotal()),weapons,features:featRows,gear,bought,coins:coin,moneyCp:safe(()=>moneyCp()),bio,play,spellStore,familiar:S.familiar?JSON.parse(JSON.stringify(S.familiar)):null,creatureLibrary:JSON.parse(JSON.stringify(S.creatureLibrary||{})),portrait:TEXT(S.portrait||""),languages:safe(()=>languageSummary()?.text,""),tools:safe(()=>proficiencySummary14()?.tools,""),saveNotes:safe(()=>saveNote()?.join("、"),""),sessionRows:[]};
 }
 function spellData(){
  const rows=[],seen=new Map(),is14=S.ruleset==="2014";
  const find=n=>{const key=!is14?safe(()=>normalizeSpellName2024(n),n):n;return (is14?SPELLS14:SPELLS).find(x=>x.n===key)};
  const meta=safe(()=>spellMetaDb(),{});
  const describe=(n,extra=null)=>{
-  const sp=find(n)||extra,m=meta[sp?.n||n]||{},quick=!is14&&sp?safe(()=>window.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level),null):null;
-  return {name:sp?.n||n,eng:sp?.eng||"",level:Number(sp?.lv??extra?.lv??0),school:m.school||sp?.school||"",time:m.time||extra?.time||"",range:m.range||extra?.range||"",duration:m.dur||extra?.dur||"",components:m.comp||extra?.comp||"",concentration:!!sp?.con,ritual:!!sp?.rit,damage:quick?.damage||"",save:quick?.save||"",attack:quick?.attack||"",effect:sp?.d||extra?.d||""};
+  const sp=extra?.wowPrivateId?extra:(find(n)||extra),m=sp?.meta||meta[sp?.n||n]||{},quick=!is14&&sp&&!sp.wowPrivateId?safe(()=>window.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level),null):null;
+  return {name:sp?.displayName||sp?.n||n,privateId:sp?.wowPrivateId||null,eng:sp?.eng||"",level:Number(sp?.lv??extra?.lv??0),school:m.school||sp?.school||"",time:m.time||extra?.time||"",range:m.range||extra?.range||"",duration:m.dur||extra?.dur||"",components:m.comp||extra?.comp||"",concentration:!!sp?.con,ritual:!!sp?.rit,damage:quick?.damage||"",save:quick?.save||"",attack:quick?.attack||"",effect:sp?.d||extra?.d||""};
  };
  const add=(n,group,source,extra=null)=>{
   if(!n)return;
-  const spell=describe(n,extra),prev=seen.get(spell.name);
+  const spell=describe(n,extra),identity=spell.privateId?"wow:"+spell.privateId:spell.name,prev=seen.get(identity);
   // Active spell list means usable, including learned and feature-granted
   // spells; this does not change class preparation limits or grant rules.
   const mode=extra?.mode,tag=mode==="prepared"?"始終準備":mode==="learned"?"固定習得":mode==="feature-cast"?"特性可施放":group;
   const origin=[tag,source,extra?.note].filter(Boolean).join(" · ");
   if(prev){if(origin&&!prev.origins.includes(origin))prev.origins.push(origin);return;}
   const item={...spell,group,source:source||"",origins:origin?[origin]:[],available:true};
-  seen.set(spell.name,item);rows.push(item);
+  seen.set(identity,item);rows.push(item);
  };
  if(is14){
   for(const ci of safe(()=>castingProfiles2014(),[])){
@@ -142,7 +143,7 @@ function mapCharacter(data){
  const selectedLineage=choices.eLine||choices.gLine||choices.fLine||choices.dAnc||choices.giant||choices.subrace||"";
  put(m,1,{C7:data.name,O7:data.player,W7:data.species,AN7:selectedLineage,AX7:data.alignment,BG7:data.faith,
   C9:data.size,AN9:data.age,AS9:data.sex,AX9:data.background,
-  Z15:templateClasses[S.cls.n]||data.className,AJ15:data.level,BW2:"里程碑",BW3:data.level,AL15:S.cls?.hd?"1d"+S.cls.hd:"",AQ15:data.hp==null?null:data.hp-data.level*(data.abilities[2]?.mod||0),
+  Z15:(S.ruleset==="2024"&&S.wowClassId&&typeof wowPrivateProvider5R==="function"&&wowPrivateProvider5R()?data.className:(templateClasses[S.cls.n]||data.className)),AJ15:data.level,BW2:"里程碑",BW3:data.level,AL15:S.cls?.hd?"1d"+S.cls.hd:"",AQ15:data.hp==null?null:data.hp-data.level*(data.abilities[2]?.mod||0),
   V27:data.currentHP??data.hp,Y27:formula(data.hp,"MAX(AJ22,AS22)"),Z25:data.tempHP,AE27:data.ac?.total,
   AM32:data.initiative,AW18:data.speed,G54:data.languages?("全部："+data.languages):"",G60:safe(()=>proficiencySummary14().weapons,""),G61:safe(()=>proficiencySummary14().armor,""),G62:data.tools?("全部："+data.tools):"",C46:10+(data.skills[10]?.bonus??0),C47:data.passive,
   C48:data.passiveInvestigation,C49:data.proficiency});
