@@ -14,7 +14,11 @@ import type * as characters from "../characters.js";
 import type * as lib_authz from "../lib/authz.js";
 import type * as lib_characterPayload from "../lib/characterPayload.js";
 import type * as lib_inviteCodes from "../lib/inviteCodes.js";
+import type * as lib_wowCharacterAccess from "../lib/wowCharacterAccess.js";
+import type * as lib_wowCharacterScope from "../lib/wowCharacterScope.js";
+import type * as lib_wowPrivateManifest from "../lib/wowPrivateManifest.js";
 import type * as users from "../users.js";
+import type * as wowRules from "../wowRules.js";
 
 import type {
   ApiFromModules,
@@ -29,7 +33,11 @@ declare const fullApi: ApiFromModules<{
   "lib/authz": typeof lib_authz;
   "lib/characterPayload": typeof lib_characterPayload;
   "lib/inviteCodes": typeof lib_inviteCodes;
+  "lib/wowCharacterAccess": typeof lib_wowCharacterAccess;
+  "lib/wowCharacterScope": typeof lib_wowCharacterScope;
+  "lib/wowPrivateManifest": typeof lib_wowPrivateManifest;
   users: typeof users;
+  wowRules: typeof wowRules;
 }>;
 
 /**

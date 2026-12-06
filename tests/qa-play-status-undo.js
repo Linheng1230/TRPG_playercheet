@@ -68,7 +68,32 @@ for(const key of ["id","level","ruleset","classLevels"]){
  assert(api.undo(saved,40).ok);assert.equal(saved.play.hp,12);assert.deepEqual(JSON.parse(JSON.stringify(saved.gear)),JSON.parse(JSON.stringify(before.inventory)));
  s.gear.magicItems[0].qty=2;assert.equal(api.available(s,40),null,"inventory change must invalidate potion undo");
 }
-assert.match(page,/play-status-undo-5r\.js\?v=house-p0-v1/);
+assert.ok(page.includes("play-status-undo-5r.js?v="+require("node:crypto").createHash("sha256").update(src.replace(/\r\n/g,"\n")).digest("hex").slice(0,16)),"undo script cache fingerprint matches actual source");
+{
+ const s=make();s.gear={magicItems:[{id:"potion",qty:2}]};
+ s.spChoices={wowOriginId:"elf:wowsptBloodElf00",wowBloodCantrip:"origin-cantrip-a"};
+ const before=capture(s,true);
+ assert.equal(before.wowBloodCantrip,"origin-cantrip-a");
+ s.play.hp=20;s.gear={magicItems:[{id:"potion",qty:1}]};
+ s.spChoices.wowBloodCantrip="origin-cantrip-b";
+ assert(api.record(s,"house potion and wow choice",before,40));
+ const after=JSON.parse(JSON.stringify(s));
+ assert(api.available(after,40));
+ assert(api.undo(after,40).ok);
+ assert.equal(after.play.hp,12);
+ assert.deepEqual(JSON.parse(JSON.stringify(after.gear)),JSON.parse(JSON.stringify(before.inventory)));
+ assert.equal(after.spChoices.wowBloodCantrip,"origin-cantrip-a");
+ assert(!api.available(after,40));
+ const changed=JSON.parse(JSON.stringify(s));
+ changed.spChoices.wowBloodCantrip="newer-player-choice";
+ assert.equal(api.available(changed,40),null,"newer WoW choice forbids stale undo");
+ assert.equal(api.undo(changed,40).ok,false);
+ const gearChanged=JSON.parse(JSON.stringify(s));
+ gearChanged.gear.magicItems[0].qty=3;
+ assert.equal(api.available(gearChanged,40),null,"newer inventory forbids stale undo");
+ const regular=make("2014");regular.spChoices={wowOriginId:"elf:wowsptBloodElf00",wowBloodCantrip:"abc"};
+ assert.equal(Object.prototype.hasOwnProperty.call(capture(regular),"wowBloodCantrip"),false);
+}
 assert.match(page,/data-ps-action="undo"/);
 assert.match(page,/undo\?\.record\(S,action==="rest-short"/);
 assert.match(page,/undo\?\.record\(S,undoLabels\[action\]/);

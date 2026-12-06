@@ -18,9 +18,9 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const name=typeof raw==="string"?raw:(raw?.n||raw?.name||"");
   if(!name)return;
   const canonical=edition==="2024"?normalizeSpellName2024(name):spell14Name(name);
-  const sp=byName.get(canonical)||byName.get(name);
+  const sp=raw?.wowPrivateId?raw:(byName.get(canonical)||byName.get(name));
   if(!sp){unmapped.add(name);return;}
-  const m=metadata[sp.n]||{};
+  const m=sp.meta||metadata[sp.n]||{};
   const sourceText=String(source||"");
   // A granted spell is not automatically eligible to consume ordinary spell slots.
   const slotEntitled=["已準備","已準備／已知","恆定準備"].includes(sourceText)
@@ -42,7 +42,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
    fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit}),
-   ruleHtml:formatSpellRuleHTML(sp.d||"")
+   ruleHtml:sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||"")
   };
   picked.push(row);byId.set(id,row);
  };

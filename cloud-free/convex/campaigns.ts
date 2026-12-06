@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { requireUserId, requireCampaignOwner, requireGameMaster } from "./lib/authz";
 import { characterDisplayName } from "./lib/characterPayload";
 import { advanceInviteBudget } from "./lib/inviteCodes";
+import { requireWowCharacterAccess } from "./lib/wowCharacterAccess";
 
 export const myCampaigns = query({
   args: {},
@@ -127,6 +128,7 @@ export const share = mutation({
     const ch = await ctx.db.get(characterId);
     if (!ch || ch.ownerId !== uid) throw new Error("FORBIDDEN");
     const old = await ctx.db.query("characterShares").withIndex("by_character_campaign", q => q.eq("characterId", characterId).eq("campaignId", campaignId)).unique();
+    await requireWowCharacterAccess(ctx, uid, ch.originalJson, campaignId);
     if (old) return old._id;
     return ctx.db.insert("characterShares", { campaignId, characterId, ownerId: uid, createdAt: Date.now() });
   }
@@ -153,11 +155,15 @@ export const dmRoster = query({
     for (const share of shares) {
       const member = await ctx.db.query("memberships").withIndex("by_campaign_user", q => q.eq("campaignId", campaignId).eq("userId", share.ownerId)).unique();
       const character = await ctx.db.get(share.characterId);
-      if (member && character && character.ownerId === share.ownerId) rows.push({
-        id:character._id,ownerId:share.ownerId,characterId:character.characterId,
-        displayName:characterDisplayName(character.originalJson),
-        ruleset:character.ruleset,revision:character.revision,
-      });
+      if (member && character && character.ownerId === share.ownerId) {
+        try { await requireWowCharacterAccess(ctx, share.ownerId, character.originalJson, campaignId); }
+        catch { continue; }
+        rows.push({
+          id:character._id,ownerId:share.ownerId,characterId:character.characterId,
+          displayName:characterDisplayName(character.originalJson),
+          ruleset:character.ruleset,revision:character.revision,
+        });
+      }
     }
     return rows;
   }
@@ -172,6 +178,7 @@ export const dmReadShared = query({
     const member = await ctx.db.query("memberships").withIndex("by_campaign_user", q => q.eq("campaignId", campaignId).eq("userId", share.ownerId)).unique();
     const ch = await ctx.db.get(characterId);
     if (!member || !ch || ch.ownerId !== share.ownerId) throw new Error("SHARE_REVOKED");
+    await requireWowCharacterAccess(ctx, share.ownerId, ch.originalJson, campaignId);
     return { originalJson: ch.originalJson, ruleset: ch.ruleset, revision: ch.revision, characterId: ch.characterId };
   }
 });
