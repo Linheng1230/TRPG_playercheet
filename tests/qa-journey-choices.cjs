@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});
- try{for(const width of [320,390,1440]){
+ try{for(const width of [320,390,1440])for(const profession of ["吟遊詩人","牧師","德魯伊"]){
  const p=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});
  const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());p.setDefaultTimeout(15000);
  const l=s=>p.locator(s).first(),click=s=>l(s).click(),pick=(s,v)=>l(s).selectOption(v||{index:1});
@@ -24,7 +24,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  try{
  await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator");
  await click("#firstVisitBeginner");await click('#rulesetModal.open [data-ruleset="2024"]');await click("#firstVisitStartGuide");
- await click('#classGrid [data-class-name="吟遊詩人"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");await advance("#next0");
+ await click('#classGrid [data-class-name="'+profession+'"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");await advance("#next0");
  await p.locator("#bgGrid .pick-card").filter({hasText:"工匠"}).first().click();
  await mark("[data-bg24tool]");await pick("[data-bg24tool]");await mark("#bgDetail [data-originpick]");for(let i=0;i<3&&!await l(".confirm-bg button.btn-next").isEnabled();i++)await p.locator("#bgDetail [data-originpick]").nth(i).click();await mark(".confirm-bg button.btn-next");await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
@@ -35,7 +35,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await mark("#fName","下一步");await click("#journeyNext");
  await mark('[data-language="base1"]');await pick('[data-language="base1"]',"龍語");
  await mark('[data-language="base2"]');
- if(width===390){
+ if(width===390&&profession==="吟遊詩人"){
   await p.reload();await p.waitForFunction(()=>typeof S!=="undefined"&&S.cls);
   // Reload restores the saved role, not creator routing; use real page buttons.
   await p.waitForFunction(()=>S.step===0);
@@ -47,6 +47,36 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await click("#journeyBack");await mark('[data-language="base1"]',"下一步");
  await click("#journeyNext");await pick('[data-language="base2"]',"矮人語");
  await mark("#confirmLanguages");await shot("languages");await click("#confirmLanguages");await advance("#next4");
+ if(profession!=="吟遊詩人"){
+  // Use both actual buttons across the matrix. The guide must never choose one.
+  const order="#lvlBody [data-order]";
+  await mark(order);
+  await mark(order+":last-child");
+  assert.equal(await p.locator(order+".active").count(),0);
+  for(const option of await p.locator(order).all()){
+   const description=await option.getAttribute("data-choice-description");
+   assert(description&& (await l("#dnd5rGuidePointer").innerText()).includes(description));
+  }
+  await shot("order-"+profession);
+  await click(width===390?order+":last-child":order);
+  await mark("#next5","前往下一階段");
+  assert.equal(await p.locator(order+".active").count(),1);
+  await click("#journeyBack");await mark(order,"下一步");
+  await click("#journeyNext");await mark("#next5","前往下一階段");
+  if(width===320){
+   for(let level=2;level<=7;level++)await click("#lvUp");
+   await mark("#lvlBody [data-strike]");
+   await mark("#lvlBody [data-strike]:last-child");
+   await click("#lvlBody [data-strike]");
+   await mark("#lvlBody [data-sub]");
+   assert.equal(await l("#next5").isDisabled(),true,"other native level choices remain required");
+  }else{
+   await advance("#next5");
+   await mark("#spellBody [data-cant]:enabled:not(.selected)");
+  }
+  assert.deepEqual(errors,[]);console.log("ORDER_PASS",profession,width);
+  continue;
+ }
  for(let i=0;i<3;i++){await mark("[data-c24key=classInstruments]:not(.selected)");await click("[data-c24key=classInstruments]:not(.selected)")}
  await advance("#next5");
  for(const [attr,count] of [["cant",2],["prep",4]])for(let i=0;i<count;i++){
