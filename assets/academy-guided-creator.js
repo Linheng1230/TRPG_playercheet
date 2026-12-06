@@ -283,11 +283,15 @@ function targets(){
   break;
  }
  case 2:{
-  add("method","#methodTabs","六項屬性代表不同能力。第一次玩可用標準陣列，把高分留給職業常用的能力。");
+  add("method","#methodTabs",S.ruleset==="2024"?"六項屬性代表不同能力。第一次玩可用標準陣列，把高分留給職業常用的能力。若 DM 採用房規，可先收起引導、按原本的「啟用本角色房規」，再展開繼續。":"六項屬性代表不同能力。第一次玩可用標準陣列，把高分留給職業常用的能力。");
   add("suggest","#academyAbilitySuggestion","想快速分配可以先看建議。只有你按套用才會改動分數。");
   if(!ready){
+   const roll=S.method==="double-ordered"&&houseP0Enabled()?find("#houseRollGroups:enabled"):null;
+   const pick=S.method==="double-ordered"&&houseP0Enabled()?find("#houseOrderedArea [data-house-group]:enabled"):null;
    const confirm=find("#confirmAbilities:enabled");
-   if(confirm)choice("scoresOK",confirm,"檢查六項分數和加值，再按確定。擲骰通常加調整值，例如 8 分是 −1。");
+   if(roll)choice("houseRoll",roll,"房規雙組定序：擲出兩組六項屬性。只擲一次，不能重擲，也不先換位置。");
+   else if(pick)choice("houseGroup","#houseOrderedArea","現在選擇完整的一組。力量到魅力依序固定，不可混搭兩組或自行交換。");
+   else if(confirm)choice("scoresOK",confirm,"檢查六項分數和加值，再按確定。擲骰通常加調整值，例如 8 分是 −1。");
    else if(ABILITIES.every(a=>S.base[a.k]!=null)&&!bonusReady()&&find("#bonusPick"))choice("bonus","#bonusPick","依畫面分配額外加值。加值會影響最後的屬性分數，選好再確認。");
    else choice("scores",S.method==="roll"&&ABILITIES.every(a=>S.base[a.k]==null)&&find("#rollBtn:enabled")||find("#abilityGrid"),S.method==="point"?document.getElementById("methodInfo").textContent+"。調整分數後，點數會同步更新。":"依選定方式分配六項分數，並完成下方加值。每個標準陣列分數只能用一次。");
   }
