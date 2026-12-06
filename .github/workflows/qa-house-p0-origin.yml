@@ -13,6 +13,7 @@ on:
       - tests/qa-house-origin-p0-adapter.cjs
       - tests/qa-house-origin-p0-browser.cjs
       - tests/qa-house-academy-p0-integration.cjs
+      - tests/qa-house-wow-mode-isolation.cjs
       - tests/qa-house-rules-combat.cjs
       - .github/workflows/qa-house-p0-origin.yml
   workflow_dispatch:
@@ -43,3 +44,5 @@ jobs:
         run: node tests/qa-house-origin-p0-browser.cjs
       - name: Verify #242 guide native house opt-in and Cloud v12 warning
         run: node tests/qa-house-academy-p0-integration.cjs
+      - name: Reject WoW identity using 2024 House P0 without touching WoW provider
+        run: node tests/qa-house-wow-mode-isolation.cjs
