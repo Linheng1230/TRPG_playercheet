@@ -2,6 +2,8 @@
 const assert=require("node:assert/strict");
 const h=require("../assets/house-rules-p0-5r.js");
 const p=h.PROFILE;
+// Shared pure Origin repeatability contract, no additional state or dice engine.
+require("./qa-house-origin-repeat-policy.cjs");
 let cases=0;
 function check(name,fn){fn();cases++;console.log("PASS "+name);}
 const comp=(a,method="double-ordered",ruleset="2024",profile=p)=>h.compensationSlots(ruleset,profile,method,a);
