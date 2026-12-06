@@ -70,12 +70,12 @@
     if (quiz) quiz.hidden = edition() !== "2024";
     if (quizNote) quizNote.hidden = edition() === "2024";
     var close = document.getElementById("firstVisitCloseGuide");
-    if (close) close.textContent = firstTime ? "直接建立角色" : "暫時關閉";
+    if (close) close.textContent = firstTime ? "直接建立角色" : "結束教學";
     menuMessage(firstTime
       ? (edition() === "2024"
         ? "建議先回答 10 題職業適性測驗，認識自己的玩法。也可以直接創角，提示會跟著操作步驟出現。"
         : "目前職業適性測驗依 2024 版設計。你可以直接使用 2014 規則創角，教學會跟著操作。")
-      : (novice ? "可以重新打開操作提示，或再次進行職業適性測驗。" : "熟悉創角也能隨時開啟步驟提示。"));
+      : (novice ? "收起引導可暫停。結束教學會保留角色與進度，隨時可從新手引導重開。" : "熟悉創角也能隨時開啟步驟提示。"));
     showDialog(menu, "#firstVisitStartGuide");
   }
   function activateGuide() {

@@ -76,7 +76,7 @@
  pointer-events:auto; box-sizing:border-box; width:min(360px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
  padding:10px; font:500 15px/1.6 "PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
 }
-#dnd5rGuidePointer:not([hidden]) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+#dnd5rGuidePointer:not([hidden]) { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:6px; }
 #dnd5rGuidePointer > div { grid-column:1 / -1; min-width:0; overflow-wrap:anywhere; }
 #dnd5rGuidePointer button {
  margin:0; padding:5px 2px; min-height:44px; min-width:0;
@@ -87,3 +87,24 @@
 #dnd5rGuidePointer button:disabled { opacity:.6; cursor:default; }
 #dnd5rGuidePointer button:focus-visible { outline:3px solid gold; outline-offset:1px; }
 @media print { #journeyShade { display:none; } }
+
+#dnd5rGuidePointer button[hidden] { display:none !important; }
+#dnd5rGuidePointer #journeyNext:disabled { opacity:1; background:#e5dfce; color:#514b3b; }
+
+/* Keep a stable fallback toolbar when scrolling takes the floating hint off screen. */
+body:has(#dnd5rGuidePointer:not([hidden])) :is(#academyCoachPrev,#academyCoachNext,#academyCoachStop) {
+ visibility:hidden;
+}
+#academyCoachHint { font-weight:600; }
+#dnd5rGuidePointer button:not(:disabled):hover { outline:2px solid #fff7df; }
+#startingGearStepBody :is([data-classgear],[data-bggear],[data-startgear-final]),
+#startingGearStepBody select, #languageChoices select {
+ min-height:44px;
+}
+#startingGearStepBody :is([data-classgear],[data-bggear]) {
+ padding:7px 12px; border:1px solid #83652c; border-radius:7px;
+ background:#fff7df; color:#452c18; font:inherit; font-weight:700; cursor:pointer;
+}
+#startingGearStepBody :is([data-classgear],[data-bggear]):is(:hover,:focus-visible) {
+ background:#f4d28e; outline:2px solid #704a22; outline-offset:2px;
+}
