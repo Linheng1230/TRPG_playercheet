@@ -121,7 +121,7 @@ async function novice2014(browser,url){
   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
   await page.locator("#academyGuidedCoach").waitFor({state:"visible"});
   assert.equal(await page.locator("#dnd5rGuidePointer").isVisible(),true);
-  if(await page.locator("#academyCoachNext").isEnabled())await page.locator("#academyCoachNext").click();
+  if(await page.locator("#journeyNext").isEnabled())await page.locator("#journeyNext").click();
   await noOverflow(page,"novice 2014 390");
   await page.locator("#btnNewPlayerGuide").click();
   await page.locator("#firstVisitCloseGuide").click();
