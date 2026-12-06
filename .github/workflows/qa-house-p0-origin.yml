@@ -1,0 +1,25 @@
+name: QA House P0 Origin Repeatability
+on:
+  pull_request:
+    paths:
+      - assets/house-origin-repeat-policy-5r.js
+      - assets/house-rules-p0-5r.js
+      - tests/qa-house-origin-repeat-policy.cjs
+      - tests/qa-house-rules-p0.cjs
+      - .github/workflows/qa-house-p0-origin.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify official Origin repeatability and existing P0 policy
+        run: |
+          node --check assets/house-origin-repeat-policy-5r.js
+          node tests/qa-house-rules-p0.cjs
