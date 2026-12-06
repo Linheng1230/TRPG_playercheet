@@ -1,11 +1,14 @@
-name: QA House P0 Origin Repeatability
+name: QA House P0 Origin and Potion Rules
 on:
   pull_request:
     paths:
       - assets/house-origin-repeat-policy-5r.js
       - assets/house-rules-p0-5r.js
+      - assets/house-rules-combat-5r.js
+      - assets/magic-item-import-5r.js
       - tests/qa-house-origin-repeat-policy.cjs
       - tests/qa-house-rules-p0.cjs
+      - tests/qa-house-rules-combat.cjs
       - .github/workflows/qa-house-p0-origin.yml
   workflow_dispatch:
 permissions:
@@ -13,7 +16,7 @@ permissions:
 jobs:
   policy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +26,10 @@ jobs:
         run: |
           node --check assets/house-origin-repeat-policy-5r.js
           node tests/qa-house-rules-p0.cjs
+          node tests/qa-house-rules-combat.cjs
+      - name: Prepare Chromium for actual house potion and undo browser checks
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install --only-shell chromium
+      - name: Verify 320 390 1440px house potion UI and persisted inventory
+        run: node tests/qa-house-rules-p0.cjs --browser

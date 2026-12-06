@@ -68,7 +68,9 @@ function potionHealing(c,{mode,eligible,currentHp,maxHp,healingDice,modifier=0},
  integer(currentHp,"current HP");integer(maxHp,"maximum HP");integer(modifier,"healing modifier");
  if(currentHp<0||maxHp<1||currentHp>maxHp||!Array.isArray(healingDice)||!healingDice.length)throw new RangeError("Invalid healing input");
  const terms=healingDice.map(term);
- const maximum=mode!=="bonus";
+ // 2024 bonus action and optional HOUSE RULE main Action both roll normally.
+ // Only the existing unhurried out-of-combat house option maximizes dice.
+ const maximum=mode==="out-of-combat";
  const plan=damagePlan(c,{kind:"nonattack",base:terms,modifier});
  const receipt=maximum?null:(typeof options?.rollReceipt==="function"?options.rollReceipt(plan.expression):dice.roll(plan.expression,options));
  if(!maximum&&(!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<terms.reduce((n,t)=>n+t.count,modifier)||receipt.total>terms.reduce((n,t)=>n+t.count*t.faces,modifier)))throw new Error("Invalid healing dice receipt");
