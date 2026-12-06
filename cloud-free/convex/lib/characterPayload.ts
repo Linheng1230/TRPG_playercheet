@@ -15,9 +15,11 @@ export function characterDisplayName(originalJson: string): string {
   return "未命名冒險者";
 }
 
+export type NativeSaveVersion = 9 | 10 | 11 | 12;
+
 export type ValidatedCharacter = {
   characterId: string;
-  saveVersion: 9 | 10;
+  saveVersion: NativeSaveVersion;
   ruleset: "2014" | "2024";
 };
 
@@ -29,8 +31,20 @@ export function validateCharacterJson(originalJson: string): ValidatedCharacter 
   try { value = JSON.parse(originalJson); } catch { throw new Error("INVALID_JSON"); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_SAVE");
   const save = value as Record<string, unknown>;
-  if (save.v !== 9 && save.v !== 10) throw new Error("UNSUPPORTED_SAVE_VERSION");
+  if (save.v !== 9 && save.v !== 10 && save.v !== 11 && save.v !== 12) throw new Error("UNSUPPORTED_SAVE_VERSION");
   if (save.ruleset !== "2014" && save.ruleset !== "2024") throw new Error("UNSUPPORTED_RULESET");
   if (typeof save.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/.test(save.id)) throw new Error("INVALID_CHARACTER_ID");
+  // v11 reserves the 2024-only Life Feat, v12 carries opt-in House P0.
+  // Cloud stores opaque native JSON; it must never downgrade or reinterpret rule effects.
+  if ((save.v === 11 || save.v === 12) && save.ruleset !== "2024") throw new Error("UNSUPPORTED_SAVE_RULESET");
+  if (save.houseP0 != null && save.v !== 12) throw new Error("HOUSE_PROFILE_VERSION_MISMATCH");
+  if (save.v === 12) {
+    const house = save.houseP0;
+    if (!house || typeof house !== "object" || Array.isArray(house)) throw new Error("INVALID_HOUSE_PROFILE");
+    const profile = house as Record<string, unknown>;
+    if (typeof profile.profile !== "string" || !/^house-2024-v[0-9]+\.[0-9]+$/.test(profile.profile) ||
+        !profile.hp || typeof profile.hp !== "object" || Array.isArray(profile.hp)) throw new Error("INVALID_HOUSE_PROFILE");
+  }
+
   return { characterId: save.id, saveVersion: save.v, ruleset: save.ruleset };
 }

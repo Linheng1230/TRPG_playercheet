@@ -1,6 +1,6 @@
 import { ROSTER_KEY, readLocalCharacters, readLocalRaw, type RosterStorage } from "./local-roster";
 
-/** One-time, additive merge of same-origin local v9/v10 saves into an authenticated account.
+/** One-time, additive merge of same-origin local v9?v12 saves into an authenticated account.
  * No local writes, cloud deletes, or cloud overwrites. Authentication is managed by the caller.
  */
 export function shouldAutoMergeAfterAuth(mode: "signin" | "signup", status: string, checked: boolean): boolean {
