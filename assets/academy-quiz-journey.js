@@ -109,6 +109,8 @@ const DIALOGUE = Object.freeze([
   }
 ]);
 const main=document.getElementById("academyContent");
+const homeMount=document.getElementById("academyHome");
+const modeRoot=homeMount||document.body;
 const notice=document.getElementById("academyNotice");
 // Decorative only: question art is independent of the selected answer and scoring.
 const QUESTION_ART=Object.freeze(["sword","d20","spellbook","shield","compass","constellation","potion","boot","paw","backpack"]);
@@ -335,7 +337,7 @@ function renderWelcome(){
  choice.append(make("h3","","第 2 步｜選擇這次冒險使用的規則"),make("p","academy-caption","請依主持人指定的版本。如果沒有指定，可先從 2024（5R）開始。"));
  const existing=Object.keys(state.answers).length;
  const primary=make("a","academy-button academy-foundations-primary",existing===questions.length?"查看已完成的職業推薦":existing?"繼續職業適性測驗（已回答 "+existing+" / "+questions.length+" 題）":"開始 2024 職業適性測驗（10 題）");
- primary.id="academyContinueQuiz";primary.href="./academy.html?step=quiz.intro";
+ primary.id="academyContinueQuiz";primary.href=(homeMount?"./home.html":"./academy.html")+"?step=quiz.intro";
  const secondary=make("a","academy-button secondary","使用 2014 或其他規則／直接創角");
  secondary.id="academyChooseRules";secondary.href="./index.html?view=creator";
  const rememberNovice=()=>{try{localStorage.setItem("dnd5r:first-visit:mode:v1","novice")}catch(_){}};
@@ -413,19 +415,19 @@ function renderPractice(){
 }
 function render(focus=false){
  const practiceRoute=new URLSearchParams(location.search).get("step")==="practice.intro";
- document.body.classList.toggle("academy-practice-active",practiceRoute);
+ modeRoot.classList.toggle("academy-practice-active",practiceRoute);
  if(practiceRoute){
-  document.body.classList.remove("academy-show-results","academy-quiz-active","academy-foundations-active");
+  modeRoot.classList.remove("academy-show-results","academy-quiz-active","academy-foundations-active");
   renderPractice();if(focus)focusHeading();return;
  }
  const welcome=new URLSearchParams(location.search).get("step")==="lesson.welcome";
- document.body.classList.toggle("academy-foundations-active",welcome);
+ modeRoot.classList.toggle("academy-foundations-active",welcome);
  if(welcome&&ready){
-  document.body.classList.remove("academy-show-results","academy-quiz-active");
+  modeRoot.classList.remove("academy-show-results","academy-quiz-active");
   renderWelcome();if(focus)focusHeading();return;
  }
- document.body.classList.toggle("academy-show-results",ready&&state.q>=questions.length);
- document.body.classList.toggle("academy-quiz-active",ready&&state.q<questions.length);
+ modeRoot.classList.toggle("academy-show-results",ready&&state.q>=questions.length);
+ modeRoot.classList.toggle("academy-quiz-active",ready&&state.q<questions.length);
  if(!ready){heading("測驗暫時無法載入","職業資料或安全導覽器未就緒。");main.append(btn("直接進入原創角器",()=>window.location.assign("./index.html?view=creator")));return;}
  if(state.q>=questions.length)renderResults();else renderQuestion();
  if(focus)focusHeading();
@@ -437,6 +439,7 @@ bridge.configure({
  acceptQuestionSetId:id=>id===questionSetId,
  navigateCreator:(_step,view,route)=>{
   const query=new URLSearchParams({view,academy:"1",returnURL:"academy.html",returnStep:route.returnStep});
+  if(homeMount)query.set("academyHost","home");
   location.assign("./index.html?"+query);return true;
  },
  navigateAcademy:()=>false

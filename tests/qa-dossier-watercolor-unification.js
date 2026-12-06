@@ -71,19 +71,20 @@ const report=[];
       assert(homeMetrics.borderRadius.includes("px"),"Organic card frame");
       assert(homeMetrics.overflow<=2,"home overflow "+width+" "+homeMetrics.overflow);
       await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
-      await page.waitForURL(/academy\.html/);
+      await page.waitForURL(/home\.html\?step=lesson\.welcome/);
+      await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
       assert.equal(await page.locator(".academy-foundations-card").count(),2);
       await page.locator("#academyContinueQuiz").click();await page.locator(".academy-choice").first().waitFor({state:"visible"});
       const academy=await page.evaluate(()=>{
         const hero=getComputedStyle(document.querySelector(".academy-hero"));
         const c=document.querySelector(".academy-choice");
-        return {body:document.body.className,
+        return {body:document.getElementById("academyHome")?.className||"",
           background:getComputedStyle(document.querySelector(".academy-hero"),"::before").backgroundImage,
           color:hero.color,
           displayFont:getComputedStyle(document.querySelector(".academy-hero h1")).fontFamily,
           overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
           css:[...document.styleSheets].some(x=>x.href?.includes("dossier-watercolor-unification.css")),
-          icon:(document.querySelector(".academy-brand img.dossier-icon")?.naturalWidth||0)>0,
+          icon:(document.querySelector(".journey-brand img")?.naturalWidth||0)>0,
           size:c?getComputedStyle(c).fontSize:null};
       });
       assert(academy.body.includes("academy-dossier")&&academy.css&&academy.icon,"Academy reuses dossier design");

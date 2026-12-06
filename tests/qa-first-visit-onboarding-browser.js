@@ -81,7 +81,7 @@ async function noviceQuiz(browser,url){
   await page.locator("#firstVisitGuideMenu.open").waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem("dnd5r:first-visit:mode:v1")),"novice");
   await page.locator("#firstVisitOpenQuiz").click();
-  await page.waitForURL(/academy\.html/);
+  await page.waitForURL(/home\.html\?step=quiz\.intro/);
   await page.locator(".academy-choice").first().waitFor();
   await noOverflow(page,"novice quiz 390");
   for(let i=0;i<10;i++){
@@ -121,7 +121,7 @@ async function novice2014(browser,url){
   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
   await page.locator("#academyGuidedCoach").waitFor({state:"visible"});
   assert.equal(await page.locator("#dnd5rGuidePointer").isVisible(),true);
-  if(await page.locator("#academyCoachNext").isEnabled())await page.locator("#academyCoachNext").click();
+  if(await page.locator("#journeyNext").isEnabled())await page.locator("#journeyNext").click();
   await noOverflow(page,"novice 2014 390");
   await page.locator("#btnNewPlayerGuide").click();
   await page.locator("#firstVisitCloseGuide").click();

@@ -9,7 +9,8 @@ for(const width of [390,1440]){
  const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));assert.equal(await loc("#academyGuidedCoach").isVisible(),true);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
  await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
  await click('[data-journey-mode="novice"]');
- await p.waitForURL(/academy\.html/);
+ await p.waitForURL(/home\.html\?step=lesson\.welcome/);
+ assert(await loc("#academyHome").isVisible());assert.equal(await p.locator("#site-account-root").count(),1);assert.equal(await p.locator("iframe").count(),0);
  await click("#academyRollD20");await click("#academyContinueQuiz");
  for(let i=0;i<10;i++){await click(".academy-choice");await p.locator(".academy-nav button").last().click();}
  await click("#academyResult2 [data-action=academy-start-class]");

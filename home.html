@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="./assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="./assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
 <link rel="stylesheet" href="./assets/player-journey-home-5r.css?v=20261204-journey-2">
+<link rel="stylesheet" href="./assets/new-player-academy.css?v=20261205-inline-home-wide">
 </head>
 <body class="wcs-demo wcs-home">
 <div class="wcs-home-topbar">
@@ -28,11 +29,29 @@
     <p class="wcs-hero-sub">第一次玩也沒關係。從選擇玩法、建立角色到第一次跑團，跟著指引一步一步完成。學習與本機創角不需要登入。</p>
   </header>
   <div class="journey-inner">
+    <section id="academyHome" class="academy-dossier" hidden aria-label="新手引導">
+  <section class="academy-wrap" id="academyMain">
+  <section class="academy-hero" aria-labelledby="academyTitle">
+    <p class="eyebrow">2024 規則｜職業適性 → 真正的角色創建器</p>
+    <h1 id="academyTitle"><img class="academy-hero-art" src="./assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true">找到你的第一個 D&D 職業</h1>
+    <p>回答 10 題，選一種喜歡的職業玩法，再進入原本的創角器一步步完成角色卡。</p>
+    <div class="academy-actions">
+      <button type="button" class="academy-button" id="academyQuiz"><img class="academy-action-art" src="./assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true">從第一題重新測驗</button>
+      <a class="academy-button secondary" href="./index.html?view=creator"><img class="academy-action-art" src="./assets/academy-watercolor-art/signpost.webp" alt="" aria-hidden="true">我已經會創角</a>
+    </div>
+  </section>
+  <div id="academyNotice" class="academy-notice" role="status" aria-live="polite"></div>
+  <section id="academyContent" aria-labelledby="academyContentTitle">
+    <h2 id="academyContentTitle" tabindex="-1">職業適性測驗</h2>
+  </section>
+</section>
+  <footer class="academy-footer academy-wrap"><a href="./home.html">回冒險首頁</a></footer>
+</section>
     <section aria-labelledby="journey-start-title">
       <h2 class="journey-heading" id="journey-start-title">你今天想做什麼？</h2>
       <p class="journey-intro">選擇一個適合目前進度的入口，不必先認識所有工具。</p>
       <div class="journey-paths">
-        <a class="journey-path journey-path--new" href="./academy.html?step=lesson.welcome" data-journey-mode="novice" aria-label="我是新手，先學怎麼創建角色">
+        <a class="journey-path journey-path--new" href="./home.html?step=lesson.welcome" data-journey-mode="novice" aria-label="我是新手，先學怎麼創建角色">
           <span class="journey-path-art"><img src="./assets/art/watercolor-academy/web/icons/book.webp" alt=""></span>
           <strong>我是新手</strong><p>先認識 D&D 的玩法，選擇規則版本，再跟著指引做出第一張角色卡。</p><span class="journey-cta">開始新手旅程</span>
         </a>
@@ -46,7 +65,7 @@
         </a>
       </div>
       <p class="journey-hint">第一次玩？D&amp;D 是大家共同描述冒險、用角色能力與骰子判定結果的桌上角色扮演遊戲。DM（主持人）描述世界，玩家決定角色要做什麼。</p>
-      <p class="journey-practice-link">已經建立角色，想練習怎麼跑團？ <a href="./academy.html?step=practice.intro" id="journeyPractice">第一次跑團練習（2024）</a> <span>不用登入，也不會改動角色。</span></p>
+      <p class="journey-practice-link">已經建立角色，想練習怎麼跑團？ <a href="./home.html?step=practice.intro" id="journeyPractice">第一次跑團練習（2024）</a> <span>不用登入，也不會改動角色。</span></p>
       <details class="journey-primer">
         <summary>在第一次冒險前，我需要學會什麼？</summary>
         <p>你不需要背熟整本規則書。先認識角色能做的事，遇到不確定的行動時依主持人指示擲骰，並學會使用自己的角色卡。</p>
@@ -71,7 +90,7 @@
     </footer>
   </div>
 </main>
-<script src="./assets/player-journey-home-5r.js?v=20261203-journey-1" defer></script>
+<script src="./assets/player-journey-home-5r.js?v=20261205-inline-home" defer></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 </body>
 </html>

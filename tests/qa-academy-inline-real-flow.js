@@ -140,7 +140,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    // This is a disposable, normally created local QA role, never a real account.
    // Follow the actual character-to-practice link, then return to the same saved role.
    await page.locator("#academyFirstSession").click();
-   await page.waitForURL(/academy\.html\?step=practice\.intro/);
+   await page.waitForURL(/home\.html\?step=practice\.intro/);
+   await page.locator("details.academy-foundations-card").first().waitFor({state:"visible"});
    assert.equal(await page.locator("details.academy-foundations-card").count(),12);
    await page.getByRole("link",{name:"先回角色卡"}).click();
    await page.waitForURL(/index\.html\?view=sheet/);

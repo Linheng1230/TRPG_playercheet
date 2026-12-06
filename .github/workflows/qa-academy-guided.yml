@@ -29,6 +29,8 @@ on:
       - assets/shared-dice-core.js
       - assets/first-session-tutorial-5r.js
       - tests/qa-academy-guided-creator-browser.js
+      - tests/qa-journey-legacy-guide.cjs
+      - tests/qa-journey-choices.cjs
       - tests/qa-journey-spotlight.cjs
       - tests/qa-journey-novice-ui.cjs
       - tests/qa-first-visit-onboarding-browser.js
@@ -99,6 +101,8 @@ jobs:
           node tests/qa-academy-quiz-dialogue-browser.js
           node tests/qa-academy-terminology.cjs
           node tests/qa-first-visit-onboarding-browser.js
+          node tests/qa-journey-legacy-guide.cjs
+          node tests/qa-journey-choices.cjs
           node tests/qa-journey-spotlight.cjs
           QA_OUT_DIR="$RUNNER_TEMP/academy/novice-ui" node tests/qa-journey-novice-ui.cjs
           node tests/qa-roster-bootstrap-ready.cjs

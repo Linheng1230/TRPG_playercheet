@@ -1,5 +1,5 @@
 import {describe,expect,it,vi} from "vitest";
-import {boundOwner,readNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,importCloudSaveToLocal,readLocalRaw,type RosterStorage} from "./local-roster";
 import {upload,getMineForDownload} from "../convex/characters";
 import {createUserGoogle} from "../convex/users";
@@ -54,6 +54,69 @@ describe("existing Convex upload/read adapter (fixture transport, not hosted run
   await expect(syncNativeSave(storage(raw()),server.api,"ownerA",id,()=>false)).rejects.toThrow("ACCOUNT_CHANGED");
   const other=storage(raw(9));await expect(syncNativeSave(other,server.api,"ownerA",id,current)).rejects.toThrow("REVISION_CONFLICT");
   expect(server.row?.originalJson).toBe(raw());
+ });
+});
+
+describe("P0 cross-browser F5 cloud revision recovery, synthetic Lv4 to Lv6",()=>{
+ const leveled=(level:number,ts=1)=>JSON.stringify({...JSON.parse(raw(21,ts)),level});
+ it("proves the original F5 upload-only path rejects a clean older Lv4 after cloud advances to Lv6",async()=>{
+  const brave=storage(leveled(4)),chrome=storage(),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  await readNativeCloudSave(chrome,server.api,"ownerA","cloudRow",current);
+  chrome.setItem(characterStorageKey(id),leveled(6,2));
+  await syncNativeSave(chrome,server.api,"ownerA",id,current);
+  // This is the old resuming call, NOT the new safe read path.
+  await expect(syncNativeSave(brave,server.api,"ownerA",id,current)).rejects.toThrow("REVISION_CONFLICT");
+  expect(readLocalRaw(brave,id)).toBe(leveled(4));
+  expect(server.row?.revision).toBe(2);
+ });
+ it("F5 on a clean bound Brave Lv4 safely fast-forwards cloud Chrome Lv6 and never uploads old data",async()=>{
+  const brave=storage(leveled(4)),chrome=storage(),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  await readNativeCloudSave(chrome,server.api,"ownerA","cloudRow",current);
+  chrome.setItem(characterStorageKey(id),leveled(6,2));
+  await syncNativeSave(chrome,server.api,"ownerA",id,current);
+  expect(server.row?.revision).toBe(2);
+  const noUpload:CloudApi={...server.api,upload:async()=>{throw Error("STALE_LOCAL_UPLOAD_FORBIDDEN");}};
+  const resumed=await resumeNativeCloudSave(brave,noUpload,"ownerA",id,current);
+  expect(resumed.refreshed).toBe(true);
+  expect(resumed.record.revision).toBe(2);
+  expect(readLocalRaw(brave,id)).toBe(leveled(6,2));
+  expect(server.row?.originalJson).toBe(leveled(6,2));
+  expect((await resumeNativeCloudSave(brave,noUpload,"ownerA",id,current)).refreshed).toBe(false);
+ });
+ it("a dirty Lv5 local copy must not overwrite newer cloud Lv6 or lose unsynced edits",async()=>{
+  const brave=storage(leveled(4)),chrome=storage(),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  await readNativeCloudSave(chrome,server.api,"ownerA","cloudRow",current);
+  brave.setItem(characterStorageKey(id),leveled(5,3));
+  chrome.setItem(characterStorageKey(id),leveled(6,4));
+  await syncNativeSave(chrome,server.api,"ownerA",id,current);
+  await expect(resumeNativeCloudSave(brave,server.api,"ownerA",id,current)).rejects.toThrow("LOCAL_REVISION_CONFLICT");
+  expect(readLocalRaw(brave,id)).toBe(leveled(5,3));
+  expect(server.row?.originalJson).toBe(leveled(6,4));
+ });
+ it("an unchanged cloud permits a dirty local Lv5 to update through existing CAS and F5 reads its own revision",async()=>{
+  const brave=storage(leveled(4)),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  brave.setItem(characterStorageKey(id),leveled(5,3));
+  const changed=await resumeNativeCloudSave(brave,server.api,"ownerA",id,current);
+  expect(changed.refreshed).toBe(false);
+  expect(changed.record.revision).toBe(2);
+  expect(server.row?.originalJson).toBe(leveled(5,3));
+ });
+ it("a changed backend payload at the same revision fails closed instead of silently overwriting",async()=>{
+  const brave=storage(leveled(4)),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  const altered:CloudApi={...server.api,read:async()=>({...server.row!,originalJson:leveled(6,8)})};
+  await expect(resumeNativeCloudSave(brave,altered,"ownerA",id,current)).rejects.toThrow("CLOUD_BASELINE_MISMATCH");
+  expect(readLocalRaw(brave,id)).toBe(leveled(4));
+ });
+ it("F5 does not adopt a linked character under a different account",async()=>{
+  const brave=storage(leveled(4)),server=backend();
+  await syncNativeSave(brave,server.api,"ownerA",id,current);
+  await expect(resumeNativeCloudSave(brave,server.api,"ownerB",id,current)).rejects.toThrow("LOCAL_ACCOUNT_MISMATCH");
+  expect(readLocalRaw(brave,id)).toBe(leveled(4));
  });
 });
 describe("actual Convex handlers, synthetic transaction stubs",()=>{
