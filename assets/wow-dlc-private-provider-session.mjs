@@ -5,7 +5,7 @@ import {
   validateWowPrivateProgressionManifest,
   wowPrivateCanonicalPair,
   validateWowOriginCatalogue,
-} from "./wow-dlc-private-provider-contract.mjs?v=3660c677dfed91ce";
+} from "./wow-dlc-private-provider-contract.mjs?v=f05f6abd6317359a";
 
 export const WOW_PRIVATE_RULE_STAGE_KEY = "zizi.wow.private-rules.v1";
 export const WOW_PRIVATE_RULE_STAGE_MAX_AGE_MS = 15 * 60 * 1000;

@@ -3,6 +3,8 @@
  * Never put licensed descriptions, rule prose, HTML, or source bodies here.
  */
 import { WOW_DLC_ID, WOW_BASE_CLASS_IDS } from "./wow-dlc-policy.mjs";
+import { inspectWowPrivateEquipmentManifest, WOW_ITEM_SOURCE_SHA256, WOW_ITEM_TRANSLATION_SHA256 }
+  from "./wow-dlc-private-equipment-contract.mjs";
 
 export const WOW_PRIVATE_PROGRESSION_SCHEMA_VERSION = 1;
 export const WOW_PRIVATE_LV1_3_MANIFEST_SHA256 = "6850fd0075308e0c9363854f590198935f70c4df0d6150f34d82b4e9288259f1";
@@ -294,4 +296,25 @@ export function validateWowOriginCatalogue(manifest,bundle,expectedCount=0,expec
   if(gr.filter(g=>g.binding.kind==="PHB2024_WEBSITE").length!==25||gr.filter(g=>g.species==="haranir"&&g.branch==="").length!==4)return false;
  }else if(c.grantContract!==undefined||b.grants!==undefined)return false;
  return native.size===expectedNativeCount&&qualified.size===expectedCoreCount&&["dwarf","orc",...(expectedCoreCount===5?["human","elf","gnome"]:[])].every(k=>qualified.has(k))&&Object.keys(b.rows).every(k=>ids.has(k));
+}
+
+// A thin, non-playable read-only bridge to the ONE original Item35 contract.
+// The canonical equipment validator owns the row schema, 11/12/12 type balance,
+// max +3 bonus and weapon base-item requirements. Never duplicate those gates.
+export const WOW_PRIVATE_ITEM35_SOURCE_MANIFEST_SHA256 = "7e99fd507cb42c6f2db2390a115b4c75c280abd45bfaeb101a1a062a837de31b";
+export function validateWowPrivateItemReferenceManifest(manifest, context = {}) {
+  const canonical = inspectWowPrivateEquipmentManifest(manifest);
+  const blockers = [...canonical.blockers];
+  if (context.mode !== "WOW_OFFICIAL") blockers.push("WOW_OFFICIAL_MODE_REQUIRED");
+  if (context.entitlement !== true || context.privateDelivery !== true)
+    blockers.push("PRIVATE_DELIVERY_REQUIRED");
+  // Only the separately authorized server may claim verified* after hashing the
+  // actual raw source bytes and authenticating access. Client context has no
+  // authority to grant, sell, equip, attune or run Effects regardless of flags.
+  if (context.verifiedManifestSha256 !== WOW_PRIVATE_ITEM35_SOURCE_MANIFEST_SHA256 ||
+      context.verifiedSourceSha256 !== WOW_ITEM_SOURCE_SHA256 ||
+      context.verifiedTranslationSha256 !== WOW_ITEM_TRANSLATION_SHA256)
+    blockers.push("VERIFIED_PRIVATE_PAIR_REQUIRED");
+  return { ok: blockers.length === 0, playable: false, importable: false,
+    referenceOnly: true, sourceReferenceCount: canonical.ok ? 35 : 0, blockers };
 }
