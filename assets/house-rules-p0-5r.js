@@ -1,10 +1,11 @@
-/* House rule policy adapter — Issue #232, AUDIT-001 v0.48.
+/* House rule policy adapter — Issue #232. The PROFILE is a stable save ID,
  * No character state, automatic grants, or second dice engine.
  * The creator must explicitly opt in and persist the roll receipts. */
 (function(root){
 "use strict";
 const PROFILE="house-2024-v0.48";
 const dice=typeof module==="object"&&module.exports?require("./shared-dice-core.js"):root.SharedDiceCore;
+const origin=typeof module==="object"&&module.exports?require("./house-origin-repeat-policy-5r.js"):root.HouseOriginRepeatPolicy5R;
 const level=n=>{if(!Number.isInteger(n)||n<1||n>20)throw new RangeError("Invalid character level");return n;};
 const hitDie=n=>{if(![6,8,10,12].includes(n))throw new RangeError("Invalid hit die");return n;};
 const enabled=(ruleset,profile)=>ruleset==="2024"&&profile===PROFILE;
@@ -20,7 +21,7 @@ function compensationSlots(ruleset,profile,method,values){
 // ATTR-001 explicitly permits official Origin feats, plus individually
 // approved General feats. Phase 1 supports the six Origin feats with no
 // subchoice UI; this is implementation coverage, NOT a new life whitelist.
-const compensationOriginFeats=Object.freeze(["警覺","治療者","幸運","蠻力攻擊者","酒館鬥士","堅韌"]);
+const compensationOriginFeats=Object.freeze(["警覺","匠人","治療者","幸運","法術新手(牧師)","法術新手(德魯伊)","法術新手(法師)","樂師","蠻力攻擊者","多才多藝","酒館鬥士","堅韌"]);
 function compensationSlotIds(count){
  if(!Number.isInteger(count)||count<0||count>2)throw RangeError("Invalid compensation entitlement");
  return Array.from({length:count},(_,i)=>"house-compensation-"+(i+1));
@@ -30,7 +31,9 @@ function validateCompensationSelections(raw,count){
  const slots=compensationSlotIds(count);
  if(typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid compensation selections");
  const entries=Object.entries(raw);
- if(entries.some(([k,v])=>!slots.includes(k)||!compensationOriginFeats.includes(v))||new Set(entries.map(([,v])=>v)).size!==entries.length)throw Error("Invalid compensation feat or duplicate");
+ if(entries.some(([k,v])=>!slots.includes(k)||!compensationOriginFeats.includes(v)))throw Error("Invalid compensation feat or duplicate");
+ const repeat=origin?.validateAll(entries.map(([source,feat])=>({source,feat})));
+ if(!repeat?.ok)throw Error("Invalid compensation feat or duplicate");
  return Object.fromEntries(entries);
 }
 function lifeSlotIds(ruleset,profile,totalLevel){

@@ -1837,7 +1837,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
-<script src="assets/house-rules-p0-5r.js?v=3"></script>
+<script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
+<script src="assets/house-rules-p0-5r.js?v=20261206-origin"></script>
 <script src="assets/house-rules-combat-5r.js?v=3"></script>
 <script src="assets/shared-dice-ui.js?v=207-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -3406,7 +3407,7 @@ function invocationRepeatChoicesReady2024(){
  }
  const lessons=[];if(S.invocations.has("先民教誨"))lessons.push({feat:st.lessonsFeat,key:"warlockLessons"});
  valid.filter(r=>r.n==="先民教誨").forEach(r=>lessons.push({feat:r.feat,key:invocationRepeatKey2024(r)}));
- const unavailable=new Set([S.bg?.feat,S.spChoices.hFeat].filter(Boolean)),seen=new Set();
+ const unavailable=new Set([S.bg?.feat,S.spChoices.hFeat,...houseCompensationRows().map(x=>x.feat)].filter(Boolean)),seen=new Set();
  for(const x of lessons){
    if(!x.feat||!originFeatOptions().includes(x.feat)||unavailable.has(x.feat)||seen.has(x.feat))return false;seen.add(x.feat);
    const spec=originFeatChoiceSpec2024(x.feat),os=originFeatState2024(x.key,x.feat);
@@ -3421,7 +3422,7 @@ function selectedInvocationsLegal2024(){
 function skillOwnedOutsideClassChoice2024(name){
  if(!name)return false;
  if((S.bg?.sk||[]).includes(name)||S.skills.has(name)||speciesSkills().includes(name))return true;
- if(Object.values(S.originFeatChoices||{}).some(st=>st?.feat==="多才多藝"&&(st.picks||[]).includes(name)))return true;
+ if(effectiveOriginFeatChoices().some(st=>st?.feat==="多才多藝"&&(st.picks||[]).includes(name)))return true;
  if(asiEntries().some(({v})=>v?.t==="feat"&&(v.feat==="技藝專家"&&v.featSkill===name||["敏思","明察"].includes(v.feat)&&v.featUpgrade===name)))return true;
  if(S.level>=19&&S.boon==="技藝恩賜")return true;
  return false;
@@ -5051,6 +5052,11 @@ function featSpellDef(featName){
 /* 目前角色擁有的、會授予法術的專長(含來源標籤與儲存鍵) */
 function spellGrantFeats(){
  const out=[];
+ if(houseP0Enabled())for(const [slot,feat] of Object.entries(S.houseP0.compensation||{})){
+  if(!feat.startsWith("法術新手("))continue;
+  const def=featSpellDef(feat);
+  if(def)out.push({key:"oghouse"+slot,src:"房規 · 創角補償 "+slot.split("-").pop(),def,houseCompensationKey:slot});
+ }
  if(S.ruleset==="2024"&&S.bg){const d=featSpellDef(S.bg.feat);if(d)out.push({key:"ogbg",src:"背景「"+S.bg.n+"」",def:d})}
  if(S.spChoices.hFeat){const d=featSpellDef(S.spChoices.hFeat);if(d)out.push({key:"oghu",src:"人類·多才多藝",def:d})}
  if(S.ruleset==="2024"&&S.cls?.n==="邪術師"){
@@ -5078,6 +5084,7 @@ function featSpellChoicesReady2024(){
 function featGrantedSpells(options={}){
  const out=[];
  spellGrantFeats().forEach(g=>{
+   if(g.houseCompensationKey&&!houseCompensationChoiceReady(S.houseP0?.compensation?.[g.houseCompensationKey],g.houseCompensationKey))return;
    const ch=S.featSpells[g.key]||{};
    const add=(n,note)=>{const canon=normalizeSpellName2024(n),sp=spellDb().find(x=>x.n===canon);if(sp&&!out.some(o=>o.n===sp.n))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:g.def.label+"("+g.src+")",note})};
    g.def.fixed.forEach(n=>add(n));
@@ -5468,7 +5475,7 @@ function proficiencySummary14(){
  if(S.ruleset==="2024"){
    if(S.bgChoice2024?.tool)tools.push(S.bgChoice2024.tool);
    else (S.bg?.tool||"").split("、").filter(x=>x&&!/^一種/.test(x)&&!x.includes("組合")).forEach(x=>tools.push(x));
-   Object.values(S.originFeatChoices||{}).forEach(st=>(st?.picks||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
+   effectiveOriginFeatChoices().forEach(st=>(st?.picks||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
    const name=S.cls?.n,st=S.classChoices2024?.[name]||{},sub=S.sub!=null?PROG_2024[name]?.subs?.[S.sub]?.n:"";
    if(name==="吟遊詩人")tools.push(...[...new Set(st.classInstruments||[])].filter(x=>INSTRUMENTS_2014.includes(x)).slice(0,3));
    if(name==="武僧"&&[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014].includes(st.monkTool))tools.push(st.monkTool);
@@ -5864,7 +5871,7 @@ function featSkillState2024(includeBoon=true){
    if(S.cls.n==="武僧"&&sub==="慈悲之手"&&S.level>=3){skills.add("洞悉");skills.add("醫藥")}
  }
  speciesSkills().forEach(n=>skills.add(n));
- Object.values(S.originFeatChoices||{}).forEach(st=>{
+ effectiveOriginFeatChoices().forEach(st=>{
    if(st?.feat==="多才多藝")(st.picks||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>skills.add(x));
  });
  asiEntries().slice().sort((a,b)=>a.lv-b.lv).forEach(({v})=>{
@@ -6384,27 +6391,78 @@ function houseP0Entitlement(){
  const values=h.groups&&h.choice!=null?api.chooseAbilityGroup(h.groups,h.choice):null;
  return {compensation:values?api.compensationSlots(S.ruleset,h.profile,S.method,values):0,life:api.lifeSlotIds(S.ruleset,h.profile,S.level)};
 }
+// Independent entitlement and source; only complete choices enter canonical
+// feat calculations. Incomplete tool/spell choices remain visible but inert.
+function houseCompensationChoiceReady(feat,key){
+ if(!feat||!key||!houseP0Enabled())return false;
+ const spec=originFeatChoiceSpec2024(feat);
+ if(spec){
+  const st=S.originFeatChoices?.[key],picks=st?.[spec.key];
+  return st?.feat===feat&&Array.isArray(picks)&&picks.length===spec.max&&new Set(picks).size===spec.max&&picks.every(v=>spec.opts.includes(v));
+ }
+ if(feat.startsWith("法術新手(")){
+  const def=featSpellDef(feat),ch=S.featSpells?.["oghouse"+key]||{};
+  return !!def&&def.picks.every(pk=>{const v=ch[pk.k],opts=typeof pk.opts==="function"?pk.opts(ch):pk.opts;return v&&Array.isArray(opts)&&opts.includes(v)})&&ch.c1!==ch.c2;
+ }
+ return true;
+}
+function effectiveOriginFeatChoices(){
+ const active=new Set(houseCompensationRows().map(x=>x.key));
+ return Object.entries(S.originFeatChoices||{}).filter(([key])=>!key.startsWith("house-compensation-")||active.has(key)).map(([,st])=>st);
+}
+// Keep all Origin repeatability decisions in the shared official policy.
+// A legacy unqualified existing Magic Initiate only blocks that same feat;
+// it must not disable otherwise legal, unrelated Origin choices.
+function houseOriginEligible(existing,feat){
+ const p=window.HouseOriginRepeatPolicy5R;
+ if(!p||typeof p.eligible!=="function")return false;
+ const base=x=>String(x||"").split("(")[0];
+ const unknown=existing.filter(x=>!p.identity(x.feat).ok);
+ if(unknown.some(x=>base(x.feat)===base(feat)))return false;
+ const known=existing.filter(x=>p.identity(x.feat).ok);
+ return p.eligible(known,feat).ok;
+}
+function houseOriginPrior(){
+ return [
+  ...(S.bg?.feat?[{source:"background",feat:S.bg.feat}]:[]),
+  ...(S.spChoices?.hFeat?[{source:"human",feat:S.spChoices.hFeat}]:[])
+ ];
+}
 // Independent entitlement and source; never insert these into official ASI.
 function houseCompensationRows(){
  if(!houseP0Enabled())return [];
- const api=window.HouseRulesP0,e=houseP0Entitlement(),used=new Set([S.bg?.feat,S.spChoices?.hFeat].filter(Boolean));
+ const api=window.HouseRulesP0,e=houseP0Entitlement(),prior=houseOriginPrior();
  let selected;
  try{selected=api.validateCompensationSelections(S.houseP0.compensation,e.compensation)}catch{return []}
- return Object.entries(selected).filter(([,feat])=>FEATS[feat]&&!used.has(feat)).map(([key,feat])=>({key,feat,source:"房規 · 創角補償 "+key.split("-").pop()}));
+ return Object.entries(selected).filter(([key,feat])=>{
+  const legal=houseOriginEligible(prior,feat);
+  prior.push({source:key,feat}); // Reserve even incomplete choices to prevent another duplicate.
+  return legal&&!!FEATS[feat.split("(")[0]]&&houseCompensationChoiceReady(feat,key);
+ }).map(([key,feat])=>({key,feat,source:"房規 · 創角補償 "+key.split("-").pop()}));
 }
 function houseCompensationOptions(){
  if(!houseP0Enabled())return [];
- const used=new Set([...originFeats(),...Object.values(S.houseP0.compensation||{})]);
- return window.HouseRulesP0.compensationOriginFeats.filter(x=>FEATS[x]&&!used.has(x));
+ const base=f=>String(f||"").split("(")[0];
+ const granted=originFeats();
+ // originFeats already includes completed compensation feats; remove those copies
+ // before adding all compensation receipts, including incomplete selections.
+ for(const {feat} of houseCompensationRows()){
+  const i=granted.indexOf(feat);if(i>=0)granted.splice(i,1);
+ }
+ const prior=[
+  ...granted.map((feat,i)=>({source:"granted-"+i,feat})),
+  ...Object.entries(S.houseP0.compensation||{}).map(([source,feat])=>({source,feat}))
+ ];
+ return window.HouseRulesP0.compensationOriginFeats.filter(x=>FEATS[base(x)]&&houseOriginEligible(prior,x));
 }
 function houseFeatSlotsHTML(){
  const e=houseP0Entitlement(),api=window.HouseRulesP0,selected=S.houseP0.compensation||{},active=houseCompensationRows(),choices=houseCompensationOptions();
  return '<h3 class="group-title">房規專長名額</h3><div class="pb-info">創角補償：<b>'+e.compensation+'</b>；額外生活專長：<b>'+e.life.length+'</b>。與官方升級專長獨立，不增加附帶屬性。可以保留未使用名額。</div>'+
  api.compensationSlotIds(e.compensation).map((key,i)=>{
-  const feat=selected[key],valid=active.some(x=>x.key===key);
+  const feat=selected[key],valid=active.some(x=>x.key===key),spec=feat&&originFeatChoiceSpec2024(feat);
   return '<div class="asi-block" data-house-feat-slot="'+key+'"><div class="t">創角補償 '+(i+1)+'</div>'+
-   (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?'':' · 與官方起源專長衝突，暫不授予效果；請由 DM 核對')+'</p>'+(valid?'<p>'+featureInlineHTML(featDesc(feat))+'</p>':''):
-   '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>先開放已支援完整授予的六種無額外選擇起源專長。工具／技能／施法選擇及通用白名單尚待整合。</p>')+'</div>';
+   (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?' · 已完成選擇':' · 待完成附加選擇，尚不授予效果')+'</p>'+(valid?'<p>'+featureInlineHTML(featDesc(feat))+'</p>':'')+(spec?renderOriginFeatChoice2024(feat,key):feat.startsWith("法術新手(")?'<p>請於下方「專長法術選擇」完成施法屬性、兩道不同戲法及一環法術。</p>':''):
+   '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>十種官方起源專長均可選擇；工具、技能或法術必須完成附加選擇才生效。通用與生活白名單尚待核准。</p>')+'</div>';
  }).join("")+
  e.life.map(key=>'<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+key.split("-").pop()+' · 獨立生活專長</div><p>名額已保留，待核准白名單；可略過，不阻擋升級。</p></div>').join("");
 }
@@ -6714,7 +6772,7 @@ function skillPriorGrantSources(){
  const sources=new Map();
  (S.bg?.sk||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>sources.set(x,"背景"));
  speciesSkills().filter(x=>ALL_SKILLS.includes(x)).forEach(x=>{if(!sources.has(x))sources.set(x,"種族")});
- if(S.ruleset==="2024")Object.values(S.originFeatChoices||{}).forEach(st=>{
+ if(S.ruleset==="2024")effectiveOriginFeatChoices().forEach(st=>{
    if(st?.feat&&featId5R(st.feat)==="skilled")
      (st.picks||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>{if(!sources.has(x))sources.set(x,"起源專長")});
  });
@@ -7400,7 +7458,10 @@ function renderLevel(){
  });
  body.querySelectorAll("[data-originpick]").forEach(btn=>btn.onclick=()=>{
    const key=btn.dataset.originpick,feat=S.originFeatChoices?.[key]?.feat||"",st=originFeatState2024(key,feat),field=btn.dataset.originfield,a=Array.isArray(st[field])?st[field]:(st[field]=[]),i=a.indexOf(btn.dataset.value),max=+btn.dataset.max;
-   if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);renderLevel();update();
+   if(key.startsWith("house-compensation-")&&!houseP0CanRoll())return;
+   const old=a.slice();if(i>=0)a.splice(i,1);else if(a.length<max)a.push(btn.dataset.value);
+   if(key.startsWith("house-compensation-")&&!saveCurrent(true)){st[field]=old;toast("未能保存附加選擇");return}
+   renderLevel();update();
  });
  body.querySelectorAll("[data-mm]").forEach(b=>b.onclick=()=>{
    const n=b.dataset.mm;
@@ -7415,7 +7476,9 @@ function renderLevel(){
        const ch=S.featSpells[key]||{};
        ch[sel.dataset.fsk]=sel.value;
        if(sel.dataset.fsk==="rc"){ch.r1="";ch.r2=""}
+       const old=S.featSpells[key];
        S.featSpells[key]=ch;
+       if(key.startsWith("oghouse")&&!saveCurrent(true)){S.featSpells[key]=old;toast("未能保存專長法術");return}
        renderLevel();update();
      };
    });
@@ -8933,6 +8996,24 @@ function validateHouseP0Save(o){
  });
  const count=h.groups&&h.choice!=null?api.compensationSlots(o.ruleset,h.profile,o.method,api.chooseAbilityGroup(h.groups,h.choice)):0;
  const compensation=api.validateCompensationSelections(h.compensation,count);
+ const prior=[
+  ...(BACKGROUNDS.find(x=>x.n===o.bg)?.feat?[{source:"background",feat:BACKGROUNDS.find(x=>x.n===o.bg).feat}]:[]),
+  ...(o.spChoices?.hFeat?[{source:"human",feat:o.spChoices.hFeat}]:[])
+ ];
+ for(const [key,feat] of Object.entries(compensation)){
+  if(!houseOriginEligible(prior,feat))throw Error("Duplicate Origin feat");
+  prior.push({source:key,feat});
+  const spec=originFeatChoiceSpec2024(feat),st=o.originFeatChoices?.[key];
+  if(st!=null){
+   if(!spec||st.feat!==feat||!Array.isArray(st[spec.key])||st[spec.key].length>spec.max||new Set(st[spec.key]).size!==st[spec.key].length||st[spec.key].some(v=>!spec.opts.includes(v)))throw Error("Invalid compensation options");
+  }
+  if(feat.startsWith("法術新手(")){
+   const ch=o.featSpells?.["oghouse"+key],def=featSpellDef(feat);
+   if(ch!=null){
+    if(!ch||typeof ch!=="object"||Array.isArray(ch)||!def||Object.keys(ch).some(k=>!def.picks.some(pk=>pk.k===k))||Object.entries(ch).some(([k,v])=>{const pk=def.picks.find(p=>p.k===k),opts=typeof pk.opts==="function"?pk.opts(ch):pk.opts;return !Array.isArray(opts)||!opts.includes(v)})||(ch.c1&&ch.c2&&ch.c1===ch.c2))throw Error("Invalid compensation spell choices");
+   }
+  }
+ }
  return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{})};
 }
 /* 容錯讀取:認不出的條目跳過並彙總告知 */
