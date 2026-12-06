@@ -16,6 +16,25 @@ if(!jsFiles.length)throw Error("NO_CLOUD_JS");
 // Manifest is generated before Git checkout; verify actual files, not just URLs.
 const declared=JSON.parse(fs.readFileSync(path.join(bundleDir,"build-manifest.json"),"utf8"));
 if(declared.mode!=="PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED"||!Array.isArray(declared.files)||declared.files.length<3)throw Error("MISSING_RELEASE_MANIFEST");
+// Fail deployment if a previously built, hash-valid cloud bundle no longer
+// matches today's Creator Sync source (e.g. main changed but cloud-vault did not).
+if(declared.creatorSync===true){
+ for(const file of [
+  "cloud-free/src/creator-cloud-sync.ts",
+  "cloud-free/src/creator-cloud-sync-panel.tsx",
+  "cloud-free/src/cloud-client.ts",
+  "cloud-free/src/local-roster.ts",
+  "cloud-free/src/main.tsx",
+  "cloud-free/src/creator-entry.tsx",
+  "cloud-free/src/signup-local-merge.ts",
+  "cloud-free/src/vault-actions.ts",
+  "cloud-free/convex/lib/characterPayload.ts"
+ ]){
+  const actual=crypto.createHash("sha256").update(
+   fs.readFileSync(path.join(root,file),"utf8").replace(/\r\n/g,"\n")).digest("hex");
+  if(!declared.sourceInputs||declared.sourceInputs[file]!==actual)throw Error("STALE_CREATOR_SOURCE_BUNDLE:"+file);
+ }
+}
 for(const asset of declared.files){
  if(typeof asset.file!=="string"||!/^([A-Za-z0-9._-]+|assets\/[A-Za-z0-9._-]+)$/.test(asset.file)||!(/^[a-f0-9]{64}$/.test(asset.sha256)))throw Error("INVALID_MANIFEST_ITEM");
  const full=path.resolve(bundleDir,asset.file);
@@ -39,6 +58,12 @@ if(declared.creatorSync===true){
  const bridge=fs.readFileSync(path.join(bundleDir,bridgeFile),"utf8");
  const tags=[...bridge.matchAll(/<script type="module" crossorigin src="\.\/assets\/([A-Za-z0-9._-]+\.js)"><\/script>|<link rel="(modulepreload|stylesheet)" crossorigin href="\.\/assets\/([A-Za-z0-9._-]+\.(?:js|css))">/g)];
  if(tags.filter(m=>m[1]).length!==1)throw Error("CREATOR_ENTRY_SCRIPT_REQUIRED");
+ const activeJs=tags.filter(m=>m[1]||m[2]==="modulepreload").map(m=>m[1]||m[3]).filter(f=>f.endsWith(".js"));
+ const liveCode=activeJs.map(f=>fs.readFileSync(path.join(bundleDir,"assets",f),"utf8")).join("\n");
+ // A source version with safe F5 recovery must not ship its older cached entry
+ // merely because site-version.json was stamped with the new Git commit.
+ if(fs.readFileSync(path.join(root,"cloud-free/src/creator-cloud-sync.ts"),"utf8").includes("CLOUD_BASELINE_MISMATCH")
+    && !liveCode.includes("CLOUD_BASELINE_MISMATCH"))throw Error("STALE_ACTIVE_CREATOR_F5_BUNDLE");
  bridgeTags=tags.map(m=>{
   const file=m[1]||m[3];
   if(!declared.files.some(x=>x.file==="assets/"+file))throw Error("UNMANIFESTED_CREATOR_ASSET");

@@ -75,10 +75,26 @@ for(const name of ["index.html","creator-bridge.html"]){
  fs.writeFileSync(htmlOutput,fs.readFileSync(htmlOutput,"utf8").replace(/\r+\n/g,"\n"),"utf8");
 }
 const readHash=(file)=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+// Git stores source as LF; Windows checkout uses CRLF. Pin canonical
+// Git bytes, not platform-specific working-tree newlines.
+const readSourceHash=(file)=>crypto.createHash("sha256").update(
+ fs.readFileSync(file,"utf8").replace(/\r\n/g,"\n")).digest("hex");
 const manifest={
  source:"cloud-free React/Vite original build",
  mode:staging?"QA_STAGING_LOCAL_ONLY":production?"PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED":"INERT_NO_ENDPOINT_PENDING_PRODUCTION_GATE",
  creatorSync:googleCandidate,
+ // Keep the published bundle tied to the exact source that was compiled.
+ sourceInputs:Object.fromEntries([
+  "cloud-free/src/creator-cloud-sync.ts",
+  "cloud-free/src/creator-cloud-sync-panel.tsx",
+  "cloud-free/src/cloud-client.ts",
+  "cloud-free/src/local-roster.ts",
+  "cloud-free/src/main.tsx",
+  "cloud-free/src/creator-entry.tsx",
+  "cloud-free/src/signup-local-merge.ts",
+  "cloud-free/src/vault-actions.ts",
+  "cloud-free/convex/lib/characterPayload.ts"
+ ].map(file=>[file,readSourceHash(path.join(root,file))])),
  retainedAssets:[...retained.keys()],
  files:["index.html","creator-bridge.html",...files.map(f=>"assets/"+f),...retained.keys()].map(f=>({file:f,sha256:readHash(path.join(target,f))})),
 };
