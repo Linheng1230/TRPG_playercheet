@@ -188,6 +188,7 @@ const shade=document.createElement("div");
 shade.id="journeyShade";shade.hidden=true;shade.setAttribute("aria-hidden","true");document.body.append(shade);
 const caption=document.createElement("div");
 caption.setAttribute("aria-live","polite");
+caption.style.whiteSpace=coachHint.style.whiteSpace="pre-line";
 const back=coachButton("journeyBack","上一步"),next=coachButton("journeyNext","下一步"),close=coachButton("journeyClose","結束教學");
 pointer.append(caption,back,next,close);
 pointer.addEventListener("keydown",event=>{
@@ -311,8 +312,22 @@ function targets(){
   break;
  }
  case 5:{
-  if(ready)break;
   const root="#lvlBody ";
+  // Reuse the exact options, translated names and descriptions rendered by
+  // the creator. Keep answered groups available for review with 上一步.
+  for(const key of ["order","strike"]){
+   const selector="button[data-"+key+"]:enabled";
+   const options=find(root+selector)?.closest(".bonus-mode");
+   if(!options)continue;
+   const selected=options.querySelector(".active");
+   const descriptions=Array.from(options.querySelectorAll(selector),button=>
+    button.textContent.trim()+" · "+button.dataset.choiceDescription
+   );
+   const intro=selected?"已選「"+selected.textContent.trim()+"」。可以改選，或繼續。":"這裡必須二選一。先比較效果，再按下方按鈕。";
+   add(key,options,[intro,...descriptions].join("\n"),!selected);
+   if(!selected)return rows;
+  }
+  if(ready)break;
   const confirm=find(root+".class-confirm-controls button.btn-next:enabled,"+root+"#subclassConfirm button:enabled");
   const field=Array.from(document.querySelectorAll("#lvlBody select:enabled:not(#multiAdd)")).find(x=>visible(x)&&!x.value);
   const multi=Array.from(document.querySelectorAll(root+"[data-max]:enabled:not(.selected)")).find(visible);

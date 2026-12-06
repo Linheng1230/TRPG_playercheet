@@ -6820,7 +6820,7 @@ function renderLevel(){
  if(S.ruleset==="2024"&&orderSpec){
    const cur=orderSpec.list.find(o=>o.n===S[orderSpec.key]);
    html+=`<h3 class="group-title">${orderSpec.title}</h3>
-   <div class="bonus-mode">${orderSpec.list.map(o=>`<button data-order="${o.n}" class="${S[orderSpec.key]===o.n?"active":""}">${displayName5R("classOptions",o.n)}</button>`).join("")}</div>
+   <div class="bonus-mode">${orderSpec.list.map(o=>`<button data-order="${o.n}" data-choice-description="${escFeatureHTML(o.d)}" class="${S[orderSpec.key]===o.n?"active":""}">${displayName5R("classOptions",o.n)}</button>`).join("")}</div>
    <div class="pb-info" style="margin-top:8px">${cur?cur.d:"該選擇會影響你的護甲/武器熟練或戲法數量。"}</div>`;
  }
  /* 牧師 7 級:受祝打擊 / 德魯伊 7 級:元素之怒 */
@@ -6830,7 +6830,7 @@ function renderLevel(){
    if(pcLevel>=7){
      const cur=strikeSpec.list.find(o=>o.n===S[strikeSpec.key]);
      html+=`<h3 class="group-title">${strikeSpec.title}</h3>
-     <div class="bonus-mode">${strikeSpec.list.map(o=>`<button data-strike="${o.n}" class="${S[strikeSpec.key]===o.n?"active":""}">${displayName5R("classOptions",o.n)}</button>`).join("")}</div>
+     <div class="bonus-mode">${strikeSpec.list.map(o=>`<button data-strike="${o.n}" data-choice-description="${escFeatureHTML(o.d)}" class="${S[strikeSpec.key]===o.n?"active":""}">${displayName5R("classOptions",o.n)}</button>`).join("")}</div>
      <div class="pb-info" style="margin-top:8px">${cur?cur.d:"升級時可更換該選擇。"}</div>`;
    }else{
      html+=`<div class="pb-info">升至 <b>7 級</b>後在${strikeSpec.title.split("(")[0]}中二選一。</div>`;
@@ -10528,7 +10528,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261206-guide"></script>
+<script src="assets/academy-guided-creator.js?v=20261207-order"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261206-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
