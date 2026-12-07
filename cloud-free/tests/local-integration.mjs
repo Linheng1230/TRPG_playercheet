@@ -93,8 +93,13 @@ try {
   code=randomBytes(32).toString("hex");
   const codeHash=createHash("sha256").update(code).digest("hex");
   await a.mutation(api.campaigns.issueInvite,{campaignId:campaign,codeHash,expiresAt:Date.now()+3600000});
-  await b.mutation(api.campaigns.join,{codeHash});
+  // A stale client cannot silently consume this invitation; V2 is mandatory.
   await rejected(()=>b.mutation(api.campaigns.join,{codeHash}));
+  const joined=await b.mutation(api.campaigns.join,{codeHash,clientProtocol:"v2"});
+  assert.equal(joined.status,"joined");
+  assert.equal(joined.campaignId,campaign);
+  // The V2 API returns an explicit invalid status rather than throwing on replay.
+  assert.equal((await b.mutation(api.campaigns.join,{codeHash,clientProtocol:"v2"})).status,"invalid");
  });
  await test("B cannot read DM roster before sharing or invoke DM endpoint",async()=>{
   assert.deepEqual(await a.query(api.campaigns.dmRoster,{campaignId:campaign}),[]);

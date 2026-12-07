@@ -15,9 +15,11 @@ export function characterDisplayName(originalJson: string): string {
   return "未命名冒險者";
 }
 
+export type NativeSaveVersion = 9 | 10 | 11 | 12;
+
 export type ValidatedCharacter = {
   characterId: string;
-  saveVersion: 9 | 10;
+  saveVersion: NativeSaveVersion;
   ruleset: "2014" | "2024";
 };
 
@@ -29,8 +31,55 @@ export function validateCharacterJson(originalJson: string): ValidatedCharacter 
   try { value = JSON.parse(originalJson); } catch { throw new Error("INVALID_JSON"); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_SAVE");
   const save = value as Record<string, unknown>;
-  if (save.v !== 9 && save.v !== 10) throw new Error("UNSUPPORTED_SAVE_VERSION");
+  if (save.v !== 9 && save.v !== 10 && save.v !== 11 && save.v !== 12) throw new Error("UNSUPPORTED_SAVE_VERSION");
   if (save.ruleset !== "2014" && save.ruleset !== "2024") throw new Error("UNSUPPORTED_RULESET");
   if (typeof save.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/.test(save.id)) throw new Error("INVALID_CHARACTER_ID");
+  // v11 reserves the 2024-only Life Feat, v12 carries opt-in House P0.
+  // Cloud stores opaque native JSON; it must never downgrade or reinterpret rule effects.
+  if ((save.v === 11 || save.v === 12) && save.ruleset !== "2024") throw new Error("UNSUPPORTED_SAVE_RULESET");
+  if (save.houseP0 != null && save.v !== 12) throw new Error("HOUSE_PROFILE_VERSION_MISMATCH");
+  if (save.v === 12) {
+    // The actual Creator rejects House P0 on WoW identities. Cloud must fail
+    // closed too, even for hand-edited JSON; v9-v11 opaque saves stay readable.
+    const choices = save.spChoices;
+    const wowOrigin = choices != null && typeof choices === "object" && !Array.isArray(choices) &&
+      Boolean((choices as Record<string, unknown>).wowOriginId);
+    if (save.dlcId === "wow-2026" || Boolean(save.wowClassId) ||
+        Boolean(save.wowSpecializationId) || Boolean(save.wowProvider) || wowOrigin)
+      throw new Error("HOUSE_WOW_MODE_CONFLICT");
+    const house = save.houseP0;
+    if (!house || typeof house !== "object" || Array.isArray(house)) throw new Error("INVALID_HOUSE_PROFILE");
+    const profile = house as Record<string, unknown>;
+    if (typeof profile.profile !== "string" || !/^house-2024-v[0-9]+\.[0-9]+$/.test(profile.profile) ||
+        !profile.hp || typeof profile.hp !== "object" || Array.isArray(profile.hp)) throw new Error("INVALID_HOUSE_PROFILE");
+  }
+
   return { characterId: save.id, saveVersion: save.v, ruleset: save.ruleset };
+}
+
+
+/** Identity of a Cloud Save's rules mode. A different mode must use a new
+ * character ID/copy, never mutate a stored character in place. */
+export function cloudModeIdentity(originalJson:string):string{
+  const parsed=validateCharacterJson(originalJson);
+  const save=JSON.parse(originalJson) as Record<string,unknown>;
+  if(save.dlcId==="wow-2026"){
+    const p=save.wowProvider&&typeof save.wowProvider==="object"&&!Array.isArray(save.wowProvider)
+      ?save.wowProvider as Record<string,unknown>:{};
+    return parsed.ruleset+":wow-2026:"+String(p.campaignId??"unbound");
+  }
+  const choices=save.spChoices&&typeof save.spChoices==="object"&&!Array.isArray(save.spChoices)
+    ?save.spChoices as Record<string,unknown>:{};
+  if(save.dlcId!=null||save.wowClassId!=null||save.wowSpecializationId!=null||
+     save.wowProvider!=null||choices.wowOriginId!=null)
+    return parsed.ruleset+":unknown-private-mode";
+  if(parsed.saveVersion===12)return "2024:house-v12";
+  if(parsed.saveVersion===11)return "2024:life-v11";
+  if(save.method==="double-ordered"||save.houseBoonLifeNoAsi===true)
+    return parsed.ruleset+":legacy-house";
+  return parsed.ruleset+":core";
+}
+export function assertCloudSaveModeUpdateAllowed(before:string,after:string):void{
+  if(cloudModeIdentity(before)!==cloudModeIdentity(after))
+    throw Error("CLOUD_MODE_CHANGE_REQUIRES_COPY");
 }

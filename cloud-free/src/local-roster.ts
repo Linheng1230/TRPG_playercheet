@@ -1,6 +1,6 @@
-// Thin adapter for the canonical D&D 5R v9/v10 same-origin localStorage roster.
+// Thin adapter for the canonical D&D 5R v9?v12 same-origin localStorage roster.
 // No writes without an explicit player operation; no dependency on creator internals.
-import { validateCharacterJson } from "../convex/lib/characterPayload";
+import { validateCharacterJson, type NativeSaveVersion } from "../convex/lib/characterPayload";
 
 export const ROSTER_KEY = "dnd5r:roster";
 export const CHARACTER_KEY_PREFIX = "dnd5r:char:";
@@ -11,7 +11,7 @@ export type LocalCharacter = {
   id: string;
   name: string;
   ruleset: "2014" | "2024";
-  saveVersion: 9 | 10;
+  saveVersion: NativeSaveVersion;
   localTimestamp: number;
 };
 
@@ -133,6 +133,7 @@ export function importCloudSaveToLocal(
         storage.getItem(characterStorageKey(id)) !== null ||
         roster.some(row => row?.id === id)) throw Error("COPY_ID_COLLISION");
     const original = JSON.parse(raw) as LocalSave;
+    if(original.dlcId==="wow-2026")throw Error("WOW_CHARACTER_COPY_REQUIRES_AUTHORIZATION");
     storedRaw = JSON.stringify({ ...original, id, ts: Date.now() });
     validateCharacterJson(storedRaw);
     status = "copied";

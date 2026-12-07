@@ -74,7 +74,9 @@ const placement=async(page,kind,inline)=>{
    assert(!(await page.locator("#next0").isDisabled()),"confirmed 2024 class enables next step");
    await placement(page,"class",inline);
    await page.evaluate(()=>go(2));
-   const methodSizes=await page.locator("#methodTabs button").evaluateAll(btns=>btns.map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)})));
+   assert.equal(await page.locator("#houseOrderedMethod").isVisible(),false,"official profile must hide ordered house method");
+   const methodSizes=await page.locator("#methodTabs button:visible").evaluateAll(btns=>btns.map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)})));
+   assert.equal(methodSizes.length,4,"official profile retains exactly four ability methods");
    assert(methodSizes.every(x=>x.h>=44&&x.font>=15),"accessible method controls "+width+" "+JSON.stringify(methodSizes));
    await page.evaluate(()=>go(1));
    await page.locator("#bgGrid .pick-card").filter({hasText:"罪犯"}).first().click();

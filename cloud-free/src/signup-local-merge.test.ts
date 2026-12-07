@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeLocalIntoCloud, shouldAutoMergeAfterAuth, type CloudCharacterRef, type MergeOperations } from "./signup-local-merge";
+import { isNativeCloudSyncEligible } from "./creator-cloud-sync";
 import { ROSTER_KEY, characterStorageKey, type RosterStorage } from "./local-roster";
 
 class TestStorage implements RosterStorage {
@@ -58,6 +59,19 @@ describe("one-time new account local->cloud additive merge",()=>{
     expect(result).toEqual({eligible:2,added:2,identical:0,conflicts:[],failed:[],unsupported:0});
     expect(x.mutations).toEqual([a,b]);expect([...x.storage.data.entries()]).toEqual(localBefore);
     expect(x.cloud.get("cNew2014")?.raw).toBe(b);
+  });
+  it("uploads explicitly allowed v11/v12 local saves byte-for-byte and leaves legacy saves intact",async()=>{
+    const old=save("cLegacy2014","2014");
+    const life=JSON.stringify({...JSON.parse(save("cLife")),v:11,houseBoonLifeNoAsi:true});
+    const house=JSON.stringify({...JSON.parse(save("cHouse")),v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
+    const x=setup(old,life,house);const before=[...x.storage.data.entries()];
+    const r=await mergeLocalIntoCloud(x.storage,x.api);
+    expect(r).toMatchObject({eligible:3,added:3,unsupported:0});
+    expect(x.mutations).toEqual([old,life,house]);
+    expect(x.cloud.get("cHouse")?.raw).toBe(house);
+    expect([...x.storage.data.entries()]).toEqual(before);
+    const again=await mergeLocalIntoCloud(x.storage,x.api);
+    expect(again).toMatchObject({added:0,identical:3});
   });
   it("is idempotent: a second merge skips identical bytes",async()=>{
     const x=setup(save("cSame"));
@@ -129,4 +143,37 @@ describe("one-time new account local->cloud additive merge",()=>{
     expect(result.added).toBe(1);expect(x.cloud.size).toBe(2);
     expect(x.cloud.get("cDifferent")?.raw).toBe(save("cDifferent"));
   });
+});
+
+describe("Cloud release mode integration excludes local-only saves before network",()=>{
+ const privateSaves=()=>{
+  const base=JSON.parse(save("cHouseLocal"));
+  return [
+   JSON.stringify({...base,id:"cLifeLocal",v:11,houseBoonLifeNoAsi:true}),
+   JSON.stringify({...base,id:"cHouseLocal",v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}}),
+   JSON.stringify({...base,id:"cWowLocal",v:10,dlcId:"wow-2026",wowClassId:"monk"}),
+   JSON.stringify({...base,id:"cWowOrigin",v:10,spChoices:{wowOriginId:"elf:wowsptBloodElf00"}}),
+  ];
+ };
+ const releaseAllowed=(st:RosterStorage)=>(id:string)=>isNativeCloudSyncEligible(st.getItem(characterStorageKey(id))??"");
+ it("no eligible local-only saves: no Cloud list, upload or owner binding",async()=>{
+  const raws=privateSaves(),x=setup(...raws),before=[...x.storage.data.entries()];
+  const api:MergeOperations={
+   listMine:async()=>{throw Error("MUST_NOT_QUERY")},
+   getJson:async()=>{throw Error("MUST_NOT_READ")},
+   createOnly:async()=>{throw Error("MUST_NOT_UPLOAD")},
+  };
+  const result=await mergeLocalIntoCloud(x.storage,api,releaseAllowed(x.storage));
+  expect(result).toEqual({eligible:0,added:0,identical:0,conflicts:[],failed:[],unsupported:4});
+  expect([...x.storage.data.entries()]).toEqual(before);
+  expect(x.mutations).toHaveLength(0);
+ });
+ it("mixed roster: only original v9/v10 source uploads and private/House JSON stays local",async()=>{
+  const original=save("cSafe2024"),old2014=save("cSafe2014","2014");
+  const x=setup(original,old2014,...privateSaves()),before=[...x.storage.data.entries()];
+  const result=await mergeLocalIntoCloud(x.storage,x.api,releaseAllowed(x.storage));
+  expect(result).toMatchObject({eligible:2,added:2,unsupported:4,failed:[]});
+  expect(x.mutations).toEqual([original,old2014]);
+  expect([...x.storage.data.entries()]).toEqual(before);
+ });
 });

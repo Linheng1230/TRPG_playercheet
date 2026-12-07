@@ -3,7 +3,7 @@ import { importCloudSaveToLocal, type RosterStorage } from "./local-roster";
 export const LEGACY_CURRENT_CHARACTER_KEY = "dnd5r:current";
 export type CloudOpenResult = { id: string; status: "created" | "copied" | "identical" };
 
-/** Thin cross-page handoff to the existing v9/v10 creator; no explicit second import step.
+/** Thin cross-page handoff to the existing v9?v12 creator; no explicit second import step.
  * Never replaces a different existing local save; uses the canonical adapter's copy branch.
  */
 export function stageCloudCharacterForOpen(
@@ -14,6 +14,7 @@ export function stageCloudCharacterForOpen(
 ): CloudOpenResult {
   let result = importCloudSaveToLocal(storage, originalJson);
   if (result.status === "conflict") {
+    if (JSON.parse(originalJson)?.dlcId === "wow-2026") throw new Error("WoW 角色有不同本機版本，已保留雙方資料；請先處理版本衝突。");
     if (!confirmCopy()) throw new Error("已取消開啟；本機與雲端資料均保留。");
     result = importCloudSaveToLocal(storage, originalJson, "copy", newId);
     if (result.status !== "copied") throw new Error("無法保留雲端角色副本。");

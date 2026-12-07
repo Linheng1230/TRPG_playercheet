@@ -46,12 +46,32 @@ async function remember(storage:RosterStorage,ownerId:string,id:string,row:Cloud
   storage.setItem(key(id),JSON.stringify({ownerId,baseline:{ownerId,revision:row.revision,digest}}));
   return row;
 }
+/** Until the original Production Cloud release gate clears, new modes remain local-only.
+ * This intentionally does NOT change the validated Save schema or 2014/2024 v9/v10 CAS.
+ * Any private WoW identity/lineage must not leave this device through Cloud Sync.
+ */
+export function isNativeCloudSyncEligible(raw:string):boolean{
+  try{
+    const c=validateCharacterJson(raw);
+    if(c.saveVersion!==9&&c.saveVersion!==10)return false;
+    const save=JSON.parse(raw) as Record<string,unknown>;
+    const choices=save.spChoices;
+    const origin=choices&&typeof choices==="object"&&!Array.isArray(choices)?choices as Record<string,unknown>:null;
+    return save.method!=="double-ordered"&&save.houseP0==null&&save.houseBoonLifeNoAsi!==true&&
+      save.dlcId==null&&save.wowClassId==null&&save.wowSpecializationId==null&&save.wowProvider==null&&
+      origin?.wowOriginId==null&&origin?.wowOriginFactionId==null;
+  }catch{return false;}
+}
+function requireCloudEligible(raw:string){
+  if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+}
 /** One explicit opt-in, followed by CAS updates using acknowledged revisions. */
 export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:string,id:string,isCurrent:()=>boolean){
   assertCurrent(isCurrent);assertOwner(storage,id,ownerId);
   const raw=readLocalRaw(storage,id);
+  // Fail closed before binding or even a read-only list() request.
+  requireCloudEligible(raw);
   const binding=getBinding(storage,id);
-  if(!binding)storage.setItem(key(id),JSON.stringify({ownerId}));
   const baseline=binding?.baseline;
   const digest=await saveDigest(raw);
   assertCurrent(isCurrent);assertOwner(storage,id,ownerId);
@@ -61,6 +81,8 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
   if(rows.length){
     const remote=await api.read(rows[0]._id);
     assertCurrent(isCurrent);checkRecord(remote,ownerId,id);
+    // An existing later-mode Cloud row must never be downgraded by an old v10 tab.
+    requireCloudEligible(remote.originalJson);
     if(remote.revision<rows[0].revision||(baseline&&remote.revision<baseline.revision))throw Error("CLOUD_STALE_READ");
     if(await saveDigest(remote.originalJson)===digest)return remember(storage,ownerId,id,remote,isCurrent);
     if(!baseline||baseline.revision!==remote.revision)throw Error("REVISION_CONFLICT");
@@ -77,6 +99,8 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
 export async function resumeNativeCloudSave(storage:RosterStorage,api:CloudApi,ownerId:string,id:string,isCurrent:()=>boolean){
   assertCurrent(isCurrent);assertOwner(storage,id,ownerId);
   const local=readLocalRaw(storage,id);
+  // Also guards F5 session resume and automatic 1.2-second sync ticks.
+  requireCloudEligible(local);
   const baseline=getBinding(storage,id)?.baseline;
   if(!baseline)return {record:await syncNativeSave(storage,api,ownerId,id,isCurrent),refreshed:false};
   const rows=(await api.list()).filter(x=>x.characterId===id);
@@ -84,6 +108,7 @@ export async function resumeNativeCloudSave(storage:RosterStorage,api:CloudApi,o
   if(rows.length!==1)throw Error("REVISION_CONFLICT");
   const remote=await api.read(rows[0]._id);
   assertCurrent(isCurrent);checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
+  requireCloudEligible(remote.originalJson);
   if(remote.revision<rows[0].revision||remote.revision<baseline.revision)throw Error("CLOUD_STALE_READ");
   const remoteDigest=await saveDigest(remote.originalJson);
   const localDigest=await saveDigest(local);
@@ -102,6 +127,8 @@ export async function readNativeCloudSave(storage:RosterStorage,api:CloudApi,own
   assertCurrent(isCurrent);
   const remote=await api.read(recordId);
   assertCurrent(isCurrent);
+  // Remote records cannot silently import a future/private mode into the original Cloud path.
+  requireCloudEligible(remote.originalJson);
   const id=remote.characterId;checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
   const old=getBinding(storage,id)?.baseline;
   if(old&&old.revision>remote.revision)throw Error("CLOUD_STALE_READ");
@@ -120,12 +147,12 @@ export async function readNativeCloudSave(storage:RosterStorage,api:CloudApi,own
     importCloudSaveToLocal(adapter,remote.originalJson);
     const replacement=JSON.parse(adapter.getItem(ROSTER_KEY)??"[]")[0];
     if(storage.getItem(rkey)!==raw||storage.getItem(ROSTER_KEY)!==before)throw Error("LOCAL_REVISION_CONFLICT");
-    if(!getBinding(storage,id))storage.setItem(key(id),JSON.stringify({ownerId}));
+    // Only remember() binds after the entire import and verified readback succeed.
     storage.setItem(rkey,remote.originalJson);
     try{storage.setItem(ROSTER_KEY,JSON.stringify(rows.map(x=>x?.id===id?replacement:x)));}
     catch(e){if(storage.getItem(rkey)===remote.originalJson)storage.setItem(rkey,raw);throw e;}
   }else{
-    if(!getBinding(storage,id))storage.setItem(key(id),JSON.stringify({ownerId}));
+    // Only remember() binds after the entire import and verified readback succeed.
     const result=importCloudSaveToLocal(storage,remote.originalJson);
     if(result.status==="conflict")throw Error("LOCAL_REVISION_CONFLICT");
   }

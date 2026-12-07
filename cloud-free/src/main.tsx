@@ -10,23 +10,28 @@ import { extractNativeSave, importCloudSaveToLocal, readLocalCharacters, readLoc
 import { mergeLocalIntoCloud, type LocalMergeResult } from "./signup-local-merge";
 import { makeInviteCode, normalizeInviteCode } from "../convex/lib/inviteCodes";
 import { stageCloudCharacterForOpen } from "./vault-actions";
+import { readWowCharacterScope, assertWowProviderBinding } from "../convex/lib/wowCharacterScope";
+import { WOW_PRIVATE_RULE_STAGE_KEY, type WowPrivateRuleProviderRow } from "./wow-private-rules";
+import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA256, WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256, stageWowPrivateRulesForCreator, verifyWowPrivateRuleProvider } from "./wow-private-rules";
+import { sha256Text } from "../convex/lib/wowPrivateManifest";
+import {WowRenownPanel} from "./wow-renown-panel";
+import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
+import {DmCharacterSheet} from "./dm-character-sheet";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
-import {canUseLocalCharacter} from "./creator-cloud-sync";
+import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
+import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
+import {validateCharacterJson} from "../convex/lib/characterPayload";
 import "./style.css";
 import "./creator-entry.css";
 
 
 type AnyDoc = Record<string, any>;
 
-function decodeSave(raw: string): { id: string; ruleset: string; version: number; name: string } {
-  if (new TextEncoder().encode(raw).byteLength > 512 * 1024) throw Error("角色 JSON 超過 512KB 上限");
-  const s: unknown = JSON.parse(raw);
-  if (!s || typeof s !== "object" || Array.isArray(s)) throw Error("JSON 不是角色物件");
-  const o = s as Record<string, any>;
-  if ((o.v !== 9 && o.v !== 10) || !["2014","2024"].includes(o.ruleset) || typeof o.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/.test(o.id)) {
-    throw Error("角色存檔必須是 D&D 5R 原生 { v:9|10, id, ruleset:2014|2024 }");
-  }
-  return { id:o.id, ruleset:o.ruleset, version:o.v, name:String(o.meta?.name || o.cls || "未命名角色").slice(0,80) };
+function decodeSave(raw:string):{id:string;ruleset:string;version:number;name:string}{
+  const parsed=validateCharacterJson(raw);
+  const o=JSON.parse(raw) as Record<string,any>;
+  return {id:parsed.characterId,ruleset:parsed.ruleset,version:parsed.saveVersion,
+    name:String(o.meta?.name||o.cls||"未命名角色").slice(0,80)};
 }
 function downloadJson(raw: string, name: string) {
   const blob = new Blob([raw], {type:"application/json;charset=utf-8"});
@@ -51,6 +56,9 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const guardLocal=(id:string,expectedOwner:string|undefined)=>{
     if(syncEnabled&&(!expectedOwner||!canUseLocalCharacter(localStorage,id,expectedOwner)))throw Error("本機角色已綁定其他帳號或歸屬未確認。");
   };
+  // Shared canonical release policy also covers manual uploads and signup merge.
+  const cloudUploadEligible=(id:string)=>{try{return isNativeCloudSyncEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
+  const manualUploadEligible=(id:string)=>{try{return isManualCloudUploadEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
   const list=useQuery(anyApi.characters.listMine) as AnyDoc[] | undefined;
   const upload=useMutation(anyApi.characters.upload);
   const remove=useMutation(anyApi.characters.remove);
@@ -86,15 +94,22 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     if(pending)return;
     setPending(true);setMergeSummary(null);setMessage("正在將本機角色安全合併至雲端…");
     try{
-      const expectedOwner=await ownerNow();
+      // If every local Save is House/WoW, don't query identity or any Cloud endpoint.
+      // Otherwise resolve the signed-in owner before merge, preserving signup timing.
+      const haveEligible=readLocalCharacters(window.localStorage).some(c=>cloudUploadEligible(c.id));
+      const expectedOwner=haveEligible?await ownerNow():undefined;
       const result=await mergeLocalIntoCloud(window.localStorage,{
         listMine:async()=>await client!.query(anyApi.characters.listMine,{}) as { _id:string; characterId:string; revision:number }[],
         getJson:async id=>String((await client!.query(anyApi.characters.getMineForDownload,{id}) as AnyDoc).originalJson),
         createOnly:async raw=>{
-          guardLocal(decodeSave(raw).id,expectedOwner);
-          return await upload({originalJson:raw,expectedRevision:null,...(expectedOwner?{expectedOwnerId:expectedOwner}:{})});
+          // Re-check immediately before the mutation if a character changed during the merge.
+          if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+          const currentOwner=await ownerNow();
+          if(syncEnabled&&currentOwner!==expectedOwner)throw Error("ACCOUNT_CHANGED");
+          guardLocal(decodeSave(raw).id,currentOwner);
+          return await upload({originalJson:raw,expectedRevision:null,...(currentOwner?{expectedOwnerId:currentOwner}:{})});
         },
-      },id=>!syncEnabled||!!expectedOwner&&canUseLocalCharacter(localStorage,id,expectedOwner));
+      },id=>cloudUploadEligible(id)&&(!syncEnabled||!!expectedOwner&&canUseLocalCharacter(localStorage,id,expectedOwner)));
       setMergeSummary(result);
       setMessage(`合併完成：新增 ${result.added} 位、已存在且相同 ${result.identical} 位、需要確認 ${result.conflicts.length} 位、失敗 ${result.failed.length} 位、未支援舊存檔 ${result.unsupported} 位。本機資料完全保留。`);
     }catch(e){setMessage((e instanceof Error?e.message:"合併失敗")+" 本機角色仍保留，請稍後重試。");}
@@ -110,12 +125,25 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   },[autoMergeAfterSignup]);
   const uploadChecked=async(raw:string)=>{
     const native=extractNativeSave(raw);
+    // Protect both uploaded JSON files and the local roster before any Cloud read or mutation.
+    if(!isManualCloudUploadEligible(native))throw Error("UNSUPPORTED_CLOUD_SAVE_MODE");
     const meta=decodeSave(native);
     const expectedOwner=await ownerNow();
     guardLocal(meta.id,expectedOwner);
+    const scope=readWowCharacterScope(native);
+    if(scope){
+      // A client cannot self-grant a paid DLC; authenticate campaign membership
+      // and verify the original private source bytes before every manual upload.
+      const row=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
+      assertWowProviderBinding(scope,row&&{...row,campaignId:scope.campaignId});
+      await verifyWowPrivateRuleProvider(row!);
+      if((await ownerNow())!==expectedOwner)throw Error("ACCOUNT_CHANGED");
+    }
     const existing=itemList.find(x=>x.characterId===meta.id);
     if(existing){
       const current=await client!.query(anyApi.characters.getMineForDownload,{id:existing._id}) as AnyDoc;
+      // A manual JSON upload must not downgrade a cloud row created in a newer/entitled mode.
+      assertManualCloudUpdateCompatible(String(current.originalJson),native);
       if(current.originalJson===native)throw Error("雲端已經有相同存檔，不需要再次上傳。");
       if(!window.confirm("雲端已有這位角色的另一個版本，確定要以本機版本覆寫？建議先下載雲端 JSON 備份。"))throw Error("已取消覆寫，雲端資料未變更。");
       guardLocal(meta.id,expectedOwner);
@@ -156,18 +184,30 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     setPending(true);setMessage("");
     try {
       const cloud=await client!.query(anyApi.characters.getMineForDownload,{id}) as AnyDoc;
+      const raw=String(cloud.originalJson);
       const expectedOwner=await ownerNow();
       if(expectedOwner&&String(cloud.ownerId)!==expectedOwner)throw Error("帳號已切換，已取消開啟。");
       guardLocal(decodeSave(String(cloud.originalJson)).id,expectedOwner);
+
+      const scope=readWowCharacterScope(raw);
+      if(scope){
+        const provider=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
+        assertWowProviderBinding(scope,provider&&{...provider,campaignId:scope.campaignId});
+        await stageWowPrivateRulesForCreator(window.sessionStorage,scope.campaignId,provider!);
+      }else{
+        window.sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
+      }
       const opened=stageCloudCharacterForOpen(
-        window.localStorage, String(cloud.originalJson),
+        window.localStorage, raw,
         ()=>window.confirm("本機已有這位角色的其他版本。為保留雙方資料，是否將雲端角色另存成副本並開啟？"),
         newCharacterCopyId,
       );
-      // Creator boot uses this existing storage key; no second manual import.
       if(!opened.id)throw Error("角色無法開啟");
-      window.location.assign("../index.html?view=sheet");
-    }catch(e){setMessage(e instanceof Error?e.message:"無法開啟雲端角色");}
+      window.location.assign(scope?"../index.html?view=sheet&wow-private=1":"../index.html?view=sheet");
+    }catch(e){
+      window.sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
+      setMessage(e instanceof Error?e.message:"無法開啟雲端角色");
+    }
     finally{setPending(false);}
   };
   const download=async(id:string,name:string)=>{
@@ -223,11 +263,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
         </label>
         <p className="hint">支援創角網站匯出的角色 JSON（含 _save），只儲存完整原生存檔，不更動 2014／2024 規則。</p>
-        <div className="local-roster"><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
+        <div className="local-roster"><p className="hint" role="note">2014／2024 原版可維持既有自動同步；2024 生活專長／房規與 WoW DLC 改由此頁明確手動儲存至雲端。不同模式不得覆寫同一角色 ID；WoW 必須先具備戰役的正版私人規則授權。上傳前仍建議匯出 JSON 備份。</p><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
           <p className="hint">僅能讀取<strong>與原創角網站相同網域</strong>的瀏覽器存檔；其他網址、不同瀏覽器或檔案模式請用上方 JSON 上傳；舊版或過大的角色可能無法自動合併。登入既有帳號不會自動上傳。</p>
-          {localCharacters.length===0?<p className="empty">此網域尚未找到可直接同步的 v9／v10 角色，原有本機資料不受影響。</p>:
+          {localCharacters.length===0?<p className="empty">此網域尚未找到可直接同步的 v9-v12 角色，原有本機資料不受影響。</p>:
           <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions">
-            <button type="button" disabled={pending} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
+            <button type="button" disabled={pending||!manualUploadEligible(c.id)} title={!manualUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
           </div></article>)}</div>}
         </div>
         {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">雲端還沒有角色。若角色在這個瀏覽器，請按「儲存此角色到雲端」。若在其他裝置或瀏覽器，可在原處登入儲存，或匯出角色 JSON 再到這裡上傳。</p>:<div className="items">
@@ -246,37 +286,161 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），一次性且 24 小時內有效；舊版長邀請碼在有效期內仍可使用。</p>
         {latestCode&&<div className="notice"><strong>新邀請碼（只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
         <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div></article>)}
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner /></article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div></article>)}
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
-        {dmCampaign && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
+        {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>c._id===dmCampaign) && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
       </section>
     </main></>;
+}
+function WowRulesPanel({campaignId,owner=false}:{campaignId:string;owner?:boolean}) {
+  const rules=useQuery(anyApi.wowRules.getForCampaign,{campaignId}) as AnyDoc|null|undefined;
+  const upsert=useMutation(anyApi.wowRules.upsertForCampaign);
+  const removeRules=useMutation(anyApi.wowRules.removeForCampaign);
+  const [message,setMessage]=useState("");
+  const [pending,setPending]=useState(false);
+  const upload=async(files?:FileList|null)=>{
+    if(!files||files.length!==2||pending){if(files&&files.length!==2)setMessage("請同時選擇 manifest 與 private content bundle 兩個 JSON。");return;}
+    setPending(true);setMessage("");
+    try{
+      const raws=await Promise.all([...files].map(file=>file.text()));
+      const parsed=raws.map(raw=>{try{return JSON.parse(raw)}catch{return null}});
+      const manifestIndex=parsed.findIndex(x=>x?.dlcId==="wow-2026"&&Array.isArray(x?.levels)&&Array.isArray(x?.progressionRows));
+      const bundleIndex=parsed.findIndex(x=>x?.scope==="P0_PRIVATE_LV1_3_CONTENT");
+      if(manifestIndex<0||bundleIndex<0||manifestIndex===bundleIndex)throw Error("請選擇正確的 manifest 與 private content bundle。");
+      const manifestJson=raws[manifestIndex],contentBundleJson=raws[bundleIndex];
+      const [manifestSha,contentBundleSha]=await Promise.all([sha256Text(manifestJson),sha256Text(contentBundleJson)]);
+      const candidate={manifestJson,contentBundleJson,manifestSha,contentBundleSha,sourceSnapshotSha:WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256,revision:rules?.revision??1,updatedAt:Date.now()};
+      await verifyWowPrivateRuleProvider(candidate);
+      await upsert({campaignId,manifestJson,contentBundleJson,manifestSha,contentBundleSha,expectedRevision:rules?.revision??null});
+      setMessage("本團 WoW Lv1–3 私人規則與完整能力內容已更新。");
+    }catch(e){setMessage(e instanceof Error?e.message:"私人規則掛載失敗");}
+    finally{setPending(false);}
+  };
+  const activate=async()=>{
+    if(!rules||pending)return;
+    setPending(true);setMessage("");
+    try{
+      await stageWowPrivateRulesForCreator(window.sessionStorage,campaignId,{manifestJson:String(rules.manifestJson),contentBundleJson:String(rules.contentBundleJson),manifestSha:String(rules.manifestSha),contentBundleSha:String(rules.contentBundleSha),sourceSnapshotSha:String(rules.sourceSnapshotSha),revision:Number(rules.revision),updatedAt:Number(rules.updatedAt)});
+      window.location.assign("../index.html?view=creator&wow-private=1");
+    }catch(e){setMessage(e instanceof Error?e.message:"無法啟用本團 WoW 規則");setPending(false);}
+  };
+  const remove=async()=>{
+    if(!owner||!rules||pending)return;
+    if(!window.confirm("確認解除本戰役的 WoW 私人規則映射？玩家將無法再從本團啟用 WoW 創角。"))return;
+    setPending(true);setMessage("");
+    try{await removeRules({campaignId,expectedRevision:rules.revision});setMessage("已解除本團 WoW 私人規則映射。");}
+    catch(e){setMessage(e instanceof Error?e.message:"解除失敗");}
+    finally{setPending(false);}
+  };
+  const status=rules===undefined?"讀取 WoW 規則授權中…":rules?("WoW Lv1–3 私人規則 v"+rules.revision+" 已掛載"):"本團尚未掛載 WoW Lv1–3 私人規則";
+  return <div className="wow-rules-panel">
+    <span className="hint">{status}</span>
+    <div className="actions">
+      {rules&&<button type="button" disabled={pending} onClick={()=>void activate()}>使用本團 WoW 規則創角</button>}
+      {owner&&<label className="upload-label">掛載／更新 WoW manifest + private content bundle<input type="file" accept=".json,application/json" multiple disabled={pending} onChange={e=>{void upload(e.target.files);e.target.value="";}}/></label>}
+      {owner&&rules&&<button type="button" className="danger" disabled={pending} onClick={()=>void remove()}>解除 WoW 規則</button>}
+    </div>
+    {message&&<p role="status" className="notice">{message}</p>}
+    {rules&&<WowRenownPanel campaignId={campaignId} owner={owner}/>}
+  </div>;
 }
 function SharePanel({campaignId,characters,onClose}:{campaignId:string;characters:AnyDoc[];onClose:()=>void}) {
   const [msg,setMsg]=useState("");
   const shares=useQuery(anyApi.campaigns.myShares,{campaignId}) as AnyDoc[]|undefined;
   const share=useMutation(anyApi.campaigns.share),unshare=useMutation(anyApi.campaigns.unshare);
   const ids=new Set((shares??[]).map(s=>String(s.characterId)));
-  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>選擇本團角色</h4><p>請點選要讓 DM 查看哪位雲端角色。只有你主動分享的角色，該團 DM 才能閱讀；隨時可以撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch(()=>setMsg("操作失敗"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}</div>;
+  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>選擇本團角色</h4><p>請點選要讓 DM 查看哪位雲端角色。只有你主動分享的角色，該團 DM 才能閱讀；隨時可以撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch(()=>setMsg("操作失敗"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(c._id)).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
 function DmPanel({campaignId,onClose}:{campaignId:string;onClose:()=>void}) {
   const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
-  const [text,setText]=useState("");
-  const [msg,setMsg]=useState("");
   const [openedId,setOpenedId]=useState<string|null>(null);
-  const stillShared=Boolean(openedId && roster?.some(c=>String(c.id)===openedId));
+  const [openedRevision,setOpenedRevision]=useState<number|null>(null);
+  const [loadedForId,setLoadedForId]=useState<string|null>(null);
+  const [sheet,setSheet]=useState<DmSheet|null>(null);
+  const [busyId,setBusyId]=useState<string|null>(null);
+  const [message,setMessage]=useState("");
+  const [refreshCount,setRefreshCount]=useState(0);
+  const request=useRef(0);
+  const rosterRef=useRef(roster);
+  rosterRef.current=roster;
+  const selectedRow=openedId?roster?.find(c=>String(c.id)===openedId):undefined;
+  const selectedRevision=selectedRow?Number(selectedRow.revision):null;
+  const sharedStatus=openedId?sharedSheetRevisionStatus(roster,openedId,openedRevision):"loading";
+  const canShow=Boolean(sheet&&openedId&&openedRevision!==null&&loadedForId===openedId&&sharedStatus==="valid");
   useEffect(()=>{
-    if(openedId && roster && !roster.some(c=>String(c.id)===openedId)){
-      setText("");setOpenedId(null);setMsg("角色分享已撤銷，畫面已清除。");
+    if(!openedId||!roster)return;
+    if(!selectedRow){
+      request.current++;
+      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setBusyId(null);
+      setOpenedId(null);setMessage("玩家已撤銷分享或離開戰役，角色卡已關閉。");
+      return;
     }
-  },[roster,openedId]);
-  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>DM 團員角色（唯讀）</h4><p>僅顯示仍在戰役內且主動分享的角色。</p>{(roster??[]).map((c:AnyDoc)=><div className="item" key={c.id}><span>{c.displayName || "未命名冒險者"}・{c.ruleset}</span><button onClick={()=>void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId:c.id}).then((r:any)=>{setOpenedId(String(c.id));setText(JSON.stringify(JSON.parse(r.originalJson),null,2));setMsg("");}).catch(()=>{setText("");setMsg("角色分享已撤銷，無法讀取。");})}>查看（唯讀）</button></div>)}{msg&&<p role="alert">{msg}</p>}{stillShared&&text&&<textarea aria-label="DM 唯讀角色 JSON" className="json-view" value={text} readOnly rows={12}/>}</div>;
+    const wantedRevision=Number(selectedRow.revision);
+    if(!Number.isSafeInteger(wantedRevision)||wantedRevision<1){
+      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("角色修訂資料異常，無法讀取。");
+      return;
+    }
+    const ticket=++request.current;
+    const characterId=openedId;
+    setBusyId(characterId);setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("");
+    // Both queries use the original authenticated Convex client. No local copy,
+    // no additional state backend, and no data mutation by the GM.
+    void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId})
+      .then((shared:AnyDoc)=>{
+        if(request.current!==ticket)return;
+        const latest=rosterRef.current?.find(c=>String(c.id)===characterId);
+        if(!latest||Number(latest.revision)!==wantedRevision||
+           Number(shared.revision)!==wantedRevision){
+          setSheet(null);setLoadedForId(null);
+          setMessage("分享權限或角色修訂已變更，請重新讀取。");
+          return;
+        }
+        const projected=projectDmSheet(String(shared.originalJson));
+        if(projected.id!==String(shared.characterId)||
+           projected.ruleset!==shared.ruleset)
+          throw Error("SHARED_SAVE_MISMATCH");
+        setOpenedRevision(wantedRevision);
+        setLoadedForId(characterId);
+        setSheet(projected);
+      })
+      .catch(()=>{
+        if(request.current!==ticket)return;
+        setSheet(null);setOpenedRevision(null);setLoadedForId(null);
+        setMessage("已無法讀取分享：可能已撤銷、角色格式不支援或連線中斷。");
+      })
+      .finally(()=>{if(request.current===ticket)setBusyId(null);});
+    return ()=>{request.current++;};
+  },[campaignId,openedId,selectedRevision,refreshCount,roster!==undefined]);
+  return <div className="inner-panel">
+    <button type="button" className="close" onClick={()=>{request.current++;setSheet(null);setLoadedForId(null);onClose();}}>關閉</button>
+    <h4>DM 團員角色（雲端同步・唯讀）</h4>
+    <p>直接讀取玩家主動分享到這個戰役的最新雲端角色卡。玩家更新雲端存檔後，角色卡會依修訂版號重新讀取；分享撤銷即停止顯示。不會複製或改寫 GM 的角色資料。</p>
+    {roster===undefined?<p role="status">正在確認玩家分享權限…</p>:roster.length===0?
+      <p className="empty">目前沒有團員分享角色。</p>:
+      roster.map((c:AnyDoc)=><div className="item" key={c.id}>
+        <span>{c.displayName||"未命名冒險者"}・{c.ruleset}・雲端修訂 {c.revision}</span>
+        <button type="button" disabled={busyId===String(c.id)} onClick={()=>{
+          // Clear the previous character synchronously, even when both saves share a revision number.
+          setSheet(null);setOpenedRevision(null);setLoadedForId(null);
+          setOpenedId(String(c.id));setRefreshCount(n=>n+1);
+        }}>{busyId===String(c.id)?"正在同步角色卡…":
+          openedId===String(c.id)?"重新讀取最新角色卡":"查看同步角色卡"}</button>
+      </div>)}
+    {message&&<p role="alert">{message}</p>}
+    {busyId&&<p role="status" className="hint">正在從雲端讀回已授權的角色修訂…</p>}
+    {canShow&&sheet&&<>
+      <p className="hint" role="status">已同步雲端修訂 {openedRevision}；僅供 GM 查看，玩家仍是唯一編輯者。</p>
+      <DmCharacterSheet sheet={sheet}/>
+      <WowRenownPanel key={openedId} campaignId={campaignId} characterId={openedId!}
+        characterName={roster?.find(c=>String(c.id)===openedId)?.displayName||"角色"} owner/>
+    </>}
+  </div>;
 }
 function ConnectedApp(){
   const {isAuthenticated,isLoading}=useConvexAuth();

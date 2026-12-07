@@ -13,7 +13,7 @@ const target={雜技:'特技',動物馴養:'馴獸',說服:'說服'};
  const checks=await p.evaluate(()=>{
    const keys=[...SKILLS.map(x=>x.n)],kinds=Object.fromEntries(['雜技','動物馴養','說服'].map(n=>[n,displayName5R('skills',n)]));
    const abilities=ABILITIES.map(x=>x.n);
-   const save={...serialize(),v:SAVE_VERSION,ruleset:'2024',cls:'吟遊詩人',bg:BACKGROUNDS_2024[0].n,sp:SPECIES_2024[0].n,skills:['特技','馴獸','遊說'],expertise:['說服'],level:3,base:{str:10,dex:14,con:12,int:10,wis:13,cha:16}};
+   const save={...serialize(),v:LEGACY_SAVE_VERSION,ruleset:'2024',cls:'吟遊詩人',bg:BACKGROUNDS_2024[0].n,sp:SPECIES_2024[0].n,skills:['特技','馴獸','遊說'],expertise:['說服'],level:3,base:{str:10,dex:14,con:12,int:10,wis:13,cha:16}};
    const imported=deserialize(save),internal=[...S.skills],outside=serialize().skills,shown=Object.fromEntries([...S.skills].map(n=>[n,displayName5R('skills',n)]));
    const scores=Object.fromEntries(['雜技','動物馴養','說服'].map(n=>{const k=SKILLS.find(x=>x.n===n).a;return [n,mod(finalScore(k))+pb()]}));
    const exp=hasExpertise('說服');

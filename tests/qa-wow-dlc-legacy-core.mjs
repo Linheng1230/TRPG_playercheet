@@ -8,7 +8,7 @@ assert.match(creator, /S\.ruleset=o\.ruleset==="2014"\?"2014":"2024";syncRuleset
 // Official/2014 saves retain the legacy v10 envelope. Actual 2024 House-Life
 // selections emit v11 so a v10-only client rejects the non-ASI homebrew mechanics.
 // This ensures the DLC guard doesn't silently interpret a House save as WoW.
-assert.match(creator, /const SAVE_VERSION=11,LEGACY_SAVE_VERSION=10/);
+assert.match(creator, /const SAVE_VERSION=12,LEGACY_SAVE_VERSION=10,HOUSE_FEAT_SAVE_VERSION=11/);
 assert.match(creator, /function characterSaveVersion5R\(\)/);
 assert.match(creator, /return \{v:characterSaveVersion5R\(\),ruleset:S\.ruleset,id:S\.id/);
 assert.match(creator, /S\.ruleset==="2024"&&\(Object\.values\(S\.asi\|\|\{\}\)\.some\(isHouseLifeFeatChoice5R\)\|\|isHouseLifeBoonChoice5R\(\)\)/);

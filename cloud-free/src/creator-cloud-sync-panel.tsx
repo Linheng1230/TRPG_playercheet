@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
 
@@ -34,7 +34,11 @@ function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSy
     upload:async args=>await client.mutation(anyApi.characters.upload,args) as {id:string;revision:number}
   };
   const refresh=()=>{if(current())setLocal(readLocalCharacters(localStorage).filter(c=>{
-    try{const o=boundOwner(localStorage,c.id);return o===null||o===owner;}catch{return false;}
+    try{
+      // Disabled private/House modes must not be offered in the Cloud opt-in selector.
+      if(!isNativeCloudSyncEligible(localStorage.getItem(characterStorageKey(c.id))??""))return false;
+      const o=boundOwner(localStorage,c.id);return o===null||o===owner;
+    }catch{return false;}
   }));};
   const setBinding=(b:Active|null)=>{
     binding.current=b;setActive(b);
@@ -105,6 +109,7 @@ function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSy
   return <section className="panel" aria-label="角色自動雲端同步">
     <h2>角色自動雲端同步</h2>
     <p>{openNative?"只同步本頁主動選擇的角色；切換角色或登出會停止同步。":"只同步主動選擇的角色。保持此角色庫分頁開啟，在另一分頁使用原創角器；登出或關閉本分頁就停止同步。"}</p>
+    <p role="note">自動同步僅支援既有 2014／2024 原版；生活專長、房規與 WoW DLC 請到「雲端角色庫」明確手動儲存。WoW 需有效戰役授權；未授權或不相容模式仍會拒絕上傳。</p>
     <select aria-label="選擇要綁定的本機角色" value={selected} onFocus={refresh} onChange={e=>setSelected(e.target.value)}>
       <option value="">選擇角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
     </select>

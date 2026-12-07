@@ -24,7 +24,9 @@ function numeric(parent,label,max,value,change){
 }
 function draft(s,b){
  const old=s.gear.startingResourcesDraft2024;
- if(old?.level===s.level&&old?.className===s.cls.n&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&Object.hasOwn(modes,x.mode)&&typeof x.id==="string")){
+ const house=R.isHouse(s),profile=house?s.houseP0.profile:null;
+ const sameProfile=(old?.houseProfile??null)===profile;
+ if(sameProfile&&old?.level===s.level&&old?.className===s.cls.n&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&Object.hasOwn(modes,x.mode)&&typeof x.id==="string")){
   old.slots.forEach((x,i)=>{
    if(x.mode==="official"&&!localTables.has(x.theme+":"+b.slots[i])){
     // A saved unclaimed draft never grants using an absent or unverifiable table.
@@ -33,7 +35,7 @@ function draft(s,b){
   });
   return old;
  }
- const d={level:s.level,className:s.cls.n,d10:null,slots:b.slots.map(()=>({mode:"choose",theme:null,themeRoll:null,d100:null,id:""}))};
+ const d={level:s.level,className:s.cls.n,d10:house&&sameProfile&&valid(old?.d10,10)?old.d10:null,...(house?{houseProfile:profile}:{}),slots:b.slots.map(()=>({mode:"choose",theme:null,themeRoll:null,d100:null,id:""}))};
  s.gear.startingResourcesDraft2024=d;return d;
 }
 function candidates(slot,rarity,items){
@@ -48,6 +50,7 @@ function candidates(slot,rarity,items){
 function receiptText(el,s,r,items){
  if(r.skipped){node("p","本角色已結束創角額外資源選擇；不會因一般升級或重開裝備頁而重新發放。",el);return}
  node("p","已領取（創角 Lv"+r.level+"）：額外 "+r.gp+" GP。",el);
+ if(r.giftPotionId===R.potionId)node("p","另已領取普通治療藥水 ×1（不占魔法物品名額）。",el);
  if(r.level!==s.level)node("p","目前等級與領取時不同；不會自動補發、回收或重擲。請由 DM 裁定。",el);
  const ul=node("ul",undefined,el);
  for(const id of r.ids||[]){const x=items.find(v=>v.id===id);node("li",x?name(x):id,ul)}
@@ -55,20 +58,29 @@ function receiptText(el,s,r,items){
 function render(parent,s,refresh,save,notify){
  if(!parent||s.ruleset!=="2024"||!s.gear||!s.cls)return;
  const items=catalog(),receipt=s.gear.startingResources2024;
- if(!receipt&&s.level===1)return;
+ const house=R.isHouse(s);
+ if(!receipt&&s.level===1&&!house)return;
  const box=node("section",undefined,parent);box.className="play-box sr5";box.setAttribute("data-starting-resources-2024","");
- node("div","高等級創角 · 額外金幣與魔法物品",box).className="pt";
+ node("div",house?"房規創角 · 額外金幣與補給":"高等級創角 · 額外金幣與魔法物品",box).className="pt";
  if(receipt){receiptText(box,s,receipt,items);return}
- const b=R.budget(s.level),d=draft(s,b);
- node("p","此為 2024 建議起始資源，需 DM 同意；另外領取正常職業與背景裝備。不是一般升級獎勵。",box);
+ const b=R.budget(s.level,s),d=draft(s,b);
+ node("p",house?"房規額外金幣按直接創角等級計算；另贈普通治療藥水一瓶，新手與老手皆有。Lv2–4 的常見物品名額獨立，不會因日後升級或重訓重領。需 DM 確認。":"此為 2024 建議起始資源，需 DM 同意；另外領取正常職業與背景裝備。不是一般升級獎勵。",box);
  const change=()=>{save();refresh()};
  const g=node("div",undefined,box);g.className="sr5-line";
  if(b.multiplier){
-  numeric(g,"1d10 結果",10,d.d10,v=>{d.d10=v;change()});
-  btn(g,"擲 D10",()=>{d.d10=roll(10);change()});
-  node("strong",b.base+"＋1d10×"+b.multiplier+" GP"+(valid(d.d10,10)?" = "+R.gold(s.level,d.d10)+" GP":""),g);
+  if(house){
+   if(valid(d.d10,10))node("span","D10 結果："+d.d10+"（已鎖定）",g);
+   else btn(g,"擲 D10（一次）",()=>{
+    if(valid(d.d10,10))return;
+    try{d.d10=window.SharedDiceCore.roll("1d10").total;save(true);refresh()}catch(_){notify("擲骰未完成，未領取資源")}
+   });
+  }else{
+   numeric(g,"1d10 結果",10,d.d10,v=>{d.d10=v;change()});
+   btn(g,"擲 D10",()=>{d.d10=roll(10);change()});
+  }
+  node("strong",b.base+"＋1d10×"+b.multiplier+" GP"+(valid(d.d10,10)?" = "+R.gold(s.level,d.d10,s)+" GP":""),g);
  }else node("strong","額外金幣：無",g);
- const importBox=node("details",undefined,box);node("summary","匯入已獲授權的本機 D100 表（選用）",importBox);
+ const importBox=node("details",undefined,box);if(!b.slots.length)importBox.hidden=true;node("summary","匯入已獲授權的本機 D100 表（選用）",importBox);
  node("p","只匯入你有權使用的完整 D100 表。載入成功後才開放對應主題與稀有度；網站僅驗證骰值覆蓋、物品 ID 與稀有度，不代表官方認證。JSON 僅於本頁記憶體載入，不上傳、不寫入角色檔。",importBox);
  node("p",'格式：{"tables":{"arcana:uncommon":[{"min":1,"max":100,"id":"合法物品 ID"}]}}。可用 ids 陣列表示須由 DM 選擇的變體；每張表必須完整覆蓋 1–100。',importBox);
  const f=node("input",undefined,importBox);f.type="file";f.accept=".json,application/json";f.setAttribute("aria-label","匯入本機擲骰表");
@@ -124,7 +136,7 @@ function render(parent,s,refresh,save,notify){
   if(!result.ok){notify("無法領取："+result.reason);return}
   delete s.gear.startingResourcesDraft2024;save(true);notify("已加入角色背包；不會自動同調");refresh();
  });
- apply.className="sr5-confirm";apply.disabled=!validPlan();node("p","若 DM 不提供額外資源，直接使用下方原有「最終確認裝備」即可略過。",box);
+ apply.className="sr5-confirm";apply.disabled=!validPlan();node("p",house?"請先確認房規補給，再完成初始裝備。特殊戰役補助由 DM 另行裁定。":"若 DM 不提供額外資源，直接使用下方原有「最終確認裝備」即可略過。",box);
 }
 window.StartingResourcesUI5R=Object.freeze({render});
 })();
