@@ -7271,6 +7271,38 @@ function classSkillSelectionValid(){
  return [...S.skills].every(x=>classSkillPool(S.cls).includes(x)&&!owned.has(x))&&
    speciesSkillChoices14().every(c=>!!S.spChoices[c.k]);
 }
+// Reconfirm already-selected origins explicitly from the skill step. Never invent missing choices.
+function skillOriginRecovery(){
+ const needed=!S.bgConfirmed||!S.spConfirmed;
+ if(!needed)return {needed:false,ready:false,summary:""};
+ // WoW private origin confirmation stays on its dedicated source-aware page.
+ if(!S.bg||!S.sp||S.spChoices?.wowOriginId||S.wowClassId)return {needed:true,ready:false,summary:""};
+ if(!backgroundChoicesReady14()||!speciesChoicesReady())return {needed:true,ready:false,summary:""};
+ const active=(S.sp.ch||[]).filter(c=>!deferredSpeciesChoice14(c)&&(!c.when||Object.entries(c.when).every(([k,v])=>S.spChoices[k]===v))&&(!c.minLv||S.level>=c.minLv));
+ if(active.some(c=>{
+   const v=S.spChoices[c.k];if(!v)return true;
+   if(c.t==="skill")return !(c.pool||ALL_SKILLS).includes(v)||S.bg.sk.includes(v);
+   if(c.t==="ofeat")return !originFeatOptions().includes(v)||(v===S.bg.feat&&!v.startsWith("法術新手"));
+   if(c.t==="castability")return !["int","wis","cha"].includes(v);
+   if(c.t==="raw"||c.t==="subrace")return !c.opts.includes(v);
+   if(c.t==="spell")return !spellsFor(c.code,c.level||0).some(x=>x.n===v);
+   if(c.t==="opt")return !wowSpeciesOptionRows5R(c).some(x=>x.n===v);
+   return false;
+ }))return {needed:true,ready:false,summary:""};
+ const tf=S.ruleset==="2024"?BG_TOOL_CHOICES_2024[S.bg.n]:null;
+ if(tf&&!tf().includes(S.bgChoice2024?.tool))return {needed:true,ready:false,summary:""};
+ if(S.ruleset==="2014"&&(BG14_DETAILS[S.bg.n]?.choices||[]).some(c=>!c.o.includes(S.bgChoices14[c.k])))return {needed:true,ready:false,summary:""};
+ const bgDetails=S.ruleset==="2014"?(BG14_DETAILS[S.bg.n]?.choices||[]).map(c=>c.l+"："+S.bgChoices14[c.k]):tf?["背景工具："+S.bgChoice2024.tool]:[];
+ const featDetails=[];
+ if(S.ruleset==="2024")for(const [key,feat] of [["background",S.bg.feat],["human",S.spChoices.hFeat]]){
+   const spec=originFeatChoiceSpec2024(feat);if(!spec)continue;
+   const picks=S.originFeatChoices?.[key]?.[spec.key];
+   if(!Array.isArray(picks)||picks.length!==spec.max||new Set(picks).size!==picks.length||picks.some(v=>!spec.opts.includes(v)))return {needed:true,ready:false,summary:""};
+   featDetails.push(spec.label+"："+picks.join("、"));
+ }
+ const summary=["背景："+S.bg.n,...bgDetails,"種族："+S.sp.n,...active.map(c=>c.label+"："+(c.t==="castability"?ABN[S.spChoices[c.k]]:S.spChoices[c.k])),...featDetails].join("；");
+ return {needed:true,ready:true,summary};
+}
 let pendingSkills=null;
 function renderSkills(){
  document.querySelector(".confirm-skills")?.remove();
@@ -7331,12 +7363,18 @@ function renderSkills(){
   }else{
    label.textContent="已選 "+count+"／"+S.cls.skc+" 項職業技能";
    const action=document.createElement("button");action.type="button";action.className="btn-next";
-   action.textContent="最終確認技能";
-   const blockers=[!S.classConfirmed?"職業尚未確認":"",!S.bgConfirmed?"背景尚未確認":"",!S.spConfirmed?"種族尚未確認":"",count!==S.cls.skc?"職業技能尚未選滿":"",racialChoices.some(c=>!S.spChoices[c.k])?"種族技能尚未選完":""].filter(Boolean);
+   const recovery=skillOriginRecovery();
+   action.textContent=recovery.ready?"確認背景、種族與技能":"最終確認技能";
+   const blockers=[!S.classConfirmed?"職業尚未確認":"",!S.bgConfirmed&&!recovery.ready?"背景尚未確認或選項未完成":"",!S.spConfirmed&&!recovery.ready?"種族尚未確認或選項未完成":"",count!==S.cls.skc?"職業技能尚未選滿":"",racialChoices.some(c=>!S.spChoices[c.k])?"種族技能尚未選完":""].filter(Boolean);
    action.disabled=blockers.length>0;
-   if(blockers.length){const hint=document.createElement("p");hint.className="creator-skill-empty";hint.textContent="尚不能確認："+blockers.join("、")+"。請返回對應步驟完成確認；已選技能會保留。";bar.append(hint);action.title=hint.textContent;}
+   if(recovery.ready){const hint=document.createElement("p");hint.className="creator-skill-empty";hint.textContent="既有選擇："+recovery.summary+"。確認將保留目前背景、種族與技能，不重置其他角色資料。";bar.append(hint);}
+   if(blockers.length){const hint=document.createElement("p");hint.className="creator-skill-empty";hint.textContent="尚不能確認："+blockers.join("、")+"。已選技能會保留。";bar.append(hint);action.title=hint.textContent;
+     if(!S.classConfirmed||recovery.needed&&!recovery.ready){const link=document.createElement("a");link.href="#skill-origin-review";link.textContent=!S.classConfirmed?"前往確認職業":"前往補齊背景／種族";link.onclick=e=>{e.preventDefault();go(!S.classConfirmed?0:1)};bar.append(link);}
+   }
    action.onclick=()=>{
-     if(S.skillsConfirmed||action.disabled)return;
+     if(S.skillsConfirmed||action.disabled||!S.classConfirmed)return;
+     const currentRecovery=skillOriginRecovery();
+     if(currentRecovery.needed&&!currentRecovery.ready){renderSkills();return}
      const chosen=new Set(S.skills),prior=skillPriorGrantSources();
      if(chosen.size!==S.cls.skc||[...chosen].some(x=>!classSkillPool(S.cls).includes(x)||prior.has(x))||
        racialChoices.some(c=>!S.spChoices[c.k])){
@@ -7344,7 +7382,9 @@ function renderSkills(){
      }
 
 
+     if(currentRecovery.needed){S.bgConfirmed=true;S.spConfirmed=true;if(S.ruleset==="2024"&&S.sp.ch?.length)S.speciesChoicesConfirmed=true;}
      S.skills=chosen;S.skillsConfirmed=true;pendingSkills=null;refreshCreatorSkillDependencies();
+     if(currentRecovery.needed)renderOrigin();
      renderSkills();update();autoSave();
    };
    bar.append(label,action);
