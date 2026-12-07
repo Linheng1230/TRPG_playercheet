@@ -7275,8 +7275,7 @@ function renderSkills(){
  const owned=skillPriorGrantSources(),racialChoices=speciesSkillChoices14();
  // 舊版存檔含重複熟練時，重新開放可選職業技能名額。
  if(!S.skillsConfirmed)S.skills=new Set([...S.skills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
- if(pendingSkills)pendingSkills=new Set([...pendingSkills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
- const selected=pendingSkills||S.skills;
+ const selected=S.skills;
  const notes=[S.bg.sk.length?"背景："+S.bg.sk.map(x=>displayName5R("skills",x)).join("、"):"",
    speciesSkills().length?"種族："+speciesSkills().map(x=>displayName5R("skills",x)).join("、"):""].filter(Boolean);
  $("skillHint").textContent="已取得熟練技能"+(notes.length?"（"+notes.join("；")+"）":"")+"。標示「已擁有」者不可重複選擇；請再選擇 "+S.cls.skc+" 項職業技能。以下為技能常見用途範例，實際檢定由 DM 依情境裁定。";
@@ -7310,10 +7309,11 @@ function renderSkills(){
     }else{
       b.onclick=()=>{
         if(S.skillsConfirmed||owned.has(sk.n))return;
-        if(!pendingSkills)pendingSkills=new Set(S.skills);
-        if(pendingSkills.has(sk.n))pendingSkills.delete(sk.n);
-        else if(pendingSkills.size<S.cls.skc)pendingSkills.add(sk.n);
-        renderSkills();
+        // Draft selections and confirmed selections use the same persisted character state.
+        pendingSkills=null;
+        if(S.skills.has(sk.n))S.skills.delete(sk.n);
+        else if(S.skills.size<S.cls.skc)S.skills.add(sk.n);
+        renderSkills();update();autoSave();
       };
     }
     groupLists.get(sk.a).appendChild(b);
@@ -7327,10 +7327,12 @@ function renderSkills(){
    label.textContent="已選 "+count+"／"+S.cls.skc+" 項職業技能";
    const action=document.createElement("button");action.type="button";action.className="btn-next";
    action.textContent="最終確認技能";
-   action.disabled=!S.classConfirmed||!S.bgConfirmed||!S.spConfirmed||count!==S.cls.skc||racialChoices.some(c=>!S.spChoices[c.k]);
+   const blockers=[!S.classConfirmed?"職業尚未確認":"",!S.bgConfirmed?"背景尚未確認":"",!S.spConfirmed?"種族尚未確認":"",count!==S.cls.skc?"職業技能尚未選滿":"",racialChoices.some(c=>!S.spChoices[c.k])?"種族技能尚未選完":""].filter(Boolean);
+   action.disabled=blockers.length>0;
+   if(blockers.length){const hint=document.createElement("p");hint.className="creator-skill-empty";hint.textContent="尚不能確認："+blockers.join("、")+"。請返回對應步驟完成確認；已選技能會保留。";bar.append(hint);action.title=hint.textContent;}
    action.onclick=()=>{
      if(S.skillsConfirmed||action.disabled)return;
-     const chosen=new Set(pendingSkills||S.skills),prior=skillPriorGrantSources();
+     const chosen=new Set(S.skills),prior=skillPriorGrantSources();
      if(chosen.size!==S.cls.skc||[...chosen].some(x=>!classSkillPool(S.cls).includes(x)||prior.has(x))||
        racialChoices.some(c=>!S.spChoices[c.k])){
        toast("請先選滿職業技能，並避免重複已擁有的技能");renderSkills();return;
@@ -11178,8 +11180,8 @@ function update(){
  else allSk.forEach(n=>{
    const def=SKILLS.find(s=>s.n===n);
    const exp=hasExpertise(n);
-   const f=finalScore(def.a);
-   const b=f!=null?fmt(mod(f)+pb()*(exp?2:1)):"";
+   const total=skillCheckTotal(def);
+   const b=total!=null?fmt(total):"";
    skUl.innerHTML+=`<li>${exp?"❖ ":""}${displayName5R("skills",n)} <span class="dim">(${ABN[def.a]})${exp?" 專精":""}</span> <b style="float:right">${b}</b></li>`;
  });
 
