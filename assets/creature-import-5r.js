@@ -25,20 +25,34 @@ function summonSpellNames(x){
  return [...new Set(a)];
 }
 
+function materialPriceText(cost){
+ const n=Number(cost);
+ if(cost==null||!Number.isFinite(n)||n<=0)return "規則未指定金額";
+ return n<1?Math.round(n*100)+" CP":n+" GP";
+}
+function materialCostLine(cost,consume,perUnit=false){
+ return '<div class="ci-material-cost"><strong class="ci-material-price">'+ESC((Number(cost)>0?(perUnit?"每顆至少 ":"至少 "):"")+materialPriceText(cost))+'</strong><span class="ci-material-consume">'+(consume?"依規則消耗":"施法時不消耗")+'</span></div>';
+}
 function materialHTML(spell){
  const m=window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell];
  if(!m)return "";
  const label=window.ZIZI_5R_PLAYER_REFERENCE_ZH_META?.summonMaterialLabels?.[spell];
- if(m.hasMaterial&&!label)return '<p class="ci-warning">施法材料尚未完成繁中核對。</p>';
- const text=m.hasMaterial?label:"無材料成分";
- const cost=m.costGP>0?' · 至少 '+m.costGP+' GP':"";
- const consume=m.hasMaterial?(m.consume?" · 施法消耗":" · 不消耗"):"";
- return '<div class="ci-material"><b>施法材料</b> '+ESC(text+cost+consume)+'</div>';
+ if(!m.hasMaterial)return '<div class="ci-material"><b>施法材料</b> 無材料成分</div>';
+ const text=label||"材料名稱尚未完成繁中核對";
+ return '<div class="ci-material"><b>施法材料</b> '+ESC(text)+materialCostLine(m.costGP,m.consume,spell==="Create Undead")+'</div>';
+}
+function spellMaterialHTML(sp){
+ if(!sp||typeof S==="undefined"||S.ruleset!=="2024")return "";
+ if(window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[sp.eng])return materialHTML(sp.eng);
+ // The pinned canonical spell signature stores material cost in GP, including fractional GP.
+ const c=sp.signature?.c;
+ if(!Array.isArray(c)||!c[2]||(!c[4]&&c[3]==null))return "";
+ return '<div class="ci-material"><b>施法材料金額</b>'+materialCostLine(c[3],c[4])+'</div>';
 }
 function spellCompendiumHTML(sp){
- const spell=sp?.eng;
- if(!spell||typeof S==="undefined"||S.ruleset!=="2024"||!window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell])return "";
- return materialHTML(spell)+'<button type="button" class="ci-btn ci-spell-compendium" data-ci-open="spell" data-ci-spell="'+ESC(spell)+'">查看召喚生物圖鑑／匯入</button>';
+ const material=spellMaterialHTML(sp),spell=sp?.eng;
+ if(!spell||typeof S==="undefined"||S.ruleset!=="2024"||!window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell])return material;
+ return material+'<button type="button" class="ci-btn ci-spell-compendium" data-ci-open="spell" data-ci-spell="'+ESC(spell)+'">查看召喚生物圖鑑／匯入</button>';
 }
 function materialForCreature(x){
  const names=summonSpellNames(x);
@@ -423,10 +437,10 @@ document.addEventListener("click",function(e){
 const st=document.createElement("style");
 st.textContent='.ci-quick-action{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid #c8af86;background:#fffaf0}.ci-quick-btn{font-weight:700!important;min-height:42px!important;border-width:2px!important}.ci-quick-reason{font:13px/1.6 sans-serif;color:#6b4637}.ci-panel{line-height:1.7}.ci-note{font:14px/1.75 "PingFang TC","Microsoft JhengHei",sans-serif;color:#43352d;margin:8px 0}.ci-panel h4{margin:13px 0 5px;font-size:16px}.ci-buttons{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.ci-btn{border:1px solid #9f8159;background:#fffaf0;color:#4c392b;border-radius:5px;padding:8px 11px;font:inherit;font-size:13.5px;min-height:38px;cursor:pointer}.ci-btn:hover{border-color:#963c35}.ci-btn:disabled{opacity:.55;cursor:not-allowed}.ci-ref-actions{border-top:1px solid #d7c7aa;margin-top:14px;padding-top:10px}.ci-ref-title{font-size:14px;font-weight:700}.ci-ref-actions small{display:block;font-size:12px;line-height:1.7}.ci-card{border:1px solid #c8af86;background:#fffdf7;padding:9px 12px;margin:9px 0;min-width:0}.ci-card summary{font-size:15px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}.ci-card summary small{font-weight:400}.ci-stat-grid,.ci-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.ci-stat-grid>span,.ci-abilities>span{padding:6px 8px;border:1px solid #d1c4ae;min-width:0;overflow-wrap:anywhere;font-size:13.5px}.ci-stat-grid>span>b,.ci-abilities>span>b{display:block;font-size:14px}.ci-rules{border-top:1px solid #d3c1a4;margin-top:8px;padding:7px 0}.ci-rules summary{font-size:14px}.ci-rule{margin:8px 0;line-height:1.75;font-size:15px;font-family:"PingFang TC","Microsoft JhengHei",sans-serif}.ci-rule p{margin:3px 0 8px}.ci-warning{color:#a22c21;font-size:13px}.ci-remove{border:1px solid #a45f58;background:#fff;color:#943b32;padding:8px;min-height:36px;margin:9px 0;font:inherit;cursor:pointer}@media(max-width:480px){.ci-stat-grid,.ci-abilities{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-panel{min-width:0}.ci-buttons>*{flex:1 1 180px}}';
 st.textContent+=".ci-companion-actual{margin:7px 0 12px;overflow-wrap:anywhere}.ci-companion-actual .ci-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ci-metric,.ci-ability-stat{padding:10px 12px;border:1px solid #d1c4ae;min-width:0;font-size:15px;line-height:1.45;align-self:start}.ci-metric>b{display:block;font-size:24px;color:#6d2d23;line-height:1.25;margin:4px 0;font-variant-numeric:tabular-nums}.ci-metric:nth-child(3)>b{font-size:18px}.ci-ability-stat>b{display:block;font-size:17px;margin:3px 0}.ci-check{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;border-top:1px solid #ded1ba;padding-top:5px;margin-top:5px}.ci-check>span{font-size:14px;font-weight:700}.ci-check>strong{font-size:27px;line-height:1.2;color:#6d2d23;font-variant-numeric:tabular-nums}.ci-calc{margin-top:5px}.ci-calc>summary{font-size:13px;line-height:1.5;min-height:28px;color:#715740;font-weight:500;cursor:pointer}.ci-calc-body,.ci-damage-type{font-size:14px;line-height:1.6;color:#594b3b}.ci-companion-actual .ci-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}@media(min-width:1200px){.ci-companion-actual .ci-abilities{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:720px){.ci-companion-actual .ci-stat-grid,.ci-companion-actual .ci-abilities{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-metric,.ci-ability-stat{padding:8px}.ci-metric>b{font-size:22px}.ci-check>strong{font-size:25px}}";
-st.textContent+=".ci-material{font-size:14px;line-height:1.65;color:#4c392b;background:#f4ebd7;border-left:3px solid #9f8159;padding:7px 10px;margin:6px 0;overflow-wrap:anywhere}.ci-material b{color:#75452a;margin-right:6px}.ci-material-row small{font-weight:700;color:#715740}";
+st.textContent+=".ci-material{font-size:14px;line-height:1.65;color:#4c392b;background:#f4ebd7;border-left:3px solid #9f8159;padding:7px 10px;margin:6px 0;overflow-wrap:anywhere}.ci-material b{color:#75452a;margin-right:6px}.ci-material-row small{font-weight:700;color:#715740}.ci-material-cost{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:3px}.ci-material-price{font-size:16px;color:#75452a;font-weight:800;font-variant-numeric:tabular-nums}.ci-material-consume{font-size:14px;color:#4c392b}";
 st.textContent+=".ci-summon-config{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:10px;border:1px solid #c8af86;background:#fffaf0;margin:8px 0}.ci-summon-config label{display:grid;gap:4px;min-width:0;flex:1 1 110px;font-size:14px;font-weight:700}.ci-summon-config select{width:100%;min-height:42px;font:inherit;color:#4c392b;background:#fffdf7;border:1px solid #9f8159}.ci-summon-config small{flex-basis:100%;line-height:1.6}.ci-summon-attacks{border-left:3px solid #a76138;background:#fbf2e1;padding:8px 10px;margin:8px 0}.ci-summon-attacks p{margin:4px 0}";
 st.textContent+=".ci-spell-compendium{display:block;width:100%;margin:8px 0;font-weight:700}";
 st.textContent+=".ci-summon-dice{display:flex;flex-wrap:wrap;gap:8px}.ci-summon-dice button{min-height:42px}";
 document.head.appendChild(st);
-window.CreatureImport5R={primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
+window.CreatureImport5R={primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellMaterialHTML,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
 })();
