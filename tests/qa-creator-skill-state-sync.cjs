@@ -21,7 +21,7 @@ async function setup(page,edition){
   S.classConfirmed=true;S.spConfirmed=true;S.bgConfirmed=false;S.skillsConfirmed=false;pendingSkills=null;
   document.querySelector("#fName").value="QA skill state "+edition;
   renderSkills();update();
-  document.querySelectorAll(".step-panel").forEach(p=>{p.classList.toggle("active",p.dataset.step==="3");p.style.display=p.dataset.step==="3"?"block":"none"});
+  go(3);
   for(const id of ["rulesetModal","firstVisitModal","rosterModal"]){const m=document.getElementById(id);if(m){m.classList.remove("open");m.style.display="none"}}
  },edition);
 }
@@ -71,6 +71,12 @@ async function values(page){
    await confirm.click();
    const locked=await values(page);assert.equal(locked.confirmed,true);assert.equal(locked.result["奧秘"].total,arc+2);assert.equal(locked.result["察覺"].total,7);
    assert(await skill("奧秘").isDisabled());assert(await skill("察覺").isDisabled());
+   await page.locator("#stepNav .nav-primary").getByText("角色卡",{exact:true}).click();
+   const source=page.locator('#finalSheet summary[aria-label="奧秘加值來源"]');
+   await source.click();assert(await source.locator("..").evaluate(el=>el.open));
+   const breakdown=await source.locator("..").innerText();assert(breakdown.includes("智力 +1")&&breakdown.includes("熟練 +2"));
+   if(edition==="2024")assert(breakdown.includes("原初職能：術師 +5"));
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));
    const j=page.waitForEvent("download",{timeout:30000});await page.evaluate(()=>exportJSON());const jd=await j;
    const exported=JSON.parse(fs.readFileSync(await jd.path(),"utf8"));assert(exported.技能熟練.includes("奧秘")&&exported.技能熟練.includes("察覺"));assert.deepEqual(exported._save.skills.slice().sort(),["奧秘","察覺"].sort());
    const p=page.waitForEvent("download",{timeout:90000});await page.evaluate(()=>window.exportOfficialCharacterSheet());const pd=await p;

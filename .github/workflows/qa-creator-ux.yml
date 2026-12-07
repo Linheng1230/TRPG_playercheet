@@ -8,6 +8,7 @@ on:
       - assets/character-sheet-export.js
       - assets/character-sheets/*.pdf
       - tests/qa-pdf-skill-parity.cjs
+      - tests/qa-creator-skill-state-sync.cjs
       - tests/qa-pdf-skill-raster.py
       - assets/creator-ux-5r.js
       - assets/creator-spell-preview-2024.js
@@ -49,6 +50,7 @@ on:
       - assets/character-sheet-export.js
       - assets/character-sheets/*.pdf
       - tests/qa-pdf-skill-parity.cjs
+      - tests/qa-creator-skill-state-sync.cjs
       - tests/qa-pdf-skill-raster.py
       - assets/creator-ux-5r.js
       - assets/creator-spell-preview-2024.js
@@ -232,6 +234,8 @@ jobs:
           for test in qa-2014-matrix.js qa-choice-exhaustive.js qa-2024-feature-pdf-coupling.js qa-2024-export-and-spell-ui.js qa-2014-pdf.js; do
             QA_TEST="$test" node -e "const p=require('playwright');const launch=p.chromium.launch.bind(p.chromium);p.chromium.launch=o=>launch({...o,channel:undefined});require('./tests/'+process.env.QA_TEST)"
           done
+      - name: Verify draft skill selection, save reload, lock and exported proficiency
+        run: node tests/qa-creator-skill-state-sync.cjs
       - name: Verify editable PDF skill parity in 2014 and 2024 (mobile and desktop)
         env:
           QA_BASE: http://127.0.0.1:18766
