@@ -125,6 +125,8 @@ jobs:
         run: |
           node tests/qa-play-creature-hp.js
           node tests/qa-play-creature-hp-browser.js
+          node tests/qa-summon-compendium.js
+          node tests/qa-summon-compendium-browser.js
       - name: Block deployment on primal beast portrait upload regressions
         env:
           QA_URL: http://127.0.0.1:18766/index.html
@@ -253,7 +255,9 @@ jobs:
       - name: Live UAT - published creature HP controls and save roundtrip
         env:
           QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}
-        run: node tests/qa-play-creature-hp-browser.js
+        run: |
+          node tests/qa-play-creature-hp-browser.js
+          node tests/qa-summon-compendium-browser.js
       - name: Live UAT - primal beast custom artwork upload and persistence
         env:
           QA_URL: ${{ steps.deployment.outputs.page_url }}index.html?qa=${{ github.sha }}

@@ -289,6 +289,11 @@ out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
 (out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
 (out/"creatures-5r-zh.js").write_text(license_header+"window.ZIZI_5R_CREATURES_ZH=Object.freeze("+json.dumps(creature_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
+# Reviewed material labels from the pinned English spell components (cost/consumption are canonical).
+SUMMON_MATERIAL_LABELS={'Animate Dead': '一滴血、一塊肉、一撮骨粉', 'Awaken': '瑪瑙', 'Create Undead': '每具屍體一顆黑色縞瑪瑙（每顆最低價值如下）', 'Find Familiar': '燃香', 'Summon Aberration': '裝有醃漬觸手及眼球的鑲鉑金小瓶', 'Summon Beast': '裝有一根羽毛、一撮毛髮及一條魚尾的鍍金橡實', 'Summon Celestial': '聖物匣', 'Summon Construct': '帶鎖的箱子', 'Summon Dragon': '雕刻龍圖案的物件', 'Summon Elemental': '裝有空氣、石子、灰燼及水的鑲金小瓶', 'Summon Fey': '鍍金花朵', 'Summon Fiend': '沾血的小瓶', 'Summon Undead': '鍍金頭骨'}
+reference_meta=load_js(out/"player-reference-5r-meta.js")
+assert set(SUMMON_MATERIAL_LABELS)=={k for k,v in reference_meta["summonMaterials"].items() if v["hasMaterial"]}
 meta={"source":"tjliqy/5etools-cn","sourceUrl":"https://github.com/tjliqy/5etools-cn","branch":"cn2.0","commit":CN_COMMIT,"license":"CC BY-NC-SA 4.0","items":len(item_zh),"creatures":len(creature_zh),"conversion":"OpenCC s2twp","canonicalEnglishUnchanged":True}
+meta["summonMaterialLabels"]=SUMMON_MATERIAL_LABELS
 (out/"player-reference-zh-meta.js").write_text("window.ZIZI_5R_PLAYER_REFERENCE_ZH_META=Object.freeze("+json.dumps(meta,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
 print(json.dumps(meta,ensure_ascii=False,indent=2))

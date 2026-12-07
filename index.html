@@ -1808,10 +1808,10 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/active-options-5r-full-rules.js"></script>
 <script src="assets/data/magic-items-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=20261027-zh-v4"></script>
-<script src="assets/data/creatures-5r.js?v=20261026-ref-v1"></script>
-<script src="assets/data/creatures-5r-zh.js?v=20261027-zh-v4"></script>
-<script src="assets/data/player-reference-5r-meta.js?v=20261026-ref-v1"></script>
-<script src="assets/data/player-reference-zh-meta.js?v=20261027-zh-v4"></script>
+<script src="assets/data/creatures-5r.js?v=20261207-summon-ref-v1"></script>
+<script src="assets/data/creatures-5r-zh.js?v=20261207-summon-ref-v1"></script>
+<script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
+<script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/magic-item-import-5r.js?v=house-p0-v2"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
@@ -1819,16 +1819,16 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shop-market-5r.js?v=house-p0-v3"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
-<script src="assets/player-reference-5r.js?v=5538a1c179721166"></script>
+<script src="assets/player-reference-5r.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
 <script src="assets/class-reference-5r.js?v=20261127-encyclopedia-completeness-v1"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=20261113-warlock-v1"></script>
-<script src="assets/creature-import-5r.js?v=20261125-fixed-label-short-v1"></script>
+<script src="assets/warlock-familiar-5r.js?v=20261205-creature-sheet-parity-v1"></script>
+<script src="assets/creature-import-5r.js?v=20261207-summon-ref-v5"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=20261125-creature-hp-v1"></script>
-<script src="assets/play-status-creatures-5r.js?v=20261125-fixed-label-short-v1"></script>
+<script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
+<script src="assets/play-status-creatures-5r.js?v=20261207-summon-ref-v4"></script>
 <script src="assets/play-status-rest-5r.js?v=97fa75c30d75e9ef"></script>
 <script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
@@ -10118,6 +10118,7 @@ function renderSpellRefList(){
          <span>持續時間 <b>${m.dur||"—"}</b></span>
          <span>職業 <b>${cls||"—"}</b></span>
        </div>
+       ${window.CreatureImport5R?.spellCompendiumHTML?.(sp)||""}
        <div class="sr-rule-content">${formatSpellRuleHTML(sp.d)}</div>
      </div>`;
    });
@@ -10154,6 +10155,7 @@ function spellTipHTML(name){
  const cls=[...sp.cls].map(spellClassDisplayName).filter(Boolean).join("、");
  return `<div class="tip-t">${spellNameHTML(sp)}<span>${sp.lv?sp.lv+" 環":"戲法"}${m.school?" · "+m.school:""}${sp.con?" · 專注":""}${sp.rit?" · 儀式":""}</span></div>
  <div class="tip-m">施法時間 <b>${displaySpellCastingTime(m.time)||"—"}</b> · 射程 <b>${m.range||"—"}</b><br>施法成分 <b>${displaySpellComponents2024(m.comp)||"—"}</b> · 持續時間 <b>${m.dur||"—"}</b><br>職業:${cls||"—"}</div>
+ ${window.CreatureImport5R?.spellCompendiumHTML?.(sp)||""}
  <div class="tip-d">${formatSpellRuleHTML(sp.d)}</div>`;
 }
 const rulePopoverState={pinnedType:"",trigger:null,lastPointerType:"mouse",lastPointerAt:0,suppressSpellClickUntil:0};

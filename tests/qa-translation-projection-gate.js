@@ -150,15 +150,15 @@ function leak(text,legacy){
     assert(overflow<=2,label+": expanded companion overflow "+c.id);
     await page.evaluate(()=>go(11));
     const play=page.locator('#psCreatures .psc-card[data-psc-kind="companion"]');
-    const calculation=play.locator('details.psc-derived');
-    assert(await play.locator('.psc-stat').first().evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>=9&&getComputedStyle(e.querySelector('b'),'::before').backgroundImage.includes("painted-icons.webp")),label+": same play dossier art");
+    const calculation=play.locator('.ci-stat-grid .ci-calc');
+    assert(await play.locator('.ci-metric').first().evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>=9&&getComputedStyle(e.querySelector('b'),'::before').backgroundImage.includes("painted-icons.webp")),label+": same play dossier art");
+    assert.equal(await play.locator('.ci-calc[open]').count(),0,label+": play calculation collapsed");
+    assert.equal(await play.locator('.ci-calc-body:visible').count(),0);
+    assert(await play.locator('.ci-metric>b').first().evaluate(x=>parseFloat(getComputedStyle(x).fontSize)>=22));
+    for(const summary of await calculation.locator('summary').all())await summary.click();
+    assert(await play.locator('.ci-stat-grid .ci-calc-body').first().isVisible());
+    assert.equal(await play.locator('.ci-stat-grid .ci-calc-body .proficiency-semantic').count(),2);
 
-    assert.equal(await calculation.evaluate(x=>x.open),false,label+": play calculation collapsed");
-    assert.equal(await calculation.locator('.psc-derived-body').isVisible(),false);
-    assert(await play.locator('.psc-stat>b').first().evaluate(x=>parseFloat(getComputedStyle(x).fontSize)>=22));
-    await calculation.locator('summary').click();
-    assert(await calculation.locator('.psc-derived-body').isVisible());
-    assert.equal(await calculation.locator('.psc-derived-body .proficiency-semantic').count(),2);
    }
    assert.deepEqual(errors,[],label+": browser errors");
    const viewport=await page.evaluate(()=>({

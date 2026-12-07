@@ -6,24 +6,16 @@ const data=()=>window.ZIZI_5R_CREATURES||[];
 const find=id=>data().find(x=>x.id===id);
 const zh=x=>(window.ZIZI_5R_CREATURES_ZH||{})[x.id]||{};
 const signed=n=>(n>=0?"+":"")+n;
-const speedNames={walk:"步行",fly:"飛行",swim:"游泳",climb:"攀爬",burrow:"挖掘"};
-const speed=x=>Object.entries(x.speed||{}).map(([k,v])=>(speedNames[k]||k)+" "+v+" 呎").join("／")||"—";
-function field(name,value,hint=""){return '<div class="psc-stat"><small>'+esc(name)+'</small><b>'+esc(value)+'</b>'+(hint?'<span class="psc-stat-hint">'+esc(hint)+'</span>':"")+'</div>'}
-function rules(x){
- const z=zh(x);
- const blocks=[["特性",z.traitsZh],["動作",z.actionsZh],["附贈動作",z.bonusZh],["反應",z.reactionsZh]]
- .map(([name,items])=>Array.isArray(items)&&items.length?'<h5>'+esc(name)+'</h5>'+items.map(y=>'<div class="psc-rule"><b>'+esc(y.h||"")+'</b><p>'+esc(y.t||"")+'</p></div>').join(""):"").join("");
- return '<details class="psc-rules"><summary>展開原始規則與動作</summary><div class="psc-rule-content">'+blocks+'</div></details>';
-}
-function baseHP(kind,x,s,m){
+function baseHP(kind,x,s,m,spell=""){
  if(kind==="companion"&&m?.ready)return m.hp;
+ if(kind==="summon"){const derived=window.CreatureImport5R?.summonStats?.(x,s,spell);if(derived)return derived.hp;}
  const hp=Number(x.hp);
  return Number.isInteger(hp)&&hp>0?hp:null;
 }
 function hpKey(kind,id,spell=""){return kind+"|"+id+(kind==="summon"?"|"+spell:"");}
 function hpStatus(s,kind,x,m,spell=""){
  const key=hpKey(kind,x.id,spell),record=s?.play?.creatureHp?.[key];
- const derived=baseHP(kind,x,s,m),manual=Number(record?.max);
+ const derived=baseHP(kind,x,s,m,spell),manual=Number(record?.max);
  const max=derived??(Number.isInteger(manual)&&manual>=1&&manual<=9999?manual:null);
  const value=record&&Number(record.current);
  const current=max==null?null:(Number.isInteger(value)&&value>=0?Math.min(max,value):max);
@@ -45,7 +37,7 @@ function adjust(s,kind,id,spell,action,amount){
  const hp=hpStatus(s,kind,x,m,spell);
  const n=Number(amount);
  if(action==="max"){
-  if(baseHP(kind,x,s,m)!=null||!Number.isInteger(n)||n<1||n>9999)return false;
+  if(baseHP(kind,x,s,m,spell)!=null||!Number.isInteger(n)||n<1||n>9999)return false;
   s.play=s.play||{};s.play.creatureHp=s.play.creatureHp||{};
   s.play.creatureHp[hp.key]={max:n,current:n};
   return true;
@@ -59,7 +51,7 @@ function adjust(s,kind,id,spell,action,amount){
  if(next===null)return false;
  s.play=s.play||{};
  s.play.creatureHp=s.play.creatureHp||{};
- s.play.creatureHp[hp.key]={...(hp.max!==baseHP(kind,x,s,m)?{max:hp.max}:{}),current:next};
+ s.play.creatureHp[hp.key]={...(hp.max!==baseHP(kind,x,s,m,spell)?{max:hp.max}:{}),current:next};
  return true;
 }
 function hpControls(kind,x,s,m,spell=""){
@@ -71,30 +63,24 @@ function hpControls(kind,x,s,m,spell=""){
  '<button type="button" data-ps-action="creatureHp" data-psc-op="heal">治療</button>'+
  '<label>目前 HP <input type="number" data-psc-current min="0" max="'+hp.max+'" value="'+hp.current+'" inputmode="numeric" aria-label="設定目前生命值"></label>'+
  '<button type="button" data-ps-action="creatureHp" data-psc-op="set">設定</button>'+
- '<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>'+(baseHP(kind,x,s,m)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
+ '<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>'+(baseHP(kind,x,s,m,spell)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
 }
 function card(kind,x,s,extra={}){
  const z=zh(x),m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const ready=!!m?.ready;
- const stats=ready?[
-   field("AC",m.ac),field("生命值",m.hp),field("速度",speed(x)),
-   field("野獸打擊命中加值",signed(m.hit)),field("傷害",m.damageDie+" "+signed(m.damageFlat),m.damageDie+" + "+m.damageBase+"（固定傷害加值）+ 感知調整值"),field("法術豁免 DC",m.dc)
- ]:[
-   field("AC",z.acZh||x.ac||"—"),
-   field(kind==="wildShape"?"野獸原始 HP":"生命值",z.hpZh||x.hpSpecial||x.hp||"—"),
-   field("速度",speed(x)),field("被動察覺",x.passive??"—")
- ];
+ const detail=kind==="familiar"
+  ?(window.WarlockFamiliar?.selectedStats?.(s)||"")
+  :(window.CreatureImport5R?.stat?.(x,s,extra.spell||"")||"");
  let note="";
- if(kind==="wildShape")note=window.CreatureImport5R?.wildEligible(s,x)?"已記錄的荒野變形形態；原始野獸 HP 不取代玩家 HP。":"此形態目前不符合荒野變形資格，僅保留速查。";
+ if(kind==="wildShape")note=window.CreatureImport5R?.wildEligible(s,x)?"已記錄的荒野變形形態；原始 HP 為野獸資料，不取代玩家 HP。":"此形態目前不符合荒野變形資格，僅保留速查。";
  else if(kind==="companion")note=ready?"依遊俠 "+m.level+" 級、熟練 "+signed(m.proficiency)+"、感知 "+signed(m.wisdom)+" 即時計算。":"請先完成遊俠等級與感知數值，以便計算原初夥伴。";
- else if(kind==="familiar")note=(extra.status||"在場")+(extra.valid===false?"；目前不符合此魔寵形態資格。":"；普通魔寵不能攻擊，仍須遵守《尋獲魔寵》限制。");
+ else if(kind==="familiar")note=(extra.status||"在場")+(extra.valid===false?"；目前不符合此魔寵形態資格。":"；魔寵行動與限制沿用角色卡。");
  else if(kind==="mount")note="坐騎是否可騎乘、是否受訓與指揮方式由 DM 裁定。";
  else if(kind==="summon")note="召喚法術："+(extra.spell||"")+"；是否可召喚及指揮依正式法術規則。";
- const provenance=ready?'<details class="psc-derived"><summary>計算來源</summary><div class="psc-derived-body">AC '+m.acBase+' + 感知 '+signed(m.wisdom)+'；HP '+m.hpBase+' + '+m.hpPer+' × 遊俠等級；命中 熟練 '+signed(m.proficiency)+' + 感知 '+signed(m.wisdom)+'；傷害 '+m.damageDie+' + '+m.damageBase+'（固定傷害加值） + 感知 '+signed(m.wisdom)+'；法術豁免 DC 8 + 熟練 '+signed(m.proficiency)+' + 感知 '+signed(m.wisdom)+'。</div></details>':"";
  return '<article class="psc-card" data-psc-kind="'+esc(kind)+'" data-psc-id="'+esc(x.id)+'" data-psc-spell="'+esc(extra.spell||"")+'">'+
   '<div class="psc-head"><div><h4>'+esc(z.nameZh||x.name)+'</h4><small>'+esc(x.name)+' · '+esc(x.source||"")+(x.page?" · p."+esc(x.page):"")+'</small></div>'+
-  '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button></div>'+
-  '<div class="psc-grid">'+stats.join("")+'</div>'+hpControls(kind,x,s,m,extra.spell||"")+'<p class="psc-note">'+esc(note)+'</p>'+provenance+rules(x)+'</article>';
+  '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button>'+(kind==="summon"?'<button type="button" class="ci-remove" data-ci-remove="summon" data-ci-id="'+esc(x.id)+'" data-ci-spell="'+esc(extra.spell||"")+'">移除召喚紀錄</button>':"")+'</div>'+
+  (kind==="familiar"?window.CreatureImport5R?.materialHTML?.("Find Familiar")||"":"")+'<div class="psc-shared-stats">'+detail+'</div>'+hpControls(kind,x,s,m,extra.spell||"")+'<p class="psc-note">'+esc(note)+'</p></article>';
 }
 function mountHpControls(s,r,x){return hpControls("ownedMount",{...x,id:r.id},s,null);}
 function group(title,items){return items.length?'<div class="psc-group"><h4>'+esc(title)+' <small>（'+items.length+'）</small></h4>'+items.join("")+'</div>':""}
@@ -107,8 +93,7 @@ function render(s){
  const companion=window.CreatureImport5R?.selectedCompanion(s);
  const isDruid=s.ruleset==="2024"&&s.cls.n==="德魯伊";
  const isRanger=s.ruleset==="2024"&&s.cls.n==="遊俠"&&s.level>=3;
- const fk=fam&&typeof prFamiliarKind==="function"?prFamiliarKind(fam):"";
- const valid=!!fam&&s.ruleset==="2024"&&(fk==="normal"||(fk==="chain"&&!!window.WarlockFamiliar?.permission(s)));
+ const valid=!!fam&&s.ruleset==="2024"&&!!window.WarlockFamiliar?.eligible(fam,window.WarlockFamiliar?.permission(s));
  const status={present:"在場",dismissed:"暫時遣返",gone:"已消失"};
  const content=[];
  if(s.ruleset==="2024"){
@@ -123,8 +108,8 @@ function render(s){
  }else content.push('<p class="psc-note">目前的生物導入紀錄採用 2024 資料來源；不會自動把 2024 野獸能力套用到 2014 角色。</p>');
  const count=wild.length+mounts.length+summons.length+(fam?1:0)+(companion?1:0)+(window.ShopGearLink5R?.exportMounts(s)?.length||0);
  return '<section class="ps-section psc-section" id="psCreatures"><h3>生物／夥伴／坐騎 <small>已記錄 '+count+' 筆</small></h3>'+
- '<p class="psc-intro">同步角色卡已選擇的生物來源；AC、傷害與最大 HP 依原始規則計算，目前 HP 另存於角色的跑團紀錄；展開可查看原始規則。</p>'+
- content.join("")+'<button type="button" data-ps-action="creatureImport">前往工具速查新增生物</button></section>';
+ '<p class="psc-intro">直接沿用角色卡的生物數值、計算來源與完整規則；目前 HP 另存於角色的跑團紀錄。</p>'+
+ content.join("")+'<button type="button" data-ps-action="creatureImport">前往工具速查新增生物</button>'+(s.ruleset==="2024"?'<button type="button" class="ci-btn" data-ci-open="summon">召喚生物圖鑑</button>':"")+'</section>';
 }
 const css=document.createElement("style");
 css.textContent=[
@@ -135,10 +120,7 @@ css.textContent=[
 '.psc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}',
 '.psc-head h4{font-size:16px;margin:0;color:#332720}.psc-head small{font-size:12px;color:#695643;line-height:1.5}',
 '.psc-head button{min-height:40px;font-size:13px}',
-'.psc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0}',
-'.psc-stat{border:1px solid #e0d0b9;padding:6px 8px;border-radius:5px;min-width:0;overflow-wrap:anywhere}',
-'.psc-stat small{display:block;color:#715740;font-size:14px;font-weight:600}.psc-stat>b{font-size:24px;line-height:1.3;color:#6d2d23;font-variant-numeric:tabular-nums}',
-'.psc-stat-hint{display:block;margin-top:5px;color:#594b3b;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}',
+'.psc-shared-stats{min-width:0;overflow-wrap:anywhere;margin:9px 0}',
 '.psc-hp{border:1px solid #c9b18b;background:#fbf2e4;border-radius:7px;padding:10px;margin:8px 0}',
 '.psc-hp-label{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}',
 '.psc-hp-label strong{font-size:19px;color:#703126;font-variant-numeric:tabular-nums}',
@@ -147,11 +129,6 @@ css.textContent=[
 '.psc-hp-controls input{width:82px;min-height:39px;padding:5px;border:1px solid #b8a184;background:#fffdf7;border-radius:5px;color:#372b24;font:16px sans-serif}',
 '.psc-hp-controls button{min-height:40px;padding:5px 10px}',
 '.psc-hp-note{font-size:13px;color:#654b32}',
-'.psc-derived>summary{cursor:pointer;font-weight:600;min-height:28px}.psc-derived{font:14px/1.7 "PingFang TC","Microsoft JhengHei",sans-serif;color:#46382d;border-left:2px solid #997a59;padding:7px 10px;background:#fbf2e1}',
-'.psc-rules{margin-top:9px;border-top:1px solid #dbc9a7;padding-top:8px}.psc-rules summary{cursor:pointer;min-height:38px;font-weight:700;padding-top:6px}',
-'.psc-rule-content{max-width:70ch}.psc-rule-content h5{font-size:15px;margin:9px 0 3px}',
-'.psc-rule{font:15px/1.8 "PingFang TC","Microsoft JhengHei",sans-serif;margin:5px 0}.psc-rule p{margin:2px 0 7px;overflow-wrap:anywhere}',
-'@media(min-width:720px){.psc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}',
 '@media(max-width:400px){.psc-head button{width:100%}}'
 ].join('');
 document.head.appendChild(css);
