@@ -7,13 +7,17 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "3ba6c8f28d21a960cdb5962c768ff0a4e291207aecc7bd962671f65c2cf7ba82",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "06e42416cdfad74156bb19993851552b9619fd211917f0910ab1e23553d8f250",
+    "cloud-free/src/main.tsx": "3320deb869f8fffe0588b531daa9abc2d4ecd96ab7f92f8e119503c1f1c5a0aa",
+    "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
+    "cloud-free/src/dm-character-sheet.tsx": "3b2e2115149c9ddffd33b6635f1945184fd48c8db013dbcc13cd20729f390db9",
     "cloud-free/src/creator-entry.tsx": "0d103d62c2bef5eb066499709d69bb49c460dcae0b91885e1f4a7fceaa3c0396",
     "cloud-free/src/signup-local-merge.ts": "57efc480444ca887245129263a84d43ef251d0d351cfb8962c09b7c7438f42a5",
     "cloud-free/src/vault-actions.ts": "5477cff9387dbd28b128cca786ff446887a1411f0bb20095db043a37e1eb5437",
     "cloud-free/convex/lib/characterPayload.ts": "b4d3e2d740565988fc5565937f85e77f596ed6b1c257a92806f87c5760e3c8df"
   },
   "retainedAssets": [
+    "assets/vault-BzG5UukH.js",
+    "assets/vault-ISex6jF0.css",
     "assets/creator-entry-DVnEmFcc.js",
     "assets/creatorBridge-DQUsnPvH.js",
     "assets/vault-CtAhCZ3s.js",
@@ -50,7 +54,7 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "e90e4bfe004a317c4794e2b6c7d86257c618856490235e54d7ce8c0ddcdf54b2"
+      "sha256": "8d8c631b0148eab770c4ab08b8d8318ede7c72d08e287df9d31250c902ff3d18"
     },
     {
       "file": "creator-bridge.html",
@@ -67,6 +71,14 @@
     {
       "file": "assets/creatorBridge-VMe3al0b.js",
       "sha256": "afed6327ea2e6418e36381188c8f056a318934eca4efae16dda2af7111f12123"
+    },
+    {
+      "file": "assets/vault-D0G0jWKc.css",
+      "sha256": "4f4f3ea1e3a33bb01980ce4bafada883a61869ce68840dd6267717f572105129"
+    },
+    {
+      "file": "assets/vault-DpwvYeqQ.js",
+      "sha256": "5444a12d121fcd9612ecb087dcaa0f48542d8e9b954de0471b4844cb7781c971"
     },
     {
       "file": "assets/vault-BzG5UukH.js",

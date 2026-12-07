@@ -15,6 +15,8 @@ import { WOW_PRIVATE_RULE_STAGE_KEY, type WowPrivateRuleProviderRow } from "./wo
 import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA256, WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256, stageWowPrivateRulesForCreator, verifyWowPrivateRuleProvider } from "./wow-private-rules";
 import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
+import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
+import {DmCharacterSheet} from "./dm-character-sheet";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
 import "./style.css";
@@ -284,7 +286,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
-        {dmCampaign && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
+        {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>c._id===dmCampaign) && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
       </section>
     </main></>;
 }
@@ -349,16 +351,88 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
 }
 function DmPanel({campaignId,onClose}:{campaignId:string;onClose:()=>void}) {
   const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
-  const [text,setText]=useState("");
-  const [msg,setMsg]=useState("");
   const [openedId,setOpenedId]=useState<string|null>(null);
-  const stillShared=Boolean(openedId && roster?.some(c=>String(c.id)===openedId));
+  const [openedRevision,setOpenedRevision]=useState<number|null>(null);
+  const [loadedForId,setLoadedForId]=useState<string|null>(null);
+  const [sheet,setSheet]=useState<DmSheet|null>(null);
+  const [busyId,setBusyId]=useState<string|null>(null);
+  const [message,setMessage]=useState("");
+  const [refreshCount,setRefreshCount]=useState(0);
+  const request=useRef(0);
+  const rosterRef=useRef(roster);
+  rosterRef.current=roster;
+  const selectedRow=openedId?roster?.find(c=>String(c.id)===openedId):undefined;
+  const selectedRevision=selectedRow?Number(selectedRow.revision):null;
+  const sharedStatus=openedId?sharedSheetRevisionStatus(roster,openedId,openedRevision):"loading";
+  const canShow=Boolean(sheet&&openedId&&openedRevision!==null&&loadedForId===openedId&&sharedStatus==="valid");
   useEffect(()=>{
-    if(openedId && roster && !roster.some(c=>String(c.id)===openedId)){
-      setText("");setOpenedId(null);setMsg("角色分享已撤銷，畫面已清除。");
+    if(!openedId||!roster)return;
+    if(!selectedRow){
+      request.current++;
+      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setBusyId(null);
+      setOpenedId(null);setMessage("玩家已撤銷分享或離開戰役，角色卡已關閉。");
+      return;
     }
-  },[roster,openedId]);
-  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>DM 團員角色（唯讀）</h4><p>僅顯示仍在戰役內且主動分享的角色。</p>{(roster??[]).map((c:AnyDoc)=><div className="item" key={c.id}><span>{c.displayName || "未命名冒險者"}・{c.ruleset}</span><button onClick={()=>void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId:c.id}).then((r:any)=>{setOpenedId(String(c.id));setText(JSON.stringify(JSON.parse(r.originalJson),null,2));setMsg("");}).catch(()=>{setText("");setMsg("角色分享已撤銷，無法讀取。");})}>查看（唯讀）</button></div>)}{msg&&<p role="alert">{msg}</p>}{stillShared&&text&&<><textarea aria-label="DM 唯讀角色 JSON" className="json-view" value={text} readOnly rows={12}/><WowRenownPanel key={openedId} campaignId={campaignId} characterId={openedId!} characterName={roster?.find(c=>String(c.id)===openedId)?.displayName||"角色"} owner/></>}</div>;
+    const wantedRevision=Number(selectedRow.revision);
+    if(!Number.isSafeInteger(wantedRevision)||wantedRevision<1){
+      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("角色修訂資料異常，無法讀取。");
+      return;
+    }
+    const ticket=++request.current;
+    const characterId=openedId;
+    setBusyId(characterId);setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("");
+    // Both queries use the original authenticated Convex client. No local copy,
+    // no additional state backend, and no data mutation by the GM.
+    void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId})
+      .then((shared:AnyDoc)=>{
+        if(request.current!==ticket)return;
+        const latest=rosterRef.current?.find(c=>String(c.id)===characterId);
+        if(!latest||Number(latest.revision)!==wantedRevision||
+           Number(shared.revision)!==wantedRevision){
+          setSheet(null);setLoadedForId(null);
+          setMessage("分享權限或角色修訂已變更，請重新讀取。");
+          return;
+        }
+        const projected=projectDmSheet(String(shared.originalJson));
+        if(projected.id!==String(shared.characterId)||
+           projected.ruleset!==shared.ruleset)
+          throw Error("SHARED_SAVE_MISMATCH");
+        setOpenedRevision(wantedRevision);
+        setLoadedForId(characterId);
+        setSheet(projected);
+      })
+      .catch(()=>{
+        if(request.current!==ticket)return;
+        setSheet(null);setOpenedRevision(null);setLoadedForId(null);
+        setMessage("已無法讀取分享：可能已撤銷、角色格式不支援或連線中斷。");
+      })
+      .finally(()=>{if(request.current===ticket)setBusyId(null);});
+    return ()=>{request.current++;};
+  },[campaignId,openedId,selectedRevision,refreshCount,roster!==undefined]);
+  return <div className="inner-panel">
+    <button type="button" className="close" onClick={()=>{request.current++;setSheet(null);setLoadedForId(null);onClose();}}>關閉</button>
+    <h4>DM 團員角色（雲端同步・唯讀）</h4>
+    <p>直接讀取玩家主動分享到這個戰役的最新雲端角色卡。玩家更新雲端存檔後，角色卡會依修訂版號重新讀取；分享撤銷即停止顯示。不會複製或改寫 GM 的角色資料。</p>
+    {roster===undefined?<p role="status">正在確認玩家分享權限…</p>:roster.length===0?
+      <p className="empty">目前沒有團員分享角色。</p>:
+      roster.map((c:AnyDoc)=><div className="item" key={c.id}>
+        <span>{c.displayName||"未命名冒險者"}・{c.ruleset}・雲端修訂 {c.revision}</span>
+        <button type="button" disabled={busyId===String(c.id)} onClick={()=>{
+          // Clear the previous character synchronously, even when both saves share a revision number.
+          setSheet(null);setOpenedRevision(null);setLoadedForId(null);
+          setOpenedId(String(c.id));setRefreshCount(n=>n+1);
+        }}>{busyId===String(c.id)?"正在同步角色卡…":
+          openedId===String(c.id)?"重新讀取最新角色卡":"查看同步角色卡"}</button>
+      </div>)}
+    {message&&<p role="alert">{message}</p>}
+    {busyId&&<p role="status" className="hint">正在從雲端讀回已授權的角色修訂…</p>}
+    {canShow&&sheet&&<>
+      <p className="hint" role="status">已同步雲端修訂 {openedRevision}；僅供 GM 查看，玩家仍是唯一編輯者。</p>
+      <DmCharacterSheet sheet={sheet}/>
+      <WowRenownPanel key={openedId} campaignId={campaignId} characterId={openedId!}
+        characterName={roster?.find(c=>String(c.id)===openedId)?.displayName||"角色"} owner/>
+    </>}
+  </div>;
 }
 function ConnectedApp(){
   const {isAuthenticated,isLoading}=useConvexAuth();

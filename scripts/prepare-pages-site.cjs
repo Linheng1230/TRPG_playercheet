@@ -25,6 +25,8 @@ if(declared.creatorSync===true){
   "cloud-free/src/cloud-client.ts",
   "cloud-free/src/local-roster.ts",
   "cloud-free/src/main.tsx",
+  "cloud-free/src/dm-sheet-projection.ts",
+  "cloud-free/src/dm-character-sheet.tsx",
   "cloud-free/src/creator-entry.tsx",
   "cloud-free/src/signup-local-merge.ts",
   "cloud-free/src/vault-actions.ts",
