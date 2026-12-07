@@ -60,6 +60,22 @@ for(const [spell,cost] of Object.entries({"Summon Beast":200,"Summon Fey":300,"S
 assert.equal(meta["Find Familiar"].consume,true);assert.equal(meta["Awaken"].consume,true);assert.equal(meta["Find Steed"].hasMaterial,false);
 assert.equal(meta["Create Undead"].costGP,150);
 assert.match(api.materialHTML("Summon Beast"),/鍍金橡實.*200 GP.*不消耗/);
+assert.match(api.materialHTML("Create Undead"),/每顆至少 150 GP/);
+assert.match(api.materialHTML("Animate Dead"),/規則未指定金額/);
+assert.doesNotMatch(api.materialHTML("Find Steed"),/GP|CP/);
+const spellData=vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(root,"assets/data/spells-phb-2024.js"),"utf8"),spellData);
+const priced=spellData.SPELLS_2024_TUPLES.filter(r=>r[14].c[3]!=null);
+assert.equal(priced.length,67);
+for(const r of priced){
+ const c=r[14].c,html=api.spellMaterialHTML({eng:r[2],signature:r[14]});
+ const price=c[3]<1?Math.round(c[3]*100)+" CP":c[3]+" GP";
+ assert(html.includes(price),r[2]+": price");
+ assert(html.includes(c[4]?"依規則消耗":"不消耗"),r[2]+": consumption");
+ if(meta[r[2]])assert.equal(c[3],meta[r[2]].costGP,r[2]+": canonical sources match");
+}
+assert.equal(api.spellMaterialHTML({eng:"Fire Bolt",signature:{c:[true,true,false,null,false]}}),"");
+
 for(const id of ["ghoul|xmm","ghast|xmm","wight|xmm","mummy|xmm"])assert(api.summonSpellNames(window.ZIZI_5R_CREATURES.find(x=>x.id===id)).includes("Create Undead"));
 const best=window.ZIZI_5R_CREATURES.find(x=>x.id==="bestial-spirit|xphb"),id=best.id,spell="Summon Beast";
 assert(api.configureSummon(S,id,spell,"Land",2));
