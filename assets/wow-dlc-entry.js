@@ -10,8 +10,8 @@ const WOW_PUBLIC_SPECIALIZATIONS = Object.freeze([{"id":"death-knight.blood","cl
 const WOW_PUBLIC_ORIGIN_BRANCHES = Object.freeze([{"id":"gnome:mechagnome","zh":"機械地精"},{"id":"elf:wowsptBloodElf00","zh":"血精靈"},{"id":"elf:wowsptNightElf00","zh":"夜精靈"},{"id":"elf:wowsptVoidElf000","zh":"虛無精靈"},{"id":"elf:wowsptNightborne","zh":"夜裔"}]);
 /**
  * Public-safe WoW DLC entry in the existing 2014/2024 chooser.
- * No paid text, no entitlement claims, and no edits to 5R character state.
- * Future full creator activation must occur through the private release gates.
+ * No paid text or entitlement claims. Reuse the existing 2024 creator and verified private provider.
+ * The private file picker only stages a session-local provider; it never grants Cloud campaign membership.
  */
 // Browser metadata is generated from the policy source.
 
@@ -182,20 +182,20 @@ function installWowDlcEntry(root = document) {
   entry.id = "wowDlcEntry";
   entry.className = "ruleset-card";
   entry.setAttribute("aria-haspopup", "dialog");
-  entry.setAttribute("aria-label", "魔獸世界 DLC，查看開團日期及尚未完成的創角範圍");
-  entry.appendChild(createText("b", "魔獸世界 DLC · 施工中／選項預覽", root));
-  entry.appendChild(createText("span", "2026/12/19《死亡礦坑》｜4 人 Lv2。13 職業／40 專精名稱預覽，正式創角尚未開放。", root));
+  entry.setAttribute("aria-label", "選擇魔獸世界 DLC 創角模式");
+  entry.appendChild(createText("b", "魔獸世界 DLC · 選擇創角", root));
+  entry.appendChild(createText("span", "13 職業／40 專精／Lv1～3；載入已授權私人規則後開始創角。", root));
 
   const dlg = root.createElement("dialog");
   dlg.id = "wowDlcReadiness";
   dlg.setAttribute("aria-label", "魔獸世界 DLC 開放狀態");
   dlg.style.cssText = "box-sizing:border-box;max-width:min(92vw,620px);max-height:85vh;overflow:auto;padding:clamp(14px,3vw,24px);color:#f2e8cf;background:#30291f;border:1px solid #b89a5d;border-radius:12px;line-height:1.7";
-  const heading = createText("h3", "魔獸世界 DLC｜創角預告", root);
+  const heading = createText("h3", "魔獸世界 DLC｜開始創角", root);
   heading.style.cssText = "font-size:1.15rem;line-height:1.4;margin:0 0 12px";
   dlg.appendChild(heading);
   dlg.appendChild(createText("p", "活動：2026/12/19《死亡礦坑》／4 名 Lv2 玩家／4 小時／歡樂荒謬風格。", root));
   dlg.appendChild(createText("p", "混搭方式：WoW 官方物種優先，亦可申請 D&D 5R 物種；特殊物種須由 GM 核准。同一角色不可疊加兩套物種特性。", root));
-  dlg.appendChild(createText("p", "目前狀態：玩家 P0 全繁中規則、授權資料供應、完整角色卡與 Live 驗收尚未全部通過，因此不能在此建立正式 WoW 角色。", root));
+  dlg.appendChild(createText("p", "已提供 WoW Lv1～3 原生創角入口。私人規則不會公開；請由 GM 戰役載入授權 Provider，或從這台電腦選擇私人規則檔案。", root));
   const privateStatus = createText("p", "", root);
   privateStatus.hidden = true;
   privateStatus.id = "wowPrivateProviderStatus";
@@ -203,7 +203,7 @@ function installWowDlcEntry(root = document) {
   dlg.appendChild(privateStatus);
   const list = root.createElement("ul");
   for (const title of P0)
-    list.appendChild(createText("li", title + " — 等待正式驗收", root));
+    list.appendChild(createText("li", title, root));
   dlg.appendChild(list);
   // Names are permitted, public-safe metadata from source chapter titles.
   // Do not treat any listed chapter as a currently playable option.
@@ -231,8 +231,8 @@ function installWowDlcEntry(root = document) {
   branch.appendChild(createText("summary","5 個物種分支（僅名稱預覽）",root));
   branch.appendChild(createText("p",WOW_PUBLIC_ORIGIN_BRANCHES.map(x=>x.zh).join("、"),root));
   dlg.appendChild(branch);
-  dlg.appendChild(createText("p","目前已完成部分 Lv3 本機創角與雲端分享驗收；公開版只供選角前參考，不包含私人規則及正式遊玩功能。",root));
-  dlg.appendChild(createText("p", "注意：上述只有名稱與來源章節，不代表種族分支、職業能力、法術、專長或 GM 核准已完成，也不能用來建立正式 WoW 角色。", root));
+  dlg.appendChild(createText("p", "完整 WoW 規則及能力說明僅在已驗證私人資料載入後顯示；無授權時不會偽裝成可以創角。", root));
+  dlg.appendChild(createText("p", "公開清單只顯示名稱；正式角色能力、法術與專精會從已驗證的私人資料讀入。", root));
   dlg.appendChild(createText("p", "現有 D&D 5E（2014）和 D&D 5R（2024）角色建立流程不受此 DLC 預告影響。", root));
   const close = createText("button", "返回規則選擇", root);
   close.type = "button";
@@ -240,12 +240,91 @@ function installWowDlcEntry(root = document) {
   close.addEventListener("click", () => dlg.close());
   dlg.appendChild(close);
 
-  // The chooser's generic [data-ruleset] handler intentionally does NOT see
-  // this entry; the core ruleset remains 2014 or 2024 until full P0 release.
+  // The third rules mode activates the existing 2024 WoW creator state, not a new rules engine.
+  function beginWowCreation(){
+    if(!win?.WowPrivateRulesProvider?.ok||
+       new URLSearchParams(win.location.search).get("wow-private")!=="1")return false;
+    if(typeof S!=="undefined"&&S.cls&&
+       !win.confirm("以新角色開始 WoW DLC？目前角色會先保留存檔。"))return true;
+    try{
+      if(typeof S!=="undefined"&&S.cls&&typeof saveCurrent==="function"&&!saveCurrent(true))return true;
+      if(typeof S!=="undefined"){
+        S.ruleset="2024";resetState();syncRulesetUI();refreshAll();go(0);
+      }
+      if(dlg.open)dlg.close();
+      root.getElementById("rulesetModal")?.classList.remove("open");
+      if(typeof toast==="function")toast("已選擇魔獸世界 DLC，請開始創角");
+      return true;
+    }catch{return false;}
+  }
   entry.addEventListener("click", () => {
-    if (typeof dlg.showModal === "function") dlg.showModal();
-    else { dlg.setAttribute("open", ""); dlg.scrollIntoView?.(); }
+    if(beginWowCreation())return;
+    if(typeof dlg.showModal==="function")dlg.showModal();
+    else {dlg.setAttribute("open","");dlg.scrollIntoView?.();}
   });
+  const access=root.createElement("section");
+  access.id="wowDlcPrivateAccess";
+  access.style.cssText="margin:16px 0;padding:12px;border:1px solid #9d8454;border-radius:9px;display:grid;gap:10px";
+  access.appendChild(createText("strong","選擇 WoW 私人規則來源",root));
+  const cloud=root.createElement("a");
+  cloud.href="./cloud-vault/";
+  cloud.textContent="從雲端角色庫選擇 GM 已授權的戰役";
+  cloud.style.cssText="color:#f4d79d;text-decoration:underline;font-weight:700";
+  access.appendChild(cloud);
+  access.appendChild(createText("p","或使用這台電腦的私人規則 JSON：僅在本機創角、保存並匯出 JSON／PDF；不會上傳私人檔案，雲端仍需 GM 戰役授權。重新開啟頁面時須再選擇檔案。",root));
+  const mfLabel=createText("label","私人規則清單 manifest.private.json",root);
+  const mf=root.createElement("input");mf.id="wowPrivateManifestFile";mf.type="file";mf.accept=".json,application/json";
+  mfLabel.appendChild(mf);access.appendChild(mfLabel);
+  const cbLabel=createText("label","私人規則內容 bundle.private.json",root);
+  const cb=root.createElement("input");cb.id="wowPrivateBundleFile";cb.type="file";cb.accept=".json,application/json";
+  cbLabel.appendChild(cb);access.appendChild(cbLabel);
+  const localButton=createText("button","載入私人規則並開始 WoW 創角",root);
+  localButton.type="button";localButton.id="wowPrivateLoadLocal";
+  localButton.style.cssText="padding:10px 14px;cursor:pointer;background:#b89a5d;color:#20190f;border:1px solid #efd49b;border-radius:6px;font-weight:700";
+  access.appendChild(localButton);
+  const loadStatus=createText("p","",root);
+  loadStatus.id="wowPrivateLoadStatus";loadStatus.setAttribute("role","status");access.appendChild(loadStatus);
+  localButton.addEventListener("click",async()=>{
+    if(!win||!mf.files?.[0]||!cb.files?.[0]){
+      loadStatus.textContent="請先選擇 manifest.private.json 和 bundle.private.json 兩個檔案。";return;
+    }
+    if(typeof S!=="undefined"&&S.cls&&
+       !win.confirm("載入後會建立新的 WoW 角色，目前角色將先儲存。確定繼續？"))return;
+    if(mf.files[0].size>2_000_000||cb.files[0].size>2_000_000){
+      loadStatus.textContent="私人規則檔案超過單檔 2MB 上限。";return;
+    }
+    localButton.disabled=true;loadStatus.textContent="正在驗證來源 SHA256…";
+    try{
+      const [manifestJson,contentBundleJson]=await Promise.all([mf.files[0].text(),cb.files[0].text()]);
+      const sha=async raw=>{
+        const b=await win.crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
+        return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+      };
+      const [manifestSha,contentBundleSha]=await Promise.all([sha(manifestJson),sha(contentBundleJson)]);
+      const contract=await import(new URL("assets/wow-dlc-private-provider-contract.mjs?v=f05f6abd6317359a",win.location.href).href);
+      const sourceSnapshotSha=contract.WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256;
+      if(!contract.wowPrivateCanonicalPair(manifestSha,contentBundleSha,sourceSnapshotSha))
+        throw Error("PRIVATE_RULE_SOURCE_MISMATCH");
+      const staged=await import(new URL("assets/wow-dlc-private-provider-session.mjs?v=926894b33733c803",win.location.href).href);
+      // Use the pre-existing private session consumer. This offline-only scope is
+      // deliberately not a Production campaign and cannot grant server entitlement.
+      win.sessionStorage.setItem(staged.WOW_PRIVATE_RULE_STAGE_KEY,JSON.stringify({
+        v:1,campaignId:"local-private-only",revision:1,manifestJson,contentBundleJson,
+        manifestSha,contentBundleSha,sourceSnapshotSha,stagedAt:Date.now(),
+      }));
+      if(typeof S!=="undefined"&&S.cls&&typeof saveCurrent==="function"&&!saveCurrent(true)){
+        win.sessionStorage.removeItem(staged.WOW_PRIVATE_RULE_STAGE_KEY);
+        throw Error("LOCAL_CHARACTER_SAVE_FAILED");
+      }
+      loadStatus.textContent="來源驗證成功，正在進入 WoW 創角…";
+      const url=new URL(win.location.href);url.searchParams.set("wow-private","1");
+      win.location.assign(url.href);
+    }catch{
+      loadStatus.textContent="驗證失敗：請選擇同一個已核准版本的兩份私人規則檔案。原角色未更動。";
+      localButton.disabled=false;
+    }
+  });
+  dlg.appendChild(access);
   root.body.appendChild(dlg);
   host.appendChild(entry);
   void consumePrivateProvider(root).then(result => {
@@ -254,16 +333,16 @@ function installWowDlcEntry(root = document) {
     if (result.ok) {
       const title = entry.querySelector?.("b");
       const subtitle = entry.querySelector?.("span");
-      if (title) title.textContent = "魔獸世界 DLC · 私人規則已驗證";
-      if (subtitle) subtitle.textContent = "本團 Lv1–3 官方職業／法術映射已通過授權與完整性驗證；正式可玩仍等待 Creator／Save／Live-UAT Gate。";
-      privateStatus.textContent = "已載入本團授權的 WoW Lv1–3 私人來源映射與 "+Object.keys(result.contentBundle.records).length+" 筆完整能力內容（13 職業／40 專精）。資料只保留於本頁記憶體；尚未完成的 Creator progression、Save/JSON/PDF/Cloud/FVTT 與 Live-UAT Gate 不會被繞過。";
+      if (title) title.textContent = "魔獸世界 DLC · 開始創角";
+      if (subtitle) subtitle.textContent = "Lv1～3 私人規則已載入，可選擇 13 職業與 40 專精。";
+      privateStatus.textContent = "已驗證 "+Object.keys(result.contentBundle.records).length+" 筆私人能力資料。點選 WoW 卡片開始創角。";
       win?.dispatchEvent(new Event("wow-private-provider-ready"));
       void installPrivateCreatorProjection(root, result);
     } else {
-      privateStatus.textContent = "WoW 私人規則授權資料未通過驗證，仍維持鎖定預覽。";
+      privateStatus.textContent = "尚未載入有效私人規則。請選擇下方檔案，或先由 GM 戰役授權。";
     }
   });
-  return { ok: true, dlcId: WOW_DLC_ID, releaseBlocked: !WOW_DLC_RELEASE.publicRulebookEnabled };
+  return { ok: true, dlcId: WOW_DLC_ID, modeSelectable: true, privateProviderRequired: true, publicRulebookReleaseBlocked: !WOW_DLC_RELEASE.publicRulebookEnabled };
 }
 
 if (typeof document !== "undefined") {
