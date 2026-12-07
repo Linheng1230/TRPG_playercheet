@@ -1,6 +1,7 @@
-import {describe,expect,it} from "vitest";
-import {syncNativeSave,readNativeCloudSave,resumeNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {describe,expect,it,vi} from "vitest";
+import {boundOwner,isNativeCloudSyncEligible,syncNativeSave,readNativeCloudSave,resumeNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalRaw,importCloudSaveToLocal,type RosterStorage} from "./local-roster";
+import {validateCharacterJson} from "../convex/lib/characterPayload";
 
 const id="cHouseContractQA",owner="test-owner-1";
 const base=(v:10|11|12,level:number)=>JSON.stringify({
@@ -33,62 +34,68 @@ function backend(){
   return {api,get row(){return row}};
 }
 const active=()=>true;
-describe("v10/v11/v12 cloud source-preserving upgrade with owner CAS",()=>{
-  it("retains the same stable ID across v10 -> v11 -> v12 and cross-device reload",async()=>{
-    const a=client(base(10,4)),b=client(),remote=backend();
-    expect((await syncNativeSave(a,remote.api,owner,id,active)).revision).toBe(1);
-    await readNativeCloudSave(b,remote.api,owner,"cloudHouseRow",active);
-    expect(readLocalRaw(b,id)).toBe(base(10,4));
-    b.setItem(characterStorageKey(id),base(11,5));
-    expect((await syncNativeSave(b,remote.api,owner,id,active)).revision).toBe(2);
-    await readNativeCloudSave(a,remote.api,owner,"cloudHouseRow",active);
-    expect(readLocalRaw(a,id)).toBe(base(11,5));
-    a.setItem(characterStorageKey(id),base(12,6));
-    expect((await syncNativeSave(a,remote.api,owner,id,active)).revision).toBe(3);
-    await readNativeCloudSave(b,remote.api,owner,"cloudHouseRow",active);
-    expect(readLocalRaw(b,id)).toBe(base(12,6));
-    expect(remote.row?.originalJson).toBe(base(12,6));
-    expect(remote.row?.revision).toBe(3);
-  });
-  it("keeps local v11 dirty and remote v12 safe on concurrent conflicting revisions",async()=>{
-    const a=client(base(10,4)),b=client(),remote=backend();
-    await syncNativeSave(a,remote.api,owner,id,active);
-    await readNativeCloudSave(b,remote.api,owner,"cloudHouseRow",active);
-    a.setItem(characterStorageKey(id),base(11,5));
-    b.setItem(characterStorageKey(id),base(12,6));
-    await syncNativeSave(b,remote.api,owner,id,active);
-    await expect(syncNativeSave(a,remote.api,owner,id,active)).rejects.toThrow("REVISION_CONFLICT");
-    await expect(readNativeCloudSave(a,remote.api,owner,"cloudHouseRow",active)).rejects.toThrow("LOCAL_REVISION_CONFLICT");
-    expect(readLocalRaw(a,id)).toBe(base(11,5));
-    expect(remote.row?.originalJson).toBe(base(12,6));
-  });
-  it("F5 fast-forwards a clean bound 2024 v11 local Save to remote v12 without uploading old bytes",async()=>{
-    const brave=client(base(11,5)),chrome=client(),remote=backend();
-    await syncNativeSave(brave,remote.api,owner,id,active);
-    await readNativeCloudSave(chrome,remote.api,owner,"cloudHouseRow",active);
-    chrome.setItem(characterStorageKey(id),base(12,6));
-    await syncNativeSave(chrome,remote.api,owner,id,active);
-    const noUpload:CloudApi={...remote.api,upload:async()=>{throw Error("OLD_VERSION_UPLOAD_FORBIDDEN")}};
-    const reloaded=await resumeNativeCloudSave(brave,noUpload,owner,id,active);
-    expect(reloaded.refreshed).toBe(true);
-    expect(reloaded.record.revision).toBe(2);
-    expect(readLocalRaw(brave,id)).toBe(base(12,6));
-    expect(remote.row?.originalJson).toBe(base(12,6));
-  });
-  it("F5 refuses to overwrite dirty v11 life-feat edits after another device saved v12",async()=>{
-    const brave=client(base(10,4)),chrome=client(),remote=backend();
-    await syncNativeSave(brave,remote.api,owner,id,active);
-    await readNativeCloudSave(chrome,remote.api,owner,"cloudHouseRow",active);
-    brave.setItem(characterStorageKey(id),base(11,5));
-    chrome.setItem(characterStorageKey(id),base(12,6));
-    await syncNativeSave(chrome,remote.api,owner,id,active);
-    await expect(resumeNativeCloudSave(brave,remote.api,owner,id,active)).rejects.toThrow("LOCAL_REVISION_CONFLICT");
-    expect(readLocalRaw(brave,id)).toBe(base(11,5));
-    expect(remote.row?.originalJson).toBe(base(12,6));
-  });
-  it("denies another owner a v12 character even when character ID is known",async()=>{
-    const a=client(base(12,6)),remote=backend();
-    await syncNativeSave(a,remote.api,owner,id,active);
-    await expect(readNativeCloudSave(client(),remote.api,"other-owner","cloudHouseRow",active)).rejects.toThrow("CLOUD_IDENTITY_MISMATCH");
-  });
+
+/** PR #243 synthetic future CAS contract is source-only, NOT an authorized Production runtime.
+ * PR #246 release adapter must fail closed on v11/v12 before backend G4/G5 approval.
+ * Future permitted Cloud deployment must re-enable the original CAS tests in its own release gate.
+ */
+describe("v11/v12 cloud release hold preserves original source and local data",()=>{
+ it("preserves v10 Cloud revision when another device upgrades to Life v11 locally",async()=>{
+  const a=client(base(10,4)),b=client(),remote=backend();
+  expect((await syncNativeSave(a,remote.api,owner,id,active)).revision).toBe(1);
+  await readNativeCloudSave(b,remote.api,owner,"cloudHouseRow",active);
+  b.setItem(characterStorageKey(id),base(11,5));
+  expect(validateCharacterJson(base(11,5)).saveVersion).toBe(11);
+  expect(isNativeCloudSyncEligible(base(11,5))).toBe(false);
+  await expect(syncNativeSave(b,remote.api,owner,id,active)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(remote.row?.revision).toBe(1);
+  expect(remote.row?.originalJson).toBe(base(10,4));
+  expect(readLocalRaw(b,id)).toBe(base(11,5));
+ });
+ it("concurrent Life v11 and House v12 local upgrades cannot upload over a v10 Cloud record",async()=>{
+  const a=client(base(10,4)),b=client(),remote=backend();
+  await syncNativeSave(a,remote.api,owner,id,active);
+  await readNativeCloudSave(b,remote.api,owner,"cloudHouseRow",active);
+  a.setItem(characterStorageKey(id),base(11,5));
+  b.setItem(characterStorageKey(id),base(12,6));
+  expect(validateCharacterJson(base(12,6)).saveVersion).toBe(12);
+  expect(isNativeCloudSyncEligible(base(12,6))).toBe(false);
+  await expect(syncNativeSave(a,remote.api,owner,id,active)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  await expect(syncNativeSave(b,remote.api,owner,id,active)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(remote.row?.originalJson).toBe(base(10,4));
+  expect(readLocalRaw(a,id)).toBe(base(11,5));expect(readLocalRaw(b,id)).toBe(base(12,6));
+ });
+ it("F5 never calls a Cloud endpoint when an already-bound v10 Save became Life v11",async()=>{
+  const a=client(base(10,4)),remote=backend();
+  await syncNativeSave(a,remote.api,owner,id,active);
+  a.setItem(characterStorageKey(id),base(11,5));
+  const guarded:CloudApi={list:vi.fn(async()=>{throw Error("MUST_NOT_LIST");}),
+   read:vi.fn(async()=>{throw Error("MUST_NOT_READ");}),
+   upload:vi.fn(async()=>{throw Error("MUST_NOT_UPLOAD");})};
+  await expect(resumeNativeCloudSave(a,guarded,owner,id,active)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(guarded.list).not.toHaveBeenCalled();
+  expect(guarded.read).not.toHaveBeenCalled();
+  expect(guarded.upload).not.toHaveBeenCalled();
+  expect(boundOwner(a,id)).toBe(owner);
+  expect(readLocalRaw(a,id)).toBe(base(11,5));
+ });
+ it("House v12 cannot silently fast-forward or replace a dirty local Life v11 Save",async()=>{
+  const a=client(base(10,4)),remote=backend();
+  await syncNativeSave(a,remote.api,owner,id,active);
+  a.setItem(characterStorageKey(id),base(11,5));
+  // Synthetic source-only backend row; not a real Production upload.
+  await remote.api.upload({originalJson:base(12,6),expectedRevision:1,expectedOwnerId:owner});
+  await expect(readNativeCloudSave(a,remote.api,owner,"cloudHouseRow",active))
+   .rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(readLocalRaw(a,id)).toBe(base(11,5));
+  expect(boundOwner(a,id)).toBe(owner);
+ });
+ it("foreign owner cannot read back House v12 into an empty local account",async()=>{
+  const a=client(),remote=backend();
+  await remote.api.upload({originalJson:base(12,6),expectedRevision:null,expectedOwnerId:owner});
+  await expect(readNativeCloudSave(a,remote.api,"foreign-owner","cloudHouseRow",active))
+   .rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(a.getItem(characterStorageKey(id))).toBeNull();
+  expect(boundOwner(a,id)).toBeNull();
+ });
 });
