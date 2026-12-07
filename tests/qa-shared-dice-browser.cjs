@@ -49,6 +49,25 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    await page.evaluate(()=>{S.ruleset="2024";S.id="qa-dice-a";CreatorDiceUI.sync();});
    await panel.locator("[data-sd-clear]").click({force:true});
    assert.equal(await panel.locator(".sd-result").count(),0);checks++;
+   // Manual quick rolls honor the selected mode for every die; the shared core keeps one result.
+   for(const sides of [4,6,8,10,12,20,100]){
+    for(const [mode,keep,expected] of [["adv","kh1",sides],["dis","kl1",1]]){
+     await panel.locator("[data-sd-mode="+mode+"]").click({force:true});
+     await page.evaluate(s=>{let i=0;const old=crypto.getRandomValues;crypto.getRandomValues=function(a){a[0]=i++?s-1:0;if(i===2)crypto.getRandomValues=old;return a;};},sides);
+     await panel.locator("[data-sd-quick='1d"+sides+"']").click({force:true});
+     const row=panel.locator(".sd-result").first();
+     assert.match(await row.innerText(),new RegExp("2d"+sides+keep));
+     assert.equal(await row.locator("b").textContent(),String(expected));checks+=2;
+    }
+   }
+   await panel.locator("[data-sd-mode=adv]").click({force:true});
+   await panel.locator("input").fill("1d8+3");await panel.locator("form button").click({force:true});
+   assert.match(await panel.locator(".sd-result").first().innerText(),/2d8kh1\+3/);checks++;
+   await page.evaluate(()=>CreatorDiceUI.roll("1d8","damage","damage"));
+   assert.match(await panel.locator(".sd-result").first().innerText(),/1d8：/);checks++;
+   await panel.locator("[data-sd-mode=normal]").click({force:true});
+   await panel.locator("[data-sd-quick='1d8']").click({force:true});
+   assert.match(await panel.locator(".sd-result").first().innerText(),/1d8：/);checks++;
    await panel.locator("[data-sd-close]").click({force:true});assert.equal(await panel.isVisible(),false);checks++;
    assert.deepEqual(errors,[]);checks++;
    await context.close();
