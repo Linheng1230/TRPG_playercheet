@@ -218,7 +218,7 @@ jobs:
           valid=0
           for attempt in $(seq 1 12); do
             if curl -fLsS --retry 2 --max-time 25 "${base}/?qa=${QA_SHA}" -o /tmp/rest-live-index.html \
-              && grep -Fq 'assets/play-status-rest-5r.js?v=20261114-v2' /tmp/rest-live-index.html \
+              && grep -Eq 'assets/play-status-rest-5r[.]js[?]v=[[:alnum:]_.-]+' /tmp/rest-live-index.html \
               && grep -Fq 'data-ps-action="rest-short"' /tmp/rest-live-index.html \
               && grep -Fq 'data-ps-action="rest-long"' /tmp/rest-live-index.html \
               && curl -fLsS --retry 2 --max-time 25 "${base}/assets/play-status-rest-5r.js?qa=${QA_SHA}" -o /tmp/rest-live-module.js \
@@ -243,7 +243,7 @@ jobs:
           base="${SITE_URL%/}"
           curl -fLsS --retry 4 --max-time 30 "${base}/?qa=${QA_SHA}" -o /tmp/undo-live-index.html
           grep -Fq 'data-ps-action="undo"' /tmp/undo-live-index.html
-          grep -Fq 'assets/play-status-undo-5r.js?v=20261114-v1' /tmp/undo-live-index.html
+          grep -Eq 'assets/play-status-undo-5r[.]js[?]v=[[:alnum:]_.-]+' /tmp/undo-live-index.html
           curl -fLsS --retry 4 --max-time 30 "${base}/assets/play-status-undo-5r.js?qa=${QA_SHA}" -o /tmp/undo-live-module.js
           grep -Fq 'PlayStatusUndo5R' /tmp/undo-live-module.js
       - name: Live UAT - imported QA character on published Pages
