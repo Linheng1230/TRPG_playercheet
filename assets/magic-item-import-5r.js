@@ -364,10 +364,10 @@ function playPotionHTML(s){
  if(!list.length)return "";
  const disabled=s.play?.hp<=0;
  return '<details class="play-box" data-house-potions><summary><b>房規治療藥水（自己使用）</b></summary>'+
- '<p>確認有合法行動、可取用藥水後使用。附贈動作依正常骰值治療；若附贈動作已使用，也可依房規改花主要動作喝藥水，仍正常擲骰、不會滿骰。只有場外有充裕時間才依另一條房規取最大值。每次消耗一瓶；若有已購買數量，優先註銷一筆購買退款資格。餵隊友由 DM 另行處理。</p>'+
+ '<p>戰鬥內外皆正常擲骰。可用附贈動作或主要動作喝藥水，每次消耗一瓶。</p>'+
  (disabled?'<p>目前 0 HP，不能自行喝藥水。</p>':"")+
  list.map(r=>'<div class="ps-line"><b>'+esc(name(r.x))+' ×'+r.qty+'</b><div class="ps-counter-actions">'+
- [["bonus","附贈動作"],["action","主要動作（房規）"],["out-of-combat","場外充裕時間（房規）"]].map(([mode,label])=>'<button type="button" data-ps-action="house-potion" data-ps-key="'+esc(r.id)+'" data-potion-mode="'+mode+'"'+(disabled?" disabled":"")+'>'+label+'</button>').join("")+'</div></div>').join("")+'</details>';
+ [["bonus","附贈動作"],["action","主要動作（房規）"]].map(([mode,label])=>'<button type="button" data-ps-action="house-potion" data-ps-key="'+esc(r.id)+'" data-potion-mode="'+mode+'"'+(disabled?" disabled":"")+'>'+label+'</button>').join("")+'</div></div>').join("")+'</details>';
 }
 function consumeHealingPotion(s,{id,mode,eligible,maxHp},options){
  const spec=healingPotions[id],combat=window.HouseRulesCombat5R;
