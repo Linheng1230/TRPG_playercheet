@@ -56,3 +56,30 @@ export function validateCharacterJson(originalJson: string): ValidatedCharacter 
 
   return { characterId: save.id, saveVersion: save.v, ruleset: save.ruleset };
 }
+
+
+/** Identity of a Cloud Save's rules mode. A different mode must use a new
+ * character ID/copy, never mutate a stored character in place. */
+export function cloudModeIdentity(originalJson:string):string{
+  const parsed=validateCharacterJson(originalJson);
+  const save=JSON.parse(originalJson) as Record<string,unknown>;
+  if(save.dlcId==="wow-2026"){
+    const p=save.wowProvider&&typeof save.wowProvider==="object"&&!Array.isArray(save.wowProvider)
+      ?save.wowProvider as Record<string,unknown>:{};
+    return parsed.ruleset+":wow-2026:"+String(p.campaignId??"unbound");
+  }
+  const choices=save.spChoices&&typeof save.spChoices==="object"&&!Array.isArray(save.spChoices)
+    ?save.spChoices as Record<string,unknown>:{};
+  if(save.dlcId!=null||save.wowClassId!=null||save.wowSpecializationId!=null||
+     save.wowProvider!=null||choices.wowOriginId!=null)
+    return parsed.ruleset+":unknown-private-mode";
+  if(parsed.saveVersion===12)return "2024:house-v12";
+  if(parsed.saveVersion===11)return "2024:life-v11";
+  if(save.method==="double-ordered"||save.houseBoonLifeNoAsi===true)
+    return parsed.ruleset+":legacy-house";
+  return parsed.ruleset+":core";
+}
+export function assertCloudSaveModeUpdateAllowed(before:string,after:string):void{
+  if(cloudModeIdentity(before)!==cloudModeIdentity(after))
+    throw Error("CLOUD_MODE_CHANGE_REQUIRES_COPY");
+}

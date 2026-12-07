@@ -19,21 +19,19 @@ import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-shee
 import {DmCharacterSheet} from "./dm-character-sheet";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
+import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
+import {validateCharacterJson} from "../convex/lib/characterPayload";
 import "./style.css";
 import "./creator-entry.css";
 
 
 type AnyDoc = Record<string, any>;
 
-function decodeSave(raw: string): { id: string; ruleset: string; version: number; name: string } {
-  if (new TextEncoder().encode(raw).byteLength > 512 * 1024) throw Error("角色 JSON 超過 512KB 上限");
-  const s: unknown = JSON.parse(raw);
-  if (!s || typeof s !== "object" || Array.isArray(s)) throw Error("JSON 不是角色物件");
-  const o = s as Record<string, any>;
-  if ((o.v !== 9 && o.v !== 10) || !["2014","2024"].includes(o.ruleset) || typeof o.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/.test(o.id)) {
-    throw Error("角色存檔必須是 D&D 5R 原生 { v:9|10, id, ruleset:2014|2024 }");
-  }
-  return { id:o.id, ruleset:o.ruleset, version:o.v, name:String(o.meta?.name || o.cls || "未命名角色").slice(0,80) };
+function decodeSave(raw:string):{id:string;ruleset:string;version:number;name:string}{
+  const parsed=validateCharacterJson(raw);
+  const o=JSON.parse(raw) as Record<string,any>;
+  return {id:parsed.characterId,ruleset:parsed.ruleset,version:parsed.saveVersion,
+    name:String(o.meta?.name||o.cls||"未命名角色").slice(0,80)};
 }
 function downloadJson(raw: string, name: string) {
   const blob = new Blob([raw], {type:"application/json;charset=utf-8"});
@@ -60,6 +58,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   };
   // Shared canonical release policy also covers manual uploads and signup merge.
   const cloudUploadEligible=(id:string)=>{try{return isNativeCloudSyncEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
+  const manualUploadEligible=(id:string)=>{try{return isManualCloudUploadEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
   const list=useQuery(anyApi.characters.listMine) as AnyDoc[] | undefined;
   const upload=useMutation(anyApi.characters.upload);
   const remove=useMutation(anyApi.characters.remove);
@@ -127,15 +126,24 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const uploadChecked=async(raw:string)=>{
     const native=extractNativeSave(raw);
     // Protect both uploaded JSON files and the local roster before any Cloud read or mutation.
-    if(!isNativeCloudSyncEligible(native))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+    if(!isManualCloudUploadEligible(native))throw Error("UNSUPPORTED_CLOUD_SAVE_MODE");
     const meta=decodeSave(native);
     const expectedOwner=await ownerNow();
     guardLocal(meta.id,expectedOwner);
+    const scope=readWowCharacterScope(native);
+    if(scope){
+      // A client cannot self-grant a paid DLC; authenticate campaign membership
+      // and verify the original private source bytes before every manual upload.
+      const row=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
+      assertWowProviderBinding(scope,row&&{...row,campaignId:scope.campaignId});
+      await verifyWowPrivateRuleProvider(row!);
+      if((await ownerNow())!==expectedOwner)throw Error("ACCOUNT_CHANGED");
+    }
     const existing=itemList.find(x=>x.characterId===meta.id);
     if(existing){
       const current=await client!.query(anyApi.characters.getMineForDownload,{id:existing._id}) as AnyDoc;
       // A manual JSON upload must not downgrade a cloud row created in a newer/entitled mode.
-      if(!isNativeCloudSyncEligible(String(current.originalJson)))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+      assertManualCloudUpdateCompatible(String(current.originalJson),native);
       if(current.originalJson===native)throw Error("雲端已經有相同存檔，不需要再次上傳。");
       if(!window.confirm("雲端已有這位角色的另一個版本，確定要以本機版本覆寫？建議先下載雲端 JSON 備份。"))throw Error("已取消覆寫，雲端資料未變更。");
       guardLocal(meta.id,expectedOwner);
@@ -255,11 +263,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
         </label>
         <p className="hint">支援創角網站匯出的角色 JSON（含 _save），只儲存完整原生存檔，不更動 2014／2024 規則。</p>
-        <div className="local-roster"><p className="hint" role="note">房規版、生活專長版與 WoW DLC 目前只儲存在此裝置，請從角色卡匯出 JSON 備份；不能上傳雲端。</p><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
+        <div className="local-roster"><p className="hint" role="note">2014／2024 原版可維持既有自動同步；2024 生活專長／房規與 WoW DLC 改由此頁明確手動儲存至雲端。不同模式不得覆寫同一角色 ID；WoW 必須先具備戰役的正版私人規則授權。上傳前仍建議匯出 JSON 備份。</p><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
           <p className="hint">僅能讀取<strong>與原創角網站相同網域</strong>的瀏覽器存檔；其他網址、不同瀏覽器或檔案模式請用上方 JSON 上傳；舊版或過大的角色可能無法自動合併。登入既有帳號不會自動上傳。</p>
           {localCharacters.length===0?<p className="empty">此網域尚未找到可直接同步的 v9-v12 角色，原有本機資料不受影響。</p>:
           <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions">
-            <button type="button" disabled={pending||!cloudUploadEligible(c.id)} title={!cloudUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
+            <button type="button" disabled={pending||!manualUploadEligible(c.id)} title={!manualUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
           </div></article>)}</div>}
         </div>
         {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">雲端還沒有角色。若角色在這個瀏覽器，請按「儲存此角色到雲端」。若在其他裝置或瀏覽器，可在原處登入儲存，或匯出角色 JSON 再到這裡上傳。</p>:<div className="items">
