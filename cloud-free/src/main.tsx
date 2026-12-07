@@ -16,7 +16,7 @@ import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA
 import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
-import {canUseLocalCharacter} from "./creator-cloud-sync";
+import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
 import "./style.css";
 import "./creator-entry.css";
 
@@ -56,6 +56,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const guardLocal=(id:string,expectedOwner:string|undefined)=>{
     if(syncEnabled&&(!expectedOwner||!canUseLocalCharacter(localStorage,id,expectedOwner)))throw Error("本機角色已綁定其他帳號或歸屬未確認。");
   };
+  // Shared canonical release policy also covers manual uploads and signup merge.
+  const cloudUploadEligible=(id:string)=>{try{return isNativeCloudSyncEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
   const list=useQuery(anyApi.characters.listMine) as AnyDoc[] | undefined;
   const upload=useMutation(anyApi.characters.upload);
   const remove=useMutation(anyApi.characters.remove);
@@ -91,15 +93,22 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     if(pending)return;
     setPending(true);setMergeSummary(null);setMessage("正在將本機角色安全合併至雲端…");
     try{
-      const expectedOwner=await ownerNow();
+      // If every local Save is House/WoW, don't query identity or any Cloud endpoint.
+      // Otherwise resolve the signed-in owner before merge, preserving signup timing.
+      const haveEligible=readLocalCharacters(window.localStorage).some(c=>cloudUploadEligible(c.id));
+      const expectedOwner=haveEligible?await ownerNow():undefined;
       const result=await mergeLocalIntoCloud(window.localStorage,{
         listMine:async()=>await client!.query(anyApi.characters.listMine,{}) as { _id:string; characterId:string; revision:number }[],
         getJson:async id=>String((await client!.query(anyApi.characters.getMineForDownload,{id}) as AnyDoc).originalJson),
         createOnly:async raw=>{
-          guardLocal(decodeSave(raw).id,expectedOwner);
-          return await upload({originalJson:raw,expectedRevision:null,...(expectedOwner?{expectedOwnerId:expectedOwner}:{})});
+          // Re-check immediately before the mutation if a character changed during the merge.
+          if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+          const currentOwner=await ownerNow();
+          if(syncEnabled&&currentOwner!==expectedOwner)throw Error("ACCOUNT_CHANGED");
+          guardLocal(decodeSave(raw).id,currentOwner);
+          return await upload({originalJson:raw,expectedRevision:null,...(currentOwner?{expectedOwnerId:currentOwner}:{})});
         },
-      },id=>!syncEnabled||!!expectedOwner&&canUseLocalCharacter(localStorage,id,expectedOwner));
+      },id=>cloudUploadEligible(id)&&(!syncEnabled||!!expectedOwner&&canUseLocalCharacter(localStorage,id,expectedOwner)));
       setMergeSummary(result);
       setMessage(`合併完成：新增 ${result.added} 位、已存在且相同 ${result.identical} 位、需要確認 ${result.conflicts.length} 位、失敗 ${result.failed.length} 位、未支援舊存檔 ${result.unsupported} 位。本機資料完全保留。`);
     }catch(e){setMessage((e instanceof Error?e.message:"合併失敗")+" 本機角色仍保留，請稍後重試。");}
@@ -115,6 +124,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   },[autoMergeAfterSignup]);
   const uploadChecked=async(raw:string)=>{
     const native=extractNativeSave(raw);
+    // Protect both uploaded JSON files and the local roster before any Cloud read or mutation.
+    if(!isNativeCloudSyncEligible(native))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
     const meta=decodeSave(native);
     const expectedOwner=await ownerNow();
     guardLocal(meta.id,expectedOwner);
@@ -240,11 +251,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
         </label>
         <p className="hint">支援創角網站匯出的角色 JSON（含 _save），只儲存完整原生存檔，不更動 2014／2024 規則。</p>
-        <div className="local-roster"><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
+        <div className="local-roster"><p className="hint" role="note">房規版、生活專長版與 WoW DLC 目前只儲存在此裝置，請從角色卡匯出 JSON 備份；不能上傳雲端。</p><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
           <p className="hint">僅能讀取<strong>與原創角網站相同網域</strong>的瀏覽器存檔；其他網址、不同瀏覽器或檔案模式請用上方 JSON 上傳；舊版或過大的角色可能無法自動合併。登入既有帳號不會自動上傳。</p>
           {localCharacters.length===0?<p className="empty">此網域尚未找到可直接同步的 v9-v12 角色，原有本機資料不受影響。</p>:
           <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions">
-            <button type="button" disabled={pending} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
+            <button type="button" disabled={pending||!cloudUploadEligible(c.id)} title={!cloudUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
           </div></article>)}</div>}
         </div>
         {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">雲端還沒有角色。若角色在這個瀏覽器，請按「儲存此角色到雲端」。若在其他裝置或瀏覽器，可在原處登入儲存，或匯出角色 JSON 再到這裡上傳。</p>:<div className="items">
