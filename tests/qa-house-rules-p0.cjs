@@ -180,6 +180,8 @@ if(process.argv.includes("--browser")){
     await page.evaluate(()=>go(11));
     const potions=page.locator("[data-house-potions]");
     assert.match(await potions.locator('[data-potion-mode="action"]').first().textContent(),/主要動作.*房規/);
+    assert.equal(await potions.locator("[data-potion-mode]").count(),2);
+    assert.equal(await potions.locator('[data-potion-mode="out-of-combat"]').count(),0);
     const use=async mode=>{await potions.locator("summary").click();await potions.locator('[data-ps-key="'+pid+'"][data-potion-mode="'+mode+'"]').click()};
     const status=()=>page.evaluate(id=>[S.play.hp,S.gear.magicItems.find(x=>x.id===id)?.qty||0,S.gear.purchases["magic:"+id]||0,S.gear.shopLedger.filter(x=>x.id==="magic:"+id).length,moneyCp()],pid);
     await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
@@ -208,21 +210,21 @@ if(process.argv.includes("--browser")){
     assert.equal(await page.evaluate(id=>MagicItemImport5R.consumeHealingPotion(S,{id,mode:"action",eligible:true,maxHp:hpTotal()}).ok,pid),false);
     assert.deepEqual(await status(),[0,1,0,0,15000]);
     await page.evaluate(()=>{S.play.hp=hpTotal()-1;go(11)});
-    await use("out-of-combat");
+    await use("bonus");
     assert.deepEqual(await status(),[savedHp,0,0,0,15000]);
     assert.equal(await potions.count(),0);
     await page.locator('[data-ps-action="undo"]').click();
     assert.deepEqual(await status(),[savedHp-1,1,0,0,15000]);
-    // All four canonical formula maxima, isolated copies of actual State.
-    const maxima=await page.evaluate(()=>{
+    // Legacy outside-combat callers roll all four canonical formulas normally.
+    const outsideRolls=await page.evaluate(()=>{
      return ["potion-of-healing|xdmg","potion-of-greater-healing|xdmg","potion-of-superior-healing|xdmg","potion-of-supreme-healing|xdmg"].map(id=>{
       const draft={...S,gear:{magicItems:[],purchases:{},shopLedger:[]},play:{hp:1}};
       if(!MagicItemImport5R.add(draft,id).ok)throw Error("missing catalog");
-      const r=MagicItemImport5R.consumeHealingPotion(draft,{id,mode:"out-of-combat",eligible:true,maxHp:100});
+      const r=MagicItemImport5R.consumeHealingPotion(draft,{id,mode:"out-of-combat",eligible:true,maxHp:100},{rng:()=>1});
       return [r.ok,r.rawHealing,draft.play.hp,draft.gear.magicItems.length];
      });
     });
-    assert.deepEqual(maxima,[[true,10,11,0],[true,20,21,0],[true,40,41,0],[true,60,61,0]]);
+    assert.deepEqual(outsideRolls,[[true,4,5,0],[true,8,9,0],[true,16,17,0],[true,30,31,0]]);
     const rolledAction=await page.evaluate(()=>{
       return ["potion-of-healing|xdmg","potion-of-greater-healing|xdmg","potion-of-superior-healing|xdmg","potion-of-supreme-healing|xdmg"].map(id=>{
        const draft={...S,gear:{magicItems:[],purchases:{},shopLedger:[]},play:{hp:1}};

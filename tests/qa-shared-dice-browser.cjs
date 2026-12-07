@@ -4,8 +4,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  let checks=0;
  try{
-  for(const width of [390,1440]){
-   const context=await browser.newContext({viewport:{width,height:width===390?844:900}});
+  for(const width of [320,390,1440]){
+   const context=await browser.newContext({viewport:{width,height:width<=390?844:900}});
    const page=await context.newPage(), errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
@@ -49,6 +49,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    await page.evaluate(()=>{S.ruleset="2024";S.id="qa-dice-a";CreatorDiceUI.sync();});
    await panel.locator("[data-sd-clear]").click({force:true});
    assert.equal(await panel.locator(".sd-result").count(),0);checks++;
+   assert.equal(await panel.locator('.sd-quick button').count(),7);checks++;
+   assert.match(await panel.locator('.sd-latest').innerText(),/尚未擲骰/);checks++;
+   const layout=await panel.evaluate(p=>{const a=p.querySelector('.sd-quick').getBoundingClientRect(),b=p.querySelector('.sd-latest').getBoundingClientRect(),c=p.querySelector('form').getBoundingClientRect(),d=p.querySelector('.sd-history').getBoundingClientRect();return a.bottom<=b.top&&b.bottom<=c.top&&c.bottom<=d.top&&p.scrollWidth<=p.clientWidth+1;});assert(layout);checks++;
    // Manual quick rolls honor the selected mode for every die; the shared core keeps one result.
    for(const sides of [4,6,8,10,12,20,100]){
     for(const [mode,keep,expected] of [["adv","kh1",sides],["dis","kl1",1]]){
@@ -57,7 +60,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
      await panel.locator("[data-sd-quick='1d"+sides+"']").click({force:true});
      const row=panel.locator(".sd-result").first();
      assert.match(await row.innerText(),new RegExp("2d"+sides+keep));
-     assert.equal(await row.locator("b").textContent(),String(expected));checks+=2;
+     assert.equal(await row.locator("b").textContent(),String(expected));assert.equal(await panel.locator(".sd-last-total").textContent(),String(expected));assert.equal(await panel.locator(".sd-latest s").count(),1);assert.match(await panel.locator("[data-sd-hint]").innerText(),mode==="adv"?/取較高值/:/取較低值/);checks+=5;
     }
    }
    await panel.locator("[data-sd-mode=adv]").click({force:true});
@@ -72,6 +75,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    assert.deepEqual(errors,[]);checks++;
    await context.close();
   }
-  console.log(JSON.stringify({pass:true,checks,widths:[390,1440]}));
+  console.log(JSON.stringify({pass:true,checks,widths:[320,390,1440]}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

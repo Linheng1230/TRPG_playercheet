@@ -24,13 +24,13 @@ check("critical-only dice granted by specific feature count once",()=>assert.equ
 check("normal damage unaffected; saving throw damage cannot crit",()=>{assert.equal(h.damagePlan(house,{...input,critical:false}).expression,"1d8+2d6+3");assert.equal(h.damagePlan(house,{...input,kind:"nonattack",critical:false}).expression,"1d8+2d6+3");assert.throws(()=>h.damagePlan(house,{...input,kind:"nonattack"}))});
 check("bounds and invalid inputs fail rather than make up a result",()=>{assert.throws(()=>ev(house,"attack",21,0,10));assert.throws(()=>ev(house,"save",10,0,undefined));assert.throws(()=>h.damagePlan(house,{...input,base:[{count:1,faces:0}]}));assert.throws(()=>h.damagePlan(house,{...input,critical:false,criticalOnly:[{count:1,faces:8}]}))});
 const potion={eligible:true,healingDice:[{count:2,faces:4}],modifier:2,currentHp:4,maxHp:20};
-check("bonus action and HOUSE RULE main Action roll normally; only out-of-combat maximizes",()=>{
+check("all potion modes including outside combat roll normally",()=>{
  const rolls=[1,3],r=h.potionHealing(house,{...potion,mode:"bonus"},{rng:()=>rolls.shift()});
  assert.equal(r.healing,6);assert.equal(r.rawHealing,6);assert.equal(rolls.length,0);assert(r.consumePotion);assert.equal(r.maximum,false);assert(r.receipt);
  const actionRolls=[1,1],action=h.potionHealing(house,{...potion,mode:"action"},{rng:()=>actionRolls.shift()});
  assert.equal(action.healing,4);assert.equal(action.rawHealing,4);assert.equal(action.maximum,false);assert(action.receipt);assert.equal(actionRolls.length,0);assert(action.consumePotion);
- const outside=h.potionHealing(house,{...potion,mode:"out-of-combat"},{rng:()=>{throw Error("out-of-combat maximum must not roll")}});
- assert.equal(outside.healing,10);assert.equal(outside.rawHealing,10);assert.equal(outside.maximum,true);assert.equal(outside.receipt,null);assert(outside.consumePotion);
+ let outsideCalls=0;const outside=h.potionHealing(house,{...potion,mode:"out-of-combat"},{rng:()=>{outsideCalls++;return 1}});
+ assert.equal(outside.healing,4);assert.equal(outside.rawHealing,4);assert.equal(outside.maximum,false);assert.equal(outside.receipt.total,4);assert.equal(outsideCalls,2);assert(outside.consumePotion);
 });
 check("potion HP cap, no automatic effect in official mode or illegal target",()=>{
  const r=h.potionHealing(house,{...potion,currentHp:19,mode:"action"},{rng:()=>1});assert.equal(r.rawHealing,4);assert.equal(r.healing,1);assert.equal(r.maximum,false);
