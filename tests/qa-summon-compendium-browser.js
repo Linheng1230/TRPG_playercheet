@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),{chromium}=require("playwright"),path=require("node:path"),fs=require("node:fs"),{pathToFileURL}=require("node:url");
 (async()=>{
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  try{
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
@@ -9,9 +9,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
   const url=process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href;
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.CreatureImport5R&&window.PlayStatusCreatures5R);
-  await page.waitForTimeout(350);
-  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
-  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await require("./enter-expert-creator.cjs")(page);
   const save=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-wizard.json"),"utf8")).save;
   save.id="QA_SUMMON_"+width+"_"+Date.now();save.meta={...(save.meta||{}),name:save.id};save.creatureLibrary={wildShape:[],mounts:[],summons:[]};
   await page.locator("#fileInput").setInputFiles({name:save.id+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(save),"utf8")});

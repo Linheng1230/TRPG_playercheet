@@ -79,8 +79,7 @@ async function checkSteedPlayerPath(browser,width){
   const url=process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href;
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.CreatureImport5R);
-  await page.waitForTimeout(350);
-  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await require("./enter-expert-creator.cjs")(page);
   const save=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-wizard.json"),"utf8")).save;
   const marker="QA_STEED_"+width+"_"+Date.now();
   save.id=marker;save.meta={...(save.meta||{}),name:marker};
