@@ -18,7 +18,9 @@ async function setup(page,edition){
   if(!S.cls||!S.bg||!S.sp)throw Error("Missing fixture");
   S.method="custom";S.base={str:10,dex:12,con:14,int:12,wis:20,cha:10};
   S.bonus={b1:"",b2:"",c1:"",c2:"",c3:""};S.skills=new Set();S.expertise=new Set();S.asi={};S.asiByClass={};S.originFeatChoices={};S.primalOrder=edition==="2024"?"魔法師":"";
-  S.classConfirmed=true;S.spConfirmed=true;S.bgConfirmed=false;S.skillsConfirmed=false;pendingSkills=null;
+  S.classConfirmed=true;S.spConfirmed=false;S.bgConfirmed=false;S.skillsConfirmed=false;pendingSkills=null;
+  if(edition==="2014"){S.spChoices.subrace="山地矮人";S.bgChoices14={lang1:"龍語"};}
+  else{S.base.wis=18;S.base.con=13;S.bonus={b2:"wis",b1:"con",c1:"",c2:"",c3:""};}
   document.querySelector("#fName").value="QA skill state "+edition;
   renderSkills();update();
   go(3);
@@ -51,8 +53,25 @@ async function values(page){
    const arc=edition==="2024"?6:1,nat=arc;
    assert.equal(plain.result["奧秘"].total,arc);
    await skill("奧秘").click();await skill("察覺").click();
-   assert(await confirm.isDisabled(),"missing prerequisite remains gated");
-   assert((await page.locator(".confirm-skills").innerText()).includes("背景尚未確認"));
+   assert(await confirm.isEnabled(),"complete existing origins must be recoverable without re-selection");
+   assert.equal(await confirm.innerText(),"確認背景、種族與技能");
+   assert((await page.locator(".confirm-skills").innerText()).includes("背景：隱士"));
+   assert.deepEqual(await page.evaluate(()=>[S.bgConfirmed,S.spConfirmed,S.skillsConfirmed]),[false,false,false]);
+   // A genuine missing origin choice is not the same as a missing lock flag.
+   const original=await page.evaluate(edition=>{
+     const snapshot={sp:S.sp.n,spChoices:{...S.spChoices},bgChoices14:{...S.bgChoices14}};
+     if(edition==="2024"){S.sp=SPECIES_2024.find(x=>x.n==="精靈");S.spChoices={eSkill:"求生",eLine:"卓爾"};}
+     else S.bgChoices14={};
+     renderSkills();return snapshot;
+   },edition);
+   assert(await confirm.isDisabled(),"incomplete origin cannot be locked");
+   assert(await page.locator("#next3").isDisabled());
+   await page.locator(".confirm-skills a").click();
+   assert.equal(await page.locator(".step-panel.active").getAttribute("data-step"),"1","direct link goes to actual origin step");
+   assert.deepEqual(await page.evaluate(()=>[...S.skills]),["奧秘","察覺"]);
+   assert.deepEqual(await page.evaluate(()=>[S.bgConfirmed,S.spConfirmed,S.skillsConfirmed]),[false,false,false]);
+   await page.evaluate(o=>{S.sp=SPECIES.find(x=>x.n===o.sp);S.spChoices=o.spChoices;S.bgChoices14=o.bgChoices14;go(3)},original);
+   assert(await confirm.isEnabled(),"restoring complete selections restores confirmation");
    const selected=await values(page);
    assert.deepEqual(selected.selected,["奧秘","察覺"]);assert.deepEqual(selected.saved,selected.selected);assert.equal(selected.confirmed,false);
    assert.deepEqual(selected.result["奧秘"],{trained:true,total:arc+2,marker:"◆",value:"+"+(arc+2)});
@@ -66,9 +85,19 @@ async function values(page){
    assert(stored,"autosave written");assert.deepEqual(stored.skills.slice().sort(),["奧秘","察覺"].sort());assert.equal(stored.skillsConfirmed,false);
    await page.evaluate(o=>{const r=deserialize(o);if(!r.ok)throw Error(JSON.stringify(r));renderSkills();update()},stored);
    const restored=await values(page);assert.equal(restored.result["奧秘"].total,arc+2);assert.equal(restored.result["察覺"].total,7);assert.equal(restored.confirmed,false);
-   await page.evaluate(()=>{S.classConfirmed=S.bgConfirmed=S.spConfirmed=true;renderSkills()});
-   assert(await confirm.isEnabled(),"all prerequisites allow lock");
+   assert.deepEqual(await page.evaluate(()=>[S.bgConfirmed,S.spConfirmed,S.skillsConfirmed]),[false,false,false],"reload must not silently relock explicit false flags");
+   const prior=await page.evaluate(()=>{const o=serialize();return {bg:o.bg,sp:o.sp,spChoices:o.spChoices,bgChoices14:o.bgChoices14,base:o.base,bonus:o.bonus,level:o.level,id:o.id}});
+   assert(await confirm.isEnabled(),"valid saved origins allow explicit combined confirmation");
    await confirm.click();
+   assert.deepEqual(await page.evaluate(()=>[S.bgConfirmed,S.spConfirmed,S.skillsConfirmed]),[true,true,true]);
+   assert(await page.locator("#next3").isEnabled(),"next step unblocked");
+   assert.deepEqual(await page.evaluate(()=>{const o=serialize();return {bg:o.bg,sp:o.sp,spChoices:o.spChoices,bgChoices14:o.bgChoices14,base:o.base,bonus:o.bonus,level:o.level,id:o.id}}),prior);
+   await page.waitForTimeout(1300);
+   await page.reload({waitUntil:"networkidle"});
+   if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+   await page.evaluate(()=>go(3));
+   assert.deepEqual(await page.evaluate(()=>[S.bgConfirmed,S.spConfirmed,S.skillsConfirmed]),[true,true,true],"combined confirmation survives actual reload");
+   assert(await page.locator("#next3").isEnabled());
    const locked=await values(page);assert.equal(locked.confirmed,true);assert.equal(locked.result["奧秘"].total,arc+2);assert.equal(locked.result["察覺"].total,7);
    assert(await skill("奧秘").isDisabled());assert(await skill("察覺").isDisabled());
    await page.locator("#stepNav .nav-primary").getByText("角色卡",{exact:true}).click();
