@@ -24,6 +24,158 @@ function summonSpellNames(x){
  const a=[x.summonedBySpell].concat(x.spellRefs||[]).map(s=>String(s||"").split("|")[0].trim()).filter(s=>s&&s!=="Find Familiar");
  return [...new Set(a)];
 }
+
+function materialHTML(spell){
+ const m=window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell];
+ if(!m)return "";
+ const label=window.ZIZI_5R_PLAYER_REFERENCE_ZH_META?.summonMaterialLabels?.[spell];
+ if(m.hasMaterial&&!label)return '<p class="ci-warning">施法材料尚未完成繁中核對。</p>';
+ const text=m.hasMaterial?label:"無材料成分";
+ const cost=m.costGP>0?' · 至少 '+m.costGP+' GP':"";
+ const consume=m.hasMaterial?(m.consume?" · 施法消耗":" · 不消耗"):"";
+ return '<div class="ci-material"><b>施法材料</b> '+ESC(text+cost+consume)+'</div>';
+}
+function spellCompendiumHTML(sp){
+ const spell=sp?.eng;
+ if(!spell||typeof S==="undefined"||S.ruleset!=="2024"||!window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell])return "";
+ return materialHTML(spell)+'<button type="button" class="ci-btn ci-spell-compendium" data-ci-open="spell" data-ci-spell="'+ESC(spell)+'">查看召喚生物圖鑑／匯入</button>';
+}
+function materialForCreature(x){
+ const names=summonSpellNames(x);
+ if((x.spellRefs||[]).includes("Find Familiar")||(typeof prFamiliarKind==="function"&&["normal","chain"].includes(prFamiliarKind(x))))names.push("Find Familiar");
+ return [...new Set(names)].map(spell=>'<div class="ci-material-row"><small>'+ESC(typeof prSpellZh==="function"?prSpellZh(spell):spell)+'</small>'+materialHTML(spell)+'</div>').join("");
+}
+
+// Stable form keys select conditional parts of the pinned XPHB creature entry.
+// This is a calculation adapter, never a separate creature or spell database.
+const SUMMON_FORMS=Object.freeze({
+ "aberrant-spirit|xphb":{Beholderkin:"類眼魔","Mind Flayer":"奪心魔",Slaad:"史拉蟾"},
+ "animated-object|xphb":{Medium:"中型或更小",Large:"大型",Huge:"巨型"},
+ "bestial-spirit|xphb":{Air:"天空",Land:"大地",Water:"海洋"},
+ "celestial-spirit|xphb":{Avenger:"復仇聖靈",Defender:"守護聖靈"},
+ "construct-spirit|xphb":{Clay:"黏土",Metal:"金屬",Stone:"岩石"},
+ "draconic-spirit|xphb":{Acid:"強酸",Cold:"寒冷",Fire:"火焰",Lightning:"閃電",Poison:"毒素"},
+ "elemental-spirit|xphb":{Air:"氣",Earth:"土",Fire:"火",Water:"水"},
+ "fey-spirit|xphb":{Fuming:"憤怒",Mirthful:"歡欣",Tricksy:"詭詐"},
+ "fiendish-spirit|xphb":{Demon:"惡魔",Devil:"魔鬼",Yugoloth:"尤格羅斯魔"},
+ "giant-insect|xphb":{Centipede:"蜈蚣",Spider:"蜘蛛",Wasp:"黃蜂"},
+ "otherworldly-steed|xphb":{Celestial:"天族",Fey:"妖精",Fiend:"邪魔"},
+ "undead-spirit|xphb":{Ghostly:"幽體",Putrid:"腐屍",Skeletal:"骷髏"}
+});
+function summonProfile(x,spell){
+ const forms=SUMMON_FORMS[x?.id],source=String(x?.summonedBySpell||"").split("|")[0];
+ if(!forms||source!==spell)return null;
+ const min=window.ZIZI_5R_PLAYER_REFERENCE_META?.summonMaterials?.[spell]?.level;
+ return Number.isInteger(min)&&min>=1&&min<=9?{forms,min}:null;
+}
+function validSummonChoice(x,spell,r){
+ const p=summonProfile(x,spell),form=r?.form,slot=r?.slot;
+ return p&&typeof form==="string"&&Object.hasOwn(p.forms,form)&&Number.isInteger(slot)&&slot>=p.min&&slot<=9?{form,slot}:null;
+}
+function summonRecord(s,x,spell){return (s?.creatureLibrary?.summons||[]).find(r=>r.creatureId===x.id&&r.spell===spell);}
+const onlyFor=(heading,form)=>{
+ const m=String(heading||"").match(/\(([^;)]+) Only(?:;[^)]*)?\)/i);
+ return !m||m[1].split(/,\s*|\s+and\s+|\s+or\s+/i).includes(form);
+};
+function sourceCasting(s){
+ if(typeof S==="undefined"||s!==S||typeof playStatusSpellcasting!=="function")return null;
+ const list=playStatusSpellcasting();
+ return list.length===1?list[0]:null;
+}
+function summonStats(x,s,spell){
+ const r=validSummonChoice(x,spell,summonRecord(s,x,spell));
+ if(!r)return null;
+ const {form,slot}=r,id=x.id;
+ const acText=String(x.ac||""),hpText=String(x.hpSpecial||"");
+ let ac=null,hp=null;
+ const commonAc=acText.match(/^(\d+) \+ the spell's level$/);
+ if(commonAc)ac=+commonAc[1]+slot;
+ else if(id==="celestial-spirit|xphb"&&acText==="11 + the spell's level + 2 (Defender only)")ac=11+slot+(form==="Defender"?2:0);
+ else if(id==="otherworldly-steed|xphb"&&acText==="10 + 1 per spell level")ac=10+slot;
+ else if(id==="animated-object|xphb"&&acText==="15")ac=15;
+ const commonHp=hpText.match(/^(\d+) \+ (\d+) for each spell level above (\d+)$/);
+ if(commonHp)hp=+commonHp[1]+(+commonHp[2])*(slot-(+commonHp[3]));
+ else if(id==="bestial-spirit|xphb"&&hpText==="20 (Air only) or 30 (Land and Water only) + 5 for each spell level above 2")hp=(form==="Air"?20:30)+5*(slot-2);
+ else if(id==="fiendish-spirit|xphb"&&hpText==="50 (Demon only) or 40 (Devil only) or 60 (Yugoloth only) + 15 for each spell level above 6")hp=({Demon:50,Devil:40,Yugoloth:60}[form])+15*(slot-6);
+ else if(id==="undead-spirit|xphb"&&hpText==="30 (Ghostly and Putrid only) or 20 (Skeletal only) + 10 for each spell level above 3")hp=(form==="Skeletal"?20:30)+10*(slot-3);
+ else if(id==="otherworldly-steed|xphb"&&hpText.startsWith("5 + 10 per spell level ("))hp=5+10*slot;
+ else if(id==="animated-object|xphb"&&hpText==="10 (Medium or smaller), 20 (Large), 40 (Huge)")hp={Medium:10,Large:20,Huge:40}[form];
+ if(!Number.isInteger(ac)||!Number.isInteger(hp)||hp<1)return null;
+ const speed={...x.speed};
+ const restrict={
+ "aberrant-spirit|xphb":{fly:"Beholderkin"},
+ "bestial-spirit|xphb":{climb:"Land",fly:"Air",swim:"Water"},
+ "elemental-spirit|xphb":{burrow:"Earth",fly:"Air",swim:"Water"},
+ "fiendish-spirit|xphb":{climb:"Demon",fly:"Devil"},
+ "giant-insect|xphb":{fly:"Wasp"},
+ "undead-spirit|xphb":{fly:"Ghostly"}
+ };
+ for(const [key,f] of Object.entries(restrict[id]||{}))if(form!==f)delete speed[key];
+ if(id==="otherworldly-steed|xphb"&&slot<4)delete speed.fly;
+ const attackCount=x.actions?.some(a=>a.h==="Multiattack"&&a.t.includes("half")&&a.t.includes("round down"))?Math.floor(slot/2):1;
+ const actions=(x.actions||[]).filter(a=>onlyFor(a.h,form));
+ const caster=sourceCasting(s);
+ return {form,slot,ac,hp,speed,attackCount,actions,caster};
+}
+function summonConfigHTML(x,s,spell){
+ const p=summonProfile(x,spell);
+ if(!p)return "";
+ const r=summonRecord(s,x,spell),v=validSummonChoice(x,spell,r);
+ const title=x.id==="draconic-spirit|xphb"?"吐息傷害類型（共享抗性另依原文選擇）":"召喚形態";
+ const options=Object.entries(p.forms).map(([f,n])=>'<option value="'+ESC(f)+'"'+(v?.form===f?' selected':'')+'>'+ESC(n)+'</option>').join("");
+ const levels=Array.from({length:10-p.min},(_,i)=>p.min+i).map(n=>'<option value="'+n+'"'+(v?.slot===n?' selected':'')+'>'+n+' 環</option>').join("");
+ return '<div class="ci-summon-config"><label>'+ESC(title)+' <select data-ci-form aria-label="召喚形態">'+options+'</select></label><label>施法環階 <select data-ci-slot aria-label="施法環階">'+levels+'</select></label><button type="button" class="ci-btn" data-ci-config="1" data-ci-id="'+ESC(x.id)+'" data-ci-spell="'+ESC(spell)+'">套用召喚數值</button><small>速查設定不消耗法術位，不代表已合法施法；既有目前 HP 不會自動回滿。'+(v?'':'尚未套用，以下仍是原始模板。')+'</small></div>';
+}
+function configureSummon(s,id,spell,form,slot){
+ const x=byId(id),record=x&&summonRecord(s,x,spell),v=x&&validSummonChoice(x,spell,{form,slot});
+ if(!record||!v||s.ruleset!=="2024")return false;
+ const probe={...s,creatureLibrary:{...s.creatureLibrary,summons:s.creatureLibrary.summons.map(r=>r===record?{...r,...v}:r)}};
+ if(!summonStats(x,probe,spell))return false;
+ Object.assign(record,v);
+ const hp=summonStats(x,s,spell).hp;
+ const hpKey="summon|"+id+"|"+spell;
+ const old=s.play?.creatureHp?.[hpKey];
+ if(old){const current=Number(old.current);s.play.creatureHp[hpKey]={current:Number.isInteger(current)&&current>=0?Math.min(current,hp):hp};}
+ return true;
+}
+function summonResolvedActions(x,s,m){
+ const z=zh(x),rows=[];
+ for(const a of m.actions){
+  if(a.h==="Multiattack")continue;
+  const i=x.actions.indexOf(a);
+  const localized=z.actionsZh?.[i];
+  if(!localized)continue;
+  let damage="";
+  const match=a.t.match(/Hit: (\d+d\d+) \+ (\d+) \+ summonSpellLevel ([A-Za-z]+)/);
+  const noBase=a.t.match(/Hit: (\d+d\d+) \+ summonSpellLevel /);
+  const types={Piercing:"穿刺",Slashing:"揮砍",Bludgeoning:"鈍擊",Psychic:"心靈",Necrotic:"死靈",Radiant:"光耀",Force:"力場",Fire:"火焰",Cold:"寒冷",Lightning:"閃電"};
+  if(match){
+   let type=match[3];
+   if(x.id==="elemental-spirit|xphb")type={Air:"Lightning",Earth:"Bludgeoning",Fire:"Fire",Water:"Cold"}[m.form];
+   damage=match[1]+"+"+(+match[2]+m.slot)+" "+(types[type]||type);
+   if(a.t.includes("plus 1d4 Poison damage"))damage+=" + 1d4 毒素";
+  }else if(noBase&&x.id==="otherworldly-steed|xphb")damage=noBase[1]+"+"+m.slot+" "+({Celestial:"光耀",Fey:"心靈",Fiend:"死靈"}[m.form]);
+  else if(x.id==="animated-object|xphb"&&a.h==="Slam"){
+   const count=m.form==="Medium"?m.slot-4:m.slot-3;
+   const die={Medium:4,Large:6,Huge:12}[m.form];
+   const mod=m.form==="Medium"?"":m.caster?((m.caster.abilityMod>=0?"+":"")+m.caster.abilityMod):"+施法屬性調整值";
+   damage=count+"d"+die+"+3"+mod+" 力場";
+  }
+  if(a.h==="Breath Weapon")damage="2d6 "+(types[m.form]||({Acid:"強酸",Poison:"毒素"}[m.form]))+"（共享抗性另依原文選擇）";
+  const attack=a.t.includes("spell attack modifier")?(m.caster?(m.caster.attack>=0?"+":"")+m.caster.attack:"同召喚者法術攻擊加值"):"";
+  const save=a.t.includes("spell save DC")?(m.caster?"DC "+m.caster.dc:"同召喚者法術豁免 DC"):"";
+  if(damage||attack||save){
+   const dice=window.CreatorDiceUI,name=(zh(x).nameZh||x.name)+" · "+localized.h,buttons=[];
+   if(attack&&m.caster&&Number.isInteger(m.caster.attack))buttons.push(dice?.d20?.(m.caster.attack,name+" 命中","擲命中 "+attack)||"");
+   const expr=damage.match(/^(\d+d\d+(?:[+-]\d+)*)\s/);
+   if(expr&&!damage.includes("施法屬性調整值"))buttons.push(dice?.button?.(expr[1],name+" 傷害","擲傷害 "+expr[1],"damage")||"");
+   if(a.t.includes("plus 1d4 Poison damage"))buttons.push(dice?.button?.("1d4",name+" 毒素傷害","擲毒素 1d4","damage")||"");
+   rows.push('<div class="ci-rule"><b>'+ESC(localized.h)+'</b><p>'+ESC([attack&&"命中 "+attack,save,damage&&"傷害 "+damage].filter(Boolean).join(" · "))+'</p>'+(buttons.some(Boolean)?'<div class="ci-summon-dice">'+buttons.join("")+'</div>':"")+'</div>');
+  }
+ }
+ const extra=x.id==="draconic-spirit|xphb"?"；另使用吐息武器":"";
+ return '<div class="ci-summon-attacks"><b>攻擊數值</b><p>每次多重攻擊／一般攻擊：'+m.attackCount+' 次'+ESC(extra)+'。'+(m.caster?'預覽目前 '+ESC(m.caster.name)+' 施法數值；其他施法來源以實際法術為準。':'法術命中與 DC 未能唯一確認，依施法來源計算。')+'</p>'+rows.join("")+'</div>';
+}
 function normalize(raw){
  const v=raw&&typeof raw==="object"?raw:{},uniq=(items,max,pred)=>{
   const seen=new Set();
@@ -39,7 +191,7 @@ function normalize(raw){
   const x=byId(String(r.creatureId||"")),spell=String(r.spell||"").slice(0,90);
   const key=x?.id+"|"+spell;
   if(!x||!summonSpellNames(x).includes(spell)||seen.has(key)||summons.length>=16)continue;
-  summons.push({creatureId:x.id,spell});seen.add(key);
+  const choice=validSummonChoice(x,spell,r);summons.push({creatureId:x.id,spell,...(choice||{})});seen.add(key);
  }
  return {wildShape,summons,mounts};
 }
@@ -115,12 +267,13 @@ function remove(kind,id,spell){
  if(typeof S==="undefined")return;
  const v=lib(S);
  if(kind==="wildShape")v.wildShape=v.wildShape.filter(x=>x!==id);
- else if(kind==="summon")v.summons=v.summons.filter(x=>!(x.creatureId===id&&x.spell===spell));
+ else if(kind==="summon"){v.summons=v.summons.filter(x=>!(x.creatureId===id&&x.spell===spell));if(S.play?.creatureHp)delete S.play.creatureHp["summon|"+id+"|"+spell];}
  else if(kind==="mount")v.mounts=v.mounts.filter(x=>x!==id);
  else if(kind==="companion"){if(selectedCompanion(S)?.id===id&&S.classChoices2024?.["遊俠"])S.classChoices2024["遊俠"].primalBeast="";}
  else return;
  if(typeof autoSave==="function")autoSave();
  if(typeof renderFinal==="function")renderFinal();
+ if(kind==="summon"&&typeof renderPlayStatusTab==="function")renderPlayStatusTab();
 }
 function button(kind,x,s,spell,title){
  const used=imported(kind,x,s,spell);
@@ -188,32 +341,33 @@ function primalCompanionCard5R(x,s){
  ${blockRows("原始特性",z.traitsZh)}${unlocked}
  <details class="ci-rules"><summary>原始資料來源：2024 玩家手冊｜${ESC(label(x))}（XPHB ${ESC(x.page)} 頁）</summary><div class="ci-rule"><b>護甲</b><p>${ESC(z.acZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>生命值</b><p>${ESC(z.hpZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>野獸打擊</b><p>${ESC(z.actionsZh?.[0]?.t||"尚無繁中規則資料，請查閱原始來源。")}</p></div></details></div>`;
 }
-function stat(x,s){
+function stat(x,s,spell=""){
  if(companionEligible(s,x))return primalCompanionCard5R(x,s);
- const z=zh(x),speeds=Object.entries(x.speed||{}).map(([k,val])=>(SPEED[k]||k)+" "+val+" 呎").join("、");
- let ac=z.acZh||x.ac||"—",hp=z.hpZh||x.hpSpecial||x.hp||"—";
+ const m=spell?summonStats(x,s,spell):null;
+ const z=zh(x),speeds=Object.entries(m?.speed||x.speed||{}).map(([k,val])=>(SPEED[k]||k)+" "+val+" 呎").join("、");
+ let ac=m?.ac??(z.acZh||x.ac||"—"),hp=m?.hp??(z.hpZh||x.hpSpecial||x.hp||"—");
  if(x.summonedByClass&&s.ruleset==="2024"&&s.cls?.n==="遊俠"&&typeof finalScore==="function"){
   const wis=finalScore("wis");
   if(wis!=null&&/13 plus your Wisdom modifier/.test(x.ac))ac+="（目前 "+(13+Math.floor((wis-10)/2))+"）";
   const m=String(x.hpSpecial||"").match(/^(\d+) plus (four|five) times your Ranger level/);
   if(m)hp+="（目前 "+(+m[1]+(m[2]==="four"?4:5)*rangerLevel(s))+"）";
  }
- const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr??"—")+'</b></span><span>被動察覺 <b>'+ESC(x.passive??"—")+'</b></span></div>';
+ const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(spell&&summonProfile(x,spell)&&!m?"依形態與環階（尚未設定）":speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr??"—")+'</b></span><span>被動察覺 <b>'+ESC(x.passive??"—")+'</b></span></div>';
  const abilities='<div class="ci-abilities">'+Object.entries(TYPES).map(([k,title])=>'<span>'+title+' <b>'+ESC(x[k]??"—")+'</b></span>').join("")+'</div>';
- return main+abilities+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
+ return (spell?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
 }
 function card(kind,x,s,spell){
  const title=label(x),ok=kind==="wildShape"?wildEligible(s,x):kind==="companion"?companionEligible(s,x):true;
  const warning=!ok?'<div class="ci-warning">目前角色不符合此形態使用條件，保留舊紀錄供查閱。</div>':"";
  const dis=kind==="companion"?"":'<button type="button" class="ci-remove" data-ci-remove="'+kind+'" data-ci-id="'+ESC(x.id)+'"'+(spell?' data-ci-spell="'+ESC(spell)+'"':'')+'>移除速查</button>';
- return '<details class="ci-card" data-ci-kind="'+ESC(kind)+'" data-ci-id="'+ESC(x.id)+'"><summary>'+ESC(title)+(spell?' <small>· '+ESC(typeof prSpellZh==="function"?prSpellZh(spell):spell)+'</small>':"")+'</summary>'+warning+stat(x,s)+dis+'</details>';
+ return '<details class="ci-card" data-ci-kind="'+ESC(kind)+'" data-ci-id="'+ESC(x.id)+'" data-ci-spell="'+ESC(spell||"")+'"><summary>'+ESC(title)+(spell?' <small>· '+ESC(typeof prSpellZh==="function"?prSpellZh(spell):spell)+'</small>':"")+'</summary>'+warning+stat(x,s,spell)+dis+'</details>';
 }
 function render(s){
  if(!s?.cls||s.ruleset!=="2024")return "";
  const v=lib(s),isDruid=!!druidLevel(s),isRanger=!!rangerLevel(s)&&subclass(s)==="獸王",comp=selectedCompanion(s);
  let h='<section class="fs-sec ci-panel" id="ciSheet"><div class="st">生物與變形速查 · 已導入角色卡</div>';
- h+='<p class="ci-note">這裡只儲存生物來源 ID；規則數值從 2024/2025 原始生物資料讀取，重新讀檔後保留。導入不會增加施法能力、資源或自動判定合法性。</p>';
- h+='<div class="ci-buttons"><button type="button" class="ci-btn" data-ci-open="1">前往「工具速查 → 生物」選擇並導入</button></div>';
+ h+='<p class="ci-note">這裡儲存生物來源 ID 與已選召喚形態、環階；規則數值從 2024/2025 原始生物資料讀取，重新讀檔後保留。導入不會增加施法能力、資源或自動判定合法性。</p>';
+ h+='<div class="ci-buttons"><button type="button" class="ci-btn" data-ci-open="1">前往「工具速查 → 生物」選擇並導入</button><button type="button" class="ci-btn" data-ci-open="summon">召喚生物圖鑑</button></div>';
  if(isDruid||v.wildShape.length){
   h+='<h4>荒野變形 · '+v.wildShape.length+' / '+(isDruid?wildLimit(s):"—")+' 種已知形態</h4>';
   h+='<p class="ci-note">變形時依德魯伊特性決定可用 CR、飛行速度與臨時生命值；生物原始生命值不直接取代角色生命值。</p>';
@@ -234,18 +388,28 @@ function render(s){
  h+='</section>';return h;
 }
 document.addEventListener("click",function(e){
- const a=e.target.closest?.("button[data-ci-import],button[data-ci-remove],button[data-ci-open]");
+ const a=e.target.closest?.("button[data-ci-import],button[data-ci-remove],button[data-ci-open],button[data-ci-config]");
  if(!a)return;
+ if(a.dataset.ciConfig){
+  const panel=a.closest(".ci-summon-config"),form=panel?.querySelector("[data-ci-form]")?.value,slot=Number(panel?.querySelector("[data-ci-slot]")?.value),id=a.dataset.ciId,spell=a.dataset.ciSpell;
+  if(!configureSummon(S,id,spell,form,slot)){if(typeof toast==="function")toast("無法辨識此召喚數值，請核對規則來源");return;}
+  const isPlay=!!a.closest(".psc-card");
+  if(typeof autoSave==="function")autoSave();
+  if(isPlay&&typeof renderPlayStatusTab==="function")renderPlayStatusTab();else if(typeof renderFinal==="function"){renderFinal();[...document.querySelectorAll("#ciSheet .ci-card")].find(c=>c.dataset.ciId===id&&c.dataset.ciSpell===spell)?.setAttribute("open","");}
+  if(typeof toast==="function")toast("已套用召喚數值");return;
+ }
  if(a.dataset.ciImport){add(a.dataset.ciImport,a.dataset.ciId,a.dataset.ciSpell||"");return;}
  if(a.dataset.ciRemove){remove(a.dataset.ciRemove,a.dataset.ciId,a.dataset.ciSpell||"");return;}
  if(a.dataset.ciOpen){
+  if(typeof closeAllRulePopovers==="function")closeAllRulePopovers();
   if(typeof go==="function"){
    go(8);
    if(typeof refTab!=="undefined"){
     refTab="creature";
     if(typeof creatureRefState!=="undefined"){
      creatureRefState.source.clear();
-     if(druidLevel(S)){creatureRefState.mode=new Set(["wildshape"]);creatureRefState.druidLevel=druidLevel(S);creatureRefState.moon=moon(S);}
+     if(["summon","spell"].includes(a.dataset.ciOpen)){const spell=a.dataset.ciOpen==="spell"?a.dataset.ciSpell:"";creatureRefState.q=spell==="Find Familiar"?"":spell||"";creatureRefState.cr="all";creatureRefState.size.clear();creatureRefState.type.clear();creatureRefState.mode=new Set([spell==="Find Familiar"?"familiar":"summon"]);}
+     else if(druidLevel(S)){creatureRefState.mode=new Set(["wildshape"]);creatureRefState.druidLevel=druidLevel(S);creatureRefState.moon=moon(S);}
      else if(rangerLevel(S)&&subclass(S)==="獸王")creatureRefState.mode=new Set(["companion"]);
      else if(S.cls?.n==="邪術師")creatureRefState.mode=new Set(["familiar"]);
      else creatureRefState.mode=new Set(["player"]);
@@ -259,6 +423,10 @@ document.addEventListener("click",function(e){
 const st=document.createElement("style");
 st.textContent='.ci-quick-action{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid #c8af86;background:#fffaf0}.ci-quick-btn{font-weight:700!important;min-height:42px!important;border-width:2px!important}.ci-quick-reason{font:13px/1.6 sans-serif;color:#6b4637}.ci-panel{line-height:1.7}.ci-note{font:14px/1.75 "PingFang TC","Microsoft JhengHei",sans-serif;color:#43352d;margin:8px 0}.ci-panel h4{margin:13px 0 5px;font-size:16px}.ci-buttons{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.ci-btn{border:1px solid #9f8159;background:#fffaf0;color:#4c392b;border-radius:5px;padding:8px 11px;font:inherit;font-size:13.5px;min-height:38px;cursor:pointer}.ci-btn:hover{border-color:#963c35}.ci-btn:disabled{opacity:.55;cursor:not-allowed}.ci-ref-actions{border-top:1px solid #d7c7aa;margin-top:14px;padding-top:10px}.ci-ref-title{font-size:14px;font-weight:700}.ci-ref-actions small{display:block;font-size:12px;line-height:1.7}.ci-card{border:1px solid #c8af86;background:#fffdf7;padding:9px 12px;margin:9px 0;min-width:0}.ci-card summary{font-size:15px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}.ci-card summary small{font-weight:400}.ci-stat-grid,.ci-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.ci-stat-grid>span,.ci-abilities>span{padding:6px 8px;border:1px solid #d1c4ae;min-width:0;overflow-wrap:anywhere;font-size:13.5px}.ci-stat-grid>span>b,.ci-abilities>span>b{display:block;font-size:14px}.ci-rules{border-top:1px solid #d3c1a4;margin-top:8px;padding:7px 0}.ci-rules summary{font-size:14px}.ci-rule{margin:8px 0;line-height:1.75;font-size:15px;font-family:"PingFang TC","Microsoft JhengHei",sans-serif}.ci-rule p{margin:3px 0 8px}.ci-warning{color:#a22c21;font-size:13px}.ci-remove{border:1px solid #a45f58;background:#fff;color:#943b32;padding:8px;min-height:36px;margin:9px 0;font:inherit;cursor:pointer}@media(max-width:480px){.ci-stat-grid,.ci-abilities{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-panel{min-width:0}.ci-buttons>*{flex:1 1 180px}}';
 st.textContent+=".ci-companion-actual{margin:7px 0 12px;overflow-wrap:anywhere}.ci-companion-actual .ci-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ci-metric,.ci-ability-stat{padding:10px 12px;border:1px solid #d1c4ae;min-width:0;font-size:15px;line-height:1.45;align-self:start}.ci-metric>b{display:block;font-size:24px;color:#6d2d23;line-height:1.25;margin:4px 0;font-variant-numeric:tabular-nums}.ci-metric:nth-child(3)>b{font-size:18px}.ci-ability-stat>b{display:block;font-size:17px;margin:3px 0}.ci-check{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;border-top:1px solid #ded1ba;padding-top:5px;margin-top:5px}.ci-check>span{font-size:14px;font-weight:700}.ci-check>strong{font-size:27px;line-height:1.2;color:#6d2d23;font-variant-numeric:tabular-nums}.ci-calc{margin-top:5px}.ci-calc>summary{font-size:13px;line-height:1.5;min-height:28px;color:#715740;font-weight:500;cursor:pointer}.ci-calc-body,.ci-damage-type{font-size:14px;line-height:1.6;color:#594b3b}.ci-companion-actual .ci-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}@media(min-width:1200px){.ci-companion-actual .ci-abilities{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:720px){.ci-companion-actual .ci-stat-grid,.ci-companion-actual .ci-abilities{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-metric,.ci-ability-stat{padding:8px}.ci-metric>b{font-size:22px}.ci-check>strong{font-size:25px}}";
+st.textContent+=".ci-material{font-size:14px;line-height:1.65;color:#4c392b;background:#f4ebd7;border-left:3px solid #9f8159;padding:7px 10px;margin:6px 0;overflow-wrap:anywhere}.ci-material b{color:#75452a;margin-right:6px}.ci-material-row small{font-weight:700;color:#715740}";
+st.textContent+=".ci-summon-config{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:10px;border:1px solid #c8af86;background:#fffaf0;margin:8px 0}.ci-summon-config label{display:grid;gap:4px;min-width:0;flex:1 1 110px;font-size:14px;font-weight:700}.ci-summon-config select{width:100%;min-height:42px;font:inherit;color:#4c392b;background:#fffdf7;border:1px solid #9f8159}.ci-summon-config small{flex-basis:100%;line-height:1.6}.ci-summon-attacks{border-left:3px solid #a76138;background:#fbf2e1;padding:8px 10px;margin:8px 0}.ci-summon-attacks p{margin:4px 0}";
+st.textContent+=".ci-spell-compendium{display:block;width:100%;margin:8px 0;font-weight:700}";
+st.textContent+=".ci-summon-dice{display:flex;flex-wrap:wrap;gap:8px}.ci-summon-dice button{min-height:42px}";
 document.head.appendChild(st);
-window.CreatureImport5R={primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion};
+window.CreatureImport5R={primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
 })();

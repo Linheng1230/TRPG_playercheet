@@ -11,6 +11,10 @@ on:
       - assets/shop-gear-link-5r.js
       - tests/qa-play-creature-hp.js
       - tests/qa-play-creature-hp-browser.js
+      - tests/qa-summon-compendium.js
+      - tests/qa-summon-compendium-browser.js
+      - assets/data/player-reference-5r-meta.js
+      - assets/data/player-reference-zh-meta.js
       - tests/qa-primal-companion-fixed-damage.js
       - assets/creature-portrait-5r.js
       - tests/qa-primal-beast-portrait-browser.js
@@ -33,6 +37,10 @@ on:
       - assets/shop-gear-link-5r.js
       - tests/qa-play-creature-hp.js
       - tests/qa-play-creature-hp-browser.js
+      - tests/qa-summon-compendium.js
+      - tests/qa-summon-compendium-browser.js
+      - assets/data/player-reference-5r-meta.js
+      - assets/data/player-reference-zh-meta.js
       - tests/qa-primal-companion-fixed-damage.js
       - assets/creature-portrait-5r.js
       - tests/qa-primal-beast-portrait-browser.js
@@ -91,6 +99,8 @@ jobs:
         run: |
           node tests/qa-play-creature-hp.js
           node tests/qa-play-creature-hp-browser.js
+          node tests/qa-summon-compendium.js
+          node tests/qa-summon-compendium-browser.js
       - name: Verify 2024 primal companion damage fixed bonus against PB growth
         env:
           QA_URL: http://127.0.0.1:18766/index.html

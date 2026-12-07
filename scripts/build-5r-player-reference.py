@@ -113,6 +113,18 @@ def simple(v):
         return ", ".join(x for x in a if x)
     return strip_tags(v)
 
+def summon_material_projection(spells, creatures):
+    # Only rules linked to the existing creature catalogue; never an inventory or entitlement.
+    names={n for x in creatures for n in x["spellRefs"]}
+    names.update(x["summonedBySpell"].split("|")[0] for x in creatures if x["summonedBySpell"])
+    out={}
+    for sp in spells:
+        if sp["name"] not in names: continue
+        raw=sp.get("components",{}).get("m")
+        v=raw if isinstance(raw,dict) else {"text":raw or ""}
+        out[sp["name"]]={"level":sp["level"],"hasMaterial":bool(raw),"material":v.get("text",""),"costGP":v.get("cost",0)/100,"consume":bool(v.get("consume"))}
+    return out
+
 def main():
     head=subprocess.run(["git","rev-parse","HEAD"],cwd=UP,capture_output=True,text=True,check=True).stdout.strip()
     if head!=COMMIT:raise SystemExit(f"upstream pin mismatch {head}")
@@ -140,9 +152,10 @@ def main():
     spells=json.loads((UP/"data/spells/spells-xphb.json").read_text(encoding="utf-8"))["spell"]
     refmap={}
     for sp in spells:
-        blob=json.dumps(sp.get("entries",[]),ensure_ascii=False)
+        blob=json.dumps([sp.get("entries",[]),sp.get("entriesHigherLevel",[])],ensure_ascii=False)
         for m in re.finditer(r"\{@creature\s+([^}|]+)(?:\|([^}|]+))?(?:\|([^}]+))?\}",blob):
-            refmap.setdefault((m.group(1),m.group(2) or "XMM"),[]).append(sp["name"])
+            refs=refmap.setdefault((m.group(1),m.group(2) or "XMM"),[])
+            if sp["name"] not in refs: refs.append(sp["name"])
     rank={"T":0,"S":1,"M":2,"L":3,"H":4,"G":5}
     creatures=[]
     for x in mons:
@@ -184,6 +197,7 @@ def main():
                               "familiar":sum(x["familiar"] for x in creatures),"spellRefs":sum(bool(x["spellRefs"]) for x in creatures),
                               "wildBase":sum(x["wildBaseMin"] is not None for x in creatures),"wildMoon":sum(x["wildMoonMin"] is not None for x in creatures),
                               "mountCandidate":sum(x["mountCandidate"] for x in creatures)}}
+    meta["summonMaterials"]=summon_material_projection(spells,creatures)
     d=REPO/"assets/data"
     (d/"magic-items-5r.js").write_text("window.ZIZI_5R_MAGIC_ITEMS=Object.freeze("+json.dumps(magic,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
     (d/"creatures-5r.js").write_text("window.ZIZI_5R_CREATURES=Object.freeze("+json.dumps(creatures,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")

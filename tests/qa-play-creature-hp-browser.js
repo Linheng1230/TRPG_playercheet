@@ -7,7 +7,7 @@ async function checkAllCreatureProjections(page){
   const all=window.ZIZI_5R_CREATURES, ci=window.CreatureImport5R, ps=window.PlayStatusCreatures5R, wf=window.WarlockFamiliar, shop=window.ShopGearLink5R;
   const counts={wildShape:0,mount:0,summon:0,familiar:0,chain:0,companion:0,ownedMount:0,negative:0};
   const parse=html=>{const el=document.createElement("template");el.innerHTML=html;return el.content};
-  const selector=".ci-stat-grid,.ci-abilities,.ci-rules,.ci-companion-actual";
+  const selector=".ci-stat-grid,.ci-abilities,.ci-rules,.ci-companion-actual,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note";
   const content=(el,sel=selector)=>[...el.children].filter(x=>x.matches(sel)).map(x=>x.outerHTML).join("");
   const same=(a,b,key)=>{if(!a||!b||a!==b)throw Error("Creature parity missing or divergent: "+key)};
   const fresh=(cls="戰士",level=20)=>({...S,cls:CLASSES.find(c=>c.n===cls),ruleset:"2024",level,classLevels:{[cls]:level},sub:null,classChoices2024:{},creatureLibrary:{wildShape:[],mounts:[],summons:[]},familiar:null,gear:{purchases:{},weapons:[]},play:{}});
@@ -95,7 +95,7 @@ async function checkSteedPlayerPath(browser,width){
   await add.click();
   const sheet=page.locator('#ciSheet .ci-card[data-ci-kind="summon"][data-ci-id="otherworldly-steed|xphb"]');
   await sheet.locator(":scope > summary").click();
-  const cardContent=await sheet.evaluate(el=>[...el.children].filter(x=>x.matches(".ci-stat-grid,.ci-abilities,.ci-rules")).map(x=>x.textContent).join(""));
+  const cardContent=await sheet.evaluate(el=>[...el.children].filter(x=>x.matches(".ci-stat-grid,.ci-abilities,.ci-rules,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note")).map(x=>x.textContent).join(""));
   assert.equal(await sheet.locator(".ci-abilities > span").count(),6);
   await nav("跑團狀態").click();
   const steed=page.locator('#psCreatures .psc-card[data-psc-kind="summon"][data-psc-id="otherworldly-steed|xphb"]');
@@ -145,7 +145,7 @@ async function checkSteedPlayerPath(browser,width){
    await page.goto(target.href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.ShopGearLink5R&&typeof go==="function");
    const loaded=await page.evaluate(()=>[...document.scripts].map(x=>x.src).filter(Boolean));
-   for(const [asset,version] of [["play-status-creatures-5r.js","20261125-fixed-label-short-v1"],["shop-gear-link-5r.js","20261125-creature-hp-v1"]]){
+   for(const [asset,version] of [["creature-import-5r.js","20261207-summon-ref-v5"],["play-status-creatures-5r.js","20261207-summon-ref-v4"],["shop-gear-link-5r.js","20261205-creature-sheet-parity-v1"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});

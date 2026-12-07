@@ -6,15 +6,16 @@ const data=()=>window.ZIZI_5R_CREATURES||[];
 const find=id=>data().find(x=>x.id===id);
 const zh=x=>(window.ZIZI_5R_CREATURES_ZH||{})[x.id]||{};
 const signed=n=>(n>=0?"+":"")+n;
-function baseHP(kind,x,s,m){
+function baseHP(kind,x,s,m,spell=""){
  if(kind==="companion"&&m?.ready)return m.hp;
+ if(kind==="summon"){const derived=window.CreatureImport5R?.summonStats?.(x,s,spell);if(derived)return derived.hp;}
  const hp=Number(x.hp);
  return Number.isInteger(hp)&&hp>0?hp:null;
 }
 function hpKey(kind,id,spell=""){return kind+"|"+id+(kind==="summon"?"|"+spell:"");}
 function hpStatus(s,kind,x,m,spell=""){
  const key=hpKey(kind,x.id,spell),record=s?.play?.creatureHp?.[key];
- const derived=baseHP(kind,x,s,m),manual=Number(record?.max);
+ const derived=baseHP(kind,x,s,m,spell),manual=Number(record?.max);
  const max=derived??(Number.isInteger(manual)&&manual>=1&&manual<=9999?manual:null);
  const value=record&&Number(record.current);
  const current=max==null?null:(Number.isInteger(value)&&value>=0?Math.min(max,value):max);
@@ -36,7 +37,7 @@ function adjust(s,kind,id,spell,action,amount){
  const hp=hpStatus(s,kind,x,m,spell);
  const n=Number(amount);
  if(action==="max"){
-  if(baseHP(kind,x,s,m)!=null||!Number.isInteger(n)||n<1||n>9999)return false;
+  if(baseHP(kind,x,s,m,spell)!=null||!Number.isInteger(n)||n<1||n>9999)return false;
   s.play=s.play||{};s.play.creatureHp=s.play.creatureHp||{};
   s.play.creatureHp[hp.key]={max:n,current:n};
   return true;
@@ -50,7 +51,7 @@ function adjust(s,kind,id,spell,action,amount){
  if(next===null)return false;
  s.play=s.play||{};
  s.play.creatureHp=s.play.creatureHp||{};
- s.play.creatureHp[hp.key]={...(hp.max!==baseHP(kind,x,s,m)?{max:hp.max}:{}),current:next};
+ s.play.creatureHp[hp.key]={...(hp.max!==baseHP(kind,x,s,m,spell)?{max:hp.max}:{}),current:next};
  return true;
 }
 function hpControls(kind,x,s,m,spell=""){
@@ -62,14 +63,14 @@ function hpControls(kind,x,s,m,spell=""){
  '<button type="button" data-ps-action="creatureHp" data-psc-op="heal">治療</button>'+
  '<label>目前 HP <input type="number" data-psc-current min="0" max="'+hp.max+'" value="'+hp.current+'" inputmode="numeric" aria-label="設定目前生命值"></label>'+
  '<button type="button" data-ps-action="creatureHp" data-psc-op="set">設定</button>'+
- '<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>'+(baseHP(kind,x,s,m)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
+ '<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>'+(baseHP(kind,x,s,m,spell)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
 }
 function card(kind,x,s,extra={}){
  const z=zh(x),m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const ready=!!m?.ready;
  const detail=kind==="familiar"
   ?(window.WarlockFamiliar?.selectedStats?.(s)||"")
-  :(window.CreatureImport5R?.stat?.(x,s)||"");
+  :(window.CreatureImport5R?.stat?.(x,s,extra.spell||"")||"");
  let note="";
  if(kind==="wildShape")note=window.CreatureImport5R?.wildEligible(s,x)?"已記錄的荒野變形形態；原始 HP 為野獸資料，不取代玩家 HP。":"此形態目前不符合荒野變形資格，僅保留速查。";
  else if(kind==="companion")note=ready?"依遊俠 "+m.level+" 級、熟練 "+signed(m.proficiency)+"、感知 "+signed(m.wisdom)+" 即時計算。":"請先完成遊俠等級與感知數值，以便計算原初夥伴。";
@@ -78,8 +79,8 @@ function card(kind,x,s,extra={}){
  else if(kind==="summon")note="召喚法術："+(extra.spell||"")+"；是否可召喚及指揮依正式法術規則。";
  return '<article class="psc-card" data-psc-kind="'+esc(kind)+'" data-psc-id="'+esc(x.id)+'" data-psc-spell="'+esc(extra.spell||"")+'">'+
   '<div class="psc-head"><div><h4>'+esc(z.nameZh||x.name)+'</h4><small>'+esc(x.name)+' · '+esc(x.source||"")+(x.page?" · p."+esc(x.page):"")+'</small></div>'+
-  '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button></div>'+
-  '<div class="psc-shared-stats">'+detail+'</div>'+hpControls(kind,x,s,m,extra.spell||"")+'<p class="psc-note">'+esc(note)+'</p></article>';
+  '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button>'+(kind==="summon"?'<button type="button" class="ci-remove" data-ci-remove="summon" data-ci-id="'+esc(x.id)+'" data-ci-spell="'+esc(extra.spell||"")+'">移除召喚紀錄</button>':"")+'</div>'+
+  (kind==="familiar"?window.CreatureImport5R?.materialHTML?.("Find Familiar")||"":"")+'<div class="psc-shared-stats">'+detail+'</div>'+hpControls(kind,x,s,m,extra.spell||"")+'<p class="psc-note">'+esc(note)+'</p></article>';
 }
 function mountHpControls(s,r,x){return hpControls("ownedMount",{...x,id:r.id},s,null);}
 function group(title,items){return items.length?'<div class="psc-group"><h4>'+esc(title)+' <small>（'+items.length+'）</small></h4>'+items.join("")+'</div>':""}
@@ -108,7 +109,7 @@ function render(s){
  const count=wild.length+mounts.length+summons.length+(fam?1:0)+(companion?1:0)+(window.ShopGearLink5R?.exportMounts(s)?.length||0);
  return '<section class="ps-section psc-section" id="psCreatures"><h3>生物／夥伴／坐騎 <small>已記錄 '+count+' 筆</small></h3>'+
  '<p class="psc-intro">直接沿用角色卡的生物數值、計算來源與完整規則；目前 HP 另存於角色的跑團紀錄。</p>'+
- content.join("")+'<button type="button" data-ps-action="creatureImport">前往工具速查新增生物</button></section>';
+ content.join("")+'<button type="button" data-ps-action="creatureImport">前往工具速查新增生物</button>'+(s.ruleset==="2024"?'<button type="button" class="ci-btn" data-ci-open="summon">召喚生物圖鑑</button>':"")+'</section>';
 }
 const css=document.createElement("style");
 css.textContent=[
