@@ -1432,6 +1432,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <div class="ruleset-chooser">
       <button class="ruleset-card" data-ruleset="2014"><b>D&amp;D 5E · 2014</b><span>種族與亞種提供屬性加值；經典背景、職業進程與法術規則。</span></button>
       <button class="ruleset-card" data-ruleset="2024"><b>D&amp;D 5R · 2024</b><span>物種、背景屬性加值、起源專長、武器精通與修訂職業進程。</span></button>
+      <button type="button" class="ruleset-card" id="houseRulesEntry" data-ruleset-mode="house"><b>D&amp;D 5R · 2024 房規版</b><span>建立獨立房規角色，使用已核准的屬性與 HP 規則，保存為 v12。</span></button>
     </div>
     <div class="mhint" id="rulesetStatus"></div>
   </div>
@@ -6123,12 +6124,14 @@ function wowPrivateFeature5R(sub,level,name){
 
 function syncRulesetUI(){
  const is14=S.ruleset==="2014";
+ const wowSelected=new URLSearchParams(location.search).get("wow-private")==="1"&&window.WowPrivateRulesProvider?.ok===true;
+ const houseSelected=houseP0Enabled();
  BACKGROUNDS=is14?BACKGROUNDS_2014:BACKGROUNDS_2024;
  SPECIES=is14?SPECIES_2014:SPECIES_2024;
  PROG=is14?PROG_2014:PROG_2024;
  GFEATS=is14?GFEATS_2014:GFEATS_2024;
- $("rulesetBadge").textContent=is14?"5E · 2014":"5R · 2024";
- $("rulesetSubtitle").textContent=is14?"玩家自用版 · D&D 5E（2014 經典版）· PHB 核心規則預覽":"玩家自用版 · D&D 5R（2024 修訂版）· 依據《玩家手冊》建立流程";
+ $("rulesetBadge").textContent=wowSelected?"WoW · 2024":houseSelected?"5R 房規 · 2024":is14?"5E · 2014":"5R · 2024";
+ $("rulesetSubtitle").textContent=wowSelected?"魔獸世界 DLC｜私人規則授權創角，官方 13 職業與 40 專精":houseSelected?"D&D 5R 2024 房規版｜本角色使用 v12 獨立房規存檔":is14?"D&D 5E 2014 經典規則":"D&D 5R 2024 修訂規則";
  document.querySelector('[data-step="0"] .step-hint').textContent=is14
    ?"職業決定你的生命骰、豁免與技能熟練，以及依 2014《玩家手冊》取得職業特性的等級。"
    :"職業決定你的生命骰、豁免熟練與技能選擇範圍。2024 規則中，建立角色的第一步就是選定職業。";
@@ -6166,12 +6169,40 @@ function syncRulesetUI(){
  document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=is14&&hidden14.has(b.dataset.r));
  if(is14&&hidden14.has(refTab))refTab="weapon";
  document.querySelectorAll("#refTabs button").forEach(b=>b.classList.toggle("active",b.dataset.r===refTab));
- document.querySelectorAll("[data-ruleset]").forEach(b=>b.classList.toggle("selected",b.dataset.ruleset===S.ruleset));
+ document.querySelectorAll("[data-ruleset]").forEach(b=>b.classList.toggle("selected",b.dataset.ruleset===S.ruleset&&!wowSelected&&!houseSelected));
+ $("houseRulesEntry")?.classList.toggle("selected",houseSelected);
+ $("wowDlcEntry")?.classList.toggle("selected",wowSelected);
+}
+function dropWowModeQuery5R(){
+ const url=new URL(location.href);
+ if(url.searchParams.has("wow-private")){
+   url.searchParams.delete("wow-private");
+   history.replaceState(history.state,"",url.href);
+ }
 }
 function chooseRuleset(next){
- if(next===S.ruleset){$("rulesetModal").classList.remove("open");return}
+ if(next!=="2014"&&next!=="2024")return;
+ const currentWow=new URLSearchParams(location.search).get("wow-private")==="1";
+ if(next===S.ruleset&&!houseP0Enabled()&&!currentWow){$("rulesetModal").classList.remove("open");return}
  if(S.cls&&!confirm("切換規則版本會清除目前角色中不相容的選擇。已儲存的其他角色不受影響。確定繼續？"))return;
- S.ruleset=next;syncRulesetUI();resetState(true);refreshAll();$("rulesetModal").classList.remove("open");toast(`已切換至 ${next} 規則`);
+ if(S.cls&&storageAvailable())saveCurrent(true);
+ dropWowModeQuery5R();
+ S.ruleset=next;resetState();syncRulesetUI();refreshAll();
+ $("rulesetModal").classList.remove("open");toast("已切換至 "+next+" 規則");
+}
+function chooseHouseRules5R(){
+ if(!window.HouseRulesP0?.PROFILE||!window.HouseRulesP0.enabled("2024",window.HouseRulesP0.PROFILE)){
+   toast("2024 房規引擎尚未載入，請重新整理後再試");return;
+ }
+ if(houseP0Enabled()){$("rulesetModal").classList.remove("open");return}
+ if(S.cls&&!confirm("將以新角色開始 2024 房規版；目前角色會先保留存檔。確定切換？"))return;
+ if(S.cls&&storageAvailable())saveCurrent(true);
+ dropWowModeQuery5R();
+ S.ruleset="2024";resetState();
+ S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};
+ syncRulesetUI();refreshAll();go(0);
+ $("rulesetModal").classList.remove("open");
+ toast("已選擇 2024 房規版，請開始創角");
 }
 
 function bonusMap(){
@@ -11309,6 +11340,7 @@ $("btnRuleset").onclick=()=>{$("rulesetModal").classList.add("open");syncRuleset
 $("closeRuleset").onclick=()=>$("rulesetModal").classList.remove("open");
 $("rulesetModal").onclick=e=>{if(e.target.id==="rulesetModal")$("rulesetModal").classList.remove("open")};
 document.querySelectorAll("[data-ruleset]").forEach(b=>b.onclick=()=>chooseRuleset(b.dataset.ruleset));
+$("houseRulesEntry").onclick=chooseHouseRules5R;
 $("closeRoster").onclick=closeRoster;
 $("rosterModal").onclick=e=>{if(e.target.id==="rosterModal")closeRoster()};
 $("closeLicense").onclick=()=>$("licenseModal").classList.remove("open");
@@ -11392,6 +11424,6 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/first-visit-onboarding-5r.js?v=20261206-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
-<script defer src="assets/wow-dlc-entry.js?v=93c4ed41cd009ef0"></script>
+<script defer src="assets/wow-dlc-entry.js?v=25b6e46c2ecef5bd"></script>
 </body>
 </html>
