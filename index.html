@@ -471,6 +471,11 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 .fs-sec ul{list-style:none}
 .fs-sec li{padding:2.5px 0;border-bottom:1px dotted var(--line-soft)}
 .fs-sec li:last-child{border-bottom:none}
+#finalSheet .skill-source{display:inline-block;vertical-align:middle;margin-left:6px;max-width:100%;font-size:12px;color:var(--gold-dim)}
+#finalSheet .skill-source summary{cursor:pointer;padding:4px 2px;line-height:1.4}
+#finalSheet .skill-source[open]{display:block;clear:both;margin:3px 0}
+#finalSheet .skill-source div{color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+@media print{#finalSheet .skill-source{display:none!important}}
 .fs-sec .dim{color:var(--muted)}
 .fs-sec .flv{color:var(--gold);font-size:11px;margin-right:7px;font-family:var(--sans);letter-spacing:.04em}
 .fs-sec .trait-list{display:grid;gap:7px;padding-left:0;margin-left:0;min-width:0;max-width:100%}
@@ -7275,8 +7280,7 @@ function renderSkills(){
  const owned=skillPriorGrantSources(),racialChoices=speciesSkillChoices14();
  // 舊版存檔含重複熟練時，重新開放可選職業技能名額。
  if(!S.skillsConfirmed)S.skills=new Set([...S.skills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
- if(pendingSkills)pendingSkills=new Set([...pendingSkills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
- const selected=pendingSkills||S.skills;
+ const selected=S.skills;
  const notes=[S.bg.sk.length?"背景："+S.bg.sk.map(x=>displayName5R("skills",x)).join("、"):"",
    speciesSkills().length?"種族："+speciesSkills().map(x=>displayName5R("skills",x)).join("、"):""].filter(Boolean);
  $("skillHint").textContent="已取得熟練技能"+(notes.length?"（"+notes.join("；")+"）":"")+"。標示「已擁有」者不可重複選擇；請再選擇 "+S.cls.skc+" 項職業技能。以下為技能常見用途範例，實際檢定由 DM 依情境裁定。";
@@ -7310,10 +7314,11 @@ function renderSkills(){
     }else{
       b.onclick=()=>{
         if(S.skillsConfirmed||owned.has(sk.n))return;
-        if(!pendingSkills)pendingSkills=new Set(S.skills);
-        if(pendingSkills.has(sk.n))pendingSkills.delete(sk.n);
-        else if(pendingSkills.size<S.cls.skc)pendingSkills.add(sk.n);
-        renderSkills();
+        // Draft selections and confirmed selections use the same persisted character state.
+        pendingSkills=null;
+        if(S.skills.has(sk.n))S.skills.delete(sk.n);
+        else if(S.skills.size<S.cls.skc)S.skills.add(sk.n);
+        renderSkills();update();autoSave();
       };
     }
     groupLists.get(sk.a).appendChild(b);
@@ -7327,10 +7332,12 @@ function renderSkills(){
    label.textContent="已選 "+count+"／"+S.cls.skc+" 項職業技能";
    const action=document.createElement("button");action.type="button";action.className="btn-next";
    action.textContent="最終確認技能";
-   action.disabled=!S.classConfirmed||!S.bgConfirmed||!S.spConfirmed||count!==S.cls.skc||racialChoices.some(c=>!S.spChoices[c.k]);
+   const blockers=[!S.classConfirmed?"職業尚未確認":"",!S.bgConfirmed?"背景尚未確認":"",!S.spConfirmed?"種族尚未確認":"",count!==S.cls.skc?"職業技能尚未選滿":"",racialChoices.some(c=>!S.spChoices[c.k])?"種族技能尚未選完":""].filter(Boolean);
+   action.disabled=blockers.length>0;
+   if(blockers.length){const hint=document.createElement("p");hint.className="creator-skill-empty";hint.textContent="尚不能確認："+blockers.join("、")+"。請返回對應步驟完成確認；已選技能會保留。";bar.append(hint);action.title=hint.textContent;}
    action.onclick=()=>{
      if(S.skillsConfirmed||action.disabled)return;
-     const chosen=new Set(pendingSkills||S.skills),prior=skillPriorGrantSources();
+     const chosen=new Set(S.skills),prior=skillPriorGrantSources();
      if(chosen.size!==S.cls.skc||[...chosen].some(x=>!classSkillPool(S.cls).includes(x)||prior.has(x))||
        racialChoices.some(c=>!S.spChoices[c.k])){
        toast("請先選滿職業技能，並避免重複已擁有的技能");renderSkills();return;
@@ -10943,7 +10950,7 @@ function renderFinal(){
    const b=total!=null?fmt(total):"—";
    const info=skillCheckDetails(sk),notes=skillRollNotes(sk);
    const breakdown=[...(info?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...notes].join(" · ");
-   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b></li>`;
+   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b>${breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(displayName5R("skills",sk.n))}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:""}</li>`;
  });
  html+=`</ul>${S.ruleset==="2014"&&hasFeatNamed("敏銳觀察")?`<div class="dim" style="font-size:12px;margin-top:6px">敏銳觀察：被動察覺 ${passivePerceptionTotal()} · 被動調查 ${passiveInvestigationTotal()}（各 +5）</div>`:""}${S.ruleset==="2014"&&modifierClassLevel("戰士")>=7&&modifierSubclass("戰士")==="冠軍"?`<div class="dim" style="font-size:12px;margin-top:6px">冠軍：運動健將，未熟練的力量／敏捷／體質屬性檢定 +${Math.ceil(pb()/2)}</div>`:""}${modifierClassLevel("吟遊詩人")>=2?`<div class="dim" style="font-size:12px;margin-top:6px">${S.ruleset==="2014"?"全能高手":"萬事通"}：未熟練${S.ruleset==="2014"?"屬性檢定":"技能檢定"} +${Math.floor(pb()/2)}（半熟練）</div>`:""}${modifierClassLevel("遊俠")>=3&&modifierSubclass("遊俠")==="精類浪遊者"?`<div class="dim" style="font-size:12px;margin-top:6px">異界魅力：魅力檢定額外 +${Math.max(1,mod(finalScore("wis")||10))}</div>`:""}</div>`;
 
@@ -11178,8 +11185,8 @@ function update(){
  else allSk.forEach(n=>{
    const def=SKILLS.find(s=>s.n===n);
    const exp=hasExpertise(n);
-   const f=finalScore(def.a);
-   const b=f!=null?fmt(mod(f)+pb()*(exp?2:1)):"";
+   const total=skillCheckTotal(def);
+   const b=total!=null?fmt(total):"";
    skUl.innerHTML+=`<li>${exp?"❖ ":""}${displayName5R("skills",n)} <span class="dim">(${ABN[def.a]})${exp?" 專精":""}</span> <b style="float:right">${b}</b></li>`;
  });
 
