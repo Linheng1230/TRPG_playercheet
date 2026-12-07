@@ -132,6 +132,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     const existing=itemList.find(x=>x.characterId===meta.id);
     if(existing){
       const current=await client!.query(anyApi.characters.getMineForDownload,{id:existing._id}) as AnyDoc;
+      // A manual JSON upload must not downgrade a cloud row created in a newer/entitled mode.
+      if(!isNativeCloudSyncEligible(String(current.originalJson)))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
       if(current.originalJson===native)throw Error("雲端已經有相同存檔，不需要再次上傳。");
       if(!window.confirm("雲端已有這位角色的另一個版本，確定要以本機版本覆寫？建議先下載雲端 JSON 備份。"))throw Error("已取消覆寫，雲端資料未變更。");
       guardLocal(meta.id,expectedOwner);

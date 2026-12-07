@@ -81,6 +81,8 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
   if(rows.length){
     const remote=await api.read(rows[0]._id);
     assertCurrent(isCurrent);checkRecord(remote,ownerId,id);
+    // An existing later-mode Cloud row must never be downgraded by an old v10 tab.
+    requireCloudEligible(remote.originalJson);
     if(remote.revision<rows[0].revision||(baseline&&remote.revision<baseline.revision))throw Error("CLOUD_STALE_READ");
     if(await saveDigest(remote.originalJson)===digest)return remember(storage,ownerId,id,remote,isCurrent);
     if(!baseline||baseline.revision!==remote.revision)throw Error("REVISION_CONFLICT");
@@ -106,6 +108,7 @@ export async function resumeNativeCloudSave(storage:RosterStorage,api:CloudApi,o
   if(rows.length!==1)throw Error("REVISION_CONFLICT");
   const remote=await api.read(rows[0]._id);
   assertCurrent(isCurrent);checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
+  requireCloudEligible(remote.originalJson);
   if(remote.revision<rows[0].revision||remote.revision<baseline.revision)throw Error("CLOUD_STALE_READ");
   const remoteDigest=await saveDigest(remote.originalJson);
   const localDigest=await saveDigest(local);

@@ -210,3 +210,23 @@ describe("owner binding only after acknowledged remote import",()=>{
   expect(calls.upload).not.toHaveBeenCalled();
  });
 });
+
+
+describe("legacy local v10 must never downgrade a newer Cloud mode",()=>{
+ it("a previously bound original v10 tab cannot overwrite a later-mode remote revision",async()=>{
+  const local=raw(),s=storage(local);
+  const later=JSON.stringify({...JSON.parse(raw()),v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
+  // Legitimate old clients may have kept a baseline for a remote row that subsequently upgraded.
+  s.setItem("dnd5r:convex-sync:"+id,JSON.stringify({ownerId:"ownerA",baseline:{ownerId:"ownerA",revision:2,digest:"a".repeat(64)}}));
+  const api:CloudApi={
+   list:vi.fn(async()=>[{_id:"newerHouseRow",characterId:id,revision:2}]),
+   read:vi.fn(async()=>({_id:"newerHouseRow",ownerId:"ownerA",characterId:id,revision:2,originalJson:later})),
+   upload:vi.fn(async()=>({id:"newerHouseRow",revision:3})),
+  };
+  await expect(syncNativeSave(s,api,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  await expect(resumeNativeCloudSave(s,api,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  expect(api.upload).not.toHaveBeenCalled();
+  expect(readLocalRaw(s,id)).toBe(local);
+  expect(boundOwner(s,id)).toBe("ownerA");
+ });
+});
