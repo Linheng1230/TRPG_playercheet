@@ -1,0 +1,153 @@
+/* Play-status-only visual follow-up. No layout or rules changes outside #playStatusBody. */
+@media screen {
+  #playStatusBody {
+    --ps-ink: #372a21;
+    --ps-muted: #5c4938;
+    --ps-parchment: #fffaf0;
+    --ps-damage: #8c352c;
+    --ps-heal: #28543f;
+    --ps-focus: #7b461b;
+  }
+
+  /* Paint the existing heart as an icon, not a grid-wide stretched brushstroke. */
+  body.wcs-inner #playStatusBody .ps-run-kicker {
+    background: url("watercolor-ornaments/folio-heart.webp") left center / 22px 22px no-repeat;
+    padding-inline-start: 28px;
+  }
+
+  /* Keep action roles legible by their labels as well as by color. */
+  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):not(:disabled) {
+    background: var(--ps-damage);
+    border-color: var(--ps-damage);
+    color: #fff9ee;
+  }
+  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):not(:disabled) {
+    background: #e8f2e7;
+    border-color: #76917c;
+    color: var(--ps-heal);
+  }
+  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):hover:not(:disabled) {
+    background: #702920;
+  }
+  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):hover:not(:disabled) {
+    background: #d2e5d4;
+  }
+  #playStatusBody :is(button, input, textarea, summary):focus-visible {
+    outline: 2px solid var(--ps-focus);
+    outline-offset: 2px;
+  }
+  #playStatusBody .ps-run-hp-row > strong,
+  #playStatusBody .ps-run-metric strong,
+  #playStatusBody .ps-count {
+    font-variant-numeric: tabular-nums;
+  }
+  #playStatusBody .ps-undo-row {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px;
+    margin-top: 0;
+    border: 1px solid #d5c4ad;
+    border-radius: 9px;
+    background: #fbf4e6;
+  }
+  #playStatusBody .ps-undo-row button {
+    min-width: 0;
+    margin: 0;
+    white-space: normal;
+  }
+  #playStatusBody .ps-undo-row button:disabled {
+    opacity: 1;
+    background: #f2e9d9;
+    border-color: #c7b59d;
+    color: var(--ps-muted);
+  }
+  #playStatusBody .ps-undo-row small {
+    color: var(--ps-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  #playStatusBody #psInspiration {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    margin: 12px 0 0;
+    border: 1px solid #d3bb85;
+    border-radius: 8px;
+    background: #fff4d9;
+  }
+  #playStatusBody #psInspiration > b { color: #654516; }
+}
+
+@media screen and (max-width: 600px) {
+  #playStatusBody .ps-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 11px;
+  }
+  #playStatusBody .ps-hero h3 { font-size: 19px; line-height: 1.25; }
+  #playStatusBody .ps-hero > span { font-size: 13px; line-height: 1.35; }
+  #playStatusBody .ps-run-hud { padding: 9px; }
+  #playStatusBody .ps-run-hp {
+    grid-template-columns: minmax(0, 1fr) minmax(138px, 1.18fr);
+    column-gap: 7px;
+  }
+  #playStatusBody .ps-run-hp-row {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  #playStatusBody .ps-run-hp-row strong { font-size: clamp(24px, 7.2vw, 30px); }
+  #playStatusBody .ps-run-hp-row strong small { font-size: 15px; }
+  #playStatusBody .ps-run-hp-row > span { font-size: 13px; }
+  #playStatusBody .ps-run-hp-buttons button { min-height: 44px; font-size: 13px; padding-inline: 4px; }
+  #playStatusBody .ps-run-keyvals { gap: 5px; }
+  #playStatusBody .ps-run-metric {
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px 3px;
+  }
+  #playStatusBody .ps-run-metric > span { font-size: 12px; }
+  #playStatusBody .ps-run-metric strong {
+    font-size: clamp(16px, 4.7vw, 20px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #playStatusBody .ps-run-metric button { font-size: 12px; margin-top: auto; }
+  #playStatusBody .ps-jump-scroll { padding: 3px; scroll-padding-inline: 3px; }
+  #playStatusBody .ps-jump-scroll button {
+    border-radius: 8px;
+    min-width: max-content;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 7px 9px;
+  }
+  #playStatusBody .ps-jump-scroll button:first-child {
+    background: #e0e9d9;
+    border-color: #74927d;
+    color: #254737;
+  }
+  #playStatusBody :is(.ps-unified-rail, .ps-unified-main, .ps-action-primary, .ps-action-secondary) > * {
+    min-width: 0;
+  }
+  #playStatusBody .ps-counter :is(.ps-counter-name, .ps-counter-info) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #playStatusBody .ps-counter .ps-counter-info { font-size: 14px; }
+  #playStatusBody .ps-counter .ps-counter-actions > button { min-width: 0; font-size: 14px; }
+  #playStatusBody .ps-undo-row { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+  #playStatusBody .ps-undo-row button { min-height: 44px; }
+}
+
+@media screen and (max-width: 340px) {
+  #playStatusBody .ps-run-hp {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 1.3fr);
+  }
+  #playStatusBody .ps-undo-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #playStatusBody .ps-undo-row button { justify-self: start; }
+}
