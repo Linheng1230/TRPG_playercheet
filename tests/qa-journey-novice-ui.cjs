@@ -6,7 +6,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));
  const loc=s=>p.locator(s).first(),click=s=>loc(s).click();
- const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));assert.equal(await loc("#academyGuidedCoach").isVisible(),true);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
+ const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));await loc("#academyGuidedCoach").waitFor({state:"visible"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
  await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
  if(pathway==="direct"){
   await click('[data-journey-mode="novice"]');
