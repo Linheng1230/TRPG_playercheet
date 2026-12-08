@@ -41,8 +41,8 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
    freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
-   fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit}),
-   ruleHtml:sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||"")
+   fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit},{conditionCards:false}),
+   ruleHtml:(sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||""))+spellConditionCardsHTML(sp)
   };
   picked.push(row);byId.set(id,row);
  };
