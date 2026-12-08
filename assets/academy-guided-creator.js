@@ -223,7 +223,7 @@ const coachTargets={
   11:[
    [".ps-run-hud","HP 是還能承受多少傷害。攻擊總值通常達到 AC 就命中。速度是每回合可移動的距離。先看數字，暫時不用扣血。"],
    ["#psStats","先攻決定出手順序。展開進階數值，點先攻。D20 是二十面骰，骰面加上調整值就是結果。"],
-   ["#psSkills","想悄悄走過守衛？展開技能，點潛行的數值。熟練已算入。優勢擲兩顆取高，劣勢取低。"],
+   ["#psSkills","想溜過守衛？點你的隱匿數值：d20＋敏捷調整值，有隱匿熟練才加熟練加值；角色卡已算好加值。"],
    [".ps-abilities","主動嘗試時點屬性檢定。遇到危險要抵抗時，依主持人指定點豁免。負數會從骰面扣掉。"],
    ["#psActions","輪到你時通常有一次動作。特性允許時可再用一次附贈動作。反應要等指定時機，用過到自己下回合開始才恢復。"],
    [".ps-run-magic","施法前看法術說明。戲法不用法術位，其他法術通常要用對應或更高環位。同時只能維持一個專注法術。"],
@@ -256,7 +256,7 @@ function targets(){
  switch(S.step){
  case 0:{
   const confirm=find("[data-step='0'] .class-confirm-controls button.btn-next:enabled");
-  add("class","#classGrid","職業決定你擅長做什麼。先點一張卡看能力，還不會定案。",!confirm&&!S.classConfirmed);
+  add("class","#classGrid","你想在隊伍裡做什麼？例如擋在隊友前面，或用法術解難。先點一張職業卡看看。",!confirm&&!S.classConfirmed);
   if(confirm)choice("confirmClass",confirm,"喜歡這個玩法就按確定職業。想換職業，可以回上一步再挑。");
   if(S.ruleset==="2014"&&S.classConfirmed){
    add("kit",".start-gear-builder","選起始裝備或金幣。用裝備包時，逐組核對想帶的物品。");
@@ -300,7 +300,7 @@ function targets(){
  }
  case 3:{
   const ok=find(".confirm-skills button.btn-next:enabled");
-  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"核對熟練技能，再按確認。":"技能是做事的方法，例如潛行。照畫面數量選滿，熟練加值會自動算進角色卡。");
+  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"技能已選齊，按確認即可。":"還有技能沒選齊。熟練的技能會把熟練加值算進角色卡。");
   break;
  }
  case 4:{

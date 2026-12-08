@@ -1449,11 +1449,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   <div class="modal">
     <button class="close-x" id="closeRuleset" aria-label="關閉">×</button>
     <h3>選擇規則版本</h3>
-    <div class="mhint">規則版本會影響種族／物種、背景屬性、職業進程、專長、法術及裝備。既有角色切換版本時，無法相容的選擇將被清除。</div>
+    <div class="mhint">依團長指定的版本；沒指定，可以從 2024 開始。切換既有角色的版本會清除不相容的選擇。</div>
     <div class="ruleset-chooser">
       <button class="ruleset-card" data-ruleset="2014"><b>D&amp;D 5E · 2014</b><span>種族與亞種提供屬性加值；經典背景、職業進程與法術規則。</span></button>
       <button class="ruleset-card" data-ruleset="2024"><b>D&amp;D 5R · 2024</b><span>物種、背景屬性加值、起源專長、武器精通與修訂職業進程。</span></button>
-      <button type="button" class="ruleset-card" id="houseRulesEntry" data-ruleset-mode="house"><b>D&amp;D 5R · 2024 房規版</b><span>建立獨立房規角色，使用已核准的屬性與 HP 規則，保存為 v12。</span></button>
+      <button type="button" class="ruleset-card" id="houseRulesEntry" data-ruleset-mode="house"><b>D&amp;D 5R · 2024 房規版</b><span>團長採用房規時再選。屬性與生命值使用房規。</span></button>
     </div>
     <div class="mhint" id="rulesetStatus"></div>
   </div>
@@ -11561,8 +11561,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261207-order"></script>
-<script src="assets/first-visit-onboarding-5r.js?v=20261206-guide"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-guided-entry"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261209-guided-entry"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=25b6e46c2ecef5bd"></script>

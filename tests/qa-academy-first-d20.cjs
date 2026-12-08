@@ -38,8 +38,8 @@ const contrast=(front,back)=>{
     const cs=sel=>{const s=getComputedStyle(document.querySelector(sel));return {font:s.fontSize,lineHeight:s.lineHeight,background:s.backgroundColor,color:s.color}};
     return {welcome:text("#academyContentTitle"),intro:text("#academyFirstDiceLesson"),links:[["#academyContinueQuiz","./academy.html?step=quiz.intro"],["#academyChooseRules","./index.html?view=creator"]].map(([sel,href])=>document.querySelector(sel)?.getAttribute("href")===href),scrollWidth:document.documentElement.scrollWidth,styles:{roll:cs(".academy-d20-number-roll"),bonus:cs(".academy-d20-number-bonus"),dc:cs(".academy-d20-target"),paragraph:{...cs(".academy-d20-explain p"),background:cs(".academy-first-dice").background}},storage:JSON.stringify({...localStorage})};
    });
-   assert(meta.intro.includes("20 面骰")&&meta.intro.includes("DM（主持人）")&&meta.intro.includes("DC 12"));
-   assert(meta.intro.includes("不是每件事都要擲骰")&&meta.intro.includes("d6")&&meta.intro.includes("d8"));
+   assert(meta.intro.includes("二十面骰")&&meta.intro.includes("DM（主持人）")&&meta.intro.includes("敏捷（隱匿）檢定")&&meta.intro.includes("沒有隱匿熟練"));
+   assert(meta.intro.includes("有對應熟練才加熟練加值")&&meta.intro.includes("一般能力檢定擲出 20 不自動成功")&&meta.intro.includes("護甲等級（AC）"));
    assert(meta.links.every(Boolean),"existing creators and quiz links must remain unchanged");
    assert((await page.locator("#academyRollJump").getAttribute("href"))==="#academyFirstDiceLesson","quick CTA jumps to teaching activity");
    assert(meta.styles.roll.background!==meta.styles.bonus.background&&meta.styles.bonus.background!==meta.styles.dc.background,"colours must encode distinct meanings");

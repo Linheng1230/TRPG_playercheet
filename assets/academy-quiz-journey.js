@@ -255,7 +255,7 @@ function renderBeginnerDiceTrial(){
   const chat=make("div","academy-first-dialogue");
   for(const [type,who,words] of [
     ["player","玩家（你）","「我趁牠分心，偷偷溜過去！」"],
-    ["dm","DM（主持人）","「可以啊！來擲一顆 d20。這次難度是 DC 12。」"]
+    ["dm","DM（主持人）","「做一次敏捷（隱匿）檢定，難度是 12。」"]
   ]){
     const line=make("div","academy-dialogue-line academy-dialogue-"+type);
     line.append(make("strong","",who),make("p","",words));chat.append(line);
@@ -263,7 +263,7 @@ function renderBeginnerDiceTrial(){
   lesson.append(chat);
   const explain=make("div","academy-d20-explain");
   explain.append(paintedIcon("d20","academy-d20-painted"),
-    make("p","","d20 就是一顆「20 面骰」。d 是骰子，20 表示有 20 個面。你只要擲骰、加上角色的加值，再跟主持人設定的難度比一比就好。"));
+    make("p","","d20 是二十面骰。做能力檢定時，擲 d20、加屬性調整值；有對應熟練才加熟練加值。"));
   lesson.append(explain);
   const formula=make("div","academy-d20-math");
   const blue=make("div","academy-d20-number academy-d20-number-roll");
@@ -275,7 +275,7 @@ function renderBeginnerDiceTrial(){
   const total=make("strong","academy-d20-number-value","？");total.id="academyD20Total";
   sum.append(make("span","academy-d20-number-label","你的總數"),total);
   formula.append(blue,make("span","academy-d20-operator","+"),green,make("span","academy-d20-operator","＝"),sum);
-  lesson.append(formula,make("p","academy-d20-target","橘色｜DC 是「難度數字」。這次 DC 12，總數達到 12 就成功。+2 是練習用，正式跑團請看自己的角色卡。"));
+  lesson.append(formula,make("p","academy-d20-target","橘色｜DC 是難度。總數達到 12 就成功。這次用敏捷調整值 +2，假設沒有隱匿熟練。"));
   const result=make("p","academy-d20-result","還沒擲骰。點一下，看看今天哥布林有沒有發現你！");
   result.id="academyD20Feedback";result.setAttribute("role","status");result.setAttribute("aria-live","polite");
   const roll=btn("🎲 擲一顆 d20，看看能不能溜過去",()=>{
@@ -304,7 +304,7 @@ function renderBeginnerDiceTrial(){
     roll.textContent="🎲 再試一次 d20";
   });
   roll.id="academyRollD20";roll.classList.add("academy-d20-roll-button");
-  lesson.append(roll,result,make("p","academy-d20-hint","小提醒：不是每件事都要擲骰，主持人會判斷什麼時候需要。d6 是六面骰、d8 是八面骰，常用來算傷害。一般能力檢定擲到 20 不一定自動成功；攻擊命中另有重擊規則。"));
+  lesson.append(roll,result,make("p","academy-d20-hint","主持人決定何時擲骰。一般能力檢定擲出 20 不自動成功；攻擊通常比護甲等級（AC），自然 20 在攻擊擲骰時則會命中並重擊。d6、d8 是六面、八面骰。"));
   return lesson;
 }
 
@@ -342,7 +342,14 @@ function renderWelcome(){
  secondary.id="academyChooseRules";secondary.href="./index.html?view=creator";
  const rememberNovice=()=>{try{localStorage.setItem("dnd5r:first-visit:mode:v1","novice")}catch(_){}};
  primary.addEventListener("click",rememberNovice);secondary.addEventListener("click",rememberNovice);
- choice.append(primary,secondary,make("p","academy-caption","2024 測驗提供玩法建議，不會替你鎖定職業。2014 暫不提供適性測驗，請在原創角器選擇版本並開啟步驟引導。"));
+ if(homeMount){
+  secondary.textContent="建立我的第一個角色";
+  secondary.href+="&guide=start";
+  secondary.classList.replace("secondary","academy-foundations-primary");
+  primary.classList.replace("academy-foundations-primary","secondary");
+  if(!existing)primary.textContent="不知道玩什麼？選做職業測驗（10 題）";
+  choice.append(secondary,primary);
+ }else choice.append(primary,secondary,make("p","academy-caption","2024 測驗提供玩法建議，不會替你鎖定職業。2014 暫不提供適性測驗，請在原創角器選擇版本並開啟步驟引導。"));
  main.append(choice);
 }
 /* Read-only first-session lesson. Reuses the original topic and scenario data.
