@@ -105,7 +105,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert(rage.includes("狂暴")&&rage.includes("短休")&&rage.includes("長休"),label+" canonical rage recovery");
    const structured=await page.locator("#cr5rLv1 .cr5r-rule").first().evaluate(el=>{
     const css=getComputedStyle(el),raw=window.ZIZI_5R_FULL_FEATURE_RULES["野蠻人||狂暴|1"];
-    return {raw,shown:el.textContent,paragraphs:el.querySelectorAll("p").length,
+    const rules=el.cloneNode(true);
+    rules.querySelectorAll(".spell-condition-cards").forEach(node=>node.remove());
+    return {raw,shown:rules.textContent,paragraphs:rules.querySelectorAll("p").length,
       headings:[...el.querySelectorAll("h4")].map(x=>x.textContent),
       listItems:el.querySelectorAll("li").length,
       font:parseFloat(css.fontSize),line:parseFloat(css.lineHeight),

@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
  const before=await page.evaluate(()=>({selected:S.sub,pending:pendingSubclass}));
  assert.equal(before.selected,null,"Preview must not commit");
  assert.equal(before.pending,0);
- await page.locator("#subclassPreview .subclass-preview-tier").nth(1).locator("summary").click();
+ await page.locator("#subclassPreview .subclass-preview-tier").nth(1).locator(":scope > summary").click();
  assert.equal(await page.locator("#subclassPreview .subclass-preview-tier").nth(1).getAttribute("open"),"");
  page.once("dialog",d=>d.accept());await page.locator("#confirmSubclass").click();
  await page.evaluate(()=>{classChoiceStore2024("\u904a\u4fe0").primalBeast="\u5927\u5730\u91ce\u7378";});

@@ -128,7 +128,7 @@ const server=http.createServer((req,res)=>{
     if(S.sub<0)S.sub=0;
     S.subConfirmed=true;go(5);
    });
-   await page.locator(".subclass-preview-tier").last().locator("summary").click();
+   await page.locator(".subclass-preview-tier").last().locator(":scope > summary").click();
    await page.locator(".subclass-preview-tier").last().scrollIntoViewIfNeeded();
    await page.screenshot({path:path.join(out,"subclass-"+width+".png"),fullPage:false});
    console.log("SUBCLASS_SEMANTIC_QA_PASS",JSON.stringify({width,...audit,failures:0}));

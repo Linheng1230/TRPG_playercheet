@@ -68,7 +68,7 @@ const server=http.createServer((req,res)=>{
   await star.click();
   assert(await page.locator("#subEarlyPreview .subclass-preview-tier").count()>=3);
   const before=await page.evaluate(()=>({sub:S.sub,pending:pendingSubclass}));
-  await page.locator("#subEarlyPreview .subclass-preview-tier").nth(1).locator("summary").click();
+  await page.locator("#subEarlyPreview .subclass-preview-tier").nth(1).locator(":scope > summary").click();
   assert.deepEqual(await page.evaluate(()=>({sub:S.sub,pending:pendingSubclass})),before);
   await page.evaluate(()=>{S.level=3;renderLevel();});
   const compare=page.locator("#subComparisonPreview").locator("xpath=preceding-sibling::*[1]").locator("[data-sub-preview]");

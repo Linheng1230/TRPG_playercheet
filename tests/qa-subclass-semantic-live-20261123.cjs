@@ -73,7 +73,7 @@ async function bytes(file){
    const after=await page.evaluate(()=>JSON.stringify({sub:S.sub,confirmed:S.subConfirmed,pending:pendingSubclass,choices:S.classChoices2024}));
    assert.equal(after,before,"Preview changed character state");
    const lastTier=page.locator("#subclassPreview .subclass-preview-tier").last();
-   await lastTier.locator("summary").click();
+   await lastTier.locator(":scope > summary").click();
    assert(await lastTier.evaluate(el=>el.open),"Last tier not operable");
    await lastTier.scrollIntoViewIfNeeded();
    await page.screenshot({path:path.join(out,"live-"+width+".png"),fullPage:false});

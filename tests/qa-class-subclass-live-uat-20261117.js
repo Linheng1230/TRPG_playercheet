@@ -98,7 +98,7 @@ const sum=buf=>crypto.createHash("sha256").update(buf).digest("hex");
     assert(data.options.every((txt,i)=>data.source[i]&&clean(txt).includes(clean(data.source[i]))),
            item.key+" rendered option mechanics differ from canonical source renderer "+width);
     const currentDetail=page.locator('select[data-c24key="'+item.key+'"]').locator("xpath=..").locator(".class-choice-variant-preview");
-    await currentDetail.locator("summary").click();
+    await currentDetail.locator(":scope > summary").click();
     assert(await currentDetail.evaluate(el=>el.open),"Current ability details must open by touch/click");
     const after=await page.evaluate(()=>JSON.stringify({sub:S.sub,choices:S.classChoices2024,confirmed:S.subConfirmed}));
     assert.equal(after,data.before,item.key+" preview changed selection");

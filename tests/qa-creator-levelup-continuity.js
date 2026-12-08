@@ -27,7 +27,7 @@ const base=process.env.QA_BASE||"http://127.0.0.1:18766";
    assert.equal(await page.evaluate(()=>S.sub),null,"preview must not confirm subclass");
    assert(await page.locator("#subclassPreview details").count()>=3,"subclass preview must include level progression tiers");
    const tiers=page.locator("#subclassPreview .subclass-preview-tier");
-   await tiers.nth(1).locator("summary").click();
+   await tiers.nth(1).locator(":scope > summary").click();
    assert.equal(await tiers.nth(1).getAttribute("open"),"","second tier opened");
    await page.locator("#lvUp").click();
    assert.equal(await page.evaluate(()=>S.level),4);
