@@ -70,7 +70,7 @@ const report=[];
       assert(homeMetrics.hasStyle && homeMetrics.illustration>0,"Home visual CSS and original PNG loaded");
       assert(homeMetrics.borderRadius.includes("px"),"Organic card frame");
       assert(homeMetrics.overflow<=2,"home overflow "+width+" "+homeMetrics.overflow);
-      await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+      await page.locator("#journeyTryDice").click();
       await page.waitForURL(/home\.html\?step=lesson\.welcome/);
       await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
       assert.equal(await page.locator(".academy-foundations-card").count(),2);

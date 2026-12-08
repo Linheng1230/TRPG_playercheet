@@ -16,7 +16,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    page.on("dialog",d=>d.accept());
    // Start from the actual shared directory URL on HTTP; file:// retains explicit creator behavior.
    await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"domcontentloaded"});
-   await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+   await page.locator("#journeyTryDice").click();
    await page.locator("#academyContinueQuiz").click();
    for(let i=0;i<10;i++){
     await page.locator(".academy-choice").first().click();
@@ -191,12 +191,12 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    try{
     await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"networkidle"});
-    await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+    await page.locator("#journeyTryDice").click();
     await page.locator("#academyChooseRules").click();
     await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
-    await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
+    await page.locator("#academyGuidedCoach").waitFor({state:"visible"});
+    assert.equal(await page.locator("#firstVisitGuideMenu.open").count(),0,"direct 2014 route should not present a second guide choice");
     assert(await page.locator("#firstVisitOpenQuiz").isHidden());
-    await page.locator("#firstVisitStartGuide").click();
     const chosen=caster?"術士":"野蠻人";
     await page.locator("#classGrid [data-class-name="+JSON.stringify(chosen)+"]").click();
     await page.locator('[data-step="0"] .class-confirm-controls button').click();
