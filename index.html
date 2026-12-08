@@ -1854,6 +1854,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
+<link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=20261208-1">
+<link rel="stylesheet" href="assets/play-status-ui-polish.css?v=20261208-1">
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
@@ -7001,6 +7003,7 @@ function houseP0CanRoll(enabling=false){
 function houseP0Persist(){if(!saveCurrent(true))toast("房規紀錄尚未儲存；請保留本頁並重新確認存檔")}
 function renderHouseP0(){
  const active=houseP0Enabled(),h=S.houseP0;
+ if(active)$("houseP0Mode").dataset.houseActive="true";else delete $("houseP0Mode").dataset.houseActive;
  $("houseP0Mode").hidden=S.ruleset!=="2024"||houseP0DlcBlocked(S);
  $("enableHouseP0").hidden=active;
  $("enableHouseP0").disabled=!houseP0CanEnable();
@@ -7021,13 +7024,22 @@ function renderHouseP0(){
  }
  h.groups.forEach((group,i)=>{
   const row=document.createElement("div"),label=document.createElement("span"),b=document.createElement("button");
-  label.textContent="第 "+(i+1)+" 組： "+group.map((r,j)=>ABILITIES[j].n+" "+r.value).join(" · ")+" ";
+  row.setAttribute("data-house-ability-row","");
+  if(h.choice===i)row.dataset.houseSelected="true";
+  label.setAttribute("data-house-ability-summary","");
+  label.textContent="第 "+(i+1)+" 組";
+  const stats=document.createElement("span");stats.setAttribute("data-house-ability-values","");
+  group.forEach((r,j)=>{
+   const cell=document.createElement("span"),value=document.createElement("b");
+   value.textContent=r.value;cell.append(ABILITIES[j].n+" ",value);stats.append(cell);
+  });
+  b.setAttribute("aria-label",h.choice===i?"第 "+(i+1)+" 組已選擇":"選擇第 "+(i+1)+" 組");
   b.type="button";b.dataset.houseGroup=String(i);b.textContent=h.choice===i?"已選擇":"選擇整組";b.disabled=h.choice!=null||!!S.abilitiesConfirmed;
   b.onclick=()=>{if(h.choice!=null||S.abilitiesConfirmed||!houseP0CanRoll())return;
    const a=window.HouseRulesP0.chooseAbilityGroup(h.groups,i);
    h.choice=i;ABILITIES.forEach((ab,j)=>S.base[ab.k]=a[j]);houseP0Persist();renderMethod();update();
   };
-  row.append(label,b);area.append(row);
+  row.append(label,stats,b);area.append(row);
  });
  if(h.choice!=null){const e=document.createElement("strong");e.textContent="補償專長名額："+houseP0Entitlement().compensation+"（純能力、不加屬性；於升級頁選擇）";area.append(e)}
 }
@@ -7492,7 +7504,7 @@ function renderLevel(){
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
-   html+='<h3 class="group-title">生命值提升</h3><div class="pb-info">每級選擇固定值或擲骰，確認後不可更改。固定值不加1；擲骰重擲所有1，Lv2～4首次有效骰低於固定值時追加一次取高，再加1（不封頂）。</div>';
+   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">每級選擇固定值或擲骰，確認後不可更改。固定值不加1；擲骰重擲所有1，Lv2～4首次有效骰低於固定值時追加一次取高，再加1（不封頂）。</div>';
    if(S.level===1)html+='<div class="pb-info">Lv1：使用職業生命骰最大值。</div>';
    else{
      html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
@@ -7502,6 +7514,7 @@ function renderLevel(){
      }).join("")+'</div>';
      if(pending)html+='<div class="pb-info warn">尚有 '+pending+' 級未選定生命值；目前總生命值暫以固定值預覽。請完成選擇再進入下一步。</div>';
    }
+   html+="</section>";
  }else{
  /* 生命值方式 */
  html+=`<h3 class="group-title">生命值提升</h3>
@@ -9206,6 +9219,8 @@ function creatorDiceD20(v,label,display){return window.CreatorDiceUI?.d20(v,labe
 function renderPlayStatusTab(){
  window.CreatorDiceUI?.sync();
  const root=$("playStatusBody");if(!root)return;
+ const housePlay=houseP0Enabled();
+ if(housePlay)root.dataset.housePlay="true";else delete root.dataset.housePlay;
  if(!S.cls||hpTotal()==null){
   root.innerHTML='<div class="ps-root ps-empty"><h3>尚未建立可使用的角色</h3><p>先完成職業及屬性選擇，或從角色庫讀取已儲存的角色，即可在此查看跑團數值。</p><button type="button" data-ps-action="create" class="ps-primary">返回角色創建</button></div>';
   root.onclick=()=>go(0);root.oninput=null;return;
@@ -9282,7 +9297,7 @@ function renderPlayStatusTab(){
  const ds=(type,label)=>`<div class="ps-death"><span class="ps-ds-label">${label}</span>${[1,2,3].map(i=>`<button type="button" data-ps-action="ds" data-ps-type="${type}" data-ps-count="${i}" class="${(pl.ds[type]||0)>=i?"ps-on":""}" aria-pressed="${(pl.ds[type]||0)>=i}">${i}</button>`).join("")}<b>${pl.ds[type]||0} / 3</b></div>`;
  root.className="ps-root";
  root.innerHTML=`
-	  <div class="ps-hero"><h3>${safe($("fName").value.trim()||"未命名冒險者")}</h3><span>${safe(S.ruleset==="2014"?classSummary():(displayName5R("classes",S.cls.n)+" Lv."+S.level))} · ${S.ruleset}</span></div>
+	  <div class="ps-hero"><h3>${safe($("fName").value.trim()||"未命名冒險者")}</h3><span>${safe(S.ruleset==="2014"?classSummary():(displayName5R("classes",S.cls.n)+" Lv."+S.level))} · ${housePlay?"2024 房規":S.ruleset}</span></div>
 	  ${hud}
   <nav class="ps-jump-nav" aria-label="跑團狀態快速導覽"><div class="ps-jump-scroll"></div></nav>
 	  ${DND5RSessionEffects.summaryHTML(pl,S.ruleset,COMBAT_CONDITIONS_5R)}

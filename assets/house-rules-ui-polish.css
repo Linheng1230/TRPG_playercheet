@@ -1,0 +1,244 @@
+/* House Rules only. Preserve the existing buttons, labels and state. */
+:is(#houseP0Mode,#houseOrderedArea,[data-house-hp-panel],[data-house-feat-summary],[data-house-feat-slot],[data-house-life-slot],#playStatusBody[data-house-play="true"],#playStatusBody [data-house-potions],#playStatusBody [data-house-scrolls]){
+  --hr-ink:#38261b;
+  --hr-muted:#654c3d;
+  --hr-line:#bda68c;
+  --hr-paper:#fff8ec;
+  --hr-soft:#f6ebda;
+  --hr-brand:#694125;
+  --hr-ok:#315b48;
+  --hr-ok-bg:#e7f0e7;
+  --hr-warn:#6b3d18;
+  --hr-warn-bg:#f9e7cd;
+  --hr-radius:.8rem;
+}
+#houseRulesEntry.selected{
+  outline:2px solid #a77442;
+  outline-offset:-3px;
+}
+:is(#houseP0Mode,#houseOrderedArea,[data-house-hp-panel],[data-house-feat-summary],[data-house-feat-slot],[data-house-life-slot]){
+  min-inline-size:0;
+  padding:.85rem clamp(.7rem,3vw,1.05rem);
+  color:var(--hr-ink);
+  background:var(--hr-paper);
+  border:1px solid var(--hr-line);
+  border-radius:var(--hr-radius);
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+#houseP0Mode:not([hidden]),#houseOrderedArea:not([hidden]){
+  display:grid;
+  gap:.55rem;
+  align-items:center;
+}
+#houseP0Mode>strong{font-size:1rem;color:var(--hr-brand);}
+#houseP0ModeNote{display:block;color:var(--hr-muted);font-size:.9rem;}
+#houseOrderedArea>div:has(>button[data-house-group]){
+  display:grid;
+  gap:.5rem;
+  padding:.65rem;
+  background:var(--hr-soft);
+  border:1px solid var(--hr-line);
+  border-radius:.55rem;
+  font-variant-numeric:tabular-nums;
+}
+#houseOrderedArea>div[data-house-selected="true"]{
+  background:var(--hr-ok-bg);
+  border-color:var(--hr-ok);
+}
+#houseOrderedArea>strong{
+  color:var(--hr-ok);
+  background:var(--hr-ok-bg);
+  border-inline-start:3px solid var(--hr-ok);
+  padding:.5rem .65rem;
+}
+:is(#houseP0Mode,#houseOrderedArea,[data-house-hp-panel],[data-house-feat-slot],[data-house-life-slot]) [hidden]{
+  display:none!important;
+}
+[data-house-feat-slot]>.t,[data-house-life-slot]>.t{
+  color:var(--hr-brand);
+  font-weight:750;
+}
+[data-house-life-slot]{
+  background:var(--hr-soft);
+  border-inline-start:3px solid var(--hr-line);
+}
+[data-house-feat-slot]>label{
+  display:grid;
+  gap:.3rem;
+  min-inline-size:0;
+}
+[data-house-feat-slot]>p,[data-house-life-slot]>p{
+  margin:.45rem 0 0;
+  color:var(--hr-muted);
+  line-height:1.6;
+}
+[data-house-hp-panel]>.pb-info{
+  margin-block:.5rem;
+  border-radius:.55rem;
+  overflow-wrap:anywhere;
+}
+[data-house-hp-panel]>.pb-info.warn{
+  color:var(--hr-warn);
+  background:var(--hr-warn-bg);
+  border-color:var(--hr-line);
+  border-inline-start:3px solid var(--hr-warn);
+}
+[data-house-hp-panel] .hp-inputs{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:.5rem;
+}
+[data-house-hp-panel] .hlab{
+  min-inline-size:0;
+  margin:0;
+  padding:.55rem .6rem;
+  color:var(--hr-ink);
+  background:var(--hr-soft);
+  border:1px solid var(--hr-line);
+  border-radius:.55rem;
+}
+[data-house-hp-panel] .hlab:has(>b){
+  color:var(--hr-ok);
+  background:var(--hr-ok-bg);
+  border-inline-start:3px solid var(--hr-ok);
+}
+:is(#enableHouseP0,#houseRollGroups,#houseOrderedArea [data-house-group], [data-house-hp],[data-house-hp-fixed],[data-house-compensation-confirm],[data-house-compensation-choice],#playStatusBody [data-house-potions] button,#playStatusBody [data-house-scrolls] :is(button,select)){
+  min-block-size:44px;
+  min-inline-size:0;
+  max-inline-size:100%;
+  padding:.5rem .7rem;
+  font-size:max(1rem,16px);
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+:is(#enableHouseP0,#houseRollGroups,#houseOrderedArea [data-house-group],[data-house-hp],[data-house-hp-fixed],[data-house-compensation-confirm],#playStatusBody [data-house-potions] button,#playStatusBody [data-house-scrolls] button):not(:disabled){
+  color:#fff9ed;
+  background:#694125;
+  border:1px solid #694125;
+  border-radius:.48rem;
+  font-weight:700;
+}
+:is([data-house-hp-fixed],#playStatusBody [data-house-potions] [data-potion-mode="action"]):not(:disabled){
+  color:#533118;
+  background:#f2e0c5;
+}
+:is(#enableHouseP0,#houseRollGroups,#houseOrderedArea [data-house-group],[data-house-hp],[data-house-hp-fixed],[data-house-compensation-confirm],[data-house-compensation-choice],#playStatusBody [data-house-potions] :is(summary,button),#playStatusBody [data-house-scrolls] :is(summary,button,select),#playStatusBody[data-house-play="true"] :is(.ps-run-hud,.ps-rest-shortcuts,.ps-undo-row) button):focus-visible{
+  outline:3px solid #315b48;
+  outline-offset:2px;
+}
+#playStatusBody :is([data-house-potions],[data-house-scrolls]){
+  min-inline-size:0;
+  background:var(--hr-paper);
+  color:var(--hr-ink);
+  border:1px solid var(--hr-line);
+  border-radius:var(--hr-radius);
+  overflow-wrap:anywhere;
+}
+#playStatusBody :is([data-house-potions],[data-house-scrolls])>summary{
+  min-block-size:44px;
+  padding:.6rem .7rem;
+  cursor:pointer;
+  color:var(--hr-brand);
+}
+#playStatusBody :is([data-house-potions],[data-house-scrolls])[open]>summary{
+  border-block-end:1px solid var(--hr-line);
+  background:var(--hr-soft);
+}
+#playStatusBody :is([data-house-potions],[data-house-scrolls]) p{
+  color:var(--hr-muted);
+  margin:.55rem .7rem;
+  line-height:1.6;
+}
+#playStatusBody [data-house-potions] .ps-line,
+#playStatusBody [data-house-scrolls] [data-house-scroll-copy]{
+  min-inline-size:0;
+  padding:.55rem .7rem;
+  border-block-start:1px solid var(--hr-line);
+}
+#playStatusBody [data-house-potions] .ps-counter-actions{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:.4rem;
+  min-inline-size:0;
+}
+#playStatusBody[data-house-play="true"] :is(.ps-run-hud,.ps-rest-shortcuts,.ps-undo-row){
+  min-inline-size:0;
+}
+#playStatusBody[data-house-play="true"] :is(.ps-run-hud,.ps-rest-shortcuts,.ps-undo-row) button{
+  min-block-size:44px;
+  min-inline-size:0;
+  white-space:normal;
+  font-variant-numeric:tabular-nums;
+}
+#playStatusBody[data-house-play="true"] .ps-run-hp-row>strong{
+  font-variant-numeric:tabular-nums;
+}
+@media(min-width:520px){
+  #houseP0Mode:not([hidden]){grid-template-columns:minmax(0,1fr) auto;}
+  #houseP0ModeNote{grid-column:1/-1;}
+  #houseOrderedArea>div:has(>button[data-house-group]){grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+  [data-house-feat-slot]>label{display:inline-grid;margin-inline-end:.4rem;}
+}
+@media(max-width:519px){
+  :is(#enableHouseP0,#houseRollGroups,#houseOrderedArea [data-house-group],[data-house-compensation-confirm],[data-house-compensation-choice]){
+    inline-size:100%;
+  }
+  [data-house-feat-slot]>[data-house-compensation-confirm]{margin-block-start:.5rem;}
+  #playStatusBody [data-house-potions] .ps-line{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:.55rem;
+  }
+  [data-house-hp-panel] :is([data-house-hp],[data-house-hp-fixed]){
+    margin-block:.2rem;
+  }
+}
+@media(forced-colors:active){
+  #houseRulesEntry.selected,#houseOrderedArea>div[data-house-selected="true"],[data-house-hp-panel]>.pb-info.warn{
+    outline:1px solid Highlight;
+  }
+}
+
+/* Enhanced structural hooks are optional; the original markup remains styled. */
+#houseP0Mode[data-house-active="true"]:not([hidden]){
+  border-inline-start:4px solid var(--hr-ok);
+}
+#houseP0Mode[data-house-active="true"]>strong{
+  color:var(--hr-ok);
+}
+#houseOrderedArea>[data-house-ability-row]>[data-house-ability-summary]{
+  min-inline-size:0;
+  line-height:1.65;
+}
+#houseOrderedArea>[data-house-ability-row]>[data-house-ability-summary]{
+  grid-column:1/-1;
+  color:var(--hr-brand);
+  font-weight:750;
+}
+#houseOrderedArea [data-house-ability-values]{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.32rem;
+}
+#houseOrderedArea [data-house-ability-values]>span{
+  min-inline-size:0;
+  display:grid;
+  gap:.025rem;
+  padding:.26rem .34rem;
+  text-align:center;
+  color:var(--hr-muted);
+  background:var(--hr-paper);
+  border:1px solid var(--hr-line);
+  border-radius:.35rem;
+  font-size:.8rem;
+}
+#houseOrderedArea [data-house-ability-values]>span>b{
+  color:var(--hr-ink);
+  font-size:1rem;
+  line-height:1.3;
+}
+@media(min-width:660px){
+  #houseOrderedArea [data-house-ability-values]{grid-template-columns:repeat(6,minmax(0,1fr));}
+}
