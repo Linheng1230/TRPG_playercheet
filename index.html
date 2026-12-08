@@ -531,6 +531,17 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .sref{cursor:help;border-bottom:1px dotted var(--gold-dim)}
 .sref:hover{color:var(--gold)}
 #spellTip{display:none;position:fixed;z-index:90;width:min(360px,calc(100vw - 16px));max-height:min(490px,calc(100dvh - 16px));background:#241b14;color:#fff7e8;border:1px solid #b89b49;padding:13px 15px;font-size:13.5px;line-height:1.72;font-family:var(--sans);pointer-events:auto;box-shadow:0 6px 18px rgba(42,33,24,.24);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* Inline spell condition disclosures: no second popup or state changes. */
+.spell-condition-cards{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;margin:10px 0 2px;min-width:0}
+.spell-condition-label{font-size:.78rem;font-weight:700;align-self:center}
+.spell-condition-cards>details{min-width:0}
+.spell-condition-cards>details[open]{flex:0 0 100%}
+.spell-condition-cards>details>summary{width:fit-content;min-height:36px;padding:6px 9px;border:1px solid currentColor;border-radius:8px;font-size:.86rem;cursor:pointer;box-sizing:border-box}
+.spell-condition-cards>details>summary:focus-visible,.spell-condition-note a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.spell-condition-note{margin-top:6px;padding:8px 10px;border:1px solid currentColor;border-radius:8px;line-height:1.5;overflow-wrap:anywhere}
+.spell-condition-note p{margin:5px 0}
+.spell-condition-note a{color:inherit;text-decoration:underline}
+.spell-condition-disclaimer{flex-basis:100%;font-size:.72rem}
 #spellTip .tip-t{font-weight:700;font-size:13.5px;margin-bottom:5px}
 #spellTip .tip-t span{font-weight:400;color:#c9bb97;font-size:11.5px;margin-left:7px}
 #spellTip .tip-m{color:#c9bb97;margin-bottom:6px}
@@ -1850,7 +1861,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=cb30087166d493b1"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=6a4723107024e4a2"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=20261208-spell-condition-cards-v1"></script>
 <script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
 <script src="assets/class-starting-gear-2024.js?v=house-p0-v2"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -4633,7 +4644,8 @@ function spellTime14(a){const x=a?.[0];if(!x)return "—";const u={action:"動�
 function spellRange14(r){if(!r)return "—";const d=r.distance||{},unit={self:"自身",touch:"觸碰",feet:"呎",miles:"哩",sight:"視線",unlimited:"無限",plane:"同位面",special:"特殊"}[d.type]||d.type||"";if(["self","touch","sight","unlimited","plane","special"].includes(d.type))return unit;const dist=`${d.amount??""} ${unit}`.trim(),shape={cone:"錐形",cube:"立方體",line:"直線",radius:"半徑",sphere:"球體",hemisphere:"半球體",cylinder:"圓柱",point:""}[r.type]??r.type;return shape?`自身（${dist}${shape}）`:dist}
 function spellComponents14(c){if(!c)return "—";const out=[];if(c.v)out.push("聲音");if(c.s)out.push("姿勢");if(c.m){const m=typeof c.m==="string"?c.m:c.m.text;out.push(`材料${m?`（${clean5eText(m)}）`:""}`)}return out.join("、")||"—"}
 function spellDuration14(a){const d=a?.[0];if(!d)return "—";if(d.type==="instant")return "即效";if(d.type==="special")return "特殊";if(d.type==="permanent")return `永久${d.ends?.length?`（直到${d.ends.map(x=>({dispel:"解除",trigger:"觸發",discharge:"消耗"}[x]||x)).join("或")}）`:""}`;if(d.type==="timed"){const x=d.duration||{},u={round:"輪",minute:"分鐘",hour:"小時",day:"天",week:"週",year:"年"}[x.type]||x.type;return `${x.upTo?"最長 ":""}${x.amount||1} ${u}`}return clean5eText(d.type)}
-function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.ruleset!=="2014")return;if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
+const spellConditionRefs14=new Map();
+function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{spellConditionRefs14.set(sp.name,[...JSON.stringify([sp.entries||[],sp.entriesHigherLevel||[]]).matchAll(/\{@condition\s+([^}|]+)[^}]*\}/gu)].map(m=>m[1]).join("、"));const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.ruleset!=="2014")return;if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
 async function loadSpellMeta14(){try{const r=await fetch("assets/data/spells-phb-2014.json");if(!r.ok)throw Error(r.status);applySpellMeta14(await r.json())}catch(e){console.warn("2014 spell metadata unavailable",e)}}
 Object.values(SPELL_META14).forEach(m=>["time","range","comp","dur"].forEach(k=>{if(String(m[k]||"").includes("?"))m[k]="—"}));
 function spellMetaDb(){return S.ruleset==="2014"?SPELL_META14:SPELL_META}
@@ -8390,7 +8402,7 @@ function portraitBlock(){
 }
 
 /* Compact spell rows reuse the canonical metadata; full rules remain available in the existing popup. */
-function spellSheetEntry(r){
+function spellSheetEntry(r,options={}){
  const name=String(r.n||""),key=S.ruleset==="2024"?normalizeSpellName2024(name):name;
  const privateSpell=wowFixedSpell5R(key);
  const sp=privateSpell||(S.ruleset==="2014"?SPELLS14:SPELLS).find(x=>x.n===key);
@@ -8431,6 +8443,7 @@ function spellSheetEntry(r){
  ${field("聲／勢／材",comp,"ss-comp")}
  </div>
  ${window.CreatureImport5R?.spellMaterialHTML?.(sp)||""}
+ ${options.conditionCards===false?"":spellConditionCardsHTML(sp||r)}
  </article>`;
 }
 function spellSheetBlock(title,rows,cls=""){
@@ -10168,6 +10181,7 @@ function renderSpellRefList(){
        </div>
        ${window.CreatureImport5R?.spellCompendiumHTML?.(sp)||""}
        <div class="sr-rule-content">${formatSpellRuleHTML(sp.d)}</div>
+       ${spellConditionCardsHTML(sp)}
      </div>`;
    });
  }
@@ -10204,7 +10218,8 @@ function spellTipHTML(name){
  return `<div class="tip-t">${spellNameHTML(sp)}<span>${sp.lv?sp.lv+" 環":"戲法"}${m.school?" · "+m.school:""}${sp.con?" · 專注":""}${sp.rit?" · 儀式":""}</span></div>
  <div class="tip-m">施法時間 <b>${displaySpellCastingTime(m.time)||"—"}</b> · 射程 <b>${m.range||"—"}</b><br>施法成分 <b>${displaySpellComponents2024(m.comp)||"—"}</b> · 持續時間 <b>${m.dur||"—"}</b><br>職業:${cls||"—"}</div>
  ${window.CreatureImport5R?.spellCompendiumHTML?.(sp)||""}
- <div class="tip-d">${formatSpellRuleHTML(sp.d)}</div>`;
+ <div class="tip-d">${formatSpellRuleHTML(sp.d)}</div>
+ ${spellConditionCardsHTML(sp)}`;
 }
 const rulePopoverState={pinnedType:"",trigger:null,lastPointerType:"mouse",lastPointerAt:0,suppressSpellClickUntil:0};
 spellTip.setAttribute("role","dialog");spellTip.setAttribute("aria-modal","false");spellTip.setAttribute("aria-hidden","true");
@@ -10708,6 +10723,32 @@ const COMBAT_HAZARDS_5R=[
 ["流血","Bleeding","【依來源】5R 沒有通用的「流血」狀態，不會自動每回合扣固定 HP。","若法術、怪物能力、陷阱或 DM 自訂持續流血，請照該效果寫明的傷害骰、發生時點、豁免、治療與解除條件計算，不擅自套用 1d4。"],
 ["染血／重傷","Bloodied","【生命值門檻】目前 HP 不超過最大 HP 一半時稱為 Bloodied。","Bloodied 是傷勢描述和部分能力的觸發門檻，本身不是造成攻擊劣勢、每回合傷害的狀態。"]
 ];
+// Display only: match canonical tags or the terms in the full spell text.
+const spellConditionAliases5R=Object.freeze({"受擒":"grappled","失明":"blinded","失聰":"deafened","畏懼":"frightened","癱瘓":"paralyzed","隱身":"invisible"});
+const spellConditionWords5R=COMBAT_CONDITIONS_5R.map(row=>{
+ const id=row[1].toLowerCase();
+ return [row,[row[0],...Object.keys(spellConditionAliases5R).filter(key=>spellConditionAliases5R[key]===id)],
+   new RegExp("\\b(?:"+(id==="exhaustion"?"exhaustion|exhausted":id)+")\\b","i")];
+});
+function spellConditionCardsHTML(sp){
+ if(!sp)return "";
+ const legacy=S.ruleset==="2014";
+ const source=[sp.d,legacy?spellConditionRefs14.get(sp.n):""].filter(Boolean).join("。");
+ const hits=spellConditionWords5R.filter(([[,name],zh,en])=>{
+   // An invisible sensor, wall or object is not a creature's Invisible condition.
+   if(name==="Invisible"&&!legacy&&!sp.wowPrivateId)
+     return /隱形狀態|隱形了|隱形隨之結束|invisible condition/i.test(source);
+   return zh.some(word=>source.includes(word))||en.test(source);
+ });
+ if(!hits.length)return "";
+ const esc=escFeatureHTML,edition=legacy?"2014":"2024";
+ const href=legacy?"https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-a-conditions#":"https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#";
+ return '<div class="spell-condition-cards" aria-label="法術提到的狀態"><span class="spell-condition-label">狀態速查</span>'+
+   hits.map(([[zh,en,effect,note]])=>'<details data-spell-condition="'+en.toLowerCase()+'"><summary aria-label="查看'+esc(zh)+'狀態說明">'+esc(zh)+'</summary><div class="spell-condition-note"><b>'+esc(zh)+' · '+esc(en)+' <small>（'+edition+'）</small></b>'+
+     (legacy?'':'<p>'+esc(effect)+'</p><p>'+esc(note)+'</p>')+
+     '<a target="_blank" rel="noopener noreferrer" href="'+href+en+(legacy?'':'Condition')+'">查看 '+edition+' 官方狀態說明 ↗</a></div></details>').join("")+
+   '<small class="spell-condition-disclaimer">施加、免疫、持續與解除以本法術正文為準。</small></div>';
+}
 let combatConditionFilter5R="common";
 function combatRefCard5R(x,tag){
  const esc=escFeatureHTML;return '<details class="rc-card"><summary><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span><i class="rc-tag">'+esc(tag)+'</i><span class="rc-summary-short">'+featureSemanticHTML5R(x[2])+'</span></summary><div class="rc-detail">'+featureSemanticHTML5R(x[3])+'</div></details>';

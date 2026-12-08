@@ -1,0 +1,43 @@
+"use strict";
+// Display-only contract against the actual rule tables, not a mock rule catalog.
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const root=path.resolve(__dirname,"..");
+const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const pick=(start,stop)=>{
+  const a=index.indexOf(start),b=index.indexOf(stop,a+1);
+  assert(a>=0&&b>a,start);
+  return index.slice(a,b);
+};
+assert.match(index,/class="sr-rule-content"[^\n]*\n\s*\$\{spellConditionCardsHTML\(sp\)\}/);
+assert.match(index,/class="tip-d"[^\n]*\n\s*\$\{spellConditionCardsHTML\(sp\)\}/);
+assert.match(index,/options\.conditionCards===false\?"":spellConditionCardsHTML\(sp\|\|r\)/);
+const adapter=fs.readFileSync(path.join(root,"assets/play-action-deck-adapter-5r.js"),"utf8");
+assert.match(adapter,/\{conditionCards:false\}/);
+assert.match(adapter,/ruleHtml:.*\+spellConditionCardsHTML\(sp\)/);
+const context=vm.createContext({S:{ruleset:"2024"},SPELL_META14:{},escFeatureHTML:s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
+  spellConditionRefs14:new Map()});
+const run=(code)=>vm.runInContext(code,context);
+run(pick("const COMBAT_CONDITIONS_5R=",'let combatConditionFilter5R='));
+run(fs.readFileSync(path.join(root,"assets/data/spell-rules-2024.js"),"utf8"));
+const canonical=context.SPELLS_2024_FULL_RULES;
+const links=html=>Array.from(html.matchAll(/data-spell-condition="([^"]+)"/g),m=>m[1]);
+const card=(d,n)=>{context.spell={d,n};return run("spellConditionCardsHTML(spell)");};
+const before=JSON.stringify(context.S);
+assert.deepEqual(links(card(canonical["blindness-deafness"])),["blinded","deafened"]);
+assert.deepEqual(links(card(canonical["grasping-vine"])),["grappled"]);
+assert.deepEqual(links(card(canonical["hold-person"])),["paralyzed"]);
+assert.deepEqual(links(card(canonical["faerie-fire"])),["invisible"]);
+assert.match(card(canonical["entangle"]),/br-2024\/rules-glossary#RestrainedCondition/);
+for(const id of ["magic-missile","fireball","arcane-eye","unseen-servant","wall-of-force"]) assert.equal(card(canonical[id]),"",id);
+const all=Object.values(canonical).map(d=>links(card(d)));
+assert(all.every(ids=>new Set(ids).size===ids.length));
+assert.equal(new Set(all.flat()).size,15);
+assert.equal(JSON.stringify(context.S),before);
+context.S.ruleset="2014";
+context.spellConditionRefs14.set("test spell","力竭、隱形");
+const legacy=card("無額外效果","test spell");
+assert.deepEqual(links(legacy),["exhaustion","invisible"]);
+assert.match(legacy,/basic-rules-2014\/appendix-a-conditions#Exhaustion/);
+assert.doesNotMatch(legacy,/每級|br-2024/);
+assert.equal(card("poison damage"),"");
+console.log("SPELL_CONDITION_CARDS_PASS",JSON.stringify({spells:all.length,withCards:all.filter(a=>a.length).length,conditions:new Set(all.flat()).size}));
