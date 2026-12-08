@@ -145,8 +145,9 @@ const server=http.createServer((req,res)=>{
      const n=s=>String(s||"").replace(/\s+/g,"");
      if(rows.some((row,i)=>{
       const spell=SPELLS.find(sp=>sp.n===options[i]);if(!spell?.d)return true;
-      const node=document.createElement("div");node.innerHTML=featureInlineHTML(spell.d);
-      return !n(row.textContent).includes(n(node.textContent));
+      const node=document.createElement("div");node.innerHTML=featureInlineHTML(spell.d,{conditionCards:false});
+      const effect=row.querySelector(".upgrade-spell-effect");
+      return !effect||n(effect.textContent)!==n(node.textContent);
      }))failures.push(key+" spell preview differs from canonical full rule");
     }
     seen.optionsBeforeSelection=(seen.optionsBeforeSelection||0)+rows.length;

@@ -13,7 +13,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
  await p.evaluate(()=>go(8));await p.waitForTimeout(50);
  const cards=await p.locator(".ability-ref-card").count();
  const failures=[...errors];
- if(!x.scripts.some(s=>s.includes("/assets/ability-lookup.js?v=20261026-hardening-v1")))failures.push("ability module not loaded");
+ if(!x.scripts.some(s=>s.includes("/assets/ability-lookup.js?v=20261208-condition-cards")))failures.push("ability module not loaded");
  if(!x.scripts.some(s=>s.includes("/assets/save-compat.js?v=20261026-hardening-v1")))failures.push("save compat module not loaded");
  if(x.abilityType!=="function"||x.rows<400||cards<1)failures.push("ability module contract failed");
  if(x.normalize!=="混沌善良")failures.push("alignment migration helper failed");

@@ -100,7 +100,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
    await page.locator('[data-cr5r-class="野蠻人"]').click();
-   await page.locator("#cr5rLv1 summary").click();
+   await page.locator("#cr5rLv1 > summary").click();
    const rage=await page.locator("#cr5rLv1").innerText();
    assert(rage.includes("狂暴")&&rage.includes("短休")&&rage.includes("長休"),label+" canonical rage recovery");
    const structured=await page.locator("#cr5rLv1 .cr5r-rule").first().evaluate(el=>{
@@ -125,7 +125,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    }
    // Reproduce the reported user route by selecting Wild Heart and expanding level 6.
    await page.locator('[data-cr5r-sub="野心之道"]').click();
-   await page.locator("#cr5rLv6 summary").click();
+   await page.locator("#cr5rLv6 > summary").click();
    const aspect=page.locator('[data-cr5r-feature="野蠻人|野心之道|荒野形貌|6"]');
    for(const en of ["Owl","Panther","Salmon"])assert(await aspect.locator('[data-cr5r-option="'+en+'"]').isVisible(),label+" visible "+en);
    assert((await aspect.innerText()).includes("長休"),label+" long rest change retained");
