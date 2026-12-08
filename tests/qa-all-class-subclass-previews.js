@@ -168,7 +168,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>go(5));
   const choiceBefore=await page.evaluate(()=>JSON.stringify({sub:S.sub,choices:S.classChoices2024}));
   const details=page.locator(".class-choice-variant-preview").first();
-  await details.locator("summary").click();
+  await details.locator(":scope > summary").click();
   assert(await details.evaluate(el=>el.open),"touch/click must expand rule preview");
   assert(await details.locator(".choice-menu-option").first().isVisible(),"expanded option mechanics visible");
   assert.equal(await page.evaluate(()=>JSON.stringify({sub:S.sub,choices:S.classChoices2024})),choiceBefore,"preview must not change state");

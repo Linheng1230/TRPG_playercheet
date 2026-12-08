@@ -133,7 +133,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    // User-visible World Tree level 3 card: both benefits, their different expiration conditions and readable headings.
    await page.locator('[data-cr5r-sub="世界樹之道"]').click();
    const vitalityLevel=page.locator("#cr5rLv3");
-   if(!await vitalityLevel.evaluate(el=>el.open)) await vitalityLevel.locator("summary").click();
+   if(!await vitalityLevel.evaluate(el=>el.open)) await vitalityLevel.locator(":scope > summary").click();
    const vitality=vitalityLevel.locator(".cr5r-rule").filter({hasText:"Life-Giving Force"});
    assert.equal(await vitality.count(),1,label+" World Tree vitality card");
    const vitalityDOM=await vitality.evaluate(el=>({text:el.innerText,headings:[...el.querySelectorAll("h4")].map(h=>h.textContent),overflow:el.scrollWidth-el.clientWidth}));
