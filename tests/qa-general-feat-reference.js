@@ -40,10 +40,11 @@ const {chromium}=require("playwright"),assert=require("assert");
    assert(cat.rows.every(x=>x===category),"category filter mixed feat types: "+category);
   }
   await page.locator('[data-gf-category="origin"]').click();
-  const originSample=await page.evaluate(()=>({
-   effect:document.querySelector('tr[data-gfeat-id="alert"] td:nth-child(4)')?.innerText||"",
-   expected:featDesc("警覺")
-  }));
+  const originSample=await page.evaluate(()=>{
+   const body=document.querySelector('tr[data-gfeat-id="alert"] td:nth-child(4)')?.cloneNode(true);
+   body?.querySelectorAll(".spell-condition-cards").forEach(el=>el.remove());
+   return {effect:body?.textContent||"",expected:featDesc("警覺")};
+  });
   assert.equal(originSample.effect.replace(/\s+/g,""),originSample.expected.replace(/\s+/g,""),"origin feat must use canonical feat rule text");
   await page.locator('[data-gf-category="boon"]').click();
   assert((await page.locator('tr[data-gfeat-id="boon-of-combat-prowess"] td:nth-child(3)').innerText()).includes("19 級+"),"epic boon prerequisite must retain the 19+ level gate");
