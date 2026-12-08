@@ -1828,20 +1828,20 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261207-summon-ref-v1"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
-<script src="assets/magic-item-import-5r.js?v=house-p0-v2"></script>
+<script src="assets/magic-item-import-5r.js?v=20261208-condition-cards"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
 <script src="assets/shop-market-5r.js?v=house-p0-v3"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
-<script src="assets/player-reference-5r.js?v=20261207-summon-ref-v2"></script>
+<script src="assets/player-reference-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
-<script src="assets/class-reference-5r.js?v=20261127-encyclopedia-completeness-v1"></script>
+<script src="assets/class-reference-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
 <script src="assets/warlock-familiar-5r.js?v=20261205-creature-sheet-parity-v1"></script>
-<script src="assets/creature-import-5r.js?v=20261208-material-cost-v1"></script>
+<script src="assets/creature-import-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261207-summon-ref-v4"></script>
@@ -1851,7 +1851,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
-<script src="assets/ability-lookup.js?v=20261026-hardening-v1"></script>
+<script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
@@ -1862,7 +1862,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=cb30087166d493b1"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=20261208-spell-condition-cards-v1"></script>
-<script src="assets/grant-cards-5r.js?v=20261127-casting-time-v2"></script>
+<script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=house-p0-v2"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
@@ -4688,7 +4688,8 @@ function levelUpSpellCardHTML(sp,{selected=false,actionHTML="",galleryRow=false}
    <div class="upgrade-spell-card-head"><span class="sref" data-sref="${canonical}">${spellNameHTML(sp)}</span><span class="tags">${escFeatureHTML(tags.join(" · "))}</span></div>
    ${facts.length?`<div class="upgrade-spell-meta">${escFeatureHTML(facts.join(" · "))}</div>`:""}
    ${components?`<div class="upgrade-spell-components">${escFeatureHTML(components)}</div>`:""}
-   <div class="sd upgrade-spell-effect">${effect?featureInlineHTML(effect):"完整規則資料缺失，請核對 canonical 來源。"}</div>
+   <div class="sd upgrade-spell-effect">${effect?featureInlineHTML(effect,{conditionCards:false}):"完整規則資料缺失，請核對 canonical 來源。"}</div>
+   ${spellConditionCardsHTML(sp)}
    ${actionHTML?`<div class="upgrade-spell-action">${actionHTML}</div>`:""}
   </article>`;
 }
@@ -6703,7 +6704,7 @@ function renderOrigin(){
    bd.innerHTML=S.ruleset==="2014"?`<div class="row"><span class="label">背景特性</span><b>${S.bg.feature}</b></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.join("、")}</b></div>
    <div class="row"><span class="label">工具／語言</span>${S.bg.tool}</div><div class="row"><span class="label">初始裝備</span>${bg14?.gear||""}</div>${(bg14?.choices||[]).map(c=>`<div class="row"><span class="label">${c.l}</span><select data-bg14="${c.k}"><option value="">— 選擇 —</option>${c.o.filter(x=>x===(S.bgChoices14[c.k]||"")||!Object.values(S.bgChoices14).includes(x)).map(x=>`<option value="${x}"${S.bgChoices14[c.k]===x?" selected":""}>${x}</option>`).join("")}</select></div>`).join("")}`:`<div class="row"><span class="label">屬性值</span>提升方向:<b>${S.bg.ab.map(k=>ABN[k]).join("、")}</b></div>
-   <div class="row"><span class="label">起源專長</span><b>${bilingualProperTitle5R("feats",S.bg.feat)}</b><br><span class="bg-rule-preview">${featureInlineHTML(featDesc(S.bg.feat))}</span></div>
+   <div class="row"><span class="label">起源專長</span><b>${bilingualProperTitle5R("feats",S.bg.feat)}</b><br><div class="bg-rule-preview">${featureInlineHTML(featDesc(S.bg.feat))}</div></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.map(x=>displayName5R("skills",x)).join("、")}</b></div>
    <div class="row"><span class="label">工具熟練</span>${displayName5R("tools",S.bg.tool)}</div>`;
  }else bd.hidden=true;
@@ -6756,7 +6757,7 @@ function renderOrigin(){
  if(S.sp){
    sd.hidden=false;
    const traitLine=t=>{
-     if(S.ruleset==="2014"){const detail=RACE_TRAIT_DESC14[t]||"";return `<li><b class="${detail?"ft":""}"${detail?` tabindex="0" data-tip-title="${escFeatureHTML(t)}" data-tip="${escFeatureHTML(detail)}"`:""}>${escFeatureHTML(t)}</b>${detail?`：${featureSemanticHTML5R(detail,false)}`:""}</li>`}
+     if(S.ruleset==="2014"){const detail=RACE_TRAIT_DESC14[t]||"";return `<li><b class="${detail?"ft":""}"${detail?` tabindex="0" data-tip-title="${escFeatureHTML(t)}" data-tip="${escFeatureHTML(detail)}"`:""}>${escFeatureHTML(t)}</b>${detail?`：${featureSemanticHTML5R(detail,false)}${conditionCardsHTML5R(detail)}`:""}</li>`}
      const m=String(t).match(/^([^:：]+)[:：](.*)$/);
      const name=m?m[1].trim():String(t).trim(),detail=m?m[2].trim():"",shown=speciesTraitDisplayName5R(name);
      return speciesTraitHTML5R(S.sp?.n||"",name,detail);
@@ -6959,7 +6960,7 @@ function houseFeatSlotsHTML(){
  api.compensationSlotIds(e.compensation).map((key,i)=>{
   const feat=selected[key],valid=active.some(x=>x.key===key),spec=feat&&originFeatChoiceSpec2024(feat);
   return '<div class="asi-block" data-house-feat-slot="'+key+'"><div class="t">創角補償 '+(i+1)+'</div>'+
-   (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?' · 已完成選擇':' · 待完成附加選擇，尚不授予效果')+'</p>'+(valid?'<p>'+featureInlineHTML(featDesc(feat))+'</p>':'')+(spec?renderOriginFeatChoice2024(feat,key):feat.startsWith("法術新手(")?'<p>請於下方「專長法術選擇」完成施法屬性、兩道不同戲法及一環法術。</p>':''):
+   (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?' · 已完成選擇':' · 待完成附加選擇，尚不授予效果')+'</p>'+(valid?featureInlineHTML(featDesc(feat)):'')+(spec?renderOriginFeatChoice2024(feat,key):feat.startsWith("法術新手(")?'<p>請於下方「專長法術選擇」完成施法屬性、兩道不同戲法及一環法術。</p>':''):
    '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>十種官方起源專長均可選擇；工具、技能或法術必須完成附加選擇才生效。通用與生活白名單尚待核准。</p>')+'</div>';
  }).join("")+
  e.life.map(key=>'<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+key.split("-").pop()+' · 獨立生活專長</div><p>名額已保留，待核准白名單；可略過，不阻擋升級。</p></div>').join("");
@@ -7445,7 +7446,7 @@ function subclassPreview5R(p,index){
    const short=S.ruleset==="2024"?(CLASSDESC_2024?.[cls]?.[name]||ALLDESC?.[name]||SUBD?.[name]||""):(ALLDESC14?.[name]||"");
    const desc=String(full||short||"").trim();
    const caption=S.ruleset==="2024"?"規則資料尚未提供此項完整說明，請核對《2024 玩家手冊》。":"本項完整說明請核對《2014 玩家手冊》。";
-   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc)):`<span class="subclass-feature-warning">${caption}</span>`}</div>${lv===3&&name===({"牧師":"領域法術","德魯伊":"結社法術","聖武士":"誓言法術","遊俠":"流派法術","術士":"起源法術","邪術師":"宗主法術"}[cls])?subclassPreparedSpellPreview5R(sub.n):""}</div>`;
+   return `<div class="subclass-feature-row"><b>${escFeatureHTML(displayFeatureLabel5R(cls,sub.n,name,lv))}</b><div class="subclass-feature-body">${desc?(window.ZIZI_SUBCLASS_READABILITY_5R?.render(desc)||escFeatureHTML(desc))+conditionCardsHTML5R(desc):`<span class="subclass-feature-warning">${caption}</span>`}</div>${lv===3&&name===({"牧師":"領域法術","德魯伊":"結社法術","聖武士":"誓言法術","遊俠":"流派法術","術士":"起源法術","邪術師":"宗主法術"}[cls])?subclassPreparedSpellPreview5R(sub.n):""}</div>`;
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
@@ -7683,11 +7684,12 @@ function renderLevel(){
      if(v.t==="feat"){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
+       const effect=gf?(isHouseLifeFeatChoice5R(v)?houseLifeFeatEffectText5R(gf.d):gf.d):sf?.d;
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
          ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS,rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
-       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${isHouseLifeFeatChoice5R(v)?houseLifeFeatEffectText5R(gf.d):gf.d}`:sf?sf.d:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}</div>`;
+       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${effect}`:sf?effect:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}</div>`;
        if(gf&&gf.ab){
           const houseLife=isHouseLifeFeatChoice5R(v);
           if(houseLife)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">2024 房規生活專長：不增加屬性值，仍可選擇相關能力屬性。</div>`;
@@ -8075,7 +8077,7 @@ function renderSpells2014(){
    st.known=clean(st.known,sp=>legal(sp)&&!fixedNames.has(sp.n)).slice(0,ci.prep);if(ci.schools){let free=0;st.known=st.known.filter(n=>{const school=meta[n]?.school,restricted=!ci.schools.includes(school);if(restricted&&free>=ci.freeMax)return false;if(restricted)free++;return true})}if(ci.magicSecrets){let used=0;st.known=st.known.filter(n=>{const sp=SPELLS14.find(x=>x.n===n),secret=sp&&!sp.cls.includes(ci.code);if(secret&&used>=ci.magicSecrets)return false;if(secret)used++;return true})}st.book=clean(st.book,legal);st.prepared=clean(st.prepared,sp=>legal(sp)&&st.book.includes(sp.n)&&!fixedNames.has(sp.n)).slice(0,ci.prep);
    h+=`<h3 class="group-title">${ci.name} ${ci.lv} 級${ci.sub?` · ${ci.sub}`:""}</h3><div class="pb-info">施法屬性 <b>${ci.ability}</b>；本職最高可選 <b>${ci.max} 環</b>。${ci.kind==="known"?`已知法術 ${st.known.length}/${ci.prep}`:ci.kind==="book"?`法術書 ${st.book.length}（升級最低 ${ci.bookMax}，額外抄錄不限）；準備 ${st.prepared.length}/${ci.prep}`:`準備 ${st.known.length}/${ci.prep}`}${ci.schools?`<br>主要須選 <b>${ci.schools.join("／")}</b>學派；可跨學派 ${ci.freeMax} 道，目前 ${st.known.filter(n=>!ci.schools.includes(meta[n]?.school)).length}/${ci.freeMax}。`:""}${ci.magicSecrets?`<br>魔法奧秘可選其他職業法術 ${ci.magicSecrets} 道，目前 ${st.known.filter(n=>{const sp=SPELLS14.find(x=>x.n===n);return sp&&!sp.cls.includes(ci.code)}).length}/${ci.magicSecrets}。`:""}</div>`;
    if(ci.name==="德魯伊"&&ci.sub==="大地結社")h+=`<div class="asi-block"><div class="t">大地結社地形</div><select id="land14Sel">${Object.keys(PHB14_LAND_SPELLS).map(n=>`<option value="${n}"${(S.spChoices.land14||"森林")===n?" selected":""}>${n}</option>`).join("")}</select></div>`;
-   if(fixed.length)h+=`<div class="lvl-head"><h4>恆定準備法術</h4><span class="cnt">${fixed.length} 道，不計入準備數量</span></div><div class="spell-grid">${fixed.map(sp=>`<div class="spell-chip inbook" style="cursor:default"><span class="sn">❧ ${sp.lv}環 <span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${sp.src} · ${sp.at} 級</span></span><span class="sd">${sp.d}</span></div>`).join("")}</div>`;
+   if(fixed.length)h+=`<div class="lvl-head"><h4>恆定準備法術</h4><span class="cnt">${fixed.length} 道，不計入準備數量</span></div><div class="spell-grid">${fixed.map(sp=>`<div class="spell-chip inbook" style="cursor:default"><span class="sn">❧ ${sp.lv}環 <span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${sp.src} · ${sp.at} 級</span></span><span class="sd">${sp.d}</span>${spellConditionCardsHTML(sp)}</div>`).join("")}</div>`;
    if(ci.cant){h+=`<div class="lvl-head"><h4>戲法</h4><span class="cnt">${st.cantrips.length}/${ci.cant}</span></div><div class="spell-grid">${spellsFor(ci.code,0).map(sp=>`<button class="spell-chip${st.cantrips.includes(sp.n)?" selected":""}" data-sc="${ci.name}" data-sk="cantrips" data-sp="${sp.n}"${!st.cantrips.includes(sp.n)&&st.cantrips.length>=ci.cant?" disabled":""}><span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span></span><span class="sd">${sp.d}</span></button>`).join("")}</div>`}
    if(ci.magicSecrets){const key="known",secretUsed=st.known.filter(n=>{const x=SPELLS14.find(y=>y.n===n);return x&&!x.cls.includes(ci.code)}).length;h+=`<div class="lvl-head"><h4>魔法奧秘 · 其他職業戲法</h4></div><div class="spell-grid">${spellOptions2014(ci,0).filter(sp=>!sp.cls.includes(ci.code)).map(sp=>{const on=st.known.includes(sp.n),lock=!on&&(st.known.length>=ci.prep||secretUsed>=ci.magicSecrets);return `<button class="spell-chip${on?" selected":""}" data-sc="${ci.name}" data-sk="${key}" data-sp="${sp.n}"${lock?" disabled":""}><span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span> <span class="tags">魔法奧秘</span></span><span class="sd">${sp.d}</span></button>`}).join("")}</div>`}
    if(ci.kind==="book"){
@@ -8204,7 +8206,7 @@ function renderSpells(){
      grants.slice().sort((a,b)=>a.lv-b.lv).forEach(sp=>{
        nh+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}"${sp.wowPrivateId?" data-wow-private-spell=\""+sp.wowPrivateId+"\"":""}>
          <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}${sp.wowPrivateId?spellNameHTML(sp):'<span class="sref" data-sref="'+sp.n+'">'+spellNameHTML(sp)+'</span>'}</span><span class="tags">${sp.src}</span></span>
-         <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span></div>`;
+         <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span>${spellConditionCardsHTML(sp)}</div>`;
      });
      nh+=`</div>`;
    }else if(spellGrantFeats().length){
@@ -8276,7 +8278,7 @@ function renderSpells(){
      h+=`<div class="spell-chip inbook granted-spell-chip" style="cursor:default" data-fixed-spell="${sp.n}"${sp.wowPrivateId?" data-wow-private-spell=\""+sp.wowPrivateId+"\"":""}>
        <span class="sn"><span style="color:var(--leaf)">❧ ${sp.lv?sp.lv+"環 ":"戲法 "}${sp.wowPrivateId?spellNameHTML(sp):'<span class="sref" data-sref="'+sp.n+'">'+spellNameHTML(sp)+'</span>'}</span>
        <span class="tags">${mode} · ${sp.src}${sp.con?" · 專注":""}${sp.rit?" · 儀式":""}</span></span>
-       <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span></div>`;
+       <span class="sd">${sp.wowPrivateId?escFeatureHTML(sp.d):sp.d}</span>${spellConditionCardsHTML(sp)}</div>`;
    });
    h+=`</div>`;
  }else if(subN&&(SUB_SPELLS[subN]||subN==="大地結社")){
@@ -9218,7 +9220,7 @@ function renderPlayStatusTab(){
   const remaining=max-used;
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
-  const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div></div>`:"";
+  const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${conditionCardsHTML5R(help.effect)}</div>`:"";
   return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div></div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
@@ -10334,14 +10336,14 @@ function featureTipHTML(raw,title=""){
  return (title?'<div class="ft-tip-head">'+escFeatureHTML(title)+'</div>':"")+
    '<div class="ft-tip-body">'+
    (flavor?'<div class="ft-flavor">'+featureSemanticHTML5R(flavor)+'</div>':"")+
-   '<div class="ft-rules">'+rendered+'</div></div>';
+   '<div class="ft-rules">'+rendered+'</div>'+conditionCardsHTML5R(raw)+'</div>';
 }
-function featureInlineHTML(raw){
+function featureInlineHTML(raw,{conditionCards=true}={}){
  const {flavor,rows}=featureRuleParts(raw);
  return (flavor?'<div class="trait-flavor">'+featureSemanticHTML5R(flavor)+'</div>':"")+
    '<div class="trait-rules">'+rows.map(({key,val})=>'<div class="trait-rule">'+
    (key?'<span class="trait-key">'+escFeatureHTML(key)+'</span>':"")+
-   '<span class="trait-val">'+featureSemanticHTML5R(val)+'</span></div>').join("")+'</div>';
+   '<span class="trait-val">'+featureSemanticHTML5R(val)+'</span></div>').join("")+'</div>'+(conditionCards?conditionCardsHTML5R(raw):"");
 }
 featureTip.setAttribute("role","dialog");featureTip.setAttribute("aria-modal","false");featureTip.setAttribute("aria-hidden","true");
 function placeFeatureTip(target,pin=false){
@@ -10723,31 +10725,40 @@ const COMBAT_HAZARDS_5R=[
 ["流血","Bleeding","【依來源】5R 沒有通用的「流血」狀態，不會自動每回合扣固定 HP。","若法術、怪物能力、陷阱或 DM 自訂持續流血，請照該效果寫明的傷害骰、發生時點、豁免、治療與解除條件計算，不擅自套用 1d4。"],
 ["染血／重傷","Bloodied","【生命值門檻】目前 HP 不超過最大 HP 一半時稱為 Bloodied。","Bloodied 是傷勢描述和部分能力的觸發門檻，本身不是造成攻擊劣勢、每回合傷害的狀態。"]
 ];
-// Display only: match canonical tags or the terms in the full spell text.
-const spellConditionAliases5R=Object.freeze({"受擒":"grappled","失明":"blinded","失聰":"deafened","畏懼":"frightened","癱瘓":"paralyzed","隱身":"invisible"});
-const spellConditionWords5R=COMBAT_CONDITIONS_5R.map(row=>{
+// Presentation only: one glossary and detector for all rendered rule cards.
+const conditionAliases5R=Object.freeze({
+ "grappled":["受擒","被擒"],"blinded":["失明","眼盲"],"deafened":["失聰"],
+ "frightened":["畏懼","受驚"],"paralyzed":["麻痹","癱瘓"],
+ "invisible":["隱身"],"unconscious":["不省人事","失去意識"]
+});
+const conditionWords5R=COMBAT_CONDITIONS_5R.map(row=>{
  const id=row[1].toLowerCase();
- return [row,[row[0],...Object.keys(spellConditionAliases5R).filter(key=>spellConditionAliases5R[key]===id)],
+ return [row,[row[0],...(conditionAliases5R[id]||[])],
    new RegExp("\\b(?:"+(id==="exhaustion"?"exhaustion|exhausted":id)+")\\b","i")];
 });
-function spellConditionCardsHTML(sp){
- if(!sp)return "";
- const legacy=S.ruleset==="2014";
- const source=[sp.d,legacy?spellConditionRefs14.get(sp.n):""].filter(Boolean).join("。");
- const hits=spellConditionWords5R.filter(([[,name],zh,en])=>{
-   // An invisible sensor, wall or object is not a creature's Invisible condition.
-   if(name==="Invisible"&&!legacy&&!sp.wowPrivateId)
-     return /隱形狀態|隱形了|隱形隨之結束|invisible condition/i.test(source);
+function conditionCardsHTML5R(raw,{edition=S.ruleset,spell=false,tagged="",conditionList=false}={}){
+ const source=String(raw??"").replace(/<[^>]*>/g,"");
+ if(!source&&!tagged)return "";
+ const legacy=edition==="2014",version=legacy?"2014":"2024";
+ const hits=conditionWords5R.filter(([[,name],zh,en])=>{
+   if(zh.some(word=>tagged.includes(word))||en.test(tagged))return true;
+   // Distinguish a creature's condition from invisible walls, sensors, and objects.
+   if(name==="Invisible"&&!conditionList)
+     return /(?:隱形|隱身)(?:狀態|了|隨之結束)|(?:變得|成為|保持|維持|解除|處於|進入|獲得|免疫|看見|看到|察覺|感知)(?:[^。；，、]{0,6})?(?:隱形|隱身)(?!術|的?(?:牆|感應器|感測器|物品|物體|屏障|僕役))|(?:隱形|隱身)的?(?:生物|目標|敵人)|(?:invisible condition|(?:become|becomes|remain|remains|turn|turns) invisible\b(?! (?:wall|sensor|object|barrier|servant))|invisible (?:creature|creatures|target|targets))\b/i.test(source);
    return zh.some(word=>source.includes(word))||en.test(source);
  });
  if(!hits.length)return "";
- const esc=escFeatureHTML,edition=legacy?"2014":"2024";
+ const esc=escFeatureHTML,subject=spell?"法術":"本卡";
  const href=legacy?"https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-a-conditions#":"https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#";
- return '<div class="spell-condition-cards" aria-label="法術提到的狀態"><span class="spell-condition-label">狀態速查</span>'+
-   hits.map(([[zh,en,effect,note]])=>'<details data-spell-condition="'+en.toLowerCase()+'"><summary aria-label="查看'+esc(zh)+'狀態說明">'+esc(zh)+'</summary><div class="spell-condition-note"><b>'+esc(zh)+' · '+esc(en)+' <small>（'+edition+'）</small></b>'+
+ return '<div class="spell-condition-cards" aria-label="'+subject+'提到的狀態"><span class="spell-condition-label">狀態速查</span>'+
+   hits.map(([[zh,en,effect,note]])=>'<details data-rule-condition="'+en.toLowerCase()+'"'+(spell?' data-spell-condition="'+en.toLowerCase()+'"':'')+'><summary aria-label="查看'+esc(zh)+'狀態說明">'+esc(zh)+'</summary><div class="spell-condition-note"><b>'+esc(zh)+' · '+esc(en)+' <small>（'+version+'）</small></b>'+
      (legacy?'':'<p>'+esc(effect)+'</p><p>'+esc(note)+'</p>')+
-     '<a target="_blank" rel="noopener noreferrer" href="'+href+en+(legacy?'':'Condition')+'">查看 '+edition+' 官方狀態說明 ↗</a></div></details>').join("")+
-   '<small class="spell-condition-disclaimer">施加、免疫、持續與解除以本法術正文為準。</small></div>';
+     '<a target="_blank" rel="noopener noreferrer" href="'+href+en+(legacy?'':'Condition')+'">查看 '+version+' 官方狀態說明 ↗</a></div></details>').join("")+
+   '<small class="spell-condition-disclaimer">施加、免疫、持續與解除以'+subject+'正文為準。</small></div>';
+}
+function spellConditionCardsHTML(sp){
+ if(!sp)return "";
+ return conditionCardsHTML5R(sp.d,{spell:true,tagged:S.ruleset==="2014"?spellConditionRefs14.get(sp.n)||"":""});
 }
 let combatConditionFilter5R="common";
 function combatRefCard5R(x,tag){
@@ -10798,7 +10809,7 @@ function renderRef(){
    h+=`<p style="font-size:13px;color:var(--muted);margin-bottom:10px">武器精通屬性共八種。你的職業決定了能同時精通幾種武器,每次長休可更換名單。</p>`;
    h+=Object.entries(MASTERY).map(([k,v])=>{
      const ws=WEAPONS.filter(w=>w[4]===k).map(w=>displayName5R("weapons",w[1])).join("、");
-     return `<div class="asi-block"><div class="t">${displayName5R("masteries",k)}</div><div style="font-size:13.5px">${featureSemanticHTML5R(v)}</div>
+     return `<div class="asi-block"><div class="t">${displayName5R("masteries",k)}</div><div style="font-size:13.5px">${featureSemanticHTML5R(v)}${conditionCardsHTML5R(v,{edition:"2024"})}</div>
        <div style="font-size:12.5px;color:var(--gold-dim);margin-top:6px">具此屬性的武器:${ws}</div></div>`;
    }).join("");
  }
@@ -10825,14 +10836,15 @@ function renderRef(){
           :id==="ability-score-improvement"
            ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
            :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
-       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d)}</td></tr>`;
+       const effect=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
+       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
      }).join(""));
    if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house")h+=renderHouseThirdPartyFeats5R();
  }
  if(refTab==="style"){
    h+=`<p style="font-size:13px;color:var(--muted);margin-bottom:10px">${S.ruleset==="2014"?"戰鬥風格是職業特性，由戰士 1 級、聖武士與遊俠 2 級取得。":"戰鬥風格屬於「戰鬥專長」，由戰士 1 級、聖武士與遊俠 2 級依職業規則授予。"}</p>`;
    h+=wrap(`<tr><th style="text-align:left">戰鬥風格</th><th style="text-align:left">效果</th></tr>`+
-     FSTYLES.map(f=>`<tr><td style="text-align:left;color:var(--parch);white-space:nowrap">${S.ruleset==="2024"?canonicalFeatName5R(f):f.n}</td><td style="text-align:left">${featureSemanticHTML5R(f.d)}</td></tr>`).join(""));
+     FSTYLES.map(f=>`<tr><td style="text-align:left;color:var(--parch);white-space:nowrap">${S.ruleset==="2024"?canonicalFeatName5R(f):f.n}</td><td style="text-align:left">${featureSemanticHTML5R(f.d)}${conditionCardsHTML5R(f.d)}</td></tr>`).join(""));
  }
 
  b.innerHTML=h;
@@ -11119,7 +11131,7 @@ function renderFinal(){
  if(sn.length)html+=`<div class="fs-sec"><div class="st">豁免加成來源</div><ul>${sn.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
  if(S.sp){
    const traitLine=t=>{
-     if(S.ruleset==="2014"){const detail=RACE_TRAIT_DESC14[t]||"";return `<li><b class="${detail?"ft":""}"${detail?` tabindex="0" data-tip-title="${escFeatureHTML(t)}" data-tip="${escFeatureHTML(detail)}"`:""}>${escFeatureHTML(t)}</b>${detail?`：${featureSemanticHTML5R(detail,false)}`:""}</li>`}
+     if(S.ruleset==="2014"){const detail=RACE_TRAIT_DESC14[t]||"";return `<li><b class="${detail?"ft":""}"${detail?` tabindex="0" data-tip-title="${escFeatureHTML(t)}" data-tip="${escFeatureHTML(detail)}"`:""}>${escFeatureHTML(t)}</b>${detail?`：${featureSemanticHTML5R(detail,false)}${conditionCardsHTML5R(detail)}`:""}</li>`}
      const m=String(t).match(/^([^:：]+)[:：](.*)$/);
      const name=m?m[1].trim():String(t).trim(),detail=m?m[2].trim():"",shown=speciesTraitDisplayName5R(name);
      return speciesTraitHTML5R(S.sp?.n||"",name,detail);
@@ -11138,12 +11150,12 @@ function renderFinal(){
  if(S.ruleset==="2024"&&S.bg){
    const bgAb=backgroundAbilityChoiceSummary2024();
    if(bgAb)html+=`<div class="fs-sec"><div class="st">背景屬性加值</div><ul><li>${bgAb}</li></ul></div>`;
-   html+=`<div class="fs-sec"><div class="st">起源專長:${featRefSpan(S.bg.feat)}</div>${featDesc(S.bg.feat)}</div>`;
+   html+=`<div class="fs-sec"><div class="st">起源專長:${featRefSpan(S.bg.feat)}</div>${featDesc(S.bg.feat)}${conditionCardsHTML5R(featDesc(S.bg.feat))}</div>`;
  }
  if(S.ruleset==="2014"&&S.bg){const bd=BG14_DETAILS[S.bg.n];html+=`<div class="fs-sec"><div class="st">背景特性:${S.bg.feature}</div>${S.bg.tool||""}${Object.keys(S.bgChoices14||{}).length?`<br>${Object.values(S.bgChoices14).join("、")}`:""}${bd?.gear?`<br><b>背景裝備：</b>${bd.gear}`:""}</div>`}
- if(S.spChoices.hFeat)html+=`<div class="fs-sec"><div class="st">額外起源專長:${featRefSpan(S.spChoices.hFeat,S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat)}</div>${featDesc(S.spChoices.hFeat)}</div>`;
+ if(S.spChoices.hFeat)html+=`<div class="fs-sec"><div class="st">額外起源專長:${featRefSpan(S.spChoices.hFeat,S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat)}</div>${featDesc(S.spChoices.hFeat)}${conditionCardsHTML5R(featDesc(S.spChoices.hFeat))}</div>`;
  html+=`</div></div>`;
- houseCompensationRows().forEach(x=>{html+='<div class="fs-sec"><div class="st">'+escFeatureHTML(x.source)+'：'+featRefSpan(x.feat)+'</div>'+featDesc(x.feat)+'</div>'});
+ houseCompensationRows().forEach(x=>{html+='<div class="fs-sec"><div class="st">'+escFeatureHTML(x.source)+'：'+featRefSpan(x.feat)+'</div>' +featDesc(x.feat)+conditionCardsHTML5R(featDesc(x.feat))+'</div>'});
  html+=spellSheet();
  html+=gearPanel();
 

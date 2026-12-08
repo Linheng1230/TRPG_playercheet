@@ -77,7 +77,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    });
    await page.locator('[data-cr5r-class="德魯伊"]').click();
    await page.locator('[data-cr5r-sub="星辰結社"]').click();
-   await page.locator("#cr5rLv3 summary").evaluate(el=>{if(!el.parentElement.open)el.click()});
+   await page.locator("#cr5rLv3 > summary").evaluate(el=>{if(!el.parentElement.open)el.click()});
    assert((await page.locator("#cr5rLv3").innerText()).includes("星圖免費施法"),name+" star resource visible");
    assert.equal(await page.locator('[data-cr5r-overview-lv]').count(),20,name+" 1–20 resource overview");
    assert.equal(await page.locator('#cr5rLv3 [data-cr5r-stat="wild-known"]').count(),1,name+" wildshape forms");

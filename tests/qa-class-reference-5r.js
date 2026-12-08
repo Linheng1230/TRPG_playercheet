@@ -100,12 +100,14 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
    await page.locator('[data-cr5r-class="野蠻人"]').click();
-   await page.locator("#cr5rLv1 summary").click();
+   await page.locator("#cr5rLv1 > summary").click();
    const rage=await page.locator("#cr5rLv1").innerText();
    assert(rage.includes("狂暴")&&rage.includes("短休")&&rage.includes("長休"),label+" canonical rage recovery");
    const structured=await page.locator("#cr5rLv1 .cr5r-rule").first().evaluate(el=>{
     const css=getComputedStyle(el),raw=window.ZIZI_5R_FULL_FEATURE_RULES["野蠻人||狂暴|1"];
-    return {raw,shown:el.textContent,paragraphs:el.querySelectorAll("p").length,
+    const rules=el.cloneNode(true);
+    rules.querySelectorAll(".spell-condition-cards").forEach(node=>node.remove());
+    return {raw,shown:rules.textContent,paragraphs:rules.querySelectorAll("p").length,
       headings:[...el.querySelectorAll("h4")].map(x=>x.textContent),
       listItems:el.querySelectorAll("li").length,
       font:parseFloat(css.fontSize),line:parseFloat(css.lineHeight),
@@ -125,7 +127,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    }
    // Reproduce the reported user route by selecting Wild Heart and expanding level 6.
    await page.locator('[data-cr5r-sub="野心之道"]').click();
-   await page.locator("#cr5rLv6 summary").click();
+   await page.locator("#cr5rLv6 > summary").click();
    const aspect=page.locator('[data-cr5r-feature="野蠻人|野心之道|荒野形貌|6"]');
    for(const en of ["Owl","Panther","Salmon"])assert(await aspect.locator('[data-cr5r-option="'+en+'"]').isVisible(),label+" visible "+en);
    assert((await aspect.innerText()).includes("長休"),label+" long rest change retained");
@@ -133,7 +135,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    // User-visible World Tree level 3 card: both benefits, their different expiration conditions and readable headings.
    await page.locator('[data-cr5r-sub="世界樹之道"]').click();
    const vitalityLevel=page.locator("#cr5rLv3");
-   if(!await vitalityLevel.evaluate(el=>el.open)) await vitalityLevel.locator("summary").click();
+   if(!await vitalityLevel.evaluate(el=>el.open)) await vitalityLevel.locator(":scope > summary").click();
    const vitality=vitalityLevel.locator(".cr5r-rule").filter({hasText:"Life-Giving Force"});
    assert.equal(await vitality.count(),1,label+" World Tree vitality card");
    const vitalityDOM=await vitality.evaluate(el=>({text:el.innerText,headings:[...el.querySelectorAll("h4")].map(h=>h.textContent),overflow:el.scrollWidth-el.clientWidth}));

@@ -44,7 +44,7 @@ function cr5rRuleHTML(value){
   if(paragraph.length>=2||paragraph.join("").length>=115)flushParagraph();
  }
  flushParagraph();flushItems();
- return html;
+ return html+(typeof conditionCardsHTML5R==="function"?conditionCardsHTML5R(source,{edition:"2024"}):"");
 }
 function cr5rRule(cls,sub,raw,level){
  const db=window.ZIZI_5R_FULL_FEATURE_RULES||{};

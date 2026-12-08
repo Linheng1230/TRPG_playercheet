@@ -145,8 +145,9 @@ const server=http.createServer((req,res)=>{
      const n=s=>String(s||"").replace(/\s+/g,"");
      if(rows.some((row,i)=>{
       const spell=SPELLS.find(sp=>sp.n===options[i]);if(!spell?.d)return true;
-      const node=document.createElement("div");node.innerHTML=featureInlineHTML(spell.d);
-      return !n(row.textContent).includes(n(node.textContent));
+      const node=document.createElement("div");node.innerHTML=featureInlineHTML(spell.d,{conditionCards:false});
+      const effect=row.querySelector(".upgrade-spell-effect");
+      return !effect||n(effect.textContent)!==n(node.textContent);
      }))failures.push(key+" spell preview differs from canonical full rule");
     }
     seen.optionsBeforeSelection=(seen.optionsBeforeSelection||0)+rows.length;
@@ -167,7 +168,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>go(5));
   const choiceBefore=await page.evaluate(()=>JSON.stringify({sub:S.sub,choices:S.classChoices2024}));
   const details=page.locator(".class-choice-variant-preview").first();
-  await details.locator("summary").click();
+  await details.locator(":scope > summary").click();
   assert(await details.evaluate(el=>el.open),"touch/click must expand rule preview");
   assert(await details.locator(".choice-menu-option").first().isVisible(),"expanded option mechanics visible");
   assert.equal(await page.evaluate(()=>JSON.stringify({sub:S.sub,choices:S.classChoices2024})),choiceBefore,"preview must not change state");

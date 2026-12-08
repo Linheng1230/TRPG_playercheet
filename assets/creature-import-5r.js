@@ -317,7 +317,7 @@ function quickAction(s,x){
  return '<div class="ci-quick-action"><button type="button" class="ci-btn ci-quick-btn" data-ci-import="wildShape" data-ci-id="'+ESC(x.id)+'"'+(reason?' disabled title="'+ESC(reason)+'"':'')+'>'+shown+'</button>'+(reason?'<span class="ci-quick-reason">'+ESC(reason)+'</span>':'')+'</div>';
 }
 function blockRows(name,rows){
- return Array.isArray(rows)&&rows.length?'<details class="ci-rules"><summary>'+ESC(name)+'（'+rows.length+'）</summary>'+rows.map(r=>'<div class="ci-rule"><b>'+ESC(r.h||"")+'</b><p>'+ESC(r.t||"")+'</p></div>').join("")+'</details>':"";
+ return Array.isArray(rows)&&rows.length?'<details class="ci-rules"><summary>'+ESC(name)+'（'+rows.length+'）</summary>'+rows.map(r=>'<div class="ci-rule"><b>'+ESC(r.h||"")+'</b><p>'+ESC(r.t||"")+'</p>'+(typeof conditionCardsHTML5R==="function"?conditionCardsHTML5R(r.t,{edition:"2024"}):"")+'</div>').join("")+'</details>':"";
 }
 function primalCompanionStats5R(x,s){
  if(!companionEligible(s,x))return null;

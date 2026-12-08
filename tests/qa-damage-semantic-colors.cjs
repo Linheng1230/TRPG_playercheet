@@ -88,7 +88,7 @@ async function run(browser,width,height,label){
  await page.locator("#stepNav .nav-primary button",{hasText:"角色百科"}).click();
  await page.locator("#refTabs [data-r=class]").click();
  await page.locator('[data-cr5r-class="野蠻人"]').click();
- await page.locator("#cr5rLv1 summary").click();
+ await page.locator("#cr5rLv1 > summary").click();
  await page.waitForTimeout(200);
  const rage=page.locator("#cr5rLv1 .cr5r-rule");
  assert((await rage.first().innerText()).includes("狂暴")||(await page.locator("#cr5rLv1").innerText()).includes("狂暴"),label+": Rage feature missing");
