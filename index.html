@@ -588,6 +588,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .spell-chip.selected .sn>span:first-child{color:var(--gold);font-weight:600}
 .spell-chip.inbook{border-left-color:var(--leaf);background:#f7f2e0}
 .spell-chip:disabled{opacity:.4;cursor:not-allowed}
+#spellBody .spell-picker-condition-cell{display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+#spellBody .spell-picker-condition-cell[hidden]{display:none}
+#spellBody .spell-picker-condition-cell>.spell-chip{flex:1;min-width:0;width:100%}
+#spellBody .spell-picker-condition-cell>.spell-condition-cards{padding:0 12px 8px;margin:0}
+
 /* Creator-only: do not clip canonical-derived numeric effect previews. */
 #spellBody .creator-spell-filters{border:1px solid var(--line-soft);background:var(--panel);border-radius:8px;padding:10px 12px;margin:12px 0 16px;display:grid;gap:9px;font-family:var(--sans)}
 #spellBody .creator-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
@@ -8089,9 +8094,24 @@ function renderSpells2014(){
    }
  });
  b.innerHTML=h;
+ mountSpellPickerConditions(b,SPELLS14);
  $("next6").disabled=!spellsReady2014();
  const land14=$("land14Sel");if(land14)land14.onchange=()=>{S.spChoices.land14=land14.value;renderSpells2014();update()};
  b.querySelectorAll("[data-sc]").forEach(btn=>btn.onclick=()=>{const st=spellStore2014(btn.dataset.sc),arr=st[btn.dataset.sk],n=btn.dataset.sp,i=arr.indexOf(n);if(i>=0)arr.splice(i,1);else arr.push(n);renderSpells2014();update()});
+}
+// Keep rule disclosures alongside, not inside, spell-selection buttons.
+function mountSpellPickerConditions(root,spells){
+ const byName=new Map(spells.map(sp=>[sp.n,sp]));
+ for(const button of root.querySelectorAll(".spell-grid > button.spell-chip")){
+   const name=button.querySelector(".sref[data-sref]")?.dataset.sref;
+   const cards=spellConditionCardsHTML(byName.get(name));
+   if(!cards)continue;
+   const cell=document.createElement("div");
+   cell.className="spell-picker-condition-cell";
+   button.replaceWith(cell);
+   cell.append(button);
+   cell.insertAdjacentHTML("beforeend",cards);
+ }
 }
 /* Creator spell filters are presentation-only: no writes to spell State. */
 const creatorSpellFilters2024={tag:new Set(),action:new Set()};
@@ -8176,6 +8196,8 @@ function enhanceCreatorSpellSelection2024(root){
          (card.dataset.creatorActionKeys||card.dataset.creatorAction).split(" ")
            .some(key=>creatorSpellFilters2024.action.has(key));
        card.hidden=!(feature&&cast);
+       const cell=card.closest(".spell-picker-condition-cell");
+       if(cell)cell.hidden=card.hidden;
        if(!card.hidden)visible++;
      }
      let note=grid.nextElementSibling;
@@ -8328,6 +8350,7 @@ function renderSpells(){
  h+=`<div class="pb-info" style="margin-top:20px;display:block;max-width:680px;font-size:12.5px;color:var(--muted)">
    固定／特性授予法術會由目前職業、子職業、物種、專長與已選特性自動列出，並自手動法術名額中排除；實際免費施放、儀式或法術位限制仍以來源特性文字為準。</div>`;
  b.innerHTML=h;
+ mountSpellPickerConditions(b,SPELLS);
  enhanceCreatorSpellSelection2024(b);
 
  b.querySelectorAll("[data-cant]").forEach(el=>el.onclick=()=>{
