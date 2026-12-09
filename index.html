@@ -6810,9 +6810,10 @@ function renderOrigin(){
  if(S.bg){
    bd.hidden=false;
    const bg14=BG14_DETAILS[S.bg.n];
+   const coreBonusPreview=S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled();
    bd.innerHTML=S.ruleset==="2014"?`<div class="row"><span class="label">背景特性</span><b>${S.bg.feature}</b></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.join("、")}</b></div>
-   <div class="row"><span class="label">工具／語言</span>${S.bg.tool}</div><div class="row"><span class="label">初始裝備</span>${bg14?.gear||""}</div>${(bg14?.choices||[]).map(c=>`<div class="row"><span class="label">${c.l}</span><select data-bg14="${c.k}"><option value="">— 選擇 —</option>${c.o.filter(x=>x===(S.bgChoices14[c.k]||"")||!Object.values(S.bgChoices14).includes(x)).map(x=>`<option value="${x}"${S.bgChoices14[c.k]===x?" selected":""}>${x}</option>`).join("")}</select></div>`).join("")}`:`<div class="row"><span class="label">屬性值</span>提升方向:<b>${S.bg.ab.map(k=>ABN[k]).join("、")}</b></div>
+   <div class="row"><span class="label">工具／語言</span>${S.bg.tool}</div><div class="row"><span class="label">初始裝備</span>${bg14?.gear||""}</div>${(bg14?.choices||[]).map(c=>`<div class="row"><span class="label">${c.l}</span><select data-bg14="${c.k}"><option value="">— 選擇 —</option>${c.o.filter(x=>x===(S.bgChoices14[c.k]||"")||!Object.values(S.bgChoices14).includes(x)).map(x=>`<option value="${x}"${S.bgChoices14[c.k]===x?" selected":""}>${x}</option>`).join("")}</select></div>`).join("")}`:`<div class="row"><span class="label">${coreBonusPreview?"可加值的屬性":"屬性值"}</span>${coreBonusPreview?"":"提升方向:"}<b>${S.bg.ab.map(k=>ABN[k]).join("、")}</b>${coreBonusPreview?"<div>在「屬性」步驟選一項 +2、另一項 +1，或三項各 +1。</div>":""}</div>
    <div class="row"><span class="label">起源專長</span><b>${bilingualProperTitle5R("feats",S.bg.feat)}</b><br><div class="bg-rule-preview">${featureInlineHTML(featDesc(S.bg.feat))}</div></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.map(x=>displayName5R("skills",x)).join("、")}</b></div>
    <div class="row"><span class="label">工具熟練</span>${displayName5R("tools",S.bg.tool)}</div>`;

@@ -134,7 +134,15 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  }
  await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");if(width>=700)await click("#next0");
  await active(1);
- await p.locator("#bgGrid .pick-card").filter({hasText:"士兵"}).first().click();
+ for(const [background,allowed] of [["隱士","體質、感知、魅力"],["士兵","力量、敏捷、體質"]]){
+  await p.locator("#bgGrid .pick-card").filter({hasText:background}).first().click();
+  const preview=loc("#bgDetail .row");
+  assert(await preview.isVisible());
+  const copy=await preview.innerText();
+  assert(copy.includes("可加值的屬性")&&copy.includes(allowed));
+  assert.match(copy,/在「屬性」步驟選一項 \+2、另一項 \+1，或三項各 \+1/);
+  assert(await p.evaluate(()=>!S.bgConfirmed&&Object.values(bonusMap()).every(value=>value===0)));
+ }
  if(await loc("[data-bg24tool]").count())await loc("[data-bg24tool]").selectOption({index:1});
  await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:noSpells?"半身人":"精靈"}).first().click();
