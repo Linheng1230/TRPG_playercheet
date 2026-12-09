@@ -9206,6 +9206,7 @@ function buildPlayStatusJumpNav(root){
   if(target.id==="psActions")rail.prepend(button);
   else rail.append(button);
  };
+ add(root.querySelector("#psSkills"),"技能檢定");
  let next=0;
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.
  for(const section of root.querySelectorAll(".ps-section,.ps-secondary-stats,.ps-rest-shortcuts,.session-current")){
