@@ -10,8 +10,17 @@ await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove(
 await p.locator('[data-class-name="遊俠"]').click();
 assert.equal(await p.evaluate(()=>S.cls),null,"class must remain unconfirmed");
 assert(await p.locator("#classDetail").isVisible(),"class details shown on first tap");
+const rules=p.locator("#classDetail [data-native-class-rules]");
 let classDetail=await p.locator("#classDetail").innerText();
-assert(classDetail.includes("遊俠")&&classDetail.includes("護甲訓練")&&classDetail.includes("豁免熟練")&&classDetail.includes("尚未確認"),classDetail);
+assert(classDetail.includes("遊俠")&&classDetail.includes("還沒選定")&&classDetail.includes("追蹤"),classDetail);
+assert.equal(await rules.evaluate(el=>el.open),width>=701,"details start closed only on mobile");
+if(width<701){
+ assert(!classDetail.includes("護甲訓練")&&!classDetail.includes("豁免熟練"),"rules are optional while choosing");
+ await rules.locator("summary").click();
+}
+classDetail=await p.locator("#classDetail").innerText();
+assert(classDetail.includes("護甲訓練")&&classDetail.includes("豁免熟練"),classDetail);
+assert.equal(await p.evaluate(()=>S.cls),null,"opening the rules does not confirm a class");
 await p.locator('[data-class-name="德魯伊"]').click();
 classDetail=await p.locator("#classDetail").innerText();
 assert(classDetail.includes("德魯伊")&&!classDetail.includes("遊俠"),"preview updates without lock");
