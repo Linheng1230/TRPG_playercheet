@@ -305,6 +305,13 @@ select:focus,input:focus,textarea:focus{outline:1.5px solid var(--gold);outline-
 /* 第一、四步共用職業技能摘要，不影響其他技能或專長卡片。 */
 #classDetail .class-skill-choices{display:inline;line-height:1.75;overflow-wrap:anywhere;white-space:normal}
 #classDetail [data-class-trait-help]{display:block;color:var(--muted);font:14px/1.5 var(--sans);margin:2px 0 7px;overflow-wrap:anywhere}
+#classDetail .class-play-preview{margin:0;font:600 16px/1.5 var(--sans);color:var(--text)}
+#classDetail .class-play-preview [data-class-trait-help]{font-size:15px;color:var(--text)}
+#classDetail [data-native-class-rules]>summary{display:list-item;min-height:44px;padding:10px 0;cursor:pointer;color:var(--leaf)}
+@media(max-width:700px){
+ .step-panel[data-step="0"]:has(#classDetail[data-class-reading]) .class-confirm-controls .btn-next{background:#34594a;color:#fff;border-color:#34594a}
+ body:has(.step-panel.active[data-step="0"] #classDetail[data-class-reading]:not([hidden])) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}
+}
 #classSkillSummary{margin:0 0 10px;padding:10px 12px;border-left:3px solid var(--gold);background:var(--panel2);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.75;overflow-wrap:anywhere}
 /* 創角技能分組專用，其他 .skill-grid / .skill-chip 不受影響。 */
 #skillGrid.creator-skill-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;background:transparent;border:0;align-items:start}
@@ -2065,6 +2072,21 @@ const SKILL_USE_CASES={
  "說服": "交涉、溝通與爭取他人同意。"
 };
 
+// Plain-language choices for the preview, not another source of class rules.
+const CLASS_PLAY_STYLE_2024={
+ "野蠻人":"衝到前線揮舞武器，靠狂暴撐住敵人的攻擊。",
+ "吟遊詩人":"靠法術鼓舞隊友、干擾敵人，也擅長和人打交道。",
+ "牧師":"用神術治療、保護隊友，也能用法術攻擊敵人。",
+ "德魯伊":"用自然法術治療或牽制敵人，升級後還能變成野獸。",
+ "戰士":"用熟練的武器打前線，也能選擇在遠處用弓作戰。",
+ "武僧":"靠徒手連擊和靈活走位打近戰，不靠護甲保護自己。",
+ "聖武士":"穿護甲守在前線，用近戰和神聖魔法支援隊友。",
+ "遊俠":"在荒野追蹤目標，用弓或近戰武器搭配法術狩獵。",
+ "遊蕩者":"擅長潛行和解除陷阱，也能趁敵人露出破綻時打出高傷害。",
+ "術士":"靠天生的魔力施法，升級後能改變法術的距離或施放方式。",
+ "邪術師":"向神祕存在換來魔法，用戲法攻擊，靠短休補回較少的法術位。",
+ "法師":"在法術書裡累積各種魔法，依情況準備攻擊、防禦或探索的法術。"
+};
 const CLASSES=[
  {n:"野蠻人",hd:12,pri:"力量",saves:["str","con"],skc:2,sk:["動物馴養","運動","威嚇","自然","察覺","求生"],armor:"輕甲、中甲、盾牌",weapon:"簡易與軍用武器",desc:"以狂暴之怒撕裂敵人的原初戰士。"},
  {n:"吟遊詩人",hd:8,pri:"魅力",saves:["dex","cha"],skc:3,sk:ALL_SKILLS,armor:"輕甲",weapon:"簡易武器",desc:"以言辭與樂聲編織魔法的鼓舞者。",caster:"魅力"},
@@ -6647,10 +6669,11 @@ function renderClasses(){
  // 僅清掉職業自身的確認列；其他步驟（例如屬性確認）不可被誤刪。
  document.querySelector('[data-step="0"] > .class-confirm-controls')?.remove();
  const g=$("classGrid");g.innerHTML="";
+ const coreExplain=S.ruleset==="2024"&&!S.dlcId&&!houseP0Enabled();
  CLASSES.forEach(c=>{
    const b=document.createElement("button");
    b.className="pick-card"+(S.cls===c?" selected":"");
-   b.innerHTML=`<div class="name">${bilingualProperTitle5R("classes",c.n)}</div><div class="tag">d${c.hd} · 主屬性:${c.pri}</div><div class="desc">${c.desc}</div>`;
+   b.innerHTML=`<div class="name">${bilingualProperTitle5R("classes",c.n)}</div><div class="tag">d${c.hd} · 主屬性:${c.pri}</div><div class="desc">${coreExplain?CLASS_PLAY_STYLE_2024[c.n]:c.desc}</div>`;
    b.onclick=()=>{if(houseP0Enabled()&&houseP0HasHp()&&S.cls?.n!==c.n){toast("已有房規生命骰紀錄，更換職業需由 GM 確認");return}if(S.skillsConfirmed&&S.cls?.n!==c.n){toast("職業技能已鎖定，不能更換職業");return}const oldClass=S.cls?.n,oldLevel=S.level,priorSkills=[...S.skills],multi=S.ruleset==="2014"&&oldClass?{levels:{...S.classLevels},subs:{...S.classSubs},spells:{...S.spellByClass},asi:{...S.asiByClass},choices:{...S.classChoices14},hp:{...S.hpRollsByClass},locks:{...S.featConfirmed}}:null;if(multi&&multi.levels[c.n]&&c.n!==oldClass){toast("此職業已是兼職；請先在職業等級頁調整兼職，再修正初始職業。");return}if(multi&&Object.keys(multi.levels).length>1&&!meetsMultiReq(c.n)){toast("新職業不符合兼職屬性先決條件");return}if(S.ruleset==="2024"&&S.cls?.n!==c.n&&S.gear.classPackage24&&!rollbackStartingGear24("class"))return;if(S.ruleset==="2024"&&S.cls?.n!==c.n)delete S.gear.classGearChoice24;if(S.ruleset==="2014"&&oldClass&&moneyCp()<(+S.startGear14?.goldApplied||0)*100){toast("起始金幣已花費，請先補足原方案金幣才能更換職業");return}if(oldClass&&oldClass!==c.n){for(const slot of languageRuleState().slots)if(/^(rogue|ranger)/.test(slot.k))delete S.languageLocks[languageSlotKey(slot)];if(oldClass==="邪術師"){Object.keys(S.originFeatChoices).filter(k=>k.startsWith("warlockLessons")).forEach(k=>delete S.originFeatChoices[k]);Object.keys(S.featSpells).filter(k=>k.startsWith("ogwl")).forEach(k=>delete S.featSpells[k])}}resetClassStartingGear2014();S.classConfirmed=false;S.cls=c;S.classLevels={[c.n]:oldClass?oldLevel:1};S.classSubs={};S.spellByClass={};S.asiByClass={};S.startGear14={mode:"kit"};S.classChoices14={};S.classChoices2024={};S.level=oldClass?oldLevel:1;S.skills=new Set(priorSkills.filter(n=>classSkillPool(c).includes(n)&&!skillPriorGrantSources().has(n)).slice(0,c.skc));S.sub=null;S.subConfirmed=false;S.featConfirmed={};S.boonConfirmed=false;pendingSubclass=null;S.asi={};S.hpRolls={};S.hpRollsByClass={};S.boon="";S.boonAb="";S.boonChoices={energy:[],skill:""};S.style="";S.styleCantrips2024=[];S.mastery=new Set();S.primalSkill="";S.primalSkillConfirmed=false;S.cantrips=new Set();S.spellbook=new Set();S.prepared=new Set();S.slotsUsed={};S.metamagic=new Set();S.invocations=new Set();S.expertise=new Set();S.divineOrder="";S.primalOrder="";S.blessed="";S.efury="";Object.keys(S.featSpells).forEach(k=>{if(k.startsWith("asi")&&(!multi||k.startsWith("asi"+oldClass)))delete S.featSpells[k]});if(multi){const omit=o=>Object.fromEntries(Object.entries(o).filter(([n])=>n!==oldClass));S.classLevels={ [c.n]:multi.levels[oldClass]||1,...omit(multi.levels)};S.classSubs=omit(multi.subs);S.spellByClass=omit(multi.spells);S.asiByClass=omit(multi.asi);S.classChoices14=omit(multi.choices);S.hpRollsByClass=omit(multi.hp);S.featConfirmed=Object.fromEntries(Object.entries(multi.locks).filter(([k])=>!k.startsWith(oldClass+"|")))}renderClasses();renderSkills();renderLevel();update();autoSave()};
    const commitClass=b.onclick;
    b.classList.toggle("selected",(pendingClassChoice||S.cls)?.n===c.n);
@@ -6685,10 +6708,10 @@ function renderClasses(){
  const controls=document.createElement("div");controls.className="class-confirm-controls";
  const current=pendingClassChoice||S.cls,currentWowId=wowReady?(pendingWowClassId||S.wowClassId):null,currentLabel=currentWowId?wowClassLabel5R(currentWowId):(current?displayName5R("classes",current.n):"");
  if(S.classConfirmed&&S.cls){
-   controls.innerHTML=`<strong>已確認：${currentLabel||displayName5R("classes",S.cls.n)}｜此職業已鎖定，無法修改。</strong>`;
+   controls.innerHTML=`<strong>已確認：${currentLabel||displayName5R("classes",S.cls.n)}${coreExplain?"｜誤選可取消鎖定。":"｜此職業已鎖定，無法修改。"}</strong>`;
     addCreatorUnlock(controls,"class","職業",()=>{S.classConfirmed=false;S.skillsConfirmed=false;pendingSkills=null;pendingClassChoice=null;pendingWowClassId=S.wowClassId;S.primalSkillConfirmed=false;renderClasses();renderSkills()});
  }else{
-   controls.innerHTML=`<strong>${current?"待確認："+currentLabel:"請先選擇職業"}｜確認後將無法修改。</strong> <button type="button" class="btn-next" ${current?"":"disabled"}>確定職業</button>`;
+   controls.innerHTML=`<strong>${current?"待確認："+currentLabel:"請先選擇職業"}${coreExplain?(current?"｜誤選可取消鎖定。":""):"｜確認後將無法修改。"}</strong> <button type="button" class="btn-next" ${current?"":"disabled"}>確定職業</button>`;
    controls.querySelector("button").onclick=()=>{
      if(!current)return;
      if(S.classConfirmed)return;
@@ -6704,17 +6727,22 @@ function renderClasses(){
  g.after(controls);
  const d=$("classDetail");
  const previewClass=pendingClassChoice||S.cls;
+ const explain=coreExplain&&!wowReady,reading=explain&&!!previewClass&&!S.classConfirmed;
+ d.toggleAttribute("data-class-reading",reading);
  if(previewClass){
    d.hidden=false;
-   const explain=S.ruleset==="2024"&&!S.dlcId&&!houseP0Enabled();
+   const pool=classSkillPool(previewClass),example=pool.includes("運動")?"運動":pool[0];
    const row=(label,value,key,note)=>`<div class="row"><span class="label">${label}</span>${value}${explain?`<small data-class-trait-help="${key}">${note}</small>`:""}</div>`;
-   d.innerHTML=`<div class="row"><span class="label">${S.classConfirmed?"已確認職業":"職業資訊預覽（尚未確認）"}</span><b>${currentLabel||bilingualProperTitle5R("classes",previewClass.n)}</b></div>
-   ${row("生命骰",`<b>d${previewClass.hd}</b>（一級生命值 = ${previewClass.hd} + 體質調整值）`,"hit-die",`${previewClass.hd} 面骰，短休可花一顆回血；一級生命值不用擲骰。`)}
-   ${row("豁免熟練",`<b>${previewClass.saves.map(k=>ABN[k]).join("、")}</b>`,"save","抵抗法術或危險時，做這幾種豁免時，加上熟練加值。")}
-   ${row("護甲訓練",previewClass.armor,"armor","這是訓練，不是領裝備。沒受訓的護甲會妨礙力量／敏捷擲骰並阻止施法；盾牌沒受訓就不加護甲等級。")}
+   const title=currentLabel||bilingualProperTitle5R("classes",previewClass.n);
+   const rows=`${row("生命骰",`<b>d${previewClass.hd}</b>（一級生命值 = ${previewClass.hd} + 體質調整值）`,"hit-die",`${previewClass.hd} 面骰，短休可花一顆回血；一級生命值不用擲骰。`)}
+   ${row("豁免熟練",`<b>${previewClass.saves.map(k=>ABN[k]).join("、")}</b>`,"save","抵抗危險時，若用到這兩種豁免，你的骰點會加上熟練加值。")}
+   ${row("護甲訓練",previewClass.armor,"armor","受訓不等於已領裝備。穿未受訓的護甲，力量或敏捷的 D20 檢定有劣勢（擲兩顆取低），也不能施法。未受訓的盾牌不加護甲等級。")}
    ${row("武器熟練",previewClass.weapon,"weapon","用熟練的武器攻擊，熟練加值加在命中，不加在傷害。")}
-   ${row("技能",`<span class="class-skill-choices" data-class-skill-list="${previewClass.n}">${classSkillSummaryText5R(previewClass)}</span>`,"skill","到技能步驟選擇。像說服或察覺，熟練的那項檢定才加熟練加值。")}
-   ${previewClass.caster?row("施法屬性",`<b>${previewClass.caster}</b>`,"spell","用這個屬性算你的法術命中與敵人抵抗法術的難度。"):""}${S.cls===previewClass?renderStartingGear2014():""}`;
+   ${row("技能",`<span class="class-skill-choices" data-class-skill-list="${previewClass.n}">${classSkillSummaryText5R(previewClass)}</span>`,"skill",example?`到技能步驟再選。選「${displayName5R("skills",example)}」熟練，做這項檢定就有熟練加值。`:"稍後選擇技能熟練。")}
+   ${previewClass.caster?row("施法屬性",`<b>${previewClass.caster}</b>`,"spell","用這個屬性算你的法術命中與敵人抵抗法術的難度。"):""}`;
+   const header=`<div class="row"><span class="label">${S.classConfirmed?"已確認職業":"職業資訊預覽（尚未確認）"}</span><b>${title}</b></div>`;
+   d.innerHTML=(reading?`<p class="class-play-preview"><b>${title}｜還沒選定</b><small data-class-trait-help="preview">${CLASS_PLAY_STYLE_2024[previewClass.n]}</small></p>
+   <details id="academyMobileClassRules" data-native-class-rules ${matchMedia("(min-width:701px)").matches?"open":""}><summary>職業數值與規則</summary>${rows}</details>`:header+rows)+(S.cls===previewClass?renderStartingGear2014():"");
  }else d.hidden=true;
  d.querySelectorAll("[data-start-mode]").forEach(btn=>btn.onclick=()=>setStartGearMode2014(btn.dataset.startMode));
  d.querySelectorAll("[data-sg14-choice]").forEach(btn=>btn.onclick=()=>{const i=btn.dataset.sg14Choice;S.startGear14[i]=+btn.dataset.choice;Object.keys(S.startGear14).filter(k=>k.startsWith(`wp_${i}_`)).forEach(k=>delete S.startGear14[k]);renderClasses();update();autoSave()});
@@ -11695,7 +11723,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-skip-empty-spells"></script>
+<script src="assets/academy-guided-creator.js?v=20261210-class-decision"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>

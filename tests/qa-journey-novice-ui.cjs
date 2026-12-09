@@ -1,7 +1,53 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR||path.join(require("node:os").tmpdir(),"dnd5r-novice-ui"); fs.mkdirSync(out,{recursive:true});
+async function checkMonkPreview(p,width,mode){
+ const view=p.locator("#classDetail"),rules=view.locator("[data-native-class-rules]");
+ await p.locator('#classGrid [data-class-name="武僧"]').click();
+ assert.equal(await p.evaluate(()=>S.cls),null,"preview is not a choice");
+ assert.match(await view.locator('[data-class-trait-help="preview"]').innerText(),/徒手連擊.*走位.*不靠護甲/);
+ const summary=rules.locator("summary");
+ assert.match(await summary.innerText(),/職業數值與規則/);
+ assert.equal(await rules.evaluate(el=>el.open),false,"start with the play style, not a full list of rules");
+ assert(await p.locator("#sharedDiceDock .sd-toggle").isHidden(),"closed dice shortcut cannot cover class decisions with either entrance");
+ const confirm=p.locator('[data-step="0"] .class-confirm-controls button.btn-next:enabled');
+ assert.equal(await confirm.count(),1);
+ await p.evaluate(()=>{
+  const card=document.querySelector("#classDetail").getBoundingClientRect(),nav=document.querySelector("#stepNav").getBoundingClientRect();
+  scrollBy(0,card.top-nav.bottom-12);
+ });
+ const visible=await confirm.evaluate(el=>{
+  const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return r.top>=0&&r.bottom<=innerHeight&&el.contains(hit);
+ });
+ assert(visible,"one confirmation is visible and tappable after reaching the summary");
+ await p.screenshot({path:path.join(out, `monk-choice-${mode}-${width}.png`)});
+ await summary.click();
+ const skill=view.locator('[data-class-trait-help="skill"]'),armor=view.locator('[data-class-trait-help="armor"]');
+ assert.match(await skill.innerText(),/運動.*檢定.*熟練加值/);
+ assert.doesNotMatch(await skill.innerText(),/說服|察覺/);
+ assert.match(await armor.innerText(),/力量或敏捷.*擲兩顆取低.*不能施法.*盾牌/);
+ assert.equal(await view.locator('[data-class-trait-help="spell"]').count(),0);
+ await skill.scrollIntoViewIfNeeded();
+ assert(await p.locator("#sharedDiceDock .sd-toggle").isHidden(),"reading expanded rules is also unobstructed");
+ const key=view.locator('[data-class-skill-list="武僧"]');
+ assert(await key.isVisible());
+ assert.equal(await p.evaluate(()=>S.cls),null,"reading rules never commits");
+ await summary.click();
+}
 (async()=>{const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});try{
+for(const width of [320,390]){
+ const p=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
+ await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
+ await p.locator('[data-journey-mode="expert"]').click();await p.waitForURL(/index\.html\?view=creator$/);
+ const rules=p.locator('#rulesetModal.open [data-ruleset="2024"]');
+ if(await rules.isVisible())await rules.click();
+ await checkMonkPreview(p,width,"direct-no-guide");
+ await p.locator('[data-step="0"] .class-confirm-controls button.btn-next').click();
+ assert.equal(await p.evaluate(()=>S.cls?.n),"武僧");
+ assert(await p.locator('[data-step="0"] [data-creator-unlock="class"]').isVisible(),"real correction action matches the copy");
+ await p.close();
+}
 for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390,"quiz"]]){
  const noSpells=width===320;
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
@@ -34,13 +80,14 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await active(0);
   assert.equal(await p.locator("#firstVisitGuideMenu.open").count(),0);
   assert.equal(await p.evaluate(()=>S.cls),null);
+  if(width<700)await checkMonkPreview(p,width,"guided");
   // The Paladin preview explains what each real value does before any commitment.
   await click('#classGrid [data-class-name="聖武士"]');
   const traits=p.locator("#classDetail .row [data-class-trait-help]");
   if(width<700){
    const summary=loc("#academyMobileClassRules > summary");
    await summary.waitFor();
-   assert.match(await loc('#classDetail [data-class-trait-help="preview"]').innerText(),/短休回血/);
+   assert.match(await loc('#classDetail [data-class-trait-help="preview"]').innerText(),/前線.*神聖魔法/);
    assert(await traits.first().isHidden(),"details are optional on mobile");
    await summary.click();
   }
@@ -48,7 +95,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   for(const item of await traits.all())assert(await item.isVisible());
   assert.match(await loc('[data-class-trait-help="hit-die"]').innerText(),/10 面骰.*短休.*不用擲骰/);
   assert.match(await loc('[data-class-trait-help="save"]').innerText(),/抵抗.*熟練加值/);
-  assert.match(await loc('[data-class-trait-help="armor"]').innerText(),/不是領裝備.*盾牌/);
+  assert.match(await loc('[data-class-trait-help="armor"]').innerText(),/不等於已領裝備.*劣勢.*擲兩顆取低.*盾牌/);
   assert.match(await loc('[data-class-trait-help="weapon"]').innerText(),/命中.*不加在傷害/);
   assert.match(await loc('[data-class-trait-help="skill"]').innerText(),/技能步驟.*熟練加值/);
   assert.match(await loc('[data-class-trait-help="spell"]').innerText(),/法術命中.*抵抗法術/);

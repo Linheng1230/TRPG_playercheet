@@ -39,8 +39,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    // Verify persisted history after a real page reload, using the same disposable character ID.
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.CreatorDiceUI&&document.querySelector("#sharedDiceDock"));
-   await page.evaluate(()=>{S.ruleset="2024";S.id="qa-dice-a";CreatorDiceUI.sync();});
-   await dock.locator(".sd-toggle").click({force:true});
+   await page.evaluate(()=>{S.ruleset="2024";S.id="qa-dice-a";CreatorDiceUI.sync();go(11);});
+   // Resume history from the play surface, where manual dice must remain available.
+   assert.equal(await dock.locator(".sd-toggle").isVisible(),true);checks++;
+   await dock.locator(".sd-toggle").click();
    assert.equal(await panel.locator(".sd-result").count(),3);checks++;
    // A separate 2014 character uses the exact existing legacy score and weapon projections.
    const legacy=await page.evaluate(()=>{S.ruleset="2014";S.id="qa-dice-legacy";S.cls=CLASSES.find(c=>c.n==="\u6230\u58eb")||CLASSES[0];S.level=3;S.classLevels={[S.cls.n]:3};ABILITIES.forEach(a=>S.base[a.k]=10);S.base.str=16;S.gear.weapons=[WEAPONS.find(w=>w[1]==="\u9577\u528d")?.[1]||WEAPONS[0][1]];renderPlayStatusTab();const b=document.querySelector("#playStatusBody .ps-ability button[data-sd-expr]");const w=document.querySelector("#playStatusBody [data-ps-action-weapon] button[data-sd-expr]");return {expr:b?.dataset.sdExpr,mod:mod(finalScore("str")),weapon:w?.dataset.sdExpr};});
