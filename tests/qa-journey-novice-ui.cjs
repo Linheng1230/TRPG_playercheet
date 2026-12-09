@@ -52,6 +52,24 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await active(7);
  const snapshot=await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
  assert(snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
+ const practice=p.locator("#finalSkillPractice");
+ await practice.locator("summary").click();
+ const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
+ const check=async(skill,parts,bonus)=>{
+  await practice.locator("select").selectOption(skill);
+  assert.equal(await loc("#finalPracticeBonus").textContent(),parts+"｜難度 12");
+  await click("#finalPracticeRoll");
+  const result=await loc("#finalPracticeResult").textContent();
+  const [,die,b,total,state]=result.match(/^(\d+) ([+-]\d+) = (-?\d+)｜(成功|失敗)$/)||[];
+  assert(+die>=1&&+die<=20);
+  assert.equal(+b,bonus);
+  assert.equal(+total,+die+bonus);
+  assert.equal(state,+total>=12?"成功":"失敗");
+ };
+ await check("隱匿","敏捷 +1",1);
+ await check("運動","力量 +3、熟練 +2",5);
+ assert.equal(await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}})),beforePractice,"practice must not mutate gameplay/saves");
+ await practice.locator("summary").click();
  await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
  await click(".fs-to-play");await active(11);
  await click("#psSkills summary");
