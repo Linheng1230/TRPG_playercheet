@@ -8,6 +8,7 @@ const source=read("index.html"),context=vm.createContext({
 });
 context.window=context;
 const run=s=>vm.runInContext(s,context);
+run(source.slice(source.indexOf("let featureSemanticRe5R="),source.indexOf("function featureTipHTML(")));
 run(source.slice(source.indexOf("const COMBAT_CONDITIONS_5R="),source.indexOf("let combatConditionFilter5R=")));
 for(const f of ["feature-5r-full-rules","feat-5r-full-rules","species-5r-full-rules","magic-items-5r-zh","creatures-5r-zh"])
  run(read("assets/data/"+f+".js"));
@@ -18,6 +19,12 @@ const check=(raw,expected,opts)=>{const html=card(raw,opts);assert.deepEqual(ids
 check(context.ZIZI_5R_FULL_FEATURE_RULES["武僧||震懾打擊|5"],["stunned"]);
 check(context.ZIZI_5R_FEAT_RULES.poisoner.text,["poisoned"]);
 check(context.ZIZI_5R_SPECIES_RULES["矮人|矮人韌性"],["poisoned"]);
+const fear=card(context.ZIZI_5R_SPECIES_RULES["半身人|勇氣"]);
+assert.match(fear,/<summary class="rule-em rule-em-condition"[^>]*>恐慌<\/summary>/);
+assert.match(fear,/<strong class="rule-em rule-em-check">檢定<\/strong><strong class="rule-em rule-em-disadvantage">劣勢<\/strong>/);
+const paragraphs=[...fear.matchAll(/<p>(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,""));
+assert.equal(paragraphs.length,2);
+assert.deepEqual(paragraphs,Array.from(run('COMBAT_CONDITIONS_5R.find(row=>row[1]==="Frightened").slice(2,4)')));
 check(context.ZIZI_5R_CREATURES_ZH["giant-frog|xmm"].actionsZh[1].t,["prone","blinded","restrained","grappled"]);
 assert(context.ZIZI_5R_MAGIC_ITEMS_ZH["wand-of-paralysis|xdmg"].sectionsZh.some(x=>ids(card(x.t)).includes("paralyzed")));
 check("不省人事、麻痹、失明、失聰、力竭、受擒。",["blinded","grappled","unconscious","deafened","exhaustion","paralyzed"]);

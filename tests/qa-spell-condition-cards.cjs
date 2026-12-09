@@ -17,6 +17,7 @@ assert.match(adapter,/ruleHtml:.*\+spellConditionCardsHTML\(sp\)/);
 const context=vm.createContext({S:{ruleset:"2024"},SPELL_META14:{},escFeatureHTML:s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
   spellConditionRefs14:new Map()});
 const run=(code)=>vm.runInContext(code,context);
+run(pick("let featureSemanticRe5R=", "function featureTipHTML("));
 run(pick("const COMBAT_CONDITIONS_5R=",'let combatConditionFilter5R='));
 run(fs.readFileSync(path.join(root,"assets/data/spell-rules-2024.js"),"utf8"));
 const canonical=context.SPELLS_2024_FULL_RULES;
