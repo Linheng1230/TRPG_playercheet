@@ -37,6 +37,8 @@ const url=process.env.QA_BASE?process.env.QA_BASE.replace(/\/?$/,"/")+"index.htm
     document.dispatchEvent(new Event("change",{bubbles:true}));
     return {class:name,background:S.bg.n,allowed:S.bg.ab};
    },name);
+   const preview=await page.locator("#academyAbilitySuggestion").innerText();
+   assert.match(preview,/建議基礎分數/);
    await page.locator("#academyApplySuggestedAbilities").click();
    const after=await page.evaluate(()=>({
     base:{...S.base},bonus:{...S.bonus},bonusMode:S.bonusMode,confirmed:S.abilitiesConfirmed
@@ -44,6 +46,8 @@ const url=process.env.QA_BASE?process.env.QA_BASE.replace(/\/?$/,"/")+"index.htm
    assert.deepEqual(Object.values(after.base).sort((a,b)=>a-b),[8,10,12,13,14,15],name+": non-standard array");
    assert(after.bonusMode==="21"&&before.allowed.includes(after.bonus.b2)&&
     before.allowed.includes(after.bonus.b1)&&after.bonus.b1!==after.bonus.b2,name+": invalid background bonus");
+   const [b2,b1]=await page.evaluate(keys=>keys.map(k=>ABILITIES.find(a=>a.k===k)?.n),[after.bonus.b2,after.bonus.b1]);
+   assert(preview.includes(`一併套用背景加值：${b2} +2、${b1} +1`),name+": preview must match applied bonus");
    assert(!after.confirmed,name+": suggestion bypassed confirmation");
    rows.push({class:name,base:after.base,bonus:after.bonus});
   }

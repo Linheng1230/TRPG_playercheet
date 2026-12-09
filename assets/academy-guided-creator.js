@@ -114,6 +114,7 @@ style.textContent=`
 #academyGuidedCoach button:focus-visible,#academyAbilitySuggestion button:focus-visible{outline:3px solid #1666a2;outline-offset:3px}
 #academyAbilitySuggestion{border:1px solid #b7a88a;border-left:4px solid #52745b;background:#fbf5e7;padding:12px 14px;border-radius:9px;margin:12px 0;font-size:15px;line-height:1.7}
 #academyAbilitySuggestion p{margin:0 0 8px}
+#academyAbilitySuggestion .ability-suggestion-value{display:inline-block}
 #academyAbilitySuggestion button{min-height:44px;padding:8px 16px;border:1px solid #34594a;border-radius:7px;color:white;background:#34594a;font:inherit;font-weight:700;cursor:pointer}
 #academyAbilitySuggestion button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#academyGuidedCoach{top:0;padding:8px 11px;font-size:15px}#academyGuidedCoach:not(.is-collapsed){max-height:34vh;overflow:auto}#academyAbilitySuggestion{font-size:15px}}
@@ -646,6 +647,10 @@ const instructions=[
 ];
 const titles=["選擇職業","背景與物種","分配屬性","選擇技能","角色資訊","等級與特性","法術","角色卡"];
 let updating=false;
+function suggestedBackgroundBonus(proposal){
+ return !Object.values(S.bonus||{}).some(Boolean)&&proposal.bonus2&&proposal.bonus1
+  ?{b2:proposal.bonus2,b1:proposal.bonus1,c1:"",c2:"",c3:""}:null;
+}
 function abilityBar(){
  let bar=document.getElementById("academyAbilitySuggestion");
  if(!enabled||S.step!==2||S.ruleset!=="2024"){
@@ -664,12 +669,21 @@ function abilityBar(){
  }
  const untouched=S.method==="array"&&!S.abilitiesConfirmed &&
   ABILITIES.every(a=>S.base[a.k]==null);
+ const native2024=!S.dlcId&&!S.wowClassId&&!houseP0Enabled();
+ const backgroundBonus=untouched&&native2024?suggestedBackgroundBonus(proposal):null;
  const summary=document.createElement("p");
- summary.textContent="建議分配（"+displayName5R("classes",proposal.cls)+"）："+
-  ABILITIES.map(a=>a.n+" "+proposal.base[a.k]).join("、")+"。";
+ summary.textContent=(native2024?"建議基礎分數（":"建議分配（")+displayName5R("classes",proposal.cls)+"）：";
+ if(native2024){
+  ABILITIES.forEach((a,i)=>{
+   const value=document.createElement("span");value.className="ability-suggestion-value";
+   value.textContent=a.n+" "+proposal.base[a.k]+(i===ABILITIES.length-1?"。":"、");
+   summary.append(value);
+  });
+ }else summary.append(ABILITIES.map(a=>a.n+" "+proposal.base[a.k]).join("、")+"。");
  const note=document.createElement("p");
- note.textContent=untouched?"套用後還能調整。":
-  "保留你目前的分配。";
+ note.textContent=!untouched?"保留你目前的分配。":backgroundBonus
+  ?`一併套用背景加值：${labels[backgroundBonus.b2]} +2、${labels[backgroundBonus.b1]} +1。仍可調整。`
+  :native2024&&Object.values(S.bonus||{}).some(Boolean)?"保留你已選的背景加值。":"套用後還能調整。";
  const button=document.createElement("button");
  button.type="button";button.textContent="套用建議分配";
  button.disabled=!untouched;button.id="academyApplySuggestedAbilities";
@@ -678,10 +692,8 @@ function abilityBar(){
      !ABILITIES.every(a=>S.base[a.k]==null))return;
   const fresh=plan();if(!fresh)return;
   S.base={...fresh.base};
-  if(!Object.values(S.bonus||{}).some(Boolean)&&fresh.bonus2&&fresh.bonus1){
-   S.bonusMode="21";
-   S.bonus={b2:fresh.bonus2,b1:fresh.bonus1,c1:"",c2:"",c3:""};
-  }
+  const backgroundBonus=suggestedBackgroundBonus(fresh);
+  if(backgroundBonus){S.bonusMode="21";S.bonus=backgroundBonus;}
   renderBonus();renderAbilities();renderAbilityConfirm();update();
   autoSave();
  });
