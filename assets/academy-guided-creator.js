@@ -161,7 +161,16 @@ const finishNote=document.createElement("p");
 const missing=document.createElement("div");missing.className="coach-acts";
 const saveButton=coachButton("academySaveCharacter","儲存目前角色");
 const saveStatus=document.createElement("p");saveStatus.setAttribute("role","status");
-const practiceLink=document.createElement("a");practiceLink.id="academyFirstSession";practiceLink.href="./home.html?step=practice.intro";practiceLink.textContent="學習第一次跑團（2024）";
+const practiceLink=document.createElement("a");practiceLink.id="academyFirstSession";
+practiceLink.addEventListener("click",event=>{
+ if(practiceLink.getAttribute("href")!=="#finalSkillPractice")return;
+ const panel=document.getElementById("finalSkillPractice");
+ if(!panel||panel.hidden)return;
+ event.preventDefault();
+ panel.open=true;
+ document.getElementById("finalPracticeSkill")?.focus({preventScroll:true});
+ panel.scrollIntoView({block:"center",behavior:"instant"});
+});
 const playButton=coachButton("academyStartPlay","直接進入跑團狀態");
 playButton.addEventListener("click",()=>go(11));
 saveButton.addEventListener("click",()=>{
@@ -193,7 +202,14 @@ function reviewFinish(){
   finishNote.textContent=incomplete.length?"下列項目仍待確認，可先存草稿。":"基本項目已核對。用這張角色卡練一次。";
  }
  saveButton.disabled=!S.cls;
- if(S.ruleset==="2024"&&!S.dlcId)finishActions.insertBefore(practiceLink,playButton);else practiceLink.remove();
+ if(S.ruleset==="2024"&&!S.dlcId){
+  const native=document.getElementById("finalSkillPractice");
+  const inline=mobileGuide.matches&&!houseP0Enabled()&&!incomplete.length&&native&&!native.hidden&&
+   !document.getElementById("next5").disabled&&!document.getElementById("next6").disabled;
+  practiceLink.href=inline?"#finalSkillPractice":"./home.html?step=practice.intro";
+  practiceLink.textContent=inline?"用這個角色練擲骰":"學習第一次跑團（2024）";
+  finishActions.insertBefore(practiceLink,inline?saveButton:playButton);
+ }else practiceLink.remove();
  playButton.disabled=!S.cls;
 }
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
@@ -691,6 +707,7 @@ function update(){
  }finally{updating=false;}
 }
 preselectClass();
+mobileGuide.addEventListener("change",update);
 const panels=[...document.querySelectorAll(".step-panel")];
 const observer=new MutationObserver(()=>requestAnimationFrame(update));
 for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:["class"]});
