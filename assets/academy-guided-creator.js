@@ -432,26 +432,23 @@ function mobileClassPreview(){
  const show=mobileGuide.matches&&enabled&&!collapsed&&selected&&confirm&&detail&&!detail.hidden;
  if(compactClass&&(!show||compactClass.confirm!==confirm||!compactClass.rules.isConnected)){
   const {rules,title,intro,compare,original,confirm:button,oldLabel}=compactClass;
-  if(rules.isConnected){rules.before(...Array.from(rules.children).slice(1));rules.remove();title.hidden=false;intro.remove();delete detail.dataset.guideCompact;}
+  if(title&&rules.isConnected){rules.before(...Array.from(rules.children).slice(1));rules.remove();title.hidden=false;intro.remove();delete detail.dataset.guideCompact;}
   if(button.isConnected){button.textContent=oldLabel;original.hidden=false;compare.remove();}
   compactClass=null;
  }
  if(!show||compactClass)return;
- const [title,...rows]=detail.querySelectorAll(":scope > .row");
  const original=confirm.parentElement.querySelector("strong");
- if(!title||!rows.length||!original)return;
- const rules=document.createElement("details");rules.id="academyMobileClassRules";
- const summary=document.createElement("summary");
- const teaches=!!detail.querySelector("[data-class-trait-help]");
- summary.textContent=teaches?"看懂生命骰、熟練和其他數值":"查看職業規則";
- const intro=document.createElement("p");intro.textContent=displayName5R("classes",selected.n)+"｜還沒選定";
- if(teaches){
-  const lead=document.createElement("small");
-  lead.dataset.classTraitHelp="preview";lead.textContent="生命骰用在短休回血；熟練會讓相關的擲骰有加值。";
-  intro.append(lead);
+ if(!original)return;
+ let rules=detail.querySelector("[data-native-class-rules]"),title=null,intro=null;
+ if(!rules){
+  const [heading,...rows]=detail.querySelectorAll(":scope > .row");
+  if(!heading||!rows.length)return;
+  title=heading;rules=document.createElement("details");rules.id="academyMobileClassRules";
+  const summary=document.createElement("summary");summary.textContent="查看職業規則";
+  intro=document.createElement("p");intro.textContent=displayName5R("classes",selected.n)+"｜還沒選定";
+  title.hidden=true;detail.dataset.guideCompact="";
+  detail.append(intro,rules);rules.append(summary,...rows);
  }
- title.hidden=true;detail.dataset.guideCompact="";
- detail.append(intro,rules);rules.append(summary,...rows);
  const compare=document.createElement("a");compare.id="academyCompareClasses";compare.href="#classGrid";compare.textContent="繼續比較";
  compare.onclick=event=>{
   event.preventDefault();
