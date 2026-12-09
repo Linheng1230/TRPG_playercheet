@@ -1303,7 +1303,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 /* ══ 付梓:僅印角色卡 ══ */
 @media print{
   body{background:#fff;background-image:none}
-  header,nav.steps,.final-jump-nav,aside.sheet,.step-nav,.fs-toolbar,.modal-bg,.save-toast{display:none!important}
+  header,nav.steps,.final-jump-nav,aside.sheet,.step-nav,.fs-toolbar,#finalSkillPractice,.modal-bg,.save-toast{display:none!important}
   main{display:block;max-width:none}
   .workspace{padding:0}
   .step-panel{display:none!important}
@@ -1661,6 +1661,17 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
         </div>
       </details>
     </div>
+    <details class="ps-section" id="finalSkillPractice" hidden>
+      <summary>用這個角色練擲骰</summary>
+      <label for="finalPracticeSkill">你想做什麼？</label>
+      <select id="finalPracticeSkill">
+        <option value="隱匿">溜過守衛（敏捷・隱匿）</option>
+        <option value="運動">爬上石牆（力量・運動）</option>
+      </select>
+      <p id="finalPracticeBonus"></p>
+      <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20</button>
+      <p id="finalPracticeResult" role="status"></p>
+    </details>
     <div class="final-sheet" id="finalSheet"></div>
   </section>
 
@@ -11013,8 +11024,37 @@ function renderFinalJumpNav(){
  syncFinalJumpOffset();
 }
 
+function renderFinalSkillPractice(){
+ const panel=$("finalSkillPractice"),select=$("finalPracticeSkill"),bonus=$("finalPracticeBonus"),roll=$("finalPracticeRoll"),result=$("finalPracticeResult");
+ const getDetails=()=>skillCheckDetails(SKILLS.find(skill=>skill.n===select.value));
+ panel.hidden=!!S.dlcId||!S.cls||!stepDone(0)||!stepDone(1)||!stepDone(2)||!stepDone(3)||!languageSummary().confirmed||
+   (S.ruleset==="2024"&&!isStartingGear24Final());
+ const dc=12;
+ function showBonus(){
+  const details=getDetails();
+  roll.disabled=!details;
+  bonus.textContent=details?details.parts.map(p=>p.label+" "+fmt(p.amount)).join("、")+"｜難度 "+dc:"";
+  result.textContent="";
+ }
+ select.onchange=showBonus;
+ roll.onclick=()=>{
+  const details=getDetails();
+  if(panel.hidden||!details)return;
+  try{
+   const outcome=window.SharedDiceCore.roll("1d20"+(details.total?fmt(details.total):""));
+   const face=outcome.rolls[0]?.result,total=outcome.total;
+   if(!Number.isInteger(face)||face<1||face>20||total!==face+details.total)throw new Error("Invalid practice roll");
+   result.textContent=face+" "+fmt(details.total)+" = "+total+"｜"+(total>=dc?"成功":"失敗");
+  }catch(_){
+   result.textContent="暫時無法擲骰，請再試一次。";
+  }
+ };
+ if(panel.hidden)panel.open=false;
+ else showBonus();
+}
 function renderFinal(){
  window.CreatorDiceUI?.sync();
+ renderFinalSkillPractice();
  const el=$("finalSheet");
  el.className=`final-sheet sheet-${S.ruleset}`;
  const p=prog();
