@@ -441,8 +441,15 @@ function mobileClassPreview(){
  const original=confirm.parentElement.querySelector("strong");
  if(!title||!rows.length||!original)return;
  const rules=document.createElement("details");rules.id="academyMobileClassRules";
- const summary=document.createElement("summary");summary.textContent="查看職業規則";
+ const summary=document.createElement("summary");
+ const teaches=!!detail.querySelector("[data-class-trait-help]");
+ summary.textContent=teaches?"看懂生命骰、熟練和其他數值":"查看職業規則";
  const intro=document.createElement("p");intro.textContent=displayName5R("classes",selected.n)+"｜還沒選定";
+ if(teaches){
+  const lead=document.createElement("small");
+  lead.dataset.classTraitHelp="preview";lead.textContent="生命骰用在短休回血；熟練會讓相關的擲骰有加值。";
+  intro.append(lead);
+ }
  title.hidden=true;detail.dataset.guideCompact="";
  detail.append(intro,rules);rules.append(summary,...rows);
  const compare=document.createElement("a");compare.id="academyCompareClasses";compare.href="#classGrid";compare.textContent="繼續比較";
