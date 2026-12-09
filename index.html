@@ -152,10 +152,10 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .rule-em-check{color:#225e78}.rule-em-condition{color:#66519b}.rule-em-damage{color:#a52c27}
 .rule-em-advantage{color:#176c4b;text-decoration:underline;text-underline-offset:2px}
 .rule-em-disadvantage{color:#a12d2a;text-decoration:underline;text-underline-offset:2px}
-#featureTip .rule-em-number{color:#ffd58b}#featureTip .rule-em-action{color:#ffb18a}
-#featureTip .rule-em-resource{color:#f6df88}#featureTip .rule-em-check{color:#8cddf0}
-#featureTip .rule-em-condition{color:#d6beff}#featureTip .rule-em-damage{color:#ff9d98}
-#featureTip .rule-em-advantage{color:#a8f2c7}#featureTip .rule-em-disadvantage{color:#ffb3ab}
+:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-number{color:#ffd58b}:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-action{color:#ffb18a}
+:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-resource{color:#f6df88}:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-check{color:#8cddf0}
+:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-condition{color:#d6beff}:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-damage{color:#ff9d98}
+:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-advantage{color:#a8f2c7}:is(#featureTip,#spellTip .spell-condition-cards) .rule-em-disadvantage{color:#ffb3ab}
 .bg-rule-preview{display:block;margin-top:7px;max-width:100%}
 .bg-rule-preview .trait-rules{margin-top:2px}
 .bg-rule-preview .trait-rule{min-width:0;overflow-wrap:anywhere}
@@ -540,6 +540,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .spell-condition-cards>details>summary:focus-visible,.spell-condition-note a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .spell-condition-note{margin-top:6px;padding:8px 10px;border:1px solid currentColor;border-radius:8px;line-height:1.5;overflow-wrap:anywhere}
 .spell-condition-note p{margin:5px 0}
+.spell-condition-note :is(.rule-em-check,.rule-em-advantage,.rule-em-disadvantage,.rule-em-condition){white-space:nowrap}
 .spell-condition-note a{color:inherit;text-decoration:underline}
 .spell-condition-disclaimer{flex-basis:100%;font-size:.72rem}
 #spellTip .tip-t{font-weight:700;font-size:13.5px;margin-bottom:5px}
@@ -10814,8 +10815,8 @@ function conditionCardsHTML5R(raw,{edition=S.ruleset,spell=false,tagged="",condi
  const esc=escFeatureHTML,subject=spell?"法術":"本卡";
  const href=legacy?"https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-a-conditions#":"https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#";
  return '<div class="spell-condition-cards" aria-label="'+subject+'提到的狀態"><span class="spell-condition-label">狀態速查</span>'+
-   hits.map(([[zh,en,effect,note]])=>'<details data-rule-condition="'+en.toLowerCase()+'"'+(spell?' data-spell-condition="'+en.toLowerCase()+'"':'')+'><summary aria-label="查看'+esc(zh)+'狀態說明">'+esc(zh)+'</summary><div class="spell-condition-note"><b>'+esc(zh)+' · '+esc(en)+' <small>（'+version+'）</small></b>'+
-     (legacy?'':'<p>'+esc(effect)+'</p><p>'+esc(note)+'</p>')+
+   hits.map(([[zh,en,effect,note]])=>'<details data-rule-condition="'+en.toLowerCase()+'"'+(spell?' data-spell-condition="'+en.toLowerCase()+'"':'')+'><summary class="rule-em rule-em-condition" aria-label="查看'+esc(zh)+'狀態說明">'+esc(zh)+'</summary><div class="spell-condition-note"><b><span class="rule-em rule-em-condition">'+esc(zh)+'</span> · '+esc(en)+' <small>（'+version+'）</small></b>'+
+     (legacy?'':'<p>'+featureSemanticHTML5R(effect,false)+'</p><p>'+featureSemanticHTML5R(note,false)+'</p>')+
      '<a target="_blank" rel="noopener noreferrer" href="'+href+en+(legacy?'':'Condition')+'">查看 '+version+' 官方狀態說明 ↗</a></div></details>').join("")+
    '<small class="spell-condition-disclaimer">施加、免疫、持續與解除以'+subject+'正文為準。</small></div>';
 }

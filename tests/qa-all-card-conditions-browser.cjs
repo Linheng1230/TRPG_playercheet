@@ -14,6 +14,17 @@ const qa=(process.env.QA_BASE||"http://127.0.0.1:18899").replace(/\/$/,"");
    for(const sel of ["#firstVisitExpert","#closeRuleset"])if(await page.locator(sel).isVisible())await page.locator(sel).click();
    await page.evaluate(()=>go(8)); // Existing rules reference.
    const tab=id=>page.locator('#refTabs [data-r="'+id+'"]');
+   const contrast=el=>el.evaluate(n=>{
+    const rgb=(v)=>v.match(/[\d.]+/g).map(Number);
+    const light=(v)=>v.slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+    let bg=[255,255,255];
+    for(let box=n;box;box=box.parentElement){
+     const v=rgb(getComputedStyle(box).backgroundColor);
+     if(v.length===3||v[3]===1){bg=v;break;}
+    }
+    const v=[light(rgb(getComputedStyle(n).color)),light(bg)].sort((a,b)=>b-a);
+    return (v[0]+.05)/(v[1]+.05);
+   });
    const expand=async (card,id,edition="2024")=>{
     const details=card.locator('[data-rule-condition="'+id+'"]').first();
     const summary=details.locator("summary");
@@ -23,6 +34,25 @@ const qa=(process.env.QA_BASE||"http://127.0.0.1:18899").replace(/\/$/,"");
     assert.match(href,edition==="2014"?/basic-rules-2014\/appendix-a-conditions#/:/br-2024\/rules-glossary#.+Condition$/);
     assert.equal(await details.locator("p").count(),edition==="2014"?0:2);
    };
+   // Real origin preview from the reported screenshot: halfling Bravery → Frightened.
+   await page.evaluate(()=>go(1));
+   await page.locator("#spGrid .pick-card").filter({hasText:"半身人"}).first().click();
+   const origin=page.locator("#spDetail");
+   await expand(origin,"frightened");
+   const note=origin.locator('[data-rule-condition="frightened"] .spell-condition-note').first();
+   const named=note.locator(".rule-em-condition").first();
+   const check=note.locator(".rule-em-check").first(), bad=note.locator(".rule-em-disadvantage").first();
+   assert.equal(await named.innerText(),"恐慌");
+   assert.equal(await check.innerText(),"檢定");
+   assert.equal(await bad.innerText(),"劣勢");
+   const colors=await Promise.all([named,check,bad].map(el=>el.evaluate(n=>getComputedStyle(n).color)));
+   assert.equal(new Set(colors).size,3,"condition, check, and disadvantage use distinct meanings");
+   for(const el of [named,check,bad])assert(await contrast(el)>=4.5,"highlight contrast on parchment");
+   assert.match(await bad.evaluate(n=>getComputedStyle(n).textDecorationLine),/underline/);
+   assert.equal(await bad.evaluate(n=>n.getClientRects().length),1,"劣勢 must not split between lines");
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=2));
+   if(process.env.QA_CONDITION_SHOT&&mobile)await note.screenshot({path:process.env.QA_CONDITION_SHOT});
+   await page.evaluate(()=>go(8));
    await tab("ability").click();
    await page.locator("#abilityRefQ").fill("震懾拳");
    const ability=page.locator(".ability-ref-card").filter({has:page.locator(".ability-ref-name").getByText("震懾拳",{exact:true})});
@@ -60,6 +90,19 @@ const qa=(process.env.QA_BASE||"http://127.0.0.1:18899").replace(/\/$/,"");
    const legacy=page.locator("#qaLegacyFeature");
    if(mobile)await legacy.tap();else await legacy.click();
    await expand(page.locator("#featureTip"),"charmed","2014");
+   await page.keyboard.press("Escape");
+   await page.evaluate(()=>{
+    S.ruleset="2024";
+    const button=document.querySelector("#qaLegacyFeature");
+    button.dataset.tip=ZIZI_5R_SPECIES_RULES["半身人|勇氣"];
+   });
+   if(mobile)await legacy.tap();else await legacy.click();
+   const dark=page.locator("#featureTip");
+   await expand(dark,"frightened");
+   const darkNote=dark.locator('[data-rule-condition="frightened"] .spell-condition-note').first();
+   for(const name of ["condition","check","disadvantage"]){
+    assert(await contrast(darkNote.locator(".rule-em-"+name).first())>=4.5,"highlight contrast in dark popover: "+name);
+   }
    assert.deepEqual(errors,[]);
    await page.close();
   }
