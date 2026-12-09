@@ -24,6 +24,8 @@ async function toDruidSpells(page){
   for(let i=0;i<await skills.count()&&!await confirm.isEnabled();i++)await skills.nth(i).click();
  await confirm.click();await page.locator("#next3").click();
  await page.locator("#fName").fill("QA 狀態語意法術小卡");
+ const optionalDetails=page.locator("#creatorOptionalDetails:not([open]) > summary");
+ if(await optionalDetails.isVisible())await optionalDetails.click();
  await page.locator("#fPlayer").fill("Display-only QA");
  const lang=page.locator("#languageChoices select");
  for(let i=0;i<await lang.count();i++)await lang.nth(i).selectOption({index:i+1});

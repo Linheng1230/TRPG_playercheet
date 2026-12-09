@@ -36,6 +36,8 @@ async function creator(page){
  if(!await confirm.isEnabled())for(let i=0;i<await skills.count()&&!await confirm.isEnabled();i++)await skills.nth(i).click();
  await confirm.click();await page.locator('#next3').click();
  await page.locator('#fName').fill('QA PR78 五戲法');
+ const optionalDetails=page.locator("#creatorOptionalDetails:not([open]) > summary");
+ if(await optionalDetails.isVisible())await optionalDetails.click();
  await page.locator('#fPlayer').fill('PR78 source-integrate shadow');
  const lang=page.locator('#languageChoices select');
  for(let i=0;i<await lang.count();i++)await lang.nth(i).selectOption({index:i+1});
