@@ -1388,6 +1388,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 #languageConfirmBar .language-confirm-hint{display:block;font-weight:400;line-height:1.6;color:var(--muted);font-size:12px;margin-top:6px}
 #languageConfirmBar button{min-height:44px}
 #languagePanel select:disabled{opacity:.75;cursor:not-allowed}
+#creatorOptionalDetails{margin-top:14px}
+#creatorOptionalDetails>summary{min-height:44px;padding:10px 0;color:var(--leaf);cursor:pointer}
+[data-compact-character-details] > .step-hint{display:none}
+[data-compact-character-details] .creator-name-optional{display:inline}
+.step-panel:not([data-compact-character-details]) .creator-name-optional{display:none}
 @media(max-width:600px){#languageConfirmBar button{width:100%}}
 </style>
 <link rel="stylesheet" href="assets/class-reference-5r.css?v=20261114-v2">
@@ -1586,10 +1591,10 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   <section class="step-panel" data-step="4">
     <h2 class="step-title">五、角色詳情／語言</h2>
     <p class="step-hint">為你的冒險者賦予姓名與個性。填完後即可在右側(或下方)檢視完整角色卡,並匯出或列印。</p>
-    <div class="form-grid">
-      <div><label>角色姓名</label><input id="fName" placeholder="例:凱爾·晨風"></div>
-      <div><label>玩家姓名</label><input id="fPlayer" placeholder="你的名字"></div>
-      <div><label>陣營</label>
+    <div class="form-grid" id="creatorDetailsFields">
+      <div><label for="fName">角色姓名<span class="creator-name-optional">（選填）</span></label><input id="fName" placeholder="例:凱爾·晨風"></div>
+      <div><label for="fPlayer">玩家姓名</label><input id="fPlayer" placeholder="你的名字"></div>
+      <div><label for="fAlign">陣營</label>
         <select id="fAlign">
           <option value="">— 選擇陣營 —</option>
           <option>守序善良</option><option>中立善良</option><option>混沌善良</option>
@@ -1597,13 +1602,14 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
           <option>守序邪惡</option><option>中立邪惡</option><option>混沌邪惡</option>
         </select>
       </div>
-      <div><label>信仰 / 神祇(可選)</label><input id="fFaith" placeholder="可留空"></div>
-      <div><label>性別 / 代稱(可選)</label><input id="fGender" placeholder="可留空"></div>
-      <div><label>年齡(可選)</label><input id="fAge" placeholder="可留空"></div>
+      <div><label for="fFaith">信仰 / 神祇(可選)</label><input id="fFaith" placeholder="可留空"></div>
+      <div><label for="fGender">性別 / 代稱(可選)</label><input id="fGender" placeholder="可留空"></div>
+      <div><label for="fAge">年齡(可選)</label><input id="fAge" placeholder="可留空"></div>
     </div>
     <div class="asi-block" id="languagePanel" style="margin-top:18px">
       <div class="t">詳情 · 語言</div>
       <div id="languageSources" style="font-size:12.5px;margin-bottom:8px"></div>
+      <p id="creatorLanguagePurpose" class="step-hint" hidden>語言用來溝通和讀寫。你已懂通用語，再選兩種；職業給的語言另計。</p>
       <div id="languageChoices"></div>
       <div id="languageSummaryText" style="font-size:12.5px;margin-top:8px" aria-live="polite"></div>
       <div id="languageConfirmBar" class="class-confirm-controls" aria-live="polite"></div>
@@ -5625,10 +5631,27 @@ function confirmLanguages(){
  S.languageLocks=locks;
  renderLanguages();update();saveCurrent(true);continueAfterGuidedConfirm(4);
 }
+function syncCompactCharacterDetails(){
+ const form=$("creatorDetailsFields"),panel=form.closest(".step-panel"),purpose=$("creatorLanguagePurpose");
+ const compact=compactCreatorViewport.matches&&freshGuidedCharacterId&&S.id===freshGuidedCharacterId&&S.level===1&&
+  S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled();
+ let optional=$("creatorOptionalDetails");
+ if(compact&&!optional){
+  optional=document.createElement("details");optional.id="creatorOptionalDetails";
+  const summary=document.createElement("summary"),fields=document.createElement("div");
+  summary.textContent="其他角色資料（選填）";fields.className="form-grid";
+  fields.append(...Array.from(form.children).slice(1));optional.append(summary,fields);$("languagePanel").after(optional);
+ }else if(!compact&&optional){
+  form.append(...optional.querySelector(".form-grid").children);optional.remove();
+ }
+ panel.toggleAttribute("data-compact-character-details",!!compact);purpose.hidden=!compact;
+ return !!compact;
+}
 function renderLanguages(){
  const src=$("languageSources"),choices=$("languageChoices"),sum=$("languageSummaryText"),bar=$("languageConfirmBar");if(!src||!choices||!sum||!bar)return;
- const state=languageSummary();
- src.innerHTML=state.sources.map(r=>`<div class="row"><span class="label">${r.label}</span>${r.values.join("、")}</div>`).join("");
+ const state=languageSummary(),compact=syncCompactCharacterDetails();
+ const sources=compact?state.sources.filter(row=>row.label!=="規則基礎"&&row.label!=="背景"):state.sources;
+ src.innerHTML=sources.map(r=>`<div class="row"><span class="label">${r.label}</span>${r.values.join("、")}</div>`).join("");
  const fixed=new Set(languageRuleState().fixed);
  choices.innerHTML=state.slots.map(slot=>{
    const current=languageSlotValue(slot),other=new Set(state.slots.filter(x=>x!==slot).map(languageSlotValue).filter(Boolean));
@@ -5646,15 +5669,19 @@ function renderLanguages(){
     addCreatorUnlock(row,"language",slot.label,()=>{delete S.languageLocks[languageSlotKey(slot)];if(slot.store==="bg14"){S.bgConfirmed=false;S.skillsConfirmed=false;S.abilitiesConfirmed=false;S.primalSkillConfirmed=false;pendingSkills=null;renderOrigin();renderMethod();renderBonus();renderSkills()}renderLanguages()});
   }
   const now=languageSummary();
-  sum.innerHTML=`<b>角色語言：</b>${now.text}${now.missing.length?` <span style="color:var(--danger)">（尚缺 ${now.missing.length} 項選擇）</span>`:` <span style="color:var(--ok)">✓ 已選齊</span>`}`;
+  sum.hidden=compact&&!now.complete;
+ sum.innerHTML=`<b>角色語言：</b>${now.text}${now.missing.length?` <span style="color:var(--danger)">（尚缺 ${now.missing.length} 項選擇）</span>`:` <span style="color:var(--ok)">✓ 已選齊</span>`}`;
  const pending=now.slots.filter(slot=>!lockedLanguageValue(slot));
  if(!now.slots.length){
    bar.innerHTML='<strong>目前沒有需要手動選擇的語言。</strong>';
  }else if(now.confirmed){
-   bar.innerHTML='<strong id="languageConfirmed">語言已全部確認並鎖定，無法再修改。</strong>';
+   bar.innerHTML='<strong id="languageConfirmed">'+(compact?'語言已全部確認並鎖定。選錯可解除該項鎖定。':'語言已全部確認並鎖定，無法再修改。')+'</strong>';
  }else{
    const ready=now.complete;
-   bar.innerHTML='<strong>'+(ready?'選擇已完成，請確認語言。':'請先完成所有語言選擇（仍有 '+now.missing.length+' 項待選）')+'<small class="language-confirm-hint">確認後不能修改已選語言；日後升級新增的語言可另外選擇並確認。</small></strong><button id="confirmLanguages" type="button" class="btn-next" '+(ready?'':'disabled')+'>確定語言</button>';
+   if(compact){
+    bar.innerHTML=(ready?'':'<strong>還要選 '+now.missing.length+' 種語言。</strong>')+
+     '<button id="confirmLanguages" type="button" class="btn-next" '+(ready?'':'disabled')+'>確認語言</button>';
+   }else bar.innerHTML='<strong>'+(ready?'選擇已完成，請確認語言。':'請先完成所有語言選擇（仍有 '+now.missing.length+' 項待選）')+'<small class="language-confirm-hint">確認後不能修改已選語言；日後升級新增的語言可另外選擇並確認。</small></strong><button id="confirmLanguages" type="button" class="btn-next" '+(ready?'':'disabled')+'>確定語言</button>';
    bar.querySelector("#confirmLanguages").onclick=confirmLanguages;
  }
 }
@@ -7440,8 +7467,8 @@ function skillOriginRecovery(){
  return {needed:true,ready:true,summary};
 }
 let pendingSkills=null;
-const compactSkillViewport=matchMedia("(max-width:700px)");
-compactSkillViewport.addEventListener("change",()=>{if(S.step===3)renderSkills()});
+const compactCreatorViewport=matchMedia("(max-width:700px)");
+compactCreatorViewport.addEventListener("change",()=>{if(S.step===3)renderSkills();renderLanguages()});
 function renderSkills(){
  document.querySelector(".confirm-skills")?.remove();
  const g=$("skillGrid"),referenceWasOpen=g.querySelector(".creator-skill-reference")?.open;
@@ -7449,7 +7476,7 @@ function renderSkills(){
  if(!S.cls||!S.bg){$("classSkillSummary").textContent="";$("skillHint").textContent="請先完成職業與背景的選擇。";return}
  $("classSkillSummary").textContent=classSkillSummaryText5R(S.cls);
  const owned=skillPriorGrantSources(),racialChoices=speciesSkillChoices14(),pool=classSkillPool(S.cls);
- const compact=compactSkillViewport.matches&&freshGuidedCharacterId&&S.id===freshGuidedCharacterId&&S.level===1&&
+ const compact=compactCreatorViewport.matches&&freshGuidedCharacterId&&S.id===freshGuidedCharacterId&&S.level===1&&
   S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&!S.skillsConfirmed&&pool.some(n=>!owned.has(n));
  // 舊版存檔含重複熟練時，重新開放可選職業技能名額。
  if(!S.skillsConfirmed)S.skills=new Set([...S.skills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
@@ -11751,7 +11778,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-skill-options"></script>
+<script src="assets/academy-guided-creator.js?v=20261210-language-first"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>

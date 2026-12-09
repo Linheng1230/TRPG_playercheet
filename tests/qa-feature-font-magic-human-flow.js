@@ -33,6 +33,8 @@ const url=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
    await confirm.click();
    await page.locator('#next3').click();
    await page.locator('#fName').fill('QA 魔力泉湧');
+   const optionalDetails=page.locator("#creatorOptionalDetails:not([open]) > summary");
+   if(await optionalDetails.isVisible())await optionalDetails.click();
    await page.locator('#fPlayer').fill('QA Local');
    const lang=page.locator('#languageChoices select');
    for(let i=0;i<await lang.count();i++)await lang.nth(i).selectOption({index:i+1});

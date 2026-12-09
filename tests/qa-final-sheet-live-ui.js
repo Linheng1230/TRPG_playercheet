@@ -75,6 +75,8 @@ async function runCase(browser,{ruleset,width,height}){
  await acceptNextConfirm(page,page.locator(".confirm-skills button"));
  await navigateCreationStep(page,4);
  await page.locator("#fName").fill(uniqueName);
+ const optionalDetails=page.locator("#creatorOptionalDetails:not([open]) > summary");
+ if(await optionalDetails.isVisible())await optionalDetails.click();
  await page.locator("#fPlayer").fill("網站 UX 驗收");
  await page.locator("#stepNav .nav-primary > button:not(.nav-ux-back)").filter({hasText:"角色卡"}).click();
  const sheet=page.locator("#finalSheet");

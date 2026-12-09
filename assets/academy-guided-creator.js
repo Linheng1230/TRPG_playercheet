@@ -338,15 +338,16 @@ function targets(){
   break;
  }
  case 4:{
-  add("name","#fName",ready?"名字和故事可稍後再填。":"取個名字；故事可以晚點寫。");
+  const compact=!!find("[data-compact-character-details]");
+  if(!compact)add("name","#fName",ready?"名字和故事可稍後再填。":"取個名字；故事可以晚點寫。");
   const fields=Array.from(document.querySelectorAll("select[data-language]")).filter(usable);
   const left=fields.filter(x=>!x.value).length;
   for(const field of fields){
    const label=field.closest(".row")?.querySelector(".label")?.firstChild?.textContent||"語言";
-   add("lang:"+field.dataset.language,field,field.value?label+"已選，可再改。":"還要選 "+left+" 種語言。",!field.value);
+   add("lang:"+field.dataset.language,field,field.value?label+"已選，可再改。":compact?"想想旅途中會跟誰交談，再挑語言。":"還要選 "+left+" 種語言。",!field.value);
    if(!field.value)break;
   }
-  if(!left)choice("languagesOK","#confirmLanguages:enabled","確認後會鎖定語言。");
+  if(!left)choice("languagesOK","#confirmLanguages:enabled",compact?"選好了，就繼續。":"確認後會鎖定語言。");
   break;
  }
  case 5:{

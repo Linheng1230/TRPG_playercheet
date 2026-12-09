@@ -92,6 +92,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    if(width>=700)await page.locator("#next3").click();
    else assert.equal(await page.evaluate(()=>S.step),4);
    await page.locator("#fName").fill("QA 新手冒險者 "+width);
+   const optionalDetails=page.locator("#creatorOptionalDetails:not([open]) > summary");
+   if(await optionalDetails.isVisible())await optionalDetails.click();
    await page.locator("#fPlayer").fill("QA");
    for(let i=0;i<12;i++){
     const select=page.locator('#languageChoices select:not([disabled])').filter({has:page.locator('option[value=""]:checked')}).first();

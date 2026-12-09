@@ -184,7 +184,21 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  }
  await click(".confirm-skills button.btn-next");if(width>=700)await click("#next3");
  await active(4);await loc("#fName").fill("教學驗收角色");
- await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
+ const base1=loc('[data-language="base1"]'),base2=loc('[data-language="base2"]');
+ if(width<700){
+  const optional=loc("#creatorOptionalDetails");
+  assert(await loc("#creatorLanguagePurpose").isVisible());
+  assert.match(await loc("#creatorLanguagePurpose").innerText(),/溝通和讀寫.*通用語.*再選兩種/);
+  assert(await loc("#fPlayer").isHidden()&&await loc("#fAlign").isHidden());
+  assert.equal(await optional.evaluate(el=>el.open),false);
+  const gap=await p.evaluate(()=>document.querySelector('[data-language="base1"]').getBoundingClientRect().top-document.getElementById("fName").getBoundingClientRect().top);
+  assert(gap<350,"choose a language without scrolling past optional character fields");
+  await optional.locator("summary").click();await loc("#fFaith").fill("驗收信仰");await optional.locator("summary").click();
+  assert.equal(await loc("#fFaith").inputValue(),"驗收信仰");
+ }else assert.equal(await p.locator("#creatorOptionalDetails").count(),0);
+ await base1.selectOption("龍語");assert.equal(await base2.locator('option[value="龍語"]').count(),0,"the same language cannot occupy both slots");
+ await base2.selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
+ assert.deepEqual(await p.evaluate(()=>languageSummary().languages),["通用語","龍語","矮人語"]);
  await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
  assert(await loc("#next5").isEnabled(),"level choices must be complete");
  assert.match(await loc("#next5").innerText(),noSpells?/初始裝備/:/法術/);
