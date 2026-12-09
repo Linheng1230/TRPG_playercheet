@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const url=new URL("index.html?view=creator",process.env.QA_BASE||"http://127.0.0.1:"+server.address().port+"/").href;
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.QA_BROWSER||undefined});
  try{
  for(const width of [320,390,1440]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
@@ -26,7 +26,8 @@ const server=http.createServer((req,res)=>{
    S.cls=CLASSES.find(x=>x.n==="戰士");S.classLevels={"戰士":1};S.classConfirmed=true;
    S.level=1;S.method="array";renderMethod();go(2);update();
   });
-  await page.locator("#academyCoachLocate").click();
+  if(width>=700)await page.locator("#academyCoachLocate").click();
+  await page.waitForFunction(()=>document.querySelector(".dnd5r-guide-focus")?.id==="methodTabs");
   const focus=()=>page.evaluate(()=>document.querySelector(".dnd5r-guide-focus")?.id||"");
   assert.equal(await focus(),"methodTabs","guide step2 starts with method choice");
   // Official 2024 journey keeps its original order; pause the coach to opt in via native UI.
@@ -37,19 +38,22 @@ const server=http.createServer((req,res)=>{
   const note=await page.locator("#houseP0ModeNote").innerText();
   assert(/v12|雲端/.test(note)&&!/v0\.48/.test(note),"v12 Cloud limitation must be visible: "+note);
   await page.locator("#academyCoachToggle").click();
-  await page.locator("#academyCoachLocate").click();
+  if(width>=700)await page.locator("#academyCoachLocate").click();
+  if(width<700)await page.waitForFunction(()=>document.querySelector(".dnd5r-guide-focus")?.id==="methodTabs");
   let found=false;
   for(let i=0;i<7;i++){
    if(await focus()==="methodTabs"){found=true;break;}
-   if(!await page.locator("#journeyBack").isEnabled())break;
+   if(width<700||!await page.locator("#journeyBack").isEnabled())break;
    await page.locator("#journeyBack").click();
   }
   assert(found,"guide must point at existing method tabs");
   await page.locator("#houseOrderedMethod").click();
-  await page.locator("#academyCoachLocate").click();
+  if(width>=700)await page.locator("#academyCoachLocate").click();
+  await page.waitForFunction(()=>document.querySelector(".dnd5r-guide-focus")?.id==="houseRollGroups");
   assert.equal(await focus(),"houseRollGroups","guide must point to the one-time two-group roll");
   await page.locator("#houseRollGroups").click();
-  await page.locator("#academyCoachLocate").click();
+  if(width>=700)await page.locator("#academyCoachLocate").click();
+  await page.waitForFunction(()=>document.querySelector(".dnd5r-guide-focus")?.id==="houseOrderedArea");
   const group=await focus();
   assert.equal(group,"houseOrderedArea","guide must point to selecting a complete group: "+group);
   await page.locator('#houseOrderedArea [data-house-group="0"]').click();

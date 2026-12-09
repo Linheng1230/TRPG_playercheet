@@ -97,6 +97,7 @@ function badgeSelected(){
  card.append(badge);
 }
 const workspace=document.querySelector("main > .workspace");
+const mobileGuide=matchMedia("(max-width:700px)");
 const style=document.createElement("style");
 style.textContent=`
 .academy-quiz-inline-badge{display:block;color:#396148;font-size:12.5px;font-weight:700;margin:5px auto 0}
@@ -116,7 +117,20 @@ style.textContent=`
 #academyAbilitySuggestion button{min-height:44px;padding:8px 16px;border:1px solid #34594a;border-radius:7px;color:white;background:#34594a;font:inherit;font-weight:700;cursor:pointer}
 #academyAbilitySuggestion button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#academyGuidedCoach{top:0;padding:8px 11px;font-size:15px}#academyGuidedCoach:not(.is-collapsed){max-height:34vh;overflow:auto}#academyAbilitySuggestion{font-size:15px}}
-@media print{#academyGuidedCoach,#academyAbilitySuggestion{display:none!important}}
+#academyInlineHint{grid-column:1/-1;margin:8px 0;padding:8px 10px;border-inline-start:3px solid #52745b;background:#fbf5e7;color:#28372d;font-size:15px;line-height:1.5}
+#academyMobileClassRules>summary{min-height:44px;display:list-item;padding:10px 0;cursor:pointer}
+@media(max-width:700px){
+ #academyGuidedCoach .coach-body>p,#academyGuidedCoach .coach-body>small,#academyGuidedCoach .coach-body>.coach-acts{display:none}
+ #classGrid .class-confirm-controls:has(#academyCompareClasses) .btn-next{background:#34594a;color:#fff;border-color:#34594a}
+ #academyCompareClasses{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 10px;color:#315245;text-decoration:underline}
+ .dnd5r-guide-focus{outline-offset:0!important;box-shadow:none!important}
+ #journeyShade{box-shadow:0 0 0 100vmax rgba(23,30,25,.23)}
+ body[data-guide-mobile-creating] #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}
+ .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
+ .academy-step-rules>.step-hint{padding-inline-start:8px}
+ #classDetail[data-guide-compact] .row{word-break:normal}
+}
+@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
 `;
 document.head.append(style);
 const guide=document.createElement("aside");
@@ -204,7 +218,7 @@ next.onclick=()=>hintNext.click();
 close.onclick=()=>hintStop.click();
 const dialogOpen=()=>!!document.querySelector(".modal-bg.open,dialog[open],#sharedDicePanel:not([hidden])");
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"&&!event.defaultPrevented&&!pointer.hidden&&!dialogOpen()&&!event.target.matches("select,input,textarea")){
+ if(event.key==="Escape"&&!event.defaultPrevented&&(!pointer.hidden||inlineHint.isConnected||!!compactClass)&&!dialogOpen()&&!event.target.matches("select,input,textarea")){
   hintStop.click();document.getElementById("btnNewPlayerGuide")?.focus();
  }
 });
@@ -390,7 +404,82 @@ function targets(){
  const stop=rows.findIndex(x=>x.wait);
  return stop<0?rows:rows.slice(0,stop+1);
 }
+const inlineHint=document.createElement("p");
+inlineHint.id="academyInlineHint";inlineHint.setAttribute("role","status");
+let compactClass=null;
+function mobileClassPreview(){
+ const detail=document.getElementById("classDetail");
+ const confirm=document.querySelector(".step-panel[data-step='0'] .class-confirm-controls button.btn-next:enabled");
+ const selected=S.step===0&&!S.classConfirmed&&!S.dlcId?pendingClassChoice:null;
+ const show=mobileGuide.matches&&enabled&&!collapsed&&selected&&confirm&&detail&&!detail.hidden;
+ if(compactClass&&(!show||compactClass.confirm!==confirm||!compactClass.rules.isConnected)){
+  const {rules,title,intro,compare,original,confirm:button,oldLabel}=compactClass;
+  if(rules.isConnected){rules.before(...Array.from(rules.children).slice(1));rules.remove();title.hidden=false;intro.remove();delete detail.dataset.guideCompact;}
+  if(button.isConnected){button.textContent=oldLabel;original.hidden=false;compare.remove();}
+  compactClass=null;
+ }
+ if(!show||compactClass)return;
+ const [title,...rows]=detail.querySelectorAll(":scope > .row");
+ const original=confirm.parentElement.querySelector("strong");
+ if(!title||!rows.length||!original)return;
+ const rules=document.createElement("details");rules.id="academyMobileClassRules";
+ const summary=document.createElement("summary");summary.textContent="查看職業規則";
+ const intro=document.createElement("p");intro.textContent=displayName5R("classes",selected.n)+"｜還沒選定";
+ title.hidden=true;detail.dataset.guideCompact="";
+ detail.append(intro,rules);rules.append(summary,...rows);
+ const compare=document.createElement("a");compare.id="academyCompareClasses";compare.href="#classGrid";compare.textContent="繼續比較";
+ compare.onclick=event=>{
+  event.preventDefault();
+  const card=document.querySelector("#classGrid .pick-card.selected");
+  card?.scrollIntoView({block:"center"});card?.focus({preventScroll:true});
+ };
+ compactClass={rules,title,intro,compare,original,confirm,oldLabel:confirm.textContent};
+ original.hidden=true;confirm.textContent="選擇"+displayName5R("classes",selected.n);
+ confirm.after(compare);
+}
+function mobileNote(key,note){
+ const short={method:"第一次玩可選標準陣列。",suggest:"可套用建議分配，也能自己選。",class:"先點職業卡看看玩法。",confirmClass:"",kit:"選裝備或金幣。",gold:"按一下擲出起始金幣。",bg:"選一張背景卡。背景會給你技能或工具。",sp:"選一張物種卡，看天生能力。",speciesChoices:"核對並確認物種選項。",scoresOK:"確認屬性分數。檢定加的是調整值，不是屬性分數。",bonus:"分配背景加值。",houseRoll:"擲兩組屬性，只擲一次。",houseGroup:"兩組選一組，不能混搭或調換。",scores:"分配六項屬性，再確認。",skills:"選滿技能；有熟練的技能會加熟練加值。",skillsOK:"技能已選齊，請確認。",name:"取個名字。外貌和故事可以之後再填。",languagesOK:"語言已選齊，請確認。",order:"二選一。看卡片比較效果。",strike:"二選一。看卡片比較效果。",cant:"選滿戲法。戲法不消耗法術位。",book:"把法術加進法術書。",prep:"選滿準備法術。",classGear:"選職業裝備或金幣。",bgGear:"選背景裝備或金幣。",gearOK:"兩份都選好了，確認領取。",originReturn:"先回去完成背景與物種。",advance:S.step===7?"可以用自己的角色練擲骰。":"這一步完成了。", "#finalSheet .head-info":"這是你的角色卡。現在可以用它練擲骰。", ".ps-run-hud":"先看生命值、護甲和速度。不用扣血。"};
+ if(Object.hasOwn(short,key))return short[key];
+ if(key.startsWith("lang:"))return "選一種角色會說的語言。";
+ if(key.endsWith("Confirm"))return "核對目前選擇，再確認。";
+ if(key.endsWith("Options"))return "依畫面選滿欄位。";
+ if(key.startsWith("level:"))return "完成這項職業選擇。新手可先留在 1 級。";
+ if(key.startsWith("spells14:"))return "依畫面補完法術選擇。";
+ if(key.endsWith("Pick"))return "選一項物品，再領取方案 A。";
+ return note.split(/[。！]/,1)[0].replace(/。$/,"")+"。";
+}
+let stepRules=null;
+function foldStepRules(active){
+ const p=active?document.querySelector(".step-panel.active > .step-hint,.step-panel.active > .academy-step-rules > .step-hint"):null;
+ if(stepRules?.contains(p))return;
+ if(stepRules){stepRules.before(stepRules.lastElementChild);stepRules.remove();stepRules=null;}
+ if(!p)return;
+ stepRules=document.createElement("details");stepRules.className="academy-step-rules";
+ const title=document.createElement("summary");title.textContent="查看這一步的規則";
+ p.before(stepRules);stepRules.append(title,p);
+}
+function paintInline(el,note){
+ if(!note){inlineHint.remove();return;}
+ if(inlineHint.textContent!==note)inlineHint.textContent=note;
+ const anchor=el.closest("#finalSheet,.class-confirm-controls,.step-nav,.row")||(
+  el.matches("button,input,select")?el.parentElement:el);
+ if(inlineHint.nextElementSibling!==anchor)anchor.before(inlineHint);
+}
+// Briefly point out a newly available confirmation, never a choice or reading area.
+const mobileConfirmKeys=new Set(["skillsOK","languagesOK","scoresOK","gearOK"]);
+let mobileFocusTimer=0;
+function dismissMobileFocus(){
+ if(!mobileFocusTimer)return;
+ clearTimeout(mobileFocusTimer);mobileFocusTimer=0;shade.hidden=true;
+}
+for(const event of ["pointerdown","keydown"])document.addEventListener(event,dismissMobileFocus,true);
+function placeShade(r){
+ Object.assign(shade.style,{left:(r.left-5)+"px",top:(r.top-5)+"px",width:(r.width+10)+"px",height:(r.height+10)+"px"});
+ shade.hidden=false;
+}
 function clearPointer(){
+ dismissMobileFocus();
+ inlineHint.remove();
  if(activeHighlight)activeHighlight.classList.remove("dnd5r-guide-focus");
  activeHighlight=null;shade.hidden=true;pointer.hidden=true;
 }
@@ -404,8 +493,15 @@ function pointerSpace(){
 }
 function positionPointer(){
  shade.hidden=true;
- if(!enabled||collapsed||guide.hidden||!activeHighlight?.isConnected||dialogOpen()){pointer.hidden=true;return;}
+ if(!enabled||collapsed||guide.hidden||!activeHighlight?.isConnected||dialogOpen()){dismissMobileFocus();pointer.hidden=true;return;}
  const r=activeHighlight.getBoundingClientRect();
+ if(mobileGuide.matches){
+  pointer.hidden=true;
+  const top=document.querySelector("#stepNav")?.getBoundingClientRect().bottom||0;
+  if(mobileFocusTimer&&mobileConfirmKeys.has(currentKey)&&usable(activeHighlight)&&r.width>=4&&r.left>=0&&r.right<=innerWidth&&r.top>=Math.max(0,top)+6&&r.bottom<=innerHeight-6)placeShade(r);
+  return;
+ }
+ dismissMobileFocus();
  if(r.bottom<0||r.top>innerHeight||r.width<4){pointer.hidden=true;return;}
  const {top,height}=pointerSpace();
  let y=r.top-height-8;
@@ -415,10 +511,13 @@ function positionPointer(){
  const maxX=innerWidth-pointer.offsetWidth-8;
  pointer.style.left=Math.max(8,Math.min(maxX,r.left+Math.min(r.width*.4,115)))+"px";
  pointer.style.top=y+"px";
- Object.assign(shade.style,{left:(r.left-5)+"px",top:(r.top-5)+"px",width:(r.width+10)+"px",height:(r.height+10)+"px"});
- shade.hidden=false;
+ placeShade(r);
 }
 function paintHint(){
+ mobileClassPreview();
+ const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
+ document.body.toggleAttribute("data-guide-mobile-creating",creating);
+ foldStepRules(creating);
  if(!enabled||collapsed||guide.hidden){clearPointer();return;}
  const entries=targets();
  const old=currentKey;
@@ -446,11 +545,27 @@ function paintHint(){
  hintNext.disabled=next.disabled=locked;
  hintNext.textContent=next.textContent=label;
  close.hidden=hintStop.hidden=finish;
+ if(mobileGuide.matches){
+  paintInline(el,mobileNote(key,note));
+  if(old!==key){
+   dismissMobileFocus();
+   if(old&&mobileConfirmKeys.has(key)&&el.matches("button:enabled")&&!dialogOpen()){
+    mobileFocusTimer=setTimeout(dismissMobileFocus,1800);
+   }
+  }
+ }else inlineHint.remove();
  positionPointer();
- if(old!==key&&(follow||saved<0))requestAnimationFrame(locateHint);
+ if(old!==key&&(follow||saved<0)&&(!mobileGuide.matches||key==="confirmClass"))requestAnimationFrame(locateHint);
 }
 function locateHint(){
  if(!activeHighlight?.isConnected||collapsed||!enabled||dialogOpen())return;
+ if(mobileGuide.matches){
+  const target=currentKey==="confirmClass"?document.getElementById("classDetail"):inlineHint.isConnected?inlineHint:activeHighlight;
+  const sticky=Math.max(0,document.querySelector("#stepNav")?.getBoundingClientRect().bottom||0);
+  const y=target.getBoundingClientRect().top;
+  if(y<sticky+12||y>innerHeight-130)window.scrollBy({top:y-sticky-12,behavior:"instant"});
+  return;
+ }
  const {top,height}=pointerSpace();
  // Align the beginning even when the highlighted group is taller than the viewport.
  window.scrollBy({top:activeHighlight.getBoundingClientRect().top-top-height-18,behavior:"instant"});
@@ -472,7 +587,7 @@ hintNext.addEventListener("click",()=>move(1));
 hintLocate.addEventListener("click",()=>{paintHint();locateHint();});
 hintStop.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("dnd5r:guide-control",{detail:{action:"stop"}})));
 window.addEventListener("scroll",()=>requestAnimationFrame(positionPointer),{passive:true});
-window.addEventListener("resize",()=>requestAnimationFrame(locateHint),{passive:true});
+window.addEventListener("resize",()=>requestAnimationFrame(()=>{paintHint();if(!mobileGuide.matches)locateHint();}),{passive:true});
 const collapsedKey="dnd5r:creator:coachCollapsed:v1";
 const activeKey="dnd5r:creator:guideActive:v1";
 let enabled=!!quizEntry;
@@ -483,7 +598,7 @@ function setCollapsed(value){
  collapsed=!!value;guide.classList.toggle("is-collapsed",collapsed);
  toggle.textContent=collapsed?"展開教學":"收起引導";
  toggle.setAttribute("aria-expanded",String(!collapsed));
- if(collapsed)clearPointer();else requestAnimationFrame(paintHint);
+ if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
 const help=document.createElement("small");
@@ -548,9 +663,9 @@ function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();abilityBar();return;}
+  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");abilityBar();return;}
   guide.hidden=false;
-  if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));requestAnimationFrame(locateHint);}
+  if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
   if(S.step===1)preselectOrigin();
   const step=S.step;
   const count=S.ruleset==="2024"?9:8;
@@ -580,10 +695,12 @@ function onInteraction(event){
  if(control&&![7,11].includes(step)&&control.id!=="fName")follow=true;
  const pick=control?.matches("[data-classgear=A]")?"#classGearChoice24":control?.matches("[data-bggear=A]")?"#bgGearGame24":null;
  if(pick)requestedGearField=pick;
+ const compareClass=step===0&&control?.matches("#classGrid .pick-card")&&!S.classConfirmed;
  if(event.type==="change"&&control?.matches("#classGearChoice24,#bgGearGame24"))requestedGearField=null;
  requestAnimationFrame(()=>{
   update();
   if(!enabled||collapsed||step!==S.step||dialogOpen())return;
+  if(compareClass&&mobileGuide.matches&&currentKey==="confirmClass")locateHint();
   const field=pick&&find(pick);
   if(field&&!field.value&&activeHighlight===field)field.focus({preventScroll:true});
  });

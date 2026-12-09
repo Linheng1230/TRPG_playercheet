@@ -120,8 +120,9 @@ async function novice2014(browser,url){
   await page.locator("#firstVisitStartGuide").click();
   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
   await page.locator("#academyGuidedCoach").waitFor({state:"visible"});
-  assert.equal(await page.locator("#dnd5rGuidePointer").isVisible(),true);
-  if(await page.locator("#journeyNext").isEnabled())await page.locator("#journeyNext").click();
+  await page.locator("#academyInlineHint").waitFor({state:"visible"});
+  assert(await page.locator("#dnd5rGuidePointer").isHidden());
+  assert(await page.locator("#journeyShade").isHidden());
   await noOverflow(page,"novice 2014 390");
   await page.locator("#btnNewPlayerGuide").click();
   await page.locator("#firstVisitCloseGuide").click();
@@ -226,7 +227,7 @@ async function restore(browser,url){
  const serverInstance=server();
  await new Promise(resolve=>serverInstance.listen(0,"127.0.0.1",resolve));
  const url="http://127.0.0.1:"+serverInstance.address().port+"/";
- const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.QA_BROWSER||undefined,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   await experienced(browser,url);
   await noviceQuiz(browser,url);

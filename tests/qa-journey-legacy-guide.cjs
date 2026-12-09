@@ -8,6 +8,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),base
     await page.goto(base+"index.html?view=creator");
     await page.locator("#firstVisitBeginner").click();
     async function advance(id){
+     if(width<700){await page.locator(id).click();return;}
      for(let i=0;i<10;i++){
       await page.waitForFunction(()=>document.querySelector(".dnd5r-guide-focus"));
       await page.locator("#academyCoachLocate").click();
