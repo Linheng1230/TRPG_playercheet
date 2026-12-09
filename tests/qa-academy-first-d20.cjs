@@ -39,7 +39,12 @@ const contrast=(front,back)=>{
     return {welcome:text("#academyContentTitle"),intro:text("#academyFirstDiceLesson"),links:[["#academyContinueQuiz","./academy.html?step=quiz.intro"],["#academyChooseRules","./index.html?view=creator"]].map(([sel,href])=>document.querySelector(sel)?.getAttribute("href")===href),scrollWidth:document.documentElement.scrollWidth,styles:{roll:cs(".academy-d20-number-roll"),bonus:cs(".academy-d20-number-bonus"),dc:cs(".academy-d20-target"),paragraph:{...cs(".academy-d20-explain p"),background:cs(".academy-first-dice").background}},storage:JSON.stringify({...localStorage})};
    });
    assert(meta.intro.includes("二十面骰")&&meta.intro.includes("DM（主持人）")&&meta.intro.includes("敏捷（隱匿）檢定")&&meta.intro.includes("沒有隱匿熟練"));
-   assert(meta.intro.includes("有對應熟練才加熟練加值")&&meta.intro.includes("一般能力檢定擲出 20 不自動成功")&&meta.intro.includes("護甲等級（AC）"));
+   assert(meta.intro.includes("有對應熟練才加熟練加值")&&meta.intro.includes("能力檢定擲出 20 不一定成功")&&meta.intro.includes("護甲等級（AC）"));
+   assert(!/(藍色|綠色|橘色)/.test(meta.intro),"colours clarify the UI, not the reading instructions");
+   assert.deepEqual(await page.locator(".academy-d20-number-label").allTextContents(),["骰點","敏捷調整值","總計"]);
+   assert.equal(await page.locator(".academy-d20-number-bonus strong").textContent(),"2","addition sign shown only once");
+   assert.equal(await page.locator(".academy-d20-target").textContent(),"難度（DC）12：總計達到 12 就成功。");
+   assert.equal(await page.locator("#academyD20Feedback").textContent(),"","no redundant pre-roll instructions");
    assert(meta.links.every(Boolean),"existing creators and quiz links must remain unchanged");
    assert((await page.locator("#academyRollJump").getAttribute("href"))==="#academyFirstDiceLesson","quick CTA jumps to teaching activity");
    assert(meta.styles.roll.background!==meta.styles.bonus.background&&meta.styles.bonus.background!==meta.styles.dc.background,"colours must encode distinct meanings");
@@ -58,7 +63,7 @@ const contrast=(front,back)=>{
     assert(Number.isInteger(result.n)&&result.n>=1&&result.n<=20);
     assert.equal(result.sum,result.n+2);
     assert.equal(result.outcome,result.sum>=12?"success":"failure");
-    assert(result.feedback.includes(String(result.n))&&result.feedback.includes(String(result.sum)));
+    assert.equal(result.feedback,result.outcome==="success"?"成功，你溜過橋了。":"失敗，哥布林發現你了。");
     assert.equal(result.aria,"polite");
     assert(result.scrollWidth<=width+1,"roll creates horizontal overflow");
     outcomes.add(result.outcome);
