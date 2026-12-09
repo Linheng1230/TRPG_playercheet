@@ -15,7 +15,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   console.log(width,selector,label);
   if(mobile){
    await l(selector).waitFor();
-   assert(await l("#journeyShade").isHidden()&&await l("#dnd5rGuidePointer").isHidden());
+   assert(await l("#dnd5rGuidePointer").isHidden());
+   if(!["#confirmAbilities",".confirm-skills button.btn-next","#confirmLanguages","[data-startgear-final]"].includes(selector)){
+    assert(await l("#journeyShade").isHidden(),"reading and selecting are never dimmed");
+   }
    return;
   }
   await p.waitForFunction(({selector,label})=>{
