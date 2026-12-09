@@ -122,7 +122,17 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await practice.locator("summary").click();
  await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
  await click(".fs-to-play");await active(11);
- await click("#psSkills summary");
+ const skillsJump=loc('.ps-jump-scroll [data-ps-jump="psSkills"]');
+ assert.equal(await skillsJump.getAttribute("aria-controls"),"psSkills");
+ assert.equal(await p.locator(".ps-jump-scroll button").nth(1).getAttribute("data-ps-jump"),"psSkills","skill checks follow the action shortcut");
+ assert(await skillsJump.evaluate(b=>b.getBoundingClientRect().right<=b.parentElement.getBoundingClientRect().right),"skill checks are reachable without swiping the rail");
+ await skillsJump.click();
+ assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
+ await p.waitForFunction(()=>{
+  const heading=document.querySelector("#psSkills summary").getBoundingClientRect();
+  const rail=document.querySelector(".ps-jump-nav").getBoundingClientRect();
+  return heading.top>=rail.bottom-2&&heading.bottom<=innerHeight;
+ });
  const skill=p.locator("#psSkills .ps-line").filter({hasText:/^運動（力量）/}).locator("[data-sd-expr]");
  assert.equal(await skill.getAttribute("data-sd-expr"),"1d20+5","STR 17 (+3, after Soldier background) and Athletics proficiency (+2)");
  await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
