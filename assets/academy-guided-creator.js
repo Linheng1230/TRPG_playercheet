@@ -200,7 +200,7 @@ function reviewFinish(){
   finish.dataset.review=signature;saveStatus.textContent="";
   missing.replaceChildren();
   for(const [i,label] of incomplete){const b=coachButton("academyReview"+i,"回到"+label);b.addEventListener("click",()=>go(i));missing.append(b);}
-  finishNote.textContent=incomplete.length?"還沒選齊，可以先存草稿。":"基本項目已核對。用這張角色卡練一次。";
+  finishNote.textContent=incomplete.length?"仍待確認，可先存草稿。":"基本項目已核對。用這張角色卡練一次。";
  }
  saveButton.disabled=!S.cls;
  if(S.ruleset==="2024"&&!S.dlcId&&!blocked){
