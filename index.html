@@ -271,7 +271,7 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .ability-mod-guide{margin:0 0 16px;color:var(--text);font-size:13.5px;line-height:1.7}
 .ability-mod-guide strong{color:var(--lapis)}
 .ability-mod-guide .examples{font-weight:700;white-space:normal}
-#initialSpellStatus[hidden]{display:none}
+#initialSpellStatus[hidden],#firstLevelHint[hidden]{display:none}
 .pb-info{margin:14px 0;padding:10px 18px;background:var(--panel);border:1px solid var(--line-soft);border-left:3px solid var(--lapis);font-size:13.5px;display:inline-block}
 .pb-info b{color:var(--lapis)}
 .pb-info.warn{border-left-color:var(--danger)}
@@ -1631,8 +1631,9 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 
   <!-- 第 6 步:升級 -->
   <section class="step-panel" data-step="5">
-    <h2 class="step-title">六、角色升級</h2>
-    <p class="step-hint">依據 2024 版規則推進等級:全部職業均在 3 級選擇子職業;熟練加值隨等級提高;在職業指定的等級獲得屬性值提升(或改選一項通用專長),19 級獲得史詩恩賜。生命值提升可按固定值或自行擲骰記錄。</p>
+    <h2 class="step-title" id="levelStepTitle">六、角色升級</h2>
+    <p class="pb-info" id="firstLevelHint" hidden></p>
+    <p class="step-hint" id="advancedLevelHint">依據 2024 版規則推進等級:全部職業均在 3 級選擇子職業;熟練加值隨等級提高;在職業指定的等級獲得屬性值提升(或改選一項通用專長),19 級獲得史詩恩賜。生命值提升可按固定值或自行擲骰記錄。</p>
     <div id="lvlBody"></div>
     <div class="step-nav">
       <button class="btn-back" data-go="4">← 返回</button>
@@ -6602,7 +6603,16 @@ function hpTotal(){
 
 /* ============ 步驟條 ============ */
 const STEP_NAMES=["職業","起源","屬性","技能","詳情／語言","升級","法術","角色卡","規則速查","法術圖鑑","商店購物","跑團狀態","角色百科","冒險圖鑑","初始裝備"];
+function mobileFirstLevel5R(){
+ return compactCreatorViewport.matches&&S.cls&&freshGuidedCharacterId&&S.id===freshGuidedCharacterId&&S.level===1&&
+  S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled();
+}
 function renderNav(){
+ const firstLevel=mobileFirstLevel5R();
+ $("levelStepTitle").textContent=firstLevel?"六、1 級特性":"六、角色升級";
+ $("next4").textContent=firstLevel?"下一步：1 級特性 →":"下一步:升級 →";
+ $("advancedLevelHint").hidden=!!firstLevel;
+ $("firstLevelHint").hidden=!firstLevel;
  const nav=$("stepNav"),uxSnapshot=window.SiteNavUX5R?.beforeRender?.(nav);nav.innerHTML="";
  $("next6").textContent=S.ruleset==="2024"?"下一步：初始裝備 →":"完成：檢視角色卡 →";
  const finalTitle=document.querySelector('section.step-panel[data-step="7"] > .step-title');
@@ -6620,7 +6630,7 @@ function renderNav(){
  if(current.steps.length>1){
    const secondary=document.createElement("div");secondary.className="nav-secondary";
    current.steps.forEach(i=>{
-     const n=i===1?"種族／背景":STEP_NAMES[i];
+     const n=i===1?"種族／背景":i===5&&firstLevel?"1 級特性":STEP_NAMES[i];
      const b=document.createElement("button");b.type="button";
      b.innerHTML=`<span class="no">${current.steps.indexOf(i)+1}</span>${n}`;
      if(i===S.step)b.classList.add("active");
@@ -7468,7 +7478,9 @@ function skillOriginRecovery(){
 }
 let pendingSkills=null;
 const compactCreatorViewport=matchMedia("(max-width:700px)");
-compactCreatorViewport.addEventListener("change",()=>{if(S.step===3)renderSkills();renderLanguages()});
+compactCreatorViewport.addEventListener("change",()=>{
+ renderNav();if(S.step===3)renderSkills();if(S.step===5)renderLevel();renderLanguages();
+});
 function renderSkills(){
  document.querySelector(".confirm-skills")?.remove();
  const g=$("skillGrid"),referenceWasOpen=g.querySelector(".creator-skill-reference")?.open;
@@ -8203,7 +8215,14 @@ function renderLevel(){
  const invalidMulti=S.ruleset==="2014"&&Object.keys(S.classLevels).length>1&&Object.keys(S.classLevels).some(n=>!meetsMultiReq(n));
   if(invalidMulti){const warning=document.createElement("div");warning.className="pb-info warn";warning.textContent="屬性修正後不符合兼職先決條件，請先修正屬性或兼職。";body.append(warning)}
   const needsConfirmation=invalidMulti||(pcLevel>=subLevel()&&!S.subConfirmed)||asiEntries().some(({className,lv,v})=>v?.t==="feat"&&v.feat&&!featIsConfirmed(className,lv))||(S.ruleset==="2024"&&S.level>=19&&!S.boonConfirmed)||(S.ruleset==="2024"&&S.cls.n==="野蠻人"&&pcLevel>=3&&!S.primalSkillConfirmed);
-  $("next5").disabled=needsConfirmation||houseP0PendingHp()>0||(S.ruleset==="2014"?!classChoicesReady14():!classChoicesReady2024());
+  const next=$("next5");
+  next.disabled=needsConfirmation||houseP0PendingHp()>0||(S.ruleset==="2014"?!classChoicesReady14():!classChoicesReady2024());
+  if(mobileFirstLevel5R()){
+    const left=mc-S.mastery.size;
+    $("firstLevelHint").textContent=!next.disabled?"不用升級，可以繼續。":left>0?
+      `不用升級。請選${S.mastery.size?"剩下的":""} ${left} 種武器，才能使用它們的精通效果。`:
+      "不用升級，完成下方的 1 級特性選擇即可。";
+  }
  syncGuidedSpellNavigation();
  window.CreatorUX5R?.afterRender("subclass");
  window.CreatorUX5R?.afterLevelRender?.();
@@ -11778,7 +11797,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-language-first"></script>
+<script src="assets/academy-guided-creator.js?v=20261210-first-level"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>

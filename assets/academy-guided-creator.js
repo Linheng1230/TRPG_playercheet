@@ -376,7 +376,7 @@ function targets(){
   const el=confirm||group(subclass)||field||group(chip)||find(root+"button.btn-next:enabled")||group(find(root+"button.skill-chip:enabled"));
   if(!el)break;
   const key=el.id||chip?.dataset.c24key||chip?.dataset.c14key||Array.from(document.querySelectorAll("#lvlBody *")).indexOf(el);
-  choice("level:"+key,el,confirm?"確認選到的職業能力。":field&&!subclass?"選一項職業能力。":chip?.hasAttribute("data-sub")?"比較子職業能力，選一個方向。":"維持 1 級，補齊這級的必選能力。");
+  choice("level:"+key,el,confirm?"確認選到的職業能力。":field&&!subclass?"選一項職業能力。":chip?.hasAttribute("data-sub")?"比較子職業能力，選一個方向。":chip===mastery&&mastery&&visible(document.getElementById("firstLevelHint"))?"點武器可選取，再點一次可取消。":"維持 1 級，補齊這級的必選能力。");
   break;
  }
  case 6:{
