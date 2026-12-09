@@ -9393,6 +9393,7 @@ function renderPlayStatusTab(){
    return;
   }
   const b=e.target.closest("button[data-ps-action]");if(!b||!root.contains(b))return;
+  if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
@@ -9869,6 +9870,15 @@ function rosterEntry(save){
    dlcId:typeof save.dlcId==="string"?save.dlcId:"",
    cls:save.cls,sub:subN,level:save.level,ts:save.ts,thumb:save.portrait||""};
 }
+// Save/reload must not give back resources already spent on another tab.
+let localPlayRevision=null;
+const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null]);
+const rememberPlayRevision5R=save=>{localPlayRevision={id:S.id,revision:playRevision5R(save)}};
+const playSaveConflict5R=save=>localPlayRevision?.id===S.id&&(!save||localPlayRevision.revision!==playRevision5R(save));
+function newestPlaySave5R(){
+ try{return JSON.parse(localStorage.getItem(SK.char(S.id))||"null")}catch(e){return null}
+}
+const warnPlaySaveConflict5R=()=>toast("其他分頁已更新跑團紀錄。請重新整理後再操作；本頁未覆寫存檔。");
 function saveCurrent(silent){
  if(S.spChoices?.wowOriginId!==undefined&&!wowOriginInfo5R()){if(!silent)toast("WoW 物種來源未通過驗證");return false;}
  if(S.wowClassId&&!wowPrivateProvider5R()){if(!silent)toast("WoW 私人規則授權未載入；原始角色保持不變");return false;}
@@ -9877,6 +9887,7 @@ function saveCurrent(silent){
  try{
   const previous=JSON.parse(localStorage.getItem(SK.char(S.id))||"null");
   if(houseP0SaveConflict(previous)){toast("房規紀錄已有更新，請重新開啟本角色；未覆寫舊紀錄");return false}
+  if(playSaveConflict5R(previous)){warnPlaySaveConflict5R();return false}
  }catch(e){if(houseP0Enabled()){toast("無法驗證既有房規紀錄");return false}}
  // Never let an older tab overwrite the first saved dice with an empty pool.
  if(S.id&&!S.rolled.length){
@@ -9887,7 +9898,7 @@ function saveCurrent(silent){
  const save=serialize();
  const p=PROG[save.cls];
  if(!save.wowClassId&&save.sub!=null&&p&&p.subs[save.sub])save.subName=p.subs[save.sub].n;
- try{localStorage.setItem(SK.char(S.id),JSON.stringify(save))}catch(e){
+ try{localStorage.setItem(SK.char(S.id),JSON.stringify(save));rememberPlayRevision5R(save)}catch(e){
    toast(S.portrait?"儲存空間不足 — 試試移除畫像或換更小的圖":"儲存空間不足,儲存失敗");return false}
  const r=getRoster().filter(x=>x.id!==S.id);
  r.unshift(rosterEntry(save));setRoster(r);
@@ -9899,6 +9910,7 @@ window.addEventListener("storage",event=>{
   if(!S.id||event.key!==SK.char(S.id)||!event.newValue)return;
   try{const incoming=JSON.parse(event.newValue);
     if(houseP0SaveConflict(incoming)){toast("另一分頁已有新的房規紀錄，請重新開啟本角色");return}
+    if(playSaveConflict5R(incoming))warnPlaySaveConflict5R();
     if(incoming.id===S.id&&!S.rolled.length&&Array.isArray(incoming.rolled)&&incoming.rolled.length){
       S.rolled=[...incoming.rolled];renderMethod();
     }
@@ -9917,6 +9929,7 @@ function loadChar(id){
  if(!o){toast("讀取失敗");return}
  const r=deserialize(o);
  if(!r.ok){toast("此角色目前無法載入；原始存檔已保留");alert((r.warn||[]).join("\n")||"角色載入失敗");return}
+ rememberPlayRevision5R(o);
  refreshAll();
  try{localStorage.setItem(SK.cur,S.id)}catch(e){}
  closeRoster();
@@ -11528,7 +11541,7 @@ $("closeLicense").onclick=()=>$("licenseModal").classList.remove("open");
 $("licenseModal").onclick=e=>{if(e.target.id==="licenseModal")$("licenseModal").classList.remove("open")};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeRoster();$("licenseModal").classList.remove("open");$("rulesetModal").classList.remove("open")}});
 $("actNew").onclick=newChar;
-$("actSaveNow").onclick=()=>{if(saveCurrent())renderRoster();else toast("目前環境無法使用瀏覽器儲存")};
+$("actSaveNow").onclick=()=>{if(saveCurrent())renderRoster();else if(!playSaveConflict5R(newestPlaySave5R()))toast("目前環境無法使用瀏覽器儲存")};
 $("actExportAll").onclick=exportAll;
 $("actImport").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=e=>{
@@ -11564,6 +11577,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
      if(cur){
        const o=JSON.parse(localStorage.getItem(SK.char(cur))||"null");
        if(o){const result=deserialize(o);restored=!!result.ok}
+       if(restored)rememberPlayRevision5R(o);
      }
    }catch(e){}
  }
