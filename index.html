@@ -11576,7 +11576,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
      const cur=localStorage.getItem(SK.cur);
      if(cur){
        const o=JSON.parse(localStorage.getItem(SK.char(cur))||"null");
-       if(o){const result=deserialize(o);restored=!!result.ok;if(restored)rememberPlayRevision5R(o)}
+       if(o){const result=deserialize(o);restored=!!result.ok}
+       if(restored)rememberPlayRevision5R(o);
      }
    }catch(e){}
  }
