@@ -151,6 +151,20 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await active(2);
  await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");if(width>=700)await click("#next2");
  await active(3);
+ if(width<700){
+  const archive=loc("#skillGrid .creator-skill-reference");
+  assert.equal(await archive.evaluate(el=>el.open),false);
+  const available=await p.evaluate(()=>classSkillPool(S.cls).filter(n=>!skillPriorGrantSources().has(n)));
+  assert.deepEqual((await p.locator("#skillGrid .skill-chip:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.skill))).sort(),available.sort());
+  assert.equal(await p.locator("#skillGrid .skill-chip").count(),18);
+  assert.match(await loc("#classSkillSummary").innerText(),/選 2 項職業技能.*熟練加值.*\+2/);
+  const athletics=archive.locator('[data-skill="運動"]');
+  assert(await athletics.isHidden(),"initially only legal class choices are shown");
+  await archive.locator("summary").click();
+  assert(await athletics.isVisible()&&await athletics.isDisabled(),"read existing background proficiency without selecting it");
+  assert.match(await athletics.innerText(),/已擁有（背景）/);
+  await archive.locator("summary").click();
+ }
  for(let i=0;i<12&&!await loc(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):not(:disabled)");
  if(width<700){
   const confirm=loc(".confirm-skills button.btn-next");

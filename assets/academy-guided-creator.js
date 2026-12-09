@@ -333,7 +333,8 @@ function targets(){
  }
  case 3:{
   const ok=find(".confirm-skills button.btn-next:enabled");
-  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"技能已選齊。":"選滿技能；熟練的技能擲骰會加成。");
+  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"技能已選齊。":
+   find("#skillGrid .creator-skill-reference")?"看卡片用途，挑你想常用的技能。":"選滿技能；熟練的技能擲骰會加成。");
   break;
  }
  case 4:{
