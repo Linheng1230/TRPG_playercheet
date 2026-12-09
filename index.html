@@ -319,6 +319,9 @@ select:focus,input:focus,textarea:focus{outline:1.5px solid var(--gold);outline-
 #skillGrid .creator-skill-heading{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;line-height:1.5;color:var(--parch)}
 #skillGrid .creator-skill-heading small{font-size:12px;font-weight:400;color:var(--muted)}
 #skillGrid .creator-skill-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#skillGrid .creator-skill-reference{grid-column:1/-1}
+#skillGrid .creator-skill-reference>summary{min-height:44px;padding:10px 0;color:var(--leaf);cursor:pointer}
+#skillGrid .creator-skill-reference[open]>.creator-skill-group{margin-top:8px}
 #skillGrid .creator-skill-card{display:block;min-width:0;width:100%;border:1px solid var(--line-soft);border-left:3px solid transparent;border-radius:5px;padding:10px 12px;text-align:left;line-height:1.55}
 #skillGrid .creator-skill-name{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700}
 #skillGrid .creator-skill-state{color:var(--muted);font-size:12px;font-family:var(--sans);font-weight:400}
@@ -7437,12 +7440,17 @@ function skillOriginRecovery(){
  return {needed:true,ready:true,summary};
 }
 let pendingSkills=null;
+const compactSkillViewport=matchMedia("(max-width:700px)");
+compactSkillViewport.addEventListener("change",()=>{if(S.step===3)renderSkills()});
 function renderSkills(){
  document.querySelector(".confirm-skills")?.remove();
- const g=$("skillGrid");g.innerHTML="";g.classList.add("creator-skill-groups");
+ const g=$("skillGrid"),referenceWasOpen=g.querySelector(".creator-skill-reference")?.open;
+ g.innerHTML="";g.classList.add("creator-skill-groups");
  if(!S.cls||!S.bg){$("classSkillSummary").textContent="";$("skillHint").textContent="請先完成職業與背景的選擇。";return}
  $("classSkillSummary").textContent=classSkillSummaryText5R(S.cls);
- const owned=skillPriorGrantSources(),racialChoices=speciesSkillChoices14();
+ const owned=skillPriorGrantSources(),racialChoices=speciesSkillChoices14(),pool=classSkillPool(S.cls);
+ const compact=compactSkillViewport.matches&&freshGuidedCharacterId&&S.id===freshGuidedCharacterId&&S.level===1&&
+  S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&!S.skillsConfirmed&&pool.some(n=>!owned.has(n));
  // 舊版存檔含重複熟練時，重新開放可選職業技能名額。
  if(!S.skillsConfirmed)S.skills=new Set([...S.skills].filter(n=>classSkillPool(S.cls).includes(n)&&!owned.has(n)));
  const selected=S.skills;
@@ -7488,6 +7496,25 @@ function renderSkills(){
     }
     groupLists.get(sk.a).appendChild(b);
   });
+ if(compact){
+  $("classSkillSummary").textContent=`選 ${S.cls.skc} 項職業技能。熟練時，該技能檢定加上熟練加值（目前 +${pb()}）。`;
+  const reference=document.createElement("details"),summary=document.createElement("summary");
+  reference.className="creator-skill-reference";reference.open=!!referenceWasOpen;
+  summary.textContent="查看已擁有與本職不可選的技能";reference.append(summary);
+  const updateCount=(group,n)=>{group.querySelector(".creator-skill-heading small").textContent=n+" 項技能"};
+  for(const group of [...g.children]){
+   const cards=group.querySelector(".creator-skill-cards");
+   const selectable=cards.querySelectorAll("button:not(:disabled)").length;
+   if(!selectable){reference.append(group);continue}
+   const other=[...cards.querySelectorAll("button:disabled")];
+   if(!other.length)continue;
+   const archived=group.cloneNode(false),heading=group.firstElementChild.cloneNode(true),list=cards.cloneNode(false);
+   heading.id+="-reference";archived.setAttribute("aria-labelledby",heading.id);
+   list.append(...other);archived.append(heading,list);
+   updateCount(group,selectable);updateCount(archived,other.length);reference.append(archived);
+  }
+  g.append(reference);
+ }
  const bar=document.createElement("div");bar.className="class-confirm-controls confirm-skills";
  const count=selected.size,label=document.createElement("strong");
  if(S.skillsConfirmed){
@@ -11724,7 +11751,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-ability-bonus-preview"></script>
+<script src="assets/academy-guided-creator.js?v=20261210-skill-options"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>

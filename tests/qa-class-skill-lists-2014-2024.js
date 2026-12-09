@@ -84,8 +84,23 @@ async function setClass(page,name){
    page.once("dialog",d=>d.accept());await page.locator("#confirmAbilities").click();
    await go(page,3);
    const text=await page.locator("#classSkillSummary").textContent();
-   assert(text.includes("職業技能：任選 "+(cls==="遊蕩者"?4:2)+" 項"),"step 4 summary count");
-   assert.equal(await page.locator("#skillGrid button[data-skill]").count(),18,"18 skills still visible");
+   const count=cls==="遊蕩者"?4:2;
+   const reference=page.locator("#skillGrid .creator-skill-reference");
+   const all=page.locator("#skillGrid button[data-skill]");
+   assert.equal(await all.count(),18,"all 18 skills remain available for reference");
+   if(edition==="2024"){
+    assert(text.includes("選 "+count+" 項職業技能"),"mobile summary preserves the exact choice count");
+    assert.equal(await reference.count(),1);
+    const cards=await all.evaluateAll(nodes=>nodes.map(n=>({name:n.dataset.skill,owned:n.hasAttribute("data-skill-owned")})));
+    const allowed=new Set(chosenNames(edition,cls,list.find(row=>row[0]===cls)[2]));
+    assert.deepEqual((await page.locator("#skillGrid button[data-skill]:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.skill))).sort(),
+     cards.filter(card=>allowed.has(card.name)&&!card.owned).map(card=>card.name).sort(),"only legal non-owned skills initially visible");
+    await reference.locator("summary").click();
+   }else{
+    assert(text.includes("職業技能：任選 "+count+" 項"),"2014 summary count");
+    assert.equal(await reference.count(),0,"2014 keeps its existing layout");
+   }
+   assert.equal(await page.locator("#skillGrid button[data-skill]:visible").count(),18,"all 18 cards are readable");
    if(cls==="戰士")assert.equal(await page.locator('#skillGrid button[data-skill="說服"]').isDisabled(),edition==="2014","fighter PHB edition pool");
    if(cls==="遊蕩者")assert.equal(await page.locator('#skillGrid button[data-skill="表演"]').isDisabled(),edition==="2024","rogue PHB edition pool");
    await page.locator("#skillGrid").screenshot({path:"tmp/qa-class-skills/skills-"+edition+"-"+cls+".png"});

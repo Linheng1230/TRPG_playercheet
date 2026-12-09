@@ -53,11 +53,20 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
    await page.locator("#confirmAbilities").click();
    await go(page,3);
    const survival=skill(page,"求生");
+   const reference=page.locator("#skillGrid .creator-skill-reference");
+   if(width===390){
+    assert.equal(await reference.count(),1,"fresh 2024 mobile has the reference disclosure");
+    assert(await survival.isHidden(),"species proficiency starts under the disclosure");
+    await reference.locator("summary").click();
+   }else assert.equal(await reference.count(),0,"desktop retains all skill cards");
+   assert(await survival.isVisible(),"players can read the species proficiency label");
    assert(await survival.isDisabled(),"2024 species already owns survival");
    assert((await survival.innerText()).includes("已擁有（種族）"));
    assert.strictEqual(await survival.getAttribute("data-skill-owned"),"種族");
    assert(await skill(page,"醫藥").isDisabled(),"background fixed");
+   assert(await skill(page,"醫藥").isVisible(),"players can read background proficiency");
    assert((await skill(page,"醫藥").innerText()).includes("已擁有（背景）"));
+   if(width===390)await reference.locator("summary").click();
    assert(await page.locator("#next3").isDisabled(),"next stays disabled until explicitly locked");
    await skill(page,"自然").click();await skill(page,"洞悉").click();
    assert.strictEqual(await page.locator(".confirm-skills strong").innerText(),"已選 2／2 項職業技能");

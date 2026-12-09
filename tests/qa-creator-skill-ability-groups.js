@@ -7,11 +7,14 @@ const counts=[1,3,0,5,5,4];
 async function setup(page,edition){
  await page.goto(URL+"?creator-skill-groups="+edition+"-"+Date.now(),{waitUntil:"networkidle"});
  await page.evaluate(edition=>{
+   // This inventory fixture represents a reopened character; fresh mobile choices are covered by the novice journey.
+   freshGuidedCharacterId=null;
    S.ruleset=edition;
    S.cls=CLASSES.find(x=>x.n==="德魯伊");
    S.bg=(edition==="2014"?BACKGROUNDS_2014:BACKGROUNDS_2024).find(x=>x.n==="隱士");
    S.sp=(edition==="2014"?SPECIES_2014:SPECIES_2024).find(x=>x.n==="人類");
    if(!S.cls||!S.bg||!S.sp)throw Error("test fixture class/background/species missing");
+   S.classConfirmed=S.bgConfirmed=S.spConfirmed=S.speciesChoicesConfirmed=true;
    S.skills=new Set();
    S.skillsConfirmed=false;
    S.spChoices={};
