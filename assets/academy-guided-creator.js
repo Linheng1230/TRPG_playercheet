@@ -124,6 +124,7 @@ style.textContent=`
  #classGrid .class-confirm-controls:has(#academyCompareClasses) .btn-next{background:#34594a;color:#fff;border-color:#34594a}
  #academyCompareClasses{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 10px;color:#315245;text-decoration:underline}
  .dnd5r-guide-focus{outline-offset:0!important;box-shadow:none!important}
+ #journeyShade{box-shadow:0 0 0 100vmax rgba(23,30,25,.23)}
  body[data-guide-mobile-creating] :is(#stepNav .nav-primary,#sharedDiceDock .sd-toggle[aria-expanded="false"]){display:none!important}
  .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
  .academy-step-rules>.step-hint{padding-inline-start:8px}
@@ -464,7 +465,20 @@ function paintInline(el,note){
   el.matches("button,input,select")?el.parentElement:el);
  if(inlineHint.nextElementSibling!==anchor)anchor.before(inlineHint);
 }
+// Briefly point out a newly available confirmation, never a choice or reading area.
+const mobileConfirmKeys=new Set(["skillsOK","languagesOK","scoresOK","gearOK"]);
+let mobileFocusTimer=0;
+function dismissMobileFocus(){
+ if(!mobileFocusTimer)return;
+ clearTimeout(mobileFocusTimer);mobileFocusTimer=0;shade.hidden=true;
+}
+for(const event of ["pointerdown","keydown"])document.addEventListener(event,dismissMobileFocus,true);
+function placeShade(r){
+ Object.assign(shade.style,{left:(r.left-5)+"px",top:(r.top-5)+"px",width:(r.width+10)+"px",height:(r.height+10)+"px"});
+ shade.hidden=false;
+}
 function clearPointer(){
+ dismissMobileFocus();
  inlineHint.remove();
  if(activeHighlight)activeHighlight.classList.remove("dnd5r-guide-focus");
  activeHighlight=null;shade.hidden=true;pointer.hidden=true;
@@ -479,8 +493,15 @@ function pointerSpace(){
 }
 function positionPointer(){
  shade.hidden=true;
- if(mobileGuide.matches||!enabled||collapsed||guide.hidden||!activeHighlight?.isConnected||dialogOpen()){pointer.hidden=true;return;}
+ if(!enabled||collapsed||guide.hidden||!activeHighlight?.isConnected||dialogOpen()){dismissMobileFocus();pointer.hidden=true;return;}
  const r=activeHighlight.getBoundingClientRect();
+ if(mobileGuide.matches){
+  pointer.hidden=true;
+  const top=document.querySelector("#stepNav")?.getBoundingClientRect().bottom||0;
+  if(mobileFocusTimer&&mobileConfirmKeys.has(currentKey)&&usable(activeHighlight)&&r.width>=4&&r.left>=0&&r.right<=innerWidth&&r.top>=Math.max(0,top)+6&&r.bottom<=innerHeight-6)placeShade(r);
+  return;
+ }
+ dismissMobileFocus();
  if(r.bottom<0||r.top>innerHeight||r.width<4){pointer.hidden=true;return;}
  const {top,height}=pointerSpace();
  let y=r.top-height-8;
@@ -490,8 +511,7 @@ function positionPointer(){
  const maxX=innerWidth-pointer.offsetWidth-8;
  pointer.style.left=Math.max(8,Math.min(maxX,r.left+Math.min(r.width*.4,115)))+"px";
  pointer.style.top=y+"px";
- Object.assign(shade.style,{left:(r.left-5)+"px",top:(r.top-5)+"px",width:(r.width+10)+"px",height:(r.height+10)+"px"});
- shade.hidden=false;
+ placeShade(r);
 }
 function paintHint(){
  mobileClassPreview();
@@ -525,7 +545,15 @@ function paintHint(){
  hintNext.disabled=next.disabled=locked;
  hintNext.textContent=next.textContent=label;
  close.hidden=hintStop.hidden=finish;
- if(mobileGuide.matches)paintInline(el,mobileNote(key,note));else inlineHint.remove();
+ if(mobileGuide.matches){
+  paintInline(el,mobileNote(key,note));
+  if(old!==key){
+   dismissMobileFocus();
+   if(old&&mobileConfirmKeys.has(key)&&el.matches("button:enabled")&&!dialogOpen()){
+    mobileFocusTimer=setTimeout(dismissMobileFocus,1800);
+   }
+  }
+ }else inlineHint.remove();
  positionPointer();
  if(old!==key&&(follow||saved<0)&&(!mobileGuide.matches||key==="confirmClass"))requestAnimationFrame(locateHint);
 }

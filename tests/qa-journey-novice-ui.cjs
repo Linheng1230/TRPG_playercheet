@@ -38,6 +38,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
    assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());
    await click("#academyMobileClassRules > summary");
    assert(await loc("#academyMobileClassRules [data-class-skill-list]").isVisible());
+   assert(await loc("#journeyShade").isHidden(),"rules and class comparison never darken");
    await click("#academyCompareClasses");
    assert.equal(await p.evaluate(()=>S.cls),null,"previewing and comparing never selects a class");
   }
@@ -71,6 +72,22 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");await click("#next2");
  await active(3);
  for(let i=0;i<12&&!await loc(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):not(:disabled)");
+ if(width<700){
+  const confirm=loc(".confirm-skills button.btn-next");
+  await confirm.scrollIntoViewIfNeeded();
+  await loc("#journeyShade").waitFor({state:"visible"});
+  assert(await loc("#dnd5rGuidePointer").isHidden(),"spotlight adds no floating coach");
+  assert(await p.evaluate(()=>{
+   const b=document.querySelector(".confirm-skills button.btn-next").getBoundingClientRect();
+   const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+   return !!hit?.closest(".confirm-skills button.btn-next");
+  }),"spotlight does not intercept the real button");
+  if(width===320)await loc("#journeyShade").waitFor({state:"hidden",timeout:2500});
+  else{
+   await p.keyboard.press("Shift");
+   await loc("#journeyShade").waitFor({state:"hidden"});
+  }
+ }
  await click(".confirm-skills button.btn-next");await click("#next3");
  await active(4);await loc("#fName").fill("教學驗收角色");
  await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");await click("#next4");
