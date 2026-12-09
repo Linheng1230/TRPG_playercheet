@@ -33,6 +33,26 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await active(0);
   assert.equal(await p.locator("#firstVisitGuideMenu.open").count(),0);
   assert.equal(await p.evaluate(()=>S.cls),null);
+  // The Paladin preview explains what each real value does before any commitment.
+  await click('#classGrid [data-class-name="聖武士"]');
+  const traits=p.locator("#classDetail .row [data-class-trait-help]");
+  if(width<700){
+   const summary=loc("#academyMobileClassRules > summary");
+   await summary.waitFor();
+   assert.match(await loc('#classDetail [data-class-trait-help="preview"]').innerText(),/短休回血/);
+   assert(await traits.first().isHidden(),"details are optional on mobile");
+   await summary.click();
+  }
+  assert.equal(await traits.count(),6);
+  for(const item of await traits.all())assert(await item.isVisible());
+  assert.match(await loc('[data-class-trait-help="hit-die"]').innerText(),/10 面骰.*短休.*不用擲骰/);
+  assert.match(await loc('[data-class-trait-help="save"]').innerText(),/抵抗.*熟練加值/);
+  assert.match(await loc('[data-class-trait-help="armor"]').innerText(),/不是領裝備.*盾牌/);
+  assert.match(await loc('[data-class-trait-help="weapon"]').innerText(),/命中.*不加在傷害/);
+  assert.match(await loc('[data-class-trait-help="skill"]').innerText(),/技能步驟.*熟練加值/);
+  assert.match(await loc('[data-class-trait-help="spell"]').innerText(),/法術命中.*抵抗法術/);
+  assert.equal(await p.evaluate(()=>S.cls),null,"reading what the traits mean is not class selection");
+  assert.equal(await p.locator(".class-confirm-controls button.btn-next:enabled").count(),1);
   if(width<700){
    await click('#classGrid [data-class-name="邪術師"]');
    await loc("#academyMobileClassRules").waitFor();
@@ -45,6 +65,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
    assert.equal(await p.evaluate(()=>S.cls),null,"previewing and comparing never selects a class");
   }
   await click('#classGrid [data-class-name="野蠻人"]');
+  assert.equal(await loc("#classDetail").locator('[data-class-trait-help="spell"]').count(),0,"no spellcasting hint on the Barbarian");
   if(width<700){
    await p.waitForFunction(()=>document.querySelector(".class-confirm-controls button.btn-next")?.textContent==="選擇野蠻人，繼續");
    assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());

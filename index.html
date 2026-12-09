@@ -304,6 +304,7 @@ select:focus,input:focus,textarea:focus{outline:1.5px solid var(--gold);outline-
 .skill-chip.fixed:disabled:hover{background:var(--panel2)}
 /* 第一、四步共用職業技能摘要，不影響其他技能或專長卡片。 */
 #classDetail .class-skill-choices{display:inline;line-height:1.75;overflow-wrap:anywhere;white-space:normal}
+#classDetail [data-class-trait-help]{display:block;color:var(--muted);font:14px/1.5 var(--sans);margin:2px 0 7px;overflow-wrap:anywhere}
 #classSkillSummary{margin:0 0 10px;padding:10px 12px;border-left:3px solid var(--gold);background:var(--panel2);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.75;overflow-wrap:anywhere}
 /* 創角技能分組專用，其他 .skill-grid / .skill-chip 不受影響。 */
 #skillGrid.creator-skill-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;background:transparent;border:0;align-items:start}
@@ -6686,11 +6687,15 @@ function renderClasses(){
  const previewClass=pendingClassChoice||S.cls;
  if(previewClass){
    d.hidden=false;
-   d.innerHTML=`<div class="row"><span class="label">${S.classConfirmed?"已確認職業":"職業資訊預覽（尚未確認）"}</span><b>${currentLabel||bilingualProperTitle5R("classes",previewClass.n)}</b></div><div class="row"><span class="label">生命骰</span><b>d${previewClass.hd}</b>(一級生命值 = ${previewClass.hd} + 體質調整值)</div>
-   <div class="row"><span class="label">豁免熟練</span><b>${previewClass.saves.map(k=>ABN[k]).join("、")}</b></div>
-   <div class="row"><span class="label">護甲訓練</span>${previewClass.armor}</div>
-   <div class="row"><span class="label">武器熟練</span>${previewClass.weapon}</div>
-   <div class="row"><span class="label">技能</span><span class="class-skill-choices" data-class-skill-list="${previewClass.n}">${classSkillSummaryText5R(previewClass)}</span>${previewClass.caster?`</div><div class="row"><span class="label">施法屬性</span><b>${previewClass.caster}</b>`:""}</div>${S.cls===previewClass?renderStartingGear2014():""}`;
+   const explain=S.ruleset==="2024"&&!S.dlcId&&!houseP0Enabled();
+   const row=(label,value,key,note)=>`<div class="row"><span class="label">${label}</span>${value}${explain?`<small data-class-trait-help="${key}">${note}</small>`:""}</div>`;
+   d.innerHTML=`<div class="row"><span class="label">${S.classConfirmed?"已確認職業":"職業資訊預覽（尚未確認）"}</span><b>${currentLabel||bilingualProperTitle5R("classes",previewClass.n)}</b></div>
+   ${row("生命骰",`<b>d${previewClass.hd}</b>（一級生命值 = ${previewClass.hd} + 體質調整值）`,"hit-die",`${previewClass.hd} 面骰，短休可花一顆回血；一級生命值不用擲骰。`)}
+   ${row("豁免熟練",`<b>${previewClass.saves.map(k=>ABN[k]).join("、")}</b>`,"save","抵抗法術或危險時，做這幾種豁免時，加上熟練加值。")}
+   ${row("護甲訓練",previewClass.armor,"armor","這是訓練，不是領裝備。沒受訓的護甲會妨礙力量／敏捷擲骰並阻止施法；盾牌沒受訓就不加護甲等級。")}
+   ${row("武器熟練",previewClass.weapon,"weapon","用熟練的武器攻擊，熟練加值加在命中，不加在傷害。")}
+   ${row("技能",`<span class="class-skill-choices" data-class-skill-list="${previewClass.n}">${classSkillSummaryText5R(previewClass)}</span>`,"skill","到技能步驟選擇。像說服或察覺，熟練的那項檢定才加熟練加值。")}
+   ${previewClass.caster?row("施法屬性",`<b>${previewClass.caster}</b>`,"spell","用這個屬性算你的法術命中與敵人抵抗法術的難度。"):""}${S.cls===previewClass?renderStartingGear2014():""}`;
  }else d.hidden=true;
  d.querySelectorAll("[data-start-mode]").forEach(btn=>btn.onclick=()=>setStartGearMode2014(btn.dataset.startMode));
  d.querySelectorAll("[data-sg14-choice]").forEach(btn=>btn.onclick=()=>{const i=btn.dataset.sg14Choice;S.startGear14[i]=+btn.dataset.choice;Object.keys(S.startGear14).filter(k=>k.startsWith(`wp_${i}_`)).forEach(k=>delete S.startGear14[k]);renderClasses();update();autoSave()});
@@ -11668,7 +11673,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261209-initial-spell-review"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-class-traits"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
