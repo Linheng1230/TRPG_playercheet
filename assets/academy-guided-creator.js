@@ -125,7 +125,7 @@ style.textContent=`
  #academyCompareClasses{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 10px;color:#315245;text-decoration:underline}
  .dnd5r-guide-focus{outline-offset:0!important;box-shadow:none!important}
  #journeyShade{box-shadow:0 0 0 100vmax rgba(23,30,25,.23)}
- body[data-guide-mobile-creating] :is(#stepNav .nav-primary,#sharedDiceDock .sd-toggle[aria-expanded="false"]){display:none!important}
+ body[data-guide-mobile-creating] #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}
  .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
  .academy-step-rules>.step-hint{padding-inline-start:8px}
  #classDetail[data-guide-compact] .row{word-break:normal}

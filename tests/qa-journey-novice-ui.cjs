@@ -15,7 +15,9 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
    assert(await loc("#academyCoachNext").isHidden(),"only native next actions on mobile");
    if(n!==7&&n!==11){
     await p.waitForFunction(()=>document.body.hasAttribute("data-guide-mobile-creating"));
-    assert(await loc("#stepNav .nav-primary").isHidden());
+    for(const name of ["角色創建","角色卡","跑團狀態"]){
+     assert(await loc("#stepNav .nav-primary").getByRole("button",{name,exact:true}).isVisible(),name+" stays available during the guide");
+    }
     if(n!==0||!await loc("#academyMobileClassRules").count())await loc(".step-panel.active #academyInlineHint").waitFor();
    }
   }
