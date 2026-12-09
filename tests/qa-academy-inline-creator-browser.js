@@ -57,7 +57,8 @@ async function quizToCreator(browser,width,recommendationRank){
   await page.screenshot({path:path.join(evidence,"inline-class-"+width+".png"),animations:"disabled"});
   await page.locator('[data-step="0"] .class-confirm-controls button').click();
   assert.equal(await page.evaluate(()=>S.classConfirmed),true);
-  await page.locator("#next0").click();
+  if(width>=700)await page.locator("#next0").click();
+  else assert.equal(await page.evaluate(()=>S.step),1,"mobile confirms and continues in one action");
   await page.waitForFunction(()=>S.bg&&S.sp);
   const origin=await page.evaluate(()=>({
    bg:S.bg?.n,sp:S.sp?.n,bgConfirmed:S.bgConfirmed,spConfirmed:S.spConfirmed

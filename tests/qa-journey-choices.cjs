@@ -33,14 +33,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  try{
  await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator");
  await click("#firstVisitBeginner");await click('#rulesetModal.open [data-ruleset="2024"]');await click("#firstVisitStartGuide");
- await click('#classGrid [data-class-name="'+profession+'"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");await advance("#next0");
+ await click('#classGrid [data-class-name="'+profession+'"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");if(!mobile)await advance("#next0");else await p.waitForFunction(()=>S.step===1);
  await p.locator("#bgGrid .pick-card").filter({hasText:"工匠"}).first().click();
  await mark("[data-bg24tool]");await pick("[data-bg24tool]");await mark("#bgDetail [data-originpick]");for(let i=0;i<3&&!await l(".confirm-bg button.btn-next").isEnabled();i++)await p.locator("#bgDetail [data-originpick]").nth(i).click();await mark(".confirm-bg button.btn-next");await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
- await pick('[data-spch="eSkill"]',"求生");await pick('[data-spch="eLine"]',"卓爾");await pick('[data-spch="eCast"]',"wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");await advance("#next1");
- if(!mobile)await click("#journeyNext");await mark("#academyApplySuggestedAbilities","下一步");await click("#academyApplySuggestedAbilities");await mark("#confirmAbilities");await click("#confirmAbilities");await advance("#next2");
+ await pick('[data-spch="eSkill"]',"求生");await pick('[data-spch="eLine"]',"卓爾");await pick('[data-spch="eCast"]',"wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");if(!mobile)await advance("#next1");else await p.waitForFunction(()=>S.step===2);
+ if(!mobile)await click("#journeyNext");await mark("#academyApplySuggestedAbilities","下一步");await click("#academyApplySuggestedAbilities");await mark("#confirmAbilities");await click("#confirmAbilities");if(!mobile)await advance("#next2");else await p.waitForFunction(()=>S.step===3);
  for(let i=0;i<6&&!await l(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):enabled");
- await mark(".confirm-skills button.btn-next");await click(".confirm-skills button.btn-next");await advance("#next3");await l("#fName").fill("吟遊教學");
+ await mark(".confirm-skills button.btn-next");await click(".confirm-skills button.btn-next");if(!mobile)await advance("#next3");else await p.waitForFunction(()=>S.step===4);await l("#fName").fill("吟遊教學");
  await mark("#fName","下一步");if(!mobile)await click("#journeyNext");
  await mark('[data-language="base1"]');await pick('[data-language="base1"]',"龍語");
  await mark('[data-language="base2"]');
@@ -55,7 +55,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  }
  if(!mobile){await click("#journeyBack");await mark('[data-language="base1"]',"下一步");await click("#journeyNext");}
  await pick('[data-language="base2"]',"矮人語");
- await mark("#confirmLanguages");await shot("languages");await click("#confirmLanguages");await advance("#next4");
+ await mark("#confirmLanguages");await shot("languages");await click("#confirmLanguages");if(!mobile)await advance("#next4");else await p.waitForFunction(()=>S.step===5);
  if(profession!=="吟遊詩人"){
   // Use both actual buttons across the matrix. The guide must never choose one.
   const order="#lvlBody [data-order]";

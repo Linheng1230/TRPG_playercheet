@@ -1059,6 +1059,9 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   .roster-row .racts{width:100%}
   .roster-row .racts button{flex:1}
 }
+@media (max-width:640px){
+  body:has(.step-panel.active[data-step="1"] #spDetail details[data-rule-condition][open]) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none}
+}
 @media (pointer:coarse){
   .ds-pips button{width:29px;height:29px}
   .slot-cell button,.res-row button{min-width:32px;min-height:29px}
@@ -1409,18 +1412,17 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 
 <div class="modal-bg" id="firstVisitModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitTitle">
   <div class="modal">
-    <h3 id="firstVisitTitle">你想怎麼開始這趟冒險？</h3>
-    <p class="first-visit-lead">選擇適合你的創角方式，下一步才會選擇 2014 或 2024 規則。</p>
+    <h3 id="firstVisitTitle">怎麼開始創角？</h3>
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitBeginner">
         <img src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
-        <strong>我是初學者，請教我如何創角</strong>
-        <span>從職業測驗認識玩法，跟著步驟提示完成第一張角色卡。</span>
+        <strong>第一次創角</strong>
+        <span>跟著提示做第一張角色卡。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitExpert">
         <img src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
-        <strong>我已熟悉如何創角</strong>
-        <span>直接選擇規則版本，自由建立角色。之後也能重新開啟教學。</span>
+        <strong>我會創角</strong>
+        <span>直接開始，隨時可開啟引導。</span>
       </button>
     </div>
   </div>
@@ -1432,16 +1434,16 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitStartGuide">
         <img src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
-        <strong>跟著步驟開始創角</strong>
-        <span>在實際操作的位置顯示提示，不替你選角色。</span>
+        <strong>開始創角</strong>
+        <span>跟著提示，不用先測驗。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitOpenQuiz">
         <img src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
-        <strong>做 10 題職業適性測驗</strong>
-        <span>找出適合自己的玩法，將建議帶回職業卡。</span>
+        <strong>先找適合的職業</strong>
+        <span>10 題，可跳過。</span>
       </button>
     </div>
-    <p id="firstVisitQuizNote" hidden>2014 規則可使用創角提示，職業測驗目前僅支援 2024。</p>
+    <p id="firstVisitQuizNote" hidden>職業測驗只支援 2024。</p>
     <div class="modal-acts"><button id="firstVisitCloseGuide" type="button">直接建立角色</button></div>
   </div>
 </div>
@@ -1670,7 +1672,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
         <option value="運動">爬上石牆（力量・運動）</option>
       </select>
       <p id="finalPracticeBonus"></p>
-      <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20</button>
+      <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20（20 面骰）</button>
       <p id="finalPracticeResult" role="status"></p>
     </details>
     <div class="final-sheet" id="finalSheet"></div>
@@ -5570,7 +5572,7 @@ function confirmLanguages(){
    locks[languageSlotKey(slot)]=value;
  }
  S.languageLocks=locks;
- renderLanguages();update();saveCurrent(true);
+ renderLanguages();update();saveCurrent(true);continueAfterGuidedConfirm(4);
 }
 function renderLanguages(){
  const src=$("languageSources"),choices=$("languageChoices"),sum=$("languageSummaryText"),bar=$("languageConfirmBar");if(!src||!choices||!sum||!bar)return;
@@ -6582,6 +6584,17 @@ function go(i){
  normalizeVisibleClassTerms5R();
 }
 
+// Mobile guide shortens the route, not the validation or the persistence.
+function guidedMobileConfirmContinues(){
+ return S.ruleset==="2024"&&!S.dlcId&&!houseP0Enabled()&&document.body.hasAttribute("data-guide-mobile-creating");
+}
+function continueAfterGuidedConfirm(step){
+ const next=$("next"+step);
+ if(S.step!==step||!guidedMobileConfirmContinues()||!next||next.disabled)return;
+ next.click();
+ const heading=document.querySelector(".step-panel.active > .step-title");
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+}
 /* ============ 第1步:職業 ============ */
 let pendingClassChoice=null;
 function renderClasses(){
@@ -6635,12 +6648,12 @@ function renderClasses(){
      if(!current)return;
      if(S.classConfirmed)return;
      const sameIdentity=S.cls?.n===current.n&&(!wowReady||S.wowClassId===currentWowId);
-     if(sameIdentity){S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();return}
+     if(sameIdentity){S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();continueAfterGuidedConfirm(0);return}
      const chosen=wowReady?[...g.querySelectorAll("[data-wow-class-id]")].find(el=>el.dataset.wowClassId===currentWowId):[...g.querySelectorAll("[data-class-name]")].find(el=>el.dataset.className===current.n);
      if(!chosen||typeof chosen._commitClass!=="function")return;
      pendingSkills=null;const selectedWowId=wowReady?currentWowId:null;
      chosen._commitClass();
-     if(S.cls?.n===current.n){S.wowClassId=selectedWowId;S.wowSpecializationId=null;S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave()}
+     if(S.cls?.n===current.n){S.wowClassId=selectedWowId;S.wowSpecializationId=null;S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();continueAfterGuidedConfirm(0)}
    };
  }
  g.after(controls);
@@ -6697,7 +6710,7 @@ function protectChoiceGrid(grid,kind,committed){
      if(!valid){renderOrigin();return}
 
      if(kind==="bg")S.bgConfirmed=true;else S.spConfirmed=true;
-     renderOrigin();update();autoSave();
+     renderOrigin();update();autoSave();continueAfterGuidedConfirm(1);
    };
    bar.append(title,button);
  }
@@ -7291,7 +7304,7 @@ function renderAbilityConfirm(){
 
 
 
-   S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();
+   S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();continueAfterGuidedConfirm(2);
  };
  bar.append(summary,btn);
 }
@@ -7427,7 +7440,7 @@ function renderSkills(){
      if(currentRecovery.needed){S.bgConfirmed=true;S.spConfirmed=true;if(S.ruleset==="2024"&&S.sp.ch?.length)S.speciesChoicesConfirmed=true;}
      S.skills=chosen;S.skillsConfirmed=true;pendingSkills=null;refreshCreatorSkillDependencies();
      if(currentRecovery.needed)renderOrigin();
-     renderSkills();update();autoSave();
+     renderSkills();update();autoSave();continueAfterGuidedConfirm(3);
    };
    bar.append(label,action);
  }
@@ -11048,7 +11061,7 @@ function renderFinalSkillPractice(){
  function showBonus(){
   const details=getDetails();
   roll.disabled=!details;
-  bonus.textContent=details?details.parts.map(p=>p.label+" "+fmt(p.amount)).join("、")+"｜難度 "+dc:"";
+  bonus.textContent=details?"練習難度 "+dc+"，達到就成功。":"";
   result.textContent="";
  }
  select.onchange=showBonus;
@@ -11059,7 +11072,8 @@ function renderFinalSkillPractice(){
    const outcome=window.SharedDiceCore.roll("1d20"+(details.total?fmt(details.total):""));
    const face=outcome.rolls[0]?.result,total=outcome.total;
    if(!Number.isInteger(face)||face<1||face>20||total!==face+details.total)throw new Error("Invalid practice roll");
-   result.textContent=face+" "+fmt(details.total)+" = "+total+"｜"+(total>=dc?"成功":"失敗");
+   const terms=details.parts.map(p=>(p.amount<0?" − ":" ＋ ")+p.label+" "+Math.abs(p.amount)).join("");
+   result.textContent="骰點 "+face+terms+" ＝ "+total+"｜"+(total>=dc?"成功":"失敗")+(details.trained?"":"（這項技能未熟練）");
   }catch(_){
    result.textContent="暫時無法擲骰，請再試一次。";
   }
@@ -11617,8 +11631,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261209-mobile-focus-nav"></script>
-<script src="assets/first-visit-onboarding-5r.js?v=20261209-guided-entry"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-short-guide"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=25b6e46c2ecef5bd"></script>

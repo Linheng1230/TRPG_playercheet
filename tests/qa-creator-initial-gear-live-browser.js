@@ -36,7 +36,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    assert.equal(await page.locator("#classGrid [data-class-name].selected").count(),1);
    await page.locator('[data-step="0"] .class-confirm-controls button').click();
    assert.equal(await page.evaluate(()=>S.cls.n),recommended);
-   await page.locator("#next0").click();
+   if(width>=700)await page.locator("#next0").click();
+   else assert.equal(await page.evaluate(()=>S.step),1,"the original mobile confirmation already advanced");
    await page.waitForFunction(()=>!!S.bg&&!!S.sp);
    const bg=await page.evaluate(()=>S.bg.n),sp=await page.evaluate(()=>S.sp.n);
    for(const sel of await page.locator("#bgDetail select[data-bg24tool]").all()){
@@ -62,7 +63,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    await page.locator(".confirm-sp button").click();
    assert.equal(await page.evaluate(()=>S.spConfirmed),true);
    assert.equal(await page.locator("#next1").isEnabled(),true,"must allow advancing to abilities");
-   await page.locator("#next1").click();
+   if(width>=700)await page.locator("#next1").click();
+   else assert.equal(await page.evaluate(()=>S.step),2,"the original mobile confirmation already advanced");
    assert.equal(await page.evaluate(()=>S.step),2,"real next1 click must navigate to abilities");
    await page.locator("#academyApplySuggestedAbilities").click();
    assert.equal(await page.locator("#confirmAbilities").isEnabled(),true,"background bonuses and ability values must satisfy existing gates");

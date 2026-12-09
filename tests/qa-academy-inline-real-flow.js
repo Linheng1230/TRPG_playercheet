@@ -33,7 +33,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    const chosen=caster?"術士":recommended;
    await page.locator('[data-step="0"] .class-confirm-controls button').click();
    assert.equal(await page.evaluate(()=>S.cls.n),chosen);
-   await page.locator("#next0").click();
+   if(width>=700)await page.locator("#next0").click();
+   else assert.equal(await page.evaluate(()=>S.step),1,"mobile confirm continues to origin");
    if(caster){
     await page.locator("#bgGrid .pick-card").filter({has:page.locator(".name",{hasText:/士兵/})}).click();
     await page.locator("#spGrid .pick-card").filter({has:page.locator(".name",{hasText:/矮人/})}).click();
@@ -63,11 +64,12 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    await page.locator(".confirm-sp button").click();
    assert.equal(await page.evaluate(()=>S.spConfirmed),true);
    assert.equal(await page.locator("#next1").isEnabled(),true,"must allow advancing to abilities");
-   await page.locator("#next1").click();
-   assert.equal(await page.evaluate(()=>S.step),2,"real next1 click must navigate to abilities");
+   if(width>=700)await page.locator("#next1").click();
+   assert.equal(await page.evaluate(()=>S.step),2,"final origin confirmation must navigate to abilities");
    await page.locator("#academyApplySuggestedAbilities").click();
    assert.equal(await page.locator("#confirmAbilities").isEnabled(),true,"background bonuses and ability values must satisfy existing gates");
    await page.locator("#confirmAbilities").click();
+   if(width<700)assert.equal(await page.evaluate(()=>S.step),3);
    assert.equal(await page.evaluate(()=>S.abilitiesConfirmed),true,"original final ability confirmation used");
    const snapshot=await page.evaluate(()=>({cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,base:S.base,bonus:S.bonus,classConfirmed:S.classConfirmed,bgConfirmed:S.bgConfirmed,spConfirmed:S.spConfirmed,abilityConfirmed:S.abilitiesConfirmed,step:S.step}));
    await page.reload({waitUntil:"domcontentloaded"});
@@ -87,7 +89,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    assert(await page.locator(".confirm-skills button").isEnabled());
    await page.locator(".confirm-skills button").click();
    assert(await page.evaluate(()=>skillsReady()));
-   await page.locator("#next3").click();
+   if(width>=700)await page.locator("#next3").click();
+   else assert.equal(await page.evaluate(()=>S.step),4);
    await page.locator("#fName").fill("QA 新手冒險者 "+width);
    await page.locator("#fPlayer").fill("QA");
    for(let i=0;i<12;i++){
@@ -98,7 +101,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    const confirmLang=page.locator("#confirmLanguages");
    if(await confirmLang.count()){assert(await confirmLang.isEnabled());await confirmLang.click();}
    assert(await page.evaluate(()=>languageSummary().confirmed));
-   await page.locator("#next4").click();
+   if(width>=700)await page.locator("#next4").click();
+   else assert.equal(await page.evaluate(()=>S.step),5);
    assert.equal(await page.evaluate(()=>S.level),1);
    assert.equal(await page.evaluate(()=>S.cls.n),chosen);
    const mastery=await page.evaluate(()=>masteryCount());
