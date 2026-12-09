@@ -183,14 +183,15 @@ finish.append(finishTitle,finishNote,missing,finishActions,saveStatus);body.appe
 function reviewFinish(){
  finish.hidden=S.step!==7;
  if(finish.hidden){practiceLink.remove();return;}
- // Use existing canonical checks for the stable initial steps. Higher-level
- // choices and spell review are intentionally not called a full legality gate.
+ // Preview and draft saving stay available; beginner practice requires a ready role.
+ const blocked=initialSpellBlock2024();
  const checks=[
   [0,"職業",!!S.cls&&!!S.classConfirmed&&startingGearReady2014()],
   [1,"背景／物種",!!S.bg&&!!S.sp&&!!S.bgConfirmed&&!!S.spConfirmed&&speciesChoicesReady()&&backgroundChoicesReady14()&&(S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed)],
   [2,"屬性",!!S.abilitiesConfirmed&&abilitiesReady()],
   [3,"技能",skillsReady()],
   [4,"角色資訊／語言",!!document.getElementById("fName")?.value.trim()&&languageSummary().confirmed],
+  ...(blocked?[[blocked.step,blocked.step===5?"專長法術":"法術",false]]:[]),
   ...(S.ruleset==="2024"?[[14,"初始裝備",isStartingGear24Final()]]:[])
  ];
  const incomplete=checks.filter(x=>!x[2]);
@@ -199,10 +200,10 @@ function reviewFinish(){
   finish.dataset.review=signature;saveStatus.textContent="";
   missing.replaceChildren();
   for(const [i,label] of incomplete){const b=coachButton("academyReview"+i,"回到"+label);b.addEventListener("click",()=>go(i));missing.append(b);}
-  finishNote.textContent=incomplete.length?"下列項目仍待確認，可先存草稿。":"基本項目已核對。用這張角色卡練一次。";
+  finishNote.textContent=incomplete.length?"仍待確認，可先存草稿。":"基本項目已核對。用這張角色卡練一次。";
  }
  saveButton.disabled=!S.cls;
- if(S.ruleset==="2024"&&!S.dlcId){
+ if(S.ruleset==="2024"&&!S.dlcId&&!blocked){
   const native=document.getElementById("finalSkillPractice");
   const inline=mobileGuide.matches&&!houseP0Enabled()&&!incomplete.length&&native&&!native.hidden&&
    !document.getElementById("next5").disabled&&!document.getElementById("next6").disabled;
@@ -210,6 +211,7 @@ function reviewFinish(){
   practiceLink.textContent=inline?"用這個角色練擲骰":"學習第一次跑團（2024）";
   finishActions.insertBefore(practiceLink,inline?saveButton:playButton);
  }else practiceLink.remove();
+ playButton.hidden=!!blocked;
  playButton.disabled=!S.cls;
 }
 header.append(heading,toggle);guide.append(header,body);workspace.prepend(guide);
@@ -416,7 +418,7 @@ function targets(){
   break;
  }
  }
- if(ready)add("advance",gate,S.step===6?"不用再選法術，可以繼續。":S.step===5?"第一次玩可以先留在 1 級。":"選擇已完成。");
+ if(ready)add("advance",gate,([6,14].includes(S.step)?initialSpellBlock2024()?.note:null)||(S.step===6?"法術已核對，可以繼續。":S.step===5?"第一次玩可以先留在 1 級。":"選擇已完成。"));
  const stop=rows.findIndex(x=>x.wait);
  return stop<0?rows:rows.slice(0,stop+1);
 }
@@ -692,7 +694,7 @@ function update(){
   const count=S.ruleset==="2024"?9:8;
   heading.textContent=step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
   reviewFinish();
-  message.textContent=step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術就前往裝備。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
+  message.textContent=step===6&&initialSpellBlock2024()?"選齊後就能繼續。":step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術，可以繼續。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));

@@ -184,12 +184,15 @@ function renderStartingGearStep24(){
  const el=document.getElementById("startingGearStepBody");
  const next=document.getElementById("nextGear");
  if(!el||!next)return;
+ next.textContent="完成：檢視角色卡 →";
  if(S.ruleset!=="2024"){
   el.textContent="PHB 2014 的起始裝備已在職業步驟選擇。";
   next.disabled=false;
   return;
  }
  next.disabled=!isStartingGear24Final();
+ const blocked=!next.disabled&&initialSpellBlock2024();
+ if(blocked)next.textContent=blocked.label;
  if(isStartingGear24Final()){
   const g=S.gear;
   el.innerHTML='<div class="play-box" data-startgear-complete>'+
