@@ -132,6 +132,41 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
  assert.deepEqual(await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
+ if(pathway==="direct"&&(width===390||width===1440)){
+  const read=page=>page.evaluate(()=>{
+   const saved=JSON.parse(localStorage.getItem("dnd5r:char:"+S.id));
+   return {id:S.id,spent:saved?.play?.res?.rage??0,hp:saved?.play?.hp,liveSpent:S.play.res.rage??0,liveHP:S.play.hp};
+  });
+  const enter=async page=>{
+   await page.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
+   await page.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
+   await page.locator("[data-ps-resource=rage]").waitFor();
+  };
+  const reopen=async page=>{await page.reload({waitUntil:"domcontentloaded"});await enter(page)};
+  const saved=(page,key,value)=>page.waitForFunction(([key,value])=>{
+   const play=JSON.parse(localStorage.getItem("dnd5r:char:"+S.id))?.play;
+   return (key==="rage"?play?.res?.rage:play?.hp)===value;
+  },[key,value]);
+  await enter(p);
+  const old=await ctx.newPage();
+  await old.goto(base+"index.html",{waitUntil:"domcontentloaded"});await enter(old);
+  const initial=await read(old);
+  await click('[data-ps-resource=rage] [data-ps-action=res][data-ps-delta="1"]');
+  await saved(p,"rage",1);
+  await reopen(p);
+  const spent={...initial,spent:1,liveSpent:1};
+  assert.deepEqual(await read(p),spent,"ordinary reload keeps spent rage");
+  await old.locator(".ps-run-hp [data-ps-action=damage1]").click();
+  assert.match(await old.locator("#toast").innerText(),/其他分頁已更新跑團紀錄/);
+  assert.equal((await read(old)).liveHP,initial.hp,"stale tab cannot apply damage from the wrong baseline");
+  await reopen(old);
+  assert.deepEqual(await read(old),spent,"stale tab reload cannot give spent rage back");
+  await old.locator(".ps-run-hp [data-ps-action=damage1]").click();
+  await saved(old,"hp",initial.hp-1);
+  await reopen(p);
+  assert.deepEqual(await read(p),{...spent,hp:initial.hp-1,liveHP:initial.hp-1},"after reloading, normal writes are accepted and the other tab cannot undo them");
+  await old.close();
+ }
  assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,pathway,JSON.stringify(snapshot));await ctx.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});
