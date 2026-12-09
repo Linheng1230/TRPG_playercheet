@@ -144,12 +144,17 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    // This is a disposable, normally created local QA role, never a real account.
    // Follow the actual character-to-practice link, then return to the same saved role.
    await page.locator("#academyFirstSession").click();
-   await page.waitForURL(/home\.html\?step=practice\.intro/);
-   await page.locator("details.academy-foundations-card").first().waitFor({state:"visible"});
-   assert.equal(await page.locator("details.academy-foundations-card").count(),12);
-   await page.getByRole("link",{name:"先回角色卡"}).click();
-   await page.waitForURL(/index\.html\?view=sheet/);
-   if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+   if(width<700){
+    assert(await page.locator("#finalSkillPractice").evaluate(el=>el.open));
+    assert.match(page.url(),/index\.html\?view=creator/);
+   }else{
+    await page.waitForURL(/home\.html\?step=practice\.intro/);
+    await page.locator("details.academy-foundations-card").first().waitFor({state:"visible"});
+    assert.equal(await page.locator("details.academy-foundations-card").count(),12);
+    await page.getByRole("link",{name:"先回角色卡"}).click();
+    await page.waitForURL(/index\.html\?view=sheet/);
+    if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+   }
    assert.equal(await page.evaluate(()=>S.id),completed.id);
    await page.locator(".fs-to-play").click();
    const diceReceipt=process.env.QA_SHARED_DICE==="1"?await require("./qa-shared-dice-real-player.cjs").exercise(page,{width,caster}):null;

@@ -101,7 +101,22 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
  assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
  const practice=p.locator("#finalSkillPractice");
- await practice.locator("summary").click();
+ if(width<700){
+  const cta=loc("#academyFirstSession");
+  assert.equal(await cta.getAttribute("href"),"#finalSkillPractice");
+  assert.equal(await cta.evaluate(el=>el.parentElement.firstElementChild===el),true);
+  assert(await cta.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }),"same-character practice must be visible and tappable before scrolling");
+  assert(await loc("#academyStartPlay").isEnabled(),"practice is optional");
+  const url=p.url();
+  await cta.click();
+  assert.equal(p.url(),url,"keep the character sheet route");
+  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
+  assert(await practice.evaluate(el=>el.open&&el.contains(document.activeElement)));
+  assert.equal(await p.locator("#finalPracticeRoll:visible").count(),1);
+ }else await practice.locator("summary").click();
  // Let the creator's debounced completion save finish before checking practice for writes.
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
