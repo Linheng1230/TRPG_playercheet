@@ -42,7 +42,7 @@ async function run(browser,width){
  page.on("dialog",d=>d.accept());
  try{
   await page.goto(base+"home.html",{waitUntil:"networkidle"});
-  await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+  await page.locator("#journeyTryDice").click();
   await page.waitForURL(/home\.html\?step=lesson\.welcome/);
       await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
   assert.equal(await page.locator("#academyQuiz").count(),1,"missing fit quiz entry");

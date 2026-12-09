@@ -2,13 +2,24 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR||path.join(require("node:os").tmpdir(),"dnd5r-novice-ui"); fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});try{
-for(const width of [390,1440]){
+for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390,"quiz"]]){
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));
  const loc=s=>p.locator(s).first(),click=s=>loc(s).click();
- const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));assert.equal(await loc("#academyGuidedCoach").isVisible(),true);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
+ const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));await loc("#academyGuidedCoach").waitFor({state:"visible"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
  await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
- await click('[data-journey-mode="novice"]');
+ if(pathway==="direct"){
+  await click('[data-journey-mode="novice"]');
+  await p.waitForURL(/index\.html\?view=creator&guide=start/);
+  await loc("#rulesetModal.open").waitFor();
+  assert.equal(await p.locator("#firstVisitModal.open").count(),0);
+  await click('#rulesetModal.open [data-ruleset="2024"]');
+  await active(0);
+  assert.equal(await p.locator("#firstVisitGuideMenu.open").count(),0);
+  assert.equal(await p.evaluate(()=>S.cls),null);
+  await click('#classGrid [data-class-name="野蠻人"]');
+ }else{
+ await click("#journeyTryDice");
  await p.waitForURL(/home\.html\?step=lesson\.welcome/);
  assert(await loc("#academyHome").isVisible());assert.equal(await p.locator("#site-account-root").count(),1);assert.equal(await p.locator("iframe").count(),0);
  await click("#academyRollD20");await click("#academyContinueQuiz");
@@ -19,6 +30,7 @@ for(const width of [390,1440]){
  if(await loc("#rulesetModal.open").isVisible())await click("#closeRuleset");
  await active(0);
  assert.equal(await p.evaluate(()=>S.cls),null);
+ }
  await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");await click("#next0");
  await active(1);
  await p.locator("#bgGrid .pick-card").filter({hasText:"士兵"}).first().click();
@@ -40,12 +52,18 @@ for(const width of [390,1440]){
  await active(7);
  const snapshot=await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
  assert(snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
- await p.screenshot({path:path.join(out,"novice-sheet-"+width+".png")});
+ await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
  await click(".fs-to-play");await active(11);
+ await click("#psSkills summary");
+ const skill=p.locator("#psSkills .ps-line").filter({hasText:/^運動（力量）/}).locator("[data-sd-expr]");
+ assert.equal(await skill.getAttribute("data-sd-expr"),"1d20+5","STR 17 (+3, after Soldier background) and Athletics proficiency (+2)");
+ await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
+ assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
  await click("#psStats summary");await click("#psStats [data-sd-expr]");assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
- await p.screenshot({path:path.join(out,"novice-play-"+width+".png")});
+ await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
  assert.deepEqual(await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
- assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,JSON.stringify(snapshot));await ctx.close();
+ assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,pathway,JSON.stringify(snapshot));await ctx.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});

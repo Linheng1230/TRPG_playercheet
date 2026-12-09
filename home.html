@@ -26,7 +26,7 @@
   <header class="wcs-hero">
     <p class="wcs-kicker">DUNGEONS &amp; DRAGONS · 5R</p>
     <h1 class="wcs-hero-title">你的冒險，從這裡開始</h1>
-    <p class="wcs-hero-sub">第一次玩也沒關係。從選擇玩法、建立角色到第一次跑團，跟著指引一步一步完成。學習與本機創角不需要登入。</p>
+    <p class="wcs-hero-sub">第一次玩也可以邊做邊學。創角不用登入。</p>
   </header>
   <div class="journey-inner">
     <section id="academyHome" class="academy-dossier" hidden aria-label="新手引導">
@@ -49,11 +49,10 @@
 </section>
     <section aria-labelledby="journey-start-title">
       <h2 class="journey-heading" id="journey-start-title">你今天想做什麼？</h2>
-      <p class="journey-intro">選擇一個適合目前進度的入口，不必先認識所有工具。</p>
       <div class="journey-paths">
-        <a class="journey-path journey-path--new" href="./home.html?step=lesson.welcome" data-journey-mode="novice" aria-label="我是新手，先學怎麼創建角色">
+        <a class="journey-path journey-path--new" href="./index.html?view=creator&amp;guide=start" data-journey-mode="novice" aria-label="建立我的第一個角色">
           <span class="journey-path-art"><img src="./assets/art/watercolor-academy/web/icons/book.webp" alt=""></span>
-          <strong>我是新手</strong><p>先認識 D&D 的玩法，選擇規則版本，再跟著指引做出第一張角色卡。</p><span class="journey-cta">開始新手旅程</span>
+          <strong>我是新手</strong><p>跟著提示創角，不必先讀規則。</p><span class="journey-cta">建立我的第一個角色</span>
         </a>
         <a class="journey-path wcs-home-card" href="./index.html?view=creator" data-route="creator" data-journey-mode="expert" aria-label="我已經會創角，直接開始">
           <span class="wcs-entry-art journey-path-art"><img class="wcs-alpha-icon" src="./assets/watercolor-icons-alpha/creator.png?v=original-watercolor-v3" alt=""></span>
@@ -64,7 +63,7 @@
           <strong>我已有角色</strong><p>讀取本機角色、匯入 JSON 備份，或前往雲端角色庫。</p><span class="journey-cta">開啟角色庫</span>
         </a>
       </div>
-      <p class="journey-hint">第一次玩？D&amp;D 是大家共同描述冒險、用角色能力與骰子判定結果的桌上角色扮演遊戲。DM（主持人）描述世界，玩家決定角色要做什麼。</p>
+      <p class="journey-hint">想先找玩法？ <a class="academy-button secondary" id="journeyTryDice" href="./home.html?step=lesson.welcome">試擲第一顆骰子</a></p>
       <p class="journey-practice-link">已經建立角色，想練習怎麼跑團？ <a href="./home.html?step=practice.intro" id="journeyPractice">第一次跑團練習（2024）</a> <span>不用登入，也不會改動角色。</span></p>
       <details class="journey-primer">
         <summary>在第一次冒險前，我需要學會什麼？</summary>
@@ -90,7 +89,7 @@
     </footer>
   </div>
 </main>
-<script src="./assets/player-journey-home-5r.js?v=20261205-inline-home" defer></script>
+<script src="./assets/player-journey-home-5r.js?v=20261209-guided-entry" defer></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 </body>
 </html>

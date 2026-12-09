@@ -15,7 +15,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port+"/";
  let browser;
  try{
-  browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
+  browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:process.env.CI?{}:{channel:"chrome"})});
   for(const width of [320,390,768,1440,2560]){
    const context=await browser.newContext({viewport:{width,height:900}});const page=await context.newPage();const errors=[],failed=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base)&&/\.(?:js|css|webp|png|html)(?:\?|$)/i.test(r.url()))failed.push(r.url().split("?")[0]);});
@@ -35,7 +35,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
      assert(new URL(page.url()).searchParams.get("view")==="creator"&&!page.url().includes("home.html"));
      await page.goto(base+"home.html",{waitUntil:"networkidle"});
     }
-    await page.getByRole("link",{name:"我是新手，先學怎麼創建角色"}).click();
+    await page.locator("#journeyTryDice").click();
     await page.waitForURL(/home\.html\?step=lesson\.welcome/);await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
     assert.equal(await page.locator(".academy-foundations-card").count(),2);
     assert.match(await page.locator(".academy-foundations-card").last().innerText(),/d20/i);
@@ -44,6 +44,17 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,"foundation overflow");
     await page.screenshot({path:path.join(out,"foundations-"+width+".png"),fullPage:true});
     if(width===390){
+     const direct=await browser.newContext({viewport:{width:390,height:900}});
+     try{
+      const p=await direct.newPage();
+      await p.goto(base+"home.html?step=lesson.welcome");
+      await p.getByRole("link",{name:"建立我的第一個角色",exact:true}).click();
+      await p.locator("#rulesetModal.open [data-ruleset='2014']").click();
+      await p.locator("#academyGuidedCoach").waitFor({state:"visible"});
+      assert.equal(await p.locator("#firstVisitModal.open,#firstVisitGuideMenu.open").count(),0);
+      assert.equal(await p.evaluate(()=>S.ruleset),"2014");
+      assert.equal(await p.evaluate(()=>S.cls),null);
+     }finally{await direct.close()}
      const legacy=await browser.newContext({viewport:{width:390,height:900}});
      try{
       const p=await legacy.newPage();

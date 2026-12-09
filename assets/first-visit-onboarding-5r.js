@@ -6,6 +6,7 @@
   var waitingForRuleset = false;
   var params = new URLSearchParams(location.search);
   var fromAcademy = params.get("academy") === "1";
+  var startGuided = !fromAcademy && params.get("view") === "creator" && params.get("guide") === "start";
   var fromRoster = !fromAcademy && params.get("view") === "sheet" && params.get("entry") === "roster";
   var fromReference = !fromAcademy && ["rules","spells","characters","adventures"].includes(params.get("view"));
   var deferredCreation = null;
@@ -91,7 +92,8 @@
   function finishRuleset() {
     if (!waitingForRuleset || rulesModal.classList.contains("open")) return;
     waitingForRuleset = false;
-    if (readChoice() === "novice") openMenu(true);
+    if (startGuided) activateGuide();
+    else if (readChoice() === "novice") openMenu(true);
     else setGuide("stop");
   }
   document.querySelectorAll("#rulesetModal [data-ruleset]").forEach(function (b) {
@@ -163,6 +165,7 @@
         return true;
       }
       if (options && options.hasSaved) { showRuleset(); return true; }
+      if (startGuided) { rememberChoice("novice"); showRuleset(); return true; }
       /* file:// has undefined localStorage persistence; keep offline preview compatible. */
       if (location.protocol === "file:") { showRuleset(); return true; }
       if (readChoice() === "novice" || readChoice() === "expert") showRuleset();
