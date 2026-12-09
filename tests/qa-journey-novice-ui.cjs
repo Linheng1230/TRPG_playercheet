@@ -95,7 +95,10 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
  await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
  assert(await loc("#next5").isEnabled(),"level choices must be complete");await click("#next5");
- await active(6);if(!await loc("#next6").isEnabled()){console.log("SPELL_REQUIRED",await p.locator("#spellBody").innerText());throw Error("Unexpected spell requirements")}
+ await active(6);
+ assert(await loc('[data-fixed-spell="舞光術"]').isVisible(),"Drow's granted spell stays visible without an ordinary class quota");
+ assert(await loc("#initialSpellStatus").isHidden());
+ assert(await loc("#next6").isEnabled(),"a non-caster may continue without picking ordinary spells");
  await click("#next6");await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
  await active(7);
  const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));

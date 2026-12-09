@@ -9,7 +9,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const report=[];
  try{
-  for(const [width,caster] of [[390,false],[1440,false],[390,true],[1440,true]]){
+  for(const [width,caster,wizard] of [[390,false],[1440,false],[390,true],[1440,true],[390,true,true]]){
    const ctx=await browser.newContext({viewport:{width,height:width===390?844:900}});
    const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
@@ -29,8 +29,8 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
    assert.equal(await page.evaluate(()=>S.cls),null);
    assert.equal(await page.locator("#classGrid [data-class-name].selected").count(),1);
-   if(caster)await page.locator("#classGrid [data-class-name='術士']").click();
-   const chosen=caster?"術士":recommended;
+   const chosen=wizard?"法師":caster?"術士":recommended;
+   if(caster)await page.locator("#classGrid [data-class-name="+JSON.stringify(chosen)+"]").click();
    await page.locator('[data-step="0"] .class-confirm-controls button').click();
    assert.equal(await page.evaluate(()=>S.cls.n),chosen);
    if(width>=700)await page.locator("#next0").click();
@@ -116,16 +116,54 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    await page.locator("#next5").click();
    assert.equal(await page.evaluate(()=>S.step),6);
    if(caster){
-    const ci=await page.evaluate(()=>castInfo());assert(ci&&ci.cant>0&&ci.prep>0&&!ci.book);
-    for(let i=0;i<ci.cant;i++)await page.locator("#spellBody button[data-cant]:not(.selected):not([disabled])").first().click({position:{x:5,y:5}});
-    for(let i=0;i<ci.prep;i++)await page.locator("#spellBody button[data-prep]:not(.selected):not([disabled])").first().click({position:{x:5,y:5}});
+    const ci=await page.evaluate(()=>castInfo());assert(ci&&ci.cant>0&&ci.prep>0&&ci.book===!!wizard);
+    assert.equal(await page.locator("#next6").isEnabled(),false);
+    assert.match(await page.locator("#initialSpellStatus").innerText(),new RegExp("戲法 0/"+ci.cant));
+    if(width===390&&!wizard){
+     // The step navigation still allows preview and draft saving, not a false completion.
+     await page.locator("#stepNav .nav-secondary button").filter({hasText:/初始裝備/}).click();
+     await page.locator('[data-classgear="B"]').click();
+     await page.locator('[data-bggear="B"]').click();
+     await page.locator("[data-startgear-final]").click();
+     assert.equal(await page.locator("#nextGear").innerText(),"補選法術");
+     await page.locator("#nextGear").click();
+     assert.equal(await page.evaluate(()=>S.step),6);
+     await page.locator("#stepNav .nav-primary button").filter({hasText:/^角色卡$/}).click();
+     assert.equal(await page.locator("#academyReview6").innerText(),"回到法術");
+     assert.equal(await page.locator("#finalSkillPractice").isVisible(),false);
+     assert.equal(await page.locator("#academyFirstSession").isVisible(),false);
+     assert.equal(await page.locator("#academyStartPlay").isVisible(),false);
+     await page.locator("#academySaveCharacter").click();
+     assert(await page.evaluate(()=>!!localStorage.getItem("dnd5r:char:"+S.id)));
+     await page.locator(".fs-to-play").click();
+     assert.equal(await page.evaluate(()=>S.step),6);
+    }
+    const choose=selector=>page.locator("#spellBody button[data-"+selector+"]:not(.selected):not(.inbook):not([disabled])").first().click({position:{x:5,y:5}});
+    for(let i=0;i<ci.cant;i++)await choose("cant");
+    if(wizard){
+     const quota=await page.evaluate(()=>spellbookMax());
+     assert.match(await page.locator("#initialSpellStatus").innerText(),new RegExp("法術書 0/"+quota));
+     for(let i=0;i<quota;i++)await choose("book");
+    }
+    for(let i=0;i<ci.prep-1;i++)await choose("prep");
+    assert.equal(await page.locator("#next6").isEnabled(),false,"the last choice is required");
+    await choose("prep");
     assert.deepEqual(await page.evaluate(()=>({cantrips:S.cantrips.size,prepared:S.prepared.size})),{cantrips:ci.cant,prepared:ci.prep});
+    const drop=page.locator("#spellBody button[data-prep].selected:enabled").first();
+    const chosenSpell=await drop.getAttribute("data-prep");
+    await drop.click({position:{x:5,y:5}});
+    assert.equal(await page.locator("#next6").isEnabled(),false,"removal reopens the requirement");
+    await page.locator("#spellBody button[data-prep="+JSON.stringify(chosenSpell)+"]").click({position:{x:5,y:5}});
    }else assert.equal(await page.evaluate(()=>castInfo()),null,"non-caster must not require ordinary spells");
+   assert(await page.locator("#next6").isEnabled());
+   assert.equal(await page.locator("#initialSpellStatus").isVisible(),false);
    await page.locator("#next6").click();
    assert.equal(await page.evaluate(()=>S.step),14);
-   await page.locator(caster?'[data-classgear="B"]':'[data-classgear="A"]').click();
-   await page.locator('[data-bggear="B"]').click();
-   await page.locator("[data-startgear-final]").click();
+   if(!await page.evaluate(()=>isStartingGear24Final())){
+    await page.locator(caster?'[data-classgear="B"]':'[data-classgear="A"]').click();
+    await page.locator('[data-bggear="B"]').click();
+    await page.locator("[data-startgear-final]").click();
+   }
    assert(await page.evaluate(()=>isStartingGear24Final()));
    await page.locator("#nextGear").click();
    assert.equal(await page.evaluate(()=>S.step),7);

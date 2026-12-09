@@ -271,6 +271,7 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .ability-mod-guide{margin:0 0 16px;color:var(--text);font-size:13.5px;line-height:1.7}
 .ability-mod-guide strong{color:var(--lapis)}
 .ability-mod-guide .examples{font-weight:700;white-space:normal}
+#initialSpellStatus[hidden]{display:none}
 .pb-info{margin:14px 0;padding:10px 18px;background:var(--panel);border:1px solid var(--line-soft);border-left:3px solid var(--lapis);font-size:13.5px;display:inline-block}
 .pb-info b{color:var(--lapis)}
 .pb-info.warn{border-left-color:var(--danger)}
@@ -1625,7 +1626,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   <!-- 第 7 步:法術 -->
   <section class="step-panel" data-step="6">
     <h2 class="step-title">七、法術</h2>
-    <p class="step-hint">依你的職業與等級挑選戲法與已準備法術。2024 規則中,除法師外的施法職業不再區分「已知」與「已準備」——你準備的法術列表即是你會的法術,長休後可以更換。</p>
+    <p class="step-hint">依職業選戲法與準備法術。固定授予的法術另列。</p>
+    <div id="initialSpellStatus" class="pb-info" role="status" hidden></div>
     <div id="spellBody"></div>
     <div class="step-nav">
       <button class="btn-back" data-go="5">← 返回</button>
@@ -1651,7 +1653,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <nav class="final-jump-nav" id="finalJumpNav" aria-label="角色卡章節快速導覽" hidden></nav>
     <div class="fs-toolbar" aria-label="角色卡常用操作">
       <div class="fs-primary-actions">
-        <button type="button" class="fs-to-play" data-go="11">進入跑團狀態</button>
+        <button type="button" id="finalPlayAction" class="fs-to-play" data-go="11">進入跑團狀態</button>
         <button type="button" data-go="5">調整等級與特性</button>
         <button type="button" onclick="exportOfficialCharacterSheet()">下載角色紙 PDF</button>
       </div>
@@ -1884,7 +1886,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/play-action-deck-5r.js?v=cb30087166d493b1"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=20261208-spell-condition-cards-v1"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
-<script src="assets/class-starting-gear-2024.js?v=house-p0-v2"></script>
+<script src="assets/class-starting-gear-2024.js?v=20261209-initial-spell-review"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
@@ -5017,6 +5019,29 @@ function castInfo(){
 }
 function spellbookMax(){return 6+2*(S.level-1);}
 function spellsFor(code,lv){return spellDb().filter(sp=>sp.lv===lv&&sp.cls.includes(code));}
+function initialSpellBlock2024(ci){
+ // Only the level-one beginner entry: do not change expert, imported-sheet,
+ // later-level, house-rule or DLC editing. Leaving guidance does not erase a draft.
+ if(S.ruleset!=="2024"||S.level!==1||!S.cls||S.dlcId||houseP0Enabled())return null;
+ const route=new URLSearchParams(location.search);
+ if(route.get("view")!=="creator"||(route.get("guide")!=="start"&&route.get("academy")!=="1"))return null;
+ if(!featSpellChoicesReady2024())return {step:5,label:"補選專長法術",note:"回到等級與特性，選齊專長法術。"};
+ if(ci===undefined)ci=castInfo();
+ if(!ci)return null;
+ const fixed=new Set(grantedSpells2024().filter(s=>!s.originOnly).map(s=>s.n));
+ const free=ci.book?new Set(wizardFreeSpellbookSpells2024().map(s=>s.n)):null;
+ const names=set=>new Set([...set].map(normalizeSpellName2024));
+ const cantripNames=names(S.cantrips), bookNames=names(S.spellbook), prepNames=names(S.prepared);
+ const list=spellsFor(ci.code,1);
+ const count=(pool,selected,eligible=()=>true)=>pool.filter(s=>selected.has(s.n)&&!fixed.has(s.n)&&eligible(s)).length;
+ const bookOK=s=>bookNames.has(s.n)&&!free?.has(s.n);
+ const needs=[
+  ["戲法",count(spellsFor(ci.code,0),cantripNames),ci.cant],
+  ...(ci.book?[["法術書",count(list,bookNames,bookOK),spellbookMax()]]:[]),
+  ["準備法術",count(list,prepNames,s=>!ci.book||bookOK(s)||free.has(s.n)),ci.prep]
+ ].filter(([,have,want])=>have<want).map(([label,have,want])=>label+" "+have+"/"+want);
+ return needs.length?{step:6,label:"補選法術",note:"請選齊："+needs.join("、")} : null;
+}
 /* ============ 物種選擇項 ============ */
 const SP_OPTS={
  ELF:[
@@ -8256,9 +8281,13 @@ function enhanceCreatorSpellSelection2024(root){
 }
 
 function renderSpells(){
- if(S.ruleset==="2014"){renderSpells2014();return}
+ if(S.ruleset==="2014"){$("initialSpellStatus").hidden=true;renderSpells2014();return}
  const b=$("spellBody");
  const ci=castInfo(),grants=grantedSpells2024(),grantMap=new Map(grants.map(x=>[x.n,x])),freeBook=new Set(wizardFreeSpellbookSpells2024().map(x=>x.n)),requiredCantrips=new Set(invocationRequiredCantrips2024());
+ const blocked=initialSpellBlock2024(ci),status=$("initialSpellStatus");
+ $("next6").disabled=blocked?.step===6;
+ $("next6").textContent=blocked?.step===5?blocked.label:"下一步：初始裝備 →";
+ status.hidden=!blocked;status.textContent=blocked?.note||"";
  if(!ci){
    let nh=`<div class="pb-info">${S.cls?`<b>${S.cls.n}</b> 沒有一般職業施法能力。`:"請先選擇職業。"}${S.cls&&["戰士","遊蕩者"].includes(S.cls.n)?`<br><span style="font-size:12.5px;color:var(--muted)">若在 3 級選擇${S.cls.n==="戰士"?"魔能騎士":"奧術騙徒"}子職業,即可在此挑選法師法術。</span>`:""}</div>`;
    if(grants.length){
@@ -11056,7 +11085,7 @@ function renderFinalSkillPractice(){
  const panel=$("finalSkillPractice"),select=$("finalPracticeSkill"),bonus=$("finalPracticeBonus"),roll=$("finalPracticeRoll"),result=$("finalPracticeResult");
  const getDetails=()=>skillCheckDetails(SKILLS.find(skill=>skill.n===select.value));
  panel.hidden=!!S.dlcId||!S.cls||!stepDone(0)||!stepDone(1)||!stepDone(2)||!stepDone(3)||!languageSummary().confirmed||
-   (S.ruleset==="2024"&&!isStartingGear24Final());
+   (S.ruleset==="2024"&&(!isStartingGear24Final()||!!initialSpellBlock2024()));
  const dc=12;
  function showBonus(){
   const details=getDetails();
@@ -11083,6 +11112,10 @@ function renderFinalSkillPractice(){
 }
 function renderFinal(){
  window.CreatorDiceUI?.sync();
+ const blocked=initialSpellBlock2024();
+ const play=$("finalPlayAction");
+ play.dataset.go=blocked?.step??11;
+ play.textContent=blocked?.label||"進入跑團狀態";
  renderFinalSkillPractice();
  const el=$("finalSheet");
  el.className=`final-sheet sheet-${S.ruleset}`;
@@ -11538,8 +11571,12 @@ $("next2").onclick=()=>go(3);
 $("next3").onclick=()=>go(4);
 $("next4").onclick=()=>go(5);
 $("next5").onclick=()=>go(6);
-$("next6").onclick=()=>go(S.ruleset==="2024"?14:7);
-$("nextGear").onclick=()=>{if(isStartingGear24Final())go(7)};
+$("next6").onclick=()=>{
+ const blocked=initialSpellBlock2024();
+ if(blocked?.step===6)return;
+ go(blocked?.step??(S.ruleset==="2024"?14:7));
+};
+$("nextGear").onclick=()=>{if(isStartingGear24Final())go(initialSpellBlock2024()?.step??7)};
 window.onbeforeprint=()=>{if(!$("finalSheet").innerHTML)renderFinal()};
 ["fName","fPlayer","fAlign","fFaith","fGender","fAge"].forEach(id=>$(id).addEventListener("input",update));
 
@@ -11631,7 +11668,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261209-first-roll-link"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-initial-spell-review"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
