@@ -6,7 +6,21 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));
  const loc=s=>p.locator(s).first(),click=s=>loc(s).click();
- const active=async n=>{assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));await loc("#academyGuidedCoach").waitFor({state:"visible"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(width,"step",n)};
+ const active=async n=>{
+  assert.equal(await loc(".step-panel.active").getAttribute("data-step"),String(n));
+  await loc("#academyGuidedCoach").waitFor({state:"visible"});
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  if(width<700){
+   assert(await loc("#journeyShade").isHidden()&&await loc("#dnd5rGuidePointer").isHidden());
+   assert(await loc("#academyCoachNext").isHidden(),"only native next actions on mobile");
+   if(n!==7&&n!==11){
+    await p.waitForFunction(()=>document.body.hasAttribute("data-guide-mobile-creating"));
+    assert(await loc("#stepNav .nav-primary").isHidden());
+    if(n!==0||!await loc("#academyMobileClassRules").count())await loc(".step-panel.active #academyInlineHint").waitFor();
+   }
+  }
+  console.log(width,"step",n);
+ };
  await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
  if(pathway==="direct"){
   await click('[data-journey-mode="novice"]');
@@ -17,7 +31,22 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await active(0);
   assert.equal(await p.locator("#firstVisitGuideMenu.open").count(),0);
   assert.equal(await p.evaluate(()=>S.cls),null);
+  if(width<700){
+   await click('#classGrid [data-class-name="邪術師"]');
+   await loc("#academyMobileClassRules").waitFor();
+   assert.match(await loc("#classDetail > p").innerText(),/契術師.*還沒選定/);
+   assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());
+   await click("#academyMobileClassRules > summary");
+   assert(await loc("#academyMobileClassRules [data-class-skill-list]").isVisible());
+   await click("#academyCompareClasses");
+   assert.equal(await p.evaluate(()=>S.cls),null,"previewing and comparing never selects a class");
+  }
   await click('#classGrid [data-class-name="野蠻人"]');
+  if(width<700){
+   await p.waitForFunction(()=>document.querySelector(".class-confirm-controls button.btn-next")?.textContent==="選擇野蠻人");
+   assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());
+   await p.screenshot({path:path.join(out,"novice-inline-class-"+width+".png")});
+  }
  }else{
  await click("#journeyTryDice");
  await p.waitForURL(/home\.html\?step=lesson\.welcome/);
@@ -54,6 +83,8 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert(snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
  const practice=p.locator("#finalSkillPractice");
  await practice.locator("summary").click();
+ // Let the creator's debounced completion save finish before checking practice for writes.
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
  const check=async(skill,parts,bonus)=>{
   await practice.locator("select").selectOption(skill);

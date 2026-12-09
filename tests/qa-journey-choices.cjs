@@ -2,6 +2,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});
  try{for(const width of [320,390,1440])for(const profession of ["吟遊詩人","牧師","德魯伊"]){
+ const mobile=width<700;
  const p=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});
  const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());p.setDefaultTimeout(15000);
  const l=s=>p.locator(s).first(),click=s=>l(s).click(),pick=(s,v)=>l(s).selectOption(v||{index:1});
@@ -12,6 +13,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  };
  async function mark(selector,label="等待選擇"){
   console.log(width,selector,label);
+  if(mobile){
+   await l(selector).waitFor();
+   assert(await l("#journeyShade").isHidden()&&await l("#dnd5rGuidePointer").isHidden());
+   return;
+  }
   await p.waitForFunction(({selector,label})=>{
    const el=document.querySelector(selector),tip=document.querySelector("#dnd5rGuidePointer"),next=document.querySelector("#journeyNext");
    if(!el?.closest(".dnd5r-guide-focus")||tip.hidden||next.innerText!==label||next.disabled!==(label==="等待選擇"))return false;
@@ -20,7 +26,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    return el.contains(hit)&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight&&(a.bottom<=b.top||a.top>=b.bottom);
   },{selector,label});
  }
- async function advance(sel){await mark(sel,"前往下一階段");await click("#journeyNext")}
+ async function advance(sel){await mark(sel,"前往下一階段");await click(mobile?sel:"#journeyNext")}
  try{
  await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator");
  await click("#firstVisitBeginner");await click('#rulesetModal.open [data-ruleset="2024"]');await click("#firstVisitStartGuide");
@@ -29,10 +35,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await mark("[data-bg24tool]");await pick("[data-bg24tool]");await mark("#bgDetail [data-originpick]");for(let i=0;i<3&&!await l(".confirm-bg button.btn-next").isEnabled();i++)await p.locator("#bgDetail [data-originpick]").nth(i).click();await mark(".confirm-bg button.btn-next");await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
  await pick('[data-spch="eSkill"]',"求生");await pick('[data-spch="eLine"]',"卓爾");await pick('[data-spch="eCast"]',"wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");await advance("#next1");
- await click("#journeyNext");await mark("#academyApplySuggestedAbilities","下一步");await click("#academyApplySuggestedAbilities");await mark("#confirmAbilities");await click("#confirmAbilities");await advance("#next2");
+ if(!mobile)await click("#journeyNext");await mark("#academyApplySuggestedAbilities","下一步");await click("#academyApplySuggestedAbilities");await mark("#confirmAbilities");await click("#confirmAbilities");await advance("#next2");
  for(let i=0;i<6&&!await l(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):enabled");
  await mark(".confirm-skills button.btn-next");await click(".confirm-skills button.btn-next");await advance("#next3");await l("#fName").fill("吟遊教學");
- await mark("#fName","下一步");await click("#journeyNext");
+ await mark("#fName","下一步");if(!mobile)await click("#journeyNext");
  await mark('[data-language="base1"]');await pick('[data-language="base1"]',"龍語");
  await mark('[data-language="base2"]');
  if(width===390&&profession==="吟遊詩人"){
@@ -44,8 +50,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await mark('[data-language="base2"]');
   assert.equal(await l('[data-language="base1"]').inputValue(),"龍語");
  }
- await click("#journeyBack");await mark('[data-language="base1"]',"下一步");
- await click("#journeyNext");await pick('[data-language="base2"]',"矮人語");
+ if(!mobile){await click("#journeyBack");await mark('[data-language="base1"]',"下一步");await click("#journeyNext");}
+ await pick('[data-language="base2"]',"矮人語");
  await mark("#confirmLanguages");await shot("languages");await click("#confirmLanguages");await advance("#next4");
  if(profession!=="吟遊詩人"){
   // Use both actual buttons across the matrix. The guide must never choose one.
@@ -55,14 +61,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   assert.equal(await p.locator(order+".active").count(),0);
   for(const option of await p.locator(order).all()){
    const description=await option.getAttribute("data-choice-description");
-   assert(description&& (await l("#dnd5rGuidePointer").innerText()).includes(description));
+   assert(description&&(mobile||(await l("#dnd5rGuidePointer").innerText()).includes(description)));
   }
   await shot("order-"+profession);
   await click(width===390?order+":last-child":order);
   await mark("#next5","前往下一階段");
   assert.equal(await p.locator(order+".active").count(),1);
-  await click("#journeyBack");await mark(order,"下一步");
-  await click("#journeyNext");await mark("#next5","前往下一階段");
+  if(!mobile){await click("#journeyBack");await mark(order,"下一步");await click("#journeyNext");await mark("#next5","前往下一階段");}
   if(width===320){
    for(let level=2;level<=7;level++)await click("#lvUp");
    await mark("#lvlBody [data-strike]");
@@ -95,11 +100,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const snapshot=()=>p.evaluate(()=>JSON.stringify([S.cls.n,S.bg.n,languageSummary().text,S.gear,S.cantrips.size,S.prepared.size]));
  const before=await snapshot();
  assert(await p.evaluate(()=>S.cls.n==="吟遊詩人"&&S.bg.n==="工匠"&&languageSummary().confirmed&&isStartingGear24Final()));
- await click("#journeyClose");assert.deepEqual(JSON.parse(await snapshot()),JSON.parse(before));
- await click("#btnNewPlayerGuide");await click("#firstVisitStartGuide");await l("#journeyNext").waitFor();
+ if(mobile){await click("#btnNewPlayerGuide");await click("#firstVisitCloseGuide");}else await click("#journeyClose");assert.deepEqual(JSON.parse(await snapshot()),JSON.parse(before));
+ await click("#btnNewPlayerGuide");await click("#firstVisitStartGuide");await l(mobile?"#academyInlineHint":"#journeyNext").waitFor();
  await click("#academyCoachToggle");assert(!await l("#dnd5rGuidePointer").isVisible());
- await click("#academyCoachToggle");await l("#journeyNext").waitFor();
- await p.keyboard.press("Escape");await l("#dnd5rGuidePointer").waitFor({state:"hidden"});
+ await click("#academyCoachToggle");await l(mobile?"#academyInlineHint":"#journeyNext").waitFor();
+ await p.keyboard.press("Escape");await l("#academyGuidedCoach").waitFor({state:"hidden"});
  await p.reload();await p.waitForFunction(()=>S.cls&&S.bg);
  assert.deepEqual(JSON.parse(await snapshot()),JSON.parse(before));assert(!await l("#academyGuidedCoach").isVisible());
  assert.deepEqual(errors,[]);console.log("BARD_PASS",width);

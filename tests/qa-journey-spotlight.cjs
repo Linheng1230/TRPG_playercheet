@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.QA_BROWSER||undefined});
  try{
- for(const width of [320,390,1440])for(const edition of ["2014","2024"])for(const caster of [false,true]){
+ for(const width of [1440])for(const edition of ["2014","2024"])for(const caster of [false,true]){
   const page=await browser.newPage({viewport:{width,height:800},reducedMotion:"reduce"});
   page.setDefaultTimeout(5000);
   const errors=[];
