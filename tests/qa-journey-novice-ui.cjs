@@ -98,30 +98,34 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await active(6);if(!await loc("#next6").isEnabled()){console.log("SPELL_REQUIRED",await p.locator("#spellBody").innerText());throw Error("Unexpected spell requirements")}
  await click("#next6");await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
  await active(7);
- const snapshot=await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
- assert(snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
+ const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
+ assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
  const practice=p.locator("#finalSkillPractice");
  await practice.locator("summary").click();
  // Let the creator's debounced completion save finish before checking practice for writes.
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
- const check=async(skill,parts,bonus)=>{
+ const check=async(skill,parts,bonus,trained)=>{
   await practice.locator("select").selectOption(skill);
-  assert.equal(await loc("#finalPracticeBonus").textContent(),parts+"｜難度 12");
+  assert.equal(await loc("#finalPracticeBonus").textContent(),"練習難度 12，達到就成功。");
+  assert.equal(await loc("#finalPracticeResult").textContent(),"","show the breakdown only after rolling");
   await click("#finalPracticeRoll");
   const result=await loc("#finalPracticeResult").textContent();
-  const [,die,b,total,state]=result.match(/^(\d+) ([+-]\d+) = (-?\d+)｜(成功|失敗)$/)||[];
+  const [,die,formula,total,state,untrained]=result.match(/^骰點 (\d+)(.*?) ＝ (-?\d+)｜(成功|失敗)(（這項技能未熟練）)?$/)||[];
   assert(+die>=1&&+die<=20);
-  assert.equal(+b,bonus);
+  assert.equal(formula,parts);
+  assert.equal(!untrained,trained);
   assert.equal(+total,+die+bonus);
   assert.equal(state,+total>=12?"成功":"失敗");
  };
- await check("隱匿","敏捷 +1",1);
- await check("運動","力量 +3、熟練 +2",5);
+ await check("隱匿"," ＋ 敏捷 1",1,false);
+ await check("運動"," ＋ 力量 3 ＋ 熟練 2",5,true);
  assert.equal(await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}})),beforePractice,"practice must not mutate gameplay/saves");
  await practice.locator("summary").click();
  await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
  await click(".fs-to-play");await active(11);
+ assert.equal(await p.evaluate(()=>S.id),snapshot.id,"play opens the character that just practiced");
+ assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
  const skillsJump=loc('.ps-jump-scroll [data-ps-jump="psSkills"]');
  assert.equal(await skillsJump.getAttribute("aria-controls"),"psSkills");
  assert.equal(await p.locator(".ps-jump-scroll button").nth(1).getAttribute("data-ps-jump"),"psSkills","skill checks follow the action shortcut");
@@ -141,7 +145,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await click("#psStats summary");await click("#psStats [data-sd-expr]");assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
- assert.deepEqual(await p.evaluate(()=>({name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
+ assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
  if(pathway==="direct"&&(width===390||width===1440)){
   const read=page=>page.evaluate(()=>{
    const saved=JSON.parse(localStorage.getItem("dnd5r:char:"+S.id));

@@ -1059,6 +1059,9 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   .roster-row .racts{width:100%}
   .roster-row .racts button{flex:1}
 }
+@media (max-width:640px){
+  body:has(.step-panel.active[data-step="1"] #spDetail details[data-rule-condition][open]) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none}
+}
 @media (pointer:coarse){
   .ds-pips button{width:29px;height:29px}
   .slot-cell button,.res-row button{min-width:32px;min-height:29px}
@@ -1670,7 +1673,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
         <option value="運動">爬上石牆（力量・運動）</option>
       </select>
       <p id="finalPracticeBonus"></p>
-      <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20</button>
+      <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20（20 面骰）</button>
       <p id="finalPracticeResult" role="status"></p>
     </details>
     <div class="final-sheet" id="finalSheet"></div>
@@ -11048,7 +11051,7 @@ function renderFinalSkillPractice(){
  function showBonus(){
   const details=getDetails();
   roll.disabled=!details;
-  bonus.textContent=details?details.parts.map(p=>p.label+" "+fmt(p.amount)).join("、")+"｜難度 "+dc:"";
+  bonus.textContent=details?"練習難度 "+dc+"，達到就成功。":"";
   result.textContent="";
  }
  select.onchange=showBonus;
@@ -11059,7 +11062,8 @@ function renderFinalSkillPractice(){
    const outcome=window.SharedDiceCore.roll("1d20"+(details.total?fmt(details.total):""));
    const face=outcome.rolls[0]?.result,total=outcome.total;
    if(!Number.isInteger(face)||face<1||face>20||total!==face+details.total)throw new Error("Invalid practice roll");
-   result.textContent=face+" "+fmt(details.total)+" = "+total+"｜"+(total>=dc?"成功":"失敗");
+   const terms=details.parts.map(p=>(p.amount<0?" − ":" ＋ ")+p.label+" "+Math.abs(p.amount)).join("");
+   result.textContent="骰點 "+face+terms+" ＝ "+total+"｜"+(total>=dc?"成功":"失敗")+(details.trained?"":"（這項技能未熟練）");
   }catch(_){
    result.textContent="暫時無法擲骰，請再試一次。";
   }
