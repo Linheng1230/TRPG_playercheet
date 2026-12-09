@@ -3,6 +3,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
 const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR||path.join(require("node:os").tmpdir(),"dnd5r-novice-ui"); fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});try{
 for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390,"quiz"]]){
+ const noSpells=width===320;
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));
  const loc=s=>p.locator(s).first(),click=s=>loc(s).click();
@@ -89,8 +90,9 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await p.locator("#bgGrid .pick-card").filter({hasText:"士兵"}).first().click();
  if(await loc("[data-bg24tool]").count())await loc("[data-bg24tool]").selectOption({index:1});
  await click(".confirm-bg button.btn-next");
- await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
- await loc('[data-spch="eSkill"]').selectOption("求生");await loc('[data-spch="eLine"]').selectOption("卓爾");await loc('[data-spch="eCast"]').selectOption("wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");if(width>=700)await click("#next1");
+ await p.locator("#spGrid .pick-card").filter({hasText:noSpells?"半身人":"精靈"}).first().click();
+ if(!noSpells){await loc('[data-spch="eSkill"]').selectOption("求生");await loc('[data-spch="eLine"]').selectOption("卓爾");await loc('[data-spch="eCast"]').selectOption("wis");await click("[data-confirm-species-choices]");}
+ await click(".confirm-sp button.btn-next");if(width>=700)await click("#next1");
  await active(2);
  await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");if(width>=700)await click("#next2");
  await active(3);
@@ -115,12 +117,26 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await active(4);await loc("#fName").fill("教學驗收角色");
  await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
  await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
- assert(await loc("#next5").isEnabled(),"level choices must be complete");await click("#next5");
- await active(6);
- assert(await loc('[data-fixed-spell="舞光術"]').isVisible(),"Drow's granted spell stays visible without an ordinary class quota");
- assert(await loc("#initialSpellStatus").isHidden());
- assert(await loc("#next6").isEnabled(),"a non-caster may continue without picking ordinary spells");
- await click("#next6");await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
+ assert(await loc("#next5").isEnabled(),"level choices must be complete");
+ assert.match(await loc("#next5").innerText(),noSpells?/初始裝備/:/法術/);
+ await click("#next5");
+ if(noSpells){
+  await active(14);
+  assert.match(await loc("#backGear").innerText(),/等級與特性/);
+  await click("#backGear");await active(5);
+  // Manual navigation to the original spell page remains available.
+  await loc("#stepNav .nav-secondary").getByRole("button",{name:/法術/}).click();
+  await active(6);assert.equal(await p.locator("[data-fixed-spell]").count(),0);
+  await click('.step-panel.active .btn-back');await active(5);
+  await click("#next5");
+ }else{
+  await active(6);
+  assert(await loc('[data-fixed-spell="舞光術"]').isVisible(),"Drow's granted spell stays visible without an ordinary class quota");
+  assert(await loc("#initialSpellStatus").isHidden());
+  assert(await loc("#next6").isEnabled(),"a non-caster may continue without picking ordinary spells");
+  await click("#next6");
+ }
+ await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
  await active(7);
  const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
  assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
