@@ -541,6 +541,7 @@ function positionPointer(){
 function paintHint(){
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
+ syncGuidedSpellNavigation();
  mobileClassPreview();
  foldStepRules(creating);
  if(!enabled||collapsed||guide.hidden){clearPointer();return;}
@@ -628,7 +629,7 @@ function setCollapsed(value){
  collapsed=!!value;guide.classList.toggle("is-collapsed",collapsed);
  toggle.textContent=collapsed?"展開教學":"收起引導";
  toggle.setAttribute("aria-expanded",String(!collapsed));
- if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
+ if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
 const help=document.createElement("small");
@@ -693,7 +694,7 @@ function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");abilityBar();return;}
+  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
   if(S.step===1)preselectOrigin();
