@@ -166,7 +166,7 @@ const playButton=coachButton("academyStartPlay","直接進入跑團狀態");
 playButton.addEventListener("click",()=>go(11));
 saveButton.addEventListener("click",()=>{
  if(!S.cls){saveStatus.textContent="請先選擇職業。";return;}
- saveStatus.textContent=saveCurrent(false)?"已儲存目前角色至本機；不代表已完成全部規則選擇或已雲端備份。":"本機儲存未成功，請保留 JSON 備份。";
+ saveStatus.textContent=saveCurrent(false)?"已儲存目前角色至本機，未同步雲端。":"本機儲存失敗，請匯出 JSON。";
 });
 const finishActions=document.createElement("div");finishActions.className="coach-acts";
 finishActions.append(saveButton,playButton);
@@ -190,7 +190,7 @@ function reviewFinish(){
   finish.dataset.review=signature;saveStatus.textContent="";
   missing.replaceChildren();
   for(const [i,label] of incomplete){const b=coachButton("academyReview"+i,"回到"+label);b.addEventListener("click",()=>go(i));missing.append(b);}
-  finishNote.textContent=incomplete.length?"以下基本項目仍待確認，可回到對應步驟；仍可儲存草稿。":"基本項目已核對；請再檢查等級特性、法術與裝備是否符合你的規則版本及 DM 要求。";
+  finishNote.textContent=incomplete.length?"下列項目仍待確認，可先存草稿。":"基本項目已核對。用這張角色卡練一次。";
  }
  saveButton.disabled=!S.cls;
  if(S.ruleset==="2024"&&!S.dlcId)finishActions.insertBefore(practiceLink,playButton);else practiceLink.remove();
@@ -224,24 +224,24 @@ document.addEventListener("keydown",event=>{
 });
 const coachTargets={
   7:[
-   ["#finalSheet .head-info","這張角色卡記錄你已經選好的職業、物種、背景與等級，不必重新填寫。"],
-   ["#finalSheet .fs-statrow","HP 是生命值，AC 是護甲等級。先攻用來排戰鬥順序，速度表示每回合能走多遠。點先攻數字即可試擲。"],
-   ["#finalSheet .fs-abrow","六項屬性代表你的基本能力。點調整值做屬性檢定；主持人要求抵抗危險時，點對應豁免。"],
-   ["#final-jump-skills","想察覺陷阱或悄悄移動？找對應技能並點數字。角色卡會使用已算好的熟練與調整值。"],
-   ["#final-jump-class","這裡是你目前等級擁有的職業特性。跑團時遇到適合的時機，再使用對應能力。"],
-   ["#finalSheet .spell-sheet","如果角色有法術，可在這裡查看已選法術及施法資訊；不需要另外抄寫法術內容。"],
-   ["#final-jump-equipment","核對武器、護甲、道具與金幣。裝備的數值會沿用角色卡原本的計算。"],
-   ["#finalJumpNav","用上方章節導覽快速找到角色資料，不用從頭捲到尾。"],
-   ["[data-step='7'] .fs-toolbar","確認角色後，可下載角色紙或點原本的「進入跑團狀態」。教學會繼續帶你認識實際操作。"]
+   ["#finalSheet .head-info","先核對角色名稱與等級。"],
+   ["#finalSheet .fs-statrow","HP 是生命值，AC 是護甲等級；點先攻可擲出手順序。"],
+   ["#finalSheet .fs-abrow","主持人指定檢定或豁免時，點對應的數字。"],
+   ["#final-jump-skills","點技能數字擲骰；有熟練才加上該技能的熟練加值。"],
+   ["#final-jump-class","展開特性，查看何時能用。"],
+   ["#finalSheet .spell-sheet","點法術查施法時間、距離與效果。"],
+   ["#final-jump-equipment","核對裝備和金幣。"],
+   ["#finalJumpNav","點章節名稱直接跳轉。"],
+   ["[data-step='7'] .fs-toolbar","用這個角色練擲骰，或直接進入跑團。"]
   ],
   11:[
-   [".ps-run-hud","HP 是還能承受多少傷害。攻擊總值通常達到 AC 就命中。速度是每回合可移動的距離。先看數字，暫時不用扣血。"],
-   ["#psStats","先攻決定出手順序。展開進階數值，點先攻。D20 是二十面骰，骰面加上調整值就是結果。"],
-   ["#psSkills","想溜過守衛？點你的隱匿數值：d20＋敏捷調整值，有隱匿熟練才加熟練加值；角色卡已算好加值。"],
-   [".ps-abilities","主動嘗試時點屬性檢定。遇到危險要抵抗時，依主持人指定點豁免。負數會從骰面扣掉。"],
-   ["#psActions","輪到你時通常有一次動作。特性允許時可再用一次附贈動作。反應要等指定時機，用過到自己下回合開始才恢復。"],
-   [".ps-run-magic","施法前看法術說明。戲法不用法術位，其他法術通常要用對應或更高環位。同時只能維持一個專注法術。"],
-   ["#psRest","短休可花生命骰回血，長休可恢復更多資源。等全隊真的休息再按。結束提示不會替你休息。"]
+   [".ps-run-hud","HP 是生命值，AC 是護甲等級；速度是每回合可移動的距離。"],
+   ["#psStats","開啟進階數值，點先攻擲 d20（20 面骰）＋先攻加值。"],
+   ["#psSkills","溜過守衛：點隱匿擲 d20＋敏捷調整值；隱匿熟練才加熟練。"],
+   [".ps-abilities","嘗試行動用檢定；抵抗危險用豁免。由主持人指定。"],
+   ["#psActions","先看動作；特性允許才用附贈動作，反應要等觸發時機。"],
+   [".ps-run-magic","戲法不耗法術位；施法前先查環階與專注。"],
+   ["#psRest","主持人宣布休息再按；短休可花生命骰回血。"]
   ],
 };
 let hintIndex=0,lastGuideStep=-1,activeHighlight=null,currentKey="",follow=true,requestedGearField=null;
@@ -270,63 +270,63 @@ function targets(){
  switch(S.step){
  case 0:{
   const confirm=find("[data-step='0'] .class-confirm-controls button.btn-next:enabled");
-  add("class","#classGrid","你想在隊伍裡做什麼？例如擋在隊友前面，或用法術解難。先點一張職業卡看看。",!confirm&&!S.classConfirmed);
-  if(confirm)choice("confirmClass",confirm,"喜歡這個玩法就按確定職業。想換職業，可以回上一步再挑。");
+  add("class","#classGrid","點職業卡，看近戰、施法或支援怎麼玩。",!confirm&&!S.classConfirmed);
+  if(confirm)choice("confirmClass",confirm,"選定前可以繼續比較。");
   if(S.ruleset==="2014"&&S.classConfirmed){
-   add("kit",".start-gear-builder","選起始裝備或金幣。用裝備包時，逐組核對想帶的物品。");
-   if(!ready)choice("gold","#rollStartGold14:enabled","選了起始金錢，請自己按按鈕擲出金額。想改用套裝可回上一步。");
+   add("kit",".start-gear-builder","選裝備包或起始金幣。");
+   if(!ready)choice("gold","#rollStartGold14:enabled","擲出起始金幣。");
    const weapon=pending(".start-gear-builder");
-   if(weapon)choice("weapon"+Array.from(document.querySelectorAll("[data-sg14-weapon]")).indexOf(weapon),weapon,"這個方案還要選具體物品。請從清單選一項。");
+   if(weapon)choice("weapon"+Array.from(document.querySelectorAll("[data-sg14-weapon]")).indexOf(weapon),weapon,"選一件裝備。");
   }
   break;
  }
  case 1:{
   for(const [id,label,done] of [["bg","背景",S.bgConfirmed],["sp","物種或種族",S.spConfirmed]]){
    const root="#"+id+"Detail",confirm=find(".confirm-"+id+" button.btn-next:enabled");
-   add(id,"#"+id+"Grid",id==="bg"?"背景是冒險前的生活，會帶來技能或工具。點一張背景卡。":"物種或種族會影響移動和天生能力。點一張卡看特性。",!(id==="bg"?S.bg:S.sp));
+   add(id,"#"+id+"Grid",id==="bg"?"選冒險前的身分，看看會哪些技能。":"點物種卡，看天生能力。",!(id==="bg"?S.bg:S.sp));
    if(done)continue;
    const field=pending(root),special=find(root+" [data-confirm-species-choices]:enabled");
-   if(field)choice(id+":"+Array.from(document.querySelectorAll(root+" select")).indexOf(field),field,"這是"+label+"帶來的選項。依欄位說明選一項，其他選擇會接著出現。");
-   else if(special)choice("speciesChoices",special,"核對剛選的特性，再按這裡確認物種選項。");
-   else if(confirm)choice(id+"Confirm",confirm,"確認"+label+"後會鎖定選擇。核對完再按這裡。");
+   if(field)choice(id+":"+Array.from(document.querySelectorAll(root+" select")).indexOf(field),field,"選一項"+label+"選項。");
+   else if(special)choice("speciesChoices",special,"確認剛選的物種特性。");
+   else if(confirm)choice(id+"Confirm",confirm,"確認後會鎖定"+label+"。");
    else{
     const pick=find(root+" [data-originpick]:enabled,"+root+" button.skill-chip:enabled");
-    choice(id+"Options",group(pick)||find(root), "依上方數量選滿特性或熟練。熟練代表你受過訓練，相關檢定會加分。");
+    choice(id+"Options",group(pick)||find(root), "依標示數量選滿。");
    }
    break;
   }
   break;
  }
  case 2:{
-  add("method","#methodTabs",S.ruleset==="2024"?"六項屬性代表不同能力。第一次玩可用標準陣列，把高分留給職業常用的能力。若 DM 採用房規，可先收起引導、按原本的「啟用本角色房規」，再展開繼續。":"六項屬性代表不同能力。第一次玩可用標準陣列，把高分留給職業常用的能力。");
-  add("suggest","#academyAbilitySuggestion","想快速分配可以先看建議。只有你按套用才會改動分數。");
+  add("method","#methodTabs","第一次玩可用標準陣列；高分留給職業常用屬性。");
+  add("suggest","#academyAbilitySuggestion","不確定怎麼分？可套用職業建議。");
   if(!ready){
    const roll=S.method==="double-ordered"&&houseP0Enabled()?find("#houseRollGroups:enabled"):null;
    const pick=S.method==="double-ordered"&&houseP0Enabled()?find("#houseOrderedArea [data-house-group]:enabled"):null;
    const confirm=find("#confirmAbilities:enabled");
-   if(roll)choice("houseRoll",roll,"房規雙組定序：擲出兩組六項屬性。只擲一次，不能重擲，也不先換位置。");
-   else if(pick)choice("houseGroup","#houseOrderedArea","現在選擇完整的一組。力量到魅力依序固定，不可混搭兩組或自行交換。");
-   else if(confirm)choice("scoresOK",confirm,"檢查六項分數和加值，再按確定。擲骰通常加調整值，例如 8 分是 −1。");
-   else if(ABILITIES.every(a=>S.base[a.k]!=null)&&!bonusReady()&&find("#bonusPick"))choice("bonus","#bonusPick","依畫面分配額外加值。加值會影響最後的屬性分數，選好再確認。");
-   else choice("scores",S.method==="roll"&&ABILITIES.every(a=>S.base[a.k]==null)&&find("#rollBtn:enabled")||find("#abilityGrid"),S.method==="point"?document.getElementById("methodInfo").textContent+"。調整分數後，點數會同步更新。":"依選定方式分配六項分數，並完成下方加值。每個標準陣列分數只能用一次。");
+   if(roll)choice("houseRoll",roll,"房規：擲兩組屬性，只擲一次。");
+   else if(pick)choice("houseGroup","#houseOrderedArea","選一整組；不能混搭或換順序。");
+   else if(confirm)choice("scoresOK",confirm,"檢定用調整值，不直接加屬性分數。");
+   else if(ABILITIES.every(a=>S.base[a.k]!=null)&&!bonusReady()&&find("#bonusPick"))choice("bonus","#bonusPick","分配背景加值。");
+   else choice("scores",S.method==="roll"&&ABILITIES.every(a=>S.base[a.k]==null)&&find("#rollBtn:enabled")||find("#abilityGrid"),S.method==="point"?document.getElementById("methodInfo").textContent+"。調整分數後，點數會同步更新。":"分配六項屬性；標準陣列的每個分數只能用一次。");
   }
   break;
  }
  case 3:{
   const ok=find(".confirm-skills button.btn-next:enabled");
-  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"技能已選齊，按確認即可。":"還有技能沒選齊。熟練的技能會把熟練加值算進角色卡。");
+  if(!ready)choice(ok?"skillsOK":"skills",ok||find("#skillGrid"),ok?"技能已選齊。":"選滿技能；熟練的技能擲骰會加成。");
   break;
  }
  case 4:{
-  add("name","#fName",ready?"名字、外觀與個性可以稍後補。這一頁沒有待確認的語言。":"取個容易記住的名字。外觀、個性等資料可稍後補。接著選角色會說的語言。");
+  add("name","#fName",ready?"名字和故事可稍後再填。":"取個名字；故事可以晚點寫。");
   const fields=Array.from(document.querySelectorAll("select[data-language]")).filter(usable);
   const left=fields.filter(x=>!x.value).length;
   for(const field of fields){
    const label=field.closest(".row")?.querySelector(".label")?.firstChild?.textContent||"語言";
-   add("lang:"+field.dataset.language,field,field.value?label+"已選好。確認前還能改。":label+"還要選。剩 "+left+" 項，從清單挑一種角色會說的語言。",!field.value);
+   add("lang:"+field.dataset.language,field,field.value?label+"已選，可再改。":"還要選 "+left+" 種語言。",!field.value);
    if(!field.value)break;
   }
-  if(!left)choice("languagesOK","#confirmLanguages:enabled","核對語言，再按「確定語言」鎖定選擇。");
+  if(!left)choice("languagesOK","#confirmLanguages:enabled","確認後會鎖定語言。");
   break;
  }
  case 5:{
@@ -341,7 +341,7 @@ function targets(){
    const descriptions=Array.from(options.querySelectorAll(selector),button=>
     button.textContent.trim()+" · "+button.dataset.choiceDescription
    );
-   const intro=selected?"已選「"+selected.textContent.trim()+"」。可以改選，或繼續。":"這裡必須二選一。先比較效果，再按下方按鈕。";
+   const intro=selected?"已選「"+selected.textContent.trim()+"」。":"比較效果，選一項。";
    add(key,options,[intro,...descriptions].join("\n"),!selected);
    if(!selected)return rows;
   }
@@ -355,7 +355,7 @@ function targets(){
   const el=confirm||group(subclass)||field||group(chip)||find(root+"button.btn-next:enabled")||group(find(root+"button.skill-chip:enabled"));
   if(!el)break;
   const key=el.id||chip?.dataset.c24key||chip?.dataset.c14key||Array.from(document.querySelectorAll("#lvlBody *")).indexOf(el);
-  choice("level:"+key,el,confirm?"核對這項職業選擇，再按確認。":field&&!subclass?"依欄位說明選一項職業能力。選好後會帶你看下一項。":chip?.hasAttribute("data-sub")?"子職業決定往後的專長。先看各自能力，再選一個方向。":"第一次玩可保留 1 級。依這裡的數量選滿職業特性、熟練或工具，出現確認按鈕時再確認。");
+  choice("level:"+key,el,confirm?"確認選到的職業能力。":field&&!subclass?"選一項職業能力。":chip?.hasAttribute("data-sub")?"比較子職業能力，選一個方向。":"維持 1 級，補齊這級的必選能力。");
   break;
  }
  case 6:{
@@ -364,7 +364,7 @@ function targets(){
    if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先把法術記進法術書"],["prep",S.prepared.size,ci.prep,"準備好才能在冒險中使用"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
     const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?".selected":":not(.selected)"));
-    if(button){choice(key,group(button),label+"。目前 "+count+" / "+total+"。先看距離和施法時間，再點卡片調整。自訂法術可略過。");break;}
+    if(button){choice(key,group(button),label+"。目前 "+count+" / "+total+"。");break;}
    }
   }else if(!ready){
    for(const ci of castingProfiles2014()){
@@ -378,7 +378,7 @@ function targets(){
     if(!key)continue;
     const selector='#spellBody button[data-sc="'+CSS.escape(ci.name)+'"][data-sk="'+key+'"]:enabled';
     const b=find(selector+":not(.selected)")||find(selector);
-    choice("spells14:"+ci.name+key,group(b),ci.name+"的"+({cantrips:"戲法",book:"法術書",prepared:"準備法術",known:"法術"})[key]+"還要調整。看各組數量，點卡片選取或取消。");
+    choice("spells14:"+ci.name+key,group(b),ci.name+"的"+({cantrips:"戲法",book:"法術書",prepared:"準備法術",known:"法術"})[key]+"還沒選齊。");
     break;
    }
   }
@@ -389,18 +389,18 @@ function targets(){
    const button=find("[data-"+attr+"]:enabled");
    if(!button)continue;
    const pick=find(field+":enabled");
-   const note=title+"裝備要單獨選。比較各方案，再按想領取的按鈕。"+(pick&&!pick.value?"選 A 前先用下拉清單挑"+(key==="class"?"樂器或工具":"賭具")+"。選 B 可直接按。":"");
+   const note=pick&&!pick.value?"A 要先選"+(key==="class"?"樂器或工具":"賭具")+"；B 直接領金幣。":title+"：選裝備或金幣。";
    const needsField=requestedGearField===field&&pick&&!pick.value;
    add(key+"Gear",button.closest(".play-box")||button.parentElement,note,!needsField);
-   if(needsField)choice(key+"Pick",pick,"選 A 之前，先在這裡挑一項。選好再按 A。想改選 B，按上一步看兩個方案。");
+   if(needsField)choice(key+"Pick",pick,"先選一項物品，再領取 A。");
    break;
   }
-  choice("gearOK","[data-startgear-final]:enabled","核對職業和背景兩份裝備。額外資源依團務需要選用，最後按「最終確認裝備」。");
-  choice("originReturn","#startingGearStepBody [data-go]:enabled","起源尚未確認。按這裡回去完成背景與物種。");
+  choice("gearOK","[data-startgear-final]:enabled","兩份方案已選齊，確認領取。");
+  choice("originReturn","#startingGearStepBody [data-go]:enabled","先完成背景與物種。");
   break;
  }
  }
- if(ready)add("advance",gate,S.step===6?"本頁可繼續。有法術清單時可再核對，沒有施法選項就直接前進。自訂法術是選填。":S.step===5?"本級選擇已完成。初次創角可保留 1 級，以後再升級。":"本頁已可繼續。按「前往下一階段」或下方原本的按鈕。");
+ if(ready)add("advance",gate,S.step===6?"不用再選法術，可以繼續。":S.step===5?"第一次玩可以先留在 1 級。":"選擇已完成。");
  const stop=rows.findIndex(x=>x.wait);
  return stop<0?rows:rows.slice(0,stop+1);
 }
@@ -437,16 +437,10 @@ function mobileClassPreview(){
  original.hidden=true;confirm.textContent="選擇"+displayName5R("classes",selected.n)+(guidedMobileConfirmContinues()?"，繼續":"");
  confirm.after(compare);
 }
+// Small screens use the same copy; option descriptions already live on their cards.
 function mobileNote(key,note){
- const short={method:"第一次玩可選標準陣列。",suggest:"可套用建議分配，也能自己選。",class:"先點職業卡看看玩法。",confirmClass:"",kit:"選裝備或金幣。",gold:"按一下擲出起始金幣。",bg:"選一張背景卡。背景會給你技能或工具。",sp:"選一張物種卡，看天生能力。",speciesChoices:"核對並確認物種選項。",scoresOK:"確認屬性分數。檢定加的是調整值，不是屬性分數。",bonus:"分配背景加值。",houseRoll:"擲兩組屬性，只擲一次。",houseGroup:"兩組選一組，不能混搭或調換。",scores:"分配六項屬性，再確認。",skills:"選滿技能；有熟練的技能會加熟練加值。",skillsOK:"技能已選齊，請確認。",name:"取個名字。外貌和故事可以之後再填。",languagesOK:"語言已選齊，請確認。",order:"二選一。看卡片比較效果。",strike:"二選一。看卡片比較效果。",cant:"選滿戲法。戲法不消耗法術位。",book:"把法術加進法術書。",prep:"選滿準備法術。",classGear:"選職業裝備或金幣。",bgGear:"選背景裝備或金幣。",gearOK:"兩份都選好了，確認領取。",originReturn:"先回去完成背景與物種。",advance:S.step===7?"可以用自己的角色練擲骰。":"這一步完成了。", "#finalSheet .head-info":"這是你的角色卡。現在可以用它練擲骰。", ".ps-run-hud":"先看生命值、護甲和速度。不用扣血。"};
- if(Object.hasOwn(short,key))return short[key];
- if(key.startsWith("lang:"))return "選一種角色會說的語言。";
- if(key.endsWith("Confirm"))return "核對目前選擇，再確認。";
- if(key.endsWith("Options"))return "依畫面選滿欄位。";
- if(key.startsWith("level:"))return "完成這項職業選擇。新手可先留在 1 級。";
- if(key.startsWith("spells14:"))return "依畫面補完法術選擇。";
- if(key.endsWith("Pick"))return "選一項物品，再領取方案 A。";
- return note.split(/[。！]/,1)[0].replace(/。$/,"")+"。";
+ if(key==="confirmClass")return "";
+ return note.split("\n",1)[0];
 }
 let stepRules=null;
 function foldStepRules(active){
@@ -613,19 +607,19 @@ function setCollapsed(value){
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
 const help=document.createElement("small");
-help.textContent="上一步只回看提示。收起可暫停。結束後保留角色進度，可從「新手引導」重開。";
+help.textContent="關閉提示不會刪除角色。";
 coachActs.after(help);
 toggle.addEventListener("click",()=>{setCollapsed(!collapsed);if(!collapsed)requestAnimationFrame(locateHint);});
 setCollapsed(collapsed);
 const instructions=[
- "點選職業卡，確認預覽後再按「確定職業」。",
- "選擇背景與物種，完成各自需要的選項後確認。",
- "選擇標準陣列分配六項屬性，背景加值也需要確認。",
- "依職業可選清單，選滿所需技能。",
- "填寫角色資訊，完成必要語言選擇。",
- "升級時查看職業特性與子職業選項；初次創角可先保留 1 級。",
- "施法職業依現有清單選擇法術與戲法。",
- "確認角色資料後，使用原本的儲存與匯出功能。"
+ "選你想在隊伍裡扮演的職業。",
+ "背景與物種，各選一個。",
+ "分配屬性，再加上背景加值。",
+ "選滿職業技能。",
+ "取名字、選語言。",
+ "先完成 1 級的職業選擇。",
+ "選齊法術與戲法。",
+ "你的角色卡。可以練擲骰或進入跑團。"
 ];
 const titles=["選擇職業","背景與物種","分配屬性","選擇技能","角色資訊","等級與特性","法術","角色卡"];
 let updating=false;
@@ -651,8 +645,8 @@ function abilityBar(){
  summary.textContent="建議分配（"+displayName5R("classes",proposal.cls)+"）："+
   ABILITIES.map(a=>a.n+" "+proposal.base[a.k]).join("、")+"。";
  const note=document.createElement("p");
- note.textContent=untouched?"可以套用，再自行調整；背景加值依目前背景提供的三項屬性分配。":
-  "已有屬性配置或目前非標準陣列，不會覆寫玩家的數值。";
+ note.textContent=untouched?"套用後還能調整。":
+  "保留你目前的分配。";
  const button=document.createElement("button");
  button.type="button";button.textContent="套用建議分配";
  button.disabled=!untouched;button.id="academyApplySuggestedAbilities";
@@ -682,7 +676,7 @@ function update(){
   const count=S.ruleset==="2024"?9:8;
   heading.textContent=step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
   reviewFinish();
-  message.textContent=step===6&&!document.querySelector("#spellBody .spell-grid")?"依此角色可用的選項繼續。":step===11?"跟著提示試擲。只有你按下資源按鈕才會改變紀錄。":step===14?"分別領取職業與背景的初始裝備或金幣方案，再按「最終確認裝備」。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡；核對預覽後按「確定職業」。":step===2&&S.ruleset==="2014"?"依 2014 規則分配六項屬性，確認種族能力加值與屬性選項。":instructions[step];
+  message.textContent=step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術就前往裝備。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));

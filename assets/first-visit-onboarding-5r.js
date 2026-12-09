@@ -60,23 +60,18 @@
   }
   function menuMessage(text) {
     var note = document.getElementById("firstVisitGuideMessage");
-    if (note) note.textContent = text;
+    if (note) { note.textContent = text; note.hidden = !text; }
   }
   function openMenu(firstTime) {
     var quiz = document.getElementById("firstVisitOpenQuiz");
     var quizNote = document.getElementById("firstVisitQuizNote");
-    var novice = readChoice() === "novice";
     var title = document.getElementById("firstVisitGuideTitle");
-    if (title) title.textContent = firstTime ? "準備好開始冒險了嗎？" : "新手引導";
+    if (title) title.textContent = "新手引導";
     if (quiz) quiz.hidden = edition() !== "2024";
     if (quizNote) quizNote.hidden = edition() === "2024";
     var close = document.getElementById("firstVisitCloseGuide");
-    if (close) close.textContent = firstTime ? "直接建立角色" : "結束教學";
-    menuMessage(firstTime
-      ? (edition() === "2024"
-        ? "建議先回答 10 題職業適性測驗，認識自己的玩法。也可以直接創角，提示會跟著操作步驟出現。"
-        : "目前職業適性測驗依 2024 版設計。你可以直接使用 2014 規則創角，教學會跟著操作。")
-      : (novice ? "收起引導可暫停。結束教學會保留角色與進度，隨時可從新手引導重開。" : "熟悉創角也能隨時開啟步驟提示。"));
+    if (close) close.textContent = firstTime ? "不使用引導" : "結束教學";
+    menuMessage(firstTime ? "" : "關閉引導不會刪除角色。");
     showDialog(menu, "#firstVisitStartGuide");
   }
   function activateGuide() {

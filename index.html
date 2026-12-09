@@ -1412,18 +1412,17 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 
 <div class="modal-bg" id="firstVisitModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="firstVisitTitle">
   <div class="modal">
-    <h3 id="firstVisitTitle">你想怎麼開始這趟冒險？</h3>
-    <p class="first-visit-lead">選擇適合你的創角方式，下一步才會選擇 2014 或 2024 規則。</p>
+    <h3 id="firstVisitTitle">怎麼開始創角？</h3>
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitBeginner">
         <img src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
-        <strong>我是初學者，請教我如何創角</strong>
-        <span>從職業測驗認識玩法，跟著步驟提示完成第一張角色卡。</span>
+        <strong>第一次創角</strong>
+        <span>跟著提示做第一張角色卡。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitExpert">
         <img src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
-        <strong>我已熟悉如何創角</strong>
-        <span>直接選擇規則版本，自由建立角色。之後也能重新開啟教學。</span>
+        <strong>我會創角</strong>
+        <span>直接開始，隨時可開啟引導。</span>
       </button>
     </div>
   </div>
@@ -1435,16 +1434,16 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitStartGuide">
         <img src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
-        <strong>跟著步驟開始創角</strong>
-        <span>在實際操作的位置顯示提示，不替你選角色。</span>
+        <strong>開始創角</strong>
+        <span>跟著提示，不用先測驗。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitOpenQuiz">
         <img src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
-        <strong>做 10 題職業適性測驗</strong>
-        <span>找出適合自己的玩法，將建議帶回職業卡。</span>
+        <strong>先找適合的職業</strong>
+        <span>10 題，可跳過。</span>
       </button>
     </div>
-    <p id="firstVisitQuizNote" hidden>2014 規則可使用創角提示，職業測驗目前僅支援 2024。</p>
+    <p id="firstVisitQuizNote" hidden>職業測驗只支援 2024。</p>
     <div class="modal-acts"><button id="firstVisitCloseGuide" type="button">直接建立角色</button></div>
   </div>
 </div>
@@ -11632,8 +11631,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261209-confirm-and-continue"></script>
-<script src="assets/first-visit-onboarding-5r.js?v=20261209-guided-entry"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-short-guide"></script>
+<script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=25b6e46c2ecef5bd"></script>
