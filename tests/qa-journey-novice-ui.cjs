@@ -46,7 +46,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }
   await click('#classGrid [data-class-name="野蠻人"]');
   if(width<700){
-   await p.waitForFunction(()=>document.querySelector(".class-confirm-controls button.btn-next")?.textContent==="選擇野蠻人");
+   await p.waitForFunction(()=>document.querySelector(".class-confirm-controls button.btn-next")?.textContent==="選擇野蠻人，繼續");
    assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());
    await p.screenshot({path:path.join(out,"novice-inline-class-"+width+".png")});
   }
@@ -63,15 +63,15 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await active(0);
  assert.equal(await p.evaluate(()=>S.cls),null);
  }
- await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");await click("#next0");
+ await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");if(width>=700)await click("#next0");
  await active(1);
  await p.locator("#bgGrid .pick-card").filter({hasText:"士兵"}).first().click();
  if(await loc("[data-bg24tool]").count())await loc("[data-bg24tool]").selectOption({index:1});
  await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
- await loc('[data-spch="eSkill"]').selectOption("求生");await loc('[data-spch="eLine"]').selectOption("卓爾");await loc('[data-spch="eCast"]').selectOption("wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");await click("#next1");
+ await loc('[data-spch="eSkill"]').selectOption("求生");await loc('[data-spch="eLine"]').selectOption("卓爾");await loc('[data-spch="eCast"]').selectOption("wis");await click("[data-confirm-species-choices]");await click(".confirm-sp button.btn-next");if(width>=700)await click("#next1");
  await active(2);
- await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");await click("#next2");
+ await click("#academyApplySuggestedAbilities");await click("#confirmAbilities");if(width>=700)await click("#next2");
  await active(3);
  for(let i=0;i<12&&!await loc(".confirm-skills button.btn-next").isEnabled();i++)await click("#skillGrid button.skill-chip:not(.fixed):not(.selected):not(:disabled)");
  if(width<700){
@@ -90,9 +90,9 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
    await loc("#journeyShade").waitFor({state:"hidden"});
   }
  }
- await click(".confirm-skills button.btn-next");await click("#next3");
+ await click(".confirm-skills button.btn-next");if(width>=700)await click("#next3");
  await active(4);await loc("#fName").fill("教學驗收角色");
- await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");await click("#next4");
+ await loc('[data-language="base1"]').selectOption("龍語");await loc('[data-language="base2"]').selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
  await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
  assert(await loc("#next5").isEnabled(),"level choices must be complete");await click("#next5");
  await active(6);if(!await loc("#next6").isEnabled()){console.log("SPELL_REQUIRED",await p.locator("#spellBody").innerText());throw Error("Unexpected spell requirements")}

@@ -135,7 +135,8 @@ async function run(browser,width){
   if(outDir)await page.screenshot({path:path.join(outDir,"academy-creator-"+width+".png"),animations:"disabled"});
   await page.locator('[data-step="0"] .class-confirm-controls button').click();
   assert.equal(await page.evaluate(()=>S.classConfirmed),true,"existing Creator class confirmation failed");
-  await page.locator("#next0").click();
+  if(width>=700)await page.locator("#next0").click();
+  else assert.equal(await page.evaluate(()=>S.step),1,"mobile confirms and continues in one action");
   // The coach intentionally renders after a requestAnimationFrame in its click
   // listener. Assert the underlying real Creator navigation first, then wait
   // for that one visual frame instead of racing an immediate DOM read.

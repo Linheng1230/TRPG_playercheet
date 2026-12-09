@@ -434,7 +434,7 @@ function mobileClassPreview(){
   card?.scrollIntoView({block:"center"});card?.focus({preventScroll:true});
  };
  compactClass={rules,title,intro,compare,original,confirm,oldLabel:confirm.textContent};
- original.hidden=true;confirm.textContent="選擇"+displayName5R("classes",selected.n);
+ original.hidden=true;confirm.textContent="選擇"+displayName5R("classes",selected.n)+(guidedMobileConfirmContinues()?"，繼續":"");
  confirm.after(compare);
 }
 function mobileNote(key,note){
@@ -480,7 +480,13 @@ function placeShade(r){
 function clearPointer(){
  dismissMobileFocus();
  inlineHint.remove();
- if(activeHighlight)activeHighlight.classList.remove("dnd5r-guide-focus");
+ if(activeHighlight){
+  activeHighlight.classList.remove("dnd5r-guide-focus");
+  if(activeHighlight.dataset.guideConfirmLabel){
+   activeHighlight.textContent=activeHighlight.dataset.guideConfirmLabel;
+   delete activeHighlight.dataset.guideConfirmLabel;
+  }
+ }
  activeHighlight=null;shade.hidden=true;pointer.hidden=true;
 }
 function pointerSpace(){
@@ -514,9 +520,9 @@ function positionPointer(){
  placeShade(r);
 }
 function paintHint(){
- mobileClassPreview();
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
+ mobileClassPreview();
  foldStepRules(creating);
  if(!enabled||collapsed||guide.hidden){clearPointer();return;}
  const entries=targets();
@@ -546,6 +552,11 @@ function paintHint(){
  hintNext.textContent=next.textContent=label;
  close.hidden=hintStop.hidden=finish;
  if(mobileGuide.matches){
+  const lastConfirm=["scoresOK","skillsOK","languagesOK"].includes(key)||key==="bgConfirm"&&S.spConfirmed||key==="spConfirm"&&S.bgConfirmed;
+  if(lastConfirm&&guidedMobileConfirmContinues()&&!el.dataset.guideConfirmLabel){
+   el.dataset.guideConfirmLabel=el.textContent;
+   el.textContent+="，繼續";
+  }
   paintInline(el,mobileNote(key,note));
   if(old!==key){
    dismissMobileFocus();

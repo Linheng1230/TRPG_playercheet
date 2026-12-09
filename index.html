@@ -5573,7 +5573,7 @@ function confirmLanguages(){
    locks[languageSlotKey(slot)]=value;
  }
  S.languageLocks=locks;
- renderLanguages();update();saveCurrent(true);
+ renderLanguages();update();saveCurrent(true);continueAfterGuidedConfirm(4);
 }
 function renderLanguages(){
  const src=$("languageSources"),choices=$("languageChoices"),sum=$("languageSummaryText"),bar=$("languageConfirmBar");if(!src||!choices||!sum||!bar)return;
@@ -6585,6 +6585,17 @@ function go(i){
  normalizeVisibleClassTerms5R();
 }
 
+// Mobile guide shortens the route, not the validation or the persistence.
+function guidedMobileConfirmContinues(){
+ return S.ruleset==="2024"&&!S.dlcId&&!houseP0Enabled()&&document.body.hasAttribute("data-guide-mobile-creating");
+}
+function continueAfterGuidedConfirm(step){
+ const next=$("next"+step);
+ if(S.step!==step||!guidedMobileConfirmContinues()||!next||next.disabled)return;
+ next.click();
+ const heading=document.querySelector(".step-panel.active > .step-title");
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+}
 /* ============ 第1步:職業 ============ */
 let pendingClassChoice=null;
 function renderClasses(){
@@ -6638,12 +6649,12 @@ function renderClasses(){
      if(!current)return;
      if(S.classConfirmed)return;
      const sameIdentity=S.cls?.n===current.n&&(!wowReady||S.wowClassId===currentWowId);
-     if(sameIdentity){S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();return}
+     if(sameIdentity){S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();continueAfterGuidedConfirm(0);return}
      const chosen=wowReady?[...g.querySelectorAll("[data-wow-class-id]")].find(el=>el.dataset.wowClassId===currentWowId):[...g.querySelectorAll("[data-class-name]")].find(el=>el.dataset.className===current.n);
      if(!chosen||typeof chosen._commitClass!=="function")return;
      pendingSkills=null;const selectedWowId=wowReady?currentWowId:null;
      chosen._commitClass();
-     if(S.cls?.n===current.n){S.wowClassId=selectedWowId;S.wowSpecializationId=null;S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave()}
+     if(S.cls?.n===current.n){S.wowClassId=selectedWowId;S.wowSpecializationId=null;S.classConfirmed=true;pendingClassChoice=null;pendingWowClassId=null;renderClasses();autoSave();continueAfterGuidedConfirm(0)}
    };
  }
  g.after(controls);
@@ -6700,7 +6711,7 @@ function protectChoiceGrid(grid,kind,committed){
      if(!valid){renderOrigin();return}
 
      if(kind==="bg")S.bgConfirmed=true;else S.spConfirmed=true;
-     renderOrigin();update();autoSave();
+     renderOrigin();update();autoSave();continueAfterGuidedConfirm(1);
    };
    bar.append(title,button);
  }
@@ -7294,7 +7305,7 @@ function renderAbilityConfirm(){
 
 
 
-   S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();
+   S.abilitiesConfirmed=true;revalidateCreatorFeatLocks();renderMethod();renderBonus();renderAbilityConfirm();update();autoSave();continueAfterGuidedConfirm(2);
  };
  bar.append(summary,btn);
 }
@@ -7430,7 +7441,7 @@ function renderSkills(){
      if(currentRecovery.needed){S.bgConfirmed=true;S.spConfirmed=true;if(S.ruleset==="2024"&&S.sp.ch?.length)S.speciesChoicesConfirmed=true;}
      S.skills=chosen;S.skillsConfirmed=true;pendingSkills=null;refreshCreatorSkillDependencies();
      if(currentRecovery.needed)renderOrigin();
-     renderSkills();update();autoSave();
+     renderSkills();update();autoSave();continueAfterGuidedConfirm(3);
    };
    bar.append(label,action);
  }
@@ -11621,7 +11632,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261209-mobile-focus-nav"></script>
+<script src="assets/academy-guided-creator.js?v=20261209-confirm-and-continue"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-guided-entry"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
