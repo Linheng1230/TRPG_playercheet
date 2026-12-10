@@ -1070,6 +1070,9 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   .roster-row{align-items:flex-start}
   .roster-row .racts{width:100%}
   .roster-row .racts button{flex:1}
+  .roster-row .racts button[data-load]:enabled{min-height:44px;background:var(--gold);border-color:var(--gold);color:#fff5df;font-weight:700}
+  .roster-row .racts button[data-load]:focus-visible{outline:2px solid var(--lapis);outline-offset:2px}
+  #rosterModal:has(.racts [data-load]:enabled) #actNew{background:var(--panel);border-color:var(--line);color:var(--text)}
 }
 @media (max-width:640px){
   body:has(.step-panel.active[data-step="1"] #spDetail details[data-rule-condition][open]) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none}
