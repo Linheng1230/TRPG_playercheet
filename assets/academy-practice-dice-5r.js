@@ -58,16 +58,17 @@
    checkButtons.append(button("academyDice-"+mode,label,()=>attempt(mode,checkResult,r=>present(checkResult,r,r.success?"達到 DC 13：成功。":"未達 DC 13：失敗。"))));
   }
   check.append(checkButtons,checkResult);
-  const combat=make("div",undefined,"academy-dice-card"),hitResult=status("academyDiceAttackResult","先擲命中，再依結果處理傷害。"),damageResult=status("academyDiceDamageResult","尚未進行傷害擲骰。");
-  let hit=null;
-  const damage=button("academyDiceDamage","擲傷害",()=>{if(!hit?.hit)return;attempt(hit.critical?"critical":"damage",damageResult,r=>present(damageResult,r,"這只是示範傷害，沒有實際受傷。"));});
-  damage.disabled=true;
-  const attack=button("academyDiceAttack","擲攻擊命中",()=>{
-   hit=null;damage.disabled=true;delete damageResult.dataset.result;damageResult.textContent="尚未進行傷害擲骰。";
-   attempt("attack",hitResult,r=>{hit=r;damage.disabled=!r.hit;present(hitResult,r,r.critical?"自然 20：重擊，接著擲雙倍武器傷害骰。":r.kept===1?"自然 1：失手。":r.hit?"達到 AC 14：命中。":"未達 AC 14：失手。");});
+  const combat=make("div",undefined,"academy-dice-card"),hitResult=status("academyDiceAttackResult","先報命中總值。"),damageResult=status("academyDiceDamageResult","");
+  const attack=button("academyDiceAttack","一起擲命中與傷害",()=>{
+   delete damageResult.dataset.result;damageResult.textContent="";
+   attempt("attack",hitResult,r=>{
+    present(hitResult,r,r.critical?"自然 20：重擊。":r.kept===1?"自然 1：失手。":r.hit?"達到 AC 14：命中。":"未達 AC 14：失手。");
+    if(!r.hit){damageResult.textContent="沒打中，不報傷害。";return;}
+    attempt(r.critical?"critical":"damage",damageResult,result=>present(damageResult,result,"命中才報這個傷害。"));
+   });
   });
-  combat.append(make("h4","2｜攻擊：示範命中 +5，目標 AC 14"),make("p","命中後才擲傷害。本例武器傷害為 1d8+3；重擊只增加骰數，不加倍固定 +3。"));
-  const buttons=make("div",undefined,"academy-dice-buttons");buttons.append(attack,damage);
+  combat.append(make("h4","2｜第一次攻擊：命中 +5，目標 AC 14"),make("p","命中骰和傷害骰可以一起擲。先報命中，打中才報傷害。重擊多擲傷害骰，固定加值只加一次。"));
+  const buttons=make("div",undefined,"academy-dice-buttons");buttons.append(attack);
   combat.append(buttons,hitResult,damageResult);
   box.append(check,combat);
  }

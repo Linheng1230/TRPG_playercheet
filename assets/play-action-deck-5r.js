@@ -149,7 +149,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
     };
     const quickGuide=edition==="2024"&&!houseActive&&wg.action.some(w=>w.mode==="attack")
-      ?"武器先擲命中，打中再擲傷害。法術可展開規則；資源不會自動扣除。"
+      ?"武器可同時擲命中與傷害。先報命中，打中才報傷害。法術可展開規則；資源不會自動扣除。"
       :"依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。";
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+

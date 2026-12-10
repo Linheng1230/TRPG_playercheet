@@ -8,7 +8,7 @@ const base=(process.env.QA_BASE||"http://127.0.0.1:18899").replace(/\/$/,"");
  const output=process.env.QA_UX_SCREENSHOTS;
  if(output)fs.mkdirSync(output,{recursive:true});
  try{
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,1440,2048]){
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<600});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(base+"/index.html?view=creator",{waitUntil:"load"});
@@ -41,6 +41,25 @@ const base=(process.env.QA_BASE||"http://127.0.0.1:18899").replace(/\/$/,"");
    assert((await hpPanel.locator("[data-house-hp-fixed='2']").boundingBox()).height>=43.5);
    await hpPanel.locator("[data-house-hp-fixed='2']").click();
    assert.match(await hpPanel.innerText(),/固定值.+已確認/);
+   const hpBefore=await page.evaluate(()=>{
+    S.level=4;S.classLevels={戰士:4};
+    S.houseP0.hp[2]={mode:"roll",roll:{first:[1,1,4],extra:[1,6]}};
+    S.houseP0.hp[3]={mode:"roll",roll:{first:[7],extra:null}};
+    S.houseP0.hp[4]={mode:"roll",roll:{first:[1,5],extra:[5]}};
+    S.hpMode="roll";
+    const before=[hpTotal(),JSON.stringify(S.houseP0.hp)];
+    go(5);return before;
+   });
+   const records=hpPanel.locator(".hlab");
+   assert.equal(await records.count(),3);
+   const geometry=await records.evaluateAll(rows=>rows.map(row=>{
+    const r=row.getBoundingClientRect();return {width:r.width,height:r.height,scroll:row.scrollWidth,client:row.clientWidth};
+   }));
+   assert(geometry.every(r=>r.width>170&&r.height<115&&r.scroll<=r.client+1),JSON.stringify(geometry));
+   assert.match(await records.nth(0).innerText(),/1→1→4.*1→6.*已確認/s);
+   assert.deepEqual(await page.evaluate(()=>[hpTotal(),JSON.stringify(S.houseP0.hp)]),hpBefore,"visual rendering does not change finalized rolls or HP");
+   if(output)await hpPanel.screenshot({path:path.join(output,`house-hp-records-${width}.png`)});
+
    await page.evaluate(()=>{document.querySelector("#fName").value="測試角色｜群星下的行旅者";go(11)});
    const play=page.locator('#playStatusBody[data-house-play="true"]');
    assert.match(await play.locator(".ps-hero").innerText(),/2024 房規/);
