@@ -1,0 +1,94 @@
+
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const {chromium}=require("playwright");
+const h=require("../assets/house-rules-p0-5r.js");
+const root=path.resolve(__dirname,"..");
+const opts=h.professionOptions.map(x=>x.id);
+assert.deepEqual(opts,["gathering","alchemy","smithing","enchanting","crafting","cooking"]);
+for(let n=1;n<=20;n++){const pb=2+Math.floor((n-1)/4),r=h.projectProfessionRank(n,pb);assert(r.ok);assert.equal(r.primaryCap,["common","uncommon","rare","veryRare","legendary"][pb-2]);assert.equal(r.secondaryCap,pb===2?"common":"uncommon");}
+assert.deepEqual(h.restoreProfessionSelectionFields({}),{});
+for(const invalid of [{primary:"alchemy",secondary:"alchemy"},{secondary:"gathering"},{primary:"mining"},{primary:"alchemy",freeTool:true}])assert.throws(()=>h.restoreProfessionSelectionFields({professionChoices:invalid}));
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".pdf":"application/pdf",".woff2":"font/woff2"};
+const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res);}catch(_){res.writeHead(404);res.end("not found")}});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const url="http://127.0.0.1:"+server.address().port+"/index.html";
+ const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+ try{
+ for(const width of (process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,390,1440])){
+  const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
+  await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(20000);
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+  await page.evaluate(()=>{
+   document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("rosterModal")?.classList.remove("open");
+   resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.classLevels={"戰士":1};S.sp=SPECIES.find(x=>x.n==="人類")||SPECIES[0];S.bg=BACKGROUNDS[0];
+   for(const a of ABILITIES)S.base[a.k]=12;go(2);update();
+  });
+  assert.equal(await page.locator("#houseProfessionChooser").isVisible(),false);
+  await page.locator("#enableHouseP0").click();
+  await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
+  assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
+  assert(await page.locator("#houseProfessionSecondary").isDisabled());
+  const before=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life}));
+  await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+  assert(await page.locator('#houseProfessionSecondary option[value="alchemy"]').evaluate(e=>e.disabled));
+  await page.locator("#houseProfessionSecondary").selectOption("gathering");
+  const selection={primary:"alchemy",secondary:"gathering"};
+  assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
+  assert.deepEqual(await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life})),before);
+  assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒.*普通/);
+  const id=await page.evaluate(()=>S.id);
+  await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+  await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+  if(!(await page.locator("#rosterModal").isVisible()))await page.locator("#btnRoster").click();
+  await page.locator('[data-load="'+id+'"]').click();
+  await page.evaluate(()=>go(2));
+  assert.equal(await page.locator("#houseProfessionPrimary").inputValue(),"alchemy");
+  assert.equal(await page.locator("#houseProfessionSecondary").inputValue(),"gathering");
+  await page.evaluate(()=>go(5));
+  assert.match(await page.locator("[data-house-profession-level]").innerText(),/學徒/);
+  for(let i=0;i<4;i++)await page.locator("#lvUp").click();
+  assert.equal(await page.evaluate(()=>S.level),5);
+  assert.match(await page.locator("[data-house-profession-level]").innerText(),/熟練工.*非普通/);
+  await page.evaluate(()=>go(7));
+  assert.match(await page.locator("[data-house-profession-sheet]").innerText(),/主要：煉金.*次要：採集/);
+  await page.evaluate(()=>go(11));
+  assert.match(await page.locator("#psHouseProfessions").innerText(),/熟練工.*煉金.*採集/);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"profession UI horizontal overflow "+width);
+  const jsonPromise=page.waitForEvent("download");await page.evaluate(()=>exportJSON());const json=JSON.parse(fs.readFileSync(await (await jsonPromise).path(),"utf8"));
+  assert.deepEqual(json._save.houseP0.professionChoices,selection);assert.equal(json.生活技能.rank,"熟練工");
+  assert.equal(await page.evaluate(()=>{const s=serialize();s.houseP0.professionChoices={primary:"alchemy",secondary:"alchemy"};return deserialize(s).ok}),false);
+  if(width===390){
+    await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed")});
+    const other=await context.newPage();other.on("dialog",d=>d.accept());
+    await other.goto(url,{waitUntil:"domcontentloaded"});await other.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+    await other.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+    if(!(await other.locator("#rosterModal").isVisible()))await other.locator("#btnRoster").click();
+    await other.locator('[data-load="'+id+'"]').click();await other.evaluate(()=>go(2));
+    await page.evaluate(()=>go(2));await page.locator("#houseProfessionPrimary").selectOption("smithing");
+    await other.locator("#houseProfessionPrimary").selectOption("cooking");
+    assert.equal(await other.locator("#houseProfessionPrimary").inputValue(),"alchemy","stale tab selection rolled back");
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices.primary),"smithing");
+    await other.close();
+    await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+    await page.evaluate(()=>go(7));
+    if(!process.env.QA_SKIP_PDF){
+      const downloadPromise=page.waitForEvent("download",{timeout:90000});await page.evaluate(async()=>await exportOfficialCharacterSheet());const dl=await downloadPromise;
+      const PDFLib=require("../assets/vendor/pdf-lib.min.js"),doc=await PDFLib.PDFDocument.load(fs.readFileSync(await dl.path()));
+      const text=["class-a-1","class-a-2"].map(n=>doc.getForm().getTextField(n).getText()||"").join("\n");
+      assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);console.log("PASS actual PDF profession fields");
+    }
+  }
+  await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
+  assert(!(await page.locator("#houseProfessionChooser").isVisible()));
+  assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
+  assert.deepEqual(errors,[],"page JS errors");
+  await context.close();console.log("PASS "+width+"px actual selects, local roster reload, rank, final/play, JSON, mode isolation"+(width===390?", stale-tab guard":""));
+ }
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
