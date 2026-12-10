@@ -238,7 +238,16 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await loc("#next6").isEnabled(),"a non-caster may continue without picking ordinary spells");
   await click("#next6");
  }
- await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');await click("[data-startgear-final]");await click("#nextGear");
+ await active(14);await click('[data-classgear="A"]');await click('[data-bggear="B"]');
+ const beforeGearConfirm=await p.evaluate(()=>JSON.stringify([S.id,S.gear.gold,S.gear.items,S.gear.weapons]));
+ const gearConfirm=loc("[data-startgear-final]");
+ if(width<700){
+  assert(await loc("[data-startgear-finish]").isVisible()&&await loc("#nextGear").isHidden());
+  assert.equal(await gearConfirm.innerText(),"確認裝備並查看角色卡");
+ }else assert.equal(await p.locator("[data-startgear-finish]").count(),0);
+ await gearConfirm.click();
+ if(width>=700)await click("#nextGear");
+ assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.gear.gold,S.gear.items,S.gear.weapons])),beforeGearConfirm,"confirming and continuing cannot grant gear twice");
  await active(7);
  const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
  assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
