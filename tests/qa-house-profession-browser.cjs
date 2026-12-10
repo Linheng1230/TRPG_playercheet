@@ -33,7 +33,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
   assert.equal(await page.locator("[data-profession-card]").count(),6);
-  for(const card of await page.locator("[data-profession-card]").all()){assert.match(await card.innerText(),/可以做什麼/);assert.match(await card.innerText(),/資格/);await card.locator("img").evaluate(e=>e.decode());assert(await card.locator("img").evaluate(e=>e.naturalWidth>0));}
+  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),12);
+  for(const card of await page.locator("[data-profession-card]").all()){assert.match(await card.innerText(),/可以做什麼/);assert.match(await card.innerText(),/資格/);for(const selector of [".hp-icon5r",".hp-card-art5r"]){const img=card.locator(selector); await img.scrollIntoViewIfNeeded(); await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0));}assert.match(await card.locator(".hp-availability5r").innerText(),/隔離試玩已驗證|尚未開放/);}
   assert(await page.locator("[data-profession-card]").first().locator(".hp-desc5r").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15));
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());

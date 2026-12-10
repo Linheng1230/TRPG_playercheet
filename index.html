@@ -1415,7 +1415,14 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .hp-card5r[data-role="primary"]{border-color:#a35e39;box-shadow:inset 0 0 0 1px #a35e39}
 .hp-card5r[data-role="secondary"]{border-color:#557c69;box-shadow:inset 0 0 0 1px #557c69}
 .hp-card-title5r{display:flex;align-items:center;gap:10px}
-.hp-card-title5r img{width:46px;height:46px;object-fit:contain;flex:none}
+.hp-card-title5r img{width:46px;height:46px;object-fit:contain;flex:none;border-radius:9px}
+.hp-card-art5r{width:100%;height:clamp(100px,10vw,130px);display:block;object-fit:cover;object-position:center 54%;border-radius:7px;background:#f1e9d8}
+.hp-role5r{display:inline-block;margin:5px 0 0;padding:1px 7px;border-radius:999px;background:#f4e3d5;color:#703f25;font-size:13px;font-weight:700}
+.hp-card5r[data-role="secondary"] .hp-role5r{background:#e4eee5;color:#36594b}
+.hp-availability5r{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:#f2e6d1;color:#69481d;font-weight:700}
+.hp-status5r[data-live="trial"] .hp-availability5r{background:#e2eee3;color:#31563f}
+.hp-status5r .hp-availability5r::before{content:"";width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
+.hp-status5r[data-live="trial"] .hp-availability5r::before{background:currentColor}
 .hp-card-title5r h4{font-family:var(--serif);font-size:21px;font-weight:750;color:var(--pc);margin:0;line-height:1.3}
 .hp-card-title5r span{color:#655847;font-size:14px;display:block}
 .hp-example5r{background:#f1e9d8;border-radius:7px;padding:9px 10px;display:grid;gap:4px;font-size:15px;color:#453728}
@@ -7225,12 +7232,12 @@ function houseProfessionSummaryText5R(){
 }
 
 const houseProfessionGuide5R=Object.freeze({
- gathering:{tag:"提供全隊製作材料",desc:"探索野外、狩獵或休整時尋找材料，交給自己或隊友加工。適合喜歡探索與支援隊伍的玩家。",examples:"草藥、礦石、皮革、魚獲、特殊素材",tools:"依素材使用對應工具或技能，例如草藥工具。",status:"隔離試玩已驗證草藥採集；其他素材待接入。",live:"trial",color:"#466348",icon:"ranger.webp"},
- alchemy:{tag:"藥水與消耗品",desc:"把採集或購得的材料變成冒險補給，適合想幫隊伍準備治療與應急用品的玩家。",examples:"治療藥水、解毒劑、其他藥劑",tools:"依配方使用草藥工具或煉金用品。",status:"隔離試玩已驗證治療藥水；其他藥劑待接入。",live:"trial",color:"#963c42",icon:"potion.webp"},
- smithing:{tag:"武器與防具",desc:"加工金屬，製作或修理武器、護甲與盾牌，適合想準備裝備、支援前線的玩家。",examples:"匕首、盾牌、金屬武器與防具",tools:"依配方使用鐵匠工具等。",status:"配方規劃中；尚未開放製作。",color:"#725035",icon:"warrior.webp"},
- enchanting:{tag:"魔法物品與強化",desc:"依配方及魔法資格製作魔法物品或加入魔法效果；不等於免費施法或直接提升傷害。",examples:"魔杖、魔法飾品、符文、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",status:"配方規劃中；尚未開放製作。",color:"#65457d",icon:"wizard.webp"},
- crafting:{tag:"實用裝備與工具",desc:"加工布料、皮革、木材等，製作探索需要的實用道具，適合喜歡準備工具與解決問題的玩家。",examples:"皮甲、長袍、背包、機關與工具",tools:"依配方使用皮革、織工、木工或修補匠工具。",status:"配方規劃中；尚未開放製作。",color:"#365f73",icon:"backpack.webp"},
- cooking:{tag:"飲食與冒險補給",desc:"利用食材準備旅途餐點及隊伍補給，未來可依核准配方提供特殊餐點。",examples:"口糧、料理、特殊餐點",tools:"依配方使用廚具或釀酒用品。",status:"配方與餐點效果規劃中；尚未開放製作。",color:"#8a5b28",icon:"rest.webp"}
+ gathering:{tag:"提供全隊製作材料",desc:"探索野外、狩獵或休整時尋找材料，交給自己或隊友加工。適合喜歡探索與支援隊伍的玩家。",examples:"草藥、礦石、皮革、魚獲、特殊素材",tools:"依素材使用對應工具或技能，例如草藥工具。",status:"隔離試玩已驗證草藥採集；其他素材待接入。",live:"trial",color:"#466348"},
+ alchemy:{tag:"藥水與消耗品",desc:"把採集或購得的材料變成冒險補給，適合想幫隊伍準備治療與應急用品的玩家。",examples:"治療藥水、解毒劑、其他藥劑",tools:"依配方使用草藥工具或煉金用品。",status:"隔離試玩已驗證治療藥水；其他藥劑待接入。",live:"trial",color:"#963c42"},
+ smithing:{tag:"武器與防具",desc:"加工金屬，製作或修理武器、護甲與盾牌，適合想準備裝備、支援前線的玩家。",examples:"匕首、盾牌、金屬武器與防具",tools:"依配方使用鐵匠工具等。",status:"配方規劃中；尚未開放製作。",color:"#725035"},
+ enchanting:{tag:"魔法物品與強化",desc:"依配方及魔法資格製作魔法物品或加入魔法效果；不等於免費施法或直接提升傷害。",examples:"魔杖、魔法飾品、符文、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",status:"配方規劃中；尚未開放製作。",color:"#65457d"},
+ crafting:{tag:"實用裝備與工具",desc:"加工布料、皮革、木材等，製作探索需要的實用道具，適合喜歡準備工具與解決問題的玩家。",examples:"皮甲、長袍、背包、機關與工具",tools:"依配方使用皮革、織工、木工或修補匠工具。",status:"配方規劃中；尚未開放製作。",color:"#365f73"},
+ cooking:{tag:"飲食與冒險補給",desc:"利用食材準備旅途餐點及隊伍補給，未來可依核准配方提供特殊餐點。",examples:"口糧、料理、特殊餐點",tools:"依配方使用廚具或釀酒用品。",status:"配方與餐點效果規劃中；尚未開放製作。",color:"#8a5b28"}
 });
 
 function renderHouseProfessionCreator5R(){
@@ -7241,8 +7248,10 @@ function renderHouseProfessionCreator5R(){
 
  const cards=opts.map(p=>{
   const d=houseProfessionGuide5R[p.id],role=v.primary===p.id?"primary":v.secondary===p.id?"secondary":"none";
-  const picked=role==="primary"?" · 已選主要":role==="secondary"?" · 已選次要":"";
-  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img src="assets/art/watercolor-academy/web/icons/'+d.icon+'" alt="" width="46" height="46"><div><h4>'+p.name+'</h4><span>'+d.tag+picked+'</span></div></header><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>可以做什麼（代表用途）</b><span>'+d.examples+'</span></div><div class="hp-tools5r"><strong>資格：</strong>'+d.tools+'</div><div class="hp-status5r" data-live="'+(d.live||"planned")+'">'+d.status+'</div></article>';
+  const picked=role==="primary"?"已選主要":role==="secondary"?"已選次要":"";
+  const artBase="assets/art/house-professions/v1/"+p.id;
+  const badge=d.live==="trial"?"隔離試玩已驗證":"尚未開放";
+  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4><span>'+d.tag+'</span>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>可以做什麼（代表用途）</b><span>'+d.examples+'</span></div><div class="hp-tools5r"><strong>資格：</strong>'+d.tools+'</div><div class="hp-status5r" data-live="'+(d.live||"planned")+'">'+'<span class="hp-availability5r">'+badge+'</span> ' +d.status+'</div></article>';
  }).join("");
  const rankRows=[[1,4,"學徒","普通","普通"],[5,8,"熟練工","非普通","非普通"],[9,12,"專家","稀有","非普通"],[13,16,"工匠","極稀有","非普通"],[17,20,"大師","傳奇","非普通"]];
  const table=rankRows.map(([a,b,n,main,sub])=>'<tr aria-current="'+(S.level>=a&&S.level<=b)+'"><td>Lv'+a+'–'+b+' '+n+'</td><td>'+main+'</td><td>'+sub+'</td></tr>').join("");
