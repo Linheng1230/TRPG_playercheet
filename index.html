@@ -1891,7 +1891,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
-<link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=82f78adeae23e7d4">
+<link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=20261208-1">
 <script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
@@ -7129,10 +7129,10 @@ function houseFeatSlotsHTML(){
  }).join("")+
  e.life.map(key=>'<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+key.split("-").pop()+' · 獨立生活專長</div><p>名額已保留，待核准白名單；可略過，不阻擋升級。</p></div>').join("");
 }
-function houseP0SaveConflict(previous,enabling=false){
- if(!previous||previous.id!==S.id)return false;
+function houseP0SaveConflict(previous,enabling=false,cancelHp=null){
+ if(!previous||previous.id!==S.id)return !!cancelHp;
  if(!previous.houseP0){
-  return (houseP0Enabled()||enabling)&&(previous.abilitiesConfirmed===true||Number(previous.level)>1||!!previous.rolled?.length||!!Object.keys(previous.hpRolls||{}).length);
+  return !!cancelHp||(houseP0Enabled()||enabling)&&(previous.abilitiesConfirmed===true||Number(previous.level)>1||!!previous.rolled?.length||!!Object.keys(previous.hpRolls||{}).length);
  }
  if(!houseP0Enabled()||previous.houseP0.profile!==S.houseP0.profile)return true;
  const a=previous.houseP0,b=S.houseP0;
@@ -7147,7 +7147,9 @@ function houseP0SaveConflict(previous,enabling=false){
  if(previous.rolled?.length&&S.method==="double-ordered")return true;
  if(a.groups&&JSON.stringify(a.groups)!==JSON.stringify(b.groups))return true;
  if(a.choice!=null&&a.choice!==b.choice)return true;
- return Object.entries(a.hp||{}).some(([k,v])=>JSON.stringify(v)!==JSON.stringify(b.hp?.[k]));
+ if(cancelHp&&(!a.hp?.[cancelHp.lv]||b.hp?.[cancelHp.lv]!==undefined||
+   JSON.stringify(a.hp[cancelHp.lv])!==cancelHp.receipt))return true;
+ return Object.entries(a.hp||{}).some(([k,v])=>Number(k)!==cancelHp?.lv&&JSON.stringify(v)!==JSON.stringify(b.hp?.[k]));
 }
 function houseP0CanRoll(enabling=false){
  if(!storageAvailable()||!S.cls){toast("請先選擇職業並確認本機存檔可用");return false}
@@ -7158,6 +7160,22 @@ function houseP0CanRoll(enabling=false){
  return true;
 }
 function houseP0Persist(){if(!saveCurrent(true))toast("房規紀錄尚未儲存；請保留本頁並重新確認存檔")}
+function houseHpEditable5R(lv){
+ if(!houseP0Enabled()||!Number.isInteger(lv)||lv<2||lv>S.level||!houseP0CanRoll())return false;
+ if(playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return false}
+ return true;
+}
+function commitHouseHp5R(lv,entry){
+ const old=S.houseP0,prior=old.hp[lv],history={...old.hp},mode=S.hpMode,play={...S.play};
+ if(entry)history[lv]=entry;else delete history[lv];
+ S.houseP0={...old,hp:history};
+ S.hpMode=Object.values(history).some(r=>r.mode!=="fixed")?"roll":"avg";
+ if(!saveCurrent(true,entry?null:{lv,receipt:JSON.stringify(prior)})){
+   S.houseP0=old;S.hpMode=mode;S.play=play;
+   toast("未能儲存變更，原有生命值紀錄已保留。");return false;
+ }
+ renderLevel();update();return true;
+}
 function renderHouseP0(){
  const active=houseP0Enabled(),h=S.houseP0;
  if(active)$("houseP0Mode").dataset.houseActive="true";else delete $("houseP0Mode").dataset.houseActive;
@@ -7687,13 +7705,19 @@ function renderLevel(){
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
-   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">每級選擇固定值或擲骰，確認後不可更改。固定值不加1；擲骰重擲所有1，Lv2～4首次有效骰低於固定值時追加一次取高，再加1（不封頂）。</div>';
+   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">每級選固定值、網站擲骰或自訂。擲到 1 重擲；Lv2～4 首骰低於固定值時追加一次取高。只有擲骰結果加 1。</div>';
    if(S.level===1)html+='<div class="pb-info">Lv1：使用職業生命骰最大值。</div>';
    else{
      html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
        const lv=i+2,r=S.houseP0.hp[lv],die=r?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,r):null;
        const result=r?(r.mode==="fixed"?"固定值 "+die:"擲骰 "+die+"（"+r.roll.first.join("→")+(r.roll.extra?"／追加 "+r.roll.extra.join("→"):"")+"；已含 +1）"):null;
-       return '<div class="hlab">Lv'+lv+'：'+(r?'<b>'+result+'</b>（已確認）':'<button type="button" data-house-hp-fixed="'+lv+'">固定 '+avg+'</button> <button type="button" data-house-hp="'+lv+'">擲生命骰</button>')+'</div>';
+       if(r)return '<div class="hlab">Lv'+lv+'：<b>'+result+'</b>（已確認） <button type="button" data-house-hp-cancel="'+lv+'" aria-label="取消 Lv'+lv+' 生命值">取消</button></div>';
+       const range=' type="number" min="2" max="'+S.cls.hd+'" step="1" inputmode="numeric"';
+       return '<div class="hlab">Lv'+lv+'：<div class="house-hp-actions"><button type="button" data-house-hp-fixed="'+lv+'">固定 '+avg+'</button> <button type="button" data-house-hp="'+lv+'">擲生命骰</button>'+
+        '<details name="house-hp-manual" data-house-hp-custom="'+lv+'"><summary>自訂</summary><form data-house-hp-form="'+lv+'"><div>填入重擲 1 後的骰面（d'+S.cls.hd+'），不用先加 1。</div>'+
+        '<label>首骰 <input name="first"'+range+' required></label>'+
+        (lv<=4?'<label data-house-hp-extra hidden>追加骰 <input name="extra"'+range+' disabled></label>':'')+
+        '<button type="submit">確認骰值</button></form></details></div></div>';
      }).join("")+'</div>';
      if(pending)html+='<div class="pb-info warn">尚有 '+pending+' 級未選定生命值；目前總生命值暫以固定值預覽。請完成選擇再進入下一步。</div>';
    }
@@ -8075,11 +8099,33 @@ function renderLevel(){
  });
  body.querySelectorAll("[data-house-hp],[data-house-hp-fixed]").forEach(b=>b.onclick=()=>{
   const fixed=b.hasAttribute("data-house-hp-fixed"),lv=Number(fixed?b.dataset.houseHpFixed:b.dataset.houseHp);
-  if(!houseP0Enabled()||S.houseP0.hp[lv]||!Number.isInteger(lv)||lv<2||lv>S.level||!houseP0CanRoll())return;
+  if(S.houseP0?.hp[lv]||!houseHpEditable5R(lv))return;
   const entry={cls:S.cls.n,faces:S.cls.hd,mode:fixed?"fixed":"roll"};
-  if(!fixed){entry.roll=window.HouseRulesP0.rollHp(S.cls.hd,lv).receipt;S.hpMode="roll"}
-  S.houseP0.hp[lv]=entry;
-  houseP0Persist();renderLevel();update();
+  if(!fixed)entry.roll=window.HouseRulesP0.rollHp(S.cls.hd,lv).receipt;
+  commitHouseHp5R(lv,entry);
+ });
+ body.querySelectorAll("[data-house-hp-form]").forEach(form=>{
+  const lv=Number(form.dataset.houseHpForm),first=form.elements.first,extra=form.elements.extra;
+  first.oninput=()=>{
+   if(!extra)return;
+   const needed=first.validity.valid&&first.valueAsNumber<Math.floor(S.cls.hd/2)+1;
+   extra.parentElement.hidden=!needed;extra.disabled=!needed;extra.required=needed;
+   if(!needed)extra.value="";
+  };
+  form.onsubmit=e=>{
+   e.preventDefault();
+   if(S.houseP0?.hp[lv]||!houseHpEditable5R(lv))return;
+   const roll={first:[first.valueAsNumber],extra:extra&&!extra.disabled?[extra.valueAsNumber]:null};
+   const entry={cls:S.cls.n,faces:S.cls.hd,mode:"roll",roll};
+   try{window.HouseRulesP0.resolveHpEntry(entry.faces,lv,entry)}catch{toast("請輸入有效的骰面及需要的追加骰。");return}
+   commitHouseHp5R(lv,entry);
+  };
+ });
+ body.querySelectorAll("[data-house-hp-cancel]").forEach(b=>b.onclick=()=>{
+  const lv=Number(b.dataset.houseHpCancel);
+  if(!S.houseP0?.hp[lv]||!houseHpEditable5R(lv))return;
+  if(!confirm("取消 Lv"+lv+" 的生命值紀錄？只會移除此級的選擇，並暫用固定值預覽。"))return;
+  if(commitHouseHp5R(lv,null))body.querySelector('[data-house-hp-fixed="'+lv+'"]')?.focus();
  });
  body.querySelectorAll("[data-hplv]").forEach(inp=>inp.onchange=()=>{
    S.hpRolls[inp.dataset.hplv]=inp.value;renderLevel();update();
@@ -10061,21 +10107,21 @@ function rosterEntry(save){
 }
 // Save/reload must not give back resources already spent on another tab.
 let localPlayRevision=null;
-const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null]);
+const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null]);
 const rememberPlayRevision5R=save=>{localPlayRevision={id:S.id,revision:playRevision5R(save)}};
 const playSaveConflict5R=save=>localPlayRevision?.id===S.id&&(!save||localPlayRevision.revision!==playRevision5R(save));
 function newestPlaySave5R(){
  try{return JSON.parse(localStorage.getItem(SK.char(S.id))||"null")}catch(e){return null}
 }
 const warnPlaySaveConflict5R=()=>toast("其他分頁已更新跑團紀錄。請重新整理後再操作；本頁未覆寫存檔。");
-function saveCurrent(silent){
+function saveCurrent(silent,cancelHp=null){
  if(S.spChoices?.wowOriginId!==undefined&&!wowOriginInfo5R()){if(!silent)toast("WoW 物種來源未通過驗證");return false;}
  if(S.wowClassId&&!wowPrivateProvider5R()){if(!silent)toast("WoW 私人規則授權未載入；原始角色保持不變");return false;}
  if(!storageAvailable())return false;
  if(!S.id)S.id=newId();
  try{
   const previous=JSON.parse(localStorage.getItem(SK.char(S.id))||"null");
-  if(houseP0SaveConflict(previous)){toast("房規紀錄已有更新，請重新開啟本角色；未覆寫舊紀錄");return false}
+  if(houseP0SaveConflict(previous,false,cancelHp)){toast("房規紀錄已有更新，請重新開啟本角色；未覆寫舊紀錄");return false}
   if(playSaveConflict5R(previous)){warnPlaySaveConflict5R();return false}
  }catch(e){if(houseP0Enabled()){toast("無法驗證既有房規紀錄");return false}}
  // Never let an older tab overwrite the first saved dice with an empty pool.
