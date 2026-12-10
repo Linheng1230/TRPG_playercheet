@@ -148,9 +148,12 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
       return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
     };
+    const quickGuide=edition==="2024"&&!houseActive&&wg.action.some(w=>w.mode==="attack")
+      ?"武器先擲命中，打中再擲傷害。法術可展開規則；資源不會自動扣除。"
+      :"依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。";
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+
-       '<p class="ps-ad-explain">依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(dualWielder?'<p class="ps-ad-explain">雙持客：獨立於輕型詞條的附贈動作選項；仍須遵守每回合僅一個附贈動作，迅捷可保留該附贈動作。</p>':"")+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次輕型附贈動作攻擊。</p>':'')+
+       '<p class="ps-ad-explain">'+quickGuide+'</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(dualWielder?'<p class="ps-ad-explain">雙持客：獨立於輕型詞條的附贈動作選項；仍須遵守每回合僅一個附贈動作，迅捷可保留該附贈動作。</p>':"")+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次輕型附贈動作攻擊。</p>':'')+
        (combat&&dice?houseJudgeHTML():"")+
        ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+(groups[key].length+wg[key].length+(key==="action"&&unarmed?1:0))+'）</span></summary>'+
           (groups[key].length||wg[key].length||(key==="action"&&unarmed)?'<div class="ps-ad-list">'+wg[key].map(weapon).join("")+(key==="action"?unarmedCard:"")+groups[key].map(shell).join("")+'</div>':'<p class="ps-ad-empty">目前沒有此類武器攻擊或法術</p>')+'</details>').join("")+

@@ -52,6 +52,12 @@ assert.equal(mod.weaponGroups([a,b],{twoWeaponStyle:true}).bonus[0].damage,"1d6+
 assert.equal(mod.weaponGroups([{...a,ability:-1},b]).bonus[0].damage,"1d6-1 穿刺");
 assert.equal(mod.weaponGroups([a,b],{edition:"2014"}).bonus.length,2);
 assert(mod.render(rows,{escape:esc,weapons:[a,b]}).includes('data-ps-action-weapon="weapon:0"'));
+const weaponCue="武器先擲命中，打中再擲傷害。";
+const weaponDeck=mod.render(rows,{escape:esc,weapons:[a,b]});
+assert.equal(weaponDeck.split(weaponCue).length-1,1,"clarify the weapon dice order once, not on every card");
+assert(weaponDeck.includes("法術可展開規則；資源不會自動扣除。"));
+assert(!mod.render(rows,{escape:esc,weapons:[a,b],edition:"2014"}).includes(weaponCue),"2014 copy remains unchanged");
+assert(!html.includes(weaponCue),"a deck with spells but no weapon attacks must not get weapon guidance");
 const heavy={...a,name:"巨劍",light:false,twoHanded:true};
 const rapier={...a,name:"刺劍",light:false,twoHanded:false};
 assert(mod.weaponGroups([a,rapier],{dualWielder:true}).bonus.some(r=>r.mode==="dual"&&r.name==="刺劍"));
