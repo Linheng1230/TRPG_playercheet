@@ -103,6 +103,32 @@
   border:1px solid var(--hr-line);
   border-radius:.55rem;
 }
+[data-house-hp-panel] .house-hp-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:start;
+  gap:.35rem;
+  margin-block-start:.25rem;
+}
+[data-house-hp-custom][open]{flex-basis:100%;}
+[data-house-hp-panel] :is([data-house-hp-custom]>summary,[data-house-hp-cancel],[data-house-hp-form] button){
+  display:inline-flex;
+  align-items:center;
+  min-block-size:44px;
+  padding:.45rem .6rem;
+  border:1px solid currentColor;
+  border-radius:.48rem;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  cursor:pointer;
+}
+[data-house-hp-form]{display:grid;gap:.35rem;justify-items:start;margin-block:.4rem;}
+[data-house-hp-form] input{inline-size:4.5rem;min-block-size:44px;font-size:16px;}
+[data-house-hp-panel] :is([data-house-hp-custom]>summary,[data-house-hp-cancel],[data-house-hp-form] button):focus-visible{
+  outline:3px solid #315b48;
+  outline-offset:2px;
+}
 [data-house-hp-panel] .hlab:has(>b){
   color:var(--hr-ok);
   background:var(--hr-ok-bg);
