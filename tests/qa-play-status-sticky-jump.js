@@ -42,11 +42,20 @@ const server=http.createServer((req,res)=>{
    const nav=page.locator("#playStatusBody > .ps-jump-nav");
    await nav.waitFor({state:"visible"});
    const labels=await nav.locator(".ps-jump-scroll button").allTextContents();
-   assert(expected.every(name=>labels.includes(name)),"all major headings must be reachable: "+labels.join(" / "));
+   const statsLabel=width<700?"先攻":"數值速查";
+   assert(expected.every(name=>labels.includes(name==="數值速查"?statsLabel:name)),"all major headings must be reachable: "+labels.join(" / "));
+   assert.equal(await nav.locator('[data-ps-jump="psStats"]').innerText(),statsLabel,"the same stats target has a width-appropriate label");
    assert(labels.length>=expected.length,"all headings and subsection shortcuts present");
    assert.equal(new Set(labels).size,labels.length,"no duplicate navigation labels");
    const targetIds=await nav.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psJump));
    assert.equal(targetIds[0],"psActions","turn shortcut must be first in keyboard order");
+   if(width<700){
+    assert.deepEqual(targetIds.slice(0,3),["psActions","psSkills","psStats"]);
+    assert(await nav.locator('[data-ps-jump="psStats"]').evaluate(button=>{
+     const r=button.getBoundingClientRect(),rail=button.parentElement.getBoundingClientRect();
+     return r.left>=rail.left-1 && r.right<=Math.min(rail.right,innerWidth)+1;
+    }),"initiative fits beside actions and skills before swiping");
+   }
    assert(await nav.locator('[data-ps-jump="psActions"]').evaluate(button=>{
     const r=button.getBoundingClientRect(),rail=button.parentElement.getBoundingClientRect();
     return r.width>0 && r.left>=rail.left-1 && r.right<=Math.min(rail.right,innerWidth)+1;
