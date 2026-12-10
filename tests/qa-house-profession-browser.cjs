@@ -32,16 +32,22 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#enableHouseP0").click();
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
+  assert.equal(await page.locator("[data-profession-card]").count(),6);
+  for(const card of await page.locator("[data-profession-card]").all()){assert.match(await card.innerText(),/可以做什麼/);assert.match(await card.innerText(),/資格/);await card.locator("img").evaluate(e=>e.decode());assert(await card.locator("img").evaluate(e=>e.naturalWidth>0));}
+  assert(await page.locator("[data-profession-card]").first().locator(".hp-desc5r").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15));
+  assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());
   const before=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life}));
   await page.locator("#houseProfessionPrimary").selectOption("alchemy");
   assert(await page.locator('#houseProfessionSecondary option[value="alchemy"]').evaluate(e=>e.disabled));
   await page.locator("#houseProfessionSecondary").selectOption("gathering");
+  assert.equal(await page.locator('[data-profession-card="alchemy"]').getAttribute("data-role"),"primary");
+  assert.equal(await page.locator('[data-profession-card="gathering"]').getAttribute("data-role"),"secondary");
   const selection={primary:"alchemy",secondary:"gathering"};
   assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
   assert.deepEqual(await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life})),before);
-  assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒.*普通/);
+  assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒[\s\S]*普通/);
   const id=await page.evaluate(()=>S.id);
   await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
   await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
