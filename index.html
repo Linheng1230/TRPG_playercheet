@@ -3619,16 +3619,23 @@ function renderClassChoices2024(name,lv){
 }
 const HOUSE_LIFE_FEAT_MODE_5R="house-2024-life-no-ability-increase";
 function isHouseLifeFeatChoice5R(v){
- return S.ruleset==="2024"&&v?.t==="feat"&&v?.houseFeatMode===HOUSE_LIFE_FEAT_MODE_5R&&featPurpose5R(featId5R(v.feat))==="life";
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&v?.t==="feat"&&(houseP0Enabled()||v.houseFeatMode===HOUSE_LIFE_FEAT_MODE_5R)&&featPurpose5R(featId5R(v.feat))==="life";
 }
 function isHouseLifeBoonChoice5R(){
  const boon=BOONS.find(x=>x.n===S.boon);
- return S.ruleset==="2024"&&S.houseBoonLifeNoAsi===true&&!!boon&&featPurpose5R(boon.id)==="life";
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&(houseP0Enabled()||S.houseBoonLifeNoAsi===true)&&!!boon&&featPurpose5R(boon.id)==="life";
+}
+function houseLifeFeatUsesAbility5R(id){
+ // Only these life feats need the chosen ability for an effect other than increasing the score.
+ return ["inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"].includes(id);
+}
+function featNeedsAbilityChoice2024(f,v){
+ return f?.ab?.length>1&&(!isHouseLifeFeatChoice5R(v)||houseLifeFeatUsesAbility5R(f.id));
 }
 function houseLifeFeatEffectText5R(text){
  // Strip only the leading ability +1 benefit in the house preview, never canonical rule records.
  return String(text||"").replace(/^[^；;]{1,35}\+1(?:\s*\([^)]*\))?[；;]/,"")
-  .replace(/本專長提升(的)?屬性/g,"本專長選定的屬性");
+  .replace(/(?:(?:你(?:用|以|由))?(?:本|此)專長提升的?屬性)/g,"本專長選定的屬性");
 }
 function houseLifeFeatRuleText5R(text){
  // Derived read-only projection for owned House Life feats. The canonical 2024 text remains untouched.
@@ -3638,7 +3645,7 @@ function houseLifeFeatRuleText5R(text){
 function featChoiceSummary2024(v,key=""){
  if(!v||v.t!=="feat")return "";
  const out=[];if(isHouseLifeFeatChoice5R(v))out.push("房規生活專長：不提供屬性加值");
-  if(v.featAb)out.push("屬性："+ABN[v.featAb]+(isHouseLifeFeatChoice5R(v)?"（僅選定，不加值）":" +1"));
+ if(v.featAb&&(!isHouseLifeFeatChoice5R(v)||houseLifeFeatUsesAbility5R(featId5R(v.feat))))out.push((isHouseLifeFeatChoice5R(v)?"使用屬性：":"屬性：")+ABN[v.featAb]+(isHouseLifeFeatChoice5R(v)?"":" +1"));
  if(v.featDamage)out.push("傷害類型："+v.featDamage);if(v.featSkill)out.push("技能熟練："+displayName5R("skills",v.featSkill));if(v.featExpertise)out.push("專精："+displayName5R("skills",v.featExpertise));if(v.featUpgrade)out.push("技能提升："+displayName5R("skills",v.featUpgrade));if(v.featMasteryWeapon)out.push("武器精通："+displayName5R("weapons",v.featMasteryWeapon));
  const ch=key&&S.featSpells?.[key];if(ch){const labels={ab:"施法屬性",c1:"戲法一",c2:"戲法二",s1:"一環法術"};Object.entries(ch).filter(([,x])=>x).forEach(([k,x])=>out.push((labels[k]||(/^r\\d+$/.test(k)?"儀式法術":k))+"："+x))}
  return out.join("；");
@@ -3646,7 +3653,7 @@ function featChoiceSummary2024(v,key=""){
 function boonChoiceSummary2024(){
  if(S.ruleset!=="2024"||S.level<19||!S.boon)return "";
  const out=[];if(isHouseLifeBoonChoice5R())out.push("房規生活專長：不提供屬性加值");
-  if(S.boonAb)out.push(ABN[S.boonAb]+(isHouseLifeBoonChoice5R()?"（僅選定，不加值）":" +1"));
+ if(S.boonAb&&!isHouseLifeBoonChoice5R())out.push(ABN[S.boonAb]+" +1");
  const bid=BOONS.find(x=>x.n===S.boon)?.id||"";
  if(bid==="boon-of-energy-resistance"&&(S.boonChoices?.energy||[]).length)out.push("抗性："+S.boonChoices.energy.join("、"));
  if(bid==="boon-of-skill"&&S.boonChoices?.skill)out.push("專精："+displayName5R("skills",S.boonChoices.skill));
@@ -3835,14 +3842,14 @@ function classChoicesReady2024(){
  }
  if(S.level>=19){
    const bn=BOONS.find(x=>x.n===S.boon);if(!bn)return false;
-   if(bn.ab?.length>1&&!S.boonAb)return false;
+   if(bn.ab?.length>1&&!isHouseLifeBoonChoice5R()&&!S.boonAb)return false;
    if(bn.id==="boon-of-energy-resistance"&&(S.boonChoices?.energy||[]).length!==2)return false;
    if(bn.id==="boon-of-skill"&&(!S.boonChoices?.skill||featSkillState2024(false).expertise.has(S.boonChoices.skill)))return false;
  }
  if(!featSpellChoicesReady2024())return false;
  return (p?.asi||[]).filter(lv=>lv<=S.level).every(lv=>{
    const v=S.asi[lv];if(!v)return false;
-   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&!featEligibility2024(f,lv)&&(!f.ab||f.ab.length===1||f.ab.includes(v.featAb))&&featExtraReady2024(v)}
+   if(v.t==="feat"){const f=GFEATS.find(x=>x.n===v.feat);return !!f&&!featEligibility2024(f,lv)&&(!featNeedsAbilityChoice2024(f,v)||f.ab.includes(v.featAb))&&featExtraReady2024(v)}
    return v.t==="a2"?!!v.a1:!!v.a1&&!!v.a2&&v.a1!==v.a2;
  });
 }
@@ -5185,7 +5192,7 @@ function spellGrantFeats(){
  }
  asiEntries().forEach(({className,lv,v})=>{
    if(v&&v.t==="feat"&&v.feat){
-     const d=featSpellDef(v.feat);if(d)out.push({key:"asi"+className+lv,src:`${className} ${lv} 級專長`,def:d});
+     const d=featSpellDef(v.feat);if(d)out.push({key:"asi"+className+lv,src:`${className} ${lv} 級專長`,def:d,ability:isHouseLifeFeatChoice5R(v)?ABN[v.featAb]:null});
    }
  });
  return out;
@@ -5277,7 +5284,7 @@ function featGrantedSpells(options={}){
  spellGrantFeats().forEach(g=>{
    if(g.houseCompensationKey&&!houseCompensationChoiceReady(S.houseP0?.compensation?.[g.houseCompensationKey],g.houseCompensationKey))return;
    const ch=S.featSpells[g.key]||{};
-   const add=(n,note)=>{const canon=normalizeSpellName2024(n),sp=spellDb().find(x=>x.n===canon);if(sp&&!out.some(o=>o.n===sp.n))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:g.def.label+"("+g.src+")",note})};
+   const add=(n,note)=>{const canon=normalizeSpellName2024(n),sp=spellDb().find(x=>x.n===canon);if(sp&&!out.some(o=>o.n===sp.n))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:g.def.label+"("+g.src+")",note:g.ability?[note,"施法屬性："+g.ability].filter(Boolean).join("；"):note})};
    g.def.fixed.forEach(n=>add(n));
    g.def.picks.forEach(pk=>{
      if(pk.raw)return;
@@ -7874,20 +7881,20 @@ function renderLevel(){
      if(v.t==="feat"){
        const styleOK=STYLE_AT[S.cls.n]!=null&&pcLevel>=STYLE_AT[S.cls.n];
        const gf=GFEATS.find(x=>x.n===v.feat), sf=FSTYLES.find(x=>x.n===v.feat);
-       const effect=gf?(isHouseLifeFeatChoice5R(v)?houseLifeFeatEffectText5R(gf.d):gf.d):sf?.d;
+       const houseLife=isHouseLifeFeatChoice5R(v);
+       const effect=gf?(houseLife?houseLifeFeatEffectText5R(gf.d):gf.d):sf?.d;
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
          ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS,rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${effect}`:sf?effect:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}</div>`;
-       if(gf&&gf.ab){
-          const houseLife=isHouseLifeFeatChoice5R(v);
-          if(houseLife)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">2024 房規生活專長：不增加屬性值，仍可選擇相關能力屬性。</div>`;
+       if(houseLife&&gf?.ab)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">房規生活專長：不增加屬性值。</div>`;
+       if(gf?.ab&&(!houseLife||featNeedsAbilityChoice2024(gf,v))){
           if(gf.ab.length===1){
            if(!houseLife)html+=`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[gf.ab[0]]} +1 已計入最終屬性${gf.save?`,並獲得${ABN[gf.ab[0]]}豁免熟練`:""}</div>`;
          }else{
-           html+=`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">${houseLife?"選擇此專長使用的屬性（不加值）":"該專長提升哪項屬性?"}</span>
-             <select data-role="featAb"><option value="">— 選擇 —</option>${gf.ab.map(k=>`<option value="${k}"${v.featAb===k?" selected":""}>${ABN[k]}${houseLife?"（不加值）":" +1"}</option>`).join("")}</select>
+           html+=`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">${houseLife?["ritual-caster","shadow-touched","telepathic"].includes(gf.id)?"施法屬性":"效果使用的屬性":"該專長提升哪項屬性?"}</span>
+             <select data-role="featAb"><option value="">— 選擇 —</option>${gf.ab.map(k=>`<option value="${k}"${v.featAb===k?" selected":""}>${ABN[k]}${houseLife?"":" +1"}</option>`).join("")}</select>
              ${v.featAb?`<span style="font-size:12.5px;color:var(--ok);margin-left:8px">${houseLife?"✔ 已選定屬性":"✔ 已計入"+(gf.save?`,並獲得${ABN[v.featAb]}豁免熟練`:"")}</span>`:`<span style="font-size:12.5px;color:var(--danger);margin-left:8px">尚未選擇</span>`}</div>`;
          }
        }
@@ -7897,7 +7904,7 @@ function renderLevel(){
        html+=`<select data-role="a1">${abOpts("a1")}</select>`;
        if(v.t==="a11")html+=`<select data-role="a2">${abOpts("a2")}</select>`;
      }
-     html+=`<span style="font-size:12px;color:var(--muted)">屬性上限 20</span></div>`;
+     html+=(isHouseLifeFeatChoice5R(v)?"":`<span style="font-size:12px;color:var(--muted)">屬性上限 20</span>`)+"</div>";
    });
  }
  if(S.ruleset==="2024"&&S.level>=19){
@@ -7907,11 +7914,11 @@ function renderLevel(){
      <div class="feat-lock-note">${S.boonConfirmed?"✓ 已確認史詩恩賜，無法修改。":"選好史詩恩賜後，按「確定史詩恩賜」。確認後無法修改。"}</div>${S.boonConfirmed?"":`<button type="button" id="confirmBoon" class="feat-confirm-button" ${S.boon?"":"disabled"}>確定史詩恩賜</button>`}
      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}</div>
      ${isHouseLifeBoonChoice5R()?`<p class="feat-import-hint" data-house-life-boon-no-asi="1">2024 房規生活專長：本恩賜不增加屬性值。</p>`:""}
-      ${bn&&bn.ab?(bn.ab.length===1
-       ?(isHouseLifeBoonChoice5R()?"":`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[bn.ab[0]]} +1 已計入最終屬性(上限 30)</div>`)
-       :`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">${isHouseLifeBoonChoice5R()?"選擇此恩賜使用的屬性（不加值）":"該恩賜提升哪項屬性?"}</span>
-          <select id="boonAbSel"><option value="">— 選擇 —</option>${bn.ab.map(k=>`<option value="${k}"${S.boonAb===k?" selected":""}>${ABN[k]}${isHouseLifeBoonChoice5R()?"（不加值）":" +1"}</option>`).join("")}</select>
-          ${S.boonAb?`<span style="font-size:12.5px;color:var(--ok);margin-left:8px">${isHouseLifeBoonChoice5R()?"✔ 已選定屬性":"✔ 已計入(上限 30)"}</span>`:`<span style="font-size:12.5px;color:var(--danger);margin-left:8px">尚未選擇</span>`}</div>`):""}
+      ${bn?.ab&&!isHouseLifeBoonChoice5R()?(bn.ab.length===1
+       ?`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[bn.ab[0]]} +1 已計入最終屬性(上限 30)</div>`
+       :`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">該恩賜提升哪項屬性?</span>
+          <select id="boonAbSel"><option value="">— 選擇 —</option>${bn.ab.map(k=>`<option value="${k}"${S.boonAb===k?" selected":""}>${ABN[k]} +1</option>`).join("")}</select>
+          ${S.boonAb?`<span style="font-size:12.5px;color:var(--ok);margin-left:8px">✔ 已計入(上限 30)</span>`:`<span style="font-size:12.5px;color:var(--danger);margin-left:8px">尚未選擇</span>`}</div>`):""}
      ${bn?.id==="boon-of-energy-resistance"?`<div style="margin-top:8px"><div class="t">能量抗性（選 2）</div><div class="skill-grid">${BOON_ENERGY_2024.map(x=>`<button class="skill-chip${(S.boonChoices?.energy||[]).includes(x)?" selected":""}" data-boonenergy="${x}"${!(S.boonChoices?.energy||[]).includes(x)&&(S.boonChoices?.energy||[]).length>=2?" disabled":""}>${x}</button>`).join("")}</div></div>`:""}
      ${bn?.id==="boon-of-skill"?`<div style="margin-top:8px"><span class="t">專精技能</span> <select id="boonSkillSel"><option value="">— 選擇 —</option>${ALL_SKILLS.filter(x=>!featSkillState2024(false).expertise.has(x)||S.boonChoices?.skill===x).map(x=>`<option value="${x}"${S.boonChoices?.skill===x?" selected":""}>${displayName5R("skills",x)}</option>`).join("")}</select></div>`:""}
    </div>`;
@@ -8121,7 +8128,7 @@ function renderLevel(){
  if(styleSel)styleSel.onchange=()=>{S.style=styleSel.value;S.styleCantrips2024=[];renderLevel();update()};
  body.querySelectorAll("[data-stylecantrip]").forEach(b=>b.onclick=()=>{const n=b.dataset.stylecantrip,a=S.styleCantrips2024||(S.styleCantrips2024=[]),i=a.indexOf(n),spec=fightingStyleCantripSpec2024();if(i>=0)a.splice(i,1);else if(spec&&a.length<spec.count)a.push(n);renderLevel();update()});
  body.querySelectorAll("[data-feat-browse]").forEach(btn=>btn.onclick=()=>openFeatReferenceForSlot(btn.dataset.featClass||S.cls.n,+btn.dataset.featBrowse));
- body.querySelectorAll("[data-boon-browse]").forEach(btn=>btn.onclick=()=>{refTab="gfeat";gfeatRefFilter.category="boon";go(12);document.querySelectorAll("#refTabs [data-r]").forEach(b=>b.classList.toggle("active",b.dataset.r==="gfeat"));});
+ body.querySelectorAll("[data-boon-browse]").forEach(btn=>btn.onclick=()=>{refTab="gfeat";gfeatRefFilter.category="boon";if(houseP0Enabled())gfeatRefFilter.edition="house";go(12);document.querySelectorAll("#refTabs [data-r]").forEach(b=>b.classList.toggle("active",b.dataset.r==="gfeat"));});
  body.querySelectorAll("[data-confirm-feat]").forEach(btn=>btn.onclick=()=>confirmFeatSelection(btn.dataset.confirmClass,+btn.dataset.confirmFeat));
  body.querySelectorAll(".asi-block[data-asilv]").forEach(blk=>{
    const lv=+blk.dataset.asilv;
@@ -8134,7 +8141,7 @@ function renderLevel(){
        if((r==="t"||r==="feat")&&featIsConfirmed(className,lv)){renderLevel();toast("這項專長已確認，無法修改");return}
        if((r==="t"&&v.t!==el.value)||(r==="feat"&&v.feat!==el.value))delete S.featSpells["asi"+className+lv];
         if(r==="t"){v.t=el.value;if(v.t==="feat"){v.a1="";v.a2=""}else{v.feat="";v.featAb="";delete v.houseFeatMode}}
-       else if(r==="feat"){delete v.houseFeatMode;const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
+       else if(r==="feat"){const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;delete v.houseFeatMode;if(houseP0Enabled()&&isHouseLifeFeatChoice5R(v))v.houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
        else v[r]=el.value;
        if(v.t==="a11"&&v.a1&&v.a1===v.a2)v.a2="";
        store[lv]=v;renderLevel();update();
@@ -8145,7 +8152,7 @@ function renderLevel(){
  if(S.boonConfirmed)addCreatorUnlock($("boonInput")?.parentElement.querySelector(".feat-lock-note"),"boon","史詩恩賜",()=>{S.boonConfirmed=false;renderLevel()});
   const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;S.boonConfirmed=true;renderLevel();update();autoSave()};
  const boon=$("boonInput");
- if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}S.boon=boon.value;S.houseBoonLifeNoAsi=false;S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
+ if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}S.boon=boon.value;S.houseBoonLifeNoAsi=houseP0Enabled()&&featPurpose5R(featId5R(S.boon))==="life";S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
  body.querySelectorAll("[data-order]").forEach(b=>b.onclick=()=>{
    const k=S.cls.n==="牧師"?"divineOrder":"primalOrder";
    S[k]=S[k]===b.dataset.order?"":b.dataset.order;
@@ -9750,12 +9757,14 @@ function serialize(){
  // Preserve stable subclass identity in every export path, not only saveCurrent().
  const currentProg=prog();
  const subclassName=S.cls?.n&&S.sub!=null?currentProg?.subs?.[S.sub]?.n||null:null;
+ const asi=JSON.parse(JSON.stringify(S.asi));
+ for(const v of Object.values(asi))if(isHouseLifeFeatChoice5R(v))v.houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;
  return {v:characterSaveVersion5R(),ruleset:S.ruleset,id:S.id,ts:Date.now(),...wowSaveExtension5R(),
   cls:S.cls?.n??null,classConfirmed:S.classConfirmed,bg:S.bg?.n??null,sp:S.sp?.n??null,bgConfirmed:S.bgConfirmed===true,spConfirmed:S.spConfirmed===true,abilitiesConfirmed:S.abilitiesConfirmed===true,sub:S.sub,subName:subclassName,subConfirmed:S.subConfirmed,speciesChoicesConfirmed:S.speciesChoicesConfirmed,
   method:S.method,base:{...S.base},rolled:[...S.rolled],...(houseP0Enabled()?{houseP0:JSON.parse(JSON.stringify(S.houseP0))}:{}),
   bonusMode:S.bonusMode,bonus:{...S.bonus},skills:[...S.skills],skillsConfirmed:S.skillsConfirmed===true,
   level:S.level,classLevels:{...S.classLevels},classSubs:{...S.classSubs},spellByClass:JSON.parse(JSON.stringify(S.spellByClass||{})),asiByClass:JSON.parse(JSON.stringify(S.asiByClass||{})),startGear14:{...(S.startGear14||{})},classChoices14:JSON.parse(JSON.stringify(S.classChoices14||{})),classChoices2024:JSON.parse(JSON.stringify(S.classChoices2024||{})),hpMode:S.hpMode,hpRolls:{...S.hpRolls},hpRollsByClass:JSON.parse(JSON.stringify(S.hpRollsByClass||{})),
-  asi:JSON.parse(JSON.stringify(S.asi)),featConfirmed:{...S.featConfirmed},boon:S.boon,boonConfirmed:S.boonConfirmed,houseBoonLifeNoAsi:isHouseLifeBoonChoice5R(),boonAb:S.boonAb,boonChoices:JSON.parse(JSON.stringify(S.boonChoices||{energy:[],skill:""})),
+  asi,featConfirmed:{...S.featConfirmed},boon:S.boon,boonConfirmed:S.boonConfirmed,houseBoonLifeNoAsi:isHouseLifeBoonChoice5R(),boonAb:S.boonAb,boonChoices:JSON.parse(JSON.stringify(S.boonChoices||{energy:[],skill:""})),
   style:S.style,styleCantrips2024:[...(S.styleCantrips2024||[])],mastery:[...S.mastery],primalSkill:S.primalSkill,primalSkillConfirmed:S.primalSkillConfirmed===true,spChoices:{...S.spChoices},bgChoices14:{...(S.bgChoices14||{})},bgChoice2024:JSON.parse(JSON.stringify(S.bgChoice2024||{tool:""})),originFeatChoices:JSON.parse(JSON.stringify(S.originFeatChoices||{})),languageChoices:{...(S.languageChoices||{})},languageLocks:{...(S.languageLocks||{})},gear:JSON.parse(JSON.stringify(S.gear)),showAC:S.showAC,portrait:S.portrait||"",
   cantrips:[...S.cantrips],spellbook:[...S.spellbook],prepared:[...S.prepared],customSpells:JSON.parse(JSON.stringify(S.customSpells||[])),
   metamagic:[...S.metamagic],featSpells:JSON.parse(JSON.stringify(S.featSpells||{})),
@@ -10774,6 +10783,7 @@ function openFeatReferenceForSlot(className,lv){
  const slot=featImportSlots().find(s=>s.className===className&&s.lv===lv);
  featImportSlotKey=slot?.key||"";
  gfeatRefFilter.category="general";
+ if(houseP0Enabled())gfeatRefFilter.edition="house";
  gfeatRefFilter.abilities.clear();gfeatRefFilter.purpose="all";gfeatRefFilter.eligibleOnly=false;gfeatRefFilter.q="";
  refTab="gfeat";
  go(12);
@@ -10787,7 +10797,7 @@ function featPrerequisiteScore2024(k,lv){
    const v=entry.v;
    if(v.t==="a2"&&v.a1===k)n+=2;
    if(v.t==="a11"&&(v.a1===k||v.a2===k))n+=1;
-   if(v.t==="feat"){
+   if(v.t==="feat"&&!isHouseLifeFeatChoice5R(v)){
      const f=GFEATS.find(x=>x.n===v.feat);
      if(f?.ab&&(f.ab.length===1?f.ab[0]:v.featAb)===k)n+=1;
    }
@@ -10823,10 +10833,10 @@ function importFeatFromReference(id,category){
   if(!boon)return;
   if(S.boon&&S.boon!==boon.n&&!confirm("要以「"+canonicalFeatName5R(boon)+"」替換原本的史詩恩賜嗎？"))return;
   if(S.boon!==boon.n){S.boon=boon.n;S.boonAb="";S.boonChoices={energy:[],skill:""}}
-   S.houseBoonLifeNoAsi=gfeatRefFilter.edition==="house"&&featPurpose5R(boon.id)==="life";
+   S.houseBoonLifeNoAsi=(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(boon.id)==="life";
   update();autoSave();go(5);
   document.querySelector("#boonInput")?.scrollIntoView({block:"center"});
-  toast("已導入「"+canonicalFeatName5R(boon)+"」，請完成屬性與其他必要選項");
+  toast("已導入「"+canonicalFeatName5R(boon)+"」，請完成必要選項");
   return;
  }
  if(category!=="general")return;
@@ -10839,15 +10849,16 @@ function importFeatFromReference(id,category){
  const store=asiStore(slot.className),old=store[slot.lv];
  if(old&&(old.t!=="feat"||old.feat!==f.n)&&!confirm("要將「"+displayName5R("classes",slot.className)+" "+slot.lv+" 級」原本的屬性提升／專長改為「"+canonicalFeatName5R(f)+"」嗎？"))return;
  if(!old||old.t!=="feat"||old.feat!==f.n){delete S.featSpells["asi"+slot.className+slot.lv];store[slot.lv]={t:"feat",feat:f.n}}
-  if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(f.id)==="life")store[slot.lv].houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;
+  if(S.ruleset==="2024"&&(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(f.id)==="life")store[slot.lv].houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;
   else delete store[slot.lv].houseFeatMode;
  update();autoSave();go(5);
  const target=[...document.querySelectorAll(".asi-block[data-asilv]")].find(b=>+b.dataset.asilv===slot.lv&&(b.dataset.asiclass||S.cls.n)===slot.className);
  target?.scrollIntoView({block:"center"});
- toast("已導入「"+canonicalFeatName5R(f)+"」到 "+slot.lv+" 級；如有屬性與法術選項仍需完成");
+ toast("已導入「"+canonicalFeatName5R(f)+"」到 "+slot.lv+" 級；請完成必要選項");
 }
 
 function gfeatAbilities5R(f){
+ if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(f?.id)==="life"&&!houseLifeFeatUsesAbility5R(f.id))return [];
  if(f?.id==="ability-score-improvement")return ["str","dex","con","int","wis","cha"];
  return Array.isArray(f?.ab)?f.ab:[];
 }
