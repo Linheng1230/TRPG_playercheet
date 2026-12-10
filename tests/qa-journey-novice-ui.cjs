@@ -244,8 +244,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  if(width<700){
   assert(await loc("[data-startgear-finish]").isVisible()&&await loc("#nextGear").isHidden());
   assert.equal(await gearConfirm.innerText(),"確認裝備並查看角色卡");
+  await p.evaluate(()=>document.addEventListener("click",function verifyGearReceipt(e){
+   if(!e.target.closest("[data-startgear-finish]"))return;
+   document.removeEventListener("click",verifyGearReceipt);
+   const save=JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null");
+   window.qaSavedOnGearClick=save&&{id:save.id,gear:save.gear};
+  }));
  }else assert.equal(await p.locator("[data-startgear-finish]").count(),0);
  await gearConfirm.click();
+ if(width<700)assert(await p.evaluate(()=>{
+  const s=window.qaSavedOnGearClick,gr=s?.gear,live=S.gear;
+  return s?.id===S.id&&!!gr?.startingGearFinal24&&JSON.stringify([gr.startingGearFinal24,gr.gold,gr.items,gr.weapons])===JSON.stringify([live.startingGearFinal24,live.gold,live.items,live.weapons]);
+ }),"the confirmation click persists the exact gear before a mobile exit can cancel the delayed save");
  if(width>=700)await click("#nextGear");
  assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.gear.gold,S.gear.items,S.gear.weapons])),beforeGearConfirm,"confirming and continuing cannot grant gear twice");
  await active(7);

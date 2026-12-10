@@ -230,7 +230,12 @@ function renderStartingGearStep24(){
  el.querySelectorAll("[data-startgear-final]").forEach(btn=>btn.onclick=()=>{
   const id=S.id,finish=btn.hasAttribute("data-startgear-finish")&&canContinue();
   finalizeStartingGear24();refresh();
-  if(finish&&S.id===id&&isStartingGear24Final()&&canContinue()&&!next.disabled)next.click();
+  if(finish&&S.id===id&&isStartingGear24Final()&&canContinue()&&!next.disabled){
+   // Persist this explicit confirmation before showing the card; mobile exit may skip the delayed save.
+   if(storageAvailable())saveCurrent(false);
+   else toast("本機未儲存，請匯出 JSON 備份。");
+   next.click();
+  }
  });
  el.querySelectorAll("[data-startgear-reopen]").forEach(btn=>btn.onclick=()=>{
   reopenStartingGear24();refresh();
