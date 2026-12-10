@@ -20,6 +20,7 @@ on:
       - 'scripts/build-wow-dlc-entry.mjs'
       - 'index.html'
       - 'tests/qa-wow-dlc-*.mjs'
+      - 'tests/qa-wow-oneclick-browser.cjs'
       - 'tests/qa-wow-private-projection.mjs'
       - '.github/workflows/wow-dlc-p0-policy.yml'
   workflow_dispatch:
@@ -95,6 +96,8 @@ jobs:
         run: |
           python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/wow-private-http.log 2>&1 &
           sleep 2
+      - name: Verify one-click WoW chooser and scoped authorization gate
+        run: node tests/qa-wow-oneclick-browser.cjs
       - name: Validate private WoW class/spec identity and Save roundtrip
         env:
           QA_URL: http://127.0.0.1:18766/index.html

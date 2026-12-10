@@ -6254,15 +6254,18 @@ function wowPrivateFeature5R(sub,level,name){
 
 function syncRulesetUI(){
  const is14=S.ruleset==="2014";
- const wowSelected=new URLSearchParams(location.search).get("wow-private")==="1"&&window.WowPrivateRulesProvider?.ok===true;
+ const wowSelected=S.ruleset==="2024"&&new URLSearchParams(location.search).get("wow-private")==="1";
+ const wowReady=wowSelected&&window.WowPrivateRulesProvider?.ok===true&&window.WowPrivateCreatorProjection?.ok===true;
  const houseSelected=houseP0Enabled();
  BACKGROUNDS=is14?BACKGROUNDS_2014:BACKGROUNDS_2024;
  SPECIES=is14?SPECIES_2014:SPECIES_2024;
  PROG=is14?PROG_2014:PROG_2024;
  GFEATS=is14?GFEATS_2014:GFEATS_2024;
  $("rulesetBadge").textContent=wowSelected?"WoW · 2024":houseSelected?"5R 房規 · 2024":is14?"5E · 2014":"5R · 2024";
- $("rulesetSubtitle").textContent=wowSelected?"魔獸世界 DLC｜私人規則授權創角，官方 13 職業與 40 專精":houseSelected?"D&D 5R 2024 房規版｜本角色使用 v12 獨立房規存檔":is14?"D&D 5E 2014 經典規則":"D&D 5R 2024 修訂規則";
- document.querySelector('[data-step="0"] .step-hint').textContent=is14
+ $("rulesetSubtitle").textContent=wowSelected?(wowReady?"魔獸世界 DLC｜已驗證私人規則，官方 13 職業與 40 專精":"魔獸世界 DLC｜已切換，請從 GM 授權的戰役讀取正式規則"):houseSelected?"D&D 5R 2024 房規版｜本角色使用 v12 獨立房規存檔":is14?"D&D 5E 2014 經典規則":"D&D 5R 2024 修訂規則";
+ document.querySelector('[data-step="0"] .step-hint').textContent=wowSelected
+   ?(wowReady?"請選擇已驗證的 WoW 職業與專精；能力沿用本團 GM 授權的私人規則。":"WoW DLC 模式已切換；先從 GM 授權的戰役讀入私人規則，即可選擇官方職業與專精。")
+   :is14
    ?"職業決定你的生命骰、豁免與技能熟練，以及依 2014《玩家手冊》取得職業特性的等級。"
    :"職業決定你的生命骰、豁免熟練與技能選擇範圍。2024 規則中，建立角色的第一步就是選定職業。";
  $("next0").textContent=is14?"下一步：背景與種族 →":"下一步：起源 →";
@@ -6287,7 +6290,7 @@ function syncRulesetUI(){
  if(finish)finish.innerHTML=is14
    ?"<li>確認職業與背景提供的<b>起始裝備</b>。</li><li>達到施法等級後，依職業規則選擇<b>已知、準備或法術書</b>中的法術。</li><li>記錄背景提供的<b>背景特性</b>及其使用方式。</li><li>依實際穿著的護甲與盾牌計算護甲等級（AC）。</li>"
    :"<li>確認職業與背景提供的<b>起始裝備</b>。</li><li>施法職業需挑選戲法與法術。</li><li>確認背景所附<b>起源專長</b>的效果。</li><li>依實際穿著的護甲與盾牌計算護甲等級（AC）。</li>";
- $("rulesetStatus").textContent=is14?"2014：PHB 種族、職業進程、專長與法術表。":"2024：修訂版角色建立規則與法術表。";
+ $("rulesetStatus").textContent=wowSelected?(wowReady?"WoW：私人規則已驗證，可直接建立角色。":"WoW：已切換模式；需要先在雲端角色庫選擇 GM 已授權的戰役。"):is14?"2014：PHB 種族、職業進程、專長與法術表。":"2024：修訂版角色建立規則與法術表。";
  const paladinFilter=document.querySelector('.spell-filter-chip[data-sf-group="cls"][data-sf-value="P"]');if(paladinFilter)paladinFilter.textContent=displayName5R("classes","聖武士");
  const warlockFilter=document.querySelector('.spell-filter-chip[data-sf-group="cls"][data-sf-value="K"]');if(warlockFilter)warlockFilter.textContent=is14?"邪術師":displayName5R("classes","邪術師");
  const spellHint=$("spellRefHint");
@@ -6302,6 +6305,7 @@ function syncRulesetUI(){
  document.querySelectorAll("[data-ruleset]").forEach(b=>b.classList.toggle("selected",b.dataset.ruleset===S.ruleset&&!wowSelected&&!houseSelected));
  $("houseRulesEntry")?.classList.toggle("selected",houseSelected);
  $("wowDlcEntry")?.classList.toggle("selected",wowSelected);
+ window.WowDlcEntry?.refresh?.();
 }
 function dropWowModeQuery5R(){
  const url=new URL(location.href);
@@ -11816,6 +11820,6 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>
-<script defer src="assets/wow-dlc-entry.js?v=25b6e46c2ecef5bd"></script>
+<script defer src="assets/wow-dlc-entry.js?v=20261210-wow-oneclick"></script>
 </body>
 </html>
