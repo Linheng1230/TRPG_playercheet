@@ -199,8 +199,27 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await base1.selectOption("龍語");assert.equal(await base2.locator('option[value="龍語"]').count(),0,"the same language cannot occupy both slots");
  await base2.selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
  assert.deepEqual(await p.evaluate(()=>languageSummary().languages),["通用語","龍語","矮人語"]);
- await active(5);for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click()}
+ await active(5);
+ const levelCharacter=await p.evaluate(()=>S.id);
+ if(width<700){
+  assert.equal(await loc("#levelStepTitle").innerText(),"六、1 級特性");
+  assert.match(await loc("#stepNav .nav-secondary button.active").innerText(),/1 級特性/);
+  assert.match(await loc("#next4").textContent(),/1 級特性/);
+  assert.match(await loc("#firstLevelHint").innerText(),/不用升級.*選.*2 種武器.*精通效果/);
+  assert(await loc("#advancedLevelHint").isHidden()&&await loc("#lvUp").isVisible());
+ }else{
+  assert.equal(await loc("#levelStepTitle").innerText(),"六、角色升級");
+  assert(await loc("#firstLevelHint").isHidden());
+ }
+ assert(await loc("#next5").isDisabled(),"unpicked mastery cannot skip validation");
+ let count=0;
+ for(let i=0;i<6&&!await loc("#next5").isEnabled();i++){
+  const b=loc("#mastGrid [data-mw]:not(.selected):not(:disabled)");if(!await b.count())break;await b.click();count++;
+  if(width<700&&count===1)assert.match(await loc("#firstLevelHint").innerText(),/剩下的 1 種武器/);
+ }
  assert(await loc("#next5").isEnabled(),"level choices must be complete");
+ assert.deepEqual(await p.evaluate(()=>[S.id,S.level,S.mastery.size]),[levelCharacter,1,2]);
+ if(width<700)assert.match(await loc("#firstLevelHint").innerText(),/不用升級，可以繼續/);
  assert.match(await loc("#next5").innerText(),noSpells?/初始裝備/:/法術/);
  await click("#next5");
  if(noSpells){
