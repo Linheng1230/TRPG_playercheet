@@ -391,6 +391,28 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert.deepEqual(await read(p),{...spent,hp:initial.hp-1,liveHP:initial.hp-1},"after reloading, normal writes are accepted and the other tab cannot undo them");
   await old.close();
  }
+ await p.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
+ const session=await p.evaluate(()=>({id:S.id,hp:S.play.hp,gear:S.gear.gold.gp}));
+ await click(".ps-run-hp [data-ps-action=damage1]");
+ await p.waitForFunction(([id,hp])=>JSON.parse(localStorage.getItem("dnd5r:char:"+id)||"null")?.play?.hp===hp-1,[session.id,session.hp]);
+ await p.goto(base+"home.html",{waitUntil:"domcontentloaded"});
+ await click('a[href*="entry=roster"]');
+ const roster=loc("#rosterModal.open"),read=roster.locator('[data-load="'+session.id+'"]');
+ await read.waitFor({state:"visible"});
+ assert.equal(await p.locator("#rulesetModal.open").count(),0);
+ assert.deepEqual(await read.evaluate(e=>[...e.parentElement.querySelectorAll("button")].map(b=>b.textContent)),["讀取","複製","匯出","刪除"]);
+ if(width<=620){
+  assert(await read.evaluate(e=>{
+   const box=e.getBoundingClientRect(),fill=getComputedStyle(e).backgroundColor;
+   const create=getComputedStyle(document.getElementById("actNew")).backgroundColor;
+   return box.height>=44&&box.width>=44&&box.left>=0&&box.right<=innerWidth&&fill!==create&&fill!==getComputedStyle(e.parentElement.querySelector("[data-del]")).backgroundColor;
+  }),"reading an existing role stands out and has a mobile tap target");
+ }else assert.equal(await read.evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)","desktop roster stays unchanged");
+ await read.click();
+ await roster.waitFor({state:"hidden"});
+ assert.deepEqual(await p.evaluate(()=>[S.step,S.id,S.play.hp,S.gear.gold.gp]),[7,session.id,session.hp-1,session.gear]);
+ await p.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
+ assert.equal(await p.evaluate(()=>S.id),session.id,"return to play without creating another role");
  assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,pathway,JSON.stringify(snapshot));await ctx.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});
