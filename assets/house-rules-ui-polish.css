@@ -90,7 +90,12 @@
   gap:.5rem;
 }
 [data-house-hp-panel] .hlab{
+  width:auto;
   min-inline-size:0;
+  text-align:start;
+  font-size:.875rem;
+  line-height:1.5;
+  overflow-wrap:anywhere;
   margin:0;
   padding:.55rem .6rem;
   color:var(--hr-ink);

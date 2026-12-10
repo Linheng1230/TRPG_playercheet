@@ -304,7 +304,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
  await click('.ps-jump-scroll [data-ps-jump="psActions"]');
  const cue=loc("#psActions .ps-ad-explain");
- assert.equal(await cue.innerText(),"武器先擲命中，打中再擲傷害。法術可展開規則；資源不會自動扣除。");
+ assert.equal(await cue.innerText(),"武器可同時擲命中與傷害。先報命中，打中才報傷害。法術可展開規則；資源不會自動扣除。");
  const weapon=p.locator("#psActions [data-ps-action-weapon]").filter({hasText:/巨斧/}).first();
  const rolls=weapon.locator("button[data-sd-expr]");
  assert.deepEqual(await rolls.evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["1d20+5","1d12+3","2d12+3"]);
