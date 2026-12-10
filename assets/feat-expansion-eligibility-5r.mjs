@@ -97,23 +97,30 @@ export function expansionFeatAsiBonus(record, mode) {
   return mode === "2024-house" && record.purpose === "life" ? 0 : record.asiBonus;
 }
 // Conditions use PRE-selection canonical facts, never the grants of the candidate itself.
-function knownFact(spec, context) {
-  if (!object(spec) || !only(spec,["kind","id"]) || !isId(spec.id)) return null;
+function knownFact(spec, context, historical = null) {
+  if (!object(spec) || !only(spec,["kind","id"]) || !isId(spec.id)
+      || !["language","spell","tool"].includes(spec.kind)) return null;
+  const key = spec.kind + ":" + spec.id;
+  if (historical !== null)
+    return own(historical,key) && typeof historical[key] === "boolean" ? historical[key] : null;
   const ids = spec.kind === "language" ? context.languageIds
     : spec.kind === "spell" ? context.spellIds
-    : spec.kind === "tool" ? context.toolIds : null;
+    : context.toolIds;
   return isList(ids) ? member(ids,spec.id) : null;
 }
-function conditionalActive(def, context) {
+function conditionalActive(def, context, historical = null) {
   if (own(def,"whenKnown") && own(def,"whenMissing")) return null;
   if (own(def,"whenKnown") || own(def,"whenMissing")) {
-    const known = knownFact(def.whenKnown ?? def.whenMissing,context);
+    const known = knownFact(def.whenKnown ?? def.whenMissing,context,historical);
     if (known === null) return null;
     return own(def,"whenKnown") ? known : !known;
   }
   return true;
 }
 export function activeExpansionFeatChoices(record, context) {
+  return activeChoicesFor(record,context,null);
+}
+function activeChoicesFor(record, context, historical) {
   const e = checkExpansionFeatEligibility(record,context);
   if (!e.ok) return e;
   if (!isList(record.choices)) return result(false,"invalid_choices");
@@ -124,7 +131,7 @@ export function activeExpansionFeatChoices(record, context) {
         || (own(def,"allowedIds") && (!isList(def.allowedIds) || !def.allowedIds.length || !def.allowedIds.every(isId))))
       return result(false,"invalid_choice_schema");
     seen.add(def.key);
-    const applies = conditionalActive(def,context);
+    const applies = conditionalActive(def,context,historical);
     if (applies === null) return result(false,"choice_context_required");
     if (!applies || (def.skipWhenHouseLifeNoAsi === true && context.mode === "2024-house"
         && record.purpose === "life" && expansionFeatAsiBonus(record,context.mode) === 0)) continue;
@@ -136,7 +143,10 @@ export function activeExpansionFeatChoices(record, context) {
   return {...result(true,"ready"),choices:active};
 }
 export function checkExpansionFeatChoices(record, selections, context) {
-  const a = activeExpansionFeatChoices(record,context);
+  return choicesFor(record,selections,context,null);
+}
+function choicesFor(record, selections, context, historical) {
+  const a = activeChoicesFor(record,context,historical);
   if (!a.ok) return a;
   if (!object(selections)) return result(false,"invalid_choices");
   const keys = new Set();
@@ -154,7 +164,10 @@ export function checkExpansionFeatChoices(record, selections, context) {
 // Caller must apply source-labelled grants once, deduplicate them with canonical grants,
 // and implement all event hooks before marking a production provider record ready.
 export function projectExpansionFeatSelection(record, selections, context) {
-  const e = checkExpansionFeatChoices(record,selections,context);
+  return projectSelection(record,selections,context,null);
+}
+function projectSelection(record, selections, context, historical) {
+  const e = choicesFor(record,selections,context,historical);
   if (!e.ok) return e;
   const bonus = expansionFeatAsiBonus(record,context.mode);
   const a = record.asiAbilities ?? [];
@@ -175,7 +188,7 @@ export function projectExpansionFeatSelection(record, selections, context) {
   const grants = [];
   for (const def of record.grants) {
     if (!object(def) || !isId(def.kind)) return result(false,"invalid_grant_schema");
-    const applies = conditionalActive(def,context);
+    const applies = conditionalActive(def,context,historical);
     if (applies === null) return result(false,"grant_context_required");
     if (!applies) continue;
     if (own(def,"minLevel")) {
@@ -224,4 +237,94 @@ export function projectExpansionFeatSelection(record, selections, context) {
   if (!isList(eventHooks) || !eventHooks.every(x=>typeof x==="string" && x.length>0))
     return result(false,"invalid_event_hooks");
   return {...result(true,"projected"),sourceFeatId:record.id,asi,grants,resources,eventHooks:[...eventHooks]};
+}
+
+// A compact choice payload for the EXISTING asi/origin/boon slot. Never store derived
+// bonuses, spell text, resources, or permission claims in the payload.
+const REVISION = /^[a-f0-9]{64}$/;
+function conditionSpecs(record) {
+  if (!isList(record.choices) || !isList(record.grants)) return null;
+  const out = new Map();
+  for (const def of [...record.choices,...record.grants]) {
+    if (!object(def)) return null;
+    if (own(def,"whenKnown") && own(def,"whenMissing")) return null;
+    const spec = def.whenKnown ?? def.whenMissing;
+    if (spec === undefined) continue;
+    if (!object(spec) || !only(spec,["kind","id"]) || !isId(spec.id)
+        || !["language","spell","tool"].includes(spec.kind)) return null;
+    out.set(spec.kind+":"+spec.id,spec);
+  }
+  return out;
+}
+function validSavedChoices(x) {
+  return object(x) && Object.entries(x).every(([k,v])=>isId(k)&&isList(v)&&v.length>0
+      &&v.every(isId)&&new Set(v).size===v.length);
+}
+export function encodeExpansionFeatSlot(record, selections, context) {
+  if (!object(context) || typeof context.providerRevision !== "string" || !REVISION.test(context.providerRevision))
+    return result(false,"provider_revision_required");
+  const projection = projectExpansionFeatSelection(record,selections,context);
+  if (!projection.ok) return projection;
+  const specs = conditionSpecs(record);
+  if (!specs || !validSavedChoices(selections)) return result(false,"invalid_slot_choices");
+  const known = Object.create(null);
+  for (const [key,spec] of specs) {
+    const value = knownFact(spec,context);
+    if (value === null) return result(false,"choice_context_required");
+    known[key] = value;
+  }
+  const slotValue = {t:"feat",feat:record.id,expansion:{
+    v:1,revision:context.providerRevision,mode:context.mode,slot:context.slot,
+    acquiredLevel:context.level,choices:Object.fromEntries(Object.entries(selections).map(([k,v])=>[k,[...v]])),
+    knownAtAcquisition:{...known}
+  }};
+  return {...result(true,"encoded"),slotValue,projection};
+}
+// Restore receives a VERIFIED provider row and facts derived without this slot's own
+// contribution (ownedIds, scores, pools, etc). It never authenticates a provider or
+// makes a missing source selectable. Caller keeps raw existing save on any failure.
+export function restoreExpansionFeatSlot(slotValue, record, context) {
+  const fail = reason => ({...result(false,reason),preserveSlot:true});
+  if (!object(slotValue) || slotValue.t!=="feat" || !isId(slotValue.feat)
+      || !object(slotValue.expansion)) return fail("invalid_expansion_slot");
+  const saved=slotValue.expansion;
+  if (!only(saved,["v","revision","mode","slot","acquiredLevel","choices","knownAtAcquisition"])
+      || saved.v!==1 || typeof saved.revision!=="string" || !REVISION.test(saved.revision)
+      || !MODES.has(saved.mode) || !["origin","general","life","boon"].includes(saved.slot)
+      || !Number.isInteger(saved.acquiredLevel) || saved.acquiredLevel<1 || saved.acquiredLevel>20
+      || !validSavedChoices(saved.choices) || !object(saved.knownAtAcquisition))
+    return fail("invalid_expansion_slot");
+  if (!object(record) || !object(context) || context.providerAuthorized!==true)
+    return fail("source_unavailable");
+  if (record.id!==slotValue.feat) return fail("source_identity_mismatch");
+  if (context.providerRevision!==saved.revision) return fail("source_revision_mismatch");
+  if (context.mode!==saved.mode || context.slot!==saved.slot) return fail("slot_mode_mismatch");
+  if (!Number.isInteger(context.level) || context.level<saved.acquiredLevel)
+    return fail("acquired_level_required");
+  // Owner passes the historical slot acquisition facts separately from the current
+  // level-dependent grants. The same slot cannot validate itself.
+  const prior=context.acquisitionContext;
+  if (!object(prior) || prior.level!==saved.acquiredLevel || prior.mode!==context.mode || prior.slot!==context.slot
+      || prior.providerRevision!==context.providerRevision)
+    return fail("acquisition_context_required");
+  const e=checkExpansionFeatEligibility(record,prior);
+  if (!e.ok) return fail(e.reason);
+  const specs=conditionSpecs(record);
+  if (!specs || Object.keys(saved.knownAtAcquisition).length!==specs.size
+      || [...specs].some(([k])=>!own(saved.knownAtAcquisition,k)||typeof saved.knownAtAcquisition[k]!=="boolean"))
+    return fail("invalid_acquisition_facts");
+  // Reject edited branch flags when acquisition facts are available. A consumer
+  // must reconstruct these from the original slot/order, not from saved grants.
+  for (const [k,spec] of specs) {
+    const actual=knownFact(spec,prior);
+    if (actual===null || actual!==saved.knownAtAcquisition[k]) return fail("acquisition_fact_mismatch");
+  }
+  const picked=choicesFor(record,saved.choices,prior,saved.knownAtAcquisition);
+  if (!picked.ok) return fail(picked.reason);
+  // The current projection uses original slot eligibility and choice pools, but
+  // current level/PB/score facts for scaling. Never copy mutable resource usage.
+  const replay={...prior,level:context.level,abilities:context.abilities,proficiencyBonus:context.proficiencyBonus,
+    providerAuthorized:context.providerAuthorized,enabledSources:context.enabledSources};
+  const projection=projectSelection(record,saved.choices,replay,saved.knownAtAcquisition);
+  return projection.ok ? {...result(true,"restored"),projection} : fail(projection.reason);
 }

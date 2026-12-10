@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { evaluateExpansionGuard as guard, checkExpansionFeatEligibility as eligible,
   checkExpansionFeatChoices as choices, expansionFeatAsiBonus as asi,
-  activeExpansionFeatChoices as activeChoices, projectExpansionFeatSelection as project } from "../assets/feat-expansion-eligibility-5r.mjs";
+  activeExpansionFeatChoices as activeChoices, projectExpansionFeatSelection as project,
+  encodeExpansionFeatSlot as encodeSlot, restoreExpansionFeatSlot as restoreSlot } from "../assets/feat-expansion-eligibility-5r.mjs";
 let passed = 0;
 const check = (actual, expected, label) => { assert.equal(actual,expected,label); passed++; };
 const base = {source:"doki-v9.1",id:"third-party/doki-v9.1/test",category:"general",minLevel:4,
@@ -85,6 +87,48 @@ check(project(resourceSample,{},resourceContext).resources.map(x=>x.max).join(",
 check(project(resourceSample,{},ctx).ok,false,"resource context required");
 check(project({...resourceSample,resources:[{key:"bad",maxFormula:"unsafe",recharge:"long_rest"}]}, {},resourceContext).ok,false,"unknown resource formula");
 check(project({...resourceSample,resources:[{key:"fixed",max:1,recharge:"long_rest"},{key:"fixed",max:1,recharge:"long_rest"}]}, {},resourceContext).ok,false,"duplicate resource key");
+// JSON round trip uses the original slot identity, not a second character store.
+const revision="a".repeat(64);
+const acq={...sampleCtx,providerRevision:revision};
+const selectedSave={ability_increase:["wis"]};
+const encoded=encodeSlot(sample,selectedSave,acq);
+check(encoded.ok,true,"encode existing ASI slot");
+check(encoded.slotValue.t,"feat","existing slot type");
+check(encoded.slotValue.feat,sample.id,"source scoped stored identity");
+check(encoded.slotValue.expansion.knownAtAcquisition["language:sample-language"],false,"original branch");
+check(Object.hasOwn(encoded.slotValue.expansion,"grants"),false,"no derived grant storage");
+const stored=JSON.parse(JSON.stringify(encoded.slotValue));
+selectedSave.ability_increase[0]="int";
+check(stored.expansion.choices.ability_increase[0],"wis","choice detached from caller");
+const current={...acq,level:6,languageIds:["sample-language"],acquisitionContext:acq,proficiencyBonus:3};
+const restored=restoreSlot(stored,sample,current);
+check(restored.ok,true,"restore JSON with acquired language now present");
+check(restored.projection.grants[0].id,"sample-language","branch preserved on reload");
+check(restored.projection.grants[1].ability,"wis","selection preserved");
+check(restored.projection.asi,null,"house life ASI remains absent");
+check(restoreSlot(stored,undefined,current).preserveSlot,true,"missing provider keeps raw slot");
+check(restoreSlot(stored,sample,{...current,providerAuthorized:false}).reason,"source_unavailable","denied provider");
+check(restoreSlot(stored,sample,{...current,providerRevision:"b".repeat(64)}).reason,"source_revision_mismatch","revision pin");
+check(restoreSlot(stored,{...sample,id:"frhof-2025/other"},current).reason,"source_identity_mismatch","record identity");
+check(restoreSlot(stored,sample,{...current,mode:"2024"}).reason,"slot_mode_mismatch","mode cannot silently change");
+check(restoreSlot(stored,sample,{...current,slot:"life"}).reason,"slot_mode_mismatch","slot cannot silently change");
+check(restoreSlot(stored,sample,{...current,level:3}).reason,"acquired_level_required","level rollback");
+check(restoreSlot(stored,sample,{...current,acquisitionContext:undefined}).reason,"acquisition_context_required","prior facts needed");
+check(restoreSlot(stored,sample,{...current,acquisitionContext:{...acq,ownedIds:[sample.id]}}).reason,"already_owned","duplicate cannot validate itself");
+const badBranch=JSON.parse(JSON.stringify(stored));badBranch.expansion.knownAtAcquisition["language:sample-language"]=true;
+check(restoreSlot(badBranch,sample,current).reason,"acquisition_fact_mismatch","edited branch blocked");
+const badChoice=JSON.parse(JSON.stringify(stored));badChoice.expansion.choices.ability_increase=["str"];
+check(restoreSlot(badChoice,sample,current).ok,false,"edited source choice blocked");
+const derivedInjection=JSON.parse(JSON.stringify(stored));derivedInjection.expansion.grants=[];
+check(restoreSlot(derivedInjection,sample,current).reason,"invalid_expansion_slot","derived injection blocked");
+const growing={...resourceSample,grants:[{kind:"spell",id:"sample-spell",minLevel:5,ability:"wis"}]};
+const growPrior={...resourceContext,providerRevision:revision,level:4,proficiencyBonus:2};
+const growSave=encodeSlot(growing,{},growPrior);
+check(growSave.projection.grants.length,0,"no future grant at acquisition");
+const growCurrent={...growPrior,level:6,proficiencyBonus:3,acquisitionContext:growPrior};
+const growRestored=restoreSlot(growSave.slotValue,growing,growCurrent);
+check(growRestored.projection.grants[0].id,"sample-spell","later level unlock");
+check(growRestored.projection.resources.find(x=>x.key==="pb").max,3,"later PB max derives");
 let privateCounts=null;
 if (process.argv[2]) {
   const dir=process.argv[2];
@@ -95,6 +139,27 @@ if (process.argv[2]) {
   const overlay=read("faerun34-v058-source-prereq-overlay-20261206.private.json");
   const sourceRows=new Map(triage.candidates.map(r=>[r.stable_id,r]));
   const officialRows=new Map(matrix.proposals.map(r=>[r.id,r]));
+  const privateRevision=n=>createHash("sha256").update(fs.readFileSync(path.join(dir,n))).digest("hex");
+  const dokiRevision=privateRevision("site-owner-doki2-source-scoped-handoff-20261205.private.json");
+  const officialRevision=privateRevision("faerun-dm-compatibility-decision-matrix-20261205.private.json");
+  let roundTrips=0;
+  const checkRoundTrip=(r,context,rev)=>{
+    const prior={...context,level:r.minLevel,providerRevision:rev,proficiencyBonus:Math.min(6,2+Math.floor((r.minLevel-1)/4))};
+    const active=activeChoices(r,prior);
+    check(active.ok,true,r.id+" acquisition choices");
+    const selected=Object.fromEntries(active.choices.map(d=>[d.key,d.allowedIds.slice(0,d.count)]));
+    const encoded=encodeSlot(r,selected,prior);
+    check(encoded.ok,true,r.id+" encode original slot");
+    const loaded=JSON.parse(JSON.stringify(encoded.slotValue));
+    const current={...context,providerRevision:rev,acquisitionContext:prior};
+    const restored=restoreSlot(loaded,r,current);
+    check(restored.ok,true,r.id+" round trip");
+    const direct=project(r,selected,current);
+    check(direct.ok,true,r.id+" direct projection");
+    assert.deepEqual(restored.projection,direct);passed++;
+    check(restoreSlot(loaded,undefined,current).preserveSlot,true,r.id+" missing provider preserves");
+    roundTrips++;
+  };
   check(handoff.candidate_count,handoff.candidates.length,"Doki count");
   check(overlay.items.length,34,"official count");
   const full={...ctx,slot:"general",level:20,abilities:Object.fromEntries(["str","dex","con","int","wis","cha"].map(x=>[x,20])),
@@ -129,6 +194,7 @@ if (process.argv[2]) {
     check(projection.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
     check(projection.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
     check(projection.eventHooks.length>0,true,r.id+" event handoff");
+    checkRoundTrip(fixture,full,dokiRevision);
   }
   const featByName=new Map(overlay.items.map(x=>[x.name,x.source_scoped_id]));
   const features={"Martial Weapon Proficiency":"martial-weapon-proficiency",
@@ -179,6 +245,7 @@ if (process.argv[2]) {
     const origProjection=project(fixture,origSelected,orig);
     check(origProjection.ok,true,r.id+" original projection");
     check(origProjection.asi?.delta??0,r.category==="boon"?1:0,r.id+" original cap");
+    checkRoundTrip(fixture,c,officialRevision);
     const or=r.guard.all.find(g=>g.any);
     if(or){
       const ids=or.any.map(g=>g.feature);
@@ -186,6 +253,6 @@ if (process.argv[2]) {
       check(eligible(fixture,{...c,featureIds:[]}).ok,false,r.id+" OR empty");
     }
   }
-  privateCounts={doki:handoff.candidates.length,official:overlay.items.length};
+  privateCounts={doki:handoff.candidates.length,official:overlay.items.length,roundTrips};
 }
 console.log(JSON.stringify({status:"PASS",passed,privateCounts,liveSite:false}));

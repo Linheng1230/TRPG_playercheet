@@ -23,6 +23,8 @@ on:
       - assets/shared-spell-dice-5r.js
       - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
+      - assets/feat-expansion-eligibility-5r.mjs
+      - tests/qa-feat-expansion-eligibility-5r.mjs
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
     paths:
@@ -43,6 +45,8 @@ on:
       - assets/shared-spell-dice-5r.js
       - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
+      - assets/feat-expansion-eligibility-5r.mjs
+      - tests/qa-feat-expansion-eligibility-5r.mjs
       - .github/workflows/qa-reference-sticky-nav.yml
 
 permissions:
@@ -57,6 +61,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify expansion feat eligibility, choice projection and saved slot round trip
+        run: node tests/qa-feat-expansion-eligibility-5r.mjs
       - name: Install browser dependencies
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
