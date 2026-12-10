@@ -66,19 +66,23 @@ if (process.argv[2]) {
   check(handoff.candidate_count,handoff.candidates.length,"Doki count");
   check(overlay.items.length,34,"official count");
   const full={...ctx,slot:"general",level:20,abilities:Object.fromEntries(["str","dex","con","int","wis","cha"].map(x=>[x,20])),
-    traits:{existing_climb_speed:30,existing_swim_speed:30,bipedal:true,can_speak:true},
+    traits:{existing_climb_speed:30,existing_swim_speed:30,bipedal:true,can_speak:true,base_size_small:true},
     skillIds:["history","deception","sleight-of-hand","stealth"],
-    choicePools:{proficient_tool:["flute","lute"],proficient_musical_instrument:["flute","lute"],available_language:["elvish"]}};
+    featureIds:["shield-training","can-cast-tiny-hut"],
+    choicePools:{proficient_tool:["flute","lute"],proficient_musical_instrument:["flute","lute"],
+      available_language:["elvish"],mental_ability:["int","wis","cha"],
+      asi_str_con:["str","con"],asi_dex_wis:["dex","wis"],asi_str_dex_con_int_wis_cha:["str","dex","con","int","wis","cha"]}};
   for (const raw of handoff.candidates) {
     const r={source:raw.source_scope,id:raw.stable_id,category:"general",minLevel:raw.level_minimum_if_dm_adopts,
       purpose:raw.purpose,lifeSlotAllowed:sourceRows.get(raw.stable_id).extra_life_feat_slot_allowed,
       asiBonus:raw.asi_bonus,contentApproved:raw.dm_approved,runtimeReady:false,enabled:raw.enabled,
       guard:raw.source_guard,choices:raw.choices};
     check(eligible(r,full).reason,"not_runtime_ready",r.id);
-    check(r.asiBonus,0,r.id+" ASI");
+    check(asi(r,"2024-house"),r.purpose==="life"?0:r.asiBonus,r.id+" ASI projection");
+    check(r.purpose==="life"?r.asiBonus===0:true,true,r.id+" raw life ASI");
     const fixture={...r,runtimeReady:true,enabled:true}; // test fixture only, no persisted enable
     check(eligible(fixture,full).ok,true,r.id+" complete facts");
-    check(eligible(fixture,{...full,level:3}).ok,false,r.id+" level");
+    check(eligible(fixture,{...full,level:r.minLevel-1}).ok,false,r.id+" level");
     check(eligible(fixture,{...full,slot:"life"}).ok,r.lifeSlotAllowed,r.id+" life");
     const selected=Object.fromEntries(r.choices.map(d=>[d.key,full.choicePools[d.kind].slice(0,d.count)]));
     check(choices(fixture,selected,full).ok,true,r.id+" choices");
