@@ -292,6 +292,24 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await click(".fs-to-play");await active(11);
  assert.equal(await p.evaluate(()=>S.id),snapshot.id,"play opens the character that just practiced");
  assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
+ await click('.ps-jump-scroll [data-ps-jump="psActions"]');
+ const cue=loc("#psActions .ps-ad-explain");
+ assert.equal(await cue.innerText(),"武器先擲命中，打中再擲傷害。法術可展開規則；資源不會自動扣除。");
+ const weapon=p.locator("#psActions [data-ps-action-weapon]").filter({hasText:/巨斧/}).first();
+ const rolls=weapon.locator("button[data-sd-expr]");
+ assert.deepEqual(await rolls.evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["1d20+5","1d12+3","2d12+3"]);
+ const beforeAttack=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
+ for(const [i,formula] of [[0,"1d20+5"],[1,"1d12+3"]]){
+  if(width<700)assert(await rolls.nth(i).evaluate(b=>{
+   const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+   return r.top>=0&&r.bottom<=innerHeight&&b.contains(hit);
+  }),"ordinary weapon dice are visible and tappable after using the action shortcut");
+  await rolls.nth(i).click();
+  assert.match(await loc("#sharedDicePanel .sd-result small").innerText(),new RegExp(formula.replace("+","[+ ]*")));
+  await click("[data-sd-close]");
+ }
+ assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),beforeAttack,"weapon dice do not alter the character");
+
  const skillsJump=loc('.ps-jump-scroll [data-ps-jump="psSkills"]');
  assert.equal(await skillsJump.getAttribute("aria-controls"),"psSkills");
  assert.equal(await p.locator(".ps-jump-scroll button").nth(1).getAttribute("data-ps-jump"),"psSkills","skill checks follow the action shortcut");
