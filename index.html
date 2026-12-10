@@ -7263,13 +7263,16 @@ function renderHouseProfessionCreator5R(){
   const old=S.houseP0.professionChoices,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
   if(!cur.ok)return;
   const next={primary:cur.primary,secondary:cur.secondary};
-  next[slot]=host.querySelector(slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary").value||null;
+  const selector=slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary";
+  const control=host.querySelector(selector),hadFocus=document.activeElement===control;
+  const restoreFocus=()=>{if(hadFocus)host.querySelector(selector)?.focus({preventScroll:true})};
+  next[slot]=control.value||null;
   if(slot==="primary"&&(!next.primary||next.primary===next.secondary))next.secondary=null;
   const checked=window.HouseRulesP0.normalizeProfessionChoices(next);
-  if(!checked.ok){renderHouseProfessionCreator5R();return}
+  if(!checked.ok){renderHouseProfessionCreator5R();restoreFocus();return}
   S.houseP0.professionChoices={primary:checked.primary,secondary:checked.secondary};
-  if(!saveCurrent(true)){if(old===undefined)delete S.houseP0.professionChoices;else S.houseP0.professionChoices=old;renderHouseProfessionCreator5R();toast("生活技能尚未儲存，原選擇已保留");return}
-  renderHouseProfessionCreator5R();update();toast("生活技能已儲存");
+  if(!saveCurrent(true)){if(old===undefined)delete S.houseP0.professionChoices;else S.houseP0.professionChoices=old;renderHouseProfessionCreator5R();restoreFocus();toast("生活技能尚未儲存，原選擇已保留");return}
+  renderHouseProfessionCreator5R();update();restoreFocus();toast("生活技能已儲存");
  };
  host.querySelector("#houseProfessionPrimary").onchange=()=>change("primary");
  host.querySelector("#houseProfessionSecondary").onchange=()=>change("secondary");

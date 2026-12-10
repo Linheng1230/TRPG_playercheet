@@ -39,9 +39,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());
   const before=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life}));
+  await page.locator("#houseProfessionPrimary").focus();
   await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"houseProfessionPrimary");
   assert(await page.locator('#houseProfessionSecondary option[value="alchemy"]').evaluate(e=>e.disabled));
+  await page.locator("#houseProfessionSecondary").focus();
   await page.locator("#houseProfessionSecondary").selectOption("gathering");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"houseProfessionSecondary");
   assert.equal(await page.locator('[data-profession-card="alchemy"]').getAttribute("data-role"),"primary");
   assert.equal(await page.locator('[data-profession-card="gathering"]').getAttribute("data-role"),"secondary");
   const selection={primary:"alchemy",secondary:"gathering"};
