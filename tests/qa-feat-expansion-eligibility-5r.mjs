@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { evaluateExpansionGuard as guard, checkExpansionFeatEligibility as eligible,
-  checkExpansionFeatChoices as choices, expansionFeatAsiBonus as asi } from "../assets/feat-expansion-eligibility-5r.mjs";
+  checkExpansionFeatChoices as choices, expansionFeatAsiBonus as asi,
+  activeExpansionFeatChoices as activeChoices, projectExpansionFeatSelection as project } from "../assets/feat-expansion-eligibility-5r.mjs";
 let passed = 0;
 const check = (actual, expected, label) => { assert.equal(actual,expected,label); passed++; };
 const base = {source:"doki-v9.1",id:"third-party/doki-v9.1/test",category:"general",minLevel:4,
@@ -53,6 +54,37 @@ check(eligible(origin,{...ctx,mode:"2024",level:1,slot:"origin"}).reason,"origin
 const boon={...origin,id:"frhof-2025/test-boon",category:"boon",minLevel:19};
 check(eligible(boon,{...ctx,level:18,slot:"boon"}).reason,"level_required","boon Lv19");
 check(eligible(boon,{...ctx,level:19,slot:"boon"}).ok,true,"boon correct");
+// Synthetic records: public tests contain no licensed source effects.
+const sample={...origin,category:"general",minLevel:4,purpose:"life",asiBonus:1,asiCap:20,asiAbilities:["int","wis"],
+  choices:[{key:"ability_increase",kind:"ability_score",count:1,allowedIds:["int","wis"]},
+    {key:"replacement",kind:"available_language",count:1,whenKnown:{kind:"language",id:"sample-language"}}],
+  grants:[{kind:"language",id:"sample-language",whenMissing:{kind:"language",id:"sample-language"}},
+    {kind:"language",idChoice:"replacement",whenKnown:{kind:"language",id:"sample-language"}},
+    {kind:"cantrip",id:"sample-cantrip",abilityChoice:"ability_increase"}]};
+const sampleCtx={...ctx,slot:"general",languageIds:[],choicePools:{...ctx.choicePools,ability_score:["str","int","wis"]}};
+check(project(sample,{ability_increase:["wis"]},sampleCtx).asi,null,"house life no ASI");
+check(project(sample,{ability_increase:["wis"]},sampleCtx).grants[1].ability,"wis","retained choice");
+check(project(sample,{ability_increase:["wis"]},{...sampleCtx,mode:"2024"}).asi.delta,1,"original ASI");
+check(project(sample,{ability_increase:["str"]},sampleCtx).ok,false,"limited ability choices");
+check(project(sample,{ability_increase:["wis"]},{...sampleCtx,languageIds:undefined}).ok,false,"conditional context required");
+check(project(sample,{ability_increase:["wis"]},{...sampleCtx,languageIds:["sample-language"]}).ok,false,"replacement required");
+check(project(sample,{ability_increase:["wis"],replacement:["elvish"]},{...sampleCtx,languageIds:["sample-language"]}).grants[0].id,"elvish","replacement grant");
+const multi={...two,grants:[{kind:"tool_expertise",idChoice:"tools"}]};
+check(project(multi,{tools:["flute","lute"]},ctx).grants.length,2,"multiple selected grants");
+check(project(multi,{tools:["flute","flute"]},ctx).ok,false,"no duplicate grants");
+const fixed={...origin,category:"boon",minLevel:19,purpose:"combat",asiBonus:1,asiCap:30,asiAbilities:["cha"],grants:[]};
+check(project(fixed,{}, {...ctx,level:19,slot:"boon",abilities:{cha:30}}).asi.delta,0,"cap 30");
+check(project(fixed,{}, {...ctx,level:19,slot:"boon",abilities:{cha:29}}).asi.delta,1,"fixed ASI");
+check(project({...multi,enabled:false},{tools:["flute","lute"]},ctx).ok,false,"disabled cannot project");
+const resourceSample={...base,grants:[],resources:[
+  {key:"fixed",max:1,recharge:"long_rest"},
+  {key:"pb",maxFormula:"proficiency_bonus",recharge:"short_or_long_rest"},
+  {key:"half",maxFormula:"floor(proficiency_bonus/2)",recharge:"long_rest"}]};
+const resourceContext={...ctx,proficiencyBonus:5};
+check(project(resourceSample,{},resourceContext).resources.map(x=>x.max).join(","),"1,5,2","resource max derivation");
+check(project(resourceSample,{},ctx).ok,false,"resource context required");
+check(project({...resourceSample,resources:[{key:"bad",maxFormula:"unsafe",recharge:"long_rest"}]}, {},resourceContext).ok,false,"unknown resource formula");
+check(project({...resourceSample,resources:[{key:"fixed",max:1,recharge:"long_rest"},{key:"fixed",max:1,recharge:"long_rest"}]}, {},resourceContext).ok,false,"duplicate resource key");
 let privateCounts=null;
 if (process.argv[2]) {
   const dir=process.argv[2];
@@ -71,12 +103,17 @@ if (process.argv[2]) {
     featureIds:["shield-training","can-cast-tiny-hut"],
     choicePools:{proficient_tool:["flute","lute"],proficient_musical_instrument:["flute","lute"],
       available_language:["elvish"],mental_ability:["int","wis","cha"],
-      asi_str_con:["str","con"],asi_dex_wis:["dex","wis"],asi_str_dex_con_int_wis_cha:["str","dex","con","int","wis","cha"]}};
+      ability_score:["str","dex","con","int","wis","cha"],available_musical_instrument:["flute","lute"],
+      available_skill:["insight","performance","persuasion"],available_wizard_cantrip:["fire-bolt"],
+      damage_type:["acid","cold","fire","lightning","poison","force"],
+      asi_str_con:["str","con"],asi_dex_wis:["dex","wis"],asi_str_dex_con_int_wis_cha:["str","dex","con","int","wis","cha"]},
+    languageIds:[],spellIds:[],proficiencyBonus:6};
   for (const raw of handoff.candidates) {
     const r={source:raw.source_scope,id:raw.stable_id,category:"general",minLevel:raw.level_minimum_if_dm_adopts,
       purpose:raw.purpose,lifeSlotAllowed:sourceRows.get(raw.stable_id).extra_life_feat_slot_allowed,
       asiBonus:raw.asi_bonus,contentApproved:raw.dm_approved,runtimeReady:false,enabled:raw.enabled,
-      guard:raw.source_guard,choices:raw.choices};
+      guard:raw.source_guard,choices:raw.choices,asiAbilities:raw.asi_choices??[],asiCap:20,grants:raw.grants,
+      resources:raw.resources,eventHooks:raw.eventHooks};
     check(eligible(r,full).reason,"not_runtime_ready",r.id);
     check(asi(r,"2024-house"),r.purpose==="life"?0:r.asiBonus,r.id+" ASI projection");
     check(r.purpose==="life"?r.asiBonus===0:true,true,r.id+" raw life ASI");
@@ -86,6 +123,12 @@ if (process.argv[2]) {
     check(eligible(fixture,{...full,slot:"life"}).ok,r.lifeSlotAllowed,r.id+" life");
     const selected=Object.fromEntries(r.choices.map(d=>[d.key,full.choicePools[d.kind].slice(0,d.count)]));
     check(choices(fixture,selected,full).ok,true,r.id+" choices");
+    const projection=project(fixture,selected,full);
+    check(projection.ok,true,r.id+" projected static grants");
+    check(projection.asi?.delta??0,0,r.id+" cap20");
+    check(projection.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
+    check(projection.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
+    check(projection.eventHooks.length>0,true,r.id+" event handoff");
   }
   const featByName=new Map(overlay.items.map(x=>[x.name,x.source_scoped_id]));
   const features={"Martial Weapon Proficiency":"martial-weapon-proficiency",
@@ -104,10 +147,13 @@ if (process.argv[2]) {
   const allFeatures=[...featByName.values(),...Object.values(features)];
   for(const raw of overlay.items){
     const m=officialRows.get(raw.source_scoped_id);
-    const r={source:"frhof-2025",id:raw.source_scoped_id,category:raw.source_category,
-      minLevel:raw.source_category==="boon"?19:raw.source_category==="general"?4:1,
-      purpose:m.classification==="生活"?"life":"combat",lifeSlotAllowed:false,asiBonus:0,contentApproved:m.dm_approved,
-      runtimeReady:false,enabled:m.site_enable,guard:convert(raw.source_prereq_ast_private_non_executable),choices:[]};
+    const r=m.provider_candidate;
+    check(r.id,raw.source_scoped_id,"source ID");
+    assert.deepEqual(r.guard,convert(raw.source_prereq_ast_private_non_executable));
+    passed++;
+    check(r.asiBonus,r.category==="origin"?0:1,r.id+" source ASI");
+    check(r.eventHooks.length>0,true,r.id+" event contract exists");
+    check(r.enabled,false,r.id+" persisted disabled");
     const c={...full,slot:r.category,featureIds:allFeatures,originGrantIds:[r.id]};
     check(eligible(r,c).reason,"not_runtime_ready",r.id);
     const fixture={...r,runtimeReady:true,enabled:true};
@@ -115,6 +161,24 @@ if (process.argv[2]) {
     check(eligible(fixture,{...c,slot:"life"}).ok,false,r.id+" no extra life");
     if(r.minLevel>1) check(eligible(fixture,{...c,level:r.minLevel-1}).ok,false,r.id+" level");
     if(r.category==="origin") check(eligible(fixture,{...c,originGrantIds:[]}).ok,false,r.id+" origin");
+    const ac=activeChoices(fixture,c);
+    check(ac.ok,true,r.id+" active choices");
+    const selected=Object.fromEntries(ac.choices.map(d=>[d.key,d.allowedIds.slice(0,d.count)]));
+    check(choices(fixture,selected,c).ok,true,r.id+" valid choices");
+    const proj=project(fixture,selected,c);
+    check(proj.ok,true,r.id+" static projection");
+    check(proj.asi?.delta??0,r.category==="boon"&&r.purpose==="combat"?1:0,r.id+" house effective capped ASI");
+    check(proj.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
+    check(proj.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
+    if(ac.choices.length){
+      check(choices(fixture,{},c).ok,false,r.id+" missing choices");
+    }
+    const orig={...c,mode:"2024"};
+    const origChoices=activeChoices(fixture,orig);
+    const origSelected=Object.fromEntries(origChoices.choices.map(d=>[d.key,d.allowedIds.slice(0,d.count)]));
+    const origProjection=project(fixture,origSelected,orig);
+    check(origProjection.ok,true,r.id+" original projection");
+    check(origProjection.asi?.delta??0,r.category==="boon"?1:0,r.id+" original cap");
     const or=r.guard.all.find(g=>g.any);
     if(or){
       const ids=or.any.map(g=>g.feature);

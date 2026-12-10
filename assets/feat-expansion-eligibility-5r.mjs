@@ -96,23 +96,132 @@ export function expansionFeatAsiBonus(record, mode) {
       || !Number.isInteger(record.asiBonus) || record.asiBonus < 0 || record.asiBonus > 2) return null;
   return mode === "2024-house" && record.purpose === "life" ? 0 : record.asiBonus;
 }
-export function checkExpansionFeatChoices(record, selections, context) {
-  const e = checkExpansionFeatEligibility(record, context);
+// Conditions use PRE-selection canonical facts, never the grants of the candidate itself.
+function knownFact(spec, context) {
+  if (!object(spec) || !only(spec,["kind","id"]) || !isId(spec.id)) return null;
+  const ids = spec.kind === "language" ? context.languageIds
+    : spec.kind === "spell" ? context.spellIds
+    : spec.kind === "tool" ? context.toolIds : null;
+  return isList(ids) ? member(ids,spec.id) : null;
+}
+function conditionalActive(def, context) {
+  if (own(def,"whenKnown") && own(def,"whenMissing")) return null;
+  if (own(def,"whenKnown") || own(def,"whenMissing")) {
+    const known = knownFact(def.whenKnown ?? def.whenMissing,context);
+    if (known === null) return null;
+    return own(def,"whenKnown") ? known : !known;
+  }
+  return true;
+}
+export function activeExpansionFeatChoices(record, context) {
+  const e = checkExpansionFeatEligibility(record,context);
   if (!e.ok) return e;
-  const defs = record.choices;
-  if (!isList(defs) || !object(selections)) return result(false,"invalid_choices");
+  if (!isList(record.choices)) return result(false,"invalid_choices");
+  const seen = new Set(), active = [];
+  for (const def of record.choices) {
+    if (!object(def) || !isId(def.key) || seen.has(def.key)
+        || !Number.isInteger(def.count) || def.count < 1 || !isId(def.kind)
+        || (own(def,"allowedIds") && (!isList(def.allowedIds) || !def.allowedIds.length || !def.allowedIds.every(isId))))
+      return result(false,"invalid_choice_schema");
+    seen.add(def.key);
+    const applies = conditionalActive(def,context);
+    if (applies === null) return result(false,"choice_context_required");
+    if (!applies || (def.skipWhenHouseLifeNoAsi === true && context.mode === "2024-house"
+        && record.purpose === "life" && expansionFeatAsiBonus(record,context.mode) === 0)) continue;
+    const pool = context.choicePools?.[def.kind];
+    if (!isList(pool) || !pool.every(isId)) return result(false,"choice_context_required");
+    const allowed = [...new Set(pool.filter(id => !own(def,"allowedIds") || member(def.allowedIds,id)))];
+    active.push({...def,allowedIds:allowed});
+  }
+  return {...result(true,"ready"),choices:active};
+}
+export function checkExpansionFeatChoices(record, selections, context) {
+  const a = activeExpansionFeatChoices(record,context);
+  if (!a.ok) return a;
+  if (!object(selections)) return result(false,"invalid_choices");
   const keys = new Set();
-  for (const def of defs) {
-    if (!object(def) || !isId(def.key) || keys.has(def.key)
-        || !Number.isInteger(def.count) || def.count < 1
-        || !isId(def.kind)) return result(false,"invalid_choice_schema");
+  for (const def of a.choices) {
     keys.add(def.key);
-    const allowed = context.choicePools?.[def.kind];
-    const chosen = selections[def.key];
-    if (!isList(chosen) || chosen.length !== def.count || !isList(allowed)
-        || new Set(chosen).size !== chosen.length || !chosen.every(id => isId(id) && member(allowed,id)))
+    const chosen = own(selections,def.key) ? selections[def.key] : undefined;
+    if (!isList(chosen) || chosen.length !== def.count
+        || new Set(chosen).size !== chosen.length || !chosen.every(id => isId(id) && member(def.allowedIds,id)))
       return result(false,"choice_required");
   }
   if (Object.keys(selections).some(k => !keys.has(k))) return result(false,"unexpected_choice");
   return result(true,"ready");
+}
+// Returns a derived proposal for the existing character reducer, not a second store.
+// Caller must apply source-labelled grants once, deduplicate them with canonical grants,
+// and implement all event hooks before marking a production provider record ready.
+export function projectExpansionFeatSelection(record, selections, context) {
+  const e = checkExpansionFeatChoices(record,selections,context);
+  if (!e.ok) return e;
+  const bonus = expansionFeatAsiBonus(record,context.mode);
+  const a = record.asiAbilities ?? [];
+  if (!isList(a) || !a.every(x => ABILITIES.has(x)) || new Set(a).size !== a.length)
+    return result(false,"invalid_asi_schema");
+  const chosenAbility = a.length === 1 ? a[0] : selections.ability_increase?.[0] ?? null;
+  if (chosenAbility !== null && !member(a,chosenAbility)) return result(false,"invalid_asi_choice");
+  let asi = null;
+  if (bonus > 0) {
+    const cap = record.asiCap;
+    const score = context.abilities?.[chosenAbility];
+    if (!chosenAbility || ![20,30].includes(cap) || (record.category !== "boon" && cap !== 20)
+        || !Number.isInteger(score) || score < 1 || score > 30)
+      return result(false,"asi_context_required");
+    asi = {ability:chosenAbility,delta:Math.max(0,Math.min(bonus,cap-score)),cap};
+  }
+  if (!isList(record.grants)) return result(false,"invalid_grants");
+  const grants = [];
+  for (const def of record.grants) {
+    if (!object(def) || !isId(def.kind)) return result(false,"invalid_grant_schema");
+    const applies = conditionalActive(def,context);
+    if (applies === null) return result(false,"grant_context_required");
+    if (!applies) continue;
+    if (own(def,"minLevel")) {
+      if (!Number.isInteger(def.minLevel) || def.minLevel < 1 || def.minLevel > 20)
+        return result(false,"invalid_grant_schema");
+      if (context.level < def.minLevel) continue;
+    }
+    const grant = {...def};
+    let chosenIds = null;
+    if (own(def,"idChoice")) {
+      chosenIds = selections[def.idChoice];
+      if (!isList(chosenIds) || !chosenIds.length || !chosenIds.every(isId) || own(def,"id"))
+        return result(false,"grant_choice_required");
+    }
+    if (own(def,"abilityChoice")) {
+      const ability = def.abilityChoice === "ability_increase" ? chosenAbility : selections[def.abilityChoice]?.[0];
+      if (!ABILITIES.has(ability) || own(def,"ability")) return result(false,"grant_ability_required");
+      grant.ability = ability;
+    }
+    if (own(grant,"id") && !isId(grant.id)) return result(false,"invalid_grant_schema");
+    if (own(grant,"ability") && !ABILITIES.has(grant.ability)) return result(false,"invalid_grant_schema");
+    for (const key of ["whenKnown","whenMissing","idChoice","abilityChoice"]) delete grant[key];
+    if (chosenIds) {
+      for (const id of chosenIds) grants.push({...grant,id,sourceFeatId:record.id});
+    } else grants.push({...grant,sourceFeatId:record.id});
+  }
+  const resources = [], resourceKeys = new Set();
+  if (!isList(record.resources ?? [])) return result(false,"invalid_resources");
+  for (const def of record.resources ?? []) {
+    if (!object(def) || !isId(def.key) || resourceKeys.has(def.key) || !isId(def.recharge)
+        || (own(def,"max") === own(def,"maxFormula"))) return result(false,"invalid_resource_schema");
+    resourceKeys.add(def.key);
+    let max = def.max;
+    if (own(def,"maxFormula")) {
+      const pb = context.proficiencyBonus;
+      if (!Number.isInteger(pb) || pb < 2 || pb > 6) return result(false,"resource_context_required");
+      if (def.maxFormula === "proficiency_bonus") max = pb;
+      else if (def.maxFormula === "floor(proficiency_bonus/2)") max = Math.floor(pb/2);
+      else return result(false,"invalid_resource_formula");
+    }
+    if (!Number.isInteger(max) || max < 0) return result(false,"invalid_resource_max");
+    // Definition only; the existing resource engine owns current usage, reset and transactions.
+    resources.push({...def,max,sourceFeatId:record.id});
+  }
+  const eventHooks = record.eventHooks ?? [];
+  if (!isList(eventHooks) || !eventHooks.every(x=>typeof x==="string" && x.length>0))
+    return result(false,"invalid_event_hooks");
+  return {...result(true,"projected"),sourceFeatId:record.id,asi,grants,resources,eventHooks:[...eventHooks]};
 }
