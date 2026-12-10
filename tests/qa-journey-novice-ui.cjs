@@ -308,7 +308,33 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
  const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
- await click("#psStats summary");await click("#psStats [data-sd-expr]");assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ const statsJump=loc('.ps-jump-scroll [data-ps-jump="psStats"]');
+ assert.equal(await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').count(),1,"move the existing shortcut without duplicating it");
+ if(width<700){
+  assert.equal(await statsJump.innerText(),"先攻");
+  assert.equal(await p.locator(".ps-jump-scroll button").nth(2).getAttribute("data-ps-jump"),"psStats");
+  assert(await statsJump.evaluate(b=>{
+   const r=b.getBoundingClientRect(),rail=b.parentElement.getBoundingClientRect();
+   return r.left>=rail.left&&r.right<=rail.right&&b.parentElement.scrollLeft===0;
+  }),"initiative is reachable without swiping the shortcuts");
+  assert.equal(await loc("#psStats").evaluate(el=>el.open),false,"existing optional stats stay collapsed until requested");
+  await statsJump.click();
+ }else{
+  assert.equal(await statsJump.innerText(),"數值速查");
+  await click("#psStats summary");
+ }
+ assert(await loc("#psStats").evaluate(el=>el.open));
+ const initiativeRoll=loc('#psStats [data-sd-label="先攻"]');
+ const initiativeExpr=await p.evaluate(()=>{const n=initiativeDetails().total;return "1d20"+(n===0?"":n>0?"+"+n:n)});
+ assert.equal(await initiativeRoll.getAttribute("data-sd-expr"),initiativeExpr);
+ if(width<700)await p.waitForFunction(()=>{
+  const e=document.querySelector('#psStats [data-sd-label="先攻"]'),r=e.getBoundingClientRect(),nav=document.querySelector(".ps-jump-nav").getBoundingClientRect();
+  return r.top>=nav.bottom&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ });
+ await initiativeRoll.click();
+ assert((await loc(".sd-result").innerText()).includes("1d20"));
+ assert.equal(await p.evaluate(()=>S.id),snapshot.id);
+ await click("[data-sd-close]");
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
  assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
