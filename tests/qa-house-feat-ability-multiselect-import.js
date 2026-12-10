@@ -13,7 +13,7 @@ async function readFeatPdf(page){
 }
 const URL=process.env.QA_URL||"http://127.0.0.1:18777/index.html";
 (async()=>{
-const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM||undefined,channel:process.env.QA_CHROME_CHANNEL||undefined});
 try{
 for(const width of [1440,390,320]){
  const page=await browser.newPage({viewport:{width,height:920},acceptDownloads:true}),errors=[];
@@ -68,13 +68,14 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>S.step),5);
  assert.equal(await page.evaluate(()=>S.asi[4]?.houseFeatMode), "house-2024-life-no-ability-increase");
  assert.equal(await page.locator('[data-house-life-no-asi="1"]').count(),1);
- await page.locator('[data-asilv="4"] select[data-role="featAb"]').selectOption("int");
+ assert.equal(await page.locator('[data-asilv="4"] select[data-role="featAb"]').count(),0,"without an effect tied to the choice, no ability control is rendered");
+ await page.locator('[data-asilv="4"] select[data-role="featUpgrade"]').selectOption("察覺");
  const house=await page.evaluate(()=>({
   delta:finalScore("int")-15,map:featAbilityMap().int,variant:isHouseLifeFeatChoice5R(S.asi[4]),
   stored:serialize().asi[4].houseFeatMode,
   choice:S.asi[4].featAb
  }));
- assert.deepEqual(house,{delta:0,map:0,variant:true,stored:"house-2024-life-no-ability-increase",choice:"int"});
+ assert.deepEqual(house,{delta:0,map:0,variant:true,stored:"house-2024-life-no-ability-increase",choice:undefined});
  assert.equal(await page.evaluate(()=>serialize().v),11,"house life saves must prevent old v10 clients from silently adding +1");
  if(width===1440){
   await page.evaluate(()=>{S.sp=SPECIES_2024.find(x=>x.n==="人類");S.bg=BACKGROUNDS_2024.find(x=>x.n==="賢者");update()});
@@ -94,6 +95,7 @@ for(const width of [1440,390,320]){
  await page.locator('[data-gfeat-edition="official"]').click();
  await page.locator('[data-gfeat-id="observant"] [data-feat-import]').click();
  assert.equal(await page.evaluate(()=>!!S.asi[4].houseFeatMode),false);
+ await page.locator('[data-asilv="4"] select[data-role="featAb"]').selectOption("int");
  assert.equal(await page.evaluate(()=>featAbilityMap().int),1,"official +1 must still work");
  assert.equal(await page.evaluate(()=>finalScore("int")-15),1);
  assert.equal(await page.evaluate(()=>serialize().v),10,"untouched official selections must preserve legacy v10 file contract");
@@ -146,6 +148,44 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>isHouseLifeBoonChoice5R()),false);
  assert.equal(await page.evaluate(()=>boonAbilityMap().str),1);
  assert.equal(await page.evaluate(()=>serialize().v),10,"official epic boon retains v10 save compatibility");
+ // Actual 2024 House profile, not the optional reference edition. Start at the ruleset selector.
+ await page.evaluate(()=>{resetState();chooseHouseRules5R();S.cls=CLASSES.find(x=>x.n==="邪術師");S.classConfirmed=true;S.level=4;S.classLevels={"邪術師":4};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.asi={};go(5)});
+ const slot=page.locator('[data-asilv="4"]');
+ await slot.locator('[data-role="t"]').selectOption("feat");
+ await slot.locator('[data-role="feat"]').selectOption(await page.evaluate(()=>GFEATS.find(x=>x.id==="keen-mind").n));
+ assert.doesNotMatch(await slot.innerText(),/智力\s*\+1|已計入最終屬性|屬性上限 20/);
+ await slot.locator('[data-role="featUpgrade"]').selectOption("奧秘");
+ await slot.locator('[data-confirm-feat]').click();
+ const direct=await page.evaluate(()=>({profile:houseP0Enabled(),bonus:featAbilityMap().int,score:finalScore("int"),later:featPrerequisiteScore2024("int",8),skill:allSkills().has("奧秘"),confirmed:featIsConfirmed("邪術師",4),v:serialize().v}));
+ assert.deepEqual(direct,{profile:true,bonus:0,score:15,later:15,skill:true,confirmed:true,v:12});
+ const v12=await page.evaluate(()=>serialize());
+ delete v12.asi[4].houseFeatMode;
+ await page.evaluate(o=>{if(!deserialize(o).ok)throw Error("legacy house role did not open");go(5)},v12);
+ assert.equal(await page.evaluate(()=>featAbilityMap().int),0,"legacy house role remains correction-safe without import marker");
+ assert.equal(await page.evaluate(()=>featIsConfirmed("邪術師",4)),true,"existing lock and skill survive legacy load");
+ await page.evaluate(()=>{S.asi={};S.featConfirmed={};renderLevel()});
+ await slot.locator('[data-role="t"]').selectOption("feat");
+ await slot.locator('[data-role="feat"]').selectOption(await page.evaluate(()=>GFEATS.find(x=>x.id==="telepathic").n));
+ await slot.locator('[data-role="featAb"]').selectOption("wis");
+ assert.match(await slot.innerText(),/施法屬性/);
+ assert.doesNotMatch(await slot.innerText(),/[智力感知魅力]\s*\+1/);
+ const effects=await page.evaluate(()=>{
+  const f=GFEATS.find(x=>x.id==="telepathic");
+  const life=GFEATS_2024.filter(x=>featPurpose5R(x.id)==="life"),boons=BOONS.filter(x=>featPurpose5R(x.id)==="life");
+  return {effect:featGrantedSpells().find(x=>x.n==="偵測思想")?.note,
+   full:houseLifeFeatRuleText5R(featRuleText(f.n)),bonus:featAbilityMap().wis,choices:life.filter(f=>featNeedsAbilityChoice2024(f,{t:"feat",feat:f.n})).map(x=>x.id).sort(),
+   unexpected:life.filter(f=>{const e=houseLifeFeatEffectText5R(f.d);return (/^[^；;]{1,35}\+1(?:[；;]|\()/).test(e)&&!e.startsWith("速度+10")}).map(x=>x.id),
+   boonUnexpected:boons.filter(f=>/屬性\+1/.test(houseLifeFeatEffectText5R(f.d))).map(x=>x.id)};
+ });
+ assert.equal(effects.effect,"施法屬性：感知");assert.match(effects.full,/本專長選定的屬性/);
+ assert.doesNotMatch(effects.full,/(?:本|此)專長提升的?屬性|屬性值提升：/);
+ assert.equal(effects.bonus,0);assert.deepEqual(effects.unexpected,[]);assert.deepEqual(effects.boonUnexpected,[]);
+ assert.deepEqual(effects.choices,["inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]);
+ await page.evaluate(()=>{S.level=19;S.classLevels={"邪術師":19};renderLevel()});
+ await page.locator("#boonInput").selectOption(await page.evaluate(()=>BOONS.find(x=>x.id==="boon-of-skill").n));
+ assert.equal(await page.locator("#boonAbSel").count(),0);
+ assert.equal(await page.locator("#boonSkillSel").count(),1);
+ assert.equal(await page.evaluate(()=>boonAbilityMap().str),0,"direct house life boon cannot add ability scores");
  assert.deepEqual(errors,[],"no browser JS errors");
  assert((await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"no mobile horizontal overflow");
  console.log("PASS",width,"life no ASI / official ASI unchanged / combat ASI / boon no ASI / multiselect / 130 third-party blocked / roundtrip");
