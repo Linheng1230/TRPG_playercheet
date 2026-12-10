@@ -1549,6 +1549,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <p class="step-hint">先用下列三種官方方式之一(或與 DM 商定的自訂數值)產生六項屬性,再套用背景提供的屬性值提升(+2/+1 或 +1/+1/+1,只能加給背景列出的三項屬性,任何屬性不得超過 20)。</p>
     <p class="ability-mod-guide"><strong>檢定時主要看「調整值」，不是屬性分數。</strong> <span class="examples">8～9＝−1、10～11＝+0、12～13＝+1、14～15＝+2、16～17＝+3。</span> 屬性每跨過一個偶數門檻，調整值才增加 1；檢定與豁免通常使用調整值，熟練時另加熟練加值。</p>
     <div class="pb-info" id="houseP0Mode" hidden><strong>2024 房規（選用）</strong> <button type="button" id="enableHouseP0">啟用本角色房規</button> <span id="houseP0ModeNote"></span></div>
+    <section class="pb-info" id="houseProfessionChooser" hidden aria-label="生活技能"></section>
      <div class="method-tabs" id="methodTabs">
       <button data-m="array" class="active">標準陣列</button>
       <button data-m="point">購點法(27 點)</button>
@@ -1899,7 +1900,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=20261206-origin"></script>
+<script src="assets/house-rules-p0-5r.js?v=3b6bac7d0ef687fc"></script>
 <script src="assets/house-rules-combat-5r.js?v=3"></script>
 <script src="assets/shared-dice-ui.js?v=d257b070337ae15b"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -7176,6 +7177,44 @@ function commitHouseHp5R(lv,entry){
  }
  renderLevel();update();return true;
 }
+
+const houseProfessionRarityLabels5R=Object.freeze({common:"普通",uncommon:"非普通",rare:"稀有",veryRare:"極稀有",legendary:"傳奇"});
+function houseProfessionView5R(){
+ if(!houseP0Enabled())return null;
+ const api=window.HouseRulesP0,c=api.normalizeProfessionChoices(S.houseP0.professionChoices),r=api.projectProfessionRank(S.level,pb());
+ if(!c.ok||!r.ok)return null;
+ const name=id=>api.professionOptions.find(x=>x.id===id)?.name||"未選擇";
+ const describe=(id,cap)=>id==="gathering"?name(id)+"（依採集規則）":id?name(id)+"（最高"+houseProfessionRarityLabels5R[cap]+"）":name(id);
+ return {primary:c.primary,secondary:c.secondary,rank:r.rank,main:describe(c.primary,r.primaryCap),sub:describe(c.secondary,r.secondaryCap)};
+}
+function houseProfessionSummaryText5R(){
+ const v=houseProfessionView5R();return v?"生活技能｜"+v.rank+"｜主要："+v.main+"；次要："+v.sub:"";
+}
+function renderHouseProfessionCreator5R(){
+ const host=$("houseProfessionChooser");if(!host)return;
+ const v=houseProfessionView5R();host.hidden=!v;host.style.display=v?"block":"none";if(!v){host.replaceChildren();return}
+ const opts=window.HouseRulesP0.professionOptions;
+ const options=(selected,exclude)=>'<option value="">暫不選擇</option>'+opts.map(p=>'<option value="'+p.id+'"'+(selected===p.id?' selected':'')+(exclude===p.id?' disabled':'')+'>'+p.name+'</option>').join("");
+ host.innerHTML='<div class="group-title">生活技能（選用）</div><p>選擇一項主要專業、一項次要專業，也可以暫不參與。生活技能不占生活專長或戰鬥專長名額，不額外增加屬性或工具熟練。</p>'+
+ '<div class="method-tabs" style="flex-wrap:wrap;gap:8px"><label>主要生活技能 <select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,null)+'</select></label><label>次要生活技能 <select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></label></div>'+
+ '<p id="houseProfessionRank"><b>'+v.rank+'</b> · 主要：'+v.main+' · 次要：'+v.sub+'</p><small>製作仍需符合配方、原工具熟練、材料與 DM 核准。採集依場景與原採集資格；本介面不自行產出物品。</small>';
+ const change=slot=>{
+  if(!houseP0Enabled()||!S.cls)return;
+  const old=S.houseP0.professionChoices,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
+  if(!cur.ok)return;
+  const next={primary:cur.primary,secondary:cur.secondary};
+  next[slot]=host.querySelector(slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary").value||null;
+  if(slot==="primary"&&(!next.primary||next.primary===next.secondary))next.secondary=null;
+  const checked=window.HouseRulesP0.normalizeProfessionChoices(next);
+  if(!checked.ok){renderHouseProfessionCreator5R();return}
+  S.houseP0.professionChoices={primary:checked.primary,secondary:checked.secondary};
+  if(!saveCurrent(true)){if(old===undefined)delete S.houseP0.professionChoices;else S.houseP0.professionChoices=old;renderHouseProfessionCreator5R();toast("生活技能尚未儲存，原選擇已保留");return}
+  renderHouseProfessionCreator5R();update();toast("生活技能已儲存");
+ };
+ host.querySelector("#houseProfessionPrimary").onchange=()=>change("primary");
+ host.querySelector("#houseProfessionSecondary").onchange=()=>change("secondary");
+}
+
 function renderHouseP0(){
  const active=houseP0Enabled(),h=S.houseP0;
  if(active)$("houseP0Mode").dataset.houseActive="true";else delete $("houseP0Mode").dataset.houseActive;
@@ -7701,7 +7740,7 @@ function renderLevel(){
      <div style="font-size:12px;color:var(--muted);margin-top:6px">兼職必須同時符合目前職業與新職業的屬性先決條件；總角色等級上限 20。</div></div>`;
  }
 
- if(houseP0Enabled())html+=houseFeatSlotsHTML();
+ if(houseP0Enabled()){html+=houseFeatSlotsHTML();const profession=houseProfessionSummaryText5R();if(profession)html+='<div class="asi-block" data-house-profession-level><b>生活技能</b><p>'+escFeatureHTML(profession)+'</p></div>';}
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
@@ -9547,6 +9586,7 @@ function renderPlayStatusTab(){
 	  <div id="psRest" class="ps-rest-shortcuts" role="group" aria-label="休息操作"><button type="button" data-ps-action="rest-short"><span class="ps-term ps-term-rest">短休</span> · 1 小時</button><button type="button" class="ps-primary" data-ps-action="rest-long"><span class="ps-term ps-term-rest">長休</span> · 8 小時</button></div>
   <div class="ps-undo-row"><button type="button" data-ps-action="undo" ${undoRecord?"":"disabled"}>↶ 撤銷上一步</button><small aria-live="polite">${undoRecord?"可還原："+safe(undoRecord.label):"尚無可撤銷操作；僅保留最近一次狀態變更。"}</small></div>
   ${actionDeckHTML}
+  ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p></section>':""}
   <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
    ${SKILLS.map(sk=>{
     const total=skillCheckTotal(sk),value=total==null?null:affectedD20(total);
@@ -9867,7 +9907,7 @@ function validateHouseP0Save(o){
    }
   }
  }
- return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{})};
+ return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{}),...api.restoreProfessionSelectionFields(h)};
 }
 /* 容錯讀取:認不出的條目跳過並彙總告知 */
 function deserialize(o){
@@ -10107,7 +10147,7 @@ function rosterEntry(save){
 }
 // Save/reload must not give back resources already spent on another tab.
 let localPlayRevision=null;
-const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null]);
+const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null,save.houseP0?.professionChoices??null]);
 const rememberPlayRevision5R=save=>{localPlayRevision={id:S.id,revision:playRevision5R(save)}};
 const playSaveConflict5R=save=>localPlayRevision?.id===S.id&&(!save||localPlayRevision.revision!==playRevision5R(save));
 function newestPlaySave5R(){
@@ -11407,6 +11447,7 @@ function renderFinal(){
  if(S.bg&&S.ruleset!=="2014")html+=`<li>工具:${proficiencySummary14().tools}</li>`;
  html+=`<li>語言:${languageSummary().text}</li>`;
  html+=`</ul></div>`;
+ if(houseP0Enabled())html+='<div class="fs-sec" data-house-profession-sheet><div class="st">生活技能</div><p>'+escFeatureHTML(houseProfessionSummaryText5R())+'</p></div>';
  const validMasteries=S.ruleset==="2024"?validMasterySet2024():S.mastery;
  if(validMasteries.size){
    html+=`<div class="fs-sec"><div class="st">武器精通(${validMasteries.size}/${masteryCount()})</div><ul>`;
@@ -11564,6 +11605,7 @@ function renderFinal(){
 /* ============ 實時角色卡 ============ */
 function update(){
  ensureClassLevels();
+ renderHouseProfessionCreator5R();
  renderNav();
  $("next2").disabled=!(S.abilitiesConfirmed&&abilitiesReady());
  renderAbilityConfirm();
@@ -11690,6 +11732,7 @@ function exportJSON(){
    技能熟練:[...allSkills()].map(n=>S.ruleset==="2024"?displayName5R("skills",n):n),
    原初知識額外技能:(S.cls?.n==="野蠻人"&&S.level>=3&&!wowP0PrimalReplaced5R())?(S.ruleset==="2024"?displayName5R("skills",S.primalSkill):(S.primalSkill||null)):null,
    工具熟練:proficiencySummary14().tools,
+    ...(houseP0Enabled()?{生活技能:houseProfessionView5R()}:{}),
    語言:languageSummary().languages,
    語言選擇:{...(S.languageChoices||{})},
    護甲受訓:proficiencySummary14().armor,
@@ -11853,7 +11896,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=be9f3f914dbf0dbe"></script>
+<script src="assets/character-sheet-export.js?v=06a4a263bb02fb0c"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">

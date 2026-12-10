@@ -101,6 +101,42 @@ function rollHp(faces,totalLevel,options){
  const receipt={first,extra};
  return {receipt,die:resolveHpRoll(faces,totalLevel,receipt)};
 }
-const api=Object.freeze({PROFILE,enabled,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+// DEC-003 and delegated DEC-004: public-safe projection from private candidate; no recipe data or extra state.
+const professionOptions = Object.freeze([
+  Object.freeze({id:"gathering",name:"採集"}),
+  Object.freeze({id:"alchemy",name:"煉金"}),
+  Object.freeze({id:"smithing",name:"鍛造"}),
+  Object.freeze({id:"enchanting",name:"附魔"}),
+  Object.freeze({id:"crafting",name:"工藝"}),
+  Object.freeze({id:"cooking",name:"烹飪"})
+]);
+const ids = new Set(professionOptions.map(p=>p.id));
+const rarities = Object.freeze(["common","uncommon","rare","veryRare","legendary"]);
+const rankNames = Object.freeze(["學徒","熟練工","專家","工匠","大師"]);
+function fail(reason){return {ok:false,reason};}
+function normalizeProfessionChoices(selection){
+  if(selection==null)return {ok:true,primary:null,secondary:null};
+  if(typeof selection!=="object"||Array.isArray(selection)||Object.keys(selection).some(k=>!["primary","secondary"].includes(k)))return fail("invalid-selection");
+  const {primary=null,secondary=null}=selection;
+  if((primary!==null&&!ids.has(primary))||(secondary!==null&&!ids.has(secondary)))return fail("invalid-profession");
+  if(secondary!==null&&(primary===null||primary===secondary))return fail("invalid-secondary");
+  return {ok:true,primary,secondary};
+}
+function projectProfessionRank(totalLevel,proficiencyBonus){
+  if(!Number.isInteger(totalLevel)||totalLevel<1||totalLevel>20)return fail("invalid-total-level");
+  const expected=2+Math.floor((totalLevel-1)/4);
+  if(proficiencyBonus!==expected)return fail("level-pb-mismatch");
+  return {ok:true,pb:expected,rank:rankNames[expected-2],primaryCap:rarities[expected-2],secondaryCap:rarities[Math.min(expected-2,1)],status:"DELEGATED_DEC004"};
+}
+function restoreProfessionSelectionFields(profile){
+  if(!profile||typeof profile!=="object"||Array.isArray(profile))throw Error("Invalid profession parent profile");
+  if(!Object.hasOwn(profile,"professionChoices"))return {};
+  const result=normalizeProfessionChoices(profile.professionChoices);
+  if(!result.ok)throw Error("Invalid profession choices: "+result.reason);
+  return {professionChoices:{primary:result.primary,secondary:result.secondary}};
+}
+
+
+const api=Object.freeze({PROFILE,enabled,professionOptions,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
