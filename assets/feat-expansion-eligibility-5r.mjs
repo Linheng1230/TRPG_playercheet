@@ -166,8 +166,8 @@ function choicesFor(record, selections, context, historical) {
 export function projectExpansionFeatSelection(record, selections, context) {
   return projectSelection(record,selections,context,null);
 }
-function projectSelection(record, selections, context, historical) {
-  const e = choicesFor(record,selections,context,historical);
+function projectSelection(record, selections, context, historical, qualificationContext = context) {
+  const e = choicesFor(record,selections,qualificationContext,historical);
   if (!e.ok) return e;
   const bonus = expansionFeatAsiBonus(record,context.mode);
   const a = record.asiAbilities ?? [];
@@ -319,12 +319,10 @@ export function restoreExpansionFeatSlot(slotValue, record, context) {
     const actual=knownFact(spec,prior);
     if (actual===null || actual!==saved.knownAtAcquisition[k]) return fail("acquisition_fact_mismatch");
   }
-  const picked=choicesFor(record,saved.choices,prior,saved.knownAtAcquisition);
-  if (!picked.ok) return fail(picked.reason);
-  // The current projection uses original slot eligibility and choice pools, but
-  // current level/PB/score facts for scaling. Never copy mutable resource usage.
-  const replay={...prior,level:context.level,abilities:context.abilities,proficiencyBonus:context.proficiencyBonus,
-    providerAuthorized:context.providerAuthorized,enabledSources:context.enabledSources};
-  const projection=projectSelection(record,saved.choices,replay,saved.knownAtAcquisition);
+  // Current source access must still be valid, but eligibility and choice pools
+  // describe acquisition. Current level/PB/scores only project present effects.
+  const qualification={...prior,providerAuthorized:context.providerAuthorized,enabledSources:context.enabledSources};
+  const replay={...qualification,level:context.level,abilities:context.abilities,proficiencyBonus:context.proficiencyBonus};
+  const projection=projectSelection(record,saved.choices,replay,saved.knownAtAcquisition,qualification);
   return projection.ok ? {...result(true,"restored"),projection} : fail(projection.reason);
 }

@@ -129,6 +129,17 @@ const growCurrent={...growPrior,level:6,proficiencyBonus:3,acquisitionContext:gr
 const growRestored=restoreSlot(growSave.slotValue,growing,growCurrent);
 check(growRestored.projection.grants[0].id,"sample-spell","later level unlock");
 check(growRestored.projection.resources.find(x=>x.key==="pb").max,3,"later PB max derives");
+const acquisitionOnly={...growing,guard:{ability:"str",minimum:13}};
+const qualifyingPrior={...growPrior,abilities:{...growPrior.abilities,str:13}};
+const qualifiedSave=encodeSlot(acquisitionOnly,{},qualifyingPrior);
+check(qualifiedSave.ok,true,"prerequisite met at acquisition");
+const loweredCurrent={...growCurrent,abilities:{...growCurrent.abilities,str:12},acquisitionContext:qualifyingPrior};
+const restoredAfterChange=restoreSlot(qualifiedSave.slotValue,acquisitionOnly,loweredCurrent);
+check(restoredAfterChange.ok,true,"current score does not re-run historical acquisition");
+check(restoredAfterChange.projection.resources.find(x=>x.key==="pb").max,3,"current PB still determines resource maximum");
+check(restoreSlot(qualifiedSave.slotValue,acquisitionOnly,{...loweredCurrent,acquisitionContext:{...qualifyingPrior,abilities:{...qualifyingPrior.abilities,str:12}}}).reason,"prerequisite_required","invalid acquisition still denied");
+check(restoreSlot(qualifiedSave.slotValue,acquisitionOnly,{...loweredCurrent,enabledSources:[]}).reason,"source_unavailable","current revocation still denies restore");
+
 let privateCounts=null;
 if (process.argv[2]) {
   const dir=process.argv[2];
