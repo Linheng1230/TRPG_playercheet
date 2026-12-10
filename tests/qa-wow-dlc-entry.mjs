@@ -14,6 +14,9 @@ class MockNode {
   constructor(tag) {
     this.tagName = tag.toUpperCase(); this.nodes = []; this.style = {};
     this.handlers = {}; this.attributes = {}; this.textContent = ""; this.id = "";
+    this.classes = new Set();
+    this.classList = {toggle:(name,active)=>active?this.classes.add(name):this.classes.delete(name),
+      remove:name=>this.classes.delete(name)};
   }
   appendChild(node) { this.nodes.push(node); return node; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
@@ -24,11 +27,30 @@ class MockNode {
 }
 const chooser = new MockNode("div");
 const body = new MockNode("body");
+const step = new MockNode("section");
+const modal = new MockNode("div");
+modal.id = "rulesetModal";
+modal.classes.add("open");
+const win = {
+  location: new URL("https://example.test/index.html?view=creator"),
+  history: {state:null,replaceState(_state,_title,url){win.location=new URL(url);}},
+  confirm:()=>true,
+  addEventListener:()=>{},dispatchEvent:()=>{},
+};
+globalThis.S = {ruleset:"2024",cls:null,houseP0:null};
+globalThis.resetState = ()=>{S.cls=null;S.houseP0=null;};
+globalThis.syncRulesetUI = ()=>{};
+globalThis.refreshAll = ()=>{};
+let currentStep = -1;
+globalThis.go = stepNo => {currentStep=stepNo;};
+globalThis.toast = ()=>{};
 const doc = {
-  body,
+  body, defaultView:win, head:new MockNode("head"),
   createElement: tag => new MockNode(tag),
-  querySelector: selector => selector === ".ruleset-chooser" ? chooser : null,
-  getElementById: id => [...chooser.nodes, ...body.nodes].find(x => x.id === id) || null,
+  querySelector: selector => selector === ".ruleset-chooser" ? chooser :
+    selector === '.step-panel[data-step="0"]' ? step : null,
+  getElementById: id => id === "rulesetModal" ? modal :
+    [...chooser.nodes, ...body.nodes, ...step.nodes].find(x => x.id === id) || null,
 };
 assert.deepEqual(installWowDlcEntry({ ...doc, querySelector: () => null }), { ok: false, reason: "CHOOSER_NOT_FOUND" });
 const first = installWowDlcEntry(doc);
@@ -40,9 +62,11 @@ assert.equal(chooser.nodes.length, 1);
 const button = chooser.nodes[0];
 assert.equal(button.id, "wowDlcEntry");
 assert.equal(button.tagName, "BUTTON");
-assert.equal(button.attributes["aria-haspopup"], "dialog");
+assert.equal(button.attributes["aria-haspopup"], undefined);
+assert.equal(button.attributes["aria-pressed"], "false");
 assert.equal(button.attributes["data-ruleset"], undefined);
-assert.match(button.nodes[0].textContent, /選擇創角/);
+assert.match(button.nodes[0].textContent, /魔獸世界 DLC/);
+assert.match(button.nodes[1].textContent, /點一下直接切換/);
 const dialog = body.nodes[0];
 assert.equal(dialog.tagName, "DIALOG");
 assert.equal(dialog.nodes.some(x => x.tagName === "UL" && x.nodes.length === 5), true);
@@ -79,9 +103,18 @@ assert.ok(!dialog.nodes.some(x => x.textContent.includes("已開放正式創角"
 assert.equal(dialog.nodes.find(x => x.tagName === "H3").textContent, "魔獸世界 DLC｜開始創角");
 assert.match(dialog.nodes.find(x => x.tagName === "BUTTON").style.cssText, /background:#b89a5d;color:#20190f/);
 button.click();
-assert.equal(dialog.open, true);
-dialog.nodes.find(x => x.tagName === "BUTTON").click();
-assert.equal(dialog.open, false);
+assert.equal(dialog.open, undefined, "clicking WoW must not open the old preview modal");
+assert.equal(win.location.searchParams.get("wow-private"), "1", "one click selects WoW mode");
+assert.equal(S.ruleset, "2024");
+assert.equal(currentStep, 0);
+assert.equal(modal.classes.has("open"), false, "native ruleset chooser closes");
+assert.equal(button.attributes["aria-pressed"], "true");
+const inline = step.nodes.find(x=>x.id==="wowDlcInlineAccess");
+assert.ok(inline, "authorization is presented inline in the existing creator");
+assert.equal(inline.hidden, false, "missing entitlement remains visible as in-page gate");
+assert.equal(body.classes.has("wow-private-awaiting"), true, "core 2024 choices cannot masquerade as WoW");
+assert.ok(inline.nodes.some(x=>x.tagName==="A"&&x.attributes&&x.href==="./cloud-vault/"),
+  "existing authenticated campaign chooser is the primary access path");
 assert.deepEqual(installWowDlcEntry(doc), { ok: true, alreadyInstalled: true });
 assert.equal(chooser.nodes.length, 1);
 assert.equal(body.nodes.length, 1);

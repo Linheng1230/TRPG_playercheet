@@ -159,8 +159,16 @@ export function installWowDlcEntry(root = document) {
     Object.defineProperty(win, "__wowPrivateProviderReadyListener", { value: true, configurable: true });
     win.addEventListener("wow-private-provider-ready", () => {
       const provider = win.WowPrivateRulesProvider;
-      if (provider?.ok) void installPrivateCreatorProjection(root, provider);
-      else {win.WowPrivateCreatorProjection?.clear?.();try{if(S?.play?.wowVampiricBlood2024){S.play.wowVampiricBlood2024=null;syncPlayHP();update();renderPlayStatusTab();}}catch{}}
+      if (provider?.ok) {
+        void installPrivateCreatorProjection(root, provider).then(() => {
+          if (typeof syncRulesetUI === "function") syncRulesetUI();
+          refreshWowModeAccess();
+        }).catch(() => refreshWowModeAccess());
+      } else {
+        win.WowPrivateCreatorProjection?.clear?.();
+        try{if(S?.play?.wowVampiricBlood2024){S.play.wowVampiricBlood2024=null;syncPlayHP();update();renderPlayStatusTab();}}catch{}
+        refreshWowModeAccess();
+      }
     });
   }
   if (!host) return { ok: false, reason: "CHOOSER_NOT_FOUND" };
@@ -171,10 +179,10 @@ export function installWowDlcEntry(root = document) {
   entry.type = "button";
   entry.id = "wowDlcEntry";
   entry.className = "ruleset-card";
-  entry.setAttribute("aria-haspopup", "dialog");
-  entry.setAttribute("aria-label", "選擇魔獸世界 DLC 創角模式");
-  entry.appendChild(createText("b", "魔獸世界 DLC · 選擇創角", root));
-  entry.appendChild(createText("span", "13 職業／40 專精／Lv1～3；載入已授權私人規則後開始創角。", root));
+  entry.setAttribute("aria-pressed", "false");
+  entry.setAttribute("aria-label", "切換到魔獸世界 DLC 創角模式");
+  entry.appendChild(createText("b", "魔獸世界 DLC · 2024", root));
+  entry.appendChild(createText("span", "點一下直接切換；13 職業／40 專精／Lv1～3 由 GM 授權戰役提供正式能力。", root));
 
   const dlg = root.createElement("dialog");
   dlg.id = "wowDlcReadiness";
@@ -230,28 +238,109 @@ export function installWowDlcEntry(root = document) {
   close.addEventListener("click", () => dlg.close());
   dlg.appendChild(close);
 
+  // Selection happens in the native creator. Never make the preview/file modal
+  // the default path: entitled players use the existing authenticated Cloud Vault.
+  const inlineAccess = root.createElement("section");
+  inlineAccess.id = "wowDlcInlineAccess";
+  inlineAccess.hidden = true;
+  inlineAccess.setAttribute("role", "status");
+  inlineAccess.appendChild(createText("h3", "已切換至魔獸世界 DLC", root));
+  inlineAccess.appendChild(createText("p",
+    "此規則模式已選取。13 職業與 40 專精的正式能力需讀取 GM 已授權的私人規則，未授權前不會顯示成普通 2024 職業，也不會改寫你的其他角色。", root));
+  const authorizedLink = root.createElement("a");
+  authorizedLink.href = "./cloud-vault/";
+  authorizedLink.textContent = "從已授權戰役開始 WoW 創角";
+  authorizedLink.className = "wow-dlc-authorized-link";
+  inlineAccess.appendChild(authorizedLink);
+  inlineAccess.appendChild(createText("p",
+    "在雲端角色庫選擇所屬戰役的「使用本團 WoW 規則創角」，就會以原本的私人來源回到這裡；玩家不需要在此上傳兩份 JSON。", root));
+  const advanced = root.createElement("details");
+  const advancedSummary = createText("summary", "離線單機備援（進階選項）", root);
+  advanced.appendChild(advancedSummary);
+  const offline = createText("button", "開啟離線私人檔案匯入", root);
+  offline.type = "button";
+  offline.addEventListener("click", () => {
+    if (typeof dlg.showModal === "function") dlg.showModal();
+  });
+  advanced.appendChild(offline);
+  inlineAccess.appendChild(advanced);
+  root.querySelector(".step-panel[data-step=\"0\"]")?.appendChild(inlineAccess);
+  const inlineStyle = root.createElement("style");
+  inlineStyle.textContent = `
+    #wowDlcInlineAccess[hidden]{display:none!important}
+    #wowDlcInlineAccess{max-width:850px;margin:18px 0;padding:20px 22px;
+      border:2px solid #9e784d;border-radius:10px;background:#f6f0e2;
+      color:#49392a;box-shadow:0 5px 22px #3c2e2117;line-height:1.75}
+    #wowDlcInlineAccess h3{margin:0 0 10px;color:#604624}
+    #wowDlcInlineAccess p{margin:10px 0}
+    #wowDlcInlineAccess .wow-dlc-authorized-link{display:inline-block;min-height:44px;
+      padding:10px 18px;background:#806139;color:white;border-radius:7px;
+      font-weight:700;text-decoration:none}
+    #wowDlcInlineAccess .wow-dlc-authorized-link:focus-visible{
+      outline:3px solid #266d6c;outline-offset:3px}
+    #wowDlcInlineAccess details{margin-top:14px;font-size:.9rem}
+    #wowDlcInlineAccess summary{cursor:pointer;min-height:30px}
+    #wowDlcInlineAccess details button{padding:9px 13px;min-height:40px}
+    body.wow-private-awaiting #classGrid,
+    body.wow-private-awaiting #classDetail,
+    body.wow-private-awaiting .step-panel[data-step="0"] .class-confirm-controls,
+    body.wow-private-awaiting .step-panel[data-step="0"] .step-nav,
+    body.wow-private-awaiting #stepNav{display:none!important}
+    @media(max-width:390px){#wowDlcInlineAccess{padding:14px 15px}}
+  `;
+  root.head?.appendChild(inlineStyle);
+  function refreshWowModeAccess() {
+    if (!win?.location) return;
+    const selected = new URLSearchParams(win.location.search).get("wow-private") === "1" &&
+      (typeof S === "undefined" || S.ruleset === "2024");
+    const waiting = selected && !(win.WowPrivateRulesProvider?.ok === true &&
+      win.WowPrivateCreatorProjection?.ok === true);
+    inlineAccess.hidden = !waiting;
+    root.body?.classList?.toggle("wow-private-awaiting", waiting);
+    entry.classList?.toggle("selected", selected);
+    entry.setAttribute("aria-pressed", String(selected));
+  }
+  if (win && !win.WowDlcEntry) Object.defineProperty(win, "WowDlcEntry", {
+    value: Object.freeze({refresh:refreshWowModeAccess}), configurable:true,
+  });
+
   // The third rules mode activates the existing 2024 WoW creator state, not a new rules engine.
   function beginWowCreation(){
-    if(!win?.WowPrivateRulesProvider?.ok||
-       new URLSearchParams(win.location.search).get("wow-private")!=="1")return false;
-    if(typeof S!=="undefined"&&S.cls&&
-       !win.confirm("以新角色開始 WoW DLC？目前角色會先保留存檔。"))return true;
-    try{
-      if(typeof S!=="undefined"&&S.cls&&typeof saveCurrent==="function"&&!saveCurrent(true))return true;
-      if(typeof S!=="undefined"){
-        S.ruleset="2024";resetState();syncRulesetUI();refreshAll();go(0);
-      }
-      if(dlg.open)dlg.close();
+    // Match the House Rules chooser: select the mode immediately, without a
+    // second preview dialog or requiring client-side file upload.
+    if (!win?.location || typeof S === "undefined") return false;
+    const alreadySelected = new URLSearchParams(win.location.search).get("wow-private") === "1" &&
+      S.ruleset === "2024";
+    const ready = win.WowPrivateRulesProvider?.ok === true;
+    if (alreadySelected && (!S.cls || (ready && S.wowClassId))) {
       root.getElementById("rulesetModal")?.classList.remove("open");
-      if(typeof toast==="function")toast("已選擇魔獸世界 DLC，請開始創角");
+      refreshWowModeAccess();
+      if (!S.cls && typeof go === "function") go(0);
       return true;
-    }catch{return false;}
+    }
+    if (S.cls && !win.confirm("切換至魔獸世界 DLC？目前角色會先保留存檔。")) return true;
+    try {
+      if (S.cls && typeof saveCurrent === "function" && !saveCurrent(true)) return true;
+      const url = new URL(win.location.href);
+      url.searchParams.set("wow-private", "1");
+      win.history.replaceState(win.history.state, "", url.href);
+      S.ruleset = "2024";
+      resetState();
+      syncRulesetUI();
+      refreshAll();
+      go(0);
+      if (dlg.open) dlg.close();
+      root.getElementById("rulesetModal")?.classList.remove("open");
+      refreshWowModeAccess();
+      if (typeof toast === "function") toast(ready ?
+        "已切換至 WoW DLC，開始創角" : "已切換至 WoW DLC，請選擇 GM 已授權的戰役");
+      return true;
+    } catch {
+      refreshWowModeAccess();
+      return false;
+    }
   }
-  entry.addEventListener("click", () => {
-    if(beginWowCreation())return;
-    if(typeof dlg.showModal==="function")dlg.showModal();
-    else {dlg.setAttribute("open","");dlg.scrollIntoView?.();}
-  });
+  entry.addEventListener("click", () => { beginWowCreation(); });
   const access=root.createElement("section");
   access.id="wowDlcPrivateAccess";
   access.style.cssText="margin:16px 0;padding:12px;border:1px solid #9d8454;border-radius:9px;display:grid;gap:10px";
@@ -317,6 +406,7 @@ export function installWowDlcEntry(root = document) {
   dlg.appendChild(access);
   root.body.appendChild(dlg);
   host.appendChild(entry);
+  refreshWowModeAccess();
   void consumePrivateProvider(root).then(result => {
     if (!result) return;
     privateStatus.hidden = false;
@@ -324,12 +414,19 @@ export function installWowDlcEntry(root = document) {
       const title = entry.querySelector?.("b");
       const subtitle = entry.querySelector?.("span");
       if (title) title.textContent = "魔獸世界 DLC · 開始創角";
-      if (subtitle) subtitle.textContent = "Lv1～3 私人規則已載入，可選擇 13 職業與 40 專精。";
-      privateStatus.textContent = "已驗證 "+Object.keys(result.contentBundle.records).length+" 筆私人能力資料。點選 WoW 卡片開始創角。";
+      if (subtitle) subtitle.textContent = "Lv1～3 私人規則已驗證，直接使用本團 WoW 創角。";
+      privateStatus.textContent = "已驗證 "+Object.keys(result.contentBundle.records).length+" 筆私人能力資料。";
       win?.dispatchEvent(new Event("wow-private-provider-ready"));
-      void installPrivateCreatorProjection(root, result);
+      void installPrivateCreatorProjection(root, result).then(() => {
+        if (typeof syncRulesetUI === "function") syncRulesetUI();
+        refreshWowModeAccess();
+      }).catch(() => {
+        // Do not expose core 2024 choices as playable WoW if projection fails.
+        refreshWowModeAccess();
+      });
     } else {
-      privateStatus.textContent = "尚未載入有效私人規則。請選擇下方檔案，或先由 GM 戰役授權。";
+      privateStatus.textContent = "尚未取得 GM 授權的私人規則。請先到雲端角色庫選擇戰役。";
+      refreshWowModeAccess();
     }
   });
   return { ok: true, dlcId: WOW_DLC_ID, modeSelectable: true, privateProviderRequired: true, publicRulebookReleaseBlocked: !WOW_DLC_RELEASE.publicRulebookEnabled };
