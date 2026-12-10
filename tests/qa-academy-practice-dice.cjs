@@ -40,7 +40,7 @@ assert.throws(()=>adapter.evaluate(null,"normal"));
      assert.equal(r.mode,mode);const keep=mode==="advantage"?Math.max(...r.dice):mode==="disadvantage"?Math.min(...r.dice):r.dice[0];
      assert.equal(r.total,keep+3);assert.equal(r.success,r.total>=13);assert(r.dice.every(x=>x>=1&&x<=20));
     }
-    const damage=p.locator("#academyDiceDamage");assert(await damage.isDisabled());
+    assert.equal(await p.locator("#academyDiceDamage").count(),0,"one action resolves the practice attack");
     // Release acceptance needs all outcomes. Keep ordinary CI independent of rare natural 20s.
     const full=process.env.QA_ALL_OUTCOMES==="1",seen=new Set();
     for(let i=0;i<(full?300:40);i++){
@@ -50,19 +50,20 @@ assert.throws(()=>adapter.evaluate(null,"normal"));
      assert.equal(attack.total,n+5);
      assert.equal(attack.critical,n===20);
      assert.equal(attack.hit,n+5>=14);
-     assert.equal(await damage.isEnabled(),attack.hit);
-     assert.equal(await p.locator("#academyDiceDamageResult").getAttribute("data-result"),null);
+
      const kind=attack.critical?"critical":attack.hit?"damage":"miss";
      const label={critical:"重擊",damage:"命中",miss:"失手"}[kind];
      assert((await p.locator("#academyDiceAttackResult").innerText()).includes(label));
      seen.add(kind);
      if(attack.hit){
-      await damage.click();
       const r=await read("academyDiceDamageResult");
       assert.equal(r.mode,kind);
       assert.equal(r.total,r.dice.reduce((a,b)=>a+b,3));
       assert.equal(r.dice.length,attack.critical?2:1);
       assert(r.dice.every(x=>Number.isInteger(x)&&x>=1&&x<=8));
+     }else{
+      assert.equal(await p.locator("#academyDiceDamageResult").getAttribute("data-result"),null);
+      assert.match(await p.locator("#academyDiceDamageResult").innerText(),/不報傷害/);
      }
      if(full?seen.size===3:attack.hit)break;
     }
