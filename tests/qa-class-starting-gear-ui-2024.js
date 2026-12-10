@@ -29,7 +29,9 @@ const URL=process.env.QA_URL||"http://127.0.0.1:19497/index.html";
    assert.strictEqual(afterBoth.gold,57);assert.strictEqual(afterBoth.bg,"隱士");assert.strictEqual(afterBoth.bgButtons,0);assert.strictEqual(afterBoth.bgEdit,1);
    assert.strictEqual(await page.locator("[data-startgear-review]").count(),1,"combined review appears");
    assert.strictEqual(await page.locator("[data-startgear-review] details").evaluate(x=>x.open),false,"review collapses initially");
+   const direct=await page.locator("[data-startgear-finish]").isVisible();
    await page.locator("[data-startgear-final]").click();
+   assert.strictEqual(await page.evaluate(()=>S.step),direct?7:14,"confirmation follows the visible action");
    assert.strictEqual(await page.locator("[data-startgear-review]").count(),0,"initial equipment panel disappears");
    assert.strictEqual(await page.locator("[data-classgear-edit]").count(),0,"class edit controls hidden");
    assert.strictEqual(await page.locator("[data-bggear-edit]").count(),0,"background edit controls hidden");
@@ -38,6 +40,10 @@ const URL=process.env.QA_URL||"http://127.0.0.1:19497/index.html";
    const round=await page.evaluate(save=>{const ok=deserialize(save).ok;renderFinal();return {ok,cl:S.gear.classPackage24,bg:S.gear.bgPackage24,gp:S.gear.gold.gp,confirmed:isStartingGear24Final(),clsEdit:document.querySelectorAll("[data-classgear-edit]").length,bgEdit:document.querySelectorAll("[data-bggear-edit]").length,reopen:document.querySelectorAll("[data-startgear-reopen]").length}},finalized);
    assert(round.ok);assert.strictEqual(round.gp,57);assert(round.confirmed);
    assert.strictEqual(round.clsEdit,0);assert.strictEqual(round.bgEdit,0);assert.strictEqual(round.reopen,1);
+   if(direct){
+    await page.locator('#finalSheet [data-go="14"]').click();
+    assert.strictEqual(await page.evaluate(()=>S.step),14,"same character returns to initial equipment from sheet");
+   }
    await page.locator("[data-startgear-reopen]").click();
    assert.strictEqual(await page.locator("[data-startgear-review]").count(),1,"reopen restores collapsed review");
    await page.locator("[data-startgear-review] summary").click();

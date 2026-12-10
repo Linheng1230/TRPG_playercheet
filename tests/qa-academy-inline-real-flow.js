@@ -164,10 +164,12 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    if(!await page.evaluate(()=>isStartingGear24Final())){
     await page.locator(caster?'[data-classgear="B"]':'[data-classgear="A"]').click();
     await page.locator('[data-bggear="B"]').click();
+    const direct=await page.locator("[data-startgear-finish]").isVisible();
     await page.locator("[data-startgear-final]").click();
+    assert.equal(await page.evaluate(()=>S.step),direct?7:14,"confirmation follows the displayed action");
    }
    assert(await page.evaluate(()=>isStartingGear24Final()));
-   await page.locator("#nextGear").click();
+   if(await page.evaluate(()=>S.step===14))await page.locator("#nextGear").click();
    assert.equal(await page.evaluate(()=>S.step),7);
    await page.locator("#academyFinishReview").waitFor({state:"visible"});
    assert.match(await page.locator("#academyFinishReview").innerText(),/基本項目已核對/);

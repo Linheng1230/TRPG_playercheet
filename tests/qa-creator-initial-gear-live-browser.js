@@ -84,12 +84,18 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    await page.locator('[data-bggear="B"]').click();
    assert.equal(await page.locator("[data-startgear-review]").count(),1,"both packages show same original final review");
    assert((await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth))<=2,"gear review horizontal overflow");
-   await page.locator("[data-startgear-final]").click();
-   assert.equal(await page.locator("[data-startgear-complete]").count(),1);
-   assert.equal(await page.locator("#nextGear").isEnabled(),true);
-   assert.equal(await page.evaluate(()=>isStartingGear24Final()),true,"initial equipment must be explicitly finalized");
-   await page.locator("#nextGear").click();
-   assert.equal(await page.evaluate(()=>S.step),7,"final sheet reached only through Creator next button");
+   const confirmAndContinue=async()=>{
+    const direct=await page.locator("[data-startgear-finish]").isVisible();
+    if(direct)assert(await page.locator("#nextGear").isHidden());
+    await page.locator("[data-startgear-final]").click();
+    assert.equal(await page.locator("[data-startgear-complete]").count(),1);
+    assert.equal(await page.locator("#nextGear").isEnabled(),true);
+    assert.equal(await page.evaluate(()=>isStartingGear24Final()),true,"initial equipment must be explicitly finalized");
+    assert.equal(await page.evaluate(()=>S.step),direct?7:14,"confirmation follows the displayed action");
+    if(!direct)await page.locator("#nextGear").click();
+    assert.equal(await page.evaluate(()=>S.step),7,"final sheet reached only after finalizing the packages");
+   };
+   await confirmAndContinue();
    assert.equal(await page.locator("#finalSheet [data-classgear],#finalSheet [data-bggear],#finalSheet [data-startgear-final]").count(),0,
       "final sheet must not retain original equipment selection forms");
    assert.equal(await page.locator('#finalSheet [data-go="14"]').count(),1,"final sheet keeps one return-to-gear link");
@@ -101,10 +107,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    await page.locator("[data-startgear-review] summary").click();
    await page.locator("[data-classgear-edit]").click();
    await page.locator('[data-classgear="B"]').click();
-   await page.locator("[data-startgear-final]").click();
-   assert.equal(await page.evaluate(()=>isStartingGear24Final()),true);
-   assert.equal(await page.locator("#nextGear").isEnabled(),true);
-   await page.locator("#nextGear").click();
+   await confirmAndContinue();
    const equipment=await page.evaluate(()=>({
      classMode:S.gear.classPackage24Mode,bgMode:S.gear.bgPackage24Mode,
      goldGp:S.gear.gold.gp,final:isStartingGear24Final(),

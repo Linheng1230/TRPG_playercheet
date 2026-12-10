@@ -85,14 +85,15 @@ function reopenStartingGear24(){
  delete S.gear.startingGearFinal24;
  renderFinal();update();autoSave();
 }
-function renderStartingGear24Review(){
+function renderStartingGear24Review(continueToSheet=false){
  if(!startingGear24ReadyToConfirm())return "";
  const g=S.gear,cls=gear24Escape(displayName5R("classes",S.cls.n)),bg=gear24Escape(displayName5R("backgrounds",S.bg.n));
  return '<div class="play-box" data-startgear-review>'+
   '<div class="pt">初始裝備 · 最終確認</div>'+
   '<details style="margin-bottom:10px"><summary style="cursor:pointer;line-height:1.7;font-size:14px;overflow-wrap:anywhere">✓ 職業 '+cls+' '+gear24Escape(g.classPackage24Mode)+' 方案　·　背景 '+bg+' '+gear24Escape(g.bgPackage24Mode)+' 方案（點開檢查或修改）</summary>'+
   '<div style="margin-top:10px">'+renderClassGear24()+renderBgGear24()+'</div></details>'+
-  '<button type="button" data-startgear-final style="font-weight:700;padding:9px 14px;min-height:42px">最終確認裝備</button>'+
+  (continueToSheet?'<button type="button" class="btn-next" data-startgear-final data-startgear-finish>確認裝備並查看角色卡</button>':
+   '<button type="button" data-startgear-final style="font-weight:700;padding:9px 14px;min-height:42px">最終確認裝備</button>')+
   '<div style="font-size:12px;margin-top:7px;line-height:1.6">確認後會收起初始裝備選擇區；已領取的裝備與金錢不會被刪除。</div></div>';
 }
 function addClassGear24(mode){
@@ -184,7 +185,7 @@ function renderStartingGearStep24(){
  const el=document.getElementById("startingGearStepBody");
  const next=document.getElementById("nextGear");
  if(!el||!next)return;
- next.textContent="完成：檢視角色卡 →";
+ next.textContent="完成：檢視角色卡 →";next.hidden=false;
  if(S.ruleset!=="2024"){
   el.textContent="PHB 2014 的起始裝備已在職業步驟選擇。";
   next.disabled=false;
@@ -192,6 +193,7 @@ function renderStartingGearStep24(){
  }
  next.disabled=!isStartingGear24Final();
  const blocked=!next.disabled&&initialSpellBlock2024();
+ const canContinue=()=>S.step===14&&mobileFirstLevel5R()&&!initialSpellBlock2024(undefined,{includeDirect:true});
  if(blocked)next.textContent=blocked.label;
  if(isStartingGear24Final()){
   const g=S.gear;
@@ -205,7 +207,8 @@ function renderStartingGearStep24(){
    '<p>請先於職業及起源步驟確認職業、背景和物種，再選擇起始裝備。</p>'+
    '<button type="button" data-go="1">返回起源確認</button></div>';
  }else if(startingGear24ReadyToConfirm()){
-  el.innerHTML=renderStartingGear24Review();
+  next.hidden=!!canContinue();
+  el.innerHTML=renderStartingGear24Review(next.hidden);
  }else{
   el.innerHTML=renderClassGear24()+renderBgGear24();
  }
@@ -225,7 +228,9 @@ function renderStartingGearStep24(){
   if(rollbackStartingGear24("bg")){renderFinal();update();autoSave();refresh()}
  });
  el.querySelectorAll("[data-startgear-final]").forEach(btn=>btn.onclick=()=>{
+  const id=S.id,finish=btn.hasAttribute("data-startgear-finish")&&canContinue();
   finalizeStartingGear24();refresh();
+  if(finish&&S.id===id&&isStartingGear24Final()&&canContinue()&&!next.disabled)next.click();
  });
  el.querySelectorAll("[data-startgear-reopen]").forEach(btn=>btn.onclick=()=>{
   reopenStartingGear24();refresh();
