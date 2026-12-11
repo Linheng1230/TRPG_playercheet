@@ -90,11 +90,11 @@ export function checkExpansionFeatEligibility(record, context) {
   if (!evaluateExpansionGuard(record.guard,context)) return result(false,"prerequisite_required");
   return result(true,"eligible");
 }
-// Mirrors the existing House profile-wide life ASI policy; does not mutate ability scores.
+// House Doki life variants have zero ASI; official source records retain original acquisition and ASI.
 export function expansionFeatAsiBonus(record, mode) {
   if (!object(record) || !MODES.has(mode) || !["life","combat"].includes(record.purpose)
       || !Number.isInteger(record.asiBonus) || record.asiBonus < 0 || record.asiBonus > 2) return null;
-  return mode === "2024-house" && record.purpose === "life" ? 0 : record.asiBonus;
+  return mode === "2024-house" && record.source === "doki-v9.1" && record.purpose === "life" ? 0 : record.asiBonus;
 }
 // Conditions use PRE-selection canonical facts, never the grants of the candidate itself.
 function knownFact(spec, context, historical = null) {

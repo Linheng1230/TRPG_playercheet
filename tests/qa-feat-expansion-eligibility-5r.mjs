@@ -64,7 +64,7 @@ const sample={...origin,category:"general",minLevel:4,purpose:"life",asiBonus:1,
     {kind:"language",idChoice:"replacement",whenKnown:{kind:"language",id:"sample-language"}},
     {kind:"cantrip",id:"sample-cantrip",abilityChoice:"ability_increase"}]};
 const sampleCtx={...ctx,slot:"general",languageIds:[],choicePools:{...ctx.choicePools,ability_score:["str","int","wis"]}};
-check(project(sample,{ability_increase:["wis"]},sampleCtx).asi,null,"house life no ASI");
+check(project(sample,{ability_increase:["wis"]},sampleCtx).asi.delta,1,"official life-purpose general retains ASI");
 check(project(sample,{ability_increase:["wis"]},sampleCtx).grants[1].ability,"wis","retained choice");
 check(project(sample,{ability_increase:["wis"]},{...sampleCtx,mode:"2024"}).asi.delta,1,"original ASI");
 check(project(sample,{ability_increase:["str"]},sampleCtx).ok,false,"limited ability choices");
@@ -100,12 +100,28 @@ check(Object.hasOwn(encoded.slotValue.expansion,"grants"),false,"no derived gran
 const stored=JSON.parse(JSON.stringify(encoded.slotValue));
 selectedSave.ability_increase[0]="int";
 check(stored.expansion.choices.ability_increase[0],"wis","choice detached from caller");
+// Public synthetic regression: source-specific one-of-three options use the existing slot receipt.
+const scopedOption={...base,purpose:"combat",lifeSlotAllowed:false,
+  choices:[{key:"scope",kind:"feat_option",count:1,allowedIds:["option-a","option-b","option-c"]}],
+  grants:[{kind:"scoped_check_advantage",idChoice:"scope"}],eventHooks:["sample:chosen_scope"]};
+const optionPrior={...ctx,slot:"general",providerRevision:revision,choicePools:{...ctx.choicePools,feat_option:["option-a","option-b","option-c","outside"]}};
+check(choices(scopedOption,{},optionPrior).ok,false,"scoped option required");
+check(choices(scopedOption,{scope:["option-a","option-b"]},optionPrior).ok,false,"scoped option cannot stack");
+check(choices(scopedOption,{scope:["outside"]},optionPrior).ok,false,"provider allowlist bounds scope");
+for(const id of scopedOption.choices[0].allowedIds) {
+  const e=encodeSlot(scopedOption,{scope:[id]},optionPrior);
+  check(e.ok,true,"scoped option encoded");
+  const load=restoreSlot(JSON.parse(JSON.stringify(e.slotValue)),scopedOption,{...optionPrior,level:8,acquisitionContext:optionPrior});
+  check(load.ok,true,"scoped option reloaded");
+  check(load.projection.grants.length,1,"only one scoped grant");
+  check(load.projection.grants[0].id,id,"selected scope persists");
+}
 const current={...acq,level:6,languageIds:["sample-language"],acquisitionContext:acq,proficiencyBonus:3};
 const restored=restoreSlot(stored,sample,current);
 check(restored.ok,true,"restore JSON with acquired language now present");
 check(restored.projection.grants[0].id,"sample-language","branch preserved on reload");
 check(restored.projection.grants[1].ability,"wis","selection preserved");
-check(restored.projection.asi,null,"house life ASI remains absent");
+check(restored.projection.asi.delta,1,"official life-purpose ASI retained after reload");
 check(restoreSlot(stored,undefined,current).preserveSlot,true,"missing provider keeps raw slot");
 check(restoreSlot(stored,sample,{...current,providerAuthorized:false}).reason,"source_unavailable","denied provider");
 check(restoreSlot(stored,sample,{...current,providerRevision:"b".repeat(64)}).reason,"source_revision_mismatch","revision pin");
@@ -182,7 +198,8 @@ if (process.argv[2]) {
       ability_score:["str","dex","con","int","wis","cha"],available_musical_instrument:["flute","lute"],
       available_skill:["insight","performance","persuasion"],available_wizard_cantrip:["fire-bolt"],
       damage_type:["acid","cold","fire","lightning","poison","force"],
-      asi_str_con:["str","con"],asi_dex_wis:["dex","wis"],asi_str_dex_con_int_wis_cha:["str","dex","con","int","wis","cha"]},
+      asi_str_con:["str","con"],asi_dex_wis:["dex","wis"],asi_str_dex_con_int_wis_cha:["str","dex","con","int","wis","cha"],
+      feat_option:[...new Set(handoff.candidates.flatMap(r=>r.choices.filter(d=>d.kind==="feat_option").flatMap(d=>d.allowedIds??[])))]},
     languageIds:[],spellIds:[],proficiencyBonus:6};
   for (const raw of handoff.candidates) {
     const r={source:raw.source_scope,id:raw.stable_id,category:"general",minLevel:raw.level_minimum_if_dm_adopts,
@@ -197,7 +214,7 @@ if (process.argv[2]) {
     check(eligible(fixture,full).ok,true,r.id+" complete facts");
     check(eligible(fixture,{...full,level:r.minLevel-1}).ok,false,r.id+" level");
     check(eligible(fixture,{...full,slot:"life"}).ok,r.lifeSlotAllowed,r.id+" life");
-    const selected=Object.fromEntries(r.choices.map(d=>[d.key,full.choicePools[d.kind].slice(0,d.count)]));
+    const selected=Object.fromEntries(r.choices.map(d=>[d.key,full.choicePools[d.kind].filter(id=>!d.allowedIds||d.allowedIds.includes(id)).slice(0,d.count)]));
     check(choices(fixture,selected,full).ok,true,r.id+" choices");
     const projection=project(fixture,selected,full);
     check(projection.ok,true,r.id+" projected static grants");
@@ -206,6 +223,23 @@ if (process.argv[2]) {
     check(projection.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
     check(projection.eventHooks.length>0,true,r.id+" event handoff");
     checkRoundTrip(fixture,full,dokiRevision);
+    for (const d of r.choices.filter(x=>x.kind==="feat_option")) {
+      const prior={...full,level:r.minLevel,providerRevision:dokiRevision};
+      const active=activeChoices(fixture,prior);
+      check(active.choices.find(x=>x.key===d.key).count,1,r.id+" single source option");
+      check(choices(fixture,{},prior).ok,false,r.id+" missing option rejected");
+      check(choices(fixture,{[d.key]:d.allowedIds.slice(0,2)},prior).ok,false,r.id+" multiple options rejected");
+      check(choices(fixture,{[d.key]:["invalid-option"]},prior).ok,false,r.id+" invalid option rejected");
+      for(const id of d.allowedIds) {
+        const encoded=encodeSlot(fixture,{[d.key]:[id]},prior);
+        check(encoded.ok,true,r.id+" option encode");
+        const restored=restoreSlot(JSON.parse(JSON.stringify(encoded.slotValue)),fixture,{...full,providerRevision:dokiRevision,acquisitionContext:prior});
+        check(restored.ok,true,r.id+" option reload");
+        const grants=restored.projection.grants.filter(g=>g.kind==="scoped_check_advantage");
+        check(grants.length,1,r.id+" exactly one scoped grant");
+        check(grants[0].id,id,r.id+" persisted selected grant");
+      }
+    }
   }
   const featByName=new Map(overlay.items.map(x=>[x.name,x.source_scoped_id]));
   const features={"Martial Weapon Proficiency":"martial-weapon-proficiency",
@@ -244,11 +278,16 @@ if (process.argv[2]) {
     check(choices(fixture,selected,c).ok,true,r.id+" valid choices");
     const proj=project(fixture,selected,c);
     check(proj.ok,true,r.id+" static projection");
-    check(proj.asi?.delta??0,r.category==="boon"&&r.purpose==="combat"?1:0,r.id+" house effective capped ASI");
+    check(proj.asi?.delta??0,r.category==="boon"?1:0,r.id+" house official capped ASI");
     check(proj.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
     check(proj.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
     if(ac.choices.length){
       check(choices(fixture,{},c).ok,false,r.id+" missing choices");
+    }
+    if(r.purpose==="life"&&r.category!=="origin") {
+      const belowCap={...c,abilities:Object.fromEntries(Object.keys(c.abilities).map(k=>[k,r.asiCap-1]))};
+      check(project(fixture,selected,belowCap).asi.delta,1,r.id+" official life-purpose retains +1");
+      check(asi(r,"2024-house"),1,r.id+" official raw ASI preserved");
     }
     const orig={...c,mode:"2024"};
     const origChoices=activeChoices(fixture,orig);
