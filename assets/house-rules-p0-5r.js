@@ -110,6 +110,8 @@ const professionOptions = Object.freeze([
   Object.freeze({id:"crafting",name:"工藝"}),
   Object.freeze({id:"cooking",name:"烹飪"})
 ]);
+const professionToolMap=Object.freeze(Object.fromEntries(Object.entries({"gathering":["草藥工具","石工工具","皮匠工具"],"alchemy":["草藥工具","煉金工具"],"smithing":["鐵匠工具"],"enchanting":["木雕工具","珠寶工具","書法工具"],"crafting":["皮匠工具","織布工具","木匠工具","修補工具"],"cooking":["廚具","釀酒工具"]}).map(([id,tools])=>[id,Object.freeze(tools)])));
+function professionToolGrants(selection){const c=normalizeProfessionChoices(selection);if(!c.ok)return [];return [...new Set([c.primary,c.secondary].flatMap(id=>professionToolMap[id]||[]))];}
 const ids = new Set(professionOptions.map(p=>p.id));
 const rarities = Object.freeze(["common","uncommon","rare","veryRare","legendary"]);
 const rankNames = Object.freeze(["學徒","熟練工","專家","工匠","大師"]);
@@ -137,6 +139,6 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionToolMap,professionToolGrants,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

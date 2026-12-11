@@ -6,6 +6,10 @@ const h=require("../assets/house-rules-p0-5r.js");
 const root=path.resolve(__dirname,"..");
 const opts=h.professionOptions.map(x=>x.id);
 assert.deepEqual(opts,["gathering","alchemy","smithing","enchanting","crafting","cooking"]);
+for(const id of opts)assert(h.professionToolGrants({primary:id}).length>0);
+assert.deepEqual(h.professionToolGrants(null),[]);
+assert.deepEqual(h.professionToolGrants({primary:"alchemy",secondary:"gathering"}),["草藥工具","煉金工具","石工工具","皮匠工具"]);
+assert.deepEqual(h.professionToolGrants({primary:"bad"}),[]);
 for(let n=1;n<=20;n++){const pb=2+Math.floor((n-1)/4),r=h.projectProfessionRank(n,pb);assert(r.ok);assert.equal(r.primaryCap,["common","uncommon","rare","veryRare","legendary"][pb-2]);assert.equal(r.secondaryCap,pb===2?"common":"uncommon");}
 assert.deepEqual(h.restoreProfessionSelectionFields({}),{});
 for(const invalid of [{primary:"alchemy",secondary:"alchemy"},{secondary:"gathering"},{primary:"mining"},{primary:"alchemy",freeTool:true}])assert.throws(()=>h.restoreProfessionSelectionFields({professionChoices:invalid}));
@@ -51,7 +55,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const selection={primary:"alchemy",secondary:"gathering"};
   assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
-  assert.deepEqual(await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life})),before);
+  const after=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life,grants:window.HouseRulesP0.professionToolGrants(S.houseP0.professionChoices).map(t=>displayName5R("tools",t))}));
+  assert.deepEqual(after.abilities,before.abilities);assert.deepEqual(after.slots,before.slots);
+  const actual=after.tools.split("、");assert.equal(new Set(actual).size,actual.length);for(const tool of after.grants)assert(actual.includes(tool));
+  for(const card of await page.locator("[data-profession-card]").all())assert.match(await card.innerText(),/選擇即獲得工具熟練/);
   assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒[\s\S]*普通/);
   const id=await page.evaluate(()=>S.id);
   await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
@@ -61,6 +68,17 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary").inputValue(),"alchemy");
   assert.equal(await page.locator("#houseProfessionSecondary").inputValue(),"gathering");
+  assert.equal(await page.evaluate(()=>proficiencySummary14().tools),after.tools);
+  // Actual role changes must remove only derived grants; no new persistent tools.
+  await page.locator("#houseProfessionPrimary").selectOption("smithing");
+  const switched=await page.evaluate(()=>proficiencySummary14().tools.split("、"));
+  assert(switched.includes("鐵匠工具"));assert(switched.includes("草藥工具"));
+  const alchemyName=await page.evaluate(()=>displayName5R("tools","煉金工具"));
+  if(!before.tools.split("、").includes(alchemyName))assert(!switched.includes(alchemyName));
+  await page.locator("#houseProfessionPrimary").selectOption("");
+  assert.equal(await page.evaluate(()=>proficiencySummary14().tools),before.tools);
+  await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+  await page.locator("#houseProfessionSecondary").selectOption("gathering");
   await page.evaluate(()=>go(5));
   assert.match(await page.locator("[data-house-profession-level]").innerText(),/學徒/);
   for(let i=0;i<4;i++)await page.locator("#lvUp").click();
@@ -72,7 +90,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await page.locator("#psHouseProfessions").innerText(),/熟練工.*煉金.*採集/);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"profession UI horizontal overflow "+width);
   const jsonPromise=page.waitForEvent("download");await page.evaluate(()=>exportJSON());const json=JSON.parse(fs.readFileSync(await (await jsonPromise).path(),"utf8"));
-  assert.deepEqual(json._save.houseP0.professionChoices,selection);assert.equal(json.生活技能.rank,"熟練工");
+  assert.deepEqual(json._save.houseP0.professionChoices,selection);assert.equal(json.生活技能.rank,"熟練工");for(const tool of after.grants)assert(json.工具熟練.split("、").includes(tool));
   assert.equal(await page.evaluate(()=>{const s=serialize();s.houseP0.professionChoices={primary:"alchemy",secondary:"alchemy"};return deserialize(s).ok}),false);
   if(width===390){
     await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed")});
@@ -92,7 +110,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
       const downloadPromise=page.waitForEvent("download",{timeout:90000});await page.evaluate(async()=>await exportOfficialCharacterSheet());const dl=await downloadPromise;
       const PDFLib=require("../assets/vendor/pdf-lib.min.js"),doc=await PDFLib.PDFDocument.load(fs.readFileSync(await dl.path()));
       const text=["class-a-1","class-a-2"].map(n=>doc.getForm().getTextField(n).getText()||"").join("\n");
-      assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);console.log("PASS actual PDF profession fields");
+      assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);assert.match(text,/草藥\s*工具/);console.log("PASS actual PDF profession fields");
     }
   }
   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
