@@ -40,6 +40,17 @@ function slugifyEnglish(value) {
     .replace(/^-|-$/g, "");
 }
 
+// Verify against the official 2024 class lists, not legacy / 5RTools school tags.
+// https://www.dndbeyond.com/sources/dnd/br-2024/character-classes
+const officialSchoolCorrections2024 = {
+  "aura-of-vitality": ["V", "A"],
+  "glibness": ["T", "E"],
+  "mass-cure-wounds": ["V", "A"],
+  "planar-binding": ["C", "A"],
+  "stoneskin": ["A", "T"],
+  "wind-wall": ["E", "V"],
+};
+
 const identifierExceptions = {
   "Branding Smite": "shining-smite",
   "Lightning Arrows": "lightning-arrow",
@@ -302,6 +313,12 @@ const tuples = source.spell.map((spell) => {
   if (identifier === "flaming-sphere") {
     if (!["C", "V"].includes(school)) throw new Error("Unexpected Flaming Sphere upstream school");
     school = "V";
+  }
+  const correction = Object.hasOwn(officialSchoolCorrections2024, identifier)
+    ? officialSchoolCorrections2024[identifier] : null;
+  if (correction) {
+    if (!correction.includes(school)) throw new Error("Unexpected PHB 2024 school for " + identifier);
+    school = correction[1];
   }
   return [
     identifier,
