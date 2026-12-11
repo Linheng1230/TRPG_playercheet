@@ -96,6 +96,45 @@ export function expansionFeatAsiBonus(record, mode) {
       || !Number.isInteger(record.asiBonus) || record.asiBonus < 0 || record.asiBonus > 2) return null;
   return mode === "2024-house" && record.source === "doki-v9.1" && record.purpose === "life" ? 0 : record.asiBonus;
 }
+// Project existing canonical owner rows into the shared runtime contract. This is
+// not an auth boundary: callers must obtain source rows and revision from a trusted
+// server provider. A reviewed candidate is not a publication entitlement.
+export function projectExpansionSourceCandidate(row, sourceText = null) {
+  if (!object(row)) return result(false,"invalid_source_record");
+  let record, display, published;
+  if (row.source_scope === "doki-v9.1") {
+    if (!["EXISTING_HOUSE_LIFE_SLOT_OR_NORMAL_GENERAL","EXISTING_NORMAL_GENERAL_ONLY"].includes(row.slot_policy))
+      return result(false,"invalid_slot_policy");
+    record={source:row.source_scope,id:row.stable_id,category:"general",minLevel:row.level_minimum_if_dm_adopts,
+      purpose:row.purpose,lifeSlotAllowed:row.slot_policy==="EXISTING_HOUSE_LIFE_SLOT_OR_NORMAL_GENERAL",
+      asiBonus:row.asi_bonus,asiAbilities:row.asi_choices??[],asiCap:20,guard:row.source_guard,
+      contentApproved:row.dm_approved===true,runtimeReady:row.runtime_ready===true,enabled:row.enabled===true,
+      choices:row.choices,grants:row.grants,resources:row.resources,eventHooks:row.eventHooks};
+    display={name:row.draft_zh_title,description:row.house_variant_zh,sourceSha:row.source_english_sha256};
+    published=row.publication_approved===true && row.review_ready_5r_2024?.ready_for_human_review===true;
+  } else if (row.provider_candidate?.source === "frhof-2025") {
+    const r=row.provider_candidate, ref=r.sourceTextRef;
+    if (row.id!==r.id || r.lifeSlotAllowed!==false || !object(ref) || ref.id!==r.id ||
+        !object(sourceText) || sourceText.id!==r.id || sourceText.source_sha256!==ref.sha256)
+      return result(false,"source_text_identity_mismatch");
+    record={...r,contentApproved:r.contentApproved===true&&row.dm_approved===true};
+    display={name:sourceText.name_zh_tw,description:sourceText.rules_zh_tw,sourceSha:sourceText.source_sha256};
+    published=row.publishing_approved===true && row.site_enable===true;
+  } else return result(false,"invalid_source_id");
+  if (!own(SOURCES,record.source) || typeof record.id!=="string" || !SOURCES[record.source].test(record.id) ||
+      !CATEGORIES.has(record.category) || !validGuard(record.guard) || !isList(record.choices) ||
+      !isList(record.grants) || !isList(record.resources) || !isList(record.eventHooks) ||
+      !isList(record.asiAbilities) || !record.asiAbilities.every(a=>ABILITIES.has(a)) ||
+      expansionFeatAsiBonus(record,"2024-house")===null || !Number.isInteger(record.minLevel) ||
+      record.minLevel<1 || record.minLevel>20 || typeof display.name!=="string" || !display.name.trim() ||
+      typeof display.description!=="string" || !display.description.trim() || !/^[a-f0-9]{64}$/.test(display.sourceSha??""))
+    return result(false,"invalid_source_contract");
+  // Never elevate a candidate to an authorized runtime record based on content approval.
+  const released=published && record.contentApproved && record.runtimeReady===true && record.enabled===true;
+  record={...record,runtimeReady:released,enabled:released};
+  return {...result(true,"projected_source_candidate"),record,display};
+}
+
 // Conditions use PRE-selection canonical facts, never the grants of the candidate itself.
 function knownFact(spec, context, historical = null) {
   if (!object(spec) || !only(spec,["kind","id"]) || !isId(spec.id)
@@ -137,7 +176,8 @@ function activeChoicesFor(record, context, historical) {
         && record.purpose === "life" && expansionFeatAsiBonus(record,context.mode) === 0)) continue;
     const pool = context.choicePools?.[def.kind];
     if (!isList(pool) || !pool.every(isId)) return result(false,"choice_context_required");
-    const allowed = [...new Set(pool.filter(id => !own(def,"allowedIds") || member(def.allowedIds,id)))];
+    const allowed = [...new Set(pool.filter(id => (!own(def,"allowedIds") || member(def.allowedIds,id))
+      && (def.key !== "ability_increase" || member(record.asiAbilities,id))))];
     active.push({...def,allowedIds:allowed});
   }
   return {...result(true,"ready"),choices:active};

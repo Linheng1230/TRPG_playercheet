@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { evaluateExpansionGuard as guard, checkExpansionFeatEligibility as eligible,
   checkExpansionFeatChoices as choices, expansionFeatAsiBonus as asi,
   activeExpansionFeatChoices as activeChoices, projectExpansionFeatSelection as project,
-  encodeExpansionFeatSlot as encodeSlot, restoreExpansionFeatSlot as restoreSlot } from "../assets/feat-expansion-eligibility-5r.mjs";
+  encodeExpansionFeatSlot as encodeSlot, restoreExpansionFeatSlot as restoreSlot,
+  projectExpansionSourceCandidate as sourceCandidate } from "../assets/feat-expansion-eligibility-5r.mjs";
 let passed = 0;
 const check = (actual, expected, label) => { assert.equal(actual,expected,label); passed++; };
 const base = {source:"doki-v9.1",id:"third-party/doki-v9.1/test",category:"general",minLevel:4,
@@ -64,6 +65,21 @@ const sample={...origin,category:"general",minLevel:4,purpose:"life",asiBonus:1,
     {kind:"language",idChoice:"replacement",whenKnown:{kind:"language",id:"sample-language"}},
     {kind:"cantrip",id:"sample-cantrip",abilityChoice:"ability_increase"}]};
 const sampleCtx={...ctx,slot:"general",languageIds:[],choicePools:{...ctx.choicePools,ability_score:["str","int","wis"]}};
+const syntheticRow={source_scope:"doki-v9.1",stable_id:base.id,level_minimum_if_dm_adopts:4,
+  purpose:"combat",slot_policy:"EXISTING_NORMAL_GENERAL_ONLY",asi_bonus:1,asi_choices:["str","con"],
+  source_guard:{all:[]},dm_approved:true,runtime_ready:true,enabled:true,publication_approved:false,
+  review_ready_5r_2024:{ready_for_human_review:true},choices:[{key:"ability_increase",kind:"ability_score",count:1}],
+  grants:[],resources:[],eventHooks:[],draft_zh_title:"Sample",house_variant_zh:"Sample effect",source_english_sha256:"a".repeat(64)};
+const syntheticProjected=sourceCandidate(syntheticRow);
+check(syntheticProjected.ok,true,"candidate projection");
+check(syntheticProjected.record.enabled,false,"source approval not publication");
+check(syntheticProjected.display.description,"Sample effect","single canonical display");
+const released=sourceCandidate({...syntheticRow,publication_approved:true}).record;
+const widePool={...ctx,slot:"general",choicePools:{...ctx.choicePools,ability_score:["str","dex","con","int","wis","cha"]}};
+check(activeChoices(released,widePool).choices[0].allowedIds.join(","),"str,con","ASI option source bound");
+check(choices(released,{ability_increase:["dex"]},widePool).ok,false,"out of source ASI blocked");
+check(sourceCandidate({...syntheticRow,publication_approved:true,review_ready_5r_2024:{ready_for_human_review:false}}).record.enabled,false,"held content cannot enable");
+
 check(project(sample,{ability_increase:["wis"]},sampleCtx).asi.delta,1,"official life-purpose general retains ASI");
 check(project(sample,{ability_increase:["wis"]},sampleCtx).grants[1].ability,"wis","retained choice");
 check(project(sample,{ability_increase:["wis"]},{...sampleCtx,mode:"2024"}).asi.delta,1,"original ASI");
@@ -166,6 +182,7 @@ if (process.argv[2]) {
   const overlay=read("faerun34-v058-source-prereq-overlay-20261206.private.json");
   const sourceRows=new Map(triage.candidates.map(r=>[r.stable_id,r]));
   const officialRows=new Map(matrix.proposals.map(r=>[r.id,r]));
+  const officialTexts=new Map(read("faerun-zh-source-compared-20261205.private.json").items.map(r=>[r.id,r]));
   const privateRevision=n=>createHash("sha256").update(fs.readFileSync(path.join(dir,n))).digest("hex");
   const dokiRevision=privateRevision("site-owner-doki2-source-scoped-handoff-20261205.private.json");
   const officialRevision=privateRevision("faerun-dm-compatibility-decision-matrix-20261205.private.json");
@@ -202,11 +219,13 @@ if (process.argv[2]) {
       feat_option:[...new Set(handoff.candidates.flatMap(r=>r.choices.filter(d=>d.kind==="feat_option").flatMap(d=>d.allowedIds??[])))]},
     languageIds:[],spellIds:[],proficiencyBonus:6};
   for (const raw of handoff.candidates) {
-    const r={source:raw.source_scope,id:raw.stable_id,category:"general",minLevel:raw.level_minimum_if_dm_adopts,
-      purpose:raw.purpose,lifeSlotAllowed:sourceRows.get(raw.stable_id).extra_life_feat_slot_allowed,
-      asiBonus:raw.asi_bonus,contentApproved:raw.dm_approved,runtimeReady:false,enabled:raw.enabled,
-      guard:raw.source_guard,choices:raw.choices,asiAbilities:raw.asi_choices??[],asiCap:20,grants:raw.grants,
-      resources:raw.resources,eventHooks:raw.eventHooks};
+    const normalized=sourceCandidate(raw);
+    check(normalized.ok,true,raw.stable_id+" canonical source projection");
+    const r=normalized.record;
+    check(r.lifeSlotAllowed,sourceRows.get(raw.stable_id).extra_life_feat_slot_allowed,r.id+" source slot agreement");
+    check(normalized.display.description,raw.house_variant_zh,r.id+" same source sheet/export text");
+    check(sourceCandidate({...raw,enabled:true,runtime_ready:true}).record.enabled,false,r.id+" no publication bypass");
+    check(r.enabled,false,r.id+" source disabled");
     check(eligible(r,full).reason,"not_runtime_ready",r.id);
     check(asi(r,"2024-house"),r.purpose==="life"?0:r.asiBonus,r.id+" ASI projection");
     check(r.purpose==="life"?r.asiBonus===0:true,true,r.id+" raw life ASI");
@@ -217,6 +236,11 @@ if (process.argv[2]) {
     const selected=Object.fromEntries(r.choices.map(d=>[d.key,full.choicePools[d.kind].filter(id=>!d.allowedIds||d.allowedIds.includes(id)).slice(0,d.count)]));
     check(choices(fixture,selected,full).ok,true,r.id+" choices");
     const projection=project(fixture,selected,full);
+    if(r.asiBonus>0){
+      const wide={...full,choicePools:{...full.choicePools, [r.choices.find(d=>d.key==="ability_increase").kind]:["str","dex","con","int","wis","cha"]}};
+      const actual=activeChoices(fixture,wide).choices.find(d=>d.key==="ability_increase").allowedIds;
+      assert.deepEqual(actual,[...new Set(["str","dex","con","int","wis","cha"].filter(x=>r.asiAbilities.includes(x)))]);passed++;
+    }
     check(projection.ok,true,r.id+" projected static grants");
     check(projection.asi?.delta??0,0,r.id+" cap20");
     check(projection.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
@@ -258,7 +282,12 @@ if (process.argv[2]) {
   const allFeatures=[...featByName.values(),...Object.values(features)];
   for(const raw of overlay.items){
     const m=officialRows.get(raw.source_scoped_id);
-    const r=m.provider_candidate;
+    const normalized=sourceCandidate(m,officialTexts.get(m.id));
+    check(normalized.ok,true,m.id+" canonical source projection");
+    const r=normalized.record;
+    check(normalized.display.description,officialTexts.get(m.id).rules_zh_tw,m.id+" same source sheet/export text");
+    check(sourceCandidate(m,{...officialTexts.get(m.id),source_sha256:"0".repeat(64)}).ok,false,m.id+" source text mismatch");
+    check(sourceCandidate({...m,provider_candidate:{...m.provider_candidate,enabled:true,runtimeReady:true}},officialTexts.get(m.id)).record.enabled,false,m.id+" no publication bypass");
     check(r.id,raw.source_scoped_id,"source ID");
     assert.deepEqual(r.guard,convert(raw.source_prereq_ast_private_non_executable));
     passed++;
