@@ -707,6 +707,7 @@ function update(){
  try{
   if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
+  syncResume();
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
   if(S.step===1)preselectOrigin();
   const step=S.step;
@@ -739,10 +740,32 @@ function onInteraction(event){
  const pick=control?.matches("[data-classgear=A]")?"#classGearChoice24":control?.matches("[data-bggear=A]")?"#bgGearGame24":null;
  if(pick)requestedGearField=pick;
  const compareClass=step===0&&control?.matches("#classGrid .pick-card")&&!S.classConfirmed;
+ // The preview replaces its buttons; keep the keyboard on the same choice.
+ const keyboardPreview=compareClass&&event.type==="click"&&event.isTrusted&&event.detail===0&&
+     document.activeElement===control?control.dataset.className:null;
  if(event.type==="change"&&control?.matches("#classGearChoice24,#bgGearGame24"))requestedGearField=null;
  requestAnimationFrame(()=>{
   update();
-  if(!enabled||collapsed||step!==S.step||dialogOpen())return;
+  if(!enabled||collapsed||dialogOpen())return;
+  if(step!==S.step){
+   // Native confirmation focuses the new heading without scrolling. On short
+   // phones the page header can leave that heading below the visible fold.
+   if(mobileGuide.matches&&guidedMobileConfirmContinues()){
+    const title=document.querySelector(".step-panel.active > .step-title");
+    if(title&&document.activeElement===title){
+     const r=title.getBoundingClientRect(),height=window.visualViewport?.height||innerHeight;
+     if(r.bottom>height-16){
+      const cover=Math.max(guide.offsetHeight,document.getElementById("stepNav")?.offsetHeight||0);
+      window.scrollBy({top:Math.max(0,r.top-cover-12),behavior:"instant"});
+     }
+    }
+   }
+   return;
+  }
+  if(keyboardPreview&&mobileGuide.matches&&(!document.activeElement||document.activeElement===document.body)){
+   const card=document.querySelector('#classGrid .pick-card.selected[data-class-name="'+CSS.escape(keyboardPreview)+'"]');
+   if(card){card.focus({preventScroll:true});return;}
+  }
   if(compareClass&&mobileGuide.matches&&currentKey==="confirmClass")locateHint();
   const field=pick&&find(pick);
   if(field&&!field.value&&activeHighlight===field)field.focus({preventScroll:true});
@@ -777,6 +800,29 @@ document.addEventListener("dnd5r:guide-control",event=>{
 // Only the tutorial cursor survives a reload. The native loader owns the role,
 // and a fresh link, a different character or another edition always wins.
 const cursorKey="dnd5r:creator:guideCursor:v1";
+// Resume only a verified in-progress creation step; loading never changes the route.
+const resume=coachButton("academyResumeDraft","繼續創角");
+resume.hidden=true;
+resume.className="coach-resume";
+style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff}';
+header.after(resume);
+let resumeCursor=null;
+const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
+ c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
+ [1,2,3,4].includes(c.step)&&Array.from({length:c.step},(_,i)=>i).every(stepDone)&&!dialogOpen();
+function syncResume(){
+ resume.hidden=!resumeReady(resumeCursor);
+}
+resume.addEventListener("click",()=>{
+ if(!resumeReady(resumeCursor))return;
+ const step=resumeCursor.step;resumeCursor=null;syncResume();
+ // Preserve the mobile first-level presentation for this explicitly resumed draft.
+ freshGuidedCharacterId=S.id;
+ go(step);
+ const title=document.querySelector(".step-panel.active > .step-title");
+ if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+});
+
 window.addEventListener("pagehide",()=>{
  try{
   if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify({
@@ -792,7 +838,12 @@ window.addEventListener("pageshow",event=>{
  if(!cursor||!S.id||cursor.id!==S.id||cursor.edition!==S.ruleset||cursor.url!==location.href||
     ![0,1,2,3,4,5,6,7,11,14].includes(cursor.step)||!canUse()||dialogOpen())return;
  // The creator owns navigation after reload; never jump pages from a tutorial cursor.
- if(S.step!==cursor.step)return;
+ if(S.step!==cursor.step){
+  if(resumeReady(cursor)){
+   resumeCursor=cursor;resume.textContent="繼續："+titles[cursor.step];syncResume();
+  }
+  return;
+ }
  update();
  if(targets().some(x=>x.key===cursor.key)){currentKey=cursor.key;follow=false;paintHint();}
  requestAnimationFrame(locateHint);
