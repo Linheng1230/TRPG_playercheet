@@ -1940,7 +1940,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=3b6bac7d0ef687fc"></script>
+<script src="assets/house-rules-p0-5r.js?v=a4aee83de6d34dc0"></script>
 <script src="assets/house-rules-combat-5r.js?v=3"></script>
 <script src="assets/shared-dice-ui.js?v=d257b070337ae15b"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -5746,6 +5746,7 @@ function proficiencySummary14(){
  const ap=armorProf(),armor=["輕甲","中甲","重甲","盾牌"].filter(x=>ap[x]);const martial=WEAPONS.filter(w=>!w[0].startsWith("簡易")&&weaponProf(w)),simple=WEAPONS.filter(w=>w[0].startsWith("簡易")&&weaponProf(w));
  const wn=x=>S.ruleset==="2024"?displayName5R("weapons",x):x;const weapons=martial.length===WEAPONS.filter(w=>!w[0].startsWith("簡易")).length?"簡易武器、軍用武器":simple.length===WEAPONS.filter(w=>w[0].startsWith("簡易")).length?`簡易武器${martial.length?`；另有 ${martial.map(x=>wn(x[1])).join("、")}`:""}`:[...simple,...martial].map(x=>wn(x[1])).join("、");
  const tools=[];
+ if(houseP0Enabled())tools.push(...window.HouseRulesP0.professionToolGrants(S.houseP0.professionChoices));
  if(S.ruleset==="2024"){if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)tools.push(S.spChoices.wowTool1,S.spChoices.wowTool2);
    if(S.bgChoice2024?.tool)tools.push(S.bgChoice2024.tool);
    else (S.bg?.tool||"").split("、").filter(x=>x&&!/^一種/.test(x)&&!x.includes("組合")).forEach(x=>tools.push(x));
@@ -5765,7 +5766,7 @@ function proficiencySummary14(){
  if(S.ruleset==="2014")Object.entries(S.classChoices14||{}).forEach(([name,st])=>{if(st.artisanTool)tools.push(st.artisanTool);if(st.multiInstrument)tools.push(st.multiInstrument);if(st.monkTool)tools.push(st.monkTool);(st.classInstruments||[]).forEach(x=>tools.push(x));if(name==="遊蕩者")tools.push("盜賊工具");(st.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x))});asiEntries().forEach(({v})=>(v.featSkills||[]).filter(x=>!ALL_SKILLS.includes(x)).forEach(x=>tools.push(x)));
  const racial={"人類":["通用語","另選一種語言"],"人類（變體）":["通用語","另選一種語言"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語","另選一種語言"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
  const languages=[...(racial[S.sp?.n]||["通用語"]),...Object.entries(S.bgChoices14||{}).filter(([k])=>k.startsWith("lang")).map(([,v])=>v).filter(Boolean)];Object.values(S.classChoices14||{}).forEach(st=>(st.languages||[]).forEach(x=>languages.push(x)));asiEntries().forEach(({v})=>(v.featLanguages||[]).forEach(x=>languages.push(x)));
- return {armor:armor.join("、")||"無",weapons:weapons||"無",tools:[...new Set(tools)].map(x=>S.ruleset==="2024"?displayName5R("tools",x):x).join("、")||"無",languages:languageSummary().text};
+ return {armor:armor.join("、")||"無",weapons:weapons||"無",tools:[...new Set(tools.filter(Boolean).map(x=>S.ruleset==="2024"?displayName5R("tools",x):x))].join("、")||"無",languages:languageSummary().text};
 }
 /* 無甲防禦的各種來源 */
 function unarmoredOptions(){
@@ -7225,15 +7226,15 @@ function houseProfessionView5R(){
  if(!c.ok||!r.ok)return null;
  const name=id=>api.professionOptions.find(x=>x.id===id)?.name||"未選擇";
  const describe=(id,cap)=>id==="gathering"?name(id)+"（依採集規則）":id?name(id)+"（最高"+houseProfessionRarityLabels5R[cap]+"）":name(id);
- return {primary:c.primary,secondary:c.secondary,rank:r.rank,main:describe(c.primary,r.primaryCap),sub:describe(c.secondary,r.secondaryCap)};
+ return {primary:c.primary,secondary:c.secondary,rank:r.rank,main:describe(c.primary,r.primaryCap),sub:describe(c.secondary,r.secondaryCap),giftTools:api.professionOwnedGiftTools(S.gear,S.houseP0.professionChoices)};
 }
 function houseProfessionSummaryText5R(){
- const v=houseProfessionView5R();return v?"生活技能｜"+v.rank+"｜主要："+v.main+"；次要："+v.sub:"";
+ const v=houseProfessionView5R();return v?"生活技能｜"+v.rank+"｜主要："+v.main+"；次要："+v.sub+"；生活技能授予工具熟練："+(window.HouseRulesP0.professionToolGrants(S.houseP0.professionChoices).map(t=>displayName5R("tools",t)).join("、")||"無"):"";
 }
 
 const houseProfessionGuide5R=Object.freeze({
  gathering:{tag:"提供全隊製作材料",desc:"探索野外、狩獵或休整時尋找材料，交給自己或隊友加工。適合喜歡探索與支援隊伍的玩家。",examples:"草藥、礦石、皮革、魚獲、特殊素材",tools:"依素材使用對應工具或技能，例如草藥工具。",status:"草藥採集已驗；其他素材待接入。",live:"trial",color:"#466348"},
- alchemy:{tag:"藥水與消耗品",desc:"把採集或購得的材料變成冒險補給，適合想幫隊伍準備治療與應急用品的玩家。",examples:"治療藥水、解毒劑、其他藥劑",tools:"依配方使用草藥工具或煉金用品。",status:"治療藥水已驗；其他藥劑待接入。",live:"trial",color:"#963c42"},
+ alchemy:{tag:"藥水與消耗品",desc:"把採集或購得的材料變成冒險補給，適合想幫隊伍準備治療與應急用品的玩家。",examples:"治療藥水、解毒劑、其他藥劑",tools:"房規初階治療藥水可用鍊金工具或草藥工具；其他配方依需求。",status:"治療藥水已驗；其他藥劑待接入。",live:"trial",color:"#963c42"},
  smithing:{tag:"武器與防具",desc:"加工金屬，製作或修理武器、護甲與盾牌，適合想準備裝備、支援前線的玩家。",examples:"匕首、盾牌、金屬武器與防具",tools:"依配方使用鐵匠工具等。",status:"配方規劃中。",color:"#725035"},
  enchanting:{tag:"魔法物品與強化",desc:"依配方及魔法資格製作魔法物品或加入魔法效果；不等於免費施法或直接提升傷害。",examples:"魔杖、魔法飾品、符文、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",status:"配方規劃中。",color:"#65457d"},
  crafting:{tag:"實用裝備與工具",desc:"加工布料、皮革、木材等，製作探索需要的實用道具，適合喜歡準備工具與解決問題的玩家。",examples:"皮甲、長袍、背包、機關與工具",tools:"依配方使用皮革、織工、木工或修補匠工具。",status:"配方規劃中。",color:"#365f73"},
@@ -7251,16 +7252,16 @@ function renderHouseProfessionCreator5R(){
   const picked=role==="primary"?"已選主要":role==="secondary"?"已選次要":"";
   const artBase="assets/art/house-professions/v1/"+p.id;
   const badge=d.live==="trial"?"隔離試玩已驗證":"尚未開放";
-  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4><span>'+d.tag+'</span>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>可以做什麼（代表用途）</b><span>'+d.examples+'</span></div><div class="hp-tools5r"><strong>資格：</strong>'+d.tools+'</div><div class="hp-status5r" data-live="'+(d.live||"planned")+'">'+'<span class="hp-availability5r">'+badge+'</span> ' +d.status+'</div></article>';
+  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4><span>'+d.tag+'</span>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>可以做什麼（代表用途）</b><span>'+d.examples+'</span></div><div class="hp-tools5r"><strong>贈送一套工具＋對應熟練：</strong>'+window.HouseRulesP0.professionToolMap[p.id].map(t=>displayName5R("tools",t)).join("、")+'<br><strong>其他資格：</strong>'+d.tools+'</div><div class="hp-status5r" data-live="'+(d.live||"planned")+'">'+'<span class="hp-availability5r">'+badge+'</span> ' +d.status+'</div></article>';
  }).join("");
  const rankRows=[[1,4,"學徒","普通","普通"],[5,8,"熟練工","非普通","非普通"],[9,12,"專家","稀有","非普通"],[13,16,"工匠","極稀有","非普通"],[17,20,"大師","傳奇","非普通"]];
  const table=rankRows.map(([a,b,n,main,sub])=>'<tr aria-current="'+(S.level>=a&&S.level<=b)+'"><td>Lv'+a+'–'+b+' '+n+'</td><td>'+main+'</td><td>'+sub+'</td></tr>').join("");
  host.innerHTML='<h3>生活技能（選用）</h3><p>先閱讀下方六種專業的用途，再選一主一副。主要專業可成長至更高階，次要專業最多非普通。也可以不選，不影響戰鬥能力。</p>'+
  '<div class="hp-slots5r"><div class="hp-slot5r"><label for="houseProfessionPrimary">主要專業 · 完整成長</label><select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,null)+'</select></div><div class="hp-slot5r"><label for="houseProfessionSecondary">次要專業 · 輔助專業</label><select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></div></div>'+
- '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><b>選擇後怎麼使用？</b> 先具備配方需要的工具熟練，在冒險中取得材料，並由 DM 核准製作。選擇不增加屬性、不占生活或戰鬥專長，也不免費取得工具熟練。網站目前記錄選擇及階級，尚未提供採集與製作操作。<details><summary>查看各等級解鎖的製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
+ '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><b>選擇後怎麼使用？</b> 每項專業贈送一套對應工具及該工具熟練，直接加入角色裝備，不扣金幣。更換專業時交換原贈工具；已遺失或移除的贈品不會重複發放，也不能透過商店退款。熟練不重複計算，其他配方資格仍須滿足。不增加屬性、不占生活或戰鬥專長。網站目前記錄選擇及階級，尚未提供採集與製作操作。<details><summary>查看各等級解鎖的製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
  const change=slot=>{
   if(!houseP0Enabled()||!S.cls)return;
-  const old=S.houseP0.professionChoices,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
+  const old=S.houseP0.professionChoices,oldGear=S.gear,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
   if(!cur.ok)return;
   const next={primary:cur.primary,secondary:cur.secondary};
   const selector=slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary";
@@ -7271,8 +7272,9 @@ function renderHouseProfessionCreator5R(){
   const checked=window.HouseRulesP0.normalizeProfessionChoices(next);
   if(!checked.ok){renderHouseProfessionCreator5R();restoreFocus();return}
   S.houseP0.professionChoices={primary:checked.primary,secondary:checked.secondary};
-  if(!saveCurrent(true)){if(old===undefined)delete S.houseP0.professionChoices;else S.houseP0.professionChoices=old;renderHouseProfessionCreator5R();restoreFocus();toast("生活技能尚未儲存，原選擇已保留");return}
-  renderHouseProfessionCreator5R();update();restoreFocus();toast("生活技能已儲存");
+  S.gear=window.HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);
+  if(!saveCurrent(true)){S.gear=oldGear;if(old===undefined)delete S.houseP0.professionChoices;else S.houseP0.professionChoices=old;renderHouseProfessionCreator5R();restoreFocus();toast("生活技能尚未儲存，原選擇已保留");return}
+  renderHouseProfessionCreator5R();update();restoreFocus();toast("生活技能與贈送工具已儲存");
  };
  host.querySelector("#houseProfessionPrimary").onchange=()=>change("primary");
  host.querySelector("#houseProfessionSecondary").onchange=()=>change("secondary");
@@ -10094,6 +10096,7 @@ function deserialize(o){
  const oldWowLanguageChoices=wowLanguageFacts5R()?{...S.languageChoices}:null;normalizeLanguageChoices();
  if(oldWowLanguageChoices){const removed=Object.keys(oldWowLanguageChoices).filter(k=>oldWowLanguageChoices[k]&&oldWowLanguageChoices[k]!==S.languageChoices[k]);if(removed.length)warn.push("WoW 語言來源已修正；原存檔保留，請重新確認不符合本團規則的語言："+removed.map(k=>oldWowLanguageChoices[k]).join("、"))}
  S.gear=Object.assign({armor:"",unarmored:"auto",shield:false,weapons:[],magicItems:[],magicAttuned:[],shopLedger:[],shopOrders:[],shopHistory:[],shopMounts:[],shopEquipped:{},shopWorn:"",miscAC:0,miscLabel:"",items:"",gold:{pp:0,gp:0,sp:0,cp:0},purchases:{}},o.gear||{});S.gear.purchases=S.gear.purchases&&typeof S.gear.purchases==="object"?S.gear.purchases:{};S.gear.magicItems=window.MagicItemImport5R?.normalize(S.gear.magicItems)||[];S.gear.shopLedger=Array.isArray(S.gear.shopLedger)?S.gear.shopLedger.filter(x=>x&&typeof x.id==="string"&&Number.isSafeInteger(x.cp)&&x.cp>=0&&x.cp<=999999999&&(!x.shopId||typeof x.shopId==="string")).slice(-5000):[];
+ if(houseP0Enabled())S.gear=window.HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);
  if(S.gear.armor&&!ARMORS.some(a=>a.n===S.gear.armor)){warn.push(`護甲「${S.gear.armor}」已不存在`);S.gear.armor=""}
  if(!S.gear.armor&&S.gear.unarmored==="none"&&(o.v||0)<5)S.gear.unarmored="auto";
  S.gear.weapons=(S.gear.weapons||[]).filter(n=>{const k=WEAPONS.some(w=>w[1]===n);if(!k)warn.push(`武器「${n}」已不存在`);return k});
@@ -10210,7 +10213,7 @@ function rosterEntry(save){
 }
 // Save/reload must not give back resources already spent on another tab.
 let localPlayRevision=null;
-const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null,save.houseP0?.professionChoices??null]);
+const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null,save.houseP0?.professionChoices??null,save.houseP0?save.gear?.professionToolGrant24??null:null,save.houseP0&&save.gear?.professionToolGrant24?save.gear.items??null:null]);
 const rememberPlayRevision5R=save=>{localPlayRevision={id:S.id,revision:playRevision5R(save)}};
 const playSaveConflict5R=save=>localPlayRevision?.id===S.id&&(!save||localPlayRevision.revision!==playRevision5R(save));
 function newestPlaySave5R(){

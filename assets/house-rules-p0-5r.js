@@ -110,6 +110,8 @@ const professionOptions = Object.freeze([
   Object.freeze({id:"crafting",name:"工藝"}),
   Object.freeze({id:"cooking",name:"烹飪"})
 ]);
+const professionToolMap=Object.freeze(Object.fromEntries(Object.entries({"gathering":["草藥工具"],"alchemy":["鍊金工具"],"smithing":["鐵匠工具"],"enchanting":["珠寶工工具"],"crafting":["木工工具"],"cooking":["炊具"]}).map(([id,tools])=>[id,Object.freeze(tools)])));
+function professionToolGrants(selection){const c=normalizeProfessionChoices(selection);if(!c.ok)return [];return [...new Set([c.primary,c.secondary].flatMap(id=>professionToolMap[id]||[]))];}
 const ids = new Set(professionOptions.map(p=>p.id));
 const rarities = Object.freeze(["common","uncommon","rare","veryRare","legendary"]);
 const rankNames = Object.freeze(["學徒","熟練工","專家","工匠","大師"]);
@@ -122,6 +124,46 @@ function normalizeProfessionChoices(selection){
   if(secondary!==null&&(primary===null||primary===secondary))return fail("invalid-secondary");
   return {ok:true,primary,secondary};
 }
+
+function professionGiftToken(slot,id){
+ const tool=professionToolMap[id]?.[0];
+ return tool?tool+"（"+(slot==="primary"?"主要":"次要")+"生活技能贈送）":"";
+}
+function reconcileProfessionToolGear(gear,selection){
+ const selected=normalizeProfessionChoices(selection);
+ if(!selected.ok||!gear||typeof gear!=="object")return gear;
+ const prior=gear.professionToolGrant24;
+ if(!prior&&!selected.primary)return gear;
+ const record={primary:null,secondary:null};
+ let raw=typeof gear.items==="string"?gear.items:"";
+ const parts=raw.split(/([、,\n])/);
+ function removeToken(token){
+  const i=parts.findIndex((part,j)=>j%2===0&&part.trim()===token);
+  if(i<0)return false;
+  if(i+1<parts.length)parts.splice(i,2);
+  else if(i>0)parts.splice(i-1,2);
+  else parts.splice(i,1);
+  return true;
+ }
+ const added=[];
+ for(const slot of ["primary","secondary"]){
+  const old=prior?.[slot]??null,wanted=selected[slot];
+  if(old==="lost"||(old!==null&&!ids.has(old))){record[slot]="lost";continue}
+  if(old===wanted){record[slot]=old;continue}
+  if(old!==null&&!removeToken(professionGiftToken(slot,old))){record[slot]="lost";continue}
+  record[slot]=wanted;
+  if(wanted!==null)added.push(professionGiftToken(slot,wanted));
+ }
+ raw=parts.join("");
+ for(const token of added){if(!raw.split(/[、,\n]/).some(x=>x.trim()===token))raw=[raw,token].filter(Boolean).join("、")}
+ return {...gear,items:raw,professionToolGrant24:record};
+}
+function professionOwnedGiftTools(gear,selection){
+ const c=normalizeProfessionChoices(selection);if(!c.ok)return [];
+ const items=String(gear?.items??"").split(/[、,\n]/).map(x=>x.trim());
+ return ["primary","secondary"].filter(slot=>c[slot]&&gear?.professionToolGrant24?.[slot]===c[slot]&&items.includes(professionGiftToken(slot,c[slot]))).map(slot=>professionToolMap[c[slot]][0]);
+}
+
 function projectProfessionRank(totalLevel,proficiencyBonus){
   if(!Number.isInteger(totalLevel)||totalLevel<1||totalLevel>20)return fail("invalid-total-level");
   const expected=2+Math.floor((totalLevel-1)/4);
@@ -137,6 +179,6 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
