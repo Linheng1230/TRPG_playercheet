@@ -345,6 +345,7 @@ select:focus,input:focus,textarea:focus{outline:1.5px solid var(--gold);outline-
 .btn-back{background:none;border:1px solid var(--line);color:var(--muted)}
 .btn-back:hover{color:var(--parch);border-color:var(--gold-dim);background:var(--panel)}
 .btn-next{background:var(--gold);border:none;color:#f3ecd8}
+@media(max-width:699px){#finalPracticeRoll{display:block;min-height:44px;min-width:44px;padding:.55em 1em;border-radius:6px;font:inherit;font-weight:700}}
 .btn-next:hover{background:#8d2b22}
 .btn-next:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
 
@@ -1736,6 +1737,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
         <option value="運動">爬上石牆（力量・運動）</option>
       </select>
       <p id="finalPracticeBonus"></p>
+      <p id="finalPracticeSource"></p>
       <button type="button" class="btn-next" id="finalPracticeRoll">擲 d20（20 面骰）</button>
       <p id="finalPracticeResult" role="status"></p>
     </details>
@@ -11382,7 +11384,9 @@ function renderFinalJumpNav(){
 
 function renderFinalSkillPractice(){
  const panel=$("finalSkillPractice"),select=$("finalPracticeSkill"),bonus=$("finalPracticeBonus"),roll=$("finalPracticeRoll"),result=$("finalPracticeResult");
- const getDetails=()=>skillCheckDetails(SKILLS.find(skill=>skill.n===select.value));
+ const getSkill=()=>SKILLS.find(skill=>skill.n===select.value);
+ const getDetails=()=>skillCheckDetails(getSkill());
+ const source=$("finalPracticeSource");
  panel.hidden=!!S.dlcId||!S.cls||!stepDone(0)||!stepDone(1)||!stepDone(2)||!stepDone(3)||!languageSummary().confirmed||
    (S.ruleset==="2024"&&(!isStartingGear24Final()||!!initialSpellBlock2024()));
  const dc=12;
@@ -11390,6 +11394,13 @@ function renderFinalSkillPractice(){
   const details=getDetails();
   roll.disabled=!details;
   bonus.textContent=details?"練習難度 "+dc+"，達到就成功。":"";
+  if(details){
+   const skill=getSkill(),ability=details.parts[0];
+   const abilitySource=ability.label+" "+finalScore(skill.a)+" → 調整值 "+fmt(ability.amount);
+   const half=!details.trained&&halfSkillBonus(skill,false);
+   const training=details.expert?"專精"+skill.n+"，熟練加值加倍":details.trained?"熟練"+skill.n+"，加上熟練加值":half?.amount?"未熟練"+skill.n+"，但有「"+half.label+"」":"未熟練"+skill.n+"，不加熟練加值";
+   source.textContent=abilitySource+"；"+training+"。";
+  }else source.textContent="";
   result.textContent="";
  }
  select.onchange=showBonus;

@@ -278,12 +278,16 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await practice.evaluate(el=>el.open&&el.contains(document.activeElement)));
   assert.equal(await p.locator("#finalPracticeRoll:visible").count(),1);
  }else await practice.locator("summary").click();
+ if(width<700)assert(await loc("#finalPracticeRoll").evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44}),"first-roll practice has a phone-size tap target");
  // Let the creator's debounced completion save finish before checking practice for writes.
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
  const check=async(skill,parts,bonus,trained)=>{
   await practice.locator("select").selectOption(skill);
   assert.equal(await loc("#finalPracticeBonus").textContent(),"練習難度 12，達到就成功。");
+  const source=await loc("#finalPracticeSource").innerText();
+  assert.match(source,trained?/力量 (16|17) → 調整值 \+3；熟練運動，加上熟練加值/:/敏捷 \d+ → 調整值 \+1；未熟練隱匿，不加熟練加值/);
+  assert(await loc("#finalPracticeSource").evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));
   assert.equal(await loc("#finalPracticeResult").textContent(),"","show the breakdown only after rolling");
   await click("#finalPracticeRoll");
   const result=await loc("#finalPracticeResult").textContent();
