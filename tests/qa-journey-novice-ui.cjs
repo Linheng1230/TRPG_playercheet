@@ -284,6 +284,11 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  const check=async(skill,parts,bonus,trained)=>{
   await practice.locator("select").selectOption(skill);
   assert.equal(await loc("#finalPracticeBonus").textContent(),"練習難度 12，達到就成功。");
+  const source=await loc("#finalPracticeSource").innerText();
+  assert.match(source,trained?/力量 (16|17) → 調整值 \+3；熟練運動，加上熟練加值/:/敏捷 \d+ → 調整值 \+1；未熟練隱匿，不加熟練加值/);
+  assert(await loc("#finalPracticeSource").evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));
+
+
   assert.equal(await loc("#finalPracticeResult").textContent(),"","show the breakdown only after rolling");
   await click("#finalPracticeRoll");
   const result=await loc("#finalPracticeResult").textContent();
