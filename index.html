@@ -6331,7 +6331,7 @@ function syncRulesetUI(){
  if(finish)finish.innerHTML=is14
    ?"<li>確認職業與背景提供的<b>起始裝備</b>。</li><li>達到施法等級後，依職業規則選擇<b>已知、準備或法術書</b>中的法術。</li><li>記錄背景提供的<b>背景特性</b>及其使用方式。</li><li>依實際穿著的護甲與盾牌計算護甲等級（AC）。</li>"
    :"<li>確認職業與背景提供的<b>起始裝備</b>。</li><li>施法職業需挑選戲法與法術。</li><li>確認背景所附<b>起源專長</b>的效果。</li><li>依實際穿著的護甲與盾牌計算護甲等級（AC）。</li>";
- $("rulesetStatus").textContent=wowSelected?(wowReady?"WoW：私人規則已驗證，可直接建立角色。":"WoW：已切換模式；前往雲端檢查戰役，若尚未安裝私人規則，請由 GM 在戰役中完成一次設定。"):is14?"2014：PHB 種族、職業進程、專長與法術表。":"2024：修訂版角色建立規則與法術表。";
+ $("rulesetStatus").textContent=wowSelected?(wowReady?"WoW：私人規則已驗證，可直接建立角色。":"WoW：已切換模式；需要先在雲端角色庫選擇 GM 已授權的戰役。"):is14?"2014：PHB 種族、職業進程、專長與法術表。":"2024：修訂版角色建立規則與法術表。";
  const paladinFilter=document.querySelector('.spell-filter-chip[data-sf-group="cls"][data-sf-value="P"]');if(paladinFilter)paladinFilter.textContent=displayName5R("classes","聖武士");
  const warlockFilter=document.querySelector('.spell-filter-chip[data-sf-group="cls"][data-sf-value="K"]');if(warlockFilter)warlockFilter.textContent=is14?"邪術師":displayName5R("classes","邪術師");
  const spellHint=$("spellRefHint");
