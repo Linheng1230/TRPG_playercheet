@@ -4,8 +4,12 @@ const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{
-  try{const target=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname));
-  if(!target.startsWith(path.resolve(root)+path.sep)||!fs.statSync(target).isFile())throw Error("404");
+  try{
+  const requested=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+  let target=path.resolve(root,"."+requested);
+  if(!target.startsWith(path.resolve(root)+path.sep))throw Error("404");
+  if(fs.statSync(target).isDirectory())target=path.join(target,"index.html");
+  if(!fs.statSync(target).isFile())throw Error("404");
   res.setHeader("Content-Type",types[path.extname(target)]||"application/octet-stream");fs.createReadStream(target).pipe(res)}
   catch{res.writeHead(404);res.end("not found")}
 });
@@ -35,7 +39,8 @@ assert.equal(state.chooser,false,"WoW mode must close choice modal");assert.equa
 assert.match(state.badge,/WoW/);assert.equal(state.gate,true);assert.equal(state.gateBody,true);
 assert.equal(state.classGrid,0,"unlicensed core choices must remain hidden");assert.equal(state.nav,0);
 assert.equal(state.step,0);assert.equal(state.house,null);
-assert.match(state.cta.href,/cloud-vault/);assert.equal(state.cta.visible,true);
+assert.match(state.cta.href,/cloud-vault\/\?wow-creator=1#wow-campaign-setup$/);
+assert.equal(state.cta.visible,true);
 assert.equal(state.overflow,false,"mobile horizontal clipping");
 await page.locator("#btnRuleset").click();await page.locator('#rulesetModal.open [data-ruleset="2014"]').click();
 assert.equal(await page.evaluate(()=>S.ruleset),"2014");assert.equal(new URL(page.url()).searchParams.get("wow-private"),null);
@@ -48,6 +53,14 @@ assert.match(await page.locator("#rulesetBadge").innerText(),/WoW/);
 assert.equal(await page.evaluate(()=>S.houseP0),null);
 assert.equal(await page.locator("#wowDlcInlineAccess").isVisible(),true);
 assert.deepEqual(errors,[],"no browser JS error");
+const navResult=await Promise.all([
+  page.waitForNavigation({waitUntil:"domcontentloaded"}),
+  page.locator("#wowDlcInlineAccess .wow-dlc-authorized-link").click()
+]);
+assert.equal(navResult[0]?.status(),200,"the campaign authorization destination must really exist");
+assert.equal(new URL(page.url()).searchParams.get("wow-creator"),"1");
+assert.equal(new URL(page.url()).hash,"#wow-campaign-setup");
+assert.ok(await page.locator("#root").count(),"cloud vault application shell must load");
 if(process.env.QA_SHOT_OUT){fs.mkdirSync(process.env.QA_SHOT_OUT,{recursive:true});await page.screenshot({path:path.join(process.env.QA_SHOT_OUT,"oneclick-"+width+".png"),fullPage:false})}
 console.log("PASS WoW chooser",width,"native close, inline scoped gate, preserved 2014/House and no JSON modal");
 await page.close();
