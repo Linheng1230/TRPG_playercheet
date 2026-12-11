@@ -1,5 +1,5 @@
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
-const root=process.cwd(),server=http.createServer((q,s)=>{const p=path.resolve(root,'.'+new URL(q.url,'http://x').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){s.writeHead(404);return s.end()}fs.createReadStream(p).pipe(s)});
+const root=process.cwd(),server=http.createServer((q,s)=>{const p=path.resolve(root,'.'+new URL(q.url,'http://x').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){s.writeHead(404);return s.end()}s.setHeader("Content-Type",({".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"})[path.extname(p)]||"application/octet-stream");fs.createReadStream(p).pipe(s)});
 const snapshot=p=>p.evaluate(()=>{const {ts,...rest}=serialize(); if(rest.gear && rest.gear.purchases===undefined)rest.gear={...rest.gear,purchases:{}};return JSON.stringify(rest)});
 const log=[],check=async(p,q,type,id,selector,extra)=>{
  console.log('checking '+q+' / '+type); p.setDefaultTimeout(6000); const before=await snapshot(p),input=p.locator('#globalSearch5RInput');
@@ -75,12 +75,12 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await saved.close();assert.deepEqual(errors,[]);log.push({savedFixture:'legacy-wizard.json',class:loaded.cls,level:loaded.level,roundTrip:true});
  const w=await browser.newPage({viewport:{width:390,height:844}});await w.goto(url+'?wow-private=1',{waitUntil:'networkidle'});assert.equal(await w.evaluate(()=>GlobalSearch5R.count()),0);await w.close();
  for(const width of [320,390,1440]){
-  const v=await browser.newPage({viewport:{width,height:900}});await v.goto(url,{waitUntil:'networkidle'});if(await v.locator('#firstVisitExpert').isVisible())await v.locator('#firstVisitExpert').click();if(await v.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await v.locator('#rulesetModal [data-ruleset="2024"]').click();if(await v.locator('#closeRuleset').isVisible())await v.locator('#closeRuleset').click();
+  const v=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});await v.goto(url,{waitUntil:'networkidle'});if(await v.locator('#firstVisitExpert').isVisible())await v.locator('#firstVisitExpert').click();if(await v.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await v.locator('#rulesetModal [data-ruleset="2024"]').click();if(await v.locator('#closeRuleset').isVisible())await v.locator('#closeRuleset').click();
   await v.locator('#globalSearch5RInput').fill('Fireball');await v.locator('[data-gs-index]').first().waitFor();
   assert.equal(await v.locator('[data-gs-index]').first().locator('.gs5r-name').textContent(),'\u706b\u7403\u8853','canonical spell result label');
   assert.equal(await v.locator('[data-gs-index]').first().locator('.gs5r-type').textContent(),'\u6cd5\u8853','Traditional Chinese result category');
-  const layout=await v.evaluate(()=>{const r=document.querySelector('#globalSearch5RInput').getBoundingClientRect(),d=document.querySelector('#globalSearch5RResults').getBoundingClientRect();return {width:innerWidth,input:r.width,inputLeft:r.left,inputRight:r.right,resultsLeft:d.left,resultsRight:d.right,documentWidth:document.documentElement.scrollWidth}});
-  assert(layout.input>=120&&layout.inputLeft>=0&&layout.inputRight<=width&&layout.resultsLeft>=0&&layout.resultsRight<=width&&layout.documentWidth<=width,JSON.stringify(layout));
+  const layout=await v.evaluate(()=>{const r=document.querySelector('#globalSearch5RInput').getBoundingClientRect(),d=document.querySelector('#globalSearch5RResults').getBoundingClientRect();return {width:innerWidth,input:r.width,inputLeft:r.left,inputRight:r.right,resultsLeft:d.left,resultsRight:d.right,documentWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth}});
+  assert(layout.input>=120&&layout.inputLeft>=0&&layout.inputRight<=width&&layout.resultsLeft>=0&&layout.resultsRight<=width&&layout.documentWidth<=width&&layout.clientWidth===width,JSON.stringify(layout));
   if(process.env.QA_SCREENSHOTS)await v.screenshot({path:path.join(process.env.QA_SCREENSHOTS,'search-'+width+'.png')});
   log.push({layout});await v.close();
  }
