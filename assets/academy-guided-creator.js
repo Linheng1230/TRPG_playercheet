@@ -136,6 +136,9 @@ style.textContent=`
  body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled .sn>span:first-child{max-width:calc(100% - 76px)}
  body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled::after{content:"選取";position:absolute;top:3px;right:4px;min-width:56px;min-height:44px;display:grid;place-items:center;border:1px solid #52745b;border-radius:6px;color:#315441;background:#f4f7f1;font-size:13px;font-weight:700}
  body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled:is(.selected,.inbook)::after{content:"已選";color:white;background:#34594a}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled){position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:8;flex-direction:row;align-items:center;padding:7px 6px;background:var(--panel);box-shadow:0 -2px 8px #302a1d1c}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>button{min-height:44px;width:auto;padding-inline:8px}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>.btn-back{flex:0 0 auto}
 }
 @media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
 `;
@@ -550,6 +553,9 @@ function positionPointer(){
 function paintHint(){
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
+ if(S.step===6)document.getElementById("spellBody")?.parentElement.toggleAttribute("data-guide-spells-ready",
+   creating&&S.level===1&&!S.wowClassId&&guidedMobileConfirmContinues()&&
+   !!document.querySelector("#spellBody button:is([data-cant],[data-book],[data-prep])")&&!initialSpellBlock2024());
  syncGuidedSpellNavigation();
  mobileClassPreview();
  foldStepRules(creating);
