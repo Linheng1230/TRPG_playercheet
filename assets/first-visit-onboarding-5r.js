@@ -7,6 +7,7 @@
   var params = new URLSearchParams(location.search);
   var fromAcademy = params.get("academy") === "1";
   var startGuided = !fromAcademy && params.get("view") === "creator" && params.get("guide") === "start";
+  var fromPlay = !fromAcademy && params.get("view") === "play";
   var fromRoster = !fromAcademy && params.get("view") === "sheet" && params.get("entry") === "roster";
   var fromReference = !fromAcademy && ["rules","spells","characters","adventures"].includes(params.get("view"));
   var deferredCreation = null;
@@ -148,9 +149,27 @@
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
+  function useFreshCreator(button) {
+    button.addEventListener("click", function (event) {
+      event.stopImmediatePropagation();
+      window.location.assign("./index.html?view=creator&guide=start");
+    }, true);
+  }
   window.DND5RFirstVisitGuide = {
     bootstrap: function (options) {
       if (fromRoster || (options && options.restored)) return true;
+      if (fromPlay && options && !options.hasSaved && !readChoice() && !S.cls) {
+        requestAnimationFrame(function () {
+          var create = document.querySelector("#playStatusBody .ps-empty [data-ps-action=create]");
+          if (!create || S.step !== 11) return;
+          create.textContent = "建立我的第一個角色";
+          useFreshCreator(create);
+          if (create.getBoundingClientRect().bottom > window.innerHeight) {
+            create.scrollIntoView({ block: "center", behavior: "instant" });
+          }
+        });
+        return true;
+      }
       if (fromAcademy) {
         /* Quiz return already carries a verified academy bridge route. */
         return true;
@@ -189,7 +208,13 @@
     if (!roster.classList.contains("open")) return;
     var hint = roster.querySelector(".mhint");
     if (hint) hint.textContent = "選擇要繼續的本機角色。如果角色在其他裝置，請匯入 JSON 備份或開啟雲端角色庫。不必先選規則版本。";
-    var target = roster.querySelector("[data-load]:not([disabled])") || document.getElementById("actImport");
+    var fresh = !S.cls && !readChoice() && !roster.querySelector(".roster-row");
+    var create = fresh && document.getElementById("actNew");
+    if (create) {
+      create.style.minHeight = "44px";
+      useFreshCreator(create);
+    }
+    var target = create || roster.querySelector("[data-load]:not([disabled])") || document.getElementById("actImport");
     if (target) target.focus();
   });
 })();
