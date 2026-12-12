@@ -129,6 +129,7 @@ style.textContent=`
  .dnd5r-guide-focus{outline-offset:0!important;box-shadow:none!important}
  #journeyShade{box-shadow:0 0 0 100vmax rgba(23,30,25,.23)}
  body[data-guide-mobile-creating] #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}
+ #academyInlineHint:has(+.ps-run-hud){padding-inline-end:94px;white-space:pre-line}
  .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
  .academy-step-rules>.step-hint{padding-inline-start:8px}
  #classDetail[data-guide-compact] .row{word-break:normal}
@@ -481,6 +482,7 @@ function mobileClassPreview(){
 // Small screens use the same copy; option descriptions already live on their cards.
 function mobileNote(key,note){
  if(key==="confirmClass")return "";
+ if(key===".ps-run-hud")return "HP 生命值、AC 護甲等級\n速度：每回合移動距離";
  return note.split("\n",1)[0];
 }
 let stepRules=null;
