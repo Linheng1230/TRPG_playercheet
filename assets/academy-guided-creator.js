@@ -736,6 +736,9 @@ for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilte
 function onInteraction(event){
  const control=event.target.closest?.(".step-panel button,.step-panel select,.step-panel input,.step-panel .pick-card");
  const step=S.step;
+ const firstPlay=step===7&&mobileGuide.matches&&freshGuidedCharacterId===S.id&&
+  practiceLink.isConnected&&practiceLink.getAttribute("href")==="#finalSkillPractice"&&
+  (control?.matches(".fs-to-play")||event.target.closest?.("#academyStartPlay"));
  if(control&&![7,11].includes(step)&&control.id!=="fName")follow=true;
  const pick=control?.matches("[data-classgear=A]")?"#classGearChoice24":control?.matches("[data-bggear=A]")?"#bgGearGame24":null;
  if(pick)requestedGearField=pick;
@@ -748,6 +751,15 @@ function onInteraction(event){
   update();
   if(!enabled||collapsed||dialogOpen())return;
   if(step!==S.step){
+   if(firstPlay&&S.step===11){
+    const shortcut=document.querySelector('#playStatusBody [data-ps-jump="psActions"]');
+    const height=window.visualViewport?.height||innerHeight;
+    if(shortcut&&shortcut.getBoundingClientRect().bottom>height-8){
+     shortcut.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+     shortcut.focus({preventScroll:true});
+    }
+    return;
+   }
    // Only after an explicit final equipment confirmation, reveal the first
    // available player action when the short viewport has pushed it off screen.
    if(step===14&&S.step===7&&mobileGuide.matches&&control?.matches("[data-startgear-finish]")&&
