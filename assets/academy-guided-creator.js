@@ -386,9 +386,10 @@ function targets(){
  case 6:{
   if(S.ruleset==="2024"){
    const ci=castInfo();
-   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先把法術記進法術書"],["prep",S.prepared.size,ci.prep,"準備好才能在冒險中使用"]]){
+   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":"選這次冒險要準備的法術"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
-    const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?".selected":":not(.selected)"));
+    const selected=key==="book"?".inbook":".selected";
+    const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?selected:":not("+selected+")"));
     if(button){choice(key,group(button),label+"。目前 "+count+" / "+total+"。");break;}
    }
   }else if(!ready){
