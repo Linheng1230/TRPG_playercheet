@@ -12,6 +12,7 @@ function beforeGo(oldStep,newStep){
  if(!validStep(newStep))return;
  if(validStep(oldStep)&&oldStep!==newStep&&!restoring){
   const entry={step:oldStep,y:Math.max(0,Math.round(window.scrollY))};
+  if(oldStep===11&&document.getElementById("psSkills")?.open)entry.playSkillsOpen=true;
   history.push(entry);
   if(history.length>16)history.shift();
  }
@@ -32,6 +33,16 @@ function previousLocation(){
  restoring=true;
  try{
   window.go(entry.step);
+  // Restoring the previous reading location requires the original section height.
+  if(entry.step===11&&entry.playSkillsOpen){
+   const skills=document.getElementById("psSkills");
+   if(skills){
+    skills.open=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(skills.isConnected&&skills.open&&skills.closest(".step-panel.active"))instant(entry.y);
+    }));
+   }
+  }
   instant(entry.y);
  }finally{restoring=false}
  const back=document.querySelector("#stepNav .nav-ux-back");
