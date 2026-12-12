@@ -394,7 +394,7 @@ function targets(){
  case 6:{
   if(S.ruleset==="2024"){
    const ci=castInfo();
-   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":"選這次冒險要準備的法術"]]){
+   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":ci.name==="術士"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()?"選起始準備法術；術士職業升級時可換一項":"選這次冒險要準備的法術"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
     const selected=key==="book"?".inbook":".selected";
     const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?selected:":not("+selected+")"));
