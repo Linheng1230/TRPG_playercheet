@@ -53,8 +53,46 @@
     dialog.classList.add("open");
     focusWithin(dialog, focusSelector || "button");
   }
+  function focusFirstRulesetChoice() {
+    if (!startGuided || S.cls || !matchMedia("(max-width: 700px)").matches) return;
+    var picker = rulesModal.querySelector(".ruleset-chooser");
+    var standard = picker && picker.querySelector('[data-ruleset="2024"]');
+    var note = rulesModal.querySelector(".modal > .mhint");
+    var explanation = standard && standard.querySelector("span");
+    if (!standard || !note || !explanation) return;
+    var marker = document.createComment("original edition position");
+    standard.before(marker);
+    var styles = document.createElement("style");
+    styles.textContent = '#rulesetModal[data-novice-editions="brief"] .ruleset-chooser > .ruleset-card:not([data-ruleset="2024"]){display:none} #rulesetModal[data-novice-editions="brief"] #rulesetStatus{display:none} #rulesetModal [data-novice-edition-more]{min-height:44px;text-align:left;justify-self:start}';
+    rulesModal.append(styles);
+    var more = document.createElement("button");
+    more.type = "button"; more.dataset.noviceEditionMore = "";
+    more.setAttribute("aria-expanded", "false");
+    more.textContent = "團長指定了其他版本？";
+    var beforeNote = note.textContent, beforeExplanation = explanation.textContent;
+    picker.prepend(standard, more);
+    rulesModal.dataset.noviceEditions = "brief";
+    note.textContent = "團長沒指定版本？從 2024 原版開始。";
+    explanation.textContent = "跟著引導建立第一個角色。";
+    more.addEventListener("click", function () {
+      var expand = rulesModal.dataset.noviceEditions === "brief";
+      rulesModal.dataset.noviceEditions = expand ? "all" : "brief";
+      more.setAttribute("aria-expanded", String(expand));
+      more.textContent = expand ? "收起其他版本" : "團長指定了其他版本？";
+    });
+    var restore = new MutationObserver(function () {
+      if (rulesModal.classList.contains("open")) return;
+      restore.disconnect();
+      marker.replaceWith(standard);
+      more.remove(); styles.remove(); delete rulesModal.dataset.noviceEditions;
+      note.textContent = beforeNote;
+      explanation.textContent = beforeExplanation;
+    });
+    restore.observe(rulesModal, { attributes: true, attributeFilter: ["class"] });
+  }
   function showRuleset() {
     waitingForRuleset = true;
+    focusFirstRulesetChoice();
     rulesModal.classList.add("open");
     var selected = rulesModal.querySelector('[data-ruleset="' + edition() + '"]');
     if (selected) requestAnimationFrame(function () { selected.focus(); });
