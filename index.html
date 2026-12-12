@@ -16,6 +16,7 @@
  location.replace(home.href);
 })();
 </script>
+<script src="assets/gm-native-readonly-5r.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a3342a'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='32' fill='%23f2ebd7'%3ED%26D%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/watercolor-visual-system.css?v=20261115-b2">
 <style>
@@ -9891,6 +9892,7 @@ function characterSaveVersion5R(){
 const SK={roster:"dnd5r:roster",char:id=>"dnd5r:char:"+id,cur:"dnd5r:current"};
 let storeOK=null;
 function storageAvailable(){
+ if(window.DND5RGmReadOnly)return false;
  if(storeOK!==null)return storeOK;
  try{const t="dnd5r:__t";localStorage.setItem(t,"1");localStorage.removeItem(t);storeOK=true}
  catch(e){storeOK=false}
@@ -11936,6 +11938,20 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 
 /* 啟動:嘗試恢復上次編輯的角色 */
 (function boot(){
+ if(window.DND5RGmReadOnly){
+   window.DND5RGmReadOnly.install(async save=>{
+     syncRulesetUI();
+     const result=deserialize(save);
+     if(!result.ok||!S.cls)throw Error("NATIVE_SAVE_UNSUPPORTED");
+     if(S.ruleset==="2014")await loadSpellMeta14();
+     S.step=7;
+     document.querySelector("main")?.classList.add("final-card-focus");
+     document.querySelectorAll(".step-panel").forEach(p=>p.classList.toggle("active",+p.dataset.step===7));
+     renderFinal();
+     normalizeVisibleClassTerms5R();
+   });
+   return;
+ }
  syncRulesetUI();
  let restored=false;
  if(storageAvailable()){

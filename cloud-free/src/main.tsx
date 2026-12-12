@@ -15,8 +15,9 @@ import { WOW_PRIVATE_RULE_STAGE_KEY, type WowPrivateRuleProviderRow } from "./wo
 import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA256, WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256, stageWowPrivateRulesForCreator, verifyWowPrivateRuleProvider } from "./wow-private-rules";
 import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
-import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
-import {DmCharacterSheet} from "./dm-character-sheet";
+import {projectDmSheet} from "./dm-sheet-projection";
+import {DmNativeSheet,dmTabHref,dmTabParams} from "./dm-native-sheet";
+import {DmTeamOverview,type DmRosterRow} from "./dm-team-overview";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
 import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
@@ -92,7 +93,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const [latestCode,setLatestCode]=useState("");
   const [selectedCampaign,setSelectedCampaign]=useState("");
   const [selectedCharacter,setSelectedCharacter]=useState("");
-  const [dmCampaign,setDmCampaign]=useState("");
   const itemList=useMemo(()=>syncEnabled?(list??[]).filter(c=>owner&&String(c.ownerId)===owner):list??[],[list,owner]);
   const run=async(fn:()=>Promise<unknown>,ok:string)=>{setPending(true);setMessage("");try{await fn();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:"操作失敗，請重試");}finally{setPending(false);}};
   const mergeAllLocal=async()=>{
@@ -299,7 +299,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），一次性且 24 小時內有效；舊版長邀請碼在有效期內仍可使用。</p>
         {latestCode&&<div className="notice"><strong>新邀請碼（只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
         <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>location.assign(dmTabHref(String(c._id)))}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items">
@@ -307,7 +307,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
-        {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>c._id===dmCampaign) && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
       </section>
     </main></>;
 }
@@ -384,97 +383,65 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
   const ids=new Set((shares??[]).map(s=>String(s.characterId)));
   return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>選擇本團角色</h4><p>請點選要讓 DM 查看哪位雲端角色。只有你主動分享的角色，該團 DM 才能閱讀；隨時可以撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch(()=>setMsg("操作失敗"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(c._id)).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
-function DmPanel({campaignId,onClose}:{campaignId:string;onClose:()=>void}) {
-  const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
-  const [openedId,setOpenedId]=useState<string|null>(null);
-  const [openedRevision,setOpenedRevision]=useState<number|null>(null);
-  const [loadedForId,setLoadedForId]=useState<string|null>(null);
-  const [sheet,setSheet]=useState<DmSheet|null>(null);
-  const [busyId,setBusyId]=useState<string|null>(null);
-  const [message,setMessage]=useState("");
-  const [refreshCount,setRefreshCount]=useState(0);
-  const request=useRef(0);
-  const rosterRef=useRef(roster);
-  rosterRef.current=roster;
-  const selectedRow=openedId?roster?.find(c=>String(c.id)===openedId):undefined;
-  const selectedRevision=selectedRow?Number(selectedRow.revision):null;
-  const sharedStatus=openedId?sharedSheetRevisionStatus(roster,openedId,openedRevision):"loading";
-  const canShow=Boolean(sheet&&openedId&&openedRevision!==null&&loadedForId===openedId&&sharedStatus==="valid");
-  useEffect(()=>{
-    if(!openedId||!roster)return;
-    if(!selectedRow){
-      request.current++;
-      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setBusyId(null);
-      setOpenedId(null);setMessage("玩家已撤銷分享或離開戰役，角色卡已關閉。");
-      return;
-    }
-    const wantedRevision=Number(selectedRow.revision);
-    if(!Number.isSafeInteger(wantedRevision)||wantedRevision<1){
-      setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("角色修訂資料異常，無法讀取。");
-      return;
-    }
-    const ticket=++request.current;
-    const characterId=openedId;
-    setBusyId(characterId);setSheet(null);setOpenedRevision(null);setLoadedForId(null);setMessage("");
-    // Both queries use the original authenticated Convex client. No local copy,
-    // no additional state backend, and no data mutation by the GM.
-    void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId})
-      .then((shared:AnyDoc)=>{
-        if(request.current!==ticket)return;
-        const latest=rosterRef.current?.find(c=>String(c.id)===characterId);
-        if(!latest||Number(latest.revision)!==wantedRevision||
-           Number(shared.revision)!==wantedRevision){
-          setSheet(null);setLoadedForId(null);
-          setMessage("分享權限或角色修訂已變更，請重新讀取。");
-          return;
-        }
-        const projected=projectDmSheet(String(shared.originalJson));
-        if(projected.id!==String(shared.characterId)||
-           projected.ruleset!==shared.ruleset)
-          throw Error("SHARED_SAVE_MISMATCH");
-        setOpenedRevision(wantedRevision);
-        setLoadedForId(characterId);
-        setSheet(projected);
-      })
-      .catch(()=>{
-        if(request.current!==ticket)return;
-        setSheet(null);setOpenedRevision(null);setLoadedForId(null);
-        setMessage("已無法讀取分享：可能已撤銷、角色格式不支援或連線中斷。");
-      })
-      .finally(()=>{if(request.current===ticket)setBusyId(null);});
-    return ()=>{request.current++;};
-  },[campaignId,openedId,selectedRevision,refreshCount,roster!==undefined]);
-  return <div className="inner-panel">
-    <button type="button" className="close" onClick={()=>{request.current++;setSheet(null);setLoadedForId(null);onClose();}}>關閉</button>
-    <h4>DM 團員角色（雲端同步・唯讀）</h4>
-    <p>直接讀取玩家主動分享到這個戰役的最新雲端角色卡。玩家更新雲端存檔後，角色卡會依修訂版號重新讀取；分享撤銷即停止顯示。不會複製或改寫 GM 的角色資料。</p>
-    {roster===undefined?<p role="status">正在確認玩家分享權限…</p>:roster.length===0?
-      <p className="empty">目前沒有團員分享角色。</p>:
-      roster.map((c:AnyDoc)=><div className="item" key={c.id}>
-        <span>{c.displayName||"未命名冒險者"}・{c.ruleset}・雲端修訂 {c.revision}</span>
-        <button type="button" disabled={busyId===String(c.id)} onClick={()=>{
-          // Clear the previous character synchronously, even when both saves share a revision number.
-          setSheet(null);setOpenedRevision(null);setLoadedForId(null);
-          setOpenedId(String(c.id));setRefreshCount(n=>n+1);
-        }}>{busyId===String(c.id)?"正在同步角色卡…":
-          openedId===String(c.id)?"重新讀取最新角色卡":"查看同步角色卡"}</button>
-      </div>)}
-    {message&&<p role="alert">{message}</p>}
-    {busyId&&<p role="status" className="hint">正在從雲端讀回已授權的角色修訂…</p>}
-    {canShow&&sheet&&<>
-      <p className="hint" role="status">已同步雲端修訂 {openedRevision}；僅供 GM 查看，玩家仍是唯一編輯者。</p>
-      <DmCharacterSheet sheet={sheet}/>
-      <WowRenownPanel key={openedId} campaignId={campaignId} characterId={openedId!}
-        characterName={roster?.find(c=>String(c.id)===openedId)?.displayName||"角色"} owner/>
-    </>}
-  </div>;
+function DmSharedCharacter({campaignId,row,compact=false,standalone=false}:{campaignId:string;row:DmRosterRow;compact?:boolean;standalone?:boolean}){
+ const [raw,setRaw]=useState<string|null>(null);
+ const [name,setName]=useState("");
+ const [failed,setFailed]=useState(false);
+ const [retry,setRetry]=useState(0);
+ const [revision,setRevision]=useState<number|null>(null);
+ useEffect(()=>{
+  let active=true;
+  setRaw(null);setRevision(null);setFailed(false);
+  if(!Number.isSafeInteger(row.revision)||row.revision<1){setFailed(true);return;}
+  void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId:row.id}).then((shared:AnyDoc)=>{
+   if(!active)return;
+   const projected=projectDmSheet(String(shared.originalJson));
+   if(Number(shared.revision)!==row.revision||projected.id!==row.characterId||projected.id!==String(shared.characterId)||projected.ruleset!==row.ruleset||projected.ruleset!==shared.ruleset)throw Error("SHARED_SAVE_MISMATCH");
+   setName(projected.name);setRaw(String(shared.originalJson));setRevision(row.revision);
+  }).catch(()=>{if(active){setRaw(null);setRevision(null);setFailed(true);}});
+  return()=>{active=false;};
+ },[campaignId,row.id,row.characterId,row.ruleset,row.revision,retry]);
+ useEffect(()=>{
+  if(standalone&&name&&raw){document.title=name+" | GM 角色卡";}
+  return()=>{if(standalone)document.title="GM";};
+ },[standalone,name,raw]);
+ if(failed)return <div role="alert">無法讀取本次修訂。<button onClick={()=>setRetry(n=>n+1)}>重新讀取</button></div>;
+ if(!raw||revision!==row.revision)return <p role="status" className="hint">正在讀取最新角色卡…</p>;
+ return <><p className="hint dm-revision" role="status">已讀回雲端修訂 {revision}・唯讀</p><DmNativeSheet key={String(compact)} raw={raw} compact={compact}/>{standalone&&<WowRenownPanel key={row.id} campaignId={campaignId} characterId={row.id} characterName={name||row.displayName} owner/>}</>;
+}
+function DmPanel({campaignId,initialCharacterId}:{campaignId:string;initialCharacterId:string|null}){
+ const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as DmRosterRow[]|undefined;
+ if(roster===undefined)return <p role="status">正在確認玩家分享權限…</p>;
+ const key=(row:DmRosterRow)=>campaignId+":"+row.id+":"+row.characterId+":"+row.ruleset+":"+row.revision;
+ if(initialCharacterId){
+  const row=roster.find(c=>c.id===initialCharacterId);
+  return row?<DmSharedCharacter key={key(row)} campaignId={campaignId} row={row} standalone/>:<p role="alert">玩家已撤銷分享或離開戰役，角色卡已關閉。</p>;
+ }
+ return <DmTeamOverview campaignId={campaignId} rows={roster} renderCard={(row,compact)=><DmSharedCharacter key={key(row)} campaignId={campaignId} row={row} compact={compact}/>}/>;
+}
+class DmTabErrorBoundary extends React.Component<{children:React.ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true};}
+ render(){return this.state.failed?<main className="panel"><p role="alert">目前無法讀取角色卡，請確認分享權限與連線狀態。</p><a href="./">返回團員名冊</a></main>:this.props.children;}
+}
+function DmSharedTab({campaignId,characterId}:{campaignId:string;characterId:string|null}){
+ const myRole=useQuery(anyApi.users.myRole) as "user"|"admin"|undefined;
+ const campaigns=useQuery(anyApi.campaigns.myCampaigns) as {owned:AnyDoc[];joined:AnyDoc[]}|undefined;
+ const {signOut}=useAuthActions();
+ if(myRole===undefined||campaigns===undefined)return <main className="panel" role="status">正在確認戰役權限…</main>;
+ if(myRole!=="admin"||!campaigns.owned.some(c=>String(c._id)===campaignId))return <main className="panel"><p role="alert">無權查看此角色卡。</p><a href="./">返回雲端角色庫</a></main>;
+ return <main className="dm-native-tab"><header className="panel"><a href={characterId?dmTabHref(campaignId):"./"}>{characterId?"返回全團總覽":"返回雲端角色庫"}</a><strong>{characterId?"GM 唯讀角色卡":"GM 團員名冊"}</strong><button onClick={()=>void signOut()}>登出</button></header>
+  <DmPanel key={campaignId+":"+(characterId??"all")} campaignId={campaignId} initialCharacterId={characterId}/>
+ </main>;
 }
 function ConnectedApp(){
   const {isAuthenticated,isLoading}=useConvexAuth();
   const [signupAutoMerge,setSignupAutoMerge]=useState(false);
+  const dmTab=dmTabParams(location.search);
   return isLoading?<main className="panel">正在驗證登入狀態…</main>
-    :isAuthenticated?<Vault autoMergeAfterSignup={signupAutoMerge} onAutoMergeHandled={()=>setSignupAutoMerge(false)}/>
+    :isAuthenticated?(dmTab?<DmTabErrorBoundary><DmSharedTab campaignId={dmTab.campaignId} characterId={dmTab.characterId}/></DmTabErrorBoundary>:<Vault autoMergeAfterSignup={signupAutoMerge} onAutoMergeHandled={()=>setSignupAutoMerge(false)}/>)
     :<main className="auth-wrap journey-auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>{
+      if(dmTab)return new URL(dmTabHref(dmTab.campaignId,dmTab.characterId??undefined),location.href).href;
       const target=new URL("./",location.href);
       if(new URLSearchParams(location.search).get("wow-creator")==="1"){
         target.searchParams.set("wow-creator","1");target.hash="wow-campaign-setup";

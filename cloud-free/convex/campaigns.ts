@@ -149,6 +149,7 @@ export const unshare = mutation({
 export const dmRoster = query({
   args: { campaignId: v.id("campaigns") },
   handler: async (ctx, { campaignId }) => {
+    await requireGameMaster(ctx);
     await requireCampaignOwner(ctx, campaignId);
     const shares = await ctx.db.query("characterShares").withIndex("by_campaign", q => q.eq("campaignId", campaignId)).collect();
     const rows = [];
@@ -172,6 +173,7 @@ export const dmRoster = query({
 export const dmReadShared = query({
   args: { campaignId: v.id("campaigns"), characterId: v.id("characters") },
   handler: async (ctx, { campaignId, characterId }) => {
+    await requireGameMaster(ctx);
     await requireCampaignOwner(ctx, campaignId);
     const share = await ctx.db.query("characterShares").withIndex("by_character_campaign", q => q.eq("characterId", characterId).eq("campaignId", campaignId)).unique();
     if (!share) throw new Error("SHARE_REVOKED");

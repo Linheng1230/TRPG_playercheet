@@ -60,7 +60,7 @@ function SiteConnected({native}:{native:HTMLElement|null}){
 }
 const header=document.getElementById("site-account-root");
 const native=document.getElementById("convex-creator-sync-root");
-if((header||native)&&syncEnabled&&client){
+if(!(window.self!==window.top&&new URLSearchParams(location.search).has("gm-native"))&&(header||native)&&syncEnabled&&client){
   const mount=header||document.createElement("div");
   if(!header&&native){native.before(mount);mount.id="site-account-root";}
   // The legacy body mount is only a capability marker; never consume layout.
