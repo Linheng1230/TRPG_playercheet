@@ -132,6 +132,10 @@ style.textContent=`
  .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
  .academy-step-rules>.step-hint{padding-inline-start:8px}
  #classDetail[data-guide-compact] .row{word-break:normal}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled{position:relative}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled .sn>span:first-child{max-width:calc(100% - 76px)}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled::after{content:"選取";position:absolute;top:3px;right:4px;min-width:56px;min-height:44px;display:grid;place-items:center;border:1px solid #52745b;border-radius:6px;color:#315441;background:#f4f7f1;font-size:13px;font-weight:700}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled:is(.selected,.inbook)::after{content:"已選";color:white;background:#34594a}
 }
 @media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
 `;
@@ -386,7 +390,7 @@ function targets(){
  case 6:{
   if(S.ruleset==="2024"){
    const ci=castInfo();
-   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":"選這次冒險要準備的法術"]]){
+   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":"選這次冒險要準備的法術"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
     const selected=key==="book"?".inbook":".selected";
     const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?selected:":not("+selected+")"));
@@ -789,6 +793,11 @@ function onInteraction(event){
  const pick=control?.matches("[data-classgear=A]")?"#classGearChoice24":control?.matches("[data-bggear=A]")?"#bgGearGame24":null;
  if(pick)requestedGearField=pick;
  const compareClass=step===0&&control?.matches("#classGrid .pick-card")&&!S.classConfirmed;
+ const spellKey=step===6&&S.ruleset==="2024"&&control?.closest("#spellBody")&&
+   event.type==="click"&&event.isTrusted&&event.detail===0&&document.activeElement===control
+   ?["cant","book","prep"].find(key=>control.dataset[key]):null;
+ const spellName=spellKey?control.dataset[spellKey]:null;
+ const spellRole=spellKey?S.id:null;
  // The preview replaces its buttons; keep the keyboard on the same choice.
  const keyboardPreview=compareClass&&event.type==="click"&&event.isTrusted&&event.detail===0&&
      document.activeElement===control?control.dataset.className:null;
@@ -830,6 +839,10 @@ function onInteraction(event){
     }
    }
    return;
+  }
+  if(spellKey&&S.id===spellRole&&document.activeElement===document.body){
+   const card=find('#spellBody button[data-'+spellKey+'="'+CSS.escape(spellName)+'"]:enabled');
+   if(card){card.focus({preventScroll:true});return;}
   }
   if(keyboardPreview&&mobileGuide.matches&&(!document.activeElement||document.activeElement===document.body)){
    const card=document.querySelector('#classGrid .pick-card.selected[data-class-name="'+CSS.escape(keyboardPreview)+'"]');
