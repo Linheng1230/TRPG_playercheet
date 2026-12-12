@@ -65,7 +65,9 @@ jobs:
       - name: Block deployment on canonical translation drift
         env:
           QA_BASE: http://127.0.0.1:18766
-        run: node tests/qa-translation-projection-gate.js
+        run: |
+          node tests/qa-translation-projection-gate.js
+          node tests/qa-global-search-5r.cjs
       - name: Block deployment on missing canonical Feature table or nested options
         env:
           QA_URL: http://127.0.0.1:18766/index.html
