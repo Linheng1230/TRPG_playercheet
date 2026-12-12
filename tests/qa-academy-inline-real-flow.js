@@ -244,7 +244,16 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
     await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"networkidle"});
     await page.locator("#journeyTryDice").click();
     await page.locator("#academyChooseRules").click();
-    await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+    const original2014=page.locator("#rulesetModal.open [data-ruleset='2014']");
+    const alternateEditions=page.locator("#rulesetModal.open [data-novice-edition-more]");
+    if(width<700){
+     await alternateEditions.waitFor({state:"visible"});
+     assert(await page.locator("#rulesetModal.open [data-ruleset='2024']").isVisible(),"first-time mobile shows the recommended edition");
+     assert(await original2014.isHidden(),"2014 is disclosed only on request, not removed");
+     await alternateEditions.click();
+     assert.equal(await alternateEditions.getAttribute("aria-expanded"),"true");
+    }else assert.equal(await alternateEditions.count(),0,"desktop edition chooser unchanged");
+    await original2014.click();
     await page.locator("#academyGuidedCoach").waitFor({state:"visible"});
     assert.equal(await page.locator("#firstVisitGuideMenu.open").count(),0,"direct 2014 route should not present a second guide choice");
     assert(await page.locator("#firstVisitOpenQuiz").isHidden());
