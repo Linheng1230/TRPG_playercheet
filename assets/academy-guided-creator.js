@@ -835,9 +835,11 @@ resume.addEventListener("click",()=>{
 
 window.addEventListener("pagehide",()=>{
  try{
-  if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify({
-   id:S.id,edition:S.ruleset,url:location.href,step:S.step,key:currentKey
-  }));
+  if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify(
+   resumeReady(resumeCursor)?resumeCursor:{
+    id:S.id,edition:S.ruleset,url:location.href,step:S.step,key:currentKey
+   }
+  ));
   else sessionStorage.removeItem(cursorKey);
  }catch(_){}
 });
