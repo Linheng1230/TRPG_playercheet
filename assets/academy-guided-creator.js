@@ -141,7 +141,10 @@ style.textContent=`
  body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>.btn-back{flex:0 0 auto}
 }
 #academySpellKeyHelp{display:block;margin-top:6px;color:#315441;font:600 13px/1.5 system-ui,sans-serif}
-@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
+#academyPlaySpellHelp{border-inline-start:3px solid #52745b;padding:0 8px;font-size:14px;color:#28372d}
+#academyPlaySpellHelp>summary{min-height:44px;padding:9px 0;font-weight:700;cursor:pointer}
+#academyPlaySpellHelp>p{margin:4px 0 7px;line-height:1.5}
+@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint,#academyPlaySpellHelp{display:none!important}}
 `;
 document.head.append(style);
 const guide=document.createElement("aside");
@@ -551,7 +554,19 @@ function positionPointer(){
  pointer.style.top=y+"px";
  placeShade(r);
 }
+const playSpellHelp=document.createElement("details");
+playSpellHelp.id="academyPlaySpellHelp";
+playSpellHelp.innerHTML="<summary>法術是誰擲骰？</summary><p><b>法術攻擊：</b>你擲 d20 加命中加值，對照目標的護甲等級（AC）。</p><p><b>法術豁免：</b>法術指定的生物擲豁免，對照你的法術豁免難度（DC）。</p><p>基礎命中加值＝施法屬性調整值＋熟練加值；基礎 DC 再加 8。</p>";
+let playSpellHelpRole=null;
+function syncPlaySpellHelp(){
+ const stats=enabled&&!collapsed&&mobileGuide.matches&&S.step===11&&S.ruleset==="2024"&&
+  S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled()&&find("#playStatusBody .ps-run-magic");
+ if(!stats){playSpellHelp.remove();playSpellHelpRole=null;return;}
+ if(playSpellHelpRole!==S.id){playSpellHelpRole=S.id;playSpellHelp.open=false;}
+ if(stats.nextElementSibling!==playSpellHelp)stats.after(playSpellHelp);
+}
 function paintHint(){
+ syncPlaySpellHelp();
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
  if(S.step===6)document.getElementById("spellBody")?.parentElement.toggleAttribute("data-guide-spells-ready",
@@ -645,7 +660,7 @@ function setCollapsed(value){
  collapsed=!!value;guide.classList.toggle("is-collapsed",collapsed);
  toggle.textContent=collapsed?"展開教學":"收起引導";
  toggle.setAttribute("aria-expanded",String(!collapsed));
- if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
+ if(collapsed){syncPlaySpellHelp();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
 // Reuse the native rule card without putting an interactive control inside a button.
@@ -810,7 +825,7 @@ function update(){
    resume.hidden=true;
    header.after(resume);
   }
-  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
+  if(!enabled||!canUse()){syncPlaySpellHelp();guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
   const playResume=syncResume();
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
