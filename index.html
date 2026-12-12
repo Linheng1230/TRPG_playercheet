@@ -3685,6 +3685,12 @@ function houseLifeFeatRuleText5R(text){
  const raw=String(text||"").replace(/屬性值提升：[^。]{1,90}。/,"");
  return "【2024 房規生活專長】不提供屬性加值。 "+houseLifeFeatEffectText5R(raw);
 }
+// Preserve source-coded receipts while access to their expansion source is unavailable.
+function unresolvedExpansionAsi5R(v){
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&v?.t==="feat"&&v.expansion?.v===1&&
+  typeof v.feat==="string"&&/^(?:frhof-2025|third-party\/doki-v9\.1)\/[a-z0-9-]+$/.test(v.feat);
+}
+const expansionUnavailable5R="未載入擴充專長來源。已保留原專長與選項，暫不套用效果。";
 function featChoiceSummary2024(v,key=""){
  if(!v||v.t!=="feat")return "";
  const out=[];if(isHouseLifeFeatChoice5R(v))out.push("房規生活專長：不提供屬性加值");
@@ -8003,6 +8009,10 @@ function renderLevel(){
    html+=`<h3 class="group-title">屬性值提升 / 專長</h3><p class="feat-guide-note">可先前往「工具速查 → 專長」查詢效果，再按「導入升級」將選擇帶回此處。</p>`;
    asis.forEach(lv=>{
      const v=primaryAsi[lv]||{t:"a2",a1:"",a2:"",feat:""};
+     if(unresolvedExpansionAsi5R(v)){
+       html+=`<div class="asi-block" data-asilv="${lv}"><div class="t">${lv} 級 · 擴充專長</div><p class="feat-lock-note" data-expansion-pending role="status">${expansionUnavailable5R}</p></div>`;
+       return;
+     }
      const abOpts=k=>`<option value="">—</option>`+ABILITIES.map(a=>`<option value="${a.k}"${v[k]===a.k?" selected":""}>${a.n}</option>`).join("");
      const locked=featIsConfirmed(S.cls.n,lv);
      html+=`<div class="asi-block" data-asilv="${lv}">
@@ -10034,7 +10044,8 @@ function deserialize(o){
  S.featConfirmed={};if(o.featConfirmed&&typeof o.featConfirmed==="object")for(const [key,name] of Object.entries(o.featConfirmed)){const [className,rawLv]=key.split("|"),lv=Number(rawLv),v=asiStore(className)?.[lv];if(className&&Number.isInteger(lv)&&v?.t==="feat"&&v.feat===name)S.featConfirmed[key]=name}
  S.boonConfirmed=o.boonConfirmed===true&&!!o.boon;
  if(S.ruleset==="2014"&&S.cls&&!Object.keys(S.asiByClass).length&&Object.keys(S.asi).length)S.asiByClass[S.cls.n]=JSON.parse(JSON.stringify(S.asi));
- Object.values(S.asi).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!GFEATS.some(f=>f.n===v.feat)&&!FSTYLES.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
+ if(Object.values(S.asi).some(unresolvedExpansionAsi5R))warn.push(expansionUnavailable5R);
+ Object.values(S.asi).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!unresolvedExpansionAsi5R(v)&&!GFEATS.some(f=>f.n===v.feat)&&!FSTYLES.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
  Object.values(S.asiByClass).flatMap(x=>Object.values(x||{})).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!GFEATS.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
  S.boon=BOONS.some(b=>b.n===o.boon)?o.boon:(o.boon?(warn.push(`史詩恩賜「${o.boon}」已不存在`),""):"");
  S.houseBoonLifeNoAsi=o.houseBoonLifeNoAsi===true&&S.ruleset==="2024"&&!!BOONS.find(x=>x.n===S.boon&&featPurpose5R(x.id)==="life");
@@ -10979,7 +10990,11 @@ function featEligibility2024(f,lv){
 function featImportReason(f,slot){
  if(!S.cls||!slot)return "請先選擇要導入的升級等級";
  if(!f||!GFEATS.some(x=>x.n===f.n))return "這項專長不屬於升級可選的通用專長";
- if(S.ruleset==="2024")return slot.className===S.cls.n?featEligibility2024(f,slot.lv):"職業不符合";
+ if(S.ruleset==="2024"){
+   if(slot.className!==S.cls.n)return "職業不符合";
+   if(unresolvedExpansionAsi5R(asiStore(slot.className)[slot.lv]))return expansionUnavailable5R;
+   return featEligibility2024(f,slot.lv);
+ }
  return !featEligible14(f)||featTakenElsewhere14(f.n,`${slot.className}:${slot.lv}`)?"不符合先決條件或已取得":"";
 }
 function importFeatFromReference(id,category){
