@@ -748,6 +748,17 @@ function onInteraction(event){
   update();
   if(!enabled||collapsed||dialogOpen())return;
   if(step!==S.step){
+   // Only after an explicit final equipment confirmation, reveal the first
+   // available player action when the short viewport has pushed it off screen.
+   if(step===14&&S.step===7&&mobileGuide.matches&&control?.matches("[data-startgear-finish]")&&
+      practiceLink.isConnected&&practiceLink.getAttribute("href")==="#finalSkillPractice"){
+    const r=practiceLink.getBoundingClientRect(),height=window.visualViewport?.height||innerHeight;
+    if(r.bottom>height-8){
+     practiceLink.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+     practiceLink.focus({preventScroll:true});
+    }
+    return;
+   }
    // Native confirmation focuses the new heading without scrolling. On short
    // phones the page header can leave that heading below the visible fold.
    if(mobileGuide.matches&&guidedMobileConfirmContinues()){
