@@ -707,14 +707,14 @@ function update(){
  try{
   if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
-  syncResume();
+  const playResume=syncResume();
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
   if(S.step===1)preselectOrigin();
   const step=S.step;
   const count=S.ruleset==="2024"?9:8;
-  heading.textContent=step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
+  heading.textContent=playResume?"角色已就緒":step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
   reviewFinish();
-  message.textContent=step===6&&initialSpellBlock2024()?"選齊後就能繼續。":step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術，可以繼續。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
+  message.textContent=playResume?"角色和跑團紀錄已載入。":step===6&&initialSpellBlock2024()?"選齊後就能繼續。":step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術，可以繼續。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));
@@ -823,34 +823,41 @@ document.addEventListener("dnd5r:guide-control",event=>{
 // Only the tutorial cursor survives a reload. The native loader owns the role,
 // and a fresh link, a different character or another edition always wins.
 const cursorKey="dnd5r:creator:guideCursor:v1";
-// Resume only a verified in-progress creation step; loading never changes the route.
+// Resume a verified creation step or completed Play session only on explicit click.
 const resume=coachButton("academyResumeDraft","繼續創角");
 resume.hidden=true;
 resume.className="coach-resume";
-style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff}';
+style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff} #academyGuidedCoach .coach-heading>.coach-resume{margin:0;min-width:44px;min-height:44px}';
 header.after(resume);
 let resumeCursor=null;
 const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
  c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
  resumeStageReady(c.step)&&!dialogOpen();
 function resumeStageReady(step){
- if(![1,2,3,4,5,6,14].includes(step))return false;
+ if(![1,2,3,4,5,6,11,14].includes(step))return false;
  if(!Array.from({length:Math.min(step,4)},(_,i)=>i).every(stepDone))return false;
  if(step<=4)return true;
  if(!document.getElementById("fName")?.value.trim()||!languageSummary().confirmed)return false;
  if(step===5)return true;
  if(!classChoicesReady2024())return false;
  const spellBlock=initialSpellBlock2024();
+ if(step===11)return !spellBlock&&isStartingGear24Final();
  return step===6?spellBlock?.step!==5:!spellBlock&&!isStartingGear24Final();
 }
 function syncResume(){
- resume.hidden=!resumeReady(resumeCursor);
+ const ready=resumeReady(resumeCursor);
+ const play=ready&&resumeCursor.step===11;
+ resume.hidden=!ready;
+ toggle.hidden=play;
+ if(play&&resume.parentElement!==header)header.append(resume);
+ else if(!play&&resume.parentElement===header)header.after(resume);
+ return play;
 }
 resume.addEventListener("click",()=>{
  if(!resumeReady(resumeCursor))return;
  const step=resumeCursor.step;resumeCursor=null;syncResume();
  // Preserve the mobile first-level presentation for this explicitly resumed draft.
- freshGuidedCharacterId=S.id;
+ if(step!==11)freshGuidedCharacterId=S.id;
  go(step);
  const title=document.querySelector(".step-panel.active > .step-title");
  if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
@@ -875,7 +882,16 @@ window.addEventListener("pageshow",event=>{
  // The creator owns navigation after reload; never jump pages from a tutorial cursor.
  if(S.step!==cursor.step){
   if(resumeReady(cursor)){
-   resumeCursor=cursor;resume.textContent="繼續："+(cursor.step===14?"初始裝備":titles[cursor.step]);syncResume();
+   resumeCursor=cursor;resume.textContent=cursor.step===11?"繼續跑團":"繼續："+(cursor.step===14?"初始裝備":titles[cursor.step]);
+   if(cursor.step===11){
+    update();
+    // The browser can restore the old Play scroll after a reload into creation.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(resumeCursor!==cursor||!resumeReady(cursor))return;
+     const r=resume.getBoundingClientRect(),nav=document.getElementById("stepNav")?.getBoundingClientRect().bottom||0;
+     if(r.top<nav||r.bottom>(window.visualViewport?.height||innerHeight))resume.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    }));
+   }else syncResume();
   }
   return;
  }
