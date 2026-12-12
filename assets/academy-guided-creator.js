@@ -181,12 +181,8 @@ saveButton.addEventListener("click",()=>{
 const finishActions=document.createElement("div");finishActions.className="coach-acts";
 finishActions.append(saveButton,playButton);
 finish.append(finishTitle,finishNote,missing,finishActions,saveStatus);body.append(finish);
-function reviewFinish(){
- finish.hidden=S.step!==7;
- if(finish.hidden){practiceLink.remove();return;}
- // Preview and draft saving stay available; beginner practice requires a ready role.
- const blocked=initialSpellBlock2024();
- const checks=[
+function creationReviewChecks(blocked){
+ return [
   [0,"職業",!!S.cls&&!!S.classConfirmed&&startingGearReady2014()],
   [1,"背景／物種",!!S.bg&&!!S.sp&&!!S.bgConfirmed&&!!S.spConfirmed&&speciesChoicesReady()&&backgroundChoicesReady14()&&(S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed)],
   [2,"屬性",!!S.abilitiesConfirmed&&abilitiesReady()],
@@ -195,7 +191,13 @@ function reviewFinish(){
   ...(blocked?[[blocked.step,blocked.step===5?"專長法術":"法術",false]]:[]),
   ...(S.ruleset==="2024"?[[14,"初始裝備",isStartingGear24Final()]]:[])
  ];
- const incomplete=checks.filter(x=>!x[2]);
+}
+function reviewFinish(){
+ finish.hidden=S.step!==7;
+ if(finish.hidden){practiceLink.remove();return;}
+ // Preview and draft saving stay available; beginner practice requires a ready role.
+ const blocked=initialSpellBlock2024();
+ const incomplete=creationReviewChecks(blocked).filter(x=>!x[2]);
  const signature=incomplete.map(x=>x[0]).join(",")+"|"+S.ruleset+"|"+(S.id||"");
  if(finish.dataset.review!==signature){
   finish.dataset.review=signature;saveStatus.textContent="";
@@ -705,6 +707,34 @@ function update(){
  if(updating)return;
  updating=true;
  try{
+  const draft=existingDraftTarget();
+  if(draft){
+   guide.hidden=false;
+   guide.classList.add("is-collapsed");
+   guide.dataset.draftResume="";
+   heading.textContent="角色尚未完成";
+   toggle.hidden=true;
+   if(resume.parentElement!==header)header.append(resume);
+   resume.textContent="繼續："+draft[1];
+   resume.hidden=false;
+   if(!exposingDraft)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!exposingDraft||!existingDraftTarget())return;
+    const r=resume.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    if(!hit||!resume.contains(hit)||r.bottom>innerHeight)
+     resume.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+   }));
+   exposingDraft=true;
+   return;
+  }
+  if(exposingDraft){
+   exposingDraft=false;
+   delete guide.dataset.draftResume;
+   guide.classList.toggle("is-collapsed",collapsed);
+   toggle.hidden=false;
+   resume.hidden=true;
+   header.after(resume);
+  }
   if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
   const playResume=syncResume();
@@ -827,9 +857,21 @@ const cursorKey="dnd5r:creator:guideCursor:v1";
 const resume=coachButton("academyResumeDraft","繼續創角");
 resume.hidden=true;
 resume.className="coach-resume";
-style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff} #academyGuidedCoach .coach-heading>.coach-resume{margin:0;min-width:44px;min-height:44px}';
+style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff} #academyGuidedCoach .coach-heading>.coach-resume{margin:0;min-width:44px;min-height:44px} #academyGuidedCoach[data-draft-resume] .coach-heading{justify-content:flex-start} #academyGuidedCoach[data-draft-resume] .coach-resume{order:-1}';
 header.after(resume);
-let resumeCursor=null;
+let resumeCursor=null, rosterRole="", exposingDraft=false;
+const draftRosterRoute=params.get("view")==="sheet"&&params.get("entry")==="roster";
+if(draftRosterRoute)document.addEventListener("click",event=>{
+ const load=event.target.closest?.("#rosterModal [data-load]:enabled");
+ if(load){rosterRole=load.dataset.load;requestAnimationFrame(update);}
+},true);
+function existingDraftTarget(){
+ if(!mobileGuide.matches||dialogOpen()||!S.cls||S.ruleset!=="2024"||S.level!==1||
+    S.dlcId||S.wowClassId||houseP0Enabled()||
+    !((draftRosterRoute&&S.step===7&&rosterRole===S.id)||(params.get("view")==="play"&&S.step===11)))return null;
+ try{if(localStorage.getItem("dnd5r:first-visit:mode:v1")!=="novice")return null;}catch(_){return null;}
+ return creationReviewChecks(initialSpellBlock2024()).find(x=>!x[2])||null;
+}
 const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
  c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
  resumeStageReady(c.step)&&!dialogOpen();
@@ -854,6 +896,13 @@ function syncResume(){
  return play;
 }
 resume.addEventListener("click",()=>{
+ const draft=exposingDraft&&existingDraftTarget();
+ if(draft){
+  freshGuidedCharacterId=S.id;
+  go(draft[0]);
+  document.dispatchEvent(new CustomEvent("dnd5r:guide-control",{detail:{action:"start"}}));
+  return;
+ }
  if(!resumeReady(resumeCursor))return;
  const step=resumeCursor.step;resumeCursor=null;syncResume();
  // Preserve the mobile first-level presentation for this explicitly resumed draft.
