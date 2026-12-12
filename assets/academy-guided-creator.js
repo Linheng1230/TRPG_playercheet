@@ -961,6 +961,9 @@ document.addEventListener("dnd5r:guide-control",event=>{
 // Only the tutorial cursor survives a reload. The native loader owns the role,
 // and a fresh link, a different character or another edition always wins.
 const cursorKey="dnd5r:creator:guideCursor:v1";
+// An incomplete native boot after a load failure cannot attest a new cursor.
+const guideCursorWaitsForCreator=()=>enabled&&S.step===0&&S.ruleset==="2024"&&
+ S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled()&&typeof spellLinkedTextHTML2024!=="function";
 // Resume a verified creation step or completed Play session only on explicit click.
 const resume=coachButton("academyResumeDraft","繼續創角");
 resume.hidden=true;
@@ -1023,6 +1026,7 @@ resume.addEventListener("click",()=>{
 });
 
 window.addEventListener("pagehide",()=>{
+ if(guideCursorWaitsForCreator())return;
  try{
   if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify(
    resumeReady(resumeCursor)?resumeCursor:{
@@ -1033,7 +1037,7 @@ window.addEventListener("pagehide",()=>{
  }catch(_){}
 });
 window.addEventListener("pageshow",event=>{
- if(event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload")return;
+ if(event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload"||guideCursorWaitsForCreator())return;
  let cursor;
  try{cursor=JSON.parse(sessionStorage.getItem(cursorKey));sessionStorage.removeItem(cursorKey);}catch(_){return;}
  if(!cursor||!S.id||cursor.id!==S.id||cursor.edition!==S.ruleset||cursor.url!==location.href||
