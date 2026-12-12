@@ -558,9 +558,16 @@ const playSpellHelp=document.createElement("details");
 playSpellHelp.id="academyPlaySpellHelp";
 playSpellHelp.innerHTML="<summary>法術是誰擲骰？</summary><p><b>法術攻擊：</b>你擲 d20 加命中加值，對照目標的護甲等級（AC）。</p><p><b>法術豁免：</b>法術指定的生物擲豁免，對照你的法術豁免難度（DC）。</p><p>基礎命中加值＝施法屬性調整值＋熟練加值；基礎 DC 再加 8。</p>";
 let playSpellHelpRole=null;
+const guidedPlaySpellStats=()=>enabled&&!collapsed&&mobileGuide.matches&&S.step===11&&S.ruleset==="2024"&&
+ S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled()&&find("#playStatusBody .ps-run-magic");
+document.addEventListener("click",event=>{
+ // Native Play has already scrolled; keyboard activation must also move reading focus.
+ if(event.detail!==0||!event.target.closest?.('#playStatusBody [data-ps-action-spell] [data-ps-jump="psSlots"]')||!guidedPlaySpellStats())return;
+ const title=document.querySelector("#playStatusBody #psSlots > h3");
+ if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+});
 function syncPlaySpellHelp(){
- const stats=enabled&&!collapsed&&mobileGuide.matches&&S.step===11&&S.ruleset==="2024"&&
-  S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled()&&find("#playStatusBody .ps-run-magic");
+ const stats=guidedPlaySpellStats();
  if(!stats){playSpellHelp.remove();playSpellHelpRole=null;return;}
  if(playSpellHelpRole!==S.id){playSpellHelpRole=S.id;playSpellHelp.open=false;}
  if(stats.nextElementSibling!==playSpellHelp)stats.after(playSpellHelp);
