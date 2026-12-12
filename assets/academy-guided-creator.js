@@ -809,7 +809,17 @@ header.after(resume);
 let resumeCursor=null;
 const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
  c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
- [1,2,3,4].includes(c.step)&&Array.from({length:c.step},(_,i)=>i).every(stepDone)&&!dialogOpen();
+ resumeStageReady(c.step)&&!dialogOpen();
+function resumeStageReady(step){
+ if(![1,2,3,4,5,6,14].includes(step))return false;
+ if(!Array.from({length:Math.min(step,4)},(_,i)=>i).every(stepDone))return false;
+ if(step<=4)return true;
+ if(!document.getElementById("fName")?.value.trim()||!languageSummary().confirmed)return false;
+ if(step===5)return true;
+ if(!classChoicesReady2024())return false;
+ const spellBlock=initialSpellBlock2024();
+ return step===6?spellBlock?.step!==5:!spellBlock&&!isStartingGear24Final();
+}
 function syncResume(){
  resume.hidden=!resumeReady(resumeCursor);
 }
@@ -840,7 +850,7 @@ window.addEventListener("pageshow",event=>{
  // The creator owns navigation after reload; never jump pages from a tutorial cursor.
  if(S.step!==cursor.step){
   if(resumeReady(cursor)){
-   resumeCursor=cursor;resume.textContent="繼續："+titles[cursor.step];syncResume();
+   resumeCursor=cursor;resume.textContent="繼續："+(cursor.step===14?"初始裝備":titles[cursor.step]);syncResume();
   }
   return;
  }
