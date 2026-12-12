@@ -140,6 +140,7 @@ style.textContent=`
  body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>button{min-height:44px;width:auto;padding-inline:8px}
  body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>.btn-back{flex:0 0 auto}
 }
+#academySpellKeyHelp{display:block;margin-top:6px;color:#315441;font:600 13px/1.5 system-ui,sans-serif}
 @media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
 `;
 document.head.append(style);
@@ -393,7 +394,7 @@ function targets(){
  case 6:{
   if(S.ruleset==="2024"){
    const ci=castInfo();
-   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":"選這次冒險要準備的法術"]]){
+   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":ci.name==="術士"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()?"選起始準備法術；術士職業升級時可換一項":"選這次冒險要準備的法術"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
     const selected=key==="book"?".inbook":".selected";
     const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?selected:":not("+selected+")"));
@@ -647,6 +648,54 @@ function setCollapsed(value){
  if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
+// Reuse the native rule card without putting an interactive control inside a button.
+const spellKeyHelp=document.createElement("span");
+spellKeyHelp.id="academySpellKeyHelp";
+spellKeyHelp.textContent="Shift＋Enter 看規則";
+spellKeyHelp.setAttribute("aria-hidden","true");
+let keyboardSpell=null,keyboardRuleFrom=null;
+const spellKeyCard='button:is([data-cant],[data-book],[data-prep]):enabled';
+function clearSpellKeyHelp(){
+ if(!keyboardSpell)return;
+ const prior=(keyboardSpell.getAttribute("aria-describedby")||"").split(/\s+/).filter(id=>id&&id!==spellKeyHelp.id);
+ if(prior.length)keyboardSpell.setAttribute("aria-describedby",prior.join(" "));
+ else keyboardSpell.removeAttribute("aria-describedby");
+ keyboardSpell.removeAttribute("aria-keyshortcuts");
+ spellKeyHelp.remove();keyboardSpell=null;
+}
+function guideKeyboardSpell(card){
+ return enabled&&!collapsed&&S.step===6&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
+   card?.matches(spellKeyCard)&&card.closest("#spellBody")&&card.querySelector(".sref[data-sref]");
+}
+document.addEventListener("focusout",event=>{if(event.target===keyboardSpell)clearSpellKeyHelp();});
+document.addEventListener("focusin",event=>{
+ clearSpellKeyHelp();
+ const card=event.target;
+ if(!guideKeyboardSpell(card)||!card.matches(":focus-visible"))return;
+ keyboardSpell=card;card.append(spellKeyHelp);
+ const prior=card.getAttribute("aria-describedby");
+ card.setAttribute("aria-describedby",prior?prior+" "+spellKeyHelp.id:spellKeyHelp.id);
+ card.setAttribute("aria-keyshortcuts","Shift+Enter");
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&keyboardRuleFrom&&rulePopoverState.pinnedType==="spell"){
+  event.preventDefault();event.stopPropagation();closeAllRulePopovers();
+  keyboardRuleFrom.focus({preventScroll:true});keyboardRuleFrom=null;return;
+ }
+ if(event.key!=="Enter"||!event.shiftKey||event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.isComposing)return;
+ const name=guideKeyboardSpell(event.target);
+ if(!name||!showSpellTip(name,true))return;
+ event.preventDefault();event.stopPropagation();keyboardRuleFrom=event.target;
+ document.querySelector("#spellTip [data-rule-popover-close]")?.focus({preventScroll:true});
+},true);
+document.addEventListener("click",event=>{
+ if(!keyboardRuleFrom)return;
+ if(event.detail===0&&event.target.closest?.("#spellTip [data-rule-popover-close]")){
+  const card=keyboardRuleFrom;
+  requestAnimationFrame(()=>card.focus({preventScroll:true}));
+ }
+ if(!event.target.closest?.("#spellTip")||event.target.closest?.("#spellTip [data-rule-popover-close]"))keyboardRuleFrom=null;
+},true);
 const help=document.createElement("small");
 help.textContent="關閉提示不會刪除角色。";
 coachActs.after(help);
