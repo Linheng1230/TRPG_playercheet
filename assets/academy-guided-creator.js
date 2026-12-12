@@ -870,7 +870,9 @@ function existingDraftTarget(){
     S.dlcId||S.wowClassId||houseP0Enabled()||
     !((draftRosterRoute&&S.step===7&&rosterRole===S.id)||(params.get("view")==="play"&&S.step===11)))return null;
  try{if(localStorage.getItem("dnd5r:first-visit:mode:v1")!=="novice")return null;}catch(_){return null;}
- return creationReviewChecks(initialSpellBlock2024()).find(x=>!x[2])||null;
+ const blocked=initialSpellBlock2024(), checks=creationReviewChecks(blocked);
+ if(blocked?.step!==5)checks.splice(5,0,[5,"1 級特性",classChoicesReady2024()]);
+ return checks.find(x=>!x[2])||null;
 }
 const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
  c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
