@@ -115,6 +115,8 @@ style.textContent=`
 #academyAbilitySuggestion{border:1px solid #b7a88a;border-left:4px solid #52745b;background:#fbf5e7;padding:12px 14px;border-radius:9px;margin:12px 0;font-size:15px;line-height:1.7}
 #academyAbilitySuggestion p{margin:0 0 8px}
 #academyAbilitySuggestion .ability-suggestion-value{display:inline-block}
+#academyAbilitySuggestion .ability-practice-score{color:#24495c}
+#academyAbilitySuggestion .ability-practice-mod{color:#315441}
 #academyAbilitySuggestion button{min-height:44px;padding:8px 16px;border:1px solid #34594a;border-radius:7px;color:white;background:#34594a;font:inherit;font-weight:700;cursor:pointer}
 #academyAbilitySuggestion button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#academyGuidedCoach{top:0;padding:8px 11px;font-size:15px}#academyGuidedCoach:not(.is-collapsed){max-height:34vh;overflow:auto}#academyAbilitySuggestion{font-size:15px}}
@@ -701,7 +703,20 @@ function abilityBar(){
   renderBonus();renderAbilities();renderAbilityConfirm();update();
   autoSave();
  });
- bar.replaceChildren(summary,note,button);
+ const parts=[summary,note];
+ if(native2024&&mobileGuide.matches&&!collapsed){
+  const rule=document.createElement("p");rule.className="ability-practice-note";
+  rule.textContent="做屬性檢定時，加調整值，不是屬性分數。";
+  const key=order[proposal.cls][0],score=finalScore(key);
+  if(score!==null&&Number.isFinite(score)){
+   const ability=document.createElement("strong"),adjustment=document.createElement("strong");
+   ability.className="ability-practice-score";ability.textContent=labels[key]+" "+score;
+   adjustment.className="ability-practice-mod";adjustment.textContent=fmt(mod(score));
+   rule.append(" ",ability," → "+labels[key]+"檢定用 ",adjustment,"。");
+  }
+  parts.push(rule);
+ }
+ bar.replaceChildren(...parts,button);
 }
 function update(){
  if(updating)return;
