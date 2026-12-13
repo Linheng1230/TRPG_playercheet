@@ -11936,6 +11936,31 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 
 /* 啟動:嘗試恢復上次編輯的角色 */
 (function boot(){
+ const retryKey="dnd5r:creator:rule-names-retry";
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"){
+   window.DND5RSafeVersionReload=()=>false;
+   try{
+     if(sessionStorage.getItem(retryKey)!=="1"){
+       sessionStorage.setItem(retryKey,"1");
+       location.reload();
+       return;
+     }
+   }catch(_){}
+   const prompt=document.createElement("p"), retry=document.createElement("button");
+   prompt.id="creator-rules-unavailable";
+   prompt.setAttribute("role","alert");
+   prompt.className="step-hint";
+   prompt.textContent="規則名稱暫時無法載入。請重試；不會變更角色資料。 ";
+   retry.type="button";
+   retry.textContent="重新載入";
+   retry.addEventListener("click",()=>location.reload());
+   prompt.append(retry);
+   document.querySelector("main .workspace").inert=true;
+   document.getElementById("stepNav").inert=true;
+   document.querySelector("main").prepend(prompt);
+   return;
+ }
+ try{sessionStorage.removeItem(retryKey)}catch(_){}
  syncRulesetUI();
  let restored=false;
  if(storageAvailable()){
@@ -11982,7 +12007,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-first-level"></script>
+<script src="assets/academy-guided-creator.js?v=2d214954bf536f96"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="./assets/site-update-notice.js?v=1" defer></script>

@@ -279,7 +279,9 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert.equal(await p.locator("#finalPracticeRoll:visible").count(),1);
  }else await practice.locator("summary").click();
  if(width<700)assert(await loc("#finalPracticeRoll").evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44}),"first-roll practice has a phone-size tap target");
- // Let the creator's debounced completion save finish before checking practice for writes.
+ // Finish the already queued creator save using the normal save guard, so
+ // the exact storage comparison below measures only practice interactions.
+ assert.equal(await p.evaluate(()=>window.DND5RSafeVersionReload()),true);
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
  const check=async(skill,parts,bonus,trained)=>{
@@ -402,7 +404,16 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
  await click("[data-sd-close]");
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
+ const namesAsset=u=>u.pathname.endsWith("/name-migrations-5r.js");
+ let namesLoads=0;
+ if(width===390)await p.route(namesAsset,r=>namesLoads++===0?r.abort():r.continue());
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
+ if(width===390){
+  assert.equal(namesLoads,2,"one interrupted names resource triggers exactly one retry");
+  assert.equal(await p.evaluate(()=>typeof window.ZIZI_5R_PROJECT_NAME),"function");
+  assert(await p.evaluate(()=>sessionStorage.getItem("dnd5r:creator:rule-names-retry")===null),"internal retry marker cleared");
+  await p.unroute(namesAsset);
+ }
  assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
  if(pathway==="direct"&&(width===390||width===1440)){
   const read=page=>page.evaluate(()=>{
