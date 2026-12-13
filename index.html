@@ -87,6 +87,10 @@ nav.steps .nav-primary .nav-ux-steps-toggle{flex:0 0 auto;color:#f1d8ab}
 nav.steps .nav-ux-strip{position:absolute;left:0;right:0;top:100%;z-index:102;display:none!important;box-shadow:0 8px 18px rgba(0,0,0,.23)}
 nav.steps .nav-ux-strip.open{display:flex!important}
 @media(max-width:620px){nav.steps{mask-image:none;-webkit-mask-image:none}nav.steps .nav-primary{scrollbar-width:none}nav.steps .nav-primary button{min-height:44px;padding:10px 14px}}
+@media(max-width:400px){
+ body.wcs-inner #stepNav .nav-primary>button:nth-child(-n+3 of button:not(.nav-ux-back)){padding-inline:5px;gap:3px;min-height:44px}
+ body.wcs-inner #stepNav .nav-primary>button:nth-child(-n+3 of button:not(.nav-ux-back))::before{width:19px;height:19px}
+}
 
 nav.steps .nav-secondary{background:#342522;border-top:1px solid #60463a}
 nav.steps .nav-secondary button{flex:0 0 auto}
