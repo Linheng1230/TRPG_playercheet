@@ -9595,17 +9595,23 @@ function renderPlayStatusTab(){
  const safe=x=>escFeatureHTML(String(x??""));
  const undoRecord=window.PlayStatusUndo5R?.available(S,maxHP);
  const stat=(name,value,note="",roll=null)=>`<div class="ps-stat"><div class="ps-label">${safe(name)}</div><div class="ps-value">${roll==null?safe(value):creatorDiceD20(roll,name,fmt(roll))}</div>${note?`<div class="ps-caption">${safe(note)}</div>`:""}</div>`;
+ const firstLevelPlayHelp=S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)&&S.level===1;
+ const initiativeNote=initiative?(firstLevelPlayHelp?[
+  "開戰時擲，總值高的先行動。",
+  ...initiative.parts.map(({label,amount})=>(label==="敏捷"?"敏捷調整值":label==="警覺"?"警覺（熟練）":label)+" "+fmt(amount)),
+  ...(d20Penalty?["力竭 "+fmt(d20Penalty)]:[]),
+  ...initiative.notes
+ ].join(" "):d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:initiative.notes?.length?"擲骰有特殊規則":""):"";
  const summary=[
-  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiative?(d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:(initiative.notes?.length?"擲骰有特殊規則":"")):"",initiative?affectedD20(initiative.total):null),
+  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiativeNote,initiative?affectedD20(initiative.total):null),
   stat("熟練加值",fmt(pb())),
   stat("被動察覺",passivePerceptionTotal()??"—")
  ].join("");
- const showSaveHelp=S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)&&S.level===1;
- const proficientSaves=showSaveHelp?saveProfSet():null;
+ const proficientSaves=firstLevelPlayHelp?saveProfSet():null;
  const abilities=ABILITIES.map(a=>{
   const v=finalScore(a.k),base=v==null?null:mod(v),sv=saveTotal(a.k),shown=base==null?null:affectedD20(base),shownSave=sv==null?null:affectedD20(sv);
   const training=proficientSaves?.has(a.k)?pb():0;
-  const detail=showSaveHelp&&base!=null&&sv!=null&&!d20Penalty&&sv===base+training?`${v} → 調整值 ${fmt(base)} · ${training?`熟練 ${fmt(training)}`:"未熟練"}`:d20Penalty?`屬性 ${v??"—"} · 基礎調整值 ${base==null?"—":fmt(base)} → D20 ${shown==null?"—":fmt(shown)} · 豁免 ${sv==null?"—":fmt(sv)} → ${shownSave==null?"—":fmt(shownSave)}`:`屬性 ${v??"—"} · 豁免 ${sv==null?"—":fmt(sv)}`;
+  const detail=firstLevelPlayHelp&&base!=null&&sv!=null&&!d20Penalty&&sv===base+training?`${v} → 調整值 ${fmt(base)} · ${training?`熟練 ${fmt(training)}`:"未熟練"}`:d20Penalty?`屬性 ${v??"—"} · 基礎調整值 ${base==null?"—":fmt(base)} → D20 ${shown==null?"—":fmt(shown)} · 豁免 ${sv==null?"—":fmt(sv)} → ${shownSave==null?"—":fmt(shownSave)}`:`屬性 ${v??"—"} · 豁免 ${sv==null?"—":fmt(sv)}`;
   return `<div class="ps-ability"><span>${safe(a.n)}</span><b>${creatorDiceD20(shown,a.n+"檢定",shown==null?"—":fmt(shown))}</b><small>${safe(detail)}</small>${shownSave==null?"":creatorDiceD20(shownSave,a.n+"豁免","豁免 "+fmt(shownSave))}</div>`;
  }).join("");
  const counter=(type,key,label,max,used,help=null)=>{
@@ -9670,7 +9676,7 @@ function renderPlayStatusTab(){
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
 	  ${spells.length>1?`<div class="ps-section"><h3>各職業施法數值</h3>${spells.map(x=>`<div class="ps-line"><b>${safe(x.name)}</b> DC ${x.dc} · 命中 ${fmt(affectedD20(x.attack))}${d20Penalty?`（基礎 ${fmt(x.attack)} · 力竭 ${fmt(d20Penalty)}）`:""}</div>`).join("")}</div>`:""}
-	  <section ${showSaveHelp?'id="psSavingThrows" ':""}class="ps-section"><h3>屬性調整值／豁免</h3>${showSaveHelp?'<small data-ps-save-help>用豁免抵抗危險。擲 DM 指定的屬性。</small>':""}<div class="ps-abilities">${abilities}</div></section>
+	  <section ${firstLevelPlayHelp?'id="psSavingThrows" ':""}class="ps-section"><h3>屬性調整值／豁免</h3>${firstLevelPlayHelp?'<small data-ps-save-help>用豁免抵抗危險。擲 DM 指定的屬性。</small>':""}<div class="ps-abilities">${abilities}</div></section>
 	  ${DND5RSessionEffects.projectionHTML(pl,S.ruleset,speed?.total||0,COMBAT_CONDITIONS_5R)}
   <section id="psLife" class="ps-section ps-jump-target"><h3>生命值與生命骰</h3>
    <div class="ps-vitals-grid">
