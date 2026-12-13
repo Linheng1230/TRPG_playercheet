@@ -305,6 +305,24 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}})),beforePractice,"practice must not mutate gameplay/saves");
  await practice.locator("summary").click();
  await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
+ if(width<=400){
+  const priorViewport=p.viewportSize();
+  await p.setViewportSize({width,height:520});
+  await p.evaluate(()=>window.scrollTo(0,0));
+  const head=p.locator("#stepNav .nav-primary");
+  const playTab=head.getByRole("button",{name:"跑團狀態",exact:true});
+  const bounds=await playTab.evaluate(b=>{
+   const r=b.getBoundingClientRect(),bar=b.parentElement.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   return {x,y,ok:r.left>=bar.left&&r.right<=bar.right+.5&&r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(x,y))};
+  });
+  assert(bounds.ok,"the entire Play label and hit target fit without horizontal swipe including Back");
+  const role=await p.evaluate(()=>S.id);
+  await p.mouse.click(bounds.x,bounds.y);await active(11);
+  assert.equal(await p.evaluate(()=>S.id),role);
+  await head.locator(".nav-ux-back").click();await active(7);
+  assert.equal(await p.evaluate(()=>S.id),role);
+  await p.setViewportSize(priorViewport);
+ }
  await click(".fs-to-play");await active(11);
  assert.equal(await p.evaluate(()=>S.id),snapshot.id,"play opens the character that just practiced");
  assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
