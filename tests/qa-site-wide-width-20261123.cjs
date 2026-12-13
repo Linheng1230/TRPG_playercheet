@@ -42,6 +42,11 @@ fs.mkdirSync(output,{recursive:true});
      await page.waitForLoadState("networkidle");
      assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0,"reference entries must not force character creation");
      assert(await page.locator("main > aside.sheet").isHidden(),"reference entries do not waste width on a character preview");
+    }else if(spec.route==="play"){
+     // A direct Play link with no saved character stays in Play and offers
+     // creation without forcing the unrelated first-visit edition dialog.
+     await page.locator("#playStatusBody .ps-empty [data-ps-action=create]").waitFor({state:"visible",timeout:7000});
+     assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open").count(),0,"empty Play must not interrupt with creator onboarding");
     }else{
      await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:7000});
      if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
