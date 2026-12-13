@@ -1048,7 +1048,7 @@ resume.addEventListener("click",()=>{
 });
 
 window.addEventListener("pagehide",()=>{
- if(guideCursorWaitsForCreator())return;
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"||guideCursorWaitsForCreator())return;
  try{
   if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify(
    resumeReady(resumeCursor)?resumeCursor:{
@@ -1059,7 +1059,7 @@ window.addEventListener("pagehide",()=>{
  }catch(_){}
 });
 window.addEventListener("pageshow",event=>{
- if(event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload"||guideCursorWaitsForCreator())return;
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"||event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload"||guideCursorWaitsForCreator())return;
  let cursor;
  try{cursor=JSON.parse(sessionStorage.getItem(cursorKey));sessionStorage.removeItem(cursorKey);}catch(_){return;}
  if(!cursor||!S.id||cursor.id!==S.id||cursor.edition!==S.ruleset||cursor.url!==location.href||
