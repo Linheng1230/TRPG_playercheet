@@ -403,6 +403,32 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert((await loc(".sd-result").innerText()).includes("1d20"));
  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
  await click("[data-sd-close]");
+ const savingJump=loc('.ps-jump-scroll [data-ps-jump="psSavingThrows"]');
+ assert.equal(await p.locator('.ps-jump-scroll [data-ps-jump="psSavingThrows"]').count(),1,"use the existing saves section, do not duplicate it");
+ if(width<700){
+  assert.equal(await savingJump.innerText(),"豁免");
+  assert.equal(await p.locator(".ps-jump-scroll button").nth(3).getAttribute("data-ps-jump"),"psSavingThrows");
+  assert(await savingJump.evaluate(b=>{
+   const r=b.getBoundingClientRect(),parent=b.parentElement,rail=parent.getBoundingClientRect();
+   return parent.scrollLeft===0&&r.left>=rail.left&&r.right<=rail.right;
+  }),"saving throws are visible without swiping the rail");
+  const conditions=p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]');
+  assert.equal(await conditions.count(),1);
+  assert(await conditions.evaluate(b=>{
+   const r=b.getBoundingClientRect(),n=b.parentElement.getBoundingClientRect();
+   return r.left>=n.left&&r.right<=n.right&&r.height>=44&&r.width>=44;
+  }),"keep the existing conditions shortcut visible and tappable");
+  await savingJump.click();
+  const save=p.locator('#psSavingThrows [data-sd-label="力量豁免"]');
+  assert.equal(await save.getAttribute("data-sd-expr"),"1d20+5");
+  const before=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
+  await save.click();
+  assert.match(await loc(".sd-history .sd-result").innerText(),/力量豁免/);
+  assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),before);
+  await click("[data-sd-close]");
+ }else{
+  assert.equal(await savingJump.innerText(),"屬性調整值／豁免");
+ }
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
  const namesAsset=u=>u.pathname.endsWith("/name-migrations-5r.js");
  let namesLoads=0;
