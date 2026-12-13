@@ -23,7 +23,13 @@ async function exercise(page,{width,caster}){
  await roll(ability.locator("button[data-sd-expr]").first());
  await roll(ability.locator("button[data-sd-expr]").last());
  const weaponCard=page.locator("#playStatusBody [data-ps-action-weapon]").first();
- if(await weaponCard.count()){const b=weaponCard.locator("button[data-sd-expr]");assert(await b.count()>=2,"weapon attack and damage");await roll(b.first());await roll(b.nth(1));weapon=2;}
+ if(await weaponCard.count()){
+  const separate=weaponCard.getByText("分開擲骰",{exact:true});
+  if(await separate.count())await separate.click();
+  const b=weaponCard.locator("button[data-sd-expr]");
+  assert(await b.count()>=2,"separate weapon attack and damage remain available");
+  await roll(b.first());await roll(b.nth(1));weapon=2;
+ }
  else assert(caster,"noncaster must have a rollable starting weapon");
  if(caster){await roll(page.locator("#playStatusBody .ps-run-magic-stat button[data-sd-expr]").first());
  const details=page.locator("#playStatusBody details[data-ps-action-spell]:has(button[data-sd-expr])").first();
