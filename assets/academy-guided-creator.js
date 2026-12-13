@@ -142,10 +142,10 @@ style.textContent=`
  body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>.btn-back{flex:0 0 auto}
 }
 #academySpellKeyHelp{display:block;margin-top:6px;color:#315441;font:600 13px/1.5 system-ui,sans-serif}
-#academyPlaySpellHelp{border-inline-start:3px solid #52745b;padding:0 8px;font-size:14px;color:#28372d}
-#academyPlaySpellHelp>summary{min-height:44px;padding:9px 0;font-weight:700;cursor:pointer}
-#academyPlaySpellHelp>p{margin:4px 0 7px;line-height:1.5}
-@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint,#academyPlaySpellHelp{display:none!important}}
+#academyPlaySpellHelp,#academyPlayWeaponHelp{border-inline-start:3px solid #52745b;padding:0 8px;font-size:14px;color:#28372d}
+#academyPlaySpellHelp>summary,#academyPlayWeaponHelp>summary{min-height:44px;padding:9px 0;font-weight:700;cursor:pointer}
+#academyPlaySpellHelp>p,#academyPlayWeaponHelp>p{margin:4px 0 7px;line-height:1.5}
+@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint,#academyPlaySpellHelp,#academyPlayWeaponHelp{display:none!important}}
 `;
 document.head.append(style);
 const guide=document.createElement("aside");
@@ -562,6 +562,23 @@ playSpellHelp.innerHTML="<summary>法術是誰擲骰？</summary><p><b>法術攻
 let playSpellHelpRole=null;
 const guidedFirstPlay=()=>enabled&&!collapsed&&mobileGuide.matches&&S.step===11&&S.ruleset==="2024"&&
  S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled();
+const playWeaponHelp=document.createElement("details");
+playWeaponHelp.id="academyPlayWeaponHelp";
+playWeaponHelp.innerHTML="<summary>武器的命中加值怎麼算？</summary><p>擲 d20 加命中加值。總值達到目標的護甲等級（AC）就命中；自然 1 必失、自然 20 必中。</p><p data-guide-weapon-example></p><p>基礎傷害通常是武器傷害骰＋同一屬性調整值，不加熟練加值。</p>";
+let playWeaponHelpRole=null;
+function syncPlayWeaponHelp(){
+ const action=guidedFirstPlay()&&find("#psActions .ps-ad-explain");
+ const weapon=action&&S.gear?.weapons?.map(weaponLine).find(Boolean);
+ if(!weapon){playWeaponHelp.remove();playWeaponHelpRole=null;return;}
+ if(playWeaponHelpRole!==S.id){playWeaponHelpRole=S.id;playWeaponHelp.open=false;}
+ const ability=weapon.abn+" "+fmt(weapon.ab);
+ const training=weapon.prof?"＋熟練 "+fmt(pb()):"（未熟練，不加熟練）";
+ const style=weapon.archery?"＋射術 +2":"";
+ const example=displayName5R("weapons",weapon.w[1])+"：基礎命中 "+fmt(weapon.atk)+"＝"+ability+training+style+"。";
+ const text=playWeaponHelp.querySelector("[data-guide-weapon-example]");
+ if(text.textContent!==example)text.textContent=example;
+ if(action.nextElementSibling!==playWeaponHelp)action.after(playWeaponHelp);
+}
 const guidedPlaySpellStats=()=>guidedFirstPlay()&&find("#playStatusBody .ps-run-magic");
 document.addEventListener("click",event=>{
  // The native shortcuts scroll; keyboard activation also moves reading focus.
@@ -580,6 +597,7 @@ function syncPlaySpellHelp(){
 }
 function paintHint(){
  syncPlaySpellHelp();
+ syncPlayWeaponHelp();
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
  if(S.step===6)document.getElementById("spellBody")?.parentElement.toggleAttribute("data-guide-spells-ready",
