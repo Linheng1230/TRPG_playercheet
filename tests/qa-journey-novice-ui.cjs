@@ -410,6 +410,22 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await click("#psStats summary");
  }
  assert(await loc("#psStats").evaluate(el=>el.open));
+ if(width<700){
+  const section=p.locator("#psCurrentConditions");
+  const record=section.getByRole("button",{name:"記錄狀態",exact:true});
+  await p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]').click();
+  assert.equal(await record.getAttribute("aria-controls"),"psConditionEditor");
+  assert(await record.evaluate(b=>{
+   const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
+  await record.click();
+  assert.equal(await p.locator('section[aria-label="狀態效果管理"]').count(),1);
+  const native=p.locator('#psConditionEditor [data-session-condition="blinded"]');
+  assert(await native.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+  await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
+ }else{
+  assert(await p.locator('#psCurrentConditions [data-ps-jump="psConditionEditor"]').isHidden());
+ }
  const initiativeRoll=loc('#psStats [data-sd-label="先攻"]');
  const initiativeCard=initiativeRoll.locator("../..");
  assert.match(await initiativeCard.locator(".ps-caption").innerText(),/開戰時擲，總值高的先行動。 敏捷調整值 \+1/);
