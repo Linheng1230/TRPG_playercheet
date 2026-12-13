@@ -308,11 +308,45 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
  await click('.ps-jump-scroll [data-ps-jump="psActions"]');
  const cue=loc("#psActions .ps-ad-explain");
- assert.equal(await cue.innerText(),"武器可同時擲命中與傷害。先報命中，打中才報傷害。法術可展開規則；資源不會自動扣除。");
+ assert.equal(await cue.innerText(),"先報命中總值，DM 確認後再報基礎傷害。");
  const weapon=p.locator("#psActions [data-ps-action-weapon]").filter({hasText:/巨斧/}).first();
+ const combined=weapon.locator("button[data-basic-weapon-roll]");
+ const receipt=weapon.locator("[data-basic-weapon-result]");
  const rolls=weapon.locator("button[data-sd-expr]");
  assert.deepEqual(await rolls.evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["1d20+5","1d12+3","2d12+3"]);
+ assert(await rolls.first().isHidden(),"separate controls start collapsed");
  const beforeAttack=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
+ const history=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("dnd5r.shared-dice.v1:"+encodeURIComponent(S.ruleset)+":"+encodeURIComponent(S.id))||"[]"));
+ const beforeRoll=await history();
+ await p.evaluate(()=>{
+  const core=window.SharedDiceCore, faces=[11,6,8,5,1,20,2,7];
+  window.restoreTestDice=()=>{window.SharedDiceCore=core;delete window.restoreTestDice;};
+  window.SharedDiceCore={...core,roll:expr=>core.roll(expr,{rng:n=>{
+   const x=faces.shift();if(!Number.isInteger(x)||x<1||x>n)throw new Error("Unexpected dice draw");return x;
+  }})};
+ });
+ try{
+  await combined.click();
+  const hit=weapon.getByRole("button",{name:"命中",exact:true});
+  const miss=weapon.getByRole("button",{name:"未命中",exact:true});
+  assert.equal(await receipt.innerText(),"命中總值 16，請 DM 確認。");
+  assert.deepEqual((await history()).map(x=>x.expr),["1d20+5",...beforeRoll.map(x=>x.expr)]);
+  await hit.click();
+  assert.equal(await receipt.innerText(),"命中｜9 點揮砍傷害（基礎）");
+  assert.equal((await history())[0].expr,"1d12+3");
+  await combined.click();
+  const preMiss=await history();
+  await miss.click();
+  assert.equal(await receipt.innerText(),"未命中");
+  assert.deepEqual(await history(),preMiss,"miss must not publish damage");
+  await combined.click();
+  assert.equal(await receipt.innerText(),"自然 1｜未命中");
+  assert.equal((await history())[0].expr,"1d20+5");
+  await combined.click();
+  assert.equal(await receipt.innerText(),"自然 20｜重擊｜12 點揮砍傷害（基礎）");
+  assert.equal((await history())[0].expr,"2d12+3");
+ }finally{await p.evaluate(()=>window.restoreTestDice?.());}
+ await weapon.getByText("分開擲骰",{exact:true}).click();
  for(const [i,formula] of [[0,"1d20+5"],[1,"1d12+3"]]){
   if(width<700)assert(await rolls.nth(i).evaluate(b=>{
    const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
