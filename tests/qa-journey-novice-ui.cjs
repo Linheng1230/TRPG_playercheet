@@ -418,14 +418,31 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
    const r=b.getBoundingClientRect(),n=b.parentElement.getBoundingClientRect();
    return r.left>=n.left&&r.right<=n.right&&r.height>=44&&r.width>=44;
   }),"keep the existing conditions shortcut visible and tappable");
+  const previousViewport=p.viewportSize();
+  await p.setViewportSize({width,height:520});
   await savingJump.click();
+  const saveHelp=p.locator("#psSavingThrows [data-ps-save-help]");
+  assert.match(await saveHelp.innerText(),/豁免抵抗危險.*DM 指定的屬性/);
   const save=p.locator('#psSavingThrows [data-sd-label="力量豁免"]');
+  const dexSave=p.locator('#psSavingThrows [data-sd-label="敏捷豁免"]');
+  assert.match(await save.locator("..").locator("small").innerText(),/17 → 調整值 \+3 · 熟練 \+2/);
+  assert.match(await dexSave.locator("..").locator("small").innerText(),/13 → 調整值 \+1 · 未熟練/);
+  assert.equal(await dexSave.getAttribute("data-sd-expr"),"1d20+1");
+  await p.waitForFunction(()=>["力量","敏捷"].every(k=>{
+   const n=document.querySelector(`#psSavingThrows [data-sd-label="${k}豁免"]`),r=n.getBoundingClientRect();
+   const bar=document.querySelector(".ps-jump-nav").getBoundingClientRect();
+   return r.top>=bar.bottom&&r.bottom<=innerHeight&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
   assert.equal(await save.getAttribute("data-sd-expr"),"1d20+5");
   const before=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
   await save.click();
   assert.match(await loc(".sd-history .sd-result").innerText(),/力量豁免/);
+  await click("[data-sd-close]");
+  await dexSave.click();
+  assert.match(await loc(".sd-history .sd-result").innerText(),/敏捷豁免/);
   assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),before);
   await click("[data-sd-close]");
+  await p.setViewportSize(previousViewport);
  }else{
   assert.equal(await savingJump.innerText(),"屬性調整值／豁免");
  }
