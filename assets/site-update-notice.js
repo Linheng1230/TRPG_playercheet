@@ -70,7 +70,11 @@
   });
   actions.append(later,now);
   box.append(title,desc,error,actions);
-  document.body.append(box);
+  const creatorNav=document.getElementById("stepNav");
+  if(creatorNav&&matchMedia("(max-width: 600px)").matches){
+   box.dataset.creatorInline="";
+   creatorNav.before(box);
+  }else document.body.append(box);
   notice=box;
  }
  async function checkNow(){

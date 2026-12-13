@@ -27,6 +27,10 @@ const goto=async (p,route)=>{
  assert.equal(result.status(),200);
  await p.waitForFunction(()=>!!window.DND5RUpdateNotice,{timeout:15000});
 };
+const leaveIntro=async p=>{
+ if(await p.locator("#firstVisitModal.open").isVisible())await p.locator("#firstVisitExpert").click();
+ if(await p.locator("#rulesetModal.open").isVisible())await p.locator("#closeRuleset").click();
+};
 (async()=>{
  const build=cp.spawnSync(process.execPath,[path.join(root,"scripts/prepare-pages-site.cjs"),out],{cwd:root,encoding:"utf8",env:{...process.env,GITHUB_SHA:baseSha}});
  assert.equal(build.status,0,"cannot prepare candidate site: "+build.stderr);
@@ -83,7 +87,10 @@ const goto=async (p,route)=>{
   });
   const snap=await page.evaluate(()=>({id:S.id,cls:S.cls?.n,slotsUsed:S.slotsUsed,play:S.play}));
   assert.equal(snap.cls,"戰士","real creator class selection ready");
-  await page.locator("#dnd5r-version-notice").waitFor();
+  const creatorNotice=page.locator("#dnd5r-version-notice");
+  await creatorNotice.waitFor();
+  assert(await creatorNotice.evaluate(e=>e.nextElementSibling?.id==="stepNav"&&
+   getComputedStyle(e).position!=="fixed"),"mobile creator version notice stays in flow before the step navigation");
   await page.getByRole("button",{name:"立即更新"}).click();
   await page.waitForURL(u=>u.searchParams.get("_dnd5r_build")===newSha.slice(0,12),{timeout:16000});
   const save=await charRecord();
@@ -105,6 +112,7 @@ const goto=async (p,route)=>{
   const pointerPage=await pointerCtx.newPage();
   await goto(pointerPage,base+"/index.html?view=creator");
   await pointerPage.locator("#dnd5r-version-notice").waitFor();
+  await leaveIntro(pointerPage);
   const beforePointerUrl=pointerPage.url();
   await pointerPage.getByRole("button",{name:"立即更新"}).click();
   assert.equal(pointerPage.url(),beforePointerUrl,"failed active-character pointer write blocks reload");
@@ -122,6 +130,7 @@ const goto=async (p,route)=>{
   const blocked=await blockedCtx.newPage();
   await goto(blocked,base+"/index.html?view=creator");
   await blocked.locator("#dnd5r-version-notice").waitFor();
+  await leaveIntro(blocked);
   const originalUrl=blocked.url();
   await blocked.getByRole("button",{name:"立即更新"}).click();
   assert.equal(blocked.url(),originalUrl,"failed save cannot navigate");
