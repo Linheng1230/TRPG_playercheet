@@ -26,3 +26,11 @@
  #dnd5r-version-notice .dnd5r-update-actions{gap:7px}
  #dnd5r-version-notice button{padding:10px 6px}
 }
+
+/* On phones keep the notice in the page, not over the creator's buttons. */
+@media(max-width:600px){
+ #dnd5r-version-notice[data-creator-inline]{
+  position:relative;inset:auto;transform:none;margin:8px auto;z-index:1;
+  max-height:none;
+ }
+}
