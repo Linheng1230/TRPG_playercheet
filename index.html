@@ -746,6 +746,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .ps-jump-scroll{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 3px}
 .ps-jump-scroll button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:7px 13px;border-radius:999px;background:#efe2c8;color:#38281e;font-size:14px}
 @media(max-width:360px){#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4)){gap:2px}#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4))>button:nth-child(-n+5){padding-inline:5px;min-width:44px}}
+#psCurrentConditions [data-ps-jump="psConditionEditor"]{display:none}
+@media(max-width:699px){
+ #psCurrentConditions[data-ps-record-shortcut]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+ #psCurrentConditions[data-ps-record-shortcut] .session-current-heading{grid-column:1/-1}
+ #psCurrentConditions [data-ps-jump="psConditionEditor"]{display:inline-block;white-space:nowrap;min-height:44px}
+}
 .ps-jump-scroll button:hover,.ps-jump-scroll button:focus-visible{background:#e8d3a9;outline:2px solid #9a6029;outline-offset:1px}
 .ps-jump-target,#psCreatures{scroll-margin-top:calc(var(--ps-jump-top,80px) + var(--ps-jump-height,64px) + 16px)}
 .ps-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:#342722;color:#fff4db;border-radius:10px;margin-bottom:12px}
@@ -9714,6 +9720,17 @@ function renderPlayStatusTab(){
   if(primaryAnchor&&section){primaryAnchor.insertAdjacentElement("afterend",section);primaryAnchor=section;}
  }
  if(!slots.length)root.querySelector("#psSlots")?.remove();
+ if(firstLevelPlayHelp){
+  const current=root.querySelector("#psCurrentConditions");
+  const editor=root.querySelector('section[aria-label="狀態效果管理"]');
+  if(current&&editor){
+   editor.id="psConditionEditor";
+   current.dataset.psRecordShortcut="";
+   const empty=current.querySelector(".session-current-empty");
+   if(empty)empty.textContent="沒有狀態或專注。";
+   current.querySelector(".session-current-chips")?.insertAdjacentHTML("afterend",'<button type="button" data-ps-jump="psConditionEditor" aria-controls="psConditionEditor">記錄狀態</button>');
+  }
+ }
  buildPlayStatusJumpNav(root);
  root.querySelector("#psHPAmount").value=oldHPAmount;
  const effectBefore=window.PlayStatusUndo5R?.snapshot(S);
@@ -9742,7 +9759,7 @@ function renderPlayStatusTab(){
    if(target.tagName==="DETAILS")target.open=true;
    for(let parent=target.parentElement;parent&&parent!==root;parent=parent.parentElement){if(parent.tagName==="DETAILS")parent.open=true;}
    target.scrollIntoView({behavior:"auto",block:"start"});
-   if(target.id==="psSavingThrows"&&matchMedia("(max-width: 699px)").matches){
+   if((target.id==="psSavingThrows"||target.id==="psConditionEditor")&&matchMedia("(max-width: 699px)").matches){
     const rail=root.querySelector(".ps-jump-nav");
     const gap=rail?target.getBoundingClientRect().top-rail.getBoundingClientRect().bottom-12:0;
     if(gap>0)window.scrollBy({top:gap,behavior:"instant"});
