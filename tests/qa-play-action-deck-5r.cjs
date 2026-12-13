@@ -42,7 +42,7 @@ assert(index.includes('psActions:"行動速查"')&&index.includes("data-ps-jump"
 assert(index.includes("actionDeckHTML")&&index.includes("play-action-deck-adapter-5r.js"));
 assert(adapter.includes("spellMetaDb()")&&adapter.includes("grantedSpells2024()"));
 assert(adapter.includes("st.prepared")&&adapter.includes("st.known"));
-const a={name:"短劍",light:true,die:"1d6",damageType:"穿刺",ability:3,attack:"+5",damage:"1d6+3 穿刺"};
+const a={name:"短劍",light:true,die:"1d6",damageType:"穿刺",ability:3,attackBonus:5,attack:"+5",damage:"1d6+3 穿刺"};
 const b={...a,name:"匕首",die:"1d4",nick:true};
 assert.equal(mod.weaponGroups([a]).bonus.length,0);
 assert.equal(mod.weaponGroups([a,b]).action.length,3);
@@ -52,12 +52,23 @@ assert.equal(mod.weaponGroups([a,b],{twoWeaponStyle:true}).bonus[0].damage,"1d6+
 assert.equal(mod.weaponGroups([{...a,ability:-1},b]).bonus[0].damage,"1d6-1 穿刺");
 assert.equal(mod.weaponGroups([a,b],{edition:"2014"}).bonus.length,2);
 assert(mod.render(rows,{escape:esc,weapons:[a,b]}).includes('data-ps-action-weapon="weapon:0"'));
-const weaponCue="武器可同時擲命中與傷害。先報命中，打中才報傷害。";
-const weaponDeck=mod.render(rows,{escape:esc,weapons:[a,b]});
-assert.equal(weaponDeck.split(weaponCue).length-1,1,"clarify the weapon dice order once, not on every card");
-assert(weaponDeck.includes("法術可展開規則；資源不會自動扣除。"));
-assert(!mod.render(rows,{escape:esc,weapons:[a,b],edition:"2014"}).includes(weaponCue),"2014 copy remains unchanged");
-assert(!html.includes(weaponCue),"a deck with spells but no weapon attacks must not get weapon guidance");
+const weaponCue="先報命中總值，DM 確認後再報基礎傷害。";
+assert(!mod.render(rows,{escape:esc,weapons:[a,b]}).includes(weaponCue),"no linked dice UI must not advertise a combined action");
+global.window={
+ CreatorDiceUI:{simpleWeaponReady:()=>true,d20:()=>'<button data-manual-hit></button>',button:()=>'<button data-manual-die></button>'},
+ HouseRulesP0:{enabled:(edition,profile)=>edition==="2024"&&profile==="house"}
+};
+try {
+ const weaponDeck=mod.render(rows,{escape:esc,weapons:[a,b]});
+ assert.equal(weaponDeck.split(weaponCue).length-1,1,"clarify weapon dice order once");
+ assert.equal((weaponDeck.match(/data-basic-weapon-roll/g)||[]).length,2,"only the two regular attacks get the combined primary action");
+ assert.equal((weaponDeck.match(/分開擲骰/g)||[]).length,2,"individual dice remain available");
+ assert(weaponDeck.includes("施放後在原有計數器記錄消耗，這裡不另存使用次數。"),"spell counters remain manual");
+ for(const context of [{edition:"2014",weapons:[a,b]},{houseProfile:"house",weapons:[a,b]},{weapons:[]}]){
+  const alternate=mod.render(rows,{escape:esc,...context});
+  assert(!alternate.includes(weaponCue)&&!alternate.includes("data-basic-weapon-roll"),"edition, house, and spell-only views do not get the combined action");
+ }
+} finally { delete global.window; }
 const heavy={...a,name:"巨劍",light:false,twoHanded:true};
 const rapier={...a,name:"刺劍",light:false,twoHanded:false};
 assert(mod.weaponGroups([a,rapier],{dualWielder:true}).bonus.some(r=>r.mode==="dual"&&r.name==="刺劍"));
