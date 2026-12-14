@@ -27,21 +27,46 @@ const server=http.createServer((req,res)=>{
   S.base={str:13,dex:12,con:14,int:13,wis:17,cha:11};
   document.getElementById("fName").value="QA pending receipts";
   const base=serialize(),before={feat:featAbilityMap(),boon:boonAbilityMap()};
-  const imported={...base,asi:{...base.asi,4:g},originFeatChoices:{...base.originFeatChoices,background:o},boon:b.feat,boonChoices:b};
+  const imported={...base,asi:{...base.asi,4:{...g,featAb:"dex"}},spChoices:{...base.spChoices,sizeChoice:"中型",hSkill:"奧秘",hFeat:o.feat},originFeatChoices:{...base.originFeatChoices,human:o},boon:b.feat,boonAb:"str",boonChoices:b,boonConfirmed:true};
   deserialize(imported);
   const saved=serialize();
-  return {before,after:{feat:featAbilityMap(),boon:boonAbilityMap()},general:saved.asi["4"],origin:saved.originFeatChoices.background,boon:saved.boonChoices,boonName:saved.boon};
+  // Recover a save made by the earlier loader which dropped the main boon ID.
+  deserialize({...saved,boon:""});
+  const recovered=serialize();
+  renderOrigin();renderLevel();
+  const pendingPanels={origin:!!document.querySelector("[data-expansion-origin-pending]"),general:!!document.querySelector("[data-expansion-pending]"),boon:!!document.querySelector("[data-expansion-boon-pending]"),originSelector:!!document.querySelector('[data-spch="hFeat"]'),boonSelector:!!document.querySelector("#boonInput")};
+  const rows=playStatusSelectedFeats().filter(x=>ids.includes(x.name));
+  importFeatFromReference(BOONS[0].id,"boon");
+  return {before,after:{feat:featAbilityMap(),boon:boonAbilityMap()},general:recovered.asi["4"],origin:recovered.originFeatChoices.human,originName:recovered.spChoices.hFeat,boon:recovered.boonChoices,boonName:recovered.boon,boonAfterImport:S.boon,boonConfirmed:recovered.boonConfirmed,pendingPanels,rows,notice:expansionUnavailable5R};
  },{ids,o:receipt(ids[0],"origin",1),g:receipt(ids[1],"general",4),b:receipt(ids[2],"boon",19)});
  assert.deepEqual(result.before,result.after,"pending receipts cannot grant ASI");
  assert.equal(result.general.feat,ids[1]);assert.equal(result.origin.feat,ids[0]);assert.equal(result.boon.feat,ids[2]);
+ assert.equal(result.originName,ids[0]);assert.equal(result.boonName,ids[2]);assert.equal(result.boonAfterImport,ids[2]);assert.equal(result.boonConfirmed,true);
+ assert.deepEqual(result.pendingPanels,{origin:true,general:true,boon:true,originSelector:false,boonSelector:false});
+ assert.equal(result.rows.length,3);for(const r of result.rows){assert.equal(r.full,result.notice);assert.equal(r.choices,"");}
  const waiting=page.waitForEvent("download",{timeout:90000});await page.evaluate(()=>exportOfficialCharacterSheet());const dl=await waiting;
  const file=await dl.path(),doc=await PDFLib.PDFDocument.load(fs.readFileSync(file)),form=doc.getForm();
  const featFields=form.getFields().filter(x=>x.getName()==="feat-trat"||x.getName().startsWith("5r-appendix-feat-trat-"));
  const all=featFields.map(x=>x.getText?.()||"").join("\n").replace(/\s+/g,"");
- for(const id of ids)assert(all.includes(id),"PDF missing preserved source ID "+id+" fields="+featFields.map(x=>x.getName()).join(","));
+ for(const id of ids)assert.equal(all.split(id).length-1,1,"PDF missing or duplicates "+id);
  assert(all.includes("未套用擴充專長效果"),"PDF must label pending as inactive");
  const fit=await page.evaluate(()=>window.__lastPdfFitReport?.feats);assert(fit&&!fit.overflow,"feat PDF overflow");
+ // A stale expansion receipt cannot block or hide a different, ordinary core feat.
+ const core=await page.evaluate(()=>{
+  const saved=serialize(),human=originFeatOptions().find(x=>x!==S.bg.feat&&!originFeatChoiceSpec2024(x)&&!x.startsWith("法術新手")),boon=BOONS[0].n;
+  deserialize({...saved,spChoices:{...saved.spChoices,hFeat:human},boon,boonAb:"str"});
+  renderOrigin();renderLevel();
+  return {human,boon,actualHuman:S.spChoices.hFeat,actualBoon:S.boon,humanDisplay:canonicalFeatName5R(human),boonDisplay:canonicalFeatName5R(boon),pendingOrigin:unresolvedExpansionHuman5R(),pendingBoon:unresolvedExpansionBoon5R(),coreRows:playStatusSelectedFeats().filter(x=>x.name===human||x.name===boon).map(x=>x.name)};
+ });
+ assert.equal(core.actualHuman,core.human);assert.equal(core.actualBoon,core.boon);
+ assert.equal(core.pendingOrigin,false);assert.equal(core.pendingBoon,false);
+ assert(core.coreRows.includes(core.human)&&core.coreRows.includes(core.boon));
+ const second=page.waitForEvent("download",{timeout:90000});await page.evaluate(()=>exportOfficialCharacterSheet());
+ const coreDoc=await PDFLib.PDFDocument.load(fs.readFileSync(await (await second).path()));
+ const coreText=coreDoc.getForm().getFields().filter(x=>x.getName()==="feat-trat"||x.getName().startsWith("5r-appendix-feat-trat-")).map(x=>x.getText?.()||"").join("").replace(/\s+/g,"");
+ assert(!coreText.includes(ids[0])&&!coreText.includes(ids[2]),"stale receipt masquerades as current choice");
+ assert(coreText.includes(core.humanDisplay)&&coreText.includes(core.boonDisplay),"ordinary core feats missing from PDF");
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({status:"PASS_PENDING_PDF_RECEIPTS",ids,sourceReceiptsRetained:true,boonName:result.boonName,asiUnchanged:true,pdfFields:featFields.length,overflow:fit.overflow,production:false}));
+ console.log(JSON.stringify({status:"PASS_PENDING_NATIVE_AND_PDF_RECEIPTS",ids,sourceReceiptsRetained:true,originName:result.originName,boonName:result.boonName,boonConfirmed:result.boonConfirmed,readOnlyPanels:result.pendingPanels,playCards:result.rows.length,asiUnchanged:true,pdfFields:featFields.length,overflow:fit.overflow,production:false}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

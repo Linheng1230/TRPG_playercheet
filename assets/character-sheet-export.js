@@ -133,9 +133,10 @@ const featText2024=()=>{
  const rows=[];
  const pending=(label,id)=>rows.push("【"+label+" · 來源待載入】"+id+"：\n已保留專長選擇；來源尚未載入，未套用擴充專長效果。");
  if(S.bg?.feat)rows.push("【背景起源專長】"+canonicalFeatName5R(S.bg.feat)+"：\n"+featDescription2024(S.bg.feat));
- if(S.spChoices.hFeat)rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat)+"：\n"+featDescription2024(S.spChoices.hFeat));
+ if(S.spChoices.hFeat&&S.spChoices.hFeat!==pendingExpansionPdfReceipt5R(S.originFeatChoices?.human,["origin"]))rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat)+"：\n"+featDescription2024(S.spChoices.hFeat));
  if(typeof houseCompensationRows==="function")houseCompensationRows().forEach(x=>rows.push("【"+x.source+"】"+canonicalFeatName5R(x.feat)+"：\n"+featDescription2024(x.feat)));
- for(const v of Object.values(S.originFeatChoices||{})){
+ for(const [key,v] of Object.entries(S.originFeatChoices||{})){
+  if(key==="human"&&S.spChoices.hFeat&&S.spChoices.hFeat!==v?.feat)continue;
   const id=pendingExpansionPdfReceipt5R(v,["origin"]);
   if(id)pending("擴充起源專長",id);
  }
@@ -144,7 +145,7 @@ const featText2024=()=>{
   if(id){pending(lv+"級擴充專長",id);return;}
   if(v?.t==="feat"&&v.feat)rows.push("【"+lv+"級專長】"+canonicalFeatName5R(v.feat)+"：\n"+featDescription2024(v.feat,isHouseLifeFeatChoice5R(v)));
  });
- const pendingBoon=pendingExpansionPdfReceipt5R(S.boonChoices,["boon"]);
+ const pendingBoon=(!S.boon||S.boon===S.boonChoices?.feat)?pendingExpansionPdfReceipt5R(S.boonChoices,["boon"]):null;
  if(pendingBoon)pending("擴充史詩恩賜",pendingBoon);
  if(S.level>=19&&S.boon&&S.boon!==pendingBoon)rows.push("【19級史詩恩賜】"+canonicalFeatName5R(S.boon)+"：\n"+featDescription2024(S.boon,isHouseLifeBoonChoice5R()));
  return rows.join("\n");
