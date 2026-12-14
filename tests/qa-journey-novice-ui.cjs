@@ -412,10 +412,10 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await skill.focus();
   await p.keyboard.press("Enter");
   assert((await loc(".sd-result").innerText()).includes("1d20"));
-  assert(await loc("#sharedDicePanel").evaluate(e=>e.contains(document.activeElement)));
+  await p.waitForFunction(()=>document.activeElement.matches("#sharedDicePanel [data-sd-close]"));
   await p.keyboard.press("Escape");
   assert(await loc("#sharedDicePanel").isHidden());
-  assert(await skill.evaluate(e=>document.activeElement===e));
+  await p.waitForFunction(e=>document.activeElement===e,await skill.elementHandle());
  }else{
   await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
  }
