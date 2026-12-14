@@ -108,8 +108,23 @@ function removeActive(play,id){
  return setCondition(play,id,false);
 }
 
+// Shared presentation vocabulary; never alter canonical data or state.
+const D20_TEST_DEFINITION="屬性檢定、攻擊擲骰與豁免擲骰的統稱；不包含傷害擲骰。若限定某項屬性，只適用使用該屬性的上述三類擲骰。";
+const D20_TEST_SHORT="（屬性檢定／攻擊擲骰／豁免擲骰）";
+function d20TestTermHTML(token,{interactive=true,short=true}={}){
+ const label=esc(token);
+ return (interactive?'<span class="ft d20-test-term ps-term" data-tip-title="D20 檢定" data-tip="'+esc(D20_TEST_DEFINITION)+'">'+label+'</span>':label)+(short?D20_TEST_SHORT:"");
+}
+function d20TestTextHTML(value){
+ const raw=String(value??"");let out="",last=0;
+ for(const m of raw.matchAll(/D20\s*檢定/giu)){
+  out+=esc(raw.slice(last,m.index))+d20TestTermHTML(m[0]);last=m.index+m[0].length;
+ }
+ return out+esc(raw.slice(last));
+}
+
 // Presentation-only tokens. Never mutate rule text or the persisted play state.
-const SESSION_TERMS=/(附贈動作|主要動作|魔法動作|操作動作|豁免檢定|短休|長休|優勢|劣勢|豁免|反應|動作|DC\s*\d+|成功|失敗)/gu;
+const SESSION_TERMS=/(D20\s*檢定|附贈動作|主要動作|魔法動作|操作動作|豁免檢定|短休|長休|優勢|劣勢|豁免|反應|動作|DC\s*\d+|成功|失敗)/giu;
 function semanticKind(token){
  if(token==="優勢"||token==="成功")return "advantage";
  if(token==="劣勢"||token==="失敗")return "disadvantage";
@@ -122,7 +137,7 @@ function semanticText(value){
  const source=String(value??"");let out="",last=0;
  for(const m of source.matchAll(SESSION_TERMS)){
   out+=esc(source.slice(last,m.index));
-  out+=`<strong class="ps-term ps-term-${semanticKind(m[0])}">${esc(m[0])}</strong>`;
+  out+=/^D20\s*檢定$/iu.test(m[0])?d20TestTermHTML(m[0]):`<strong class="ps-term ps-term-${semanticKind(m[0])}">${esc(m[0])}</strong>`;
   last=m.index+m[0].length;
  }
  return out+esc(source.slice(last));
@@ -179,7 +194,7 @@ function projectionHTML(play,edition,baseSpeed,canonicalRows){
  return `<section class="ps-section session-projection" aria-label="狀態衍生數值">
  <h3>狀態影響投影</h3><p class="session-projection-intro">只投影目前效果，不修改屬性、熟練、法術命中來源或角色速度來源。</p>
  <div class="session-projection-grid">
-  <div><span>D20 檢定</span><strong>${penalty}</strong><small>力竭 ${p.exhaustionLevel} 級；套用於屬性檢定、攻擊檢定、豁免檢定</small></div>
+  <div><span>${d20TestTermHTML("D20 檢定",{short:false})}</span><strong>${penalty}</strong><small>力竭 ${p.exhaustionLevel} 級；套用於屬性檢定、攻擊檢定、豁免檢定</small></div>
   <div><span>角色速度（效果前）</span><strong>${p.characterSpeed} 呎</strong><small>來自角色速度計算</small></div>
   <div><span>力竭後速度</span><strong>${p.speedAfterExhaustion} 呎</strong><small>${p.exhaustionLevel?`每級 −5 呎，共 −${p.exhaustionLevel*5} 呎`:'目前沒有力竭減值'}</small></div>
   <div><span>目前有效速度</span><strong>${p.effectiveSpeed} 呎</strong><small>${blocked.length?`受 ${esc(blocked.join("、"))} 限制`:'沒有速度歸零狀態'}</small></div>
@@ -289,5 +304,5 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
   });
  });
 }
-root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,start,end,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement};
+root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,start,end,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
 })(typeof globalThis!=="undefined"?globalThis:window);

@@ -202,12 +202,15 @@
   // Reuse the site's canonical 13 damage types and centralized damage-semantic palette.
   const damageTypes=typeof CLASS_DAMAGE_TYPES_2024!=="undefined"?CLASS_DAMAGE_TYPES_2024:[];
   const damagePattern=damageTypes.join("|");
-  const emphasisRe=new RegExp("(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?\\s*(?:點)?)?\\s*(?:"+damagePattern+")傷害|法術\\s*豁免\\s*DC|豁免\\s*DC|DC\\s*\\d+|(?:力量|敏捷|體質|智力|感知|魅力)\\s*豁免(?:檢定)?|豁免(?:檢定)?(?:失敗|成功)?|(?:"+conditionPattern+")|魔法動作|優勢|劣勢|成功|失敗|(?<![A-Za-z])(?:\\d+\\s*)?[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?","gu");
+  const emphasisRe=new RegExp("[dD]20\\s*檢定|(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?\\s*(?:點)?)?\\s*(?:"+damagePattern+")傷害|法術\\s*豁免\\s*DC|豁免\\s*DC|DC\\s*\\d+|(?:力量|敏捷|體質|智力|感知|魅力)\\s*豁免(?:檢定)?|豁免(?:檢定)?(?:失敗|成功)?|(?:"+conditionPattern+")|魔法動作|優勢|劣勢|成功|失敗|(?<![A-Za-z])(?:\\d+\\s*)?[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?","gu");
   function highlightRule(raw){
     const source=String(raw||"");let result="",last=0;
     for(const match of source.matchAll(emphasisRe)){
       const token=match[0],at=match.index;
       result+=escape(source.slice(last,at));
+      if(/^[dD]20\s*檢定$/u.test(token)&&globalThis.DND5RSessionEffects?.d20TestTermHTML){
+        result+=globalThis.DND5RSessionEffects.d20TestTermHTML(token,{short:false});last=at+token.length;continue;
+      }
       const kind=damageTypes.find(x=>token.includes(x+"傷害"));
       if(kind){
         const type=globalThis.ZIZI_DAMAGE_SEMANTICS_5R?.types?.[kind];
@@ -309,7 +312,7 @@
       // original punctuation. Restore it for 2024 without touching source data.
       const text=node.textContent||"";
       const label=node.classList.contains("sr-rule-label");
-      node.innerHTML=highlightRule(text+(label&&!/[：:]$/u.test(text)?"：":""));
+      node.innerHTML=highlightRule(text+(label&&!/[，,：:]$/u.test(text)?"：":""));
       node.closest(".sr-rule-block")?.classList.add("sr-readable");
     }
     return template.innerHTML;
