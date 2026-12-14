@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,"..");
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  for(const width of [390,480,1440]){
+  for(const width of [320,390,480,1440]){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
@@ -68,8 +68,23 @@ const root=path.resolve(__dirname,"..");
    assert(extent.buttonWidth>=120,"rest shortcut should remain touch-friendly");
    assert(extent.action);
    assert.deepEqual(errors,[],"uncaught errors at width "+width);
+   if(width===320||width===390){
+    await page.evaluate(()=>{
+     S.level=1;S.classLevels={戰士:1};S.play.hp=4;S.play.hd=1;
+     go(11);Math.random=()=>0.01;
+    });
+    await page.locator('#playStatusBody button[data-ps-action="rest-short"]').click();
+    await shortDlg.waitFor({state:"visible"});
+    assert.match(await shortDlg.innerText(),/每顆 d10 加體質調整值 \+2，至少回復 1 HP/);
+    assert.equal(await shortDlg.locator("#psRestDiceCount").isVisible(),false,"explain before selecting the dice");
+    assert.deepEqual(await page.evaluate(()=>[S.play.hp,S.play.hd]),[4,1],"reading the rule never spends dice");
+    await shortDlg.locator('input[name="psRestUse"][value="yes"]').check();
+    await shortDlg.locator('[data-rest-submit]').click();
+    assert.match(await shortDlg.innerText(),/擲出 1\+2.*3/);
+    assert.deepEqual(await page.evaluate(()=>[S.play.hp,S.play.hd]),[7,0],"native short rest applies the same CON modifier and consumes one die");
+   }
    await page.close();
   }
-  console.log("PASS: 390/480/1440 play status rest dialogs, data changes, save round-trip and no overflow");
+  console.log("PASS: 320/390/480/1440 rest, save round-trip, pre-choice CON formula and unchanged healing");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
