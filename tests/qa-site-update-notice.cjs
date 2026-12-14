@@ -17,8 +17,11 @@ try{
   for(const page of ["home.html","index.html"]){
    const html=fs.readFileSync(path.join(dir,page),"utf8");
    assert(html.includes('name="dnd5r-build-version" content="'+version+'"'),page+" stamped SHA");
-   assert(html.includes('assets/site-update-notice.js?v=1'),page+" linked notice script");
-   assert(html.includes('assets/site-update-notice.css?v=1'),page+" linked notice stylesheet");
+   for(const ext of ["js","css"]){
+    const asset="assets/site-update-notice."+ext;
+    const hash=require("node:crypto").createHash("sha256").update(fs.readFileSync(path.join(dir,asset))).digest("hex");
+    assert(html.includes(asset+"?v="+hash.slice(0,16)),page+" notice asset has the matching cache pin");
+   }
    assert(!html.includes("__DND5R_BUILD_VERSION__"),page+" no template marker in package");
   }
   assert(fs.existsSync(path.join(dir,"assets/site-update-notice.js")),"packaged JS");

@@ -279,7 +279,9 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert.equal(await p.locator("#finalPracticeRoll:visible").count(),1);
  }else await practice.locator("summary").click();
  if(width<700)assert(await loc("#finalPracticeRoll").evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44}),"first-roll practice has a phone-size tap target");
- // Let the creator's debounced completion save finish before checking practice for writes.
+ // Finish the already queued creator save using the normal save guard, so
+ // the exact storage comparison below measures only practice interactions.
+ assert.equal(await p.evaluate(()=>window.DND5RSafeVersionReload()),true);
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")?.gear?.startingGearFinal24?.bgMode==="B");
  const beforePractice=await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}}));
  const check=async(skill,parts,bonus,trained)=>{
@@ -303,16 +305,68 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}})),beforePractice,"practice must not mutate gameplay/saves");
  await practice.locator("summary").click();
  await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
+ if(width<=400){
+  const priorViewport=p.viewportSize();
+  await p.setViewportSize({width,height:520});
+  await p.evaluate(()=>window.scrollTo(0,0));
+  const head=p.locator("#stepNav .nav-primary");
+  const playTab=head.getByRole("button",{name:"跑團狀態",exact:true});
+  const bounds=await playTab.evaluate(b=>{
+   const r=b.getBoundingClientRect(),bar=b.parentElement.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   return {x,y,ok:r.left>=bar.left&&r.right<=bar.right+.5&&r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(x,y))};
+  });
+  assert(bounds.ok,"the entire Play label and hit target fit without horizontal swipe including Back");
+  const role=await p.evaluate(()=>S.id);
+  await p.mouse.click(bounds.x,bounds.y);await active(11);
+  assert.equal(await p.evaluate(()=>S.id),role);
+  await head.locator(".nav-ux-back").click();await active(7);
+  assert.equal(await p.evaluate(()=>S.id),role);
+  await p.setViewportSize(priorViewport);
+ }
  await click(".fs-to-play");await active(11);
  assert.equal(await p.evaluate(()=>S.id),snapshot.id,"play opens the character that just practiced");
  assert(await loc("#sharedDiceDock .sd-toggle").isVisible(),"manual dice remains available in play");
  await click('.ps-jump-scroll [data-ps-jump="psActions"]');
  const cue=loc("#psActions .ps-ad-explain");
- assert.equal(await cue.innerText(),"武器可同時擲命中與傷害。先報命中，打中才報傷害。法術可展開規則；資源不會自動扣除。");
+ assert.equal(await cue.innerText(),"先報命中總值，DM 確認後再報基礎傷害。");
  const weapon=p.locator("#psActions [data-ps-action-weapon]").filter({hasText:/巨斧/}).first();
+ const combined=weapon.locator("button[data-basic-weapon-roll]");
+ const receipt=weapon.locator("[data-basic-weapon-result]");
  const rolls=weapon.locator("button[data-sd-expr]");
  assert.deepEqual(await rolls.evaluateAll(bs=>bs.map(b=>b.dataset.sdExpr)),["1d20+5","1d12+3","2d12+3"]);
+ assert(await rolls.first().isHidden(),"separate controls start collapsed");
  const beforeAttack=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
+ const history=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("dnd5r.shared-dice.v1:"+encodeURIComponent(S.ruleset)+":"+encodeURIComponent(S.id))||"[]"));
+ const beforeRoll=await history();
+ await p.evaluate(()=>{
+  const core=window.SharedDiceCore, faces=[11,6,8,5,1,20,2,7];
+  window.restoreTestDice=()=>{window.SharedDiceCore=core;delete window.restoreTestDice;};
+  window.SharedDiceCore={...core,roll:expr=>core.roll(expr,{rng:n=>{
+   const x=faces.shift();if(!Number.isInteger(x)||x<1||x>n)throw new Error("Unexpected dice draw");return x;
+  }})};
+ });
+ try{
+  await combined.click();
+  const hit=weapon.getByRole("button",{name:"命中",exact:true});
+  const miss=weapon.getByRole("button",{name:"未命中",exact:true});
+  assert.equal(await receipt.innerText(),"命中總值 16，請 DM 確認。");
+  assert.deepEqual((await history()).map(x=>x.expr),["1d20+5",...beforeRoll.map(x=>x.expr)]);
+  await hit.click();
+  assert.equal(await receipt.innerText(),"命中｜9 點揮砍傷害（基礎）");
+  assert.equal((await history())[0].expr,"1d12+3");
+  await combined.click();
+  const preMiss=await history();
+  await miss.click();
+  assert.equal(await receipt.innerText(),"未命中");
+  assert.deepEqual(await history(),preMiss,"miss must not publish damage");
+  await combined.click();
+  assert.equal(await receipt.innerText(),"自然 1｜未命中");
+  assert.equal((await history())[0].expr,"1d20+5");
+  await combined.click();
+  assert.equal(await receipt.innerText(),"自然 20｜重擊｜12 點揮砍傷害（基礎）");
+  assert.equal((await history())[0].expr,"2d12+3");
+ }finally{await p.evaluate(()=>window.restoreTestDice?.());}
+ await weapon.getByText("分開擲骰",{exact:true}).click();
  for(const [i,formula] of [[0,"1d20+5"],[1,"1d12+3"]]){
   if(width<700)assert(await rolls.nth(i).evaluate(b=>{
    const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
@@ -356,7 +410,50 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await click("#psStats summary");
  }
  assert(await loc("#psStats").evaluate(el=>el.open));
+ if(width<700){
+  const section=p.locator("#psCurrentConditions");
+  const record=section.getByRole("button",{name:"記錄狀態",exact:true});
+  await p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]').click();
+  assert.equal(await record.getAttribute("aria-controls"),"psConditionEditor");
+  assert(await record.evaluate(b=>{
+   const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
+  await record.click();
+  assert.equal(await p.locator('section[aria-label="狀態效果管理"]').count(),1);
+  const native=p.locator('#psConditionEditor [data-session-condition="blinded"]');
+  assert(await native.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+  await p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]').click();
+  await record.focus();
+  await p.keyboard.press("Enter");
+  assert(await p.locator("#psConditionEditor").evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Tab");
+  assert(await native.evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Enter");
+  assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="true"));
+  await p.keyboard.press("Tab");
+  assert(await native.locator("../details/summary").evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Shift+Tab");
+  assert(await native.evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Space");
+  assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="false"));
+  await p.keyboard.press("Enter");
+  const chip=section.locator('[data-session-chip="blinded"]');
+  await chip.focus();
+  await p.keyboard.press("Enter");
+  const removal=section.locator('#sessionConditionDialog[open] [data-session-remove]');
+  await removal.focus();
+  await p.keyboard.press("Enter");
+  await record.evaluate(e=>e.isConnected);
+  await p.waitForFunction(()=>document.activeElement?.dataset.psJump==="psConditionEditor");
+  assert.equal(await chip.count(),0);
+  await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
+ }else{
+  assert(await p.locator('#psCurrentConditions [data-ps-jump="psConditionEditor"]').isHidden());
+ }
  const initiativeRoll=loc('#psStats [data-sd-label="先攻"]');
+ const initiativeCard=initiativeRoll.locator("../..");
+ assert.match(await initiativeCard.locator(".ps-caption").innerText(),/開戰時擲，總值高的先行動。 敏捷調整值 \+1/);
+
  const initiativeExpr=await p.evaluate(()=>{const n=initiativeDetails().total;return "1d20"+(n===0?"":n>0?"+"+n:n)});
  assert.equal(await initiativeRoll.getAttribute("data-sd-expr"),initiativeExpr);
  if(width<700)await p.waitForFunction(()=>{
@@ -367,8 +464,60 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert((await loc(".sd-result").innerText()).includes("1d20"));
  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
  await click("[data-sd-close]");
+ const savingJump=loc('.ps-jump-scroll [data-ps-jump="psSavingThrows"]');
+ assert.equal(await p.locator('.ps-jump-scroll [data-ps-jump="psSavingThrows"]').count(),1,"use the existing saves section, do not duplicate it");
+ if(width<700){
+  assert.equal(await savingJump.innerText(),"豁免");
+  assert.equal(await p.locator(".ps-jump-scroll button").nth(3).getAttribute("data-ps-jump"),"psSavingThrows");
+  assert(await savingJump.evaluate(b=>{
+   const r=b.getBoundingClientRect(),parent=b.parentElement,rail=parent.getBoundingClientRect();
+   return parent.scrollLeft===0&&r.left>=rail.left&&r.right<=rail.right;
+  }),"saving throws are visible without swiping the rail");
+  const conditions=p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]');
+  assert.equal(await conditions.count(),1);
+  assert(await conditions.evaluate(b=>{
+   const r=b.getBoundingClientRect(),n=b.parentElement.getBoundingClientRect();
+   return r.left>=n.left&&r.right<=n.right&&r.height>=44&&r.width>=44;
+  }),"keep the existing conditions shortcut visible and tappable");
+  const previousViewport=p.viewportSize();
+  await p.setViewportSize({width,height:520});
+  await savingJump.click();
+  const saveHelp=p.locator("#psSavingThrows [data-ps-save-help]");
+  assert.match(await saveHelp.innerText(),/豁免抵抗危險.*DM 指定的屬性/);
+  const save=p.locator('#psSavingThrows [data-sd-label="力量豁免"]');
+  const dexSave=p.locator('#psSavingThrows [data-sd-label="敏捷豁免"]');
+  assert.match(await save.locator("..").locator("small").innerText(),/17 → 調整值 \+3 · 熟練 \+2/);
+  assert.match(await dexSave.locator("..").locator("small").innerText(),/13 → 調整值 \+1 · 未熟練/);
+  assert.equal(await dexSave.getAttribute("data-sd-expr"),"1d20+1");
+  await p.waitForFunction(()=>["力量","敏捷"].every(k=>{
+   const n=document.querySelector(`#psSavingThrows [data-sd-label="${k}豁免"]`),r=n.getBoundingClientRect();
+   const bar=document.querySelector(".ps-jump-nav").getBoundingClientRect();
+   return r.top>=bar.bottom&&r.bottom<=innerHeight&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
+  assert.equal(await save.getAttribute("data-sd-expr"),"1d20+5");
+  const before=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
+  await save.click();
+  assert.match(await loc(".sd-history .sd-result").innerText(),/力量豁免/);
+  await click("[data-sd-close]");
+  await dexSave.click();
+  assert.match(await loc(".sd-history .sd-result").innerText(),/敏捷豁免/);
+  assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),before);
+  await click("[data-sd-close]");
+  await p.setViewportSize(previousViewport);
+ }else{
+  assert.equal(await savingJump.innerText(),"屬性調整值／豁免");
+ }
  await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
+ const namesAsset=u=>u.pathname.endsWith("/name-migrations-5r.js");
+ let namesLoads=0;
+ if(width===390)await p.route(namesAsset,r=>namesLoads++===0?r.abort():r.continue());
  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&!!S.cls);
+ if(width===390){
+  assert.equal(namesLoads,2,"one interrupted names resource triggers exactly one retry");
+  assert.equal(await p.evaluate(()=>typeof window.ZIZI_5R_PROJECT_NAME),"function");
+  assert(await p.evaluate(()=>sessionStorage.getItem("dnd5r:creator:rule-names-retry")===null),"internal retry marker cleared");
+  await p.unroute(namesAsset);
+ }
  assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
  if(pathway==="direct"&&(width===390||width===1440)){
   const read=page=>page.evaluate(()=>{

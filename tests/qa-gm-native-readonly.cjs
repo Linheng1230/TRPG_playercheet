@@ -197,6 +197,16 @@ async function show(page,save){
   }
   // Refuse private mode identities even if no DLC ID is included.
   assert.equal(await show(modeHost,{...a,spChoices:{wowOriginId:"private-fixture"}}),"gm-native-failed");
+  // The current main added missing-name recovery for normal creator drafts.
+  // A GM sandbox must fail closed, not reload or restore a local draft.
+  await modeHost.route("**/assets/data/name-migrations-5r.js*",route=>route.abort());
+  assert.equal(await show(modeHost,a),"gm-native-failed");
+  const unavailable=modeHost.frameLocator("#sheet");
+  assert.equal(await unavailable.locator("html").getAttribute("data-gm-native-ready"),null);
+  assert.equal(await unavailable.locator("#finalSheet").innerText(),"");
+  assert.equal(await unavailable.locator("#creator-rules-unavailable").count(),0);
+  await modeHost.unroute("**/assets/data/name-migrations-5r.js*");
+  console.log("GM missing rule names: fail closed without creator retry UI PASS");
   await modeHost.close();await source.close();
 
 

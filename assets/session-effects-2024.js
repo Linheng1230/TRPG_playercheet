@@ -239,7 +239,11 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
  container.querySelector("[data-session-start]")?.addEventListener("click",()=>{apply(()=>start(play,"專注中"));});
  container.querySelector("[data-session-end]")?.addEventListener("click",()=>apply(()=>end(play)));
  container.querySelectorAll("[data-session-save]").forEach(b=>b.addEventListener("click",()=>apply(()=>resolve(play,b.dataset.sessionSave==="success"))));
- container.querySelectorAll("[data-session-condition]").forEach(b=>b.addEventListener("click",()=>apply(()=>setCondition(play,b.dataset.sessionCondition,!play.conditions2024[b.dataset.sessionCondition]))));
+ container.querySelectorAll("[data-session-condition]").forEach(b=>b.addEventListener("click",e=>{
+  const id=b.dataset.sessionCondition;
+  apply(()=>setCondition(play,id,!play.conditions2024[id]));
+  if(e.detail===0&&!b.isConnected)container.querySelector(`[data-session-condition="${id}"]`)?.focus({preventScroll:true});
+ }));
  container.querySelector("#sessionExhaustion")?.addEventListener("change",e=>apply(()=>exhaustion(play,Number(e.target.value))));
  const dialog=container.querySelector("#sessionConditionDialog"),title=dialog?.querySelector("#sessionConditionDialogTitle"),body=dialog?.querySelector("[data-session-dialog-body]"),remove=dialog?.querySelector("[data-session-remove]");
  let openId="";
@@ -253,7 +257,16 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
  };
  dialog?.querySelectorAll("[data-session-dialog-close]").forEach(b=>b.addEventListener("click",closeDialog));
  dialog?.addEventListener("click",e=>{if(e.target===dialog)closeDialog();});
- remove?.addEventListener("click",()=>{if(openId)apply(()=>removeActive(play,openId));});
+ remove?.addEventListener("click",e=>{
+  if(!openId)return;
+  if(e.detail===0)closeDialog();
+  apply(()=>removeActive(play,openId));
+  if(e.detail===0&&!remove.isConnected)requestAnimationFrame(()=>{
+   if(document.activeElement!==document.body)return;
+   const current=container.querySelector("[data-ps-record-shortcut]");
+   (current?.querySelector("[data-session-chip]")||current?.querySelector("[data-ps-jump]"))?.focus({preventScroll:true});
+  });
+ });
  container.querySelectorAll("[data-session-chip]").forEach(chip=>{
   let timer=0,startX=0,startY=0,suppressClick=false;
   const cancel=()=>{if(timer){clearTimeout(timer);timer=0;}};

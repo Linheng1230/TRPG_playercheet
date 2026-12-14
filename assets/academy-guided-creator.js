@@ -115,6 +115,8 @@ style.textContent=`
 #academyAbilitySuggestion{border:1px solid #b7a88a;border-left:4px solid #52745b;background:#fbf5e7;padding:12px 14px;border-radius:9px;margin:12px 0;font-size:15px;line-height:1.7}
 #academyAbilitySuggestion p{margin:0 0 8px}
 #academyAbilitySuggestion .ability-suggestion-value{display:inline-block}
+#academyAbilitySuggestion .ability-practice-score{color:#24495c}
+#academyAbilitySuggestion .ability-practice-mod{color:#315441}
 #academyAbilitySuggestion button{min-height:44px;padding:8px 16px;border:1px solid #34594a;border-radius:7px;color:white;background:#34594a;font:inherit;font-weight:700;cursor:pointer}
 #academyAbilitySuggestion button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#academyGuidedCoach{top:0;padding:8px 11px;font-size:15px}#academyGuidedCoach:not(.is-collapsed){max-height:34vh;overflow:auto}#academyAbilitySuggestion{font-size:15px}}
@@ -127,11 +129,23 @@ style.textContent=`
  .dnd5r-guide-focus{outline-offset:0!important;box-shadow:none!important}
  #journeyShade{box-shadow:0 0 0 100vmax rgba(23,30,25,.23)}
  body[data-guide-mobile-creating] #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}
+ #academyInlineHint:has(+.ps-run-hud){padding-inline-end:94px;white-space:pre-line}
  .academy-step-rules>summary{min-height:44px;cursor:pointer;padding:10px 0}
  .academy-step-rules>.step-hint{padding-inline-start:8px}
  #classDetail[data-guide-compact] .row{word-break:normal}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled{position:relative}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled .sn>span:first-child{max-width:calc(100% - 76px)}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled::after{content:"選取";position:absolute;top:3px;right:4px;min-width:56px;min-height:44px;display:grid;place-items:center;border:1px solid #52745b;border-radius:6px;color:#315441;background:#f4f7f1;font-size:13px;font-weight:700}
+ body[data-guide-mobile-creating] #spellBody button:is([data-cant],[data-book],[data-prep]):enabled:is(.selected,.inbook)::after{content:"已選";color:white;background:#34594a}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled){position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:8;flex-direction:row;align-items:center;padding:7px 6px;background:var(--panel);box-shadow:0 -2px 8px #302a1d1c}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>button{min-height:44px;width:auto;padding-inline:8px}
+ body[data-guide-mobile-creating] [data-guide-spells-ready].active>.step-nav:has(#next6:enabled)>.btn-back{flex:0 0 auto}
 }
-@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint{display:none!important}}
+#academySpellKeyHelp{display:block;margin-top:6px;color:#315441;font:600 13px/1.5 system-ui,sans-serif}
+#academyPlaySpellHelp,#academyPlayWeaponHelp{border-inline-start:3px solid #52745b;padding:0 8px;font-size:14px;color:#28372d}
+#academyPlaySpellHelp>summary,#academyPlayWeaponHelp>summary{min-height:44px;padding:9px 0;font-weight:700;cursor:pointer}
+#academyPlaySpellHelp>p,#academyPlayWeaponHelp>p{margin:4px 0 7px;line-height:1.5}
+@media print{#academyGuidedCoach,#academyAbilitySuggestion,#academyInlineHint,#academyPlaySpellHelp,#academyPlayWeaponHelp{display:none!important}}
 `;
 document.head.append(style);
 const guide=document.createElement("aside");
@@ -181,12 +195,8 @@ saveButton.addEventListener("click",()=>{
 const finishActions=document.createElement("div");finishActions.className="coach-acts";
 finishActions.append(saveButton,playButton);
 finish.append(finishTitle,finishNote,missing,finishActions,saveStatus);body.append(finish);
-function reviewFinish(){
- finish.hidden=S.step!==7;
- if(finish.hidden){practiceLink.remove();return;}
- // Preview and draft saving stay available; beginner practice requires a ready role.
- const blocked=initialSpellBlock2024();
- const checks=[
+function creationReviewChecks(blocked){
+ return [
   [0,"職業",!!S.cls&&!!S.classConfirmed&&startingGearReady2014()],
   [1,"背景／物種",!!S.bg&&!!S.sp&&!!S.bgConfirmed&&!!S.spConfirmed&&speciesChoicesReady()&&backgroundChoicesReady14()&&(S.ruleset!=="2024"||!S.sp?.ch?.length||S.speciesChoicesConfirmed)],
   [2,"屬性",!!S.abilitiesConfirmed&&abilitiesReady()],
@@ -195,7 +205,13 @@ function reviewFinish(){
   ...(blocked?[[blocked.step,blocked.step===5?"專長法術":"法術",false]]:[]),
   ...(S.ruleset==="2024"?[[14,"初始裝備",isStartingGear24Final()]]:[])
  ];
- const incomplete=checks.filter(x=>!x[2]);
+}
+function reviewFinish(){
+ finish.hidden=S.step!==7;
+ if(finish.hidden){practiceLink.remove();return;}
+ // Preview and draft saving stay available; beginner practice requires a ready role.
+ const blocked=initialSpellBlock2024();
+ const incomplete=creationReviewChecks(blocked).filter(x=>!x[2]);
  const signature=incomplete.map(x=>x[0]).join(",")+"|"+S.ruleset+"|"+(S.id||"");
  if(finish.dataset.review!==signature){
   finish.dataset.review=signature;saveStatus.textContent="";
@@ -382,9 +398,10 @@ function targets(){
  case 6:{
   if(S.ruleset==="2024"){
    const ci=castInfo();
-   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先把法術記進法術書"],["prep",S.prepared.size,ci.prep,"準備好才能在冒險中使用"]]){
+   if(ci)for(const [key,count,total,label] of [["cant",S.cantrips.size,ci.cant,mobileGuide.matches?"戲法不用花法術位；點名稱看規則；按「選取」加入":"戲法不用花法術位"],["book",S.spellbook.size,ci.book?spellbookMax():0,"先選記進法術書的法術"],["prep",S.prepared.size,ci.prep,ci.book?"從法術書選要準備的法術。書裡有「儀式」標記的法術，也能直接讀書施放儀式，不用準備":ci.name==="術士"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()?"選起始準備法術；術士職業升級時可換一項":"選這次冒險要準備的法術"]]){
     if(!total||count===total||key==="book"&&count>total)continue;
-    const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?".selected":":not(.selected)"));
+    const selected=key==="book"?".inbook":".selected";
+    const button=find("#spellBody [data-"+key+"]:enabled"+(count>total?selected:":not("+selected+")"));
     if(button){choice(key,group(button),label+"。目前 "+count+" / "+total+"。");break;}
    }
   }else if(!ready){
@@ -465,6 +482,7 @@ function mobileClassPreview(){
 // Small screens use the same copy; option descriptions already live on their cards.
 function mobileNote(key,note){
  if(key==="confirmClass")return "";
+ if(key===".ps-run-hud")return "HP 生命值、AC 護甲等級\n速度：每回合移動距離";
  return note.split("\n",1)[0];
 }
 let stepRules=null;
@@ -538,9 +556,53 @@ function positionPointer(){
  pointer.style.top=y+"px";
  placeShade(r);
 }
+const playSpellHelp=document.createElement("details");
+playSpellHelp.id="academyPlaySpellHelp";
+playSpellHelp.innerHTML="<summary>法術是誰擲骰？</summary><p><b>法術攻擊：</b>你擲 d20 加命中加值，對照目標的護甲等級（AC）。</p><p><b>法術豁免：</b>法術指定的生物擲豁免，對照你的法術豁免難度（DC）。</p><p>基礎命中加值＝施法屬性調整值＋熟練加值；基礎 DC 再加 8。</p>";
+let playSpellHelpRole=null;
+const guidedFirstPlay=()=>enabled&&!collapsed&&mobileGuide.matches&&S.step===11&&S.ruleset==="2024"&&
+ S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled();
+const playWeaponHelp=document.createElement("details");
+playWeaponHelp.id="academyPlayWeaponHelp";
+playWeaponHelp.innerHTML="<summary>武器的命中加值怎麼算？</summary><p>擲 d20 加命中加值。總值達到目標的護甲等級（AC）就命中；自然 1 必失、自然 20 必中。</p><p data-guide-weapon-example></p><p>基礎傷害通常是武器傷害骰＋同一屬性調整值，不加熟練加值。</p>";
+let playWeaponHelpRole=null;
+function syncPlayWeaponHelp(){
+ const action=guidedFirstPlay()&&find("#psActions .ps-ad-explain");
+ const weapon=action&&S.gear?.weapons?.map(weaponLine).find(Boolean);
+ if(!weapon){playWeaponHelp.remove();playWeaponHelpRole=null;return;}
+ if(playWeaponHelpRole!==S.id){playWeaponHelpRole=S.id;playWeaponHelp.open=false;}
+ const ability=weapon.abn+" "+fmt(weapon.ab);
+ const training=weapon.prof?"＋熟練 "+fmt(pb()):"（未熟練，不加熟練）";
+ const style=weapon.archery?"＋射術 +2":"";
+ const example=displayName5R("weapons",weapon.w[1])+"：基礎命中 "+fmt(weapon.atk)+"＝"+ability+training+style+"。";
+ const text=playWeaponHelp.querySelector("[data-guide-weapon-example]");
+ if(text.textContent!==example)text.textContent=example;
+ if(action.nextElementSibling!==playWeaponHelp)action.after(playWeaponHelp);
+}
+const guidedPlaySpellStats=()=>guidedFirstPlay()&&find("#playStatusBody .ps-run-magic");
+document.addEventListener("click",event=>{
+ // The native shortcuts scroll; keyboard activation also moves reading focus.
+ if(event.detail!==0||!guidedFirstPlay())return;
+ const action=event.target.closest?.('#playStatusBody .ps-jump-nav [data-ps-jump="psActions"]');
+ const slots=event.target.closest?.('#playStatusBody [data-ps-action-spell] [data-ps-jump="psSlots"]');
+ if(!action&&!(slots&&guidedPlaySpellStats()))return;
+ const title=document.querySelector(action?"#playStatusBody #psActions > h3":"#playStatusBody #psSlots > h3");
+ if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+});
+function syncPlaySpellHelp(){
+ const stats=guidedPlaySpellStats();
+ if(!stats){playSpellHelp.remove();playSpellHelpRole=null;return;}
+ if(playSpellHelpRole!==S.id){playSpellHelpRole=S.id;playSpellHelp.open=false;}
+ if(stats.nextElementSibling!==playSpellHelp)stats.after(playSpellHelp);
+}
 function paintHint(){
+ syncPlaySpellHelp();
+ syncPlayWeaponHelp();
  const creating=mobileGuide.matches&&enabled&&!collapsed&&canUse()&&S.step!==7&&S.step!==11;
  document.body.toggleAttribute("data-guide-mobile-creating",creating);
+ if(S.step===6)document.getElementById("spellBody")?.parentElement.toggleAttribute("data-guide-spells-ready",
+   creating&&S.level===1&&!S.wowClassId&&guidedMobileConfirmContinues()&&
+   !!document.querySelector("#spellBody button:is([data-cant],[data-book],[data-prep])")&&!initialSpellBlock2024());
  syncGuidedSpellNavigation();
  mobileClassPreview();
  foldStepRules(creating);
@@ -629,9 +691,57 @@ function setCollapsed(value){
  collapsed=!!value;guide.classList.toggle("is-collapsed",collapsed);
  toggle.textContent=collapsed?"展開教學":"收起引導";
  toggle.setAttribute("aria-expanded",String(!collapsed));
- if(collapsed){clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
+ if(collapsed){syncPlaySpellHelp();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();}else{if(mobileGuide.matches){follow=false;hintIndex=0;currentKey="";}requestAnimationFrame(paintHint);}
  try{sessionStorage.setItem(collapsedKey,String(collapsed));}catch(_){}
 }
+// Reuse the native rule card without putting an interactive control inside a button.
+const spellKeyHelp=document.createElement("span");
+spellKeyHelp.id="academySpellKeyHelp";
+spellKeyHelp.textContent="Shift＋Enter 看規則";
+spellKeyHelp.setAttribute("aria-hidden","true");
+let keyboardSpell=null,keyboardRuleFrom=null;
+const spellKeyCard='button:is([data-cant],[data-book],[data-prep]):enabled';
+function clearSpellKeyHelp(){
+ if(!keyboardSpell)return;
+ const prior=(keyboardSpell.getAttribute("aria-describedby")||"").split(/\s+/).filter(id=>id&&id!==spellKeyHelp.id);
+ if(prior.length)keyboardSpell.setAttribute("aria-describedby",prior.join(" "));
+ else keyboardSpell.removeAttribute("aria-describedby");
+ keyboardSpell.removeAttribute("aria-keyshortcuts");
+ spellKeyHelp.remove();keyboardSpell=null;
+}
+function guideKeyboardSpell(card){
+ return enabled&&!collapsed&&S.step===6&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
+   card?.matches(spellKeyCard)&&card.closest("#spellBody")&&card.querySelector(".sref[data-sref]");
+}
+document.addEventListener("focusout",event=>{if(event.target===keyboardSpell)clearSpellKeyHelp();});
+document.addEventListener("focusin",event=>{
+ clearSpellKeyHelp();
+ const card=event.target;
+ if(!guideKeyboardSpell(card)||!card.matches(":focus-visible"))return;
+ keyboardSpell=card;card.append(spellKeyHelp);
+ const prior=card.getAttribute("aria-describedby");
+ card.setAttribute("aria-describedby",prior?prior+" "+spellKeyHelp.id:spellKeyHelp.id);
+ card.setAttribute("aria-keyshortcuts","Shift+Enter");
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&keyboardRuleFrom&&rulePopoverState.pinnedType==="spell"){
+  event.preventDefault();event.stopPropagation();closeAllRulePopovers();
+  keyboardRuleFrom.focus({preventScroll:true});keyboardRuleFrom=null;return;
+ }
+ if(event.key!=="Enter"||!event.shiftKey||event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.isComposing)return;
+ const name=guideKeyboardSpell(event.target);
+ if(!name||!showSpellTip(name,true))return;
+ event.preventDefault();event.stopPropagation();keyboardRuleFrom=event.target;
+ document.querySelector("#spellTip [data-rule-popover-close]")?.focus({preventScroll:true});
+},true);
+document.addEventListener("click",event=>{
+ if(!keyboardRuleFrom)return;
+ if(event.detail===0&&event.target.closest?.("#spellTip [data-rule-popover-close]")){
+  const card=keyboardRuleFrom;
+  requestAnimationFrame(()=>card.focus({preventScroll:true}));
+ }
+ if(!event.target.closest?.("#spellTip")||event.target.closest?.("#spellTip [data-rule-popover-close]"))keyboardRuleFrom=null;
+},true);
 const help=document.createElement("small");
 help.textContent="關閉提示不會刪除角色。";
 coachActs.after(help);
@@ -699,21 +809,63 @@ function abilityBar(){
   renderBonus();renderAbilities();renderAbilityConfirm();update();
   autoSave();
  });
- bar.replaceChildren(summary,note,button);
+ const parts=[summary,note];
+ if(native2024&&mobileGuide.matches&&!collapsed){
+  const rule=document.createElement("p");rule.className="ability-practice-note";
+  rule.textContent="做屬性檢定時，加調整值，不是屬性分數。";
+  const key=order[proposal.cls][0],score=finalScore(key);
+  if(score!==null&&Number.isFinite(score)){
+   const ability=document.createElement("strong"),adjustment=document.createElement("strong");
+   ability.className="ability-practice-score";ability.textContent=labels[key]+" "+score;
+   adjustment.className="ability-practice-mod";adjustment.textContent=fmt(mod(score));
+   rule.append(" ",ability," → "+labels[key]+"檢定用 ",adjustment,"。");
+  }
+  parts.push(rule);
+ }
+ bar.replaceChildren(...parts,button);
 }
 function update(){
  if(updating)return;
  updating=true;
  try{
-  if(!enabled||!canUse()){guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
+  const draft=existingDraftTarget();
+  if(draft){
+   guide.hidden=false;
+   guide.classList.add("is-collapsed");
+   guide.dataset.draftResume="";
+   heading.textContent="角色尚未完成";
+   toggle.hidden=true;
+   if(resume.parentElement!==header)header.append(resume);
+   resume.textContent="繼續："+draft[1];
+   resume.hidden=false;
+   if(!exposingDraft)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!exposingDraft||!existingDraftTarget())return;
+    const r=resume.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    if(!hit||!resume.contains(hit)||r.bottom>innerHeight)
+     resume.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+   }));
+   exposingDraft=true;
+   return;
+  }
+  if(exposingDraft){
+   exposingDraft=false;
+   delete guide.dataset.draftResume;
+   guide.classList.toggle("is-collapsed",collapsed);
+   toggle.hidden=false;
+   resume.hidden=true;
+   header.after(resume);
+  }
+  if(!enabled||!canUse()){syncPlaySpellHelp();guide.hidden=true;practiceLink.remove();clearPointer();mobileClassPreview();foldStepRules(false);document.body.removeAttribute("data-guide-mobile-creating");syncGuidedSpellNavigation();abilityBar();return;}
   guide.hidden=false;
+  const playResume=syncResume();
   if(lastGuideStep!==S.step){lastGuideStep=S.step;hintIndex=0;currentKey="";requestedGearField=null;follow=![2,4,7,11].includes(S.step)||(S.step===4&&Array.from(document.querySelectorAll("[data-language]")).some(el=>el.value));if(!mobileGuide.matches)requestAnimationFrame(locateHint);}
   if(S.step===1)preselectOrigin();
   const step=S.step;
   const count=S.ruleset==="2024"?9:8;
-  heading.textContent=step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
+  heading.textContent=playResume?"角色已就緒":step===11?"跑團操作教學":"創角提示 "+(step===14?8:step===7?count:step+1)+" / "+count;
   reviewFinish();
-  message.textContent=step===6&&initialSpellBlock2024()?"選齊後就能繼續。":step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術，可以繼續。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
+  message.textContent=playResume?"角色和跑團紀錄已載入。":step===6&&initialSpellBlock2024()?"選齊後就能繼續。":step===6&&!document.querySelector("#spellBody .spell-grid")?"沒有必選法術，可以繼續。":step===11?"先試擲一次，不用扣資源。":step===14?"職業和背景各選一份裝備或金幣。":step===0&&selectedName&&sourceClass()===selectedName?"測驗選擇已帶入職業卡，可改選。":step===2&&S.ruleset==="2014"?"分配六項屬性，核對 2014 種族加值。":instructions[step];
   const status=[];
   if(step===1){
    if(S.bg)status.push("背景："+displayName5R("backgrounds",S.bg.n)+(S.bgConfirmed?"（已確認）":"（待確認）"));
@@ -735,14 +887,68 @@ for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilte
 function onInteraction(event){
  const control=event.target.closest?.(".step-panel button,.step-panel select,.step-panel input,.step-panel .pick-card");
  const step=S.step;
+ const firstPlay=step===7&&mobileGuide.matches&&freshGuidedCharacterId===S.id&&
+  practiceLink.isConnected&&practiceLink.getAttribute("href")==="#finalSkillPractice"&&
+  (control?.matches(".fs-to-play")||event.target.closest?.("#academyStartPlay"));
  if(control&&![7,11].includes(step)&&control.id!=="fName")follow=true;
  const pick=control?.matches("[data-classgear=A]")?"#classGearChoice24":control?.matches("[data-bggear=A]")?"#bgGearGame24":null;
  if(pick)requestedGearField=pick;
  const compareClass=step===0&&control?.matches("#classGrid .pick-card")&&!S.classConfirmed;
+ const spellKey=step===6&&S.ruleset==="2024"&&control?.closest("#spellBody")&&
+   event.type==="click"&&event.isTrusted&&event.detail===0&&document.activeElement===control
+   ?["cant","book","prep"].find(key=>control.dataset[key]):null;
+ const spellName=spellKey?control.dataset[spellKey]:null;
+ const spellRole=spellKey?S.id:null;
+ // The preview replaces its buttons; keep the keyboard on the same choice.
+ const keyboardPreview=compareClass&&event.type==="click"&&event.isTrusted&&event.detail===0&&
+     document.activeElement===control?control.dataset.className:null;
  if(event.type==="change"&&control?.matches("#classGearChoice24,#bgGearGame24"))requestedGearField=null;
  requestAnimationFrame(()=>{
   update();
-  if(!enabled||collapsed||step!==S.step||dialogOpen())return;
+  if(!enabled||collapsed||dialogOpen())return;
+  if(step!==S.step){
+   if(firstPlay&&S.step===11){
+    const shortcut=document.querySelector('#playStatusBody [data-ps-jump="psActions"]');
+    const height=window.visualViewport?.height||innerHeight;
+    if(shortcut&&shortcut.getBoundingClientRect().bottom>height-8){
+     shortcut.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+     shortcut.focus({preventScroll:true});
+    }
+    return;
+   }
+   // Only after an explicit final equipment confirmation, reveal the first
+   // available player action when the short viewport has pushed it off screen.
+   if(step===14&&S.step===7&&mobileGuide.matches&&control?.matches("[data-startgear-finish]")&&
+      practiceLink.isConnected&&practiceLink.getAttribute("href")==="#finalSkillPractice"){
+    const r=practiceLink.getBoundingClientRect(),height=window.visualViewport?.height||innerHeight;
+    if(r.bottom>height-8){
+     practiceLink.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+     practiceLink.focus({preventScroll:true});
+    }
+    return;
+   }
+   // Native confirmation focuses the new heading without scrolling. On short
+   // phones the page header can leave that heading below the visible fold.
+   if(mobileGuide.matches&&guidedMobileConfirmContinues()){
+    const title=document.querySelector(".step-panel.active > .step-title");
+    if(title&&document.activeElement===title){
+     const r=title.getBoundingClientRect(),height=window.visualViewport?.height||innerHeight;
+     if(r.bottom>height-16){
+      const cover=Math.max(guide.offsetHeight,document.getElementById("stepNav")?.offsetHeight||0);
+      window.scrollBy({top:Math.max(0,r.top-cover-12),behavior:"instant"});
+     }
+    }
+   }
+   return;
+  }
+  if(spellKey&&S.id===spellRole&&document.activeElement===document.body){
+   const card=find('#spellBody button[data-'+spellKey+'="'+CSS.escape(spellName)+'"]:enabled');
+   if(card){card.focus({preventScroll:true});return;}
+  }
+  if(keyboardPreview&&mobileGuide.matches&&(!document.activeElement||document.activeElement===document.body)){
+   const card=document.querySelector('#classGrid .pick-card.selected[data-class-name="'+CSS.escape(keyboardPreview)+'"]');
+   if(card){card.focus({preventScroll:true});return;}
+  }
   if(compareClass&&mobileGuide.matches&&currentKey==="confirmClass")locateHint();
   const field=pick&&find(pick);
   if(field&&!field.value&&activeHighlight===field)field.focus({preventScroll:true});
@@ -777,22 +983,103 @@ document.addEventListener("dnd5r:guide-control",event=>{
 // Only the tutorial cursor survives a reload. The native loader owns the role,
 // and a fresh link, a different character or another edition always wins.
 const cursorKey="dnd5r:creator:guideCursor:v1";
+// An incomplete native boot after a load failure cannot attest a new cursor.
+const guideCursorWaitsForCreator=()=>enabled&&S.step===0&&S.ruleset==="2024"&&
+ S.level===1&&!S.wowClassId&&!S.dlcId&&!houseP0Enabled()&&typeof spellLinkedTextHTML2024!=="function";
+// Resume a verified creation step or completed Play session only on explicit click.
+const resume=coachButton("academyResumeDraft","繼續創角");
+resume.hidden=true;
+resume.className="coach-resume";
+style.textContent+=' #academyGuidedCoach .coach-resume{margin-top:8px;background:#34594a;color:#fff} #academyGuidedCoach .coach-heading>.coach-resume{margin:0;min-width:44px;min-height:44px} #academyGuidedCoach[data-draft-resume] .coach-heading{justify-content:flex-start} #academyGuidedCoach[data-draft-resume] .coach-resume{order:-1}';
+header.after(resume);
+let resumeCursor=null, rosterRole="", exposingDraft=false;
+const draftRosterRoute=params.get("view")==="sheet"&&params.get("entry")==="roster";
+if(draftRosterRoute)document.addEventListener("click",event=>{
+ const load=event.target.closest?.("#rosterModal [data-load]:enabled");
+ if(load){rosterRole=load.dataset.load;requestAnimationFrame(update);}
+},true);
+function existingDraftTarget(){
+ if(!mobileGuide.matches||dialogOpen()||!S.cls||S.ruleset!=="2024"||S.level!==1||
+    S.dlcId||S.wowClassId||houseP0Enabled()||
+    !((draftRosterRoute&&S.step===7&&rosterRole===S.id)||(params.get("view")==="play"&&S.step===11)))return null;
+ try{if(localStorage.getItem("dnd5r:first-visit:mode:v1")!=="novice")return null;}catch(_){return null;}
+ const blocked=initialSpellBlock2024(), checks=creationReviewChecks(blocked);
+ if(blocked?.step!==5)checks.splice(5,0,[5,"1 級特性",classChoicesReady2024()]);
+ return checks.find(x=>!x[2])||null;
+}
+const resumeReady=c=>!!c&&enabled&&mobileGuide.matches&&S.step===0&&S.id===c.id&&S.ruleset===c.edition&&
+ c.url===location.href&&params.get("view")==="creator"&&S.ruleset==="2024"&&S.level===1&&!S.dlcId&&!S.wowClassId&&!houseP0Enabled()&&
+ resumeStageReady(c.step)&&!dialogOpen();
+function resumeStageReady(step){
+ if(![1,2,3,4,5,6,11,14].includes(step))return false;
+ if(!Array.from({length:Math.min(step,4)},(_,i)=>i).every(stepDone))return false;
+ if(step<=4)return true;
+ if(!document.getElementById("fName")?.value.trim()||!languageSummary().confirmed)return false;
+ if(step===5)return true;
+ if(!classChoicesReady2024())return false;
+ const spellBlock=initialSpellBlock2024();
+ if(step===11)return !spellBlock&&isStartingGear24Final();
+ return step===6?spellBlock?.step!==5:!spellBlock&&!isStartingGear24Final();
+}
+function syncResume(){
+ const ready=resumeReady(resumeCursor);
+ const play=ready&&resumeCursor.step===11;
+ resume.hidden=!ready;
+ toggle.hidden=play;
+ if(play&&resume.parentElement!==header)header.append(resume);
+ else if(!play&&resume.parentElement===header)header.after(resume);
+ return play;
+}
+resume.addEventListener("click",()=>{
+ const draft=exposingDraft&&existingDraftTarget();
+ if(draft){
+  freshGuidedCharacterId=S.id;
+  go(draft[0]);
+  document.dispatchEvent(new CustomEvent("dnd5r:guide-control",{detail:{action:"start"}}));
+  return;
+ }
+ if(!resumeReady(resumeCursor))return;
+ const step=resumeCursor.step;resumeCursor=null;syncResume();
+ // Preserve the mobile first-level presentation for this explicitly resumed draft.
+ if(step!==11)freshGuidedCharacterId=S.id;
+ go(step);
+ const title=document.querySelector(".step-panel.active > .step-title");
+ if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+});
+
 window.addEventListener("pagehide",()=>{
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"||guideCursorWaitsForCreator())return;
  try{
-  if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify({
-   id:S.id,edition:S.ruleset,url:location.href,step:S.step,key:currentKey
-  }));
+  if(enabled&&canUse()&&S.id)sessionStorage.setItem(cursorKey,JSON.stringify(
+   resumeReady(resumeCursor)?resumeCursor:{
+    id:S.id,edition:S.ruleset,url:location.href,step:S.step,key:currentKey
+   }
+  ));
   else sessionStorage.removeItem(cursorKey);
  }catch(_){}
 });
 window.addEventListener("pageshow",event=>{
- if(event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload")return;
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"||event.persisted||!enabled||performance.getEntriesByType("navigation")[0]?.type!=="reload"||guideCursorWaitsForCreator())return;
  let cursor;
  try{cursor=JSON.parse(sessionStorage.getItem(cursorKey));sessionStorage.removeItem(cursorKey);}catch(_){return;}
  if(!cursor||!S.id||cursor.id!==S.id||cursor.edition!==S.ruleset||cursor.url!==location.href||
     ![0,1,2,3,4,5,6,7,11,14].includes(cursor.step)||!canUse()||dialogOpen())return;
  // The creator owns navigation after reload; never jump pages from a tutorial cursor.
- if(S.step!==cursor.step)return;
+ if(S.step!==cursor.step){
+  if(resumeReady(cursor)){
+   resumeCursor=cursor;resume.textContent=cursor.step===11?"繼續跑團":"繼續："+(cursor.step===14?"初始裝備":titles[cursor.step]);
+   if(cursor.step===11){
+    update();
+    // The browser can restore the old Play scroll after a reload into creation.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(resumeCursor!==cursor||!resumeReady(cursor))return;
+     const r=resume.getBoundingClientRect(),nav=document.getElementById("stepNav")?.getBoundingClientRect().bottom||0;
+     if(r.top<nav||r.bottom>(window.visualViewport?.height||innerHeight))resume.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    }));
+   }else syncResume();
+  }
+  return;
+ }
  update();
  if(targets().some(x=>x.key===cursor.key)){currentKey=cursor.key;follow=false;paintHint();}
  requestAnimationFrame(locateHint);

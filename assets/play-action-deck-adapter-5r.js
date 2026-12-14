@@ -14,7 +14,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   ?(Number(String(x.label).match(/\d+/)?.[0])||0)>=lv
   :Number(String(x.key).slice(1))>=lv);
  const picked=[],byId=new Map(),unmapped=new Set();
- const add=(raw,source,profile=null)=>{
+ const add=(raw,source,profile=null,ritualOnly=false)=>{
   const name=typeof raw==="string"?raw:(raw?.n||raw?.name||"");
   if(!name)return;
   const canonical=edition==="2024"?normalizeSpellName2024(name):spell14Name(name);
@@ -29,6 +29,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const id=edition+":"+(sp.identifier||sp.eng||sp.n);
   const existing=byId.get(id);
   if(existing){
+   if(ritualOnly)return;
    existing.freeResource ||= freeSpeciesNames.has(sp.n);
    existing.slotAvailable ||= slotAvailable;
     if(profile)existing.rollProfiles.set(profile.name,profile);
@@ -37,7 +38,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   }
   const row={
    id,n:sp.n,name:spellNameText(sp),lv:sp.lv,
-   time:m.time||"",range:m.range||"",con:sp.con,rit:sp.rit,src:sourceText,
+   time:ritualOnly?"儀式（施法時間另加 10 分鐘）":m.time||"",range:m.range||"",con:sp.con,rit:sp.rit,src:sourceText,ritualOnly,
    freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
@@ -64,8 +65,15 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
   grantedSpells2024().forEach(x=>add(x,x.src||"特性授予"));
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
+  if(edition==="2024"&&S.cls?.n==="法師"&&!houseP0Enabled()&&!houseP0DlcBlocked(S)){
+   for(const name of wizardBookNames2024()){
+    const sp=byName.get(normalizeSpellName2024(name));
+    if(sp?.rit&&sp.lv>0)add(sp,"讀法術書施放儀式：原施法時間另加 10 分鐘，不耗法術位",null,true);
+   }
+  }
  }
  for(const r of picked){
+  if(r.ritualOnly)continue;
   const ps=[...r.rollProfiles.values()],profile=ps.length===1?{...ps[0],attack:affectedD20(ps[0].attack)}:null;
   const ranks=r.slotAvailable?slots.filter(x=>x.max>(S.slotsUsed[x.key]||0)).map(x=>x.level):[];
   r.rollOptions=window.SharedSpellDice5R?.options(edition,r.rollSpell,S.level,ranks,profile)||[];

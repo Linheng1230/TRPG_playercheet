@@ -44,8 +44,23 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
   assert.equal(await page.locator("[data-profession-card]").count(),6);
+  const scope=page.locator("[data-profession-web-scope]");
+  assert.equal(await scope.count(),1);
+  assert.match(await scope.innerText(),/網站記錄專業和工具.*採集與製作由 DM 裁定/);
+  assert(await scope.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector("#houseProfessionPrimary"))&Node.DOCUMENT_POSITION_FOLLOWING)),"availability must be readable before choosing");
+
   assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),12);
-  for(const card of await page.locator("[data-profession-card]").all()){assert.match(await card.innerText(),/可以做什麼/);assert.match(await card.innerText(),/資格/);for(const selector of [".hp-icon5r",".hp-card-art5r"]){const img=card.locator(selector); await img.scrollIntoViewIfNeeded(); await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0));}assert.match(await card.locator(".hp-availability5r").innerText(),/隔離試玩已驗證|尚未開放/);}
+  for(const card of await page.locator("[data-profession-card]").all()){
+   const visible=await card.innerText();
+   assert.match(visible,/例如/);assert.match(visible,/工具與資格/);
+   assert.doesNotMatch(visible,/代表用途|贈送工具與熟練|其他資格|隔離試玩|尚未開放|規劃中|待接入/);
+   for(const selector of [".hp-icon5r",".hp-card-art5r"]){const img=card.locator(selector);await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0));}
+   const art=await card.locator(".hp-card-art5r").boundingBox();
+   assert(art&&Math.abs(art.width/art.height-1.6)<0.03,"profession art framing "+width);
+   await card.getByText("工具與資格",{exact:true}).click();
+   assert.match(await card.innerText(),/贈送工具與熟練/);
+   await card.getByText("工具與資格",{exact:true}).click();
+  }
   assert(await page.locator("[data-profession-card]").first().locator(".hp-desc5r").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15));
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());
@@ -68,7 +83,6 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const after=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life,grants:window.HouseRulesP0.professionToolGrants(S.houseP0.professionChoices).map(t=>displayName5R("tools",t))}));
   assert.deepEqual(after.abilities,before.abilities);assert.deepEqual(after.slots,before.slots);
   const actual=after.tools.split("、");assert.equal(new Set(actual).size,actual.length);for(const tool of after.grants)assert(actual.includes(tool));
-  for(const card of await page.locator("[data-profession-card]").all())assert.match(await card.innerText(),/贈送一套工具＋對應熟練/);
   assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒[\s\S]*普通/);
   // Prior v12 saves already containing profession choices but no gift receipt.
   const migration=await page.evaluate(()=>{const current=serialize(),legacy=JSON.parse(JSON.stringify(current));legacy.gear.items="舊角色背包、草藥工具";delete legacy.gear.professionToolGrant24;const ok=deserialize(legacy).ok;const once=serialize();const twiceOk=deserialize(once).ok;const twice=serialize();deserialize(current);return {ok,twiceOk,once:once.gear,twice:twice.gear}});
