@@ -25,6 +25,8 @@ on:
       - tests/qa-feat-identity-75.js
       - assets/feat-expansion-eligibility-5r.mjs
       - tests/qa-feat-expansion-eligibility-5r.mjs
+      - assets/character-sheet-export.js
+      - tests/qa-expansion-pending-receipts-browser.cjs
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
     paths:
@@ -47,6 +49,8 @@ on:
       - tests/qa-feat-identity-75.js
       - assets/feat-expansion-eligibility-5r.mjs
       - tests/qa-feat-expansion-eligibility-5r.mjs
+      - assets/character-sheet-export.js
+      - tests/qa-expansion-pending-receipts-browser.cjs
       - .github/workflows/qa-reference-sticky-nav.yml
 
 permissions:
@@ -67,6 +71,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
           npx playwright install --only-shell chromium
+      - name: Verify pending expansion receipts in exported PDF
+        run: node tests/qa-expansion-pending-receipts-browser.cjs
       - name: Start local website
         run: |
           python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-http.log 2>&1 &
