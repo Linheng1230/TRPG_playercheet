@@ -23,6 +23,10 @@ on:
       - assets/shared-spell-dice-5r.js
       - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
+      - assets/feat-expansion-eligibility-5r.mjs
+      - tests/qa-feat-expansion-eligibility-5r.mjs
+      - assets/character-sheet-export.js
+      - tests/qa-expansion-pending-receipts-browser.cjs
       - .github/workflows/qa-reference-sticky-nav.yml
   pull_request:
     paths:
@@ -43,6 +47,10 @@ on:
       - assets/shared-spell-dice-5r.js
       - tests/qa-shared-spell-dice.cjs
       - tests/qa-feat-identity-75.js
+      - assets/feat-expansion-eligibility-5r.mjs
+      - tests/qa-feat-expansion-eligibility-5r.mjs
+      - assets/character-sheet-export.js
+      - tests/qa-expansion-pending-receipts-browser.cjs
       - .github/workflows/qa-reference-sticky-nav.yml
 
 permissions:
@@ -57,10 +65,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify expansion feat eligibility, choice projection and saved slot round trip
+        run: node tests/qa-feat-expansion-eligibility-5r.mjs
       - name: Install browser dependencies
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
           npx playwright install --only-shell chromium
+      - name: Verify pending expansion receipts in exported PDF
+        run: node tests/qa-expansion-pending-receipts-browser.cjs
       - name: Start local website
         run: |
           python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-http.log 2>&1 &
