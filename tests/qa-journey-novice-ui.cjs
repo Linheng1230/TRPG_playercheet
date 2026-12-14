@@ -422,6 +422,12 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert.equal(await p.locator('section[aria-label="狀態效果管理"]').count(),1);
   const native=p.locator('#psConditionEditor [data-session-condition="blinded"]');
   assert(await native.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+  await p.locator('.ps-jump-scroll [data-ps-jump="psCurrentConditions"]').click();
+  await record.focus();
+  await p.keyboard.press("Enter");
+  assert(await p.locator("#psConditionEditor").evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Tab");
+  assert(await native.evaluate(e=>document.activeElement===e));
   await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
  }else{
   assert(await p.locator('#psCurrentConditions [data-ps-jump="psConditionEditor"]').isHidden());
