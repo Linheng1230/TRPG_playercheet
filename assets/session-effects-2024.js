@@ -241,8 +241,13 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
  container.querySelectorAll("[data-session-save]").forEach(b=>b.addEventListener("click",()=>apply(()=>resolve(play,b.dataset.sessionSave==="success"))));
  container.querySelectorAll("[data-session-condition]").forEach(b=>b.addEventListener("click",e=>{
   const id=b.dataset.sessionCondition;
+  const keepRuleOpen=b.closest("#psConditionEditor")&&b.nextElementSibling?.open;
   apply(()=>setCondition(play,id,!play.conditions2024[id]));
-  if(e.detail===0&&!b.isConnected)container.querySelector(`[data-session-condition="${id}"]`)?.focus({preventScroll:true});
+  if(!b.isConnected&&(keepRuleOpen||e.detail===0)){
+   const replacement=container.querySelector(`[data-session-condition="${id}"]`);
+   if(keepRuleOpen&&replacement?.nextElementSibling)replacement.nextElementSibling.open=true;
+   if(e.detail===0)replacement?.focus({preventScroll:true});
+  }
  }));
  container.querySelector("#sessionExhaustion")?.addEventListener("change",e=>apply(()=>exhaustion(play,Number(e.target.value))));
  const dialog=container.querySelector("#sessionConditionDialog"),title=dialog?.querySelector("#sessionConditionDialogTitle"),body=dialog?.querySelector("[data-session-dialog-body]"),remove=dialog?.querySelector("[data-session-remove]");

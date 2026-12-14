@@ -432,11 +432,16 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="true"));
   await p.keyboard.press("Tab");
   assert(await native.locator("../details/summary").evaluate(e=>document.activeElement===e));
+  const rule=native.locator("../details");
+  await p.keyboard.press("Enter");
+  assert(await rule.evaluate(e=>e.open));
   await p.keyboard.press("Shift+Tab");
   assert(await native.evaluate(e=>document.activeElement===e));
   await p.keyboard.press("Space");
   assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="false"));
+  assert(await rule.evaluate(e=>e.open),"removing a condition keeps its open explanation");
   await p.keyboard.press("Enter");
+  assert(await rule.evaluate(e=>e.open),"applying a condition keeps its open explanation");
   const chip=section.locator('[data-session-chip="blinded"]');
   await chip.focus();
   await p.keyboard.press("Enter");
