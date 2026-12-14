@@ -451,6 +451,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await record.evaluate(e=>e.isConnected);
   await p.waitForFunction(()=>document.activeElement?.dataset.psJump==="psConditionEditor");
   assert.equal(await chip.count(),0);
+  const undo=p.locator('button[data-ps-action="undo"]');
+  await undo.focus();
+  await p.keyboard.press("Enter");
+  const undoStatus=p.locator(".ps-undo-row small");
+  await p.waitForFunction(()=>document.activeElement.matches(".ps-undo-row small"));
+  assert.match(await undoStatus.innerText(),/尚無可撤銷操作/);
+  assert(await chip.isVisible(),"undo restores the actual condition on the same character");
+  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
+  await p.keyboard.press("Tab");
+  assert(await p.evaluate(()=>document.activeElement.matches(".ps-section summary")&&!document.activeElement.closest(".ps-jump-nav")));
+  await native.click();
+  assert.equal(await chip.count(),0);
   await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
  }else{
   assert(await p.locator('#psCurrentConditions [data-ps-jump="psConditionEditor"]').isHidden());

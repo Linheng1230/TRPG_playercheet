@@ -9780,7 +9780,13 @@ function renderPlayStatusTab(){
    const r=undo?.undo(S,maxHP);
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
    if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;toast("無法儲存撤銷，已保留原狀態");return}
-   renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);return;
+   renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);
+   if(firstLevelPlayHelp&&e.detail===0&&matchMedia("(max-width: 699px)").matches)requestAnimationFrame(()=>{
+    if(document.activeElement!==document.body)return;
+    const status=root.querySelector(".ps-undo-row small");
+    if(status){status.tabIndex=-1;status.focus({preventScroll:true});}
+   });
+   return;
   }
   if(action==="house-scroll"||action==="house-scroll-unlock"){
    const items=window.MagicItemImport5R;
