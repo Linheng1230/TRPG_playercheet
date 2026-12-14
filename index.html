@@ -1936,7 +1936,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261207-summon-ref-v4"></script>
-<script src="assets/play-status-rest-5r.js?v=97fa75c30d75e9ef"></script>
+<script src="assets/play-status-rest-5r.js?v=9c2f860cc519eb13"></script>
 <script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
@@ -9883,7 +9883,7 @@ function renderPlayStatusTab(){
    if(!rest){toast("休息功能尚未載入，請重新整理網頁");return}
    rest.open(action==="rest-short"?"short":"long",{
     state:Object.assign({},S,{className:S.cls.n}),maxHP:maxHP-(window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0),hitDie:S.cls.hd,
-    conMod:mod(finalScore("con")??10),originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
+    conMod:mod(finalScore("con")??10),beginnerRestHelp:firstLevelPlayHelp,originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
     diceTypes:S.ruleset==="2014"?Object.entries(S.classLevels||{}).map(([name,level])=>({name,level,hitDie:CLASSES.find(c=>c.n===name)?.hd||S.cls.hd})):[],
     resources:[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources(),...(window.WowPrivateCreatorProjection?.restResources?.(wowPrivateProvider5R())||[])],slots:playStatusSlots(),
     longRestChoice:action==="rest-long"&&S.spConfirmed&&wowBloodCantripChoices5R().length?{label:"血精靈：長休後戲法",current:S.spChoices.wowBloodCantrip,options:wowBloodCantripChoices5R()}:null,
