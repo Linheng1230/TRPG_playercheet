@@ -346,7 +346,24 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }})};
  });
  try{
-  await combined.click();
+  const priorViewport=p.viewportSize();
+  if(width<700){
+   await p.setViewportSize({width,height:520});
+   await combined.scrollIntoViewIfNeeded();
+   if(pathway==="quiz")await combined.click();
+   else {await combined.focus();await p.keyboard.press("Enter");}
+   await p.waitForFunction(()=>{
+    const choices=document.querySelector("#psActions [data-basic-weapon-choices]:not([hidden])");
+    const result=choices?.previousElementSibling;
+    const controls=[result,...(choices?.querySelectorAll("button")||[])];
+    return controls.length===3&&controls.every(el=>{
+     if(!el)return false;
+     const r=el.getBoundingClientRect();
+     return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    });
+   });
+   await p.setViewportSize(priorViewport);
+  }else await combined.click();
   const hit=weapon.getByRole("button",{name:"命中",exact:true});
   const miss=weapon.getByRole("button",{name:"未命中",exact:true});
   assert.equal(await receipt.innerText(),"命中總值 16，請 DM 確認。");
@@ -395,10 +412,10 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await skill.focus();
   await p.keyboard.press("Enter");
   assert((await loc(".sd-result").innerText()).includes("1d20"));
-  assert(await loc("#sharedDicePanel").evaluate(e=>e.contains(document.activeElement)));
+  await p.waitForFunction(()=>document.activeElement.matches("#sharedDicePanel [data-sd-close]"));
   await p.keyboard.press("Escape");
   assert(await loc("#sharedDicePanel").isHidden());
-  assert(await skill.evaluate(e=>document.activeElement===e));
+  await p.waitForFunction(e=>document.activeElement===e,await skill.elementHandle());
  }else{
   await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
  }
