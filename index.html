@@ -9752,6 +9752,16 @@ function renderPlayStatusTab(){
   root.dataset.psJumpResizeBound="1";
  }
  root.onclick=e=>{
+  const attack=e.target.closest("#psActions button[data-basic-weapon-roll]");
+  if(firstLevelPlayHelp&&attack&&root.contains(attack)&&matchMedia("(max-width: 699px)").matches){
+   const card=attack.closest("[data-basic-weapon]"),character=S;
+   requestAnimationFrame(()=>{
+    const choices=card?.querySelector("[data-basic-weapon-choices]");
+    if(S!==character||!attack.isConnected||!attack.getClientRects().length||!choices||choices.hidden)return;
+    const overflow=choices.getBoundingClientRect().bottom-innerHeight+12;
+    if(overflow>0)window.scrollBy({top:overflow,behavior:"instant"});
+   });
+  }
   const skill=e.target.closest("#psSkills button[data-sd-expr]");
   if(firstLevelPlayHelp&&skill&&root.contains(skill)&&e.detail===0&&matchMedia("(max-width: 699px)").matches){
    const character=S;
