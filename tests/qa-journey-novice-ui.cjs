@@ -531,7 +531,10 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }),"keep the existing conditions shortcut visible and tappable");
   const previousViewport=p.viewportSize();
   await p.setViewportSize({width,height:520});
-  await savingJump.click();
+  if(pathway==="direct"){
+   await savingJump.focus();
+   await p.keyboard.press("Enter");
+  }else await savingJump.click();
   const saveHelp=p.locator("#psSavingThrows [data-ps-save-help]");
   assert.match(await saveHelp.innerText(),/豁免抵抗危險.*DM 指定的屬性/);
   const save=p.locator('#psSavingThrows [data-sd-label="力量豁免"]');
@@ -546,9 +549,17 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }));
   assert.equal(await save.getAttribute("data-sd-expr"),"1d20+5");
   const before=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
-  await save.click();
+  if(pathway==="direct"){
+   assert(await save.evaluate(e=>document.activeElement===e),"saving throw shortcut should target the actual save, not a plain check or the rail");
+   await p.keyboard.press("Enter");
+   await p.waitForFunction(()=>document.activeElement.matches("#sharedDicePanel [data-sd-close]"));
+  }else await save.click();
   assert.match(await loc(".sd-history .sd-result").innerText(),/力量豁免/);
-  await click("[data-sd-close]");
+  if(pathway==="direct"){
+   await p.keyboard.press("Escape");
+   assert(await loc("#sharedDicePanel").isHidden());
+   await p.waitForFunction(e=>document.activeElement===e,await save.elementHandle());
+  }else await click("[data-sd-close]");
   await dexSave.click();
   assert.match(await loc(".sd-history .sd-result").innerText(),/敏捷豁免/);
   assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),before);
