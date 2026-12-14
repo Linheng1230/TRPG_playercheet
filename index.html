@@ -9752,6 +9752,28 @@ function renderPlayStatusTab(){
   root.dataset.psJumpResizeBound="1";
  }
  root.onclick=e=>{
+  const skill=e.target.closest("#psSkills button[data-sd-expr]");
+  if(firstLevelPlayHelp&&skill&&root.contains(skill)&&e.detail===0&&matchMedia("(max-width: 699px)").matches){
+   const character=S;
+   requestAnimationFrame(()=>{
+    const panel=document.getElementById("sharedDicePanel"),close=panel?.querySelector("[data-sd-close]");
+    if(!close||panel.hidden||S!==character||document.activeElement!==skill)return;
+    const handoff=new AbortController();
+    const stop=()=>{closed.disconnect();handoff.abort();};
+    const closed=new MutationObserver(()=>{
+     if(!panel.hidden)return;
+     stop();
+     if(S===character&&skill.isConnected&&skill.getClientRects().length&&document.activeElement===document.querySelector("#sharedDiceDock .sd-toggle"))
+      skill.focus({preventScroll:true});
+    });
+    closed.observe(panel,{attributes:true,attributeFilter:["hidden"]});
+    panel.addEventListener("focusout",ev=>{
+     if(!panel.hidden&&!panel.contains(ev.relatedTarget))stop();
+    },{signal:handoff.signal});
+    close.focus({preventScroll:true});
+    if(document.activeElement!==close)stop();
+   });
+  }
   const jump=e.target.closest("button[data-ps-jump]");
   if(jump&&root.contains(jump)){
    const target=document.getElementById(jump.dataset.psJump);
