@@ -120,6 +120,37 @@ async function startServer(){
    }finally{window.grantedSpells2024=original;S.prepared=oldPrepared}
   },basics.names.Shield);
   assert(noImpliedSlot.cards>=1&&noImpliedSlot.slotLinks===0,"feature-only grant must not imply spell slot eligibility");
+  const ritualOnly=await page.evaluate(()=>{
+   const detect=SPELLS.find(sp=>sp.eng==="Detect Magic")?.n;
+   const nonRitual=SPELLS.find(sp=>sp.eng==="False Life")?.n;
+   const oldBook=S.spellbook,oldPrepared=S.prepared;
+   function cards(name){
+    const doc=new DOMParser().parseFromString(playStatusActionDeckHTML(),"text/html");
+    return [...doc.querySelectorAll("[data-ps-action-spell]")].filter(c=>c.querySelector(".ps-ad-static-name")?.textContent?.includes(name)).map(c=>({
+     group:c.closest("[data-ps-action-group]")?.dataset.psActionGroup,
+     text:c.textContent,
+     slot:!!c.querySelector('[data-ps-jump="psSlots"]')
+    }));
+   }
+   try{
+    S.spellbook=new Set([detect,nonRitual]);
+    const slots=JSON.stringify(S.slotsUsed);
+    const unprepared=cards(detect),ineligible=cards(nonRitual);
+    S.prepared=new Set([...oldPrepared,detect]);
+    const prepared=cards(detect);
+    return {detect,nonRitual,unprepared,ineligible,prepared,slotsUnchanged:slots===JSON.stringify(S.slotsUsed)};
+   }finally{S.spellbook=oldBook;S.prepared=oldPrepared;}
+  });
+  assert(ritualOnly.detect&&ritualOnly.nonRitual);
+  assert.equal(ritualOnly.unprepared.length,1);
+  assert.equal(ritualOnly.unprepared[0].group,"other");
+  assert.match(ritualOnly.unprepared[0].text,/另加 10 分鐘，不耗法術位/);
+  assert.equal(ritualOnly.unprepared[0].slot,false);
+  assert.equal(ritualOnly.ineligible.length,0,"unprepared non-rituals cannot be cast");
+  assert.equal(ritualOnly.prepared.length,1,"preparing a book ritual cannot duplicate it");
+  assert.equal(ritualOnly.prepared[0].slot,true,"ordinary casting remains available after preparation");
+  assert(ritualOnly.slotsUnchanged,"reading a spell card cannot spend a slot");
+
   const longer=page.locator('#psActions [data-ps-action-group="other"]');
   assert.equal(await longer.getAttribute("open"),null,"longer casts collapsed by default");
   await longer.locator("summary.ps-ad-group-title").click();

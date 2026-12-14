@@ -68,14 +68,12 @@ function potionHealing(c,{mode,eligible,currentHp,maxHp,healingDice,modifier=0},
  integer(currentHp,"current HP");integer(maxHp,"maximum HP");integer(modifier,"healing modifier");
  if(currentHp<0||maxHp<1||currentHp>maxHp||!Array.isArray(healingDice)||!healingDice.length)throw new RangeError("Invalid healing input");
  const terms=healingDice.map(term);
- // 2024 bonus action and optional HOUSE RULE main Action both roll normally.
- // Only the existing unhurried out-of-combat house option maximizes dice.
- const maximum=mode==="out-of-combat";
+ // EQUIP-003, 2026-12-07: all modes roll normally, including legacy out-of-combat callers.
  const plan=damagePlan(c,{kind:"nonattack",base:terms,modifier});
- const receipt=maximum?null:(typeof options?.rollReceipt==="function"?options.rollReceipt(plan.expression):dice.roll(plan.expression,options));
- if(!maximum&&(!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<terms.reduce((n,t)=>n+t.count,modifier)||receipt.total>terms.reduce((n,t)=>n+t.count*t.faces,modifier)))throw new Error("Invalid healing dice receipt");
- const rawHealing=maximum?terms.reduce((n,t)=>n+t.count*t.faces,modifier):receipt.total;
- return {status:"resolved",rawHealing,healing:Math.max(0,Math.min(rawHealing,maxHp-currentHp)),consumePotion:true,maximum,receipt};
+ const receipt=typeof options?.rollReceipt==="function"?options.rollReceipt(plan.expression):dice.roll(plan.expression,options);
+ if((!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<terms.reduce((n,t)=>n+t.count,modifier)||receipt.total>terms.reduce((n,t)=>n+t.count*t.faces,modifier)))throw new Error("Invalid healing dice receipt");
+ const rawHealing=receipt.total;
+ return {status:"resolved",rawHealing,healing:Math.max(0,Math.min(rawHealing,maxHp-currentHp)),consumePotion:true,maximum:false,receipt};
 }
 // EQUIP-003 / COMBAT-002: only the cross-list route. The caller must own
 // scroll identity, scroll-specific cooldown, inventory and the actual cast.

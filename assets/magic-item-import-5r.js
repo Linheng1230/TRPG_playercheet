@@ -358,16 +358,25 @@ const healingPotions=Object.freeze({
  "potion-of-supreme-healing|xdmg":{count:10,modifier:20}
 });
 function housePotionEnabled(s){return window.HouseRulesP0?.enabled(s?.ruleset,s?.houseP0?.profile)===true}
+function readyPotionCopy(s,id,qty){
+ const stored=detailMap(s)[id];
+ for(let i=qty-1;i>=0;i--)if(!Array.isArray(stored)||bagIndex(stored[i]?.bagIndex)===null)return i;
+ return -1;
+}
 function playPotionHTML(s){
  if(!housePotionEnabled(s)||!window.HouseRulesCombat5R)return "";
  const list=rows(s).filter(r=>Object.hasOwn(healingPotions,r.id));
  if(!list.length)return "";
  const disabled=s.play?.hp<=0;
  return '<details class="play-box" data-house-potions><summary><b>房規治療藥水（自己使用）</b></summary>'+
- '<p>確認有合法行動、可取用藥水後使用。附贈動作依正常骰值治療；若附贈動作已使用，也可依房規改花主要動作喝藥水，仍正常擲骰、不會滿骰。只有場外有充裕時間才依另一條房規取最大值。每次消耗一瓶；若有已購買數量，優先註銷一筆購買退款資格。餵隊友由 DM 另行處理。</p>'+
+ '<p>戰鬥內外皆正常擲骰。可用附贈動作或主要動作喝藥水，每次消耗一瓶。</p>'+
  (disabled?'<p>目前 0 HP，不能自行喝藥水。</p>':"")+
- list.map(r=>'<div class="ps-line"><b>'+esc(name(r.x))+' ×'+r.qty+'</b><div class="ps-counter-actions">'+
- [["bonus","附贈動作"],["action","主要動作（房規）"],["out-of-combat","場外充裕時間（房規）"]].map(([mode,label])=>'<button type="button" data-ps-action="house-potion" data-ps-key="'+esc(r.id)+'" data-potion-mode="'+mode+'"'+(disabled?" disabled":"")+'>'+label+'</button>').join("")+'</div></div>').join("")+'</details>';
+ list.map(r=>{
+  const ready=readyPotionCopy(s,r.id,r.qty)!==-1;
+  return '<div class="ps-line"><b>'+esc(name(r.x))+' ×'+r.qty+'</b>'+
+   (!ready?'<span>先從次元袋取出一瓶。</span>':"")+'<div class="ps-counter-actions">'+
+   [["bonus","附贈動作"],["action","主要動作（房規）"]].map(([mode,label])=>'<button type="button" data-ps-action="house-potion" data-ps-key="'+esc(r.id)+'" data-potion-mode="'+mode+'"'+(!ready||disabled?" disabled":"")+'>'+label+'</button>').join("")+'</div></div>';
+ }).join("")+'</details>';
 }
 function consumeHealingPotion(s,{id,mode,eligible,maxHp},options){
  const spec=healingPotions[id],combat=window.HouseRulesCombat5R;
@@ -375,13 +384,20 @@ function consumeHealingPotion(s,{id,mode,eligible,maxHp},options){
  if(!Number.isSafeInteger(s.play.hp)||s.play.hp<=0||!Number.isSafeInteger(maxHp)||s.play.hp>maxHp)return {ok:false,message:"目前無法自行使用藥水"};
  const q=owned(s).find(x=>x.id===id)?.qty||0;
  if(!q)return {ok:false,message:"沒有此藥水"};
- const copy=copyDetails(s,id,q-1);
- if(copy?.bagIndex!=null)return {ok:false,message:"請先依法取出最後一瓶藥水"};
+ const index=readyPotionCopy(s,id,q);
+ if(index===-1)return {ok:false,message:"請先從次元袋取出一瓶藥水"};
  try{
   const draft={...s,gear:JSON.parse(JSON.stringify(s.gear)),play:JSON.parse(JSON.stringify(s.play))};
   const key="magic:"+id,bag=draft.gear.purchases||(draft.gear.purchases={});
   const paid=bag[key]??0,ledger=draft.gear.shopLedger||[];
   if(!Number.isSafeInteger(paid)||paid<0||paid>q||!Array.isArray(ledger)||ledger.filter(x=>x?.id===key).length>paid)throw new Error("購買收據與持有數量不一致，請由 DM 整理");
+  if(index!==q-1){
+   // Healing potions do not attune. Move only this copy to the existing
+   // tail-removal position, preserving all other copies in their old order.
+   const stored=detailMap(draft)[id].slice(0,q);
+   stored.push(...stored.splice(index,1));
+   draft.gear.magicItemDetails[id]=stored;
+  }
   if(!remove(draft,id))throw new Error("找不到藥水");
   if(paid){
    if(paid===1)delete bag[key];else bag[key]=paid-1;

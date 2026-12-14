@@ -87,6 +87,10 @@ nav.steps .nav-primary .nav-ux-steps-toggle{flex:0 0 auto;color:#f1d8ab}
 nav.steps .nav-ux-strip{position:absolute;left:0;right:0;top:100%;z-index:102;display:none!important;box-shadow:0 8px 18px rgba(0,0,0,.23)}
 nav.steps .nav-ux-strip.open{display:flex!important}
 @media(max-width:620px){nav.steps{mask-image:none;-webkit-mask-image:none}nav.steps .nav-primary{scrollbar-width:none}nav.steps .nav-primary button{min-height:44px;padding:10px 14px}}
+@media(max-width:400px){
+ body.wcs-inner #stepNav .nav-primary>button:nth-child(-n+3 of button:not(.nav-ux-back)){padding-inline:5px;gap:3px;min-height:44px}
+ body.wcs-inner #stepNav .nav-primary>button:nth-child(-n+3 of button:not(.nav-ux-back))::before{width:19px;height:19px}
+}
 
 nav.steps .nav-secondary{background:#342522;border-top:1px solid #60463a}
 nav.steps .nav-secondary button{flex:0 0 auto}
@@ -741,6 +745,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .ps-jump-nav{position:sticky;top:var(--ps-jump-top,80px);z-index:90;background:#f5ead4;border:1px solid #c2aa86;border-radius:9px;padding:6px 4px;box-shadow:0 3px 10px rgba(52,34,20,.08);margin-bottom:12px}
 .ps-jump-scroll{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 3px}
 .ps-jump-scroll button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:7px 13px;border-radius:999px;background:#efe2c8;color:#38281e;font-size:14px}
+@media(max-width:360px){#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4)){gap:2px}#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4))>button:nth-child(-n+5){padding-inline:5px;min-width:44px}}
+#psCurrentConditions [data-ps-jump="psConditionEditor"]{display:none}
+@media(max-width:699px){
+ #psCurrentConditions[data-ps-record-shortcut]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+ #psCurrentConditions[data-ps-record-shortcut] .session-current-heading{grid-column:1/-1}
+ #psCurrentConditions [data-ps-jump="psConditionEditor"]{display:inline-block;white-space:nowrap;min-height:44px}
+}
 .ps-jump-scroll button:hover,.ps-jump-scroll button:focus-visible{background:#e8d3a9;outline:2px solid #9a6029;outline-offset:1px}
 .ps-jump-target,#psCreatures{scroll-margin-top:calc(var(--ps-jump-top,80px) + var(--ps-jump-height,64px) + 16px)}
 .ps-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:#342722;color:#fff4db;border-radius:10px;margin-bottom:12px}
@@ -757,6 +768,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .ps-ability{border:1px solid #d1bb98;background:#fffdf6;text-align:center;border-radius:8px;padding:9px 3px;min-width:0}
 .ps-ability b{display:block;font-size:24px;color:#6b291e}
 .ps-ability span{font-size:14px;font-weight:700;color:#433323}
+#psSavingThrows [data-ps-save-help]{display:block;margin:0 0 8px;color:#5b4a39;font-size:13px;line-height:1.4}
 .ps-ability small{display:block;font-size:12px;color:#5b4a39;line-height:1.5}
 .ps-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .ps-controls input{grid-column:1/-1;min-height:44px;width:100%;font:inherit;font-size:18px;color:#282019;background:#fff;border:1px solid #9a8060;border-radius:7px;padding:8px 12px}
@@ -1417,20 +1429,14 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .hp-card5r[data-role="secondary"]{border-color:#557c69;box-shadow:inset 0 0 0 1px #557c69}
 .hp-card-title5r{display:flex;align-items:center;gap:10px}
 .hp-card-title5r img{width:46px;height:46px;object-fit:contain;flex:none;border-radius:9px}
-.hp-card-art5r{width:100%;height:clamp(100px,10vw,130px);display:block;object-fit:cover;object-position:center 54%;border-radius:7px;background:#f1e9d8}
+.hp-card-art5r{width:100%;height:auto;aspect-ratio:16 / 10;display:block;object-fit:cover;object-position:center;border-radius:7px;background:#f1e9d8}
 .hp-role5r{display:inline-block;margin:5px 0 0;padding:1px 7px;border-radius:999px;background:#f4e3d5;color:#703f25;font-size:13px;font-weight:700}
 .hp-card5r[data-role="secondary"] .hp-role5r{background:#e4eee5;color:#36594b}
-.hp-availability5r{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:#f2e6d1;color:#69481d;font-weight:700}
-.hp-status5r[data-live="trial"] .hp-availability5r{background:#e2eee3;color:#31563f}
-.hp-status5r .hp-availability5r::before{content:"";width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
-.hp-status5r[data-live="trial"] .hp-availability5r::before{background:currentColor}
 .hp-card-title5r h4{font-family:var(--serif);font-size:21px;font-weight:750;color:var(--pc);margin:0;line-height:1.3}
-.hp-card-title5r span{color:#655847;font-size:14px;display:block}
 .hp-example5r{background:#f1e9d8;border-radius:7px;padding:9px 10px;display:grid;gap:4px;font-size:15px;color:#453728}
 .hp-example5r b{color:#6d4827;font-size:14px}
+.hp-details5r summary{cursor:pointer;color:#634621;font-weight:700;padding:6px 0}
 .hp-tools5r{font-size:14px;color:#534837;line-height:1.55}
-.hp-status5r{font-size:14px;line-height:1.5;color:#795022;margin-top:auto}
-.hp-status5r[data-live="trial"]{color:#365e48;font-weight:650}
 .hp-note5r{border-left:3px solid #997b4b;padding:10px 12px;background:#f0e8d6;font-size:15px;color:#493a2b;line-height:1.65;border-radius:5px}
 .hp-note5r summary{cursor:pointer;font-weight:700;color:#634621;padding:5px 0}
 .hp-rank-table5r{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;color:#443526}
@@ -1451,7 +1457,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=20261121-lorebook-pc-v1">
-<link rel="stylesheet" href="./assets/site-update-notice.css?v=1">
+<link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
 <link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261206-guide">
@@ -1915,7 +1921,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261207-summon-ref-v1"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
-<script src="assets/magic-item-import-5r.js?v=20261208-condition-cards"></script>
+<script src="assets/magic-item-import-5r.js?v=fd10b04787baa5248"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1938,19 +1944,19 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=20261208-1">
-<script src="assets/session-effects-2024.js?v=20261120-watercolor-v1"></script>
+<script src="assets/session-effects-2024.js?v=20261214-condition-dialog-focus"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
 <script src="assets/house-rules-p0-5r.js?v=a4aee83de6d34dc0"></script>
-<script src="assets/house-rules-combat-5r.js?v=3"></script>
-<script src="assets/shared-dice-ui.js?v=d257b070337ae15b"></script>
+<script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
+<script src="assets/shared-dice-ui.js?v=c541f6a76f09e5c5"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
-<script src="assets/play-action-deck-5r.js?v=a9564b18f19bb46f"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=20261208-spell-condition-cards-v1"></script>
+<script src="assets/play-action-deck-5r.js?v=a345b135347c58e5"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=a4e283977d675ca4"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -2605,7 +2611,7 @@ const SUBD={
 "荒野形貌":"選擇貓頭鷹(黑暗視覺與短距飛行)、豹(攀爬速度)、鮭魚(游泳速度)之一,可在長休時更換。",
 "自然語者":"你恆定準備與動物交談與巨獸感應,每長休各可免費施放一次。",
 "荒野偉力":"選擇獵隼(長時飛行)、雄獅(狂暴時以吼聲撂倒周圍敵人)、公羊(擊中目標可將其推倒)之一。",
-"世界樹活力":window.ZIZI_5R_FULL_FEATURE_RULES["野蠻人|世界樹之道|世界樹活力|3"],
+"世界樹活力":window.ZIZI_5R_FULL_FEATURE_RULES?.["野蠻人|世界樹之道|世界樹活力|3"]??"規則暫時無法載入，請重新整理後查閱。",
 "世界樹枝幹":"狂暴期間近戰攻擊距離增加 10 呎;命中後可用反應將目標傳送至 30 呎內你可見的空處。",
 "重擊之根":"狂暴期間,你以近戰武器命中的目標須進行力量豁免,失敗則被推離你 15 呎。",
 "沿樹旅行":"狂暴期間可用附贈動作傳送至60呎內可見未佔據空間。另可在狂暴期間用動作選擇至多=體質調整值名(至少1名)你可見的自願生物,與你一同進入世界樹分支位面並視同完成短休;狂暴結束時回到原位置。此群體休息每長休1次。",
@@ -7238,12 +7244,12 @@ function houseProfessionSummaryText5R(){
 }
 
 const houseProfessionGuide5R=Object.freeze({
- gathering:{tag:"提供全隊製作材料",desc:"探索野外、狩獵或休整時尋找材料，交給自己或隊友加工。適合喜歡探索與支援隊伍的玩家。",examples:"草藥、礦石、皮革、魚獲、特殊素材",tools:"依素材使用對應工具或技能，例如草藥工具。",status:"草藥採集已驗；其他素材待接入。",live:"trial",color:"#466348"},
- alchemy:{tag:"藥水與消耗品",desc:"把採集或購得的材料變成冒險補給，適合想幫隊伍準備治療與應急用品的玩家。",examples:"治療藥水、解毒劑、其他藥劑",tools:"房規初階治療藥水可用鍊金工具或草藥工具；其他配方依需求。",status:"治療藥水已驗；其他藥劑待接入。",live:"trial",color:"#963c42"},
- smithing:{tag:"武器與防具",desc:"加工金屬，製作或修理武器、護甲與盾牌，適合想準備裝備、支援前線的玩家。",examples:"匕首、盾牌、金屬武器與防具",tools:"依配方使用鐵匠工具等。",status:"配方規劃中。",color:"#725035"},
- enchanting:{tag:"魔法物品與強化",desc:"依配方及魔法資格製作魔法物品或加入魔法效果；不等於免費施法或直接提升傷害。",examples:"魔杖、魔法飾品、符文、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",status:"配方規劃中。",color:"#65457d"},
- crafting:{tag:"實用裝備與工具",desc:"加工布料、皮革、木材等，製作探索需要的實用道具，適合喜歡準備工具與解決問題的玩家。",examples:"皮甲、長袍、背包、機關與工具",tools:"依配方使用皮革、織工、木工或修補匠工具。",status:"配方規劃中。",color:"#365f73"},
- cooking:{tag:"飲食與冒險補給",desc:"利用食材準備旅途餐點及隊伍補給，未來可依核准配方提供特殊餐點。",examples:"口糧、料理、特殊餐點",tools:"依配方使用廚具或釀酒用品。",status:"配方與餐點效果規劃中。",color:"#8a5b28"}
+ gathering:{desc:"取得野外素材，供自己或隊友使用。",examples:"草藥、礦石、皮革",tools:"依素材使用對應工具或技能，例如草藥工具。",color:"#466348"},
+ alchemy:{desc:"把原料製成冒險補給。",examples:"治療藥水、解毒劑",tools:"房規初階治療藥水可用鍊金工具或草藥工具；其他配方依需求。",color:"#963c42"},
+ smithing:{desc:"用金屬製作或修理裝備。",examples:"匕首、盾牌、護甲",tools:"依配方使用鐵匠工具等。",color:"#725035"},
+ enchanting:{desc:"製作帶有魔法效果的物品。",examples:"魔杖、飾品、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",color:"#65457d"},
+ crafting:{desc:"用布料、皮革或木材製作道具。",examples:"皮甲、長袍、背包",tools:"依配方使用皮革、織工、木工或修補匠工具。",color:"#365f73"},
+ cooking:{desc:"為隊伍準備旅途餐點。",examples:"口糧、料理",tools:"依配方使用廚具或釀酒用品。",color:"#8a5b28"}
 });
 
 function renderHouseProfessionCreator5R(){
@@ -7256,14 +7262,13 @@ function renderHouseProfessionCreator5R(){
   const d=houseProfessionGuide5R[p.id],role=v.primary===p.id?"primary":v.secondary===p.id?"secondary":"none";
   const picked=role==="primary"?"已選主要":role==="secondary"?"已選次要":"";
   const artBase="assets/art/house-professions/v1/"+p.id;
-  const badge=d.live==="trial"?"隔離試玩已驗證":"尚未開放";
-  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4><span>'+d.tag+'</span>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>可以做什麼（代表用途）</b><span>'+d.examples+'</span></div><div class="hp-tools5r"><strong>贈送一套工具＋對應熟練：</strong>'+window.HouseRulesP0.professionToolMap[p.id].map(t=>displayName5R("tools",t)).join("、")+'<br><strong>其他資格：</strong>'+d.tools+'</div><div class="hp-status5r" data-live="'+(d.live||"planned")+'">'+'<span class="hp-availability5r">'+badge+'</span> ' +d.status+'</div></article>';
+  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>例如</b><span>'+d.examples+'</span></div><details class="hp-details5r"><summary>工具與資格</summary><div class="hp-tools5r"><strong>贈送工具與熟練：</strong>'+window.HouseRulesP0.professionToolMap[p.id].map(t=>displayName5R("tools",t)).join("、")+'<br><strong>其他資格：</strong>'+d.tools+'</div></details></article>';
  }).join("");
  const rankRows=[[1,4,"學徒","普通","普通"],[5,8,"熟練工","非普通","非普通"],[9,12,"專家","稀有","非普通"],[13,16,"工匠","極稀有","非普通"],[17,20,"大師","傳奇","非普通"]];
  const table=rankRows.map(([a,b,n,main,sub])=>'<tr aria-current="'+(S.level>=a&&S.level<=b)+'"><td>Lv'+a+'–'+b+' '+n+'</td><td>'+main+'</td><td>'+sub+'</td></tr>').join("");
- host.innerHTML='<h3>生活技能（選用）</h3><p>先閱讀下方六種專業的用途，再選一主一副。主要專業可成長至更高階，次要專業最多非普通。也可以不選，不影響戰鬥能力。</p>'+
- '<div class="hp-slots5r"><div class="hp-slot5r"><label for="houseProfessionPrimary">主要專業 · 完整成長</label><select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,null)+'</select></div><div class="hp-slot5r"><label for="houseProfessionSecondary">次要專業 · 輔助專業</label><select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></div></div>'+
- '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><b>選擇後怎麼使用？</b> 每項專業贈送一套對應工具及該工具熟練，直接加入角色裝備，不扣金幣。更換專業時交換原贈工具；已遺失或移除的贈品不會重複發放，也不能透過商店退款。熟練不重複計算，其他配方資格仍須滿足。不增加屬性、不占生活或戰鬥專長。網站目前記錄選擇及階級，尚未提供採集與製作操作。<details><summary>查看各等級解鎖的製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
+ host.innerHTML='<h3>生活技能（選用）</h3><p>可選一主一副；各送一套工具和對應熟練。</p><p data-profession-web-scope>網站記錄專業和工具；採集與製作由 DM 裁定。</p>'+
+ '<div class="hp-slots5r"><div class="hp-slot5r"><label for="houseProfessionPrimary">主要專業</label><select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,null)+'</select></div><div class="hp-slot5r"><label for="houseProfessionSecondary">次要專業</label><select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></div></div>'+
+ '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><details><summary>選了會拿到什麼？</summary><p>每項專業送一套工具及對應熟練，不扣金幣。換專業會交換原贈工具；遺失不補發，也不能退款。不增加屬性、不占專長。配方另有資格。</p></details><details><summary>查看房規製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
  const change=slot=>{
   if(!houseP0Enabled()||!S.cls)return;
   const old=S.houseP0.professionChoices,oldGear=S.gear,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
@@ -9546,7 +9551,12 @@ function buildPlayStatusJumpNav(root){
   else rail.append(button);
  };
  add(root.querySelector("#psSkills"),"技能檢定");
- if(window.matchMedia("(max-width: 699px)").matches)add(root.querySelector("#psStats"),"先攻");
+ const saves=root.querySelector("#psSavingThrows");
+ const compact=!!saves&&window.matchMedia("(max-width: 360px)").matches;
+ if(window.matchMedia("(max-width: 699px)").matches){
+  add(root.querySelector("#psStats"),"先攻");
+  add(saves,"豁免");
+ }
  let next=0;
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.
  for(const section of root.querySelectorAll(".ps-section,.ps-secondary-stats,.ps-rest-shortcuts,.session-current")){
@@ -9554,7 +9564,7 @@ function buildPlayStatusJumpNav(root){
   const heading=section.querySelector(":scope > h3, :scope > summary");
   if(!heading&&!section.matches(".ps-rest-shortcuts,.session-current"))continue;
   if(!section.id)section.id="psSectionJump"+(++next);
-  const names={psActions:"行動速查",psResources:"職業資源",psCurrentConditions:"目前狀態",psRest:"短休／長休",psStats:"數值速查"};
+  const names={psActions:"行動速查",psResources:"職業資源",psCurrentConditions:compact?"狀態":"目前狀態",psRest:"短休／長休",psStats:"數值速查"};
   const label=names[section.id]||heading?.textContent.trim().replace(/\s*已記錄\s+\d+\s*筆.*$/,"")||"";
   if(!label)continue;
   add(section,label);
@@ -9594,14 +9604,23 @@ function renderPlayStatusTab(){
  const safe=x=>escFeatureHTML(String(x??""));
  const undoRecord=window.PlayStatusUndo5R?.available(S,maxHP);
  const stat=(name,value,note="",roll=null)=>`<div class="ps-stat"><div class="ps-label">${safe(name)}</div><div class="ps-value">${roll==null?safe(value):creatorDiceD20(roll,name,fmt(roll))}</div>${note?`<div class="ps-caption">${safe(note)}</div>`:""}</div>`;
+ const firstLevelPlayHelp=S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)&&S.level===1;
+ const initiativeNote=initiative?(firstLevelPlayHelp?[
+  "開戰時擲，總值高的先行動。",
+  ...initiative.parts.map(({label,amount})=>(label==="敏捷"?"敏捷調整值":label==="警覺"?"警覺（熟練）":label)+" "+fmt(amount)),
+  ...(d20Penalty?["力竭 "+fmt(d20Penalty)]:[]),
+  ...initiative.notes
+ ].join(" "):d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:initiative.notes?.length?"擲骰有特殊規則":""):"";
  const summary=[
-  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiative?(d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:(initiative.notes?.length?"擲骰有特殊規則":"")):"",initiative?affectedD20(initiative.total):null),
+  stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiativeNote,initiative?affectedD20(initiative.total):null),
   stat("熟練加值",fmt(pb())),
   stat("被動察覺",passivePerceptionTotal()??"—")
  ].join("");
+ const proficientSaves=firstLevelPlayHelp?saveProfSet():null;
  const abilities=ABILITIES.map(a=>{
   const v=finalScore(a.k),base=v==null?null:mod(v),sv=saveTotal(a.k),shown=base==null?null:affectedD20(base),shownSave=sv==null?null:affectedD20(sv);
-  const detail=d20Penalty?`屬性 ${v??"—"} · 基礎調整值 ${base==null?"—":fmt(base)} → D20 ${shown==null?"—":fmt(shown)} · 豁免 ${sv==null?"—":fmt(sv)} → ${shownSave==null?"—":fmt(shownSave)}`:`屬性 ${v??"—"} · 豁免 ${sv==null?"—":fmt(sv)}`;
+  const training=proficientSaves?.has(a.k)?pb():0;
+  const detail=firstLevelPlayHelp&&base!=null&&sv!=null&&!d20Penalty&&sv===base+training?`${v} → 調整值 ${fmt(base)} · ${training?`熟練 ${fmt(training)}`:"未熟練"}`:d20Penalty?`屬性 ${v??"—"} · 基礎調整值 ${base==null?"—":fmt(base)} → D20 ${shown==null?"—":fmt(shown)} · 豁免 ${sv==null?"—":fmt(sv)} → ${shownSave==null?"—":fmt(shownSave)}`:`屬性 ${v??"—"} · 豁免 ${sv==null?"—":fmt(sv)}`;
   return `<div class="ps-ability"><span>${safe(a.n)}</span><b>${creatorDiceD20(shown,a.n+"檢定",shown==null?"—":fmt(shown))}</b><small>${safe(detail)}</small>${shownSave==null?"":creatorDiceD20(shownSave,a.n+"豁免","豁免 "+fmt(shownSave))}</div>`;
  }).join("");
  const counter=(type,key,label,max,used,help=null)=>{
@@ -9666,7 +9685,7 @@ function renderPlayStatusTab(){
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
 	  ${spells.length>1?`<div class="ps-section"><h3>各職業施法數值</h3>${spells.map(x=>`<div class="ps-line"><b>${safe(x.name)}</b> DC ${x.dc} · 命中 ${fmt(affectedD20(x.attack))}${d20Penalty?`（基礎 ${fmt(x.attack)} · 力竭 ${fmt(d20Penalty)}）`:""}</div>`).join("")}</div>`:""}
-	  <section class="ps-section"><h3>屬性調整值／豁免</h3><div class="ps-abilities">${abilities}</div></section>
+	  <section ${firstLevelPlayHelp?'id="psSavingThrows" ':""}class="ps-section"><h3>屬性調整值／豁免</h3>${firstLevelPlayHelp?'<small data-ps-save-help>用豁免抵抗危險。擲 DM 指定的屬性。</small>':""}<div class="ps-abilities">${abilities}</div></section>
 	  ${DND5RSessionEffects.projectionHTML(pl,S.ruleset,speed?.total||0,COMBAT_CONDITIONS_5R)}
   <section id="psLife" class="ps-section ps-jump-target"><h3>生命值與生命骰</h3>
    <div class="ps-vitals-grid">
@@ -9704,6 +9723,17 @@ function renderPlayStatusTab(){
   if(primaryAnchor&&section){primaryAnchor.insertAdjacentElement("afterend",section);primaryAnchor=section;}
  }
  if(!slots.length)root.querySelector("#psSlots")?.remove();
+ if(firstLevelPlayHelp){
+  const current=root.querySelector("#psCurrentConditions");
+  const editor=root.querySelector('section[aria-label="狀態效果管理"]');
+  if(current&&editor){
+   editor.id="psConditionEditor";
+   current.dataset.psRecordShortcut="";
+   const empty=current.querySelector(".session-current-empty");
+   if(empty)empty.textContent="沒有狀態或專注。";
+   current.querySelector(".session-current-chips")?.insertAdjacentHTML("afterend",'<button type="button" data-ps-jump="psConditionEditor" aria-controls="psConditionEditor">記錄狀態</button>');
+  }
+ }
  buildPlayStatusJumpNav(root);
  root.querySelector("#psHPAmount").value=oldHPAmount;
  const effectBefore=window.PlayStatusUndo5R?.snapshot(S);
@@ -9732,6 +9762,15 @@ function renderPlayStatusTab(){
    if(target.tagName==="DETAILS")target.open=true;
    for(let parent=target.parentElement;parent&&parent!==root;parent=parent.parentElement){if(parent.tagName==="DETAILS")parent.open=true;}
    target.scrollIntoView({behavior:"auto",block:"start"});
+   if((target.id==="psSavingThrows"||target.id==="psConditionEditor")&&matchMedia("(max-width: 699px)").matches){
+    const rail=root.querySelector(".ps-jump-nav");
+    const gap=rail?target.getBoundingClientRect().top-rail.getBoundingClientRect().bottom-12:0;
+    if(gap>0)window.scrollBy({top:gap,behavior:"instant"});
+   }
+   if(target.id==="psConditionEditor"&&e.detail===0){
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+   }
    return;
   }
   const b=e.target.closest("button[data-ps-action]");if(!b||!root.contains(b))return;
@@ -11939,6 +11978,31 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 
 /* 啟動:嘗試恢復上次編輯的角色 */
 (function boot(){
+ const retryKey="dnd5r:creator:rule-names-retry";
+ if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"){
+   window.DND5RSafeVersionReload=()=>false;
+   try{
+     if(sessionStorage.getItem(retryKey)!=="1"){
+       sessionStorage.setItem(retryKey,"1");
+       location.reload();
+       return;
+     }
+   }catch(_){}
+   const prompt=document.createElement("p"), retry=document.createElement("button");
+   prompt.id="creator-rules-unavailable";
+   prompt.setAttribute("role","alert");
+   prompt.className="step-hint";
+   prompt.textContent="規則名稱暫時無法載入。請重試；不會變更角色資料。 ";
+   retry.type="button";
+   retry.textContent="重新載入";
+   retry.addEventListener("click",()=>location.reload());
+   prompt.append(retry);
+   document.querySelector("main .workspace").inert=true;
+   document.getElementById("stepNav").inert=true;
+   document.querySelector("main").prepend(prompt);
+   return;
+ }
+ try{sessionStorage.removeItem(retryKey)}catch(_){}
  syncRulesetUI();
  let restored=false;
  if(storageAvailable()){
@@ -11976,7 +12040,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
-<script src="assets/character-sheet-export.js?v=06a4a263bb02fb0c"></script>
+<script src="assets/character-sheet-export.js?v=e5386431ff065c82"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
@@ -11985,11 +12049,11 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/academy-catalog-2024.js?v=20261120-1"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
-<script src="assets/academy-guided-creator.js?v=20261210-first-level"></script>
+<script src="assets/academy-guided-creator.js?v=2d214954bf536f96"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="assets/global-search-5r.js?v=20261211-5r-search"></script>
-<script src="./assets/site-update-notice.js?v=1" defer></script>
+<script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" defer></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261210-wow-oneclick"></script>
 </body>
 </html>

@@ -35,6 +35,12 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await check(p,"Alchemist's Supplies",'equipment',"Alchemist's Supplies",'.tool-ref-card[open]',async p=>assert.match(await p.locator('.tool-ref-card[open] .pr-name').textContent(),/Alchemist's Supplies/));
  await check(p,'Grappled','condition',null,'.rc-card[open]',async p=>assert.match(await p.locator('.rc-card[open] summary').textContent(),/Grappled/));
  await check(p,'Dash','rule',null,'.rc-card[open]',async p=>assert.match(await p.locator('.rc-card[open] summary').textContent(),/Dash/));
+ // Verify repeated cross-catalog navigation, not just a single lucky open.
+ for(let i=0;i<3;i++){
+  await check(p,"Alchemist's Supplies",'equipment',"Alchemist's Supplies",'.tool-ref-card[open]');
+  await check(p,'Grappled','condition','Grappled','.rc-card[open]',async p=>assert.equal(await p.locator('.rc-card[open] summary > span').first().textContent(),'Grappled'));
+  await check(p,'Dash','rule','Dash','.rc-card[open]',async p=>assert.equal(await p.locator('.rc-card[open] summary > span').first().textContent(),'Dash'));
+ }
  const official=await p.evaluate(()=>({count:GlobalSearch5R.count(),alchemy:GlobalSearch5R.results('alchemy').filter(x=>x.type==='profession')}));
  assert.equal(official.alchemy.length,0);
  await p.locator('#btnRuleset').click();await p.locator('#houseRulesEntry').click();

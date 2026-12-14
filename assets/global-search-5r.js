@@ -16,7 +16,7 @@ function reveal(target,tries=24){
  if(show(target?.()))return;
  if(tries>0)requestAnimationFrame(()=>reveal(target,tries-1));
 }
-function ref(step,tab,prepare,target){refTab=tab;prepare?.();go(step);later(()=>reveal(target))}
+function ref(step,tab,prepare,target){refTab=tab;prepare?.();go(step);/* Combat cards are rendered synchronously by go(); do not defer their open state to animation frames. */if((tab==="conditions"||tab==="actions")&&show(target?.()))return;later(()=>reveal(target))}
 function add(type,name,aliases,open,meta="",id=""){
  if(!name)return;
  const names=[...new Set([name,...(aliases||[])].filter(Boolean).map(String))];
@@ -122,7 +122,7 @@ function build(){
    add("ability",r.name,[r.id,NAMES5R.feats?.[r.id]?.en,...aliases("classFeatures:"+CLASS_REF_EN_5R[r.classId]+"|"+r.level,r.name),...aliases("subclassFeatures:"+CLASS_REF_EN_5R[r.classId]+"|"+r.level,r.name),...aliases("activeOptions",r.name),...aliases("speciesTraits",r.name)],()=>ref(8,"ability",()=>{const f=abilityRefFilter;f.q=r.name;f.mode="all";f.actions.clear();f.categories.clear();f.classes.clear();f.subclasses.clear();f.levelBands.clear();if(["class","subclass","choice"].includes(r.kind)){f.categories.add("class");f.classes.add(r.classId);if(r.kind==="subclass")f.subclasses.set(r.classId,new Set([r.subclassId]))}},()=>[...document.querySelectorAll(".ability-ref-card")].find(n=>N(n.querySelector(".ability-ref-name")?.textContent)===N(r.name)&&N(n.querySelector(".ability-ref-source")?.textContent)===N(r.source+" · "+r.level+"級"))),r.source+" · "+r.level+"級",id);
   }
   for(const [tab,rows,type,filter] of [["conditions",COMBAT_CONDITIONS_5R,"condition","all"],["conditions",COMBAT_HAZARDS_5R,"rule","hazard"],["actions",[...COMBAT_ACTIONS_5R,...COMBAT_OTHER_5R],"rule",""]]){
-   for(const x of rows)add(type,x[0],[x[1]],()=>ref(8,tab,()=>{if(filter)combatConditionFilter5R=filter},()=>find(".rc-card summary b",x[0])?.closest(".rc-card")),x[1],x[1]);
+   for(const x of rows)add(type,x[0],[x[1]],()=>ref(8,tab,()=>{if(filter)combatConditionFilter5R=filter},()=>find("#refBody .rc-card summary > span:not(.rc-summary-short)",x[1])?.closest(".rc-card")),x[1],x[1]);
   }
   for(const n of Object.keys(MASTERY)){
    const shown=displayName5R("masteries",n);
