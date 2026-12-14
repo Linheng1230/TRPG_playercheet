@@ -428,6 +428,14 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await p.locator("#psConditionEditor").evaluate(e=>document.activeElement===e));
   await p.keyboard.press("Tab");
   assert(await native.evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Enter");
+  assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="true"));
+  await p.keyboard.press("Tab");
+  assert(await native.locator("../details/summary").evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Shift+Tab");
+  assert(await native.evaluate(e=>document.activeElement===e));
+  await p.keyboard.press("Space");
+  assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="false"));
   await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
  }else{
   assert(await p.locator('#psCurrentConditions [data-ps-jump="psConditionEditor"]').isHidden());
