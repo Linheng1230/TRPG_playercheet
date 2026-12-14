@@ -1900,7 +1900,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/spells-phb-2024.js"></script>
 <script src="assets/data/spell-rules-2024.js"></script>
 <script src="assets/spell-quick-facts-2024.js"></script>
-<script src="assets/creator-spell-preview-2024.js?v=sem391-c6590648df27"></script>
+<script src="assets/creator-spell-preview-2024.js?v=sem391-3c3a3428819f"></script>
 <script src="assets/creator-spell-glance-2024.js?v=20261120-condition-semantic-24480ca"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
 <script src="assets/data/feature-5r-full-rules.js"></script>
@@ -1942,7 +1942,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=20261208-1">
-<script src="assets/session-effects-2024.js?v=20261214-condition-rule-open"></script>
+<script src="assets/session-effects-2024.js?v=d20-623e803ebb05"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
@@ -10764,6 +10764,17 @@ function formatSpellRuleHTML(raw){
  const flush=()=>{if(!normal.length)return;blocks.push({label:"",text:normal.join("")});normal=[]};
  for(const sentenceRaw of sentences){
    const sentence=sentenceRaw.trim();if(!sentence)continue;
+   // Only explicit sentence-leading save outcomes start a separate block.
+   const outcome=typeof S!=="undefined"&&S.ruleset==="2024"?sentence.match(/^(豁免成功|豁免失敗)([，,：:])(\s*)(.+)$/u):null;
+   if(outcome){flush();blocks.push({label:outcome[1]+outcome[2],text:outcome[3]+outcome[4]});continue;}
+   // A directly continuing sentence belongs to the immediately preceding outcome.
+   if(!normal.length&&/^豁免失敗[，,：:]$/u.test(blocks.at(-1)?.label||"")&&/^同樣的[，,]在此期間[，,]/u.test(sentence)){
+     blocks.at(-1).text+=sentence;continue;
+   }
+   // Label only an explicit repeat-save sentence that also states termination.
+   if(typeof S!=="undefined"&&S.ruleset==="2024"&&/^目標.*(?:回合開始|回合結束).*重複豁免.*豁免成功.*(?:法術終止|法術結束|效果終止|效果結束)/u.test(sentence)){
+     flush();blocks.push({label:"",text:sentence,repeatSave:true});continue;
+   }
    const m=sentence.match(/^([^：]{1,12})：\s*(.*)$/);
    if(m&&m[2]){
      flush();blocks.push({label:m[1].trim(),text:m[2].trim()});continue;
@@ -10772,9 +10783,9 @@ function formatSpellRuleHTML(raw){
    if(normal.join("").length>=130)flush();
  }
  flush();
- return blocks.map(({label,text})=>{
-   const important=/^(升環施法|戲法強化|成功|失敗|豁免失敗|豁免成功|特殊|限制|心靈連線)$/u.test(label);
-   return '<div class="sr-rule-block'+(important?' important':'')+'">'+
+ return blocks.map(({label,text,repeatSave})=>{
+   const important=/^(升環施法|戲法強化|成功|失敗|豁免失敗|豁免成功|特殊|限制|心靈連線)$/u.test(label.replace(/[，,：:]$/u,""));
+   return '<div class="sr-rule-block'+(important?' important':'')+'"'+(repeatSave?' data-rule-section="repeat-save"':'')+'>'+
      (label?'<div class="sr-rule-label">'+escFeatureHTML(label)+'</div>':"")+
      '<div class="sr-rule-text">'+escFeatureHTML(text)+'</div></div>';
  }).join("");
@@ -10804,9 +10815,10 @@ function featureSemanticHTML5R(raw,linkSpells=true){
  const types=typeof CLASS_DAMAGE_TYPES_2024==="undefined"?[]:CLASS_DAMAGE_TYPES_2024;
  const escaped=types.map(t=>t.replace(/[.*+?^$()|[\]\\{}]/g,"\\$&")).join("|");
  const damage=escaped?"(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\s*)?(?:"+escaped+")傷害|":"";
- const token=featureSemanticRe5R||(featureSemanticRe5R=new RegExp(damage+"\\b(?:DC|AC)\\s*\\d+\\b|\\b\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\b|[+＋-]\\s*\\d+(?!\\w)|\\b\\d+\\s*(?:呎|尺|公尺|分鐘|小時|回合|輪|天|次|點|級|環)|附贈動作|魔法動作|攻擊動作|反應動作|反應|長休|短休|每回合|每長休|每短休|熟練加值|豁免失敗|豁免成功|豁免|檢定|優勢|劣勢|抗性|免疫|易傷|臨時生命值|生命值|恐慌|中毒|倒地|震懾|失能|魅惑|隱形|擒抱|束縛","gu"));
+ const token=featureSemanticRe5R||(featureSemanticRe5R=new RegExp(damage+"\\b(?:DC|AC)\\s*\\d+\\b|\\b\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\b|[+＋-]\\s*\\d+(?!\\w)|\\b\\d+\\s*(?:呎|尺|公尺|分鐘|小時|回合|輪|天|次|點|級|環)|附贈動作|魔法動作|攻擊動作|反應動作|反應|長休|短休|每回合|每長休|每短休|熟練加值|[dD]20\\s*檢定|豁免失敗|豁免成功|豁免|檢定|優勢|劣勢|抗性|免疫|易傷|臨時生命值|生命值|恐慌|中毒|倒地|震懾|失能|魅惑|隱形|擒抱|束縛","gu"));
  const category=s=>/^(?:DC|AC|[+＋-]?\s*\d)/u.test(s)?"number":/動作|反應/u.test(s)?"action":/休|每回合|熟練加值/u.test(s)?"resource":s==="優勢"?"advantage":s==="劣勢"?"disadvantage":/優勢|劣勢|豁免|檢定/u.test(s)?"check":"condition";
  return linked.split(/(<[^>]+>)/g).map(part=>part.startsWith("<")?part:part.replace(token,t=>{
+  if(/^[dD]20\s*檢定$/u.test(t)&&typeof S!=="undefined"&&S.ruleset==="2024"&&globalThis.DND5RSessionEffects?.d20TestTermHTML)return globalThis.DND5RSessionEffects.d20TestTermHTML(t);
   const kind=types.find(name=>t.includes(name+"傷害"));
   const dtype=kind?globalThis.ZIZI_DAMAGE_SEMANTICS_5R?.types?.[kind]:null;
   return dtype?'<strong class="rule-em damage-semantic sr-damage" data-damage-type="'+dtype+'">'+t+'</strong>':
@@ -12078,7 +12090,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
-<script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
+<script src="assets/cantrip-tooltip-2024.js?v=d20-9f669d3237e2"></script>
 <script src="assets/character-sheet-export.js?v=e5386431ff065c82"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
