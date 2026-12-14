@@ -257,7 +257,16 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
  };
  dialog?.querySelectorAll("[data-session-dialog-close]").forEach(b=>b.addEventListener("click",closeDialog));
  dialog?.addEventListener("click",e=>{if(e.target===dialog)closeDialog();});
- remove?.addEventListener("click",()=>{if(openId)apply(()=>removeActive(play,openId));});
+ remove?.addEventListener("click",e=>{
+  if(!openId)return;
+  if(e.detail===0)closeDialog();
+  apply(()=>removeActive(play,openId));
+  if(e.detail===0&&!remove.isConnected)requestAnimationFrame(()=>{
+   if(document.activeElement!==document.body)return;
+   const current=container.querySelector("[data-ps-record-shortcut]");
+   (current?.querySelector("[data-session-chip]")||current?.querySelector("[data-ps-jump]"))?.focus({preventScroll:true});
+  });
+ });
  container.querySelectorAll("[data-session-chip]").forEach(chip=>{
   let timer=0,startX=0,startY=0,suppressClick=false;
   const cancel=()=>{if(timer){clearTimeout(timer);timer=0;}};
