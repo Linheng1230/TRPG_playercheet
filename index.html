@@ -9796,6 +9796,8 @@ function renderPlayStatusTab(){
     const gap=rail?target.getBoundingClientRect().top-rail.getBoundingClientRect().bottom-12:0;
     if(gap>0)window.scrollBy({top:gap,behavior:"instant"});
    }
+   if(firstLevelPlayHelp&&target.id==="psSkills"&&e.detail===0&&matchMedia("(max-width: 699px)").matches)
+    target.querySelector(":scope > summary")?.focus({preventScroll:true});
    if(target.id==="psConditionEditor"&&e.detail===0){
     target.tabIndex=-1;
     target.focus({preventScroll:true});

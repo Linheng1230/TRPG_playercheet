@@ -399,7 +399,13 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await skillsJump.getAttribute("aria-controls"),"psSkills");
  assert.equal(await p.locator(".ps-jump-scroll button").nth(1).getAttribute("data-ps-jump"),"psSkills","skill checks follow the action shortcut");
  assert(await skillsJump.evaluate(b=>b.getBoundingClientRect().right<=b.parentElement.getBoundingClientRect().right),"skill checks are reachable without swiping the rail");
- await skillsJump.click();
+ if(width<700&&pathway==="direct"){
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
+  assert(await loc("#psSkills > summary").evaluate(e=>document.activeElement===e),"keyboard shortcut focuses the native skill heading");
+  await p.keyboard.press("Tab");
+  assert(await loc("#psSkills [data-sd-expr]").evaluate(e=>document.activeElement===e),"next Tab reaches the first skill roll");
+ }else await skillsJump.click();
  assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
  await p.waitForFunction(()=>{
   const heading=document.querySelector("#psSkills summary").getBoundingClientRect();
