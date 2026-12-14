@@ -11,6 +11,13 @@
  csp.content="default-src 'none'; script-src "+parentOrigin+" 'unsafe-inline'; script-src-attr 'none'; style-src "+parentOrigin+" 'unsafe-inline'; img-src "+parentOrigin+" data:; font-src "+parentOrigin+" data:; connect-src "+parentOrigin+"; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
  document.head.append(csp);
  document.documentElement.setAttribute("data-gm-native-frame","");
+ // The optional global search installs from a header mount at DOMContentLoaded.
+ // GM cards have no search UI; do not build a separate index or register its
+ // navigation shortcuts in each read-only frame. Normal creator pages return
+ // above and keep their existing search mount and keyboard behavior.
+ document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("globalSearch5RMount")?.remove();
+ },{once:true});
  const style=document.createElement("style");
  style.textContent='html[data-gm-native-frame] body > :not(main):not(#spellTip):not(#featureTip) {display:none!important} html[data-gm-native-frame] main {display:block!important;width:100%!important;max-width:none!important;margin:0!important} html[data-gm-native-frame] main>.workspace {width:100%!important;max-width:none!important} html[data-gm-native-frame] main>aside,html[data-gm-native-frame] .step-panel:not([data-step="7"]),html[data-gm-native-frame] .step-panel[data-step="7"]>.step-title,html[data-gm-native-frame] .step-panel[data-step="7"]>.step-hint,html[data-gm-native-frame] .fs-toolbar,html[data-gm-native-frame] #finalSkillPractice,html[data-gm-native-frame] .portrait-acts,html[data-gm-native-frame] #pFile,html[data-gm-native-frame] .ac-toggle {display:none!important} html[data-gm-native-frame]:not([data-gm-native-ready]) main {visibility:hidden!important} html[data-gm-native-frame] #finalSheet textarea {resize:vertical} html[data-gm-native-frame] #finalSheet button:disabled {cursor:default}';
  document.head.append(style);

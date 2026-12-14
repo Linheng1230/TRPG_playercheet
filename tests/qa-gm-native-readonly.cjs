@@ -62,6 +62,15 @@ async function show(page,save){
   console.log("A RESULT",first,"PAGEERROR",errors.slice(0,8));
   assert.equal(first,"gm-native-rendered");
   assert.equal(await show(q,z),"gm-native-rendered");
+  // If the optional global search consumer is installed by the main page,
+  // native GM frames must not initialize its hidden catalog or navigation.
+  const searchState=await p.frameLocator("#sheet").locator("html").evaluate(el=>({
+   installed:!!el.ownerDocument.defaultView.GlobalSearch5R,
+   mount:!!el.ownerDocument.getElementById("globalSearch5RMount")
+  }));
+  assert.deepEqual(searchState,{installed:false,mount:false});
+  console.log("GM search mount/hidden index disabled PASS");
+
   const af=p.frameLocator("#sheet"),zf=q.frameLocator("#sheet");
   assert.match(await af.locator("#finalSheet .fs-name").textContent(),/GM QA Alpha/);
   assert.match(await zf.locator("#finalSheet .fs-name").textContent(),/GM QA Beta/);
@@ -158,6 +167,14 @@ async function show(page,save){
   // actual player's native render to the isolated GM render, not reimplemented math.
   const source=await c.newPage(),modeHost=await c.newPage();
   await source.goto(base+"/index.html?qa=gm-native-mode-parity");
+  // On the combined search branch the actual normal creator still initializes
+  // the same search catalog; do not disable it outside the GM frame.
+  if(await source.locator("#globalSearch5RMount").count()){
+   await source.waitForFunction(()=>window.GlobalSearch5R?.count()>0);
+   assert.equal(await source.locator("#globalSearch5RInput").count(),1);
+   console.log("Normal creator global search remains installed PASS");
+  }
+
   await modeHost.goto(base+"/gm-test.html");
   for(const mode of ["2014","house"]){
    const expected=await source.evaluate(async mode=>{
