@@ -1,4 +1,4 @@
-import {validateCharacterJson} from "../convex/lib/characterPayload";
+import {validateCharacterJson,cloudModeIdentity} from "../convex/lib/characterPayload";
 import {characterStorageKey,importCloudSaveToLocal,readLocalRaw,ROSTER_KEY,type RosterStorage} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
 
@@ -57,7 +57,7 @@ export function isNativeCloudSyncEligible(raw:string):boolean{
     const save=JSON.parse(raw) as Record<string,unknown>;
     const choices=save.spChoices;
     const origin=choices&&typeof choices==="object"&&!Array.isArray(choices)?choices as Record<string,unknown>:null;
-    return save.method!=="double-ordered"&&save.houseP0==null&&save.houseBoonLifeNoAsi!==true&&
+    return cloudModeIdentity(raw)===c.ruleset+":core"&&save.method!=="double-ordered"&&save.houseP0==null&&save.houseBoonLifeNoAsi!==true&&
       save.dlcId==null&&save.wowClassId==null&&save.wowSpecializationId==null&&save.wowProvider==null&&
       origin?.wowOriginId==null&&origin?.wowOriginFactionId==null;
   }catch{return false;}

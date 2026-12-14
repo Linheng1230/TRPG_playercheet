@@ -30,6 +30,7 @@ if(declared.creatorSync===true){
   "cloud-free/src/dm-character-sheet.tsx",
   "cloud-free/src/dm-native-sheet.tsx",
   "cloud-free/src/dm-team-overview.tsx",
+  "cloud-free/src/campaign-mode-setup.tsx",
   "cloud-free/src/style.css",
   "cloud-free/src/creator-entry.tsx",
   "cloud-free/src/signup-local-merge.ts",

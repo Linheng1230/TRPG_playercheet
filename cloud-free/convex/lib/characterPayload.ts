@@ -60,6 +60,11 @@ export function validateCharacterJson(originalJson: string): ValidatedCharacter 
 
 /** Identity of a Cloud Save's rules mode. A different mode must use a new
  * character ID/copy, never mutate a stored character in place. */
+export function hasLegacyHouseLifeMarker(save:Record<string,unknown>):boolean{
+  const asi=save.asi&&typeof save.asi==="object"&&!Array.isArray(save.asi)?save.asi as Record<string,unknown>:{};
+  return Object.values(asi).some(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&
+    (v as Record<string,unknown>).houseFeatMode==="house-2024-life-no-ability-increase");
+}
 export function cloudModeIdentity(originalJson:string):string{
   const parsed=validateCharacterJson(originalJson);
   const save=JSON.parse(originalJson) as Record<string,unknown>;
@@ -75,11 +80,33 @@ export function cloudModeIdentity(originalJson:string):string{
     return parsed.ruleset+":unknown-private-mode";
   if(parsed.saveVersion===12)return "2024:house-v12";
   if(parsed.saveVersion===11)return "2024:life-v11";
+  // Conservatively treat a legacy save with an ASI House Life marker as House
+  // even when its version was not upgraded; never silently classify it as official.
+  if(parsed.ruleset==="2024"&&hasLegacyHouseLifeMarker(save))
+    return "2024:legacy-house";
   if(save.method==="double-ordered"||save.houseBoonLifeNoAsi===true)
     return parsed.ruleset+":legacy-house";
   return parsed.ruleset+":core";
 }
+function legacyLifeNormalizationOnly(before:string,after:string):boolean{
+  const old=JSON.parse(before) as Record<string,unknown>,next=JSON.parse(after) as Record<string,unknown>;
+  if((old.v!==9&&old.v!==10)||next.v!==11||old.ruleset!=="2024"||!hasLegacyHouseLifeMarker(old)||
+     old.method==="double-ordered"||old.houseBoonLifeNoAsi===true)return false;
+  // Only a canonical version/timestamp refresh and the creator's empty
+  // purchase-map normalization are permitted; arbitrary changes still require a copy.
+  const normalize=(save:Record<string,unknown>)=>{
+    delete save.v;delete save.ts;
+    const gear=save.gear;
+    if(gear&&typeof gear==="object"&&!Array.isArray(gear)){
+      const g=gear as Record<string,unknown>,p=g.purchases;
+      if(p&&typeof p==="object"&&!Array.isArray(p)&&Object.keys(p).length===0)delete g.purchases;
+    }
+    return JSON.stringify(save);
+  };
+  return normalize(old)===normalize(next);
+}
 export function assertCloudSaveModeUpdateAllowed(before:string,after:string):void{
-  if(cloudModeIdentity(before)!==cloudModeIdentity(after))
+  const oldMode=cloudModeIdentity(before),newMode=cloudModeIdentity(after);
+  if(oldMode!==newMode&&!(oldMode==="2024:legacy-house"&&newMode==="2024:life-v11"&&legacyLifeNormalizationOnly(before,after)))
     throw Error("CLOUD_MODE_CHANGE_REQUIRES_COPY");
 }

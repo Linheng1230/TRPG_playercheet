@@ -18,6 +18,8 @@ import {WowRenownPanel} from "./wow-renown-panel";
 import {projectDmSheet} from "./dm-sheet-projection";
 import {DmNativeSheet,dmTabHref,dmTabParams} from "./dm-native-sheet";
 import {DmTeamOverview,type DmRosterRow} from "./dm-team-overview";
+import {CampaignModeSetup} from "./campaign-mode-setup";
+const campaignModeLabel=(mode:unknown)=>mode==="2014"?"D&D 2014":mode==="2024"?"D&D 2024":mode==="house"?"D&D 2024 房規":mode==="wow"?"WoW DLC":"舊戰役・未設定規則模式";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
 import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
@@ -70,7 +72,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const campaignCount=(campaigns?.owned.length??0)+(campaigns?.joined.length??0);
   const autoOpenOnlyCampaign=wantWowCreator&&campaignCount===1;
   const myRole=useQuery(anyApi.users.myRole) as "user" | "admin" | undefined;
-  const create=useMutation(anyApi.campaigns.create);
+  const create=useMutation(anyApi.campaigns.createWithMode);
   const issue=useMutation(anyApi.campaigns.issueInvite);
   const join=useMutation(anyApi.campaigns.join);
   const leave=useMutation(anyApi.campaigns.leave);
@@ -89,12 +91,13 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   },[]);
   const refreshLocal=()=>setLocalCharacters(readLocalCharacters(window.localStorage));
   const [campaignName,setCampaignName]=useState("");
+  const [campaignRulesMode,setCampaignRulesMode]=useState<""|"2014"|"2024"|"house"|"wow">("");
   const [inviteCode,setInviteCode]=useState("");
   const [latestCode,setLatestCode]=useState("");
   const [selectedCampaign,setSelectedCampaign]=useState("");
   const [selectedCharacter,setSelectedCharacter]=useState("");
   const itemList=useMemo(()=>syncEnabled?(list??[]).filter(c=>owner&&String(c.ownerId)===owner):list??[],[list,owner]);
-  const run=async(fn:()=>Promise<unknown>,ok:string)=>{setPending(true);setMessage("");try{await fn();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:"操作失敗，請重試");}finally{setPending(false);}};
+  const run=async(fn:()=>Promise<unknown>,ok:string)=>{setPending(true);setMessage("");try{await fn();setMessage(ok);}catch(e){const detail=e instanceof Error?e.message:"";setMessage(detail.includes("REVISION_CONFLICT")?"雲端已有較新的角色版本；本機資料仍保留。請先下載雲端 JSON 備份，再確認要保留的版本。":detail.includes("CLOUD_MODE_CHANGE_REQUIRES_COPY")?"角色規則模式或資料內容不相容，已保留原有資料。請先備份，或另存角色副本。":detail||"操作失敗，請重試");}finally{setPending(false);}};
   const mergeAllLocal=async()=>{
     if(pending)return;
     setPending(true);setMergeSummary(null);setMessage("正在將本機角色安全合併至雲端…");
@@ -293,17 +296,17 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         </div>}
       </section>
       <section className="panel" id="wow-campaign-list"><h2>跑團戰役與 DM</h2>
-        {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><button disabled={pending||campaignName.trim().length<2} onClick={()=>void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立")}>建立戰役</button></div>}
+        {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><select aria-label="戰役規則模式" value={campaignRulesMode} onChange={e=>setCampaignRulesMode(e.target.value as typeof campaignRulesMode)}><option value="">選擇戰役規則</option><option value="2014">D&amp;D 2014</option><option value="2024">D&amp;D 2024</option><option value="house">D&amp;D 2024 房規</option><option value="wow">WoW DLC</option></select><button disabled={pending||campaignName.trim().length<2||!campaignRulesMode} onClick={()=>void run(async()=>{await create({name:campaignName.trim(),rulesMode:campaignRulesMode});setCampaignName("");setCampaignRulesMode("");},"戰役已建立")}>建立戰役</button></div>}
         {myRole!=="admin"&&<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；僅已授權的 GM 帳號能建立新戰役。</p>}
         <div className="inline-form"><input value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="5 碼英數邀請碼" aria-label="戰役邀請碼" autoComplete="off"/><button disabled={pending||!inviteCode.trim()} onClick={()=>void joinByInvite()}>加入戰役</button></div>
         <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），一次性且 24 小時內有效；舊版長邀請碼在有效期內仍可使用。</p>
         {latestCode&&<div className="notice"><strong>新邀請碼（只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
         <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>location.assign(dmTabHref(String(c._id)))}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><span>{campaignModeLabel(c.rulesMode)}</span><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>location.assign(dmTabHref(String(c._id)))}>DM 團員角色</button></div>{!c.rulesMode&&<CampaignModeSetupWithBackend campaignId={String(c._id)}/>}<WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><span>{campaignModeLabel(c.rulesMode)}</span><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
@@ -376,12 +379,16 @@ function WowRulesPanel({campaignId,owner=false,creatorIntent=false,autoStart=fal
     {rules&&<WowRenownPanel campaignId={campaignId} owner={owner}/>}
   </div>;
 }
+function CampaignModeSetupWithBackend({campaignId}:{campaignId:string}){
+ const setInitial=useMutation(anyApi.campaigns.setInitialRulesMode);
+ return <CampaignModeSetup onSave={rulesMode=>setInitial({campaignId,rulesMode})}/>;
+}
 function SharePanel({campaignId,characters,onClose}:{campaignId:string;characters:AnyDoc[];onClose:()=>void}) {
   const [msg,setMsg]=useState("");
   const shares=useQuery(anyApi.campaigns.myShares,{campaignId}) as AnyDoc[]|undefined;
   const share=useMutation(anyApi.campaigns.share),unshare=useMutation(anyApi.campaigns.unshare);
   const ids=new Set((shares??[]).map(s=>String(s.characterId)));
-  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>選擇本團角色</h4><p>請點選要讓 DM 查看哪位雲端角色。只有你主動分享的角色，該團 DM 才能閱讀；隨時可以撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch(()=>setMsg("操作失敗"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(c._id)).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
+  return <div className="inner-panel"><button className="close" onClick={onClose}>關閉</button><h4>選擇本團角色</h4><p>請點選要讓 DM 查看哪位雲端角色。只有你主動分享的角色，該團 DM 才能閱讀；隨時可以撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch((e:unknown)=>setMsg(e instanceof Error&&e.message.includes("CAMPAIGN_RULES_MODE_MISMATCH")?"角色規則模式與此戰役不相容，請選擇適用角色。":"操作失敗，請重試。"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(c._id)).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
 function DmSharedCharacter({campaignId,row,compact=false,standalone=false}:{campaignId:string;row:DmRosterRow;compact?:boolean;standalone?:boolean}){
  const [raw,setRaw]=useState<string|null>(null);

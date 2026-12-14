@@ -90,6 +90,7 @@ const manifest={
   "cloud-free/src/cloud-client.ts",
   "cloud-free/src/local-roster.ts",
   "cloud-free/src/main.tsx",
+  "cloud-free/src/campaign-mode-setup.tsx",
   "cloud-free/src/manual-cloud-upload.ts",
   "cloud-free/src/dm-sheet-projection.ts",
   "cloud-free/src/dm-character-sheet.tsx",

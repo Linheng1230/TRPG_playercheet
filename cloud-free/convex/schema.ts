@@ -20,6 +20,7 @@ export default defineSchema({
   campaigns: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
+    rulesMode: v.optional(v.union(v.literal("2014"),v.literal("2024"),v.literal("house"),v.literal("wow"))),
     createdAt: v.number(),
   }).index("by_owner", ["ownerId"]),
   memberships: defineTable({

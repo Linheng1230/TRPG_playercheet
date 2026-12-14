@@ -1,9 +1,10 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireUserId, requireCampaignOwner, requireGameMaster } from "./lib/authz";
 import { characterDisplayName } from "./lib/characterPayload";
 import { advanceInviteBudget } from "./lib/inviteCodes";
 import { requireWowCharacterAccess } from "./lib/wowCharacterAccess";
+import { assertCampaignCharacterMode, type CampaignMode } from "./lib/campaignMode";
 
 export const myCampaigns = query({
   args: {},
@@ -16,13 +17,37 @@ export const myCampaigns = query({
   }
 });
 
-export const create = mutation({
-  args: { name: v.string() },
-  handler: async (ctx, { name }) => {
-    const uid = await requireGameMaster(ctx);
-    const label = name.trim();
-    if (label.length < 2 || label.length > 80) throw new Error("INVALID_NAME");
-    return await ctx.db.insert("campaigns", { ownerId: uid, name: label, createdAt: Date.now() });
+async function createCampaign(ctx:MutationCtx,name:string,rulesMode?:CampaignMode){
+  const uid=await requireGameMaster(ctx),label=name.trim();
+  if(label.length<2||label.length>80)throw new Error("INVALID_NAME");
+  return ctx.db.insert("campaigns",{ownerId:uid,name:label,...(rulesMode?{rulesMode}:{}),createdAt:Date.now()});
+}
+// Keep the old endpoint working for cached clients; its campaigns are explicitly
+// unconfigured legacy records. New clients require a mode through createWithMode.
+export const create = mutation({args:{name:v.string()},handler:async(ctx,{name})=>createCampaign(ctx,name)});
+export const createWithMode = mutation({
+  args:{name:v.string(),rulesMode:v.union(v.literal("2014"),v.literal("2024"),v.literal("house"),v.literal("wow"))},
+  handler:async(ctx,{name,rulesMode})=>createCampaign(ctx,name,rulesMode)
+});
+// Set an unconfigured legacy campaign once, atomically, only when all existing
+// shares still resolve to compatible owner-owned characters and authorized rules.
+export const setInitialRulesMode = mutation({
+  args:{campaignId:v.id("campaigns"),rulesMode:v.union(v.literal("2014"),v.literal("2024"),v.literal("house"),v.literal("wow"))},
+  handler:async(ctx,{campaignId,rulesMode})=>{
+    await requireGameMaster(ctx);
+    const {campaign}=await requireCampaignOwner(ctx,campaignId);
+    if(campaign.rulesMode!==undefined)throw Error("CAMPAIGN_MODE_ALREADY_SET");
+    const shares=await ctx.db.query("characterShares").withIndex("by_campaign",q=>q.eq("campaignId",campaignId)).take(201);
+    if(shares.length>200)throw Error("CAMPAIGN_MODE_TOO_MANY_SHARES");
+    for(const share of shares){
+      const ch=await ctx.db.get(share.characterId);
+      const member=await ctx.db.query("memberships").withIndex("by_campaign_user",q=>q.eq("campaignId",campaignId).eq("userId",share.ownerId)).unique();
+      if(!member||!ch||ch.ownerId!==share.ownerId)throw Error("CAMPAIGN_SHARE_INVALID");
+      await requireWowCharacterAccess(ctx,share.ownerId,ch.originalJson,campaignId);
+      assertCampaignCharacterMode(rulesMode,String(campaignId),ch.originalJson);
+    }
+    await ctx.db.patch(campaignId,{rulesMode});
+    return {checkedShares:shares.length};
   }
 });
 
@@ -129,6 +154,7 @@ export const share = mutation({
     if (!ch || ch.ownerId !== uid) throw new Error("FORBIDDEN");
     const old = await ctx.db.query("characterShares").withIndex("by_character_campaign", q => q.eq("characterId", characterId).eq("campaignId", campaignId)).unique();
     await requireWowCharacterAccess(ctx, uid, ch.originalJson, campaignId);
+    assertCampaignCharacterMode(campaign.rulesMode,String(campaignId),ch.originalJson);
     if (old) return old._id;
     return ctx.db.insert("characterShares", { campaignId, characterId, ownerId: uid, createdAt: Date.now() });
   }
@@ -150,14 +176,17 @@ export const dmRoster = query({
   args: { campaignId: v.id("campaigns") },
   handler: async (ctx, { campaignId }) => {
     await requireGameMaster(ctx);
-    await requireCampaignOwner(ctx, campaignId);
+    const {campaign}=await requireCampaignOwner(ctx, campaignId);
     const shares = await ctx.db.query("characterShares").withIndex("by_campaign", q => q.eq("campaignId", campaignId)).collect();
     const rows = [];
     for (const share of shares) {
       const member = await ctx.db.query("memberships").withIndex("by_campaign_user", q => q.eq("campaignId", campaignId).eq("userId", share.ownerId)).unique();
       const character = await ctx.db.get(share.characterId);
       if (member && character && character.ownerId === share.ownerId) {
-        try { await requireWowCharacterAccess(ctx, share.ownerId, character.originalJson, campaignId); }
+        try {
+          await requireWowCharacterAccess(ctx, share.ownerId, character.originalJson, campaignId);
+          assertCampaignCharacterMode(campaign.rulesMode,String(campaignId),character.originalJson);
+        }
         catch { continue; }
         rows.push({
           id:character._id,ownerId:share.ownerId,characterId:character.characterId,
@@ -174,13 +203,14 @@ export const dmReadShared = query({
   args: { campaignId: v.id("campaigns"), characterId: v.id("characters") },
   handler: async (ctx, { campaignId, characterId }) => {
     await requireGameMaster(ctx);
-    await requireCampaignOwner(ctx, campaignId);
+    const {campaign}=await requireCampaignOwner(ctx, campaignId);
     const share = await ctx.db.query("characterShares").withIndex("by_character_campaign", q => q.eq("characterId", characterId).eq("campaignId", campaignId)).unique();
     if (!share) throw new Error("SHARE_REVOKED");
     const member = await ctx.db.query("memberships").withIndex("by_campaign_user", q => q.eq("campaignId", campaignId).eq("userId", share.ownerId)).unique();
     const ch = await ctx.db.get(characterId);
     if (!member || !ch || ch.ownerId !== share.ownerId) throw new Error("SHARE_REVOKED");
     await requireWowCharacterAccess(ctx, share.ownerId, ch.originalJson, campaignId);
+    assertCampaignCharacterMode(campaign.rulesMode,String(campaignId),ch.originalJson);
     return { originalJson: ch.originalJson, ruleset: ch.ruleset, revision: ch.revision, characterId: ch.characterId };
   }
 });

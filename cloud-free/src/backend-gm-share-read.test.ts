@@ -54,4 +54,19 @@ describe("actual GM shared read handlers",()=>{
   const g=fixture();g.docs.character.ownerId="other";
   expect(await roster(g)).toEqual([]);await expect(read(g)).rejects.toThrow("SHARE_REVOKED");
  });
+ it("rechecks configured campaign mode on every roster and direct read, retaining legacy access",async()=>{
+  const f=fixture();await read(f);
+  f.docs.campaign.rulesMode="2024";
+  expect(await roster(f)).toHaveLength(1);
+  expect(await read(f)).toMatchObject({originalJson:f.raw});
+  f.docs.campaign.rulesMode="2014";
+  expect(await roster(f)).toEqual([]);
+  await expect(read(f)).rejects.toThrow("CAMPAIGN_RULES_MODE_MISMATCH");
+  f.docs.campaign.rulesMode="house";
+  f.docs.character.originalJson=JSON.stringify({...JSON.parse(f.raw),v:11});
+  expect(await roster(f)).toHaveLength(1);await read(f);
+  f.docs.character.originalJson=f.raw;
+  expect(await roster(f)).toEqual([]);
+  await expect(read(f)).rejects.toThrow("CAMPAIGN_RULES_MODE_MISMATCH");
+ });
 });

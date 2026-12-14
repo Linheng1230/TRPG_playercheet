@@ -19,7 +19,7 @@ export function CreatorCloudSyncEntry({rows,openNative,prepareNative,onSyncStatu
   useEffect(()=>{if(!auth.isLoading&&!auth.isAuthenticated)clearSyncSession();},[auth.isLoading,auth.isAuthenticated]);
   return owner?<CreatorCloudSyncPanel key={owner} owner={owner} rows={rows.filter(r=>r.ownerId===owner)} isOwner={()=>current.current===owner} openNative={openNative} prepareNative={prepareNative} onSyncStatus={onSyncStatus} refreshVersion={refreshVersion}/>:null;
 }
-function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
+export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const client=useConvex();
   const [local,setLocal]=useState<LocalCharacter[]>([]);
   const [selected,setSelected]=useState("");
@@ -48,7 +48,8 @@ function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSy
     if(!current())return;
     setBinding(null);
     const m=String(e);
-    setNotice(m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
+    setNotice(m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色使用尚未開放自動同步的規則，已停止同步。本機資料仍保留；可至雲端角色庫使用「存回本機角色庫」備份，再使用手動儲存。":
+      m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
       m.includes("ACCOUNT")?"帳號或角色歸屬不一致，已停止同步。":"同步尚未確認，本機角色仍保留。");
   };
   const activate=async(id:string,remote=false,resuming=false)=>{
@@ -121,6 +122,6 @@ function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSy
       {!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟創角器（新分頁）</a>}
       <button type="button" onClick={()=>{setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
     </div>}
-    {notice&&<p role="status">{notice}</p>}
+    {notice&&<p role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;
 }

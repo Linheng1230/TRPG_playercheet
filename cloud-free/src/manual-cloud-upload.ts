@@ -1,4 +1,4 @@
-import {validateCharacterJson,assertCloudSaveModeUpdateAllowed} from "../convex/lib/characterPayload";
+import {validateCharacterJson,assertCloudSaveModeUpdateAllowed,hasLegacyHouseLifeMarker} from "../convex/lib/characterPayload";
 import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
 import {wowPrivateCanonicalPair} from "../convex/lib/wowPrivateManifest";
 import {isNativeCloudSyncEligible} from "./creator-cloud-sync";
@@ -18,6 +18,8 @@ export function isManualCloudUploadEligible(raw:string):boolean{
         !!wowPrivateCanonicalPair(scope.manifestSha,scope.contentBundleSha,scope.sourceSnapshotSha);
     }
     if(save.dlcId!=null)return false;
+    if((parsed.saveVersion===9||parsed.saveVersion===10)&&hasLegacyHouseLifeMarker(save))
+      return save.houseP0==null&&save.method!=="double-ordered"&&save.houseBoonLifeNoAsi!==true;
     if(parsed.saveVersion===11)
       return save.houseP0==null&&save.method!=="double-ordered";
     if(parsed.saveVersion===12)
