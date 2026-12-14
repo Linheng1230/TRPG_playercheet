@@ -63,6 +63,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const upload=useMutation(anyApi.characters.upload);
   const remove=useMutation(anyApi.characters.remove);
   const campaigns=useQuery(anyApi.campaigns.myCampaigns) as {owned:AnyDoc[];joined:AnyDoc[]}|undefined;
+  // Read intent only: permissions and private records continue to come from
+  // the authenticated campaign queries; query parameters grant no entitlement.
+  const wantWowCreator=new URLSearchParams(window.location.search).get("wow-creator")==="1";
+  const campaignCount=(campaigns?.owned.length??0)+(campaigns?.joined.length??0);
+  const autoOpenOnlyCampaign=wantWowCreator&&campaignCount===1;
   const myRole=useQuery(anyApi.users.myRole) as "user" | "admin" | undefined;
   const create=useMutation(anyApi.campaigns.create);
   const issue=useMutation(anyApi.campaigns.issueInvite);
@@ -255,6 +260,14 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   return <><header className="topbar"><span className="eyebrow">D&D 5R｜雲端卷宗</span><SiteAccountLinks root="../" current="vault"/><div className="topbar-actions"><a href="../index.html?view=sheet" aria-label="返回角色卡">返回角色卡</a><button type="button" disabled={pending} onClick={()=>{clearSyncSession();void signOut();}}>登出</button></div></header>
     <main>
       <section className="hero"><h1>我的冒險角色庫</h1><p>換裝置時，用同一個帳號登入，在「我的角色」按「開啟角色」就能接著玩。編輯後會先存到本機。{import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"?"只有已啟用自動同步的角色會自動更新。其他角色請手動儲存到雲端。":"請手動儲存到雲端，讓其他裝置讀到最新版本。"}</p></section>
+      {wantWowCreator&&<section className="panel" id="wow-campaign-setup">
+        <h2>魔獸世界 DLC｜檢查戰役授權</h2>
+        {campaigns===undefined&&<p role="status">正在檢查此帳號可使用的戰役…</p>}
+        {campaigns!==undefined&&campaignCount===0&&<p className="notice" role="status">這個帳號目前沒有可使用的戰役，因此還不能載入 WoW 職業。{myRole==="admin"?"請在下方建立或選擇你主持的戰役，再由 GM 為該戰役掛載一次私人規則。":"請在下方輸入 GM 提供的邀請碼加入戰役；由 GM 為該戰役安裝私人規則。"}</p>}
+        {campaigns!==undefined&&campaignCount>0&&<p role="status">已找到 {campaignCount} 個你主持或參加的戰役。{autoOpenOnlyCampaign?"正在確認唯一戰役是否已授權；有規則會直接繼續 WoW 創角。":"請從下方戰役選擇已掛載 WoW 私人規則的一團。"} 沒有「使用本團 WoW 規則創角」按鈕，就表示該團尚未安裝規則，並不是你漏按。</p>}
+        <p className="hint">私人規則必須由該戰役的 GM 授權一次；一般玩家不需要上傳付費內容。若尚未安裝，請 GM 在下方該戰役操作「掛載／更新 WoW 私人規則」。</p>
+        <a href="#wow-campaign-list">查看戰役與授權操作</a>
+      </section>}
       {message&&<p className="message" role="status">{message}</p>}
       {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。可手動選擇角色上傳；遇到雲端版本不同時，系統會先要求確認。</p>}
       {import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"&&<CreatorCloudSyncEntry rows={itemList.map(x=>({_id:String(x._id),characterId:String(x.characterId),ownerId:String(x.ownerId),revision:Number(x.revision),displayName:x.displayName}))}/>}
@@ -279,18 +292,18 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           </div></article>)}
         </div>}
       </section>
-      <section className="panel"><h2>跑團戰役與 DM</h2>
+      <section className="panel" id="wow-campaign-list"><h2>跑團戰役與 DM</h2>
         {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><button disabled={pending||campaignName.trim().length<2} onClick={()=>void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立")}>建立戰役</button></div>}
         {myRole!=="admin"&&<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；僅已授權的 GM 帳號能建立新戰役。</p>}
         <div className="inline-form"><input value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="5 碼英數邀請碼" aria-label="戰役邀請碼" autoComplete="off"/><button disabled={pending||!inviteCode.trim()} onClick={()=>void joinByInvite()}>加入戰役</button></div>
         <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），一次性且 24 小時內有效；舊版長邀請碼在有效期內仍可使用。</p>
         {latestCode&&<div className="notice"><strong>新邀請碼（只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
         <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner /></article>)}
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id}/></article>)}
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
@@ -298,8 +311,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       </section>
     </main></>;
 }
-function WowRulesPanel({campaignId,owner=false}:{campaignId:string;owner?:boolean}) {
+function WowRulesPanel({campaignId,owner=false,creatorIntent=false,autoStart=false}:{
+  campaignId:string;owner?:boolean;creatorIntent?:boolean;autoStart?:boolean;
+}) {
   const rules=useQuery(anyApi.wowRules.getForCampaign,{campaignId}) as AnyDoc|null|undefined;
+  const autoAttempted=useRef(false);
   const upsert=useMutation(anyApi.wowRules.upsertForCampaign);
   const removeRules=useMutation(anyApi.wowRules.removeForCampaign);
   const [message,setMessage]=useState("");
@@ -330,6 +346,14 @@ function WowRulesPanel({campaignId,owner=false}:{campaignId:string;owner?:boolea
       window.location.assign("../index.html?view=creator&wow-private=1");
     }catch(e){setMessage(e instanceof Error?e.message:"無法啟用本團 WoW 規則");setPending(false);}
   };
+  useEffect(()=>{
+    // Only the single campaign already visible to this signed-in user can
+    // continue automatically. Never grant access based on a URL parameter.
+    if(!autoStart||!rules||autoAttempted.current)return;
+    autoAttempted.current=true;
+    void activate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[autoStart,rules?.revision]);
   const remove=async()=>{
     if(!owner||!rules||pending)return;
     if(!window.confirm("確認解除本戰役的 WoW 私人規則映射？玩家將無法再從本團啟用 WoW 創角。"))return;
@@ -341,9 +365,12 @@ function WowRulesPanel({campaignId,owner=false}:{campaignId:string;owner?:boolea
   const status=rules===undefined?"讀取 WoW 規則授權中…":rules?("WoW Lv1–3 私人規則 v"+rules.revision+" 已掛載"):"本團尚未掛載 WoW Lv1–3 私人規則";
   return <div className="wow-rules-panel">
     <span className="hint">{status}</span>
+    {creatorIntent&&rules===null&&<p className="notice" role="status">{owner
+      ?"這個戰役目前尚未安裝 WoW 規則，故無法出現創角按鈕。你是本團 GM：請使用下方「安裝本團 WoW 規則」，一次選取已取得授權的 manifest 與內容檔；驗證成功後可直接創角。"
+      :"這個戰役還沒有 WoW 規則可用，因此不會顯示開始按鈕。請本團 GM 先在自己的帳號安裝私人規則；不需要你上傳任何檔案。"}</p>}
     <div className="actions">
       {rules&&<button type="button" disabled={pending} onClick={()=>void activate()}>使用本團 WoW 規則創角</button>}
-      {owner&&<label className="upload-label">掛載／更新 WoW manifest + private content bundle<input type="file" accept=".json,application/json" multiple disabled={pending} onChange={e=>{void upload(e.target.files);e.target.value="";}}/></label>}
+      {owner&&<label className="upload-label">GM：安裝／更新本團 WoW 規則（一次選兩份原始檔）<input type="file" accept=".json,application/json" multiple disabled={pending} onChange={e=>{void upload(e.target.files);e.target.value="";}}/></label>}
       {owner&&rules&&<button type="button" className="danger" disabled={pending} onClick={()=>void remove()}>解除 WoW 規則</button>}
     </div>
     {message&&<p role="status" className="notice">{message}</p>}
@@ -447,7 +474,13 @@ function ConnectedApp(){
   const [signupAutoMerge,setSignupAutoMerge]=useState(false);
   return isLoading?<main className="panel">正在驗證登入狀態…</main>
     :isAuthenticated?<Vault autoMergeAfterSignup={signupAutoMerge} onAutoMergeHandled={()=>setSignupAutoMerge(false)}/>
-    :<main className="auth-wrap journey-auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>new URL("./",location.href).href} onSignupAutoMerge={()=>setSignupAutoMerge(true)}/></main>;
+    :<main className="auth-wrap journey-auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>{
+      const target=new URL("./",location.href);
+      if(new URLSearchParams(location.search).get("wow-creator")==="1"){
+        target.searchParams.set("wow-creator","1");target.hash="wow-campaign-setup";
+      }
+      return target.href;
+    }} onSignupAutoMerge={()=>setSignupAutoMerge(true)}/></main>;
 }
 function App(){return connected&&client?<ConvexAuthProvider client={client} api={anyApi.auth as any}><ConnectedApp/></ConvexAuthProvider>:<main className="offline"><h1>D&D 5R｜雲端角色庫</h1><h2>尚未啟用雲端連線</h2><p>此版本尚未連接免費 Convex 專案，不能註冊或上傳角色。你仍可使用原本的創角網站與 JSON 存檔。</p><a href="../index.html">返回創角</a></main>;}
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);

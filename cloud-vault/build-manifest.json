@@ -7,7 +7,7 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "02093bf2c3418eb92668a113a198f567f4f03e45ef5dc5c45bca2b8f259135ed",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "539de325e0309e0680a9a27e49666a538e8a1bb2ede209c945fdd9e5d3b500e0",
+    "cloud-free/src/main.tsx": "f555fd83519b192494d5884fc37c24ce7f78d4be30c723b098e9d152361113ae",
     "cloud-free/src/manual-cloud-upload.ts": "ba54e55492f3a3ca82811c698beae811abd188bbbb26f922358f1a120e8ec481",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
     "cloud-free/src/dm-character-sheet.tsx": "3b2e2115149c9ddffd33b6635f1945184fd48c8db013dbcc13cd20729f390db9",
@@ -17,6 +17,7 @@
     "cloud-free/convex/lib/characterPayload.ts": "a7613bb30bfeb89cc7b7f769ce7d7c7853d84ebde52bd3cf01b398955912c138"
   },
   "retainedAssets": [
+    "assets/vault-Bdx8imUH.js",
     "assets/creator-entry-DSSHl4vU.js",
     "assets/creatorBridge-VMe3al0b.js",
     "assets/vault-DpwvYeqQ.js",
@@ -58,7 +59,7 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "7ba6e829e8a178864dc4aa5443178dbabcbd13b229d8f81a81587bc4dddb098c"
+      "sha256": "170152f291e6b92e416b1f591773ab74f1dea03a981664e068b0005e86ff279f"
     },
     {
       "file": "creator-bridge.html",
@@ -77,12 +78,16 @@
       "sha256": "808a1714fee5c32aba42749aa062673c0505a02fab32a2767e3d67637e791c12"
     },
     {
-      "file": "assets/vault-Bdx8imUH.js",
-      "sha256": "36308d2018f9edaa40c06fac592af35720b708d92c0f8a1597ae9650d9b5dee4"
+      "file": "assets/vault-C1Evg2KI.js",
+      "sha256": "e038ea6defa381e07a494b9eeda6c3860673c247f681e642b71db798635b57d4"
     },
     {
       "file": "assets/vault-D0G0jWKc.css",
       "sha256": "4f4f3ea1e3a33bb01980ce4bafada883a61869ce68840dd6267717f572105129"
+    },
+    {
+      "file": "assets/vault-Bdx8imUH.js",
+      "sha256": "36308d2018f9edaa40c06fac592af35720b708d92c0f8a1597ae9650d9b5dee4"
     },
     {
       "file": "assets/creator-entry-DSSHl4vU.js",

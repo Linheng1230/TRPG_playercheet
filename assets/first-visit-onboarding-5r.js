@@ -7,6 +7,7 @@
   var params = new URLSearchParams(location.search);
   var fromAcademy = params.get("academy") === "1";
   var startGuided = !fromAcademy && params.get("view") === "creator" && params.get("guide") === "start";
+  var fromPlay = !fromAcademy && params.get("view") === "play";
   var fromRoster = !fromAcademy && params.get("view") === "sheet" && params.get("entry") === "roster";
   var fromReference = !fromAcademy && ["rules","spells","characters","adventures"].includes(params.get("view"));
   var deferredCreation = null;
@@ -52,8 +53,46 @@
     dialog.classList.add("open");
     focusWithin(dialog, focusSelector || "button");
   }
+  function focusFirstRulesetChoice() {
+    if (!startGuided || S.cls || !matchMedia("(max-width: 700px)").matches) return;
+    var picker = rulesModal.querySelector(".ruleset-chooser");
+    var standard = picker && picker.querySelector('[data-ruleset="2024"]');
+    var note = rulesModal.querySelector(".modal > .mhint");
+    var explanation = standard && standard.querySelector("span");
+    if (!standard || !note || !explanation) return;
+    var marker = document.createComment("original edition position");
+    standard.before(marker);
+    var styles = document.createElement("style");
+    styles.textContent = '#rulesetModal[data-novice-editions="brief"] .ruleset-chooser > .ruleset-card:not([data-ruleset="2024"]){display:none} #rulesetModal[data-novice-editions="brief"] #rulesetStatus{display:none} #rulesetModal [data-novice-edition-more]{min-height:44px;text-align:left;justify-self:start}';
+    rulesModal.append(styles);
+    var more = document.createElement("button");
+    more.type = "button"; more.dataset.noviceEditionMore = "";
+    more.setAttribute("aria-expanded", "false");
+    more.textContent = "團長指定了其他版本？";
+    var beforeNote = note.textContent, beforeExplanation = explanation.textContent;
+    picker.prepend(standard, more);
+    rulesModal.dataset.noviceEditions = "brief";
+    note.textContent = "團長沒指定版本？從 2024 原版開始。";
+    explanation.textContent = "跟著引導建立第一個角色。";
+    more.addEventListener("click", function () {
+      var expand = rulesModal.dataset.noviceEditions === "brief";
+      rulesModal.dataset.noviceEditions = expand ? "all" : "brief";
+      more.setAttribute("aria-expanded", String(expand));
+      more.textContent = expand ? "收起其他版本" : "團長指定了其他版本？";
+    });
+    var restore = new MutationObserver(function () {
+      if (rulesModal.classList.contains("open")) return;
+      restore.disconnect();
+      marker.replaceWith(standard);
+      more.remove(); styles.remove(); delete rulesModal.dataset.noviceEditions;
+      note.textContent = beforeNote;
+      explanation.textContent = beforeExplanation;
+    });
+    restore.observe(rulesModal, { attributes: true, attributeFilter: ["class"] });
+  }
   function showRuleset() {
     waitingForRuleset = true;
+    focusFirstRulesetChoice();
     rulesModal.classList.add("open");
     var selected = rulesModal.querySelector('[data-ruleset="' + edition() + '"]');
     if (selected) requestAnimationFrame(function () { selected.focus(); });
@@ -148,9 +187,27 @@
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
+  function openCreatorFromEmpty(button) {
+    button.addEventListener("click", function (event) {
+      event.stopImmediatePropagation();
+      window.location.assign(readChoice() === "expert" ? "./index.html?view=creator" : "./index.html?view=creator&guide=start");
+    }, true);
+  }
   window.DND5RFirstVisitGuide = {
     bootstrap: function (options) {
       if (fromRoster || (options && options.restored)) return true;
+      if (fromPlay && options && !options.hasSaved && !S.cls) {
+        requestAnimationFrame(function () {
+          var create = document.querySelector("#playStatusBody .ps-empty [data-ps-action=create]");
+          if (!create || S.step !== 11) return;
+          create.textContent = readChoice() === "expert" ? "建立角色" : "建立我的第一個角色";
+          openCreatorFromEmpty(create);
+          if (create.getBoundingClientRect().bottom > window.innerHeight) {
+            create.scrollIntoView({ block: "center", behavior: "instant" });
+          }
+        });
+        return true;
+      }
       if (fromAcademy) {
         /* Quiz return already carries a verified academy bridge route. */
         return true;
@@ -189,7 +246,13 @@
     if (!roster.classList.contains("open")) return;
     var hint = roster.querySelector(".mhint");
     if (hint) hint.textContent = "選擇要繼續的本機角色。如果角色在其他裝置，請匯入 JSON 備份或開啟雲端角色庫。不必先選規則版本。";
-    var target = roster.querySelector("[data-load]:not([disabled])") || document.getElementById("actImport");
+    var fresh = !S.cls && !roster.querySelector(".roster-row");
+    var create = fresh && document.getElementById("actNew");
+    if (create) {
+      create.style.minHeight = "44px";
+      openCreatorFromEmpty(create);
+    }
+    var target = create || roster.querySelector("[data-load]:not([disabled])") || document.getElementById("actImport");
     if (target) target.focus();
   });
 })();

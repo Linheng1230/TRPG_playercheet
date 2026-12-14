@@ -248,12 +248,12 @@ export function installWowDlcEntry(root = document) {
   inlineAccess.appendChild(createText("p",
     "此規則模式已選取。13 職業與 40 專精的正式能力需讀取 GM 已授權的私人規則，未授權前不會顯示成普通 2024 職業，也不會改寫你的其他角色。", root));
   const authorizedLink = root.createElement("a");
-  authorizedLink.href = "./cloud-vault/";
-  authorizedLink.textContent = "從已授權戰役開始 WoW 創角";
+  authorizedLink.href = "./cloud-vault/?wow-creator=1#wow-campaign-setup";
+  authorizedLink.textContent = "檢查 WoW 戰役授權並繼續";
   authorizedLink.className = "wow-dlc-authorized-link";
   inlineAccess.appendChild(authorizedLink);
   inlineAccess.appendChild(createText("p",
-    "在雲端角色庫選擇所屬戰役的「使用本團 WoW 規則創角」，就會以原本的私人來源回到這裡；玩家不需要在此上傳兩份 JSON。", root));
+    "若所屬戰役已安裝私人規則，系統會驗證後帶你繼續創角；若戰役尚未安裝，下一頁會清楚標示由 GM 一次完成授權設定，不會出現不存在的創角按鈕。", root));
   const advanced = root.createElement("details");
   const advancedSummary = createText("summary", "離線單機備援（進階選項）", root);
   advanced.appendChild(advancedSummary);

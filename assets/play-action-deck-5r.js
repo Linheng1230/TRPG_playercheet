@@ -62,6 +62,38 @@
       '<button type="submit">擲骰並判定</button><p role="status" data-house-outcome aria-live="polite"></p></form></div></details>';
   }
   if(typeof window!=="undefined"&&typeof document!=="undefined"){
+    const weaponRolls=new WeakMap();
+    document.addEventListener("click",e=>{
+      const b=e.target.closest?.("button[data-basic-weapon-roll],button[data-basic-weapon-verdict]");
+      const card=b?.closest("[data-basic-weapon]");
+      if(!card)return;
+      const result=card.querySelector("[data-basic-weapon-result]"), choices=card.querySelector("[data-basic-weapon-choices]");
+      const damageLabel=amount=>amount+" 點"+card.dataset.damageType+"傷害（基礎）";
+      if(b.hasAttribute("data-basic-weapon-roll")){
+        if(weaponRolls.has(card))return;
+        const {name,modifier,damage}=card.dataset;
+        const roll=window.CreatorDiceUI?.prepareWeapon(name,Number(modifier),damage);
+        weaponRolls.delete(card);
+        choices.hidden=true;
+        if(!roll){result.textContent="無法擲骰，請用分開擲骰。";return;}
+        if(roll.face===1){result.textContent="自然 1｜未命中";return;}
+        if(roll.critical){result.textContent="自然 20｜重擊｜"+damageLabel(roll.confirmHit(true));return;}
+        result.textContent="命中總值 "+roll.attack+"，請 DM 確認。";
+        weaponRolls.set(card,roll);
+        b.setAttribute("aria-disabled","true");
+        choices.hidden=false;
+        return;
+      }
+      const roll=weaponRolls.get(card);
+      if(!roll)return;
+      weaponRolls.delete(card);
+      choices.hidden=true;
+      const hit=b.dataset.basicWeaponVerdict==="hit", amount=roll.confirmHit(hit);
+      result.textContent=!hit?"未命中":amount===null?"已切換角色，請重新擲骰。":"命中｜"+damageLabel(amount);
+      const restart=card.querySelector("[data-basic-weapon-roll]");
+      restart.removeAttribute("aria-disabled");
+      restart.focus({preventScroll:true});
+    });
     document.addEventListener("change",e=>{
       const form=e.target.closest?.("form[data-house-d20]");
       if(!form||e.target.name!=="kind")return;
@@ -118,7 +150,19 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
     };
     const groups=group(rows),wg=weaponGroups(weapons,{edition,twoWeaponStyle,shield,dualWielder,crossbowExpert});
     const unarmedCard=unarmed?'<article class="ps-ad-card" data-ps-action-unarmed><div class="ps-ad-preview"><strong>徒手打擊</strong><small> · 攻擊動作</small><p>命中 '+rollHit(unarmed)+' · 每次命中 '+escape(unarmed.damage)+'</p><p>觸及 5 呎 · '+escape(unarmed.note)+'</p></div></article>':"";
-    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small><p>命中 '+rollHit(r)+' · 每次命中 '+rollDamage(r)+'</p><p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
+    const simpleWeapon=r=>edition==="2024"&&!houseActive&&r.mode==="attack"&&r.fixedDamageBonus==null&&
+      /^\d+d\d+$/.test(r.die)&&Number.isInteger(r.attackBonus)&&Number.isInteger(r.damageBonus)&&r.damageType&&dice?.simpleWeaponReady?.();
+    const weaponButtons=r=>{
+      const individual='<p>命中 '+rollHit(r)+' · 每次命中 '+rollDamage(r)+'</p>';
+      if(!simpleWeapon(r))return individual;
+      const add=r.damageBonus>0?"+"+r.damageBonus:r.damageBonus<0?String(r.damageBonus):"";
+      return '<div data-basic-weapon data-name="'+escape(r.name)+'" data-modifier="'+r.attackBonus+'" data-damage="'+escape(r.die+add)+'" data-damage-type="'+escape(r.damageType)+'">'+
+        '<button type="button" class="ps-primary" data-basic-weapon-roll>擲命中與傷害</button>'+
+        '<p data-basic-weapon-result role="status"></p><div data-basic-weapon-choices hidden>'+
+        '<button type="button" data-basic-weapon-verdict="hit">命中</button> <button type="button" data-basic-weapon-verdict="miss">未命中</button></div>'+
+        '<details><summary>分開擲骰</summary>'+individual+'</details></div>';
+    };
+    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small>'+weaponButtons(r)+'<p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
     const spellRollButton=(r,x)=>{
       const normal=dice.button(x.expression,r.name+" "+x.label,x.label+" "+x.expression,x.kind==="d20"?"d20":"damage");
       if(!combat||x.attackDamage!==true||x.kind!=="damage")return normal;
@@ -148,8 +192,8 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
       return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
     };
-    const quickGuide=edition==="2024"&&!houseActive&&wg.action.some(w=>w.mode==="attack")
-      ?"武器可同時擲命中與傷害。先報命中，打中才報傷害。法術可展開規則；資源不會自動扣除。"
+    const quickGuide=wg.action.some(simpleWeapon)
+      ?"先報命中總值，DM 確認後再報基礎傷害。"
       :"依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。";
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+

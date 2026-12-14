@@ -1,0 +1,155 @@
+
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const {chromium}=require("playwright");
+const h=require("../assets/house-rules-p0-5r.js");
+const root=path.resolve(__dirname,"..");
+const opts=h.professionOptions.map(x=>x.id);
+assert.deepEqual(opts,["gathering","alchemy","smithing","enchanting","crafting","cooking"]);
+for(const id of opts)assert.equal(h.professionToolGrants({primary:id}).length,1);
+assert.deepEqual(h.professionToolGrants(null),[]);
+assert.deepEqual(h.professionToolGrants({primary:"alchemy",secondary:"gathering"}),["鍊金工具","草藥工具"]);
+assert.deepEqual(h.professionToolGrants({primary:"bad"}),[]);
+const select={primary:"alchemy",secondary:"gathering"},base={items:"背包、草藥工具",gold:{gp:20},purchases:{"t:草藥工具":1}};
+const initial=h.reconcileProfessionToolGear(base,select);assert.equal(initial.items,"背包、草藥工具、鍊金工具（主要生活技能贈送）、草藥工具（次要生活技能贈送）");assert.deepEqual(initial.gold,base.gold);assert.deepEqual(initial.purchases,base.purchases);
+assert.deepEqual(h.reconcileProfessionToolGear(initial,select),initial);
+assert.deepEqual(h.professionOwnedGiftTools(initial,select),["鍊金工具","草藥工具"]);
+const change=h.reconcileProfessionToolGear(initial,{primary:"smithing",secondary:"gathering"});assert(!change.items.includes("鍊金工具"));assert(change.items.includes("鐵匠工具（主要生活技能贈送）"));assert(change.items.includes("草藥工具、"));
+const clear=h.reconcileProfessionToolGear(change,null);assert.equal(clear.items,base.items);assert.deepEqual(h.reconcileProfessionToolGear(clear,select),initial);
+const lost={...initial,items:initial.items.replace("、鍊金工具（主要生活技能贈送）","")};const switched=h.reconcileProfessionToolGear(lost,{primary:"smithing",secondary:"gathering"});assert(!switched.items.includes("鐵匠工具"));assert.equal(switched.professionToolGrant24.primary,"lost");assert(!h.reconcileProfessionToolGear(switched,select).items.includes("鍊金工具"));
+for(let n=1;n<=20;n++){const pb=2+Math.floor((n-1)/4),r=h.projectProfessionRank(n,pb);assert(r.ok);assert.equal(r.primaryCap,["common","uncommon","rare","veryRare","legendary"][pb-2]);assert.equal(r.secondaryCap,pb===2?"common":"uncommon");}
+assert.deepEqual(h.restoreProfessionSelectionFields({}),{});
+for(const invalid of [{primary:"alchemy",secondary:"alchemy"},{secondary:"gathering"},{primary:"mining"},{primary:"alchemy",freeTool:true}])assert.throws(()=>h.restoreProfessionSelectionFields({professionChoices:invalid}));
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".pdf":"application/pdf",".woff2":"font/woff2"};
+const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res);}catch(_){res.writeHead(404);res.end("not found")}});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const url="http://127.0.0.1:"+server.address().port+"/index.html";
+ const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+ try{
+ for(const width of (process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,390,1440])){
+  const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
+  await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(20000);
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+  await page.evaluate(()=>{
+   document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("rosterModal")?.classList.remove("open");
+   resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.classLevels={"戰士":1};S.sp=SPECIES.find(x=>x.n==="人類")||SPECIES[0];S.bg=BACKGROUNDS[0];
+   for(const a of ABILITIES)S.base[a.k]=12;go(2);update();
+  });
+  assert.equal(await page.locator("#houseProfessionChooser").isVisible(),false);
+  await page.locator("#enableHouseP0").click();
+  await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
+  assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
+  assert.equal(await page.locator("[data-profession-card]").count(),6);
+  const scope=page.locator("[data-profession-web-scope]");
+  assert.equal(await scope.count(),1);
+  assert.match(await scope.innerText(),/網站記錄專業和工具.*採集與製作由 DM 裁定/);
+  assert(await scope.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector("#houseProfessionPrimary"))&Node.DOCUMENT_POSITION_FOLLOWING)),"availability must be readable before choosing");
+
+  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),12);
+  for(const card of await page.locator("[data-profession-card]").all()){
+   const visible=await card.innerText();
+   assert.match(visible,/例如/);assert.match(visible,/工具與資格/);
+   assert.doesNotMatch(visible,/代表用途|贈送工具與熟練|其他資格|隔離試玩|尚未開放|規劃中|待接入/);
+   for(const selector of [".hp-icon5r",".hp-card-art5r"]){const img=card.locator(selector);await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0));}
+   const art=await card.locator(".hp-card-art5r").boundingBox();
+   assert(art&&Math.abs(art.width/art.height-1.6)<0.03,"profession art framing "+width);
+   await card.getByText("工具與資格",{exact:true}).click();
+   assert.match(await card.innerText(),/贈送工具與熟練/);
+   await card.getByText("工具與資格",{exact:true}).click();
+  }
+  assert(await page.locator("[data-profession-card]").first().locator(".hp-desc5r").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15));
+  assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert(await page.locator("#houseProfessionSecondary").isDisabled());
+  const beforeGear=await page.evaluate(()=>({items:S.gear.items,cp:moneyCp(),purchases:JSON.stringify(S.gear.purchases)}));
+  const before=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life}));
+  await page.locator("#houseProfessionPrimary").focus();
+  await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"houseProfessionPrimary");
+  assert(await page.locator('#houseProfessionSecondary option[value="alchemy"]').evaluate(e=>e.disabled));
+  await page.locator("#houseProfessionSecondary").focus();
+  await page.locator("#houseProfessionSecondary").selectOption("gathering");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"houseProfessionSecondary");
+  assert.equal(await page.locator('[data-profession-card="alchemy"]').getAttribute("data-role"),"primary");
+  assert.equal(await page.locator('[data-profession-card="gathering"]').getAttribute("data-role"),"secondary");
+  const selection={primary:"alchemy",secondary:"gathering"};
+  assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
+  const giftAfter=await page.evaluate(()=>({items:S.gear.items,cp:moneyCp(),purchases:JSON.stringify(S.gear.purchases),saved:JSON.parse(localStorage.getItem(SK.char(S.id))).gear.items}));
+  assert.match(giftAfter.items,/鍊金工具（主要生活技能贈送）/);assert.match(giftAfter.items,/草藥工具（次要生活技能贈送）/);assert.equal(giftAfter.saved,giftAfter.items);assert.equal(giftAfter.cp,beforeGear.cp);assert.equal(giftAfter.purchases,beforeGear.purchases);
+  const after=await page.evaluate(()=>({tools:proficiencySummary14().tools,abilities:ABILITIES.map(a=>finalScore(a.k)),slots:houseP0Entitlement().life,grants:window.HouseRulesP0.professionToolGrants(S.houseP0.professionChoices).map(t=>displayName5R("tools",t))}));
+  assert.deepEqual(after.abilities,before.abilities);assert.deepEqual(after.slots,before.slots);
+  const actual=after.tools.split("、");assert.equal(new Set(actual).size,actual.length);for(const tool of after.grants)assert(actual.includes(tool));
+  assert.match(await page.locator("#houseProfessionRank").innerText(),/學徒[\s\S]*普通/);
+  // Prior v12 saves already containing profession choices but no gift receipt.
+  const migration=await page.evaluate(()=>{const current=serialize(),legacy=JSON.parse(JSON.stringify(current));legacy.gear.items="舊角色背包、草藥工具";delete legacy.gear.professionToolGrant24;const ok=deserialize(legacy).ok;const once=serialize();const twiceOk=deserialize(once).ok;const twice=serialize();deserialize(current);return {ok,twiceOk,once:once.gear,twice:twice.gear}});
+  assert(migration.ok&&migration.twiceOk);assert.equal(migration.once.items,"舊角色背包、草藥工具、鍊金工具（主要生活技能贈送）、草藥工具（次要生活技能贈送）");assert.equal(migration.twice.items,migration.once.items);assert.deepEqual(migration.twice.professionToolGrant24,migration.once.professionToolGrant24);
+  const id=await page.evaluate(()=>S.id);
+  await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+  await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+  if(!(await page.locator("#rosterModal").isVisible()))await page.locator("#btnRoster").click();
+  await page.locator('[data-load="'+id+'"]').click();
+  await page.evaluate(()=>go(2));
+  assert.equal(await page.locator("#houseProfessionPrimary").inputValue(),"alchemy");
+  assert.equal(await page.locator("#houseProfessionSecondary").inputValue(),"gathering");
+  assert.equal(await page.evaluate(()=>proficiencySummary14().tools),after.tools);
+  assert.equal(await page.evaluate(()=>S.gear.items),giftAfter.items);
+  assert.deepEqual(await page.evaluate(()=>houseProfessionView5R().giftTools),["鍊金工具","草藥工具"]);
+  // Actual role changes must remove only derived grants; no new persistent tools.
+  await page.locator("#houseProfessionPrimary").selectOption("smithing");
+  const switched=await page.evaluate(()=>proficiencySummary14().tools.split("、"));
+  assert(switched.includes("鐵匠工具"));assert(switched.includes("草藥工具"));
+  const alchemyName=await page.evaluate(()=>displayName5R("tools","煉金工具"));
+  if(!before.tools.split("、").includes(alchemyName))assert(!switched.includes(alchemyName));
+  await page.locator("#houseProfessionPrimary").selectOption("");
+  assert.equal(await page.evaluate(()=>proficiencySummary14().tools),before.tools);
+  assert.equal(await page.evaluate(()=>S.gear.items),beforeGear.items);
+  await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+  await page.locator("#houseProfessionSecondary").selectOption("gathering");
+  await page.evaluate(()=>go(5));
+  assert.match(await page.locator("[data-house-profession-level]").innerText(),/學徒/);
+  for(let i=0;i<4;i++)await page.locator("#lvUp").click();
+  assert.equal(await page.evaluate(()=>S.level),5);
+  assert.match(await page.locator("[data-house-profession-level]").innerText(),/熟練工.*非普通/);
+  await page.evaluate(()=>go(7));
+  assert.match(await page.locator("[data-house-profession-sheet]").innerText(),/主要：煉金.*次要：採集/);
+  await page.evaluate(()=>go(11));
+  assert.match(await page.locator("#psHouseProfessions").innerText(),/熟練工.*煉金.*採集/);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"profession UI horizontal overflow "+width);
+  const jsonPromise=page.waitForEvent("download");await page.evaluate(()=>exportJSON());const json=JSON.parse(fs.readFileSync(await (await jsonPromise).path(),"utf8"));
+  assert.deepEqual(json._save.houseP0.professionChoices,selection);assert.equal(json.生活技能.rank,"熟練工");assert.deepEqual(json.生活技能.giftTools,["鍊金工具","草藥工具"]);assert.equal(json._save.gear.items,giftAfter.items);for(const tool of after.grants)assert(json.工具熟練.split("、").includes(tool));
+  assert.equal(await page.evaluate(()=>{const s=serialize();s.houseP0.professionChoices={primary:"alchemy",secondary:"alchemy"};return deserialize(s).ok}),false);
+  if(width===390){
+    await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed")});
+    const other=await context.newPage();other.on("dialog",d=>d.accept());
+    await other.goto(url,{waitUntil:"domcontentloaded"});await other.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+    await other.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+    if(!(await other.locator("#rosterModal").isVisible()))await other.locator("#btnRoster").click();
+    await other.locator('[data-load="'+id+'"]').click();await other.evaluate(()=>go(2));
+    await page.evaluate(()=>go(2));await page.locator("#houseProfessionPrimary").selectOption("smithing");
+    await other.locator("#houseProfessionPrimary").selectOption("cooking");
+    assert.equal(await other.locator("#houseProfessionPrimary").inputValue(),"alchemy","stale tab selection rolled back");
+    assert.equal(await other.evaluate(()=>S.gear.items),giftAfter.items);
+    assert.match(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.items),/鐵匠工具（主要生活技能贈送）/);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices.primary),"smithing");
+    await other.close();
+    await page.locator("#houseProfessionPrimary").selectOption("alchemy");
+    await page.evaluate(()=>go(7));
+    if(!process.env.QA_SKIP_PDF){
+      const downloadPromise=page.waitForEvent("download",{timeout:90000});await page.evaluate(async()=>await exportOfficialCharacterSheet());const dl=await downloadPromise;
+      const PDFLib=require("../assets/vendor/pdf-lib.min.js"),doc=await PDFLib.PDFDocument.load(fs.readFileSync(await dl.path()));
+      const text=["class-a-1","class-a-2"].map(n=>doc.getForm().getTextField(n).getText()||"").join("\n");
+      assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);assert.match(text,/草藥\s*工具/);const equipmentFields=doc.getForm().getFields().filter(f=>typeof f.getText==="function").map(f=>f.getText()||"").join("\n").replace(/\s/g,"");assert.match(equipmentFields,/鍊金工具（主要生活技能贈送）/);console.log("PASS actual PDF profession fields");
+    }
+  }
+  await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
+  assert(!(await page.locator("#houseProfessionChooser").isVisible()));
+  assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
+  assert.deepEqual(errors,[],"page JS errors");
+  await context.close();console.log("PASS "+width+"px actual selects, local roster reload, rank, final/play, JSON, mode isolation"+(width===390?", stale-tab guard":""));
+ }
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});

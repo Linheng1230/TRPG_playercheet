@@ -113,8 +113,8 @@ const inline = step.nodes.find(x=>x.id==="wowDlcInlineAccess");
 assert.ok(inline, "authorization is presented inline in the existing creator");
 assert.equal(inline.hidden, false, "missing entitlement remains visible as in-page gate");
 assert.equal(body.classes.has("wow-private-awaiting"), true, "core 2024 choices cannot masquerade as WoW");
-assert.ok(inline.nodes.some(x=>x.tagName==="A"&&x.attributes&&x.href==="./cloud-vault/"),
-  "existing authenticated campaign chooser is the primary access path");
+assert.ok(inline.nodes.some(x=>x.tagName==="A"&&x.href==="./cloud-vault/?wow-creator=1#wow-campaign-setup"),
+  "actual campaign authorization flow replaces the dead-end vault link");
 assert.deepEqual(installWowDlcEntry(doc), { ok: true, alreadyInstalled: true });
 assert.equal(chooser.nodes.length, 1);
 assert.equal(body.nodes.length, 1);
