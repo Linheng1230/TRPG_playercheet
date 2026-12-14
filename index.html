@@ -9762,19 +9762,19 @@ function renderPlayStatusTab(){
     if(overflow>0)window.scrollBy({top:overflow,behavior:"instant"});
    });
   }
-  const skill=e.target.closest("#psSkills button[data-sd-expr]");
-  if(firstLevelPlayHelp&&skill&&root.contains(skill)&&e.detail===0&&matchMedia("(max-width: 699px)").matches){
+  const diceButton=e.target.closest('#psSkills button[data-sd-expr],#psSavingThrows button[data-sd-label$="豁免"]');
+  if(firstLevelPlayHelp&&diceButton&&root.contains(diceButton)&&e.detail===0&&matchMedia("(max-width: 699px)").matches){
    const character=S;
    requestAnimationFrame(()=>{
     const panel=document.getElementById("sharedDicePanel"),close=panel?.querySelector("[data-sd-close]");
-    if(!close||panel.hidden||S!==character||document.activeElement!==skill)return;
+    if(!close||panel.hidden||S!==character||document.activeElement!==diceButton)return;
     const handoff=new AbortController();
     const stop=()=>{closed.disconnect();handoff.abort();};
     const closed=new MutationObserver(()=>{
      if(!panel.hidden)return;
      stop();
-     if(S===character&&skill.isConnected&&skill.getClientRects().length&&document.activeElement===document.querySelector("#sharedDiceDock .sd-toggle"))
-      skill.focus({preventScroll:true});
+     if(S===character&&diceButton.isConnected&&diceButton.getClientRects().length&&document.activeElement===document.querySelector("#sharedDiceDock .sd-toggle"))
+      diceButton.focus({preventScroll:true});
     });
     closed.observe(panel,{attributes:true,attributeFilter:["hidden"]});
     panel.addEventListener("focusout",ev=>{
@@ -9798,6 +9798,8 @@ function renderPlayStatusTab(){
    }
    if(firstLevelPlayHelp&&target.id==="psSkills"&&e.detail===0&&matchMedia("(max-width: 699px)").matches)
     target.querySelector(":scope > summary")?.focus({preventScroll:true});
+   if(firstLevelPlayHelp&&target.id==="psSavingThrows"&&e.detail===0&&matchMedia("(max-width: 699px)").matches)
+    target.querySelector('button[data-sd-label$="豁免"]')?.focus({preventScroll:true});
    if(target.id==="psConditionEditor"&&e.detail===0){
     target.tabIndex=-1;
     target.focus({preventScroll:true});
