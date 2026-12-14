@@ -391,7 +391,17 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  });
  const skill=p.locator("#psSkills .ps-line").filter({hasText:/^運動（力量）/}).locator("[data-sd-expr]");
  assert.equal(await skill.getAttribute("data-sd-expr"),"1d20+5","STR 17 (+3, after Soldier background) and Athletics proficiency (+2)");
- await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ if(width<700){
+  await skill.focus();
+  await p.keyboard.press("Enter");
+  assert((await loc(".sd-result").innerText()).includes("1d20"));
+  assert(await loc("#sharedDicePanel").evaluate(e=>e.contains(document.activeElement)));
+  await p.keyboard.press("Escape");
+  assert(await loc("#sharedDicePanel").isHidden());
+  assert(await skill.evaluate(e=>document.activeElement===e));
+ }else{
+  await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ }
  const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
  const statsJump=loc('.ps-jump-scroll [data-ps-jump="psStats"]');
