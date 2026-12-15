@@ -162,6 +162,16 @@ fs.mkdirSync(output,{recursive:true});
     });
     assert.equal(pinned.position,"sticky","combat rail is sticky on wide desktop");
     assert(pinned.top>=pinned.navBottom-2&&pinned.bottom<=pinned.height+2,"combat rail remains in viewport "+JSON.stringify(pinned));
+    const rest=panel.locator("#psRest");
+    await rail.evaluate(el=>el.scrollTop=0);
+    await rest.evaluate(el=>el.classList.add("dnd5r-guide-focus"));
+    await page.waitForTimeout(50);
+    const guideRail=await rail.evaluate(el=>{
+     const rr=el.getBoundingClientRect(),target=el.querySelector("#psRest"),tr=target.getBoundingClientRect();
+     return {scrollTop:el.scrollTop,visible:tr.top>=rr.top-1&&tr.bottom<=rr.bottom+1};
+    });
+    assert(guideRail.scrollTop>0&&guideRail.visible,"guided target inside sticky rail must be revealed "+JSON.stringify(guideRail));
+    await rest.evaluate(el=>el.classList.remove("dnd5r-guide-focus"));
    }
    if(width>=850){
     const flow=await page.evaluate(()=>{
