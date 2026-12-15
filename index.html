@@ -1484,12 +1484,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <h3 id="firstVisitTitle">怎麼開始創角？</h3>
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitBeginner">
-        <img src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
+        <img loading="lazy" fetchpriority="low" decoding="async" src="assets/academy-watercolor-art/rulebook.webp" alt="" aria-hidden="true" />
         <strong>第一次創角</strong>
         <span>跟著提示做第一張角色卡。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitExpert">
-        <img src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
+        <img loading="lazy" fetchpriority="low" decoding="async" src="assets/academy-watercolor-art/sword.webp" alt="" aria-hidden="true" />
         <strong>我會創角</strong>
         <span>直接開始，隨時可開啟引導。</span>
       </button>
@@ -1502,12 +1502,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <p class="first-visit-lead" id="firstVisitGuideMessage"></p>
     <div class="first-visit-options">
       <button type="button" class="first-visit-option" id="firstVisitStartGuide">
-        <img src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
+        <img loading="lazy" fetchpriority="low" decoding="async" src="assets/academy-watercolor-art/compass.webp" alt="" aria-hidden="true" />
         <strong>開始創角</strong>
         <span>跟著提示，不用先測驗。</span>
       </button>
       <button type="button" class="first-visit-option" id="firstVisitOpenQuiz">
-        <img src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
+        <img loading="lazy" fetchpriority="low" decoding="async" src="assets/academy-watercolor-art/scroll.webp" alt="" aria-hidden="true" />
         <strong>先找適合的職業</strong>
         <span>10 題，可跳過。</span>
       </button>
@@ -4761,7 +4761,21 @@ function spellComponents14(c){if(!c)return "—";const out=[];if(c.v)out.push("�
 function spellDuration14(a){const d=a?.[0];if(!d)return "—";if(d.type==="instant")return "即效";if(d.type==="special")return "特殊";if(d.type==="permanent")return `永久${d.ends?.length?`（直到${d.ends.map(x=>({dispel:"解除",trigger:"觸發",discharge:"消耗"}[x]||x)).join("或")}）`:""}`;if(d.type==="timed"){const x=d.duration||{},u={round:"輪",minute:"分鐘",hour:"小時",day:"天",week:"週",year:"年"}[x.type]||x.type;return `${x.upTo?"最長 ":""}${x.amount||1} ${u}`}return clean5eText(d.type)}
 const spellConditionRefs14=new Map();
 function applySpellMeta14(data){const school={A:"防護",C:"咒法",D:"預言",E:"惑控",V:"塑能",I:"幻術",N:"死靈",T:"變化"};(data?.spell||[]).forEach(sp=>{spellConditionRefs14.set(sp.name,[...JSON.stringify([sp.entries||[],sp.entriesHigherLevel||[]]).matchAll(/\{@condition\s+([^}|]+)[^}]*\}/gu)].map(m=>m[1]).join("、"));const m=SPELL_META14[sp.name]||(SPELL_META14[sp.name]={});m.school=school[sp.school]||m.school;m.eng=sp.ENG_name||"";m.time=spellTime14(sp.time);m.range=spellRange14(sp.range);m.comp=spellComponents14(sp.components);m.dur=spellDuration14(sp.duration)});if(S.ruleset!=="2014")return;window.GlobalSearch5R?.rebuild();if(S.step===6)renderSpells();if(S.step===7)renderFinal();if(S.step===9)renderSpellRefList();if(S.step===11)renderPlayStatusTab()}
-async function loadSpellMeta14(){try{const r=await fetch("assets/data/spells-phb-2014.json");if(!r.ok)throw Error(r.status);applySpellMeta14(await r.json())}catch(e){console.warn("2014 spell metadata unavailable",e)}}
+let spellMeta14Ready=false,spellMeta14Pending=null;
+function loadSpellMeta14(){
+ if(spellMeta14Ready)return Promise.resolve(true);
+ if(spellMeta14Pending)return spellMeta14Pending;
+ spellMeta14Pending=(async()=>{
+  try{
+   const r=await fetch("assets/data/spells-phb-2014.json");
+   if(!r.ok)throw Error(r.status);
+   applySpellMeta14(await r.json());
+   spellMeta14Ready=true;return true;
+  }catch(e){console.warn("2014 spell metadata unavailable",e);return false}
+  finally{spellMeta14Pending=null}
+ })();
+ return spellMeta14Pending;
+}
 Object.values(SPELL_META14).forEach(m=>["time","range","comp","dur"].forEach(k=>{if(String(m[k]||"").includes("?"))m[k]="—"}));
 function spellMetaDb(){return S.ruleset==="2014"?SPELL_META14:SPELL_META}
 // Display-only: retain canonical time.
@@ -6304,6 +6318,7 @@ function wowPrivateFeature5R(sub,level,name){
 
 function syncRulesetUI(){
  const is14=S.ruleset==="2014";
+ if(is14)void loadSpellMeta14();
  const wowSelected=S.ruleset==="2024"&&new URLSearchParams(location.search).get("wow-private")==="1";
  const wowReady=wowSelected&&window.WowPrivateRulesProvider?.ok===true&&window.WowPrivateCreatorProjection?.ok===true;
  const houseSelected=houseP0Enabled();
@@ -6947,9 +6962,10 @@ function renderOrigin(){
    if(artKey){
      const portrait=document.createElement("img");
      portrait.className="species-watercolor-portrait";
+     portrait.loading=S.step===1?"eager":"lazy";portrait.fetchPriority="low";
      portrait.src=`assets/species-watercolor/${artKey}.webp?v=20261118-s1`;
      portrait.alt="";portrait.setAttribute("aria-hidden","true");
-     portrait.loading="eager";portrait.decoding="async";portrait.draggable=false;
+     portrait.decoding="async";portrait.draggable=false;
      e.prepend(portrait);
    }
    e.onclick=()=>{if(S.spConfirmed||S.skillsConfirmed||(S.sp===s&&!S.spChoices.wowOriginId))return;S.sp=s;S.spChoices={};S.speciesChoicesConfirmed=false;delete S.originFeatChoices.human;delete S.featSpells.oghu;renderOrigin();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
@@ -12087,7 +12103,6 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startFirstVisit,{once:true});
    else startFirstVisit();
  }
- loadSpellMeta14();
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>

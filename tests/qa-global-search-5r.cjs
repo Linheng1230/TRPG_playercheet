@@ -39,7 +39,12 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  }finally{release();await weak.close()}
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
+ const startupRequests=[];
+ p.on('request',r=>startupRequests.push(new URL(r.url()).pathname));
+ const legacyRequests=()=>startupRequests.filter(x=>x.endsWith('/spells-phb-2014.json')).length;
  await p.goto(url,{waitUntil:'networkidle'});if(await p.locator('#firstVisitExpert').isVisible())await p.locator('#firstVisitExpert').click();if(await p.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await p.locator('#rulesetModal [data-ruleset="2024"]').click();if(await p.locator('#closeRuleset').isVisible())await p.locator('#closeRuleset').click();
+ assert.equal(legacyRequests(),0,'2024 startup must not fetch 2014 metadata');
+ assert.equal(startupRequests.filter(x=>x.includes('/species-watercolor/')).length,0,'hidden species art must not load at creator startup');
  await check(p,'Fireball','spell','火球術','#sref-火球術.flash');
  await check(p,'Cloak of Protection','item','cloak-of-protection|xdmg','.item-card[open] .pr-name',async p=>assert.match(await p.locator('.item-card[open] .pr-name').first().textContent(),/Cloak of Protection/));
  await check(p,'Giant Constrictor Snake','creature','giant-constrictor-snake|xmm','.creature-card[open] .pr-name',async p=>assert.match(await p.locator('.creature-card[open] .pr-name').first().textContent(),/Giant Constrictor Snake/));
@@ -86,10 +91,15 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  assert.equal(house,official.count+6);
  await p.locator('#btnRuleset').click();await p.locator('[data-ruleset="2014"]').click();
  assert.equal(await p.evaluate(()=>S.ruleset),'2014');
+ assert(await p.evaluate(async()=>{const a=loadSpellMeta14(),b=loadSpellMeta14();return await a===true&&await b===true}),'2014 metadata loaded');
+ assert.equal(legacyRequests(),1,'2014 metadata loads once on entry');
  const legacy=await p.evaluate(()=>({count:GlobalSearch5R.count(),item:GlobalSearch5R.results('Cloak of Protection'),creature:GlobalSearch5R.results('Giant Constrictor Snake'),profession:GlobalSearch5R.results('alchemy'),fireball:GlobalSearch5R.results('Fireball')}));
  assert(!legacy.item.some(x=>x.type==='item'));assert(!legacy.creature.some(x=>x.type==='creature'));assert(!legacy.profession.some(x=>x.type==='profession'));assert(legacy.fireball.some(x=>x.type==='spell'));
  await check(p,'Fireball','spell','火球術','#sref-火球術.flash');
  await p.locator('#btnRuleset').click();await p.locator('[data-ruleset="2024"]').click();assert.equal(await p.evaluate(()=>GlobalSearch5R.count()),official.count);
+ assert.equal(await p.evaluate(()=>loadSpellMeta14()),true);
+ assert.equal(legacyRequests(),1,'resolved legacy metadata must not be downloaded again');
+ log.push({legacyModeDemandLoad:true,hiddenSpeciesArtDeferred:true});
  assert.deepEqual(errors,[]);
  console.log('checking keyboard/IME'); const keyInput=p.locator('#globalSearch5RInput');
  await p.keyboard.press('Control+K'); assert.equal(await keyInput.evaluate(el=>document.activeElement===el),true);

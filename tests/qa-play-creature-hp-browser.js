@@ -182,6 +182,8 @@ async function checkSteedPlayerPath(browser,width){
    await companion.locator("[data-psc-amount]").fill("7");
    if(process.env.QA_URL){
     await page.evaluate(()=>{const original=applySpellMeta14;window.applySpellMeta14=function(data){const result=original(data);window.__qaSpellMeta14Applied=true;return result}});
+    // Startup no longer fetches legacy metadata in 2024. Explicitly start a late legacy request to preserve this cross-mode race regression.
+    await page.evaluate(()=>{void loadSpellMeta14()});
     releaseMeta();await page.waitForFunction(()=>window.__qaSpellMeta14Applied===true);
    }else releaseMeta();
    assert.equal(await companion.locator("[data-psc-amount]").inputValue(),"7","2014 metadata must not replace a 2024 HP edit");
