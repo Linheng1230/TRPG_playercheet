@@ -21,6 +21,7 @@ import {clearSyncSession,rememberSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible,readNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
 import {validateCharacterJson} from "../convex/lib/characterPayload";
+import {makeInviteQrMatrix} from "./invite-qr";
 import "./style.css";
 import "./creator-entry.css";
 
@@ -47,6 +48,23 @@ async function sha256(value:string) {
 function newCharacterCopyId() {
   const bytes=crypto.getRandomValues(new Uint8Array(8));
   return "c"+Date.now().toString(36)+Array.from(bytes,v=>v.toString(16).padStart(2,"0")).join("");
+}
+function InviteQrCanvas({value}:{value:string}) {
+  const ref=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const canvas=ref.current;if(!canvas)return;
+    try{
+      const matrix=makeInviteQrMatrix(value),quiet=4,scale=6,size=matrix.length+quiet*2;
+      canvas.width=size*scale;canvas.height=size*scale;
+      const ctx=canvas.getContext("2d");if(!ctx)return;
+      ctx.imageSmoothingEnabled=false;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle="#111";
+      matrix.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
+    }catch{
+      const ctx=canvas.getContext("2d");if(ctx){ctx.clearRect(0,0,canvas.width,canvas.height);}
+    }
+  },[value]);
+  return <canvas ref={ref} className="invite-qr-canvas" role="img" aria-label="戰役邀請 QR Code；掃描後會開啟邀請連結並預填邀請碼"/>;
 }
 
 function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:boolean;onAutoMergeHandled:()=>void}) {
@@ -354,6 +372,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [latest,setLatest]=useState<{id:string;code:string;expiresAt:number}|null>(null);
+  const [showQr,setShowQr]=useState(false);
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60000);return()=>window.clearInterval(timer);},[]);
   const active=(invites??[]).filter(x=>!x.revokedAt&&Number(x.expiresAt)>now).sort((a,b)=>Number(a.expiresAt)-Number(b.expiresAt));
@@ -377,6 +396,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
             else setNotice("已換成新的多人邀請碼，先前所有舊碼與舊連結都已停用。");
           }else setNotice("邀請碼已建立。這一組可以直接傳給所有玩家。");
           setLatest({id:String(inviteId),code,expiresAt});
+          setShowQr(false);
           return;
         }catch(error){
           if(!String(error).includes("INVITE_ALREADY_EXISTS"))throw error;
@@ -403,7 +423,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
     setBusy(true);setNotice("");
     try{
       await revoke({campaignId,inviteId});
-      if(latest?.id===String(inviteId))setLatest(null);
+      if(latest?.id===String(inviteId)){setLatest(null);setShowQr(false);}
       setNotice("這組邀請碼已撤銷，之後不能再用來加入。");
     }catch(e){setNotice(e instanceof Error?e.message:"撤銷失敗，請重試");}
     finally{setBusy(false);}
@@ -443,8 +463,9 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small><strong className="invite-time-left">{remaining(latest.expiresAt)}</strong>・有效到 {fmt(latest.expiresAt)}</small></div>
       <code>{latest.code}</code>
       <p>把這一組傳給整桌玩家即可；第一個人加入後，其他人仍可繼續使用。</p>
-      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
-      <small>邀請連結只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
+      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button type="button" aria-expanded={showQr} onClick={()=>setShowQr(v=>!v)}>{showQr?"收起 QR Code":"顯示 QR Code"}</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
+      {showQr&&inviteUrl&&<div className="invite-qr-wrap"><InviteQrCanvas value={inviteUrl}/><p>玩家用手機相機掃描後會開啟邀請連結並自動填碼；仍需本人按「加入戰役」確認。</p></div>}
+      <small>邀請連結與 QR Code 都只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
     </div>}
     {!latest&&active.length>0&&<p className="invite-existing-note">已有有效邀請碼。若你手邊還有原本的 5 碼，直接繼續分享即可；如果找不到明碼，可以產生新碼，再到下方撤銷舊碼。</p>}
     {active.length>1&&<div className="invite-warning"><span>目前同時有 {active.length} 組有效碼，全部都能加入這個戰役。</span><button type="button" disabled={busy} onClick={()=>void keepNewestInvite()}>只保留最新一組</button></div>}
