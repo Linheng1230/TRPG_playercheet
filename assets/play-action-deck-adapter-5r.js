@@ -467,11 +467,11 @@ function arrangePlayActionWorkspace(root){
   const rr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
   if(tr.top>=rr.top+6&&tr.bottom<=rr.bottom-6)return;
   rail.scrollTo({top:Math.max(0,rail.scrollTop+tr.top-rr.top-8),behavior:"instant"});
-  requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll")));
+  requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true})));
  };
  const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
  guideRailObserver.observe(rail,{subtree:true,attributes:true,attributeFilter:["class"]});
- rail.addEventListener("scroll",()=>requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll"))),{passive:true});
+ rail.addEventListener("scroll",()=>requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true}))),{passive:true});
  // The main renderer deliberately moves these three controls after arranging
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
