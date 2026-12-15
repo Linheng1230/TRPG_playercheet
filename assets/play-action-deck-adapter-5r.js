@@ -132,12 +132,12 @@ function arrangePlayActionWorkspace(root){
  const action=root?.querySelector("#psActions"),slots=root?.querySelector("#psSlots"),resources=root?.querySelector("#psResources");
  if(!nav||!action||!slots||!resources||root.querySelector(".ps-unified-workspace"))return;
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
- // Reuse the site's owned watercolor artwork; decorative images never replace
- // accessible labels or create a separate icon library.
- const art={all:"compass",actions:"sword",checks:"d20",resources:"medal",creatures:"paw",status:"potion",property:"backpack",notes:"notebook",equipment:"shield",items:"backpack",loot:"gem","magic-loot":"spellbook",action:"sword",bonus:"boot",reaction:"shield",other:"rulebook",clear:"scroll",expand:"notebook",back:"compass",dice:"d20",date:"campfire",story:"scroll",npc:"medal",quest:"signpost",clue:"compass",todo:"rulebook"};
+ // Shared watercolor catalog: new semantic art, not duplicated character state.
+ // Decorative images retain accessible text labels.
+ const art={"all":"navigation-compass","actions":"action-banner-swords","checks":"skill-rune-magnifier","resources":"class-resource-token","creatures":"companion-paw-shield","status":"concentration-focus-crystal","property":"inventory-crest-pack","notes":"journal-quill-open","equipment":"equipment-breastplate","items":"inventory-pack","loot":"loot-open-chest","magic-loot":"attunement-amethyst-ring","action":"action-crossed-swords","bonus":"bonus-winged-boot","reaction":"reaction-blue-shield","other":"duration-hourglass","clear":"freedom-broken-chains","expand":"journal-open","back":"navigation-leaf-compass","dice":"dice-gold-ruby","date":"session-calendar-camp","story":"story-sealed-letter","npc":"npc-cameo","quest":"quest-signpost-tags","clue":"clue-footprint-lens","todo":"todo-checklist","write":"writing-ink-quill","hp":"health-heart","heal":"healing-herbs","death-save":"death-save-hourglass","inspiration":"heroic-inspiration","short-rest":"short-rest-camp","long-rest":"long-rest-tent","slots":"spell-slots-crystals","features":"feature-crest-scroll","spell":"spellbook-open-glow","condition":"condition-shackles","concentration":"concentration-crystal-ring","initiative":"initiative-hourglass","mount":"mount-saddle","gold":"currency-coins","alchemy":"alchemy-retort","crafting":"crafting-smith-anvil","gathering":"gathering-rope-hook","enchanting":"enchanting-wand","cooking":"cooking-cauldron","tools":"tools-leather-kit","travel":"travel-waypoint","chat":"sending-winged-message","party":"party-objectives","filter-all":"feature-crest-scroll"};
  const decorate=(node,key)=>{
   const img=make("img","ps-ui-icon");
-  img.src=art[key]==="gem"?"assets/watercolor-ornaments/folio-gem.webp":"assets/academy-watercolor-art/"+(art[key]||"rulebook")+".webp";
+  img.src="assets/art/watercolor-academy/web/icons/play-20261216/"+(art[key]||art.other)+".webp";
   img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";
   node.classList.add("ps-icon-label");node.prepend(img);
  };
@@ -177,7 +177,7 @@ function arrangePlayActionWorkspace(root){
  noteShortcut.textContent="寫筆記";
  noteShortcut.dataset.psJump="psRunNotes";
  noteShortcut.setAttribute("aria-controls","psRunNotes");
- decorate(noteShortcut,"notes");
+ decorate(noteShortcut,"write");
  searchBar.append(search,clear,noteShortcut);
  const result=make("p","ps-action-results");
  result.setAttribute("role","status");
@@ -224,7 +224,7 @@ function arrangePlayActionWorkspace(root){
   const group=groups.find(g=>g.dataset.psActionGroup===key);
   button.textContent=labels[key]+(group?" "+group.querySelector("summary > span")?.textContent.replace(/[^0-9]/g,""):"");
   button.addEventListener("click",()=>select(key,true));
-  decorate(button,key);
+  decorate(button,key==="all"?"filter-all":key);
   filterButtons.push(button);
   filters.append(button);
  }
@@ -467,11 +467,11 @@ function arrangePlayActionWorkspace(root){
   const rr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
   if(tr.top>=rr.top+6&&tr.bottom<=rr.bottom-6)return;
   rail.scrollTo({top:Math.max(0,rail.scrollTop+tr.top-rr.top-8),behavior:"instant"});
-  requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll")));
+  requestAnimationFrame(()=>document.dispatchEvent(new Event("scroll",{bubbles:true})));
  };
  const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
  guideRailObserver.observe(rail,{subtree:true,attributes:true,attributeFilter:["class"]});
- rail.addEventListener("scroll",()=>requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll"))),{passive:true});
+ rail.addEventListener("scroll",()=>requestAnimationFrame(()=>document.dispatchEvent(new Event("scroll",{bubbles:true}))),{passive:true});
  // The main renderer deliberately moves these three controls after arranging
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{

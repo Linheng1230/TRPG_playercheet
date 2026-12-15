@@ -71,6 +71,105 @@
       "mode": "RGB",
       "bytes": 3015127,
       "sha256": "13648ae269b4294c9c4b74aad6841c727eeb83612d13936b0d173ea7e02982e2"
+    },
+    {
+      "id": "play-20261216-action-a",
+      "path": "source/play-20261216/action-a.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2369184,
+      "sha256": "737a5bf16768b2c36ebb141eb425140dbd22da75e6fc89f03e33e02e8e546fc3"
+    },
+    {
+      "id": "play-20261216-action-b",
+      "path": "source/play-20261216/action-b.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2935243,
+      "sha256": "6bb8fc769990f05c715fab57cd28bee52137b4bed32ad0d8bd5f345b41b06e5f"
+    },
+    {
+      "id": "play-20261216-companion-a",
+      "path": "source/play-20261216/companion-a.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2446458,
+      "sha256": "c9da0c9bb6e2bc02525fab748ab0664694729b88e06710ae2098e60be88f41f1"
+    },
+    {
+      "id": "play-20261216-journal-b",
+      "path": "source/play-20261216/journal-b.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 3116223,
+      "sha256": "fc4b5b62c853e04f96fe10eb0dabb0a2f6ae5f4162539fb3b474893a11b0fd5c"
+    },
+    {
+      "id": "play-20261216-property-a",
+      "path": "source/play-20261216/property-a.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2489812,
+      "sha256": "7e70a9bc09ac4bdbab6d28b4ac912d0c225f78128d73fa1cdf2c807e08d9b91f"
+    },
+    {
+      "id": "play-20261216-property-b",
+      "path": "source/play-20261216/property-b.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 3115730,
+      "sha256": "0468fcb6e33a9397b8c1d2560ae8a828b77b83abc8b07d11298dc78302be16fa"
+    },
+    {
+      "id": "play-20261216-resources-a",
+      "path": "source/play-20261216/resources-a.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2494939,
+      "sha256": "6421f7328531155786fbaf7afb206af6f56ea14d9349db29f0c9bfe26b47fdb9"
+    },
+    {
+      "id": "play-20261216-status-b",
+      "path": "source/play-20261216/status-b.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 2997553,
+      "sha256": "69231cf5e50b26913d09e37eba216bd13a93faa270021e786ae638377ed20152"
+    },
+    {
+      "id": "play-20261216-utility-b",
+      "path": "source/play-20261216/utility-b.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "bytes": 3094376,
+      "sha256": "67a00744f88fd18eb9b14e1edd1b9f6f331be3e06650bbd71d0edef2ec5f1308"
     }
   ],
   "assets": [
@@ -448,6 +547,2212 @@
       "sha256": "96a979347174e0ad0d65cc06075324e16d4ba667623939d4065c9d407ea1af1d",
       "status": "ready",
       "usage": "Decorative flourish; never substitute for a button label."
+    },
+    {
+      "id": "play-20261216-action-crossed-swords",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/action-crossed-swords.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42696,
+      "sha256": "af18a45c38269b78f254941b7e643ad6bd87007e1038c3132e4a4501b5e77a1d",
+      "status": "ready",
+      "usage": "跑團工作台 / 主要動作",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        9,
+        9,
+        409,
+        409
+      ],
+      "ui_keys": [
+        "action"
+      ]
+    },
+    {
+      "id": "play-20261216-bonus-winged-boot",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/bonus-winged-boot.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43434,
+      "sha256": "67d270b5c73b062a22dd1c20ba9bada984ada07df88388507a0281b981ca85e9",
+      "status": "ready",
+      "usage": "跑團工作台 / 附贈動作",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        427,
+        9,
+        826,
+        409
+      ],
+      "ui_keys": [
+        "bonus"
+      ]
+    },
+    {
+      "id": "play-20261216-reaction-shield-spark",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/reaction-shield-spark.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 40634,
+      "sha256": "e798172958cd5247ed404a0f777a9981135fe7e378f0e04331d924bf81922fb1",
+      "status": "ready",
+      "usage": "跑團工作台 / 反應",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        844,
+        9,
+        1245,
+        409
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-spellbook-closed",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/spellbook-closed.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43512,
+      "sha256": "f397d04d1e83264f3be2f46841c2333fa98a9d7ec152773ffc73c092c9592741",
+      "status": "ready",
+      "usage": "跑團工作台 / 法術",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        9,
+        427,
+        409,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-dice-ruby",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/dice-ruby.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39100,
+      "sha256": "110c68d13a3e8f638b145a7bd9383aaf5de7165d9f120633d5af3402fa71158e",
+      "status": "ready",
+      "usage": "跑團工作台 / 擲骰",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        427,
+        427,
+        826,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-journal-open",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/journal-open.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38620,
+      "sha256": "831f39344519d8cfabe706161e0c60f7285199760a1715f8e80ec3eb6f1364e2",
+      "status": "ready",
+      "usage": "跑團工作台 / 跑團筆記",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        844,
+        427,
+        1245,
+        826
+      ],
+      "ui_keys": [
+        "expand"
+      ]
+    },
+    {
+      "id": "play-20261216-navigation-compass",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/navigation-compass.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 40300,
+      "sha256": "e38f5abcc499f4f349f483cb4c594020b40ac381fb598ed07eded539c25696f6",
+      "status": "ready",
+      "usage": "跑團工作台 / 導覽",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        9,
+        844,
+        409,
+        1245
+      ],
+      "ui_keys": [
+        "all"
+      ]
+    },
+    {
+      "id": "play-20261216-quest-map-scroll",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/quest-map-scroll.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38200,
+      "sha256": "0a3a5702ad04ebbe3f5cf330ba6ba219461e1b50b8860afb5afe01f062995b78",
+      "status": "ready",
+      "usage": "跑團工作台 / 任務地圖",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        427,
+        844,
+        826,
+        1245
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-status-green-potion",
+      "kind": "icon",
+      "source": "source/play-20261216/action-a.png",
+      "web": "web/icons/play-20261216/status-green-potion.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42300,
+      "sha256": "6bfb5b8accae7cc3bdfbdf536466d63839c1a0f4527deb8180d718bf8cf78baa",
+      "status": "ready",
+      "usage": "跑團工作台 / 狀態效果",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        844,
+        844,
+        1245,
+        1245
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-action-banner-swords",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/action-banner-swords.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 49064,
+      "sha256": "8f3bf3d0b7cab5bde0e56a988bf6c5222cdf0f941bafd4032d1f776489a8a678",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 主要動作・備選",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        27,
+        29,
+        408,
+        403
+      ],
+      "ui_keys": [
+        "actions"
+      ]
+    },
+    {
+      "id": "play-20261216-bonus-wind-boot",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/bonus-wind-boot.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46134,
+      "sha256": "dc7730a41ce1fac217004a17bf6f8c3a708a97b4df92a0f7d22aa37ad12fafcf",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 附贈動作・備選",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        442,
+        29,
+        812,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-reaction-blue-shield",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/reaction-blue-shield.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46132,
+      "sha256": "81a6f8213c10ceb8da81c4cb133ad4e7072ad1c64c6d8d79254a669f5f57aeea",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 反應・備選",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        846,
+        29,
+        1227,
+        403
+      ],
+      "ui_keys": [
+        "reaction"
+      ]
+    },
+    {
+      "id": "play-20261216-spellbook-open-glow",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/spellbook-open-glow.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43176,
+      "sha256": "368f038db3c696f9848f5b3b47c667e4713f1bdc5790c5bf89ca3609087e9c31",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 法術・備選",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        27,
+        437,
+        408,
+        794
+      ],
+      "ui_keys": [
+        "spell"
+      ]
+    },
+    {
+      "id": "play-20261216-dice-gold-ruby",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/dice-gold-ruby.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 36600,
+      "sha256": "2ca35f92d068a96d5341f22f4230ed5839fc77fcb00a774dac7989cc2d15e75c",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 擲骰・備選",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        442,
+        437,
+        812,
+        794
+      ],
+      "ui_keys": [
+        "dice"
+      ]
+    },
+    {
+      "id": "play-20261216-journal-quill-open",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/journal-quill-open.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39196,
+      "sha256": "d2c63c590db1fd311c38ca24611c42f17b15a703787ec04c9a13fa42a811746a",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 跑團筆記・備選",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        846,
+        437,
+        1227,
+        794
+      ],
+      "ui_keys": [
+        "notes"
+      ]
+    },
+    {
+      "id": "play-20261216-navigation-leaf-compass",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/navigation-leaf-compass.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41390,
+      "sha256": "eb61ba6d90c1ec2180da46a4e0f4934032f82f1a38630bc0496ee2f29ef5d8e1",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 導覽・備選",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        27,
+        828,
+        408,
+        1224
+      ],
+      "ui_keys": [
+        "back"
+      ]
+    },
+    {
+      "id": "play-20261216-quest-sealed-map",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/quest-sealed-map.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 32874,
+      "sha256": "dccaa834f8609395d079391c22de71648de25a47ca2b78318d0a0c23f15d2444",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 任務地圖・備選",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        442,
+        828,
+        812,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-status-red-potion",
+      "kind": "icon",
+      "source": "source/play-20261216/action-b.png",
+      "web": "web/icons/play-20261216/status-red-potion.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42328,
+      "sha256": "10454994fc45c07744c6804aad23f9c69dd6c20457dfc0c45e0de354b7a17d76",
+      "status": "ready",
+      "usage": "跑團工作台（備選） / 藥水／狀態",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        846,
+        828,
+        1227,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-companion-paw-shield",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/companion-paw-shield.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42516,
+      "sha256": "0ec771d7f0b9f1f355fd4c8759a385a7055dfd51feb27c31ebe2543b11fe2585",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 生物夥伴",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        9,
+        9,
+        409,
+        409
+      ],
+      "ui_keys": [
+        "creatures"
+      ]
+    },
+    {
+      "id": "play-20261216-mount-horse",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/mount-horse.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41708,
+      "sha256": "f4e1ed75d66b39d8e60319473b9d5fbf72c32a31e343c66c9fe119cc06071662",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 坐騎",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        427,
+        9,
+        826,
+        409
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-stealth-tracks",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/stealth-tracks.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 44768,
+      "sha256": "76d48a5347e456d307b72fff1290dd61a71f55dd9b001589edc792694bd184ee",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 隱匿",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        844,
+        9,
+        1245,
+        409
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-perception-eye",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/perception-eye.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46448,
+      "sha256": "46f6634f5cbcd07a786029915bf55c0919e35ef1a722ec89d1d0dc453d2b4ab2",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 察覺",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        9,
+        427,
+        409,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-skill-rune-magnifier",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/skill-rune-magnifier.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38788,
+      "sha256": "a1d24bd485d3d37c4bf83990f055c4f77afddd36d2272c5382b8da4fa5a9e256",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 技能檢定",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        427,
+        427,
+        826,
+        826
+      ],
+      "ui_keys": [
+        "checks"
+      ]
+    },
+    {
+      "id": "play-20261216-saving-throw-ward",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/saving-throw-ward.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46130,
+      "sha256": "4df06d2bfae6bf878621e6baf846da0af4979dabb0df4bdb79e65e460877d35f",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 豁免",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        844,
+        427,
+        1245,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-concentration-crystal-ring",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/concentration-crystal-ring.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 49308,
+      "sha256": "cf7bf81d783d84733badf0413fa0b9465d527f13f5fead7590cade704c7778e9",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 專注",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        9,
+        844,
+        409,
+        1245
+      ],
+      "ui_keys": [
+        "concentration"
+      ]
+    },
+    {
+      "id": "play-20261216-condition-shackles",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/condition-shackles.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42658,
+      "sha256": "720a723443e55aa8e1ecf7b72b21bece221de69871b25db31b5ffd36ab9a64e4",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 束縛",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        427,
+        844,
+        826,
+        1245
+      ],
+      "ui_keys": [
+        "condition"
+      ]
+    },
+    {
+      "id": "play-20261216-initiative-hourglass",
+      "kind": "icon",
+      "source": "source/play-20261216/companion-a.png",
+      "web": "web/icons/play-20261216/initiative-hourglass.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 44928,
+      "sha256": "c9606e69d4fb29700fd8febd2f6f896a8018f759cfac067d2a572e3e60ff6aa0",
+      "status": "ready",
+      "usage": "生物、技能與狀態 / 先攻",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        844,
+        844,
+        1245,
+        1245
+      ],
+      "ui_keys": [
+        "initiative"
+      ]
+    },
+    {
+      "id": "play-20261216-quest-signpost-tags",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/quest-signpost-tags.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43630,
+      "sha256": "7708dd4387b196411ad188bc700e8bb895cc48a022965a3a30f240901992bce4",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 任務",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        27,
+        29,
+        408,
+        403
+      ],
+      "ui_keys": [
+        "quest"
+      ]
+    },
+    {
+      "id": "play-20261216-npc-cameo",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/npc-cameo.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45706,
+      "sha256": "9a11fa36c9a39d9ec834ce5bb2d0b8cdd0dea9ecf9e27e1377870f940dc3e4ca",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / NPC",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        442,
+        29,
+        812,
+        403
+      ],
+      "ui_keys": [
+        "npc"
+      ]
+    },
+    {
+      "id": "play-20261216-clue-footprint-lens",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/clue-footprint-lens.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 40694,
+      "sha256": "212685589118224a2fca339e977e24ec4af0dfe2974de45bc38575fe2383d1ea",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 線索",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        846,
+        29,
+        1227,
+        403
+      ],
+      "ui_keys": [
+        "clue"
+      ]
+    },
+    {
+      "id": "play-20261216-todo-checklist",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/todo-checklist.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 35378,
+      "sha256": "56bfa213cd030a2c4aaf2ab7bddbeb936b7e4d02dd2b8380725378b1d16436a4",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 待辦",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        27,
+        437,
+        408,
+        794
+      ],
+      "ui_keys": [
+        "todo"
+      ]
+    },
+    {
+      "id": "play-20261216-session-calendar-camp",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/session-calendar-camp.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38534,
+      "sha256": "0ac20dd8dac33fb3ec68ac8621ee8c8759dfd474f63b195bbaa403ab48664392",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 場次日期",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        442,
+        437,
+        812,
+        794
+      ],
+      "ui_keys": [
+        "date"
+      ]
+    },
+    {
+      "id": "play-20261216-story-sealed-letter",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/story-sealed-letter.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39400,
+      "sha256": "ce4fcf9e9deec5000b81ed3c463be2d06b6ca4a98401aef2fbc294426df56968",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 劇情紀錄",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        846,
+        437,
+        1227,
+        794
+      ],
+      "ui_keys": [
+        "story"
+      ]
+    },
+    {
+      "id": "play-20261216-writing-ink-quill",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/writing-ink-quill.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45976,
+      "sha256": "ab35b6fcf36bfc9352f6c5c03df98851031af7cb3f62238aa5c59b662fdaf3e7",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 寫筆記",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        27,
+        828,
+        408,
+        1224
+      ],
+      "ui_keys": [
+        "write"
+      ]
+    },
+    {
+      "id": "play-20261216-journal-noticeboard",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/journal-noticeboard.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 35524,
+      "sha256": "8724e8333c60f2ec6ec3886087ec7ab0a3459aac3e686f8918c092735dfe8452",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 冒險公告",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        442,
+        828,
+        812,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-party-objectives",
+      "kind": "icon",
+      "source": "source/play-20261216/journal-b.png",
+      "web": "web/icons/play-20261216/party-objectives.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42590,
+      "sha256": "61b5da1516556f210c17fbdfe5f29093abc9600b6f4f544df59e6bbc927e57c5",
+      "status": "ready",
+      "usage": "跑團筆記與劇情 / 團隊目標",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        846,
+        828,
+        1227,
+        1224
+      ],
+      "ui_keys": [
+        "party"
+      ]
+    },
+    {
+      "id": "play-20261216-equipment-breastplate",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/equipment-breastplate.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39784,
+      "sha256": "ed57a899617a62e6d2584cffd518b0428baa64ec258e6cca662124616c3ed21e",
+      "status": "ready",
+      "usage": "裝備與物品 / 裝備",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        9,
+        9,
+        409,
+        409
+      ],
+      "ui_keys": [
+        "equipment"
+      ]
+    },
+    {
+      "id": "play-20261216-inventory-pack",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/inventory-pack.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38960,
+      "sha256": "f1a366de13860912586db72e6c002c923af3de72e215b2831dc872dcc7bfe60e",
+      "status": "ready",
+      "usage": "裝備與物品 / 物品背包",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        427,
+        9,
+        826,
+        409
+      ],
+      "ui_keys": [
+        "items"
+      ]
+    },
+    {
+      "id": "play-20261216-loot-open-chest",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/loot-open-chest.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41186,
+      "sha256": "c1f8dee2c69c20280be8a0b280e0ec6a1d973dace07d16032d6c6b373e2869f3",
+      "status": "ready",
+      "usage": "裝備與物品 / 戰利品",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        844,
+        9,
+        1245,
+        409
+      ],
+      "ui_keys": [
+        "loot"
+      ]
+    },
+    {
+      "id": "play-20261216-currency-coins",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/currency-coins.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 37696,
+      "sha256": "cd94f08910205c78899f1504d2694f5945d385cae4aedf76a32d71294e9095e5",
+      "status": "ready",
+      "usage": "裝備與物品 / 金幣",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        9,
+        427,
+        409,
+        826
+      ],
+      "ui_keys": [
+        "gold"
+      ]
+    },
+    {
+      "id": "play-20261216-consumable-rations",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/consumable-rations.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39910,
+      "sha256": "7e2e7abbd55c05ad2e6deea8e3970644efc37f4f9eca15cf802a56aaa1fd0a83",
+      "status": "ready",
+      "usage": "裝備與物品 / 消耗品",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        427,
+        427,
+        826,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-crafting-anvil",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/crafting-anvil.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41724,
+      "sha256": "e9cf1810ef07bbd507c1af21817e3180a2658805326f35d205cc264e2109a7b1",
+      "status": "ready",
+      "usage": "裝備與物品 / 製作",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        844,
+        427,
+        1245,
+        826
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-attunement-amethyst-ring",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/attunement-amethyst-ring.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 47476,
+      "sha256": "651b67242edcb78f7b9498b16145099cb70b5f427361abd70ab6485290a0c73f",
+      "status": "ready",
+      "usage": "裝備與物品 / 同調／魔法物品",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        9,
+        844,
+        409,
+        1245
+      ],
+      "ui_keys": [
+        "magic-loot"
+      ]
+    },
+    {
+      "id": "play-20261216-quest-key",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/quest-key.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46168,
+      "sha256": "a1f9073a0b7ac6b4cf0a4ddd0598acfdff66d181325ca893e3492d095949e35b",
+      "status": "ready",
+      "usage": "裝備與物品 / 任務物品",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        427,
+        844,
+        826,
+        1245
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-merchant-sign",
+      "kind": "icon",
+      "source": "source/play-20261216/property-a.png",
+      "web": "web/icons/play-20261216/merchant-sign.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41690,
+      "sha256": "de335d12d753460218ae0639bc82de355c7b296cbdb149b99d6d1a9b109ebb26",
+      "status": "ready",
+      "usage": "裝備與物品 / 商店",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        844,
+        844,
+        1245,
+        1245
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-inventory-crest-pack",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/inventory-crest-pack.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41524,
+      "sha256": "42f9841b0fcc6bb303e50087b030c927f545cfcf9dd3db70b321204f69d93f10",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 背包・備選",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        27,
+        29,
+        408,
+        403
+      ],
+      "ui_keys": [
+        "property"
+      ]
+    },
+    {
+      "id": "play-20261216-equipment-plumed-helm",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/equipment-plumed-helm.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 49702,
+      "sha256": "f4e8993ac78a741f3402fcd7624806435557521c278ef7f662873f943a1d7294",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 裝備・備選",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        442,
+        29,
+        812,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-currency-red-pouch",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/currency-red-pouch.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42852,
+      "sha256": "c29a3b79172e303071aa91b78ab622e2d24607922c638cca12169d553a163503",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 金幣・備選",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        846,
+        29,
+        1227,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-loot-radiant-chest",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/loot-radiant-chest.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45128,
+      "sha256": "60d810a5685c15102932eb290b2cf2ab9c3be987026e22505858f096f322c22d",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 戰利品・備選",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        27,
+        437,
+        408,
+        794
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-magic-ruby-ring",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/magic-ruby-ring.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45006,
+      "sha256": "5a237dd2e4b29d9fb187a6adcae2f4a158897f4ae56e5aeb67b2a9f35f498bcd",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 魔法物品・備選",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        442,
+        437,
+        812,
+        794
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-utility-lantern",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/utility-lantern.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 37964,
+      "sha256": "8d2daca00b01d22b22b2bace52bf6dee859605389c21731757bce22deccbf46b",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 照明",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        846,
+        437,
+        1227,
+        794
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-quest-ribbon-key",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/quest-ribbon-key.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 47678,
+      "sha256": "f04a4003e82539dbda669a58eb6d32942a8423bf26fac22d294517a6faaf1c26",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 任務物品・備選",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        27,
+        828,
+        408,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-tools-leather-kit",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/tools-leather-kit.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 39490,
+      "sha256": "432e585a4cc690feebdb795805cd00586b1a2ab1d1781c4c9e5fb4dc4e0de9bd",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 工具",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        442,
+        828,
+        812,
+        1224
+      ],
+      "ui_keys": [
+        "tools"
+      ]
+    },
+    {
+      "id": "play-20261216-loot-gem-tag",
+      "kind": "icon",
+      "source": "source/play-20261216/property-b.png",
+      "web": "web/icons/play-20261216/loot-gem-tag.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 48506,
+      "sha256": "b1da356d656fbc5266dc3a27bf2efb1a592e90f7faa76fe86ddcaf3c11df2fc3",
+      "status": "ready",
+      "usage": "物品管理（延伸） / 寶石／估價",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        846,
+        828,
+        1227,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-health-heart",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/health-heart.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42690,
+      "sha256": "6418f14759430992e4debfbb2193efcbb1912509b0edb48b20c82005db702bed",
+      "status": "ready",
+      "usage": "狀態與資源 / 生命值",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        9,
+        9,
+        409,
+        409
+      ],
+      "ui_keys": [
+        "hp"
+      ]
+    },
+    {
+      "id": "play-20261216-healing-herbs",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/healing-herbs.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42742,
+      "sha256": "b72b916585bf9fbbe59b96a7a4b07274fce89013791774b216c57129f6c6eba8",
+      "status": "ready",
+      "usage": "狀態與資源 / 治療",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        427,
+        9,
+        826,
+        409
+      ],
+      "ui_keys": [
+        "heal"
+      ]
+    },
+    {
+      "id": "play-20261216-death-save-hourglass",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/death-save-hourglass.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41468,
+      "sha256": "8ed53513baa052f8b1f53d2d093e07dfabebda4653506d7098f44b29437e096c",
+      "status": "ready",
+      "usage": "狀態與資源 / 死亡豁免",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        844,
+        9,
+        1245,
+        409
+      ],
+      "ui_keys": [
+        "death-save"
+      ]
+    },
+    {
+      "id": "play-20261216-heroic-inspiration",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/heroic-inspiration.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 44578,
+      "sha256": "2798866794305d3026191d39691cf7effd113b4a460b2b7fdc5147f2d9566489",
+      "status": "ready",
+      "usage": "狀態與資源 / 英雄激勵",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        9,
+        427,
+        409,
+        826
+      ],
+      "ui_keys": [
+        "inspiration"
+      ]
+    },
+    {
+      "id": "play-20261216-short-rest-camp",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/short-rest-camp.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 35358,
+      "sha256": "7e0b46bf8d61243d1cedbec3ea9e942005e9b881794654f6de251728a3fd4137",
+      "status": "ready",
+      "usage": "狀態與資源 / 短休",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        427,
+        427,
+        826,
+        826
+      ],
+      "ui_keys": [
+        "short-rest"
+      ]
+    },
+    {
+      "id": "play-20261216-long-rest-tent",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/long-rest-tent.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 36618,
+      "sha256": "46cf25e18863b2c0b69c6a09413c5062347074ac4648e7e6fac318e48858e371",
+      "status": "ready",
+      "usage": "狀態與資源 / 長休",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        844,
+        427,
+        1245,
+        826
+      ],
+      "ui_keys": [
+        "long-rest"
+      ]
+    },
+    {
+      "id": "play-20261216-spell-slots-crystals",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/spell-slots-crystals.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43740,
+      "sha256": "905323ea0917f29b0d4acc4a81817bfcc6a5fc26412ff90a69d47e451e57c897",
+      "status": "ready",
+      "usage": "狀態與資源 / 法術位",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        9,
+        844,
+        409,
+        1245
+      ],
+      "ui_keys": [
+        "slots"
+      ]
+    },
+    {
+      "id": "play-20261216-class-resource-token",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/class-resource-token.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38756,
+      "sha256": "f7928e5d7169a6947a726f8f870e3ba1e03a86532cbdb924a7530760efdfcceb",
+      "status": "ready",
+      "usage": "狀態與資源 / 職業資源",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        427,
+        844,
+        826,
+        1245
+      ],
+      "ui_keys": [
+        "resources"
+      ]
+    },
+    {
+      "id": "play-20261216-feature-crest-scroll",
+      "kind": "icon",
+      "source": "source/play-20261216/resources-a.png",
+      "web": "web/icons/play-20261216/feature-crest-scroll.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 36082,
+      "sha256": "a9905550be34f28ebca503168b9dca8a84a74b962b9400caa05e3037f884581e",
+      "status": "ready",
+      "usage": "狀態與資源 / 職業特性",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        844,
+        844,
+        1245,
+        1245
+      ],
+      "ui_keys": [
+        "features"
+      ]
+    },
+    {
+      "id": "play-20261216-health-radiant-heart",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/health-radiant-heart.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 48030,
+      "sha256": "9f896aa4831813f9e005321c1aba2a9823e2efe4e2e90021621ad0f6a56f84a9",
+      "status": "ready",
+      "usage": "狀態與工具 / 生命值・備選",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        27,
+        29,
+        408,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-duration-hourglass",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/duration-hourglass.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 47468,
+      "sha256": "8e1359813956e264e34ae0ef277ee9cd99be4cd109810946b83d160c0651128a",
+      "status": "ready",
+      "usage": "狀態與工具 / 持續時間",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        442,
+        29,
+        812,
+        403
+      ],
+      "ui_keys": [
+        "other"
+      ]
+    },
+    {
+      "id": "play-20261216-long-rest-bed",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/long-rest-bed.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42290,
+      "sha256": "9356f3c20376846825e3f09d3bb11cf21a45e1271d0a13ae77ca8af1a8ffb350",
+      "status": "ready",
+      "usage": "狀態與工具 / 長休・備選",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        846,
+        29,
+        1227,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-concentration-focus-crystal",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/concentration-focus-crystal.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 49216,
+      "sha256": "a209d06fc9b71b48a82f25431ba66c3c7dde2cf8bc0271f17d02293612a97116",
+      "status": "ready",
+      "usage": "狀態與工具 / 專注・備選",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        27,
+        437,
+        408,
+        794
+      ],
+      "ui_keys": [
+        "status"
+      ]
+    },
+    {
+      "id": "play-20261216-death-save-pips",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/death-save-pips.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 37528,
+      "sha256": "6c532985326f58ea2c207feed5c03cff910ce181125d320ffcbe5b45453030d2",
+      "status": "ready",
+      "usage": "狀態與工具 / 死亡豁免・備選",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        442,
+        437,
+        812,
+        794
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-stealth-hood-eye",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/stealth-hood-eye.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 38066,
+      "sha256": "72770885f29789f1eb202244daba49eaa8749e4ddc543e07c8d53265f47f44ca",
+      "status": "ready",
+      "usage": "狀態與工具 / 隱匿・備選",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        846,
+        437,
+        1227,
+        794
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-freedom-broken-chains",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/freedom-broken-chains.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 50896,
+      "sha256": "2b9ed051d234431acadc4989e5944e732ea8b7fcb2252fd28d3aa9871cd697ca",
+      "status": "ready",
+      "usage": "狀態與工具 / 解除束縛",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        27,
+        828,
+        408,
+        1224
+      ],
+      "ui_keys": [
+        "clear"
+      ]
+    },
+    {
+      "id": "play-20261216-sending-winged-message",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/sending-winged-message.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45700,
+      "sha256": "8f1e1b94f04cda6cc451c3cfe3e6ae08ed336ce1aae70a67284391caac65e818",
+      "status": "ready",
+      "usage": "狀態與工具 / 傳訊／聊天",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        442,
+        828,
+        812,
+        1224
+      ],
+      "ui_keys": [
+        "chat"
+      ]
+    },
+    {
+      "id": "play-20261216-check-balance-scale",
+      "kind": "icon",
+      "source": "source/play-20261216/status-b.png",
+      "web": "web/icons/play-20261216/check-balance-scale.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 52002,
+      "sha256": "9322315f1bb60e77f2c3ea7c71a1a59a1d39aab0cb7ed62109cd1414c5e3bc04",
+      "status": "ready",
+      "usage": "狀態與工具 / 技能／豁免・備選",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        846,
+        828,
+        1227,
+        1224
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-companion-laurel-paw",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/companion-laurel-paw.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 46546,
+      "sha256": "38fc4b9912b2ce088706d12c04e470330a0ae94c7bf195cc697fc53e9ecac8ca",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 生物夥伴・備選",
+      "cell": [
+        1,
+        1
+      ],
+      "crop": [
+        27,
+        29,
+        408,
+        403
+      ],
+      "ui_keys": []
+    },
+    {
+      "id": "play-20261216-mount-saddle",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/mount-saddle.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 44846,
+      "sha256": "714f38a89ae2498d72104a7ad64143d53e9d05e46ceec4ca2a1c6905d0f8bb0f",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 坐騎・備選",
+      "cell": [
+        1,
+        2
+      ],
+      "crop": [
+        442,
+        29,
+        812,
+        403
+      ],
+      "ui_keys": [
+        "mount"
+      ]
+    },
+    {
+      "id": "play-20261216-crafting-smith-anvil",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/crafting-smith-anvil.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 45150,
+      "sha256": "9d608e5281a211e90faeca27d5363ba1024257a51646b7dd0a6159dee6d110aa",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 鍛造／製作",
+      "cell": [
+        1,
+        3
+      ],
+      "crop": [
+        846,
+        29,
+        1227,
+        403
+      ],
+      "ui_keys": [
+        "crafting"
+      ]
+    },
+    {
+      "id": "play-20261216-alchemy-retort",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/alchemy-retort.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 48756,
+      "sha256": "87515b9fb0fbd63fa5bff863c3dc8fdac71b8c4c754ca6d3af9601f6461b802e",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 煉金",
+      "cell": [
+        2,
+        1
+      ],
+      "crop": [
+        27,
+        437,
+        408,
+        794
+      ],
+      "ui_keys": [
+        "alchemy"
+      ]
+    },
+    {
+      "id": "play-20261216-enchanting-wand",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/enchanting-wand.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 47510,
+      "sha256": "ccb66744313c0c5cb8440cc653700e0310eb330e7bf7fca16ba480e71f45921c",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 附魔",
+      "cell": [
+        2,
+        2
+      ],
+      "crop": [
+        442,
+        437,
+        812,
+        794
+      ],
+      "ui_keys": [
+        "enchanting"
+      ]
+    },
+    {
+      "id": "play-20261216-cooking-cauldron",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/cooking-cauldron.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 41168,
+      "sha256": "cd08b0466bb23305b906939a91df4924c0d51a1c473bf747e45b47d2c06d29f0",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 烹飪",
+      "cell": [
+        2,
+        3
+      ],
+      "crop": [
+        846,
+        437,
+        1227,
+        794
+      ],
+      "ui_keys": [
+        "cooking"
+      ]
+    },
+    {
+      "id": "play-20261216-gathering-rope-hook",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/gathering-rope-hook.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 47510,
+      "sha256": "46d6b5467f6912d6d16ab2551c543da8f7c6fad395cc1b04c88e70ba8f4407a3",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 採集／攀登工具",
+      "cell": [
+        3,
+        1
+      ],
+      "crop": [
+        27,
+        828,
+        408,
+        1224
+      ],
+      "ui_keys": [
+        "gathering"
+      ]
+    },
+    {
+      "id": "play-20261216-travel-waypoint",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/travel-waypoint.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 43646,
+      "sha256": "7541e37b4d5ec0c48668e32c2976c917d7bc549fc279c0a95e368a01095b8349",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 旅行／地圖",
+      "cell": [
+        3,
+        2
+      ],
+      "crop": [
+        442,
+        828,
+        812,
+        1224
+      ],
+      "ui_keys": [
+        "travel"
+      ]
+    },
+    {
+      "id": "play-20261216-party-heraldic-banner",
+      "kind": "icon",
+      "source": "source/play-20261216/utility-b.png",
+      "web": "web/icons/play-20261216/party-heraldic-banner.webp",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 42524,
+      "sha256": "b86b55eb2520288a821aeb5486879f1a495f91b77c9b3c520ce825d84aca8aa7",
+      "status": "ready",
+      "usage": "生活技能、旅行與夥伴 / 團隊／戰役",
+      "cell": [
+        3,
+        3
+      ],
+      "crop": [
+        846,
+        828,
+        1227,
+        1224
+      ],
+      "ui_keys": []
     }
   ]
 }

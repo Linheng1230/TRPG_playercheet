@@ -1954,7 +1954,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=a345b135347c58e5"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=a6bb8f9defd61672"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=12b0939ebfc77583"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -10985,7 +10985,7 @@ document.addEventListener("keydown",e=>{
  if(f&&!ruleTriggerKeyboardOwnsAction(f)){e.preventDefault();rulePopoverState.pinnedType==="feature"&&rulePopoverState.trigger===f?closeAllRulePopovers():placeFeatureTip(f,true)}
 });
 window.addEventListener("scroll",e=>{
- if(e.target===spellTip||spellTip.contains(e.target)||e.target===featureTip||featureTip.contains(e.target))return;
+ if(e.target instanceof Node&&(spellTip.contains(e.target)||featureTip.contains(e.target)))return;
  if(!rulePopoverState.pinnedType)closeAllRulePopovers();
 },true);
 window.addEventListener("resize",()=>{

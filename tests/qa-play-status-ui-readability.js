@@ -69,10 +69,13 @@ fs.mkdirSync(output,{recursive:true});
    assert.equal(await panel.locator(".ps-note-heading").count(),6,"six narrative shortcuts in one editor");
    const iconCheck=await panel.locator(".ps-ui-icon").evaluateAll(async imgs=>{
     await Promise.all(imgs.map(img=>img.decode().catch(()=>{})));
-    return {count:imgs.length,broken:imgs.filter(img=>!img.complete||!img.naturalWidth||img.alt!=="").map(img=>img.src)};
+    return {count:imgs.length,distinct:new Set(imgs.map(img=>img.src)).size,wrongSource:imgs.filter(img=>!img.src.includes("/assets/art/watercolor-academy/web/icons/play-20261216/")).map(img=>img.src),broken:imgs.filter(img=>!img.complete||!img.naturalWidth||img.alt!=="").map(img=>img.src)};
    });
    assert(iconCheck.count>=25,"all new tools have watercolor icons");
    assert.deepEqual(iconCheck.broken,[],"icon files resolve and stay decorative");
+   assert(iconCheck.distinct>=24,"different commands use distinct artwork");
+   assert.deepEqual(iconCheck.wrongSource,[],"all new icons use canonical shared catalog");
+   if(width>=1280)await page.evaluate(()=>window.dispatchEvent(new Event("scroll")));
    assert(!/戰利品|裝備|物品/.test(await notes.getAttribute("placeholder")),"no property management in journal prompt");
    await notes.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
    await panel.locator('[data-ps-note-heading="NPC"]').click();
