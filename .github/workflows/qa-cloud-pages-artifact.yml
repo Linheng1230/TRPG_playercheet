@@ -8,6 +8,7 @@ on:
       - "scripts/build-cloud-vault.cjs"
       - "scripts/prepare-pages-site.cjs"
       - "tests/qa-pages-artifact-portable.cjs"
+      - "tests/qa-creator-live-sync-browser.cjs"
       - "home.html"
       - "assets/player-journey-home-5r.*"
       - "tests/qa-player-journey-home.cjs"
@@ -55,3 +56,11 @@ jobs:
           npx --no-install tsc -p convex/tsconfig.json --pretty false
       - name: Verify owner, revision, and compatibility contracts
         run: npm test
+      - name: Install pinned Chromium for two-device live creator sync
+        working-directory: .
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install chromium
+      - name: Verify actual creator on independent mobile and desktop contexts
+        working-directory: .
+        run: node tests/qa-creator-live-sync-browser.cjs

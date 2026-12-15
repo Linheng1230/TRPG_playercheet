@@ -1,0 +1,142 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const {chromium}=require("playwright"),esbuild=require("../cloud-free/node_modules/esbuild");
+const root=path.resolve(__dirname,"..");
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures/legacy-wizard.json"),"utf8")).save;
+const types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webp":"image/webp",".png":"image/png",".woff2":"font/woff2",".svg":"image/svg+xml"};
+(async()=>{
+ let row=null,writes=0;
+ const code=(await esbuild.build({entryPoints:[path.join(root,"cloud-free/src/creator-entry.tsx")],bundle:true,write:false,jsx:"automatic",platform:"browser",format:"iife",loader:{".css":"empty"},plugins:[{name:"isolated-fixture-transport",setup(build){
+  for(const [re,n] of [[/^convex\/react$/,"convex"],[/^@convex-dev\/auth\/react$/,"auth"],[/^\.\/cloud-client$/,"client"],[/^\.\/shared-auth-panel$/,"panel"]])
+   build.onResolve({filter:re},()=>({path:n,namespace:"qa"}));
+  build.onLoad({filter:/.*/,namespace:"qa"},a=>({loader:"js",resolveDir:path.join(root,"cloud-free"),contents:a.path==="convex"?`import {useSyncExternalStore} from "react";import {getFunctionName} from "convex/server";
+  let rows=[],last="",listeners=new Set();const subscribe=f=>{listeners.add(f);return()=>listeners.delete(f)};
+  const read=async()=>{try{const next=await (await fetch("/qa/list")).json(),sig=JSON.stringify(next);if(sig!==last){last=sig;rows=next;for(const f of listeners)f()}}catch{}};
+  setInterval(read,180);void read();
+  export const useConvexAuth=()=>({isAuthenticated:true,isLoading:false});
+  export const useQuery=(ref,args)=>{const list=useSyncExternalStore(subscribe,()=>rows);return args==="skip"?undefined:getFunctionName(ref)==="users:myIdentity"?"ownerA":list};
+  export const useConvex=()=>window.qaClient;`:a.path==="auth"?`export const ConvexAuthProvider=({children})=>children;export const useAuthActions=()=>({signOut:()=>{}})`:a.path==="panel"?`export const AuthPanel=()=>null`:`export const client=window.qaClient,syncEnabled=true;`}));
+ }}]})).outputFiles[0].text;
+ const bootstrap=`window.qaClient={query:async(ref,args)=>{const r=await fetch(args?.id?"/qa/read":"/qa/list");if(!r.ok)throw Error("FIXTURE_READ_FAILED");return r.json()},mutation:async(ref,args)=>{const r=await fetch("/qa/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(args)});const data=await r.json();if(!r.ok)throw Error(data.error);return data}};`;
+ const send=(res,status,body)=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(body))};
+ const server=http.createServer(async(req,res)=>{
+  const u=new URL(req.url,"http://127.0.0.1");
+  if(u.pathname==="/qa/list")return send(res,200,row?[{_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:"QA Sync Wizard"}]:[]);
+  if(u.pathname==="/qa/read")return send(res,row?200:404,row||{});
+  if(u.pathname==="/qa/upload"){
+   const chunks=[];for await(const b of req)chunks.push(b);
+   const a=JSON.parse(Buffer.concat(chunks).toString());
+   if(a.expectedOwnerId!=="ownerA"||a.expectedRevision!==(row?.revision??null))return send(res,409,{error:"REVISION_CONFLICT"});
+   const id=JSON.parse(a.originalJson).id;if(row&&id!==row.characterId)return send(res,409,{error:"IDENTITY_MISMATCH"});
+   row={_id:"cloudRow",ownerId:"ownerA",characterId:id,revision:(row?.revision??0)+1,originalJson:a.originalJson};writes++;
+   return send(res,200,{id:row._id,revision:row.revision});
+  }
+  if(u.pathname==="/qa/app.js"||u.pathname==="/qa/boot.js"){res.writeHead(200,{"Content-Type":"application/javascript; charset=utf-8"});return res.end(u.pathname.endsWith("app.js")?code:bootstrap)}
+  if(u.pathname==="/index.html"){let html=fs.readFileSync(path.join(root,"index.html"),"utf8");if(!u.searchParams.has("qa-seed"))html=html.replace("</body>",'<script src="/qa/boot.js"></script><script src="/qa/app.js"></script></body>');res.writeHead(200,{"Content-Type":types[".html"]});return res.end(html)}
+  const file=path.resolve(root,"."+decodeURIComponent(u.pathname));
+  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
+  res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);
+ });
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port;
+ const browser=await chromium.launch({headless:true});
+ try{
+  const desktop=await browser.newContext({viewport:{width:1440,height:900}}),phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  for(const c of [desktop,phone])await c.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  const seed=await desktop.newPage();await seed.goto(base+"/index.html?qa-seed=1");
+  await seed.waitForFunction(()=>typeof window.serialize==="function");
+  const canonical=await seed.evaluate(f=>{
+   const r=deserialize({...f,v:10,id:"qa-sync-wizard",meta:{...f.meta,name:"QA Sync Wizard"},play:{...f.play,hp:17}});
+   if(!r.ok||!S.cls)throw Error("fixture invalid");S.step=7;renderFinal();
+   if(!saveCurrent(true))throw Error("fixture save failed");return localStorage.getItem("dnd5r:char:"+S.id)
+  },fixture);
+  row={_id:"cloudRow",ownerId:"ownerA",characterId:"qa-sync-wizard",revision:1,originalJson:canonical};
+  await seed.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await seed.close();
+  const a=await desktop.newPage(),b=await phone.newPage(),errors=[];
+  for(const p of [a,b])p.on("pageerror",e=>errors.push(e.message));
+  async function open(p){
+   await p.goto(base+"/index.html?view=sheet");
+   // Only for the fixture's fresh guest onboarding; the real creator still runs.
+   await p.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
+   await p.locator(".site-cloud-sync-trigger").click();
+   const d=p.locator(".site-cloud-sync-dialog");
+   await d.getByRole("button",{name:"\u958b\u555f\u89d2\u8272",exact:true}).click();
+   await p.waitForFunction(()=>serialize().id==="qa-sync-wizard");
+   await d.getByText(/\u81ea\u52d5\u540c\u6b65\u4e2d/).waitFor();
+   await d.getByRole("button",{name:"\u95dc\u9589\u540c\u6b65\u8996\u7a97"}).click();
+   await p.evaluate(()=>{S.step=7;renderFinal();});
+  }
+  await open(a);await open(b);
+  const hp=async p=>p.evaluate(()=>serialize().play.hp);
+  assert.equal(await hp(a),17);assert.equal(await hp(b),17);
+  assert.equal(writes,0,"opening the same role must not create or overwrite a cloud row");
+  // Exercise complete native state, not a selected-field sync. The fixture
+  // makes normal creator choices directly, then uses the existing render/save.
+  await b.evaluate(()=>{
+   S.level=11;S.classLevels[S.cls.n]=11;S.base.int=16;
+   const old=[...S.prepared][0],replacement=[...S.spellbook].find(x=>!S.prepared.has(x));
+   if(!old||!replacement)throw Error("spell fixture unavailable");
+   S.prepared.delete(old);S.prepared.add(replacement);
+   S.gear.gold.gp=37;S.gear.items="QA mobile inventory";
+   S.bio.notes="QA mobile character notes";S.play.notes="QA mobile play notes";
+   S.play.hp=12;S.play.thp=3;
+   const slot=playStatusSlots().find(x=>x.max>0);
+   if(!slot)throw Error("spell slot fixture unavailable");
+   S.slotsUsed[slot.key]=1;
+   S.step=7;renderFinal();autoSave();
+  });
+  try{await a.waitForFunction(()=>serialize().play.hp===12,{},{timeout:7000});}catch(e){
+   for(const [label,p] of [["desktop",a],["phone",b]])console.log(label,await p.evaluate(()=>({hp:serialize().play.hp,stored:JSON.parse(localStorage.getItem("dnd5r:char:qa-sync-wizard")).play.hp,marker:document.querySelector(".site-cloud-sync-trigger")?.getAttribute("data-sync-status"),notice:document.querySelector(".site-cloud-sync-dialog")?.textContent,baseline:JSON.parse(localStorage.getItem("dnd5r:convex-sync:qa-sync-wizard"))?.baseline?.revision,editor:document.activeElement?.tagName})));
+   console.log("backend",row.revision,JSON.parse(row.originalJson).play.hp,"writes",writes,"errors",errors);throw e;
+  }
+  assert.equal(JSON.parse(row.originalJson).play.hp,12);
+  assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem("dnd5r:char:qa-sync-wizard")).play.hp),12);
+  const withoutTimestamp=save=>{const data=structuredClone(save);delete data.ts;return data};
+  async function assertFullCard(p){
+   const cloud=withoutTimestamp(JSON.parse(row.originalJson));
+   const cache=withoutTimestamp(JSON.parse(await p.evaluate(()=>localStorage.getItem("dnd5r:char:qa-sync-wizard"))));
+   const native=withoutTimestamp(await p.evaluate(()=>serialize()));
+   assert.deepEqual(cache,cloud,"entire local Save matches cloud (except timestamp)");
+   assert.deepEqual(native,cloud,"entire reloaded native Save matches cloud (except timestamp)");
+   return Object.keys(cloud).length;
+  }
+  const fields=await assertFullCard(a);
+  assert.equal(await a.evaluate(()=>serialize().level),11);
+  assert.equal(await a.evaluate(()=>serialize().base.int),16);
+  assert.equal(await a.evaluate(()=>serialize().gear.gold.gp),37);
+  assert.equal(await a.evaluate(()=>serialize().play.thp),3);
+  assert.equal(await a.evaluate(()=>serialize().bio.notes),"QA mobile character notes");
+  assert.deepEqual(await a.evaluate(()=>serialize().prepared),await b.evaluate(()=>serialize().prepared));
+  assert.deepEqual(await a.evaluate(()=>serialize().slotsUsed),await b.evaluate(()=>serialize().slotsUsed));
+  console.log("PHONE->DESKTOP WHOLE CARD WITHOUT RELOAD PASS, fields="+fields);
+  await a.evaluate(()=>{
+   S.level=12;S.classLevels[S.cls.n]=12;S.base.wis=12;
+   const old=[...S.prepared][0],replacement=[...S.spellbook].find(x=>!S.prepared.has(x));
+   S.prepared.delete(old);S.prepared.add(replacement);
+   S.gear.gold.gp=52;S.bio.notes="QA desktop character notes";
+   S.play.hp=9;S.play.thp=1;S.play.insp=true;
+   S.step=7;renderFinal();autoSave();
+  });
+  await b.waitForFunction(()=>serialize().play.hp===9,{},{timeout:18000});
+  assert.equal(JSON.parse(row.originalJson).play.hp,9);
+  assert.equal(await assertFullCard(b),fields);
+  assert.equal(await b.evaluate(()=>serialize().level),12);
+  assert.equal(await b.evaluate(()=>serialize().gear.gold.gp),52);
+  assert.equal(await b.evaluate(()=>serialize().play.insp),true);
+  assert.equal(await b.evaluate(()=>serialize().bio.notes),"QA desktop character notes");
+  console.log("DESKTOP->PHONE WHOLE CARD WITHOUT RELOAD PASS");
+  await a.reload();await a.waitForFunction(()=>serialize().id==="qa-sync-wizard"&&document.querySelector("[data-sync-status=active]"),{},{timeout:18000});
+  assert.equal(await hp(a),9);await assertFullCard(a);
+  console.log("RELOAD RESUMES WITHOUT BINDING PASS");
+  // Simulate an unsaved native edit in desktop RAM while a remote revision lands.
+  // The actual native pre-commit guard flushes the pending save and rejects overwrite.
+  await a.evaluate(()=>{clearTimeout(autoT);autoT=null;S.play.hp=8;});
+  const previousRevision=row.revision;
+  await b.evaluate(()=>{S.play.hp=7;renderFinal();autoSave()});
+  await a.waitForFunction(()=>document.querySelector("[data-sync-status=attention]"),{},{timeout:18000});
+  assert.equal(await hp(a),8);
+  assert.equal(JSON.parse(row.originalJson).play.hp,7);
+  assert.equal(row.revision,previousRevision+1);
+  console.log("CONCURRENT UNSAVED EDIT PRESERVED PASS");
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,writes,errors}));
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
