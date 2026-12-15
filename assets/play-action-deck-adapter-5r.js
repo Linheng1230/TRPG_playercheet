@@ -132,6 +132,15 @@ function arrangePlayActionWorkspace(root){
  const action=root?.querySelector("#psActions"),slots=root?.querySelector("#psSlots"),resources=root?.querySelector("#psResources");
  if(!nav||!action||!slots||!resources||root.querySelector(".ps-unified-workspace"))return;
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
+ // Shared watercolor catalog: new semantic art, not duplicated character state.
+ // Decorative images retain accessible text labels.
+ const art={"all":"navigation-compass","actions":"action-banner-swords","checks":"skill-rune-magnifier","resources":"class-resource-token","creatures":"companion-paw-shield","status":"concentration-focus-crystal","property":"inventory-crest-pack","notes":"journal-quill-open","equipment":"equipment-breastplate","items":"inventory-pack","loot":"loot-open-chest","magic-loot":"attunement-amethyst-ring","action":"action-crossed-swords","bonus":"bonus-winged-boot","reaction":"reaction-blue-shield","other":"duration-hourglass","clear":"freedom-broken-chains","expand":"journal-open","back":"navigation-leaf-compass","dice":"dice-gold-ruby","date":"session-calendar-camp","story":"story-sealed-letter","npc":"npc-cameo","quest":"quest-signpost-tags","clue":"clue-footprint-lens","todo":"todo-checklist","write":"writing-ink-quill","hp":"health-heart","heal":"healing-herbs","death-save":"death-save-hourglass","inspiration":"heroic-inspiration","short-rest":"short-rest-camp","long-rest":"long-rest-tent","slots":"spell-slots-crystals","features":"feature-crest-scroll","spell":"spellbook-open-glow","condition":"condition-shackles","concentration":"concentration-crystal-ring","initiative":"initiative-hourglass","mount":"mount-saddle","gold":"currency-coins","alchemy":"alchemy-retort","crafting":"crafting-smith-anvil","gathering":"gathering-rope-hook","enchanting":"enchanting-wand","cooking":"cooking-cauldron","tools":"tools-leather-kit","travel":"travel-waypoint","chat":"sending-winged-message","party":"party-objectives","filter-all":"feature-crest-scroll"};
+ const decorate=(node,key)=>{
+  const img=make("img","ps-ui-icon");
+  img.src="assets/art/watercolor-academy/web/icons/play-20261216/"+(art[key]||art.other)+".webp";
+  img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";
+  node.classList.add("ps-icon-label");node.prepend(img);
+ };
  const layout=make("div","ps-unified-workspace");
  const main=make("div","ps-unified-main");
  const rail=make("aside","ps-unified-rail");
@@ -144,25 +153,342 @@ function arrangePlayActionWorkspace(root){
  for(const group of [...action.querySelectorAll(":scope > .ps-ad-group")]){
   (["bonus","reaction"].includes(group.dataset.psActionGroup)?secondary:primary).append(group);
  }
- columns.append(primary,secondary);action.append(columns);
+ columns.append(primary,secondary);
+ // Filtering is a view preference only. The original action cards and handlers
+ // remain in the same DOM and no character/resource State is copied.
+ const groups=[...columns.querySelectorAll(".ps-ad-group")];
+ const filters=make("div","ps-action-filter");
+ filters.setAttribute("role","group");
+ filters.setAttribute("aria-label","行動類型篩選");
+ const labels={all:"全部",action:"主要動作",bonus:"附贈動作",reaction:"反應",other:"其他"};
+ const keys=["all",...groups.map(group=>group.dataset.psActionGroup)];
+ const filterButtons=[];
+ const searchBar=make("div","ps-action-searchbar");
+ const search=make("input","ps-action-search");
+ search.type="search";
+ search.placeholder="搜尋武器、法術、效果…";
+ search.setAttribute("aria-label","搜尋目前角色的行動及法術");
+ const clear=make("button","ps-action-clear");
+ clear.type="button";
+ clear.textContent="清除";
+ decorate(clear,"clear");
+ const noteShortcut=make("button","ps-action-note-shortcut");
+ noteShortcut.type="button";
+ noteShortcut.textContent="寫筆記";
+ noteShortcut.dataset.psJump="psRunNotes";
+ noteShortcut.setAttribute("aria-controls","psRunNotes");
+ decorate(noteShortcut,"write");
+ searchBar.append(search,clear,noteShortcut);
+ const result=make("p","ps-action-results");
+ result.setAttribute("role","status");
+ result.setAttribute("aria-live","polite");
+ result.hidden=true;
+ const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().trim();
+ const catalog=groups.map(group=>({
+  group,cards:[...group.querySelectorAll(".ps-ad-list > .ps-ad-card")].map(card=>({
+   card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||""))
+  }))
+ }));
+ const select=(key,openSelected=false)=>{
+  if(!keys.includes(key))key="all";
+  root.dataset.psActionView=key;
+  root.dataset.psActionQuery=search.value;
+  const terms=normalize(search.value).split(/\s+/).filter(Boolean);
+  let matches=0;
+  for(const {group,cards} of catalog){
+   const category=key==="all"||group.dataset.psActionGroup===key;
+   let groupMatches=0;
+   for(const {card,text} of cards){
+    card.hidden=terms.length>0&&!terms.every(term=>text.includes(term));
+    if(!card.hidden)groupMatches++;
+   }
+   group.hidden=!category||(terms.length>0&&groupMatches===0);
+   if(!group.hidden){
+    matches+=groupMatches;
+    if(terms.length>0||(openSelected&&key!=="all"))group.open=true;
+   }
+  }
+  for(const col of [primary,secondary])col.hidden=![...col.children].some(group=>!group.hidden);
+  columns.classList.toggle("ps-action-filtered",key!=="all"||terms.length>0);
+  result.hidden=terms.length===0;
+  result.textContent=matches?"找到 "+matches+" 項行動":"找不到符合的行動，請調整分類或關鍵字。";
+  clear.disabled=search.value.length===0;
+  for(const button of filterButtons)button.setAttribute("aria-pressed",String(button.dataset.psFilter===key));
+ };
+ search.addEventListener("input",()=>select(root.dataset.psActionView||"all"));
+ clear.addEventListener("click",()=>{search.value="";select(root.dataset.psActionView||"all");search.focus()});
+ for(const key of keys){
+  const button=make("button","ps-action-filter-button");
+  button.type="button";
+  button.dataset.psFilter=key;
+  const group=groups.find(g=>g.dataset.psActionGroup===key);
+  button.textContent=labels[key]+(group?" "+group.querySelector("summary > span")?.textContent.replace(/[^0-9]/g,""):"");
+  button.addEventListener("click",()=>select(key,true));
+  decorate(button,key==="all"?"filter-all":key);
+  filterButtons.push(button);
+  filters.append(button);
+ }
+ const viewCharacter=String(S.id||"")+"|"+String(S.ruleset||"");
+ if(root.dataset.psActionViewCharacter!==viewCharacter){
+  root.dataset.psActionViewCharacter=viewCharacter;
+  root.dataset.psActionView="all";
+  root.dataset.psActionQuery="";
+ }
+ search.value=root.dataset.psActionQuery||"";
+ action.append(searchBar,filters,result,columns);
+ select(root.dataset.psActionView||"all",true);
  const death=root.querySelector("#psDeath");
  const ability=[...root.querySelectorAll(".ps-section")].find(s=>
   s.querySelector(":scope > h3")?.textContent?.includes("屬性調整值／豁免"));
  const advanced=root.querySelector(".ps-secondary-stats");
- if(death)secondary.append(death);
- if(ability)secondary.append(ability);
- if(advanced)secondary.append(advanced);
+ const quick=make("div","ps-main-quick");
+ quick.setAttribute("aria-label","死亡豁免與屬性速查");
+ if(death)quick.append(death);
+ if(ability)quick.append(ability);
+ if(advanced)quick.append(advanced);
+ if(!secondary.childElementCount){
+  secondary.remove();
+  columns.classList.add("ps-action-columns-single");
+ }
  const hud=root.querySelector(".ps-run-hud");
  const life=root.querySelector("#psLife");
  if(hud)rail.append(hud);
- rail.append(slots,resources);
+ rail.append(slots);
  if(life)rail.append(life);
- main.append(action);layout.append(rail,main);
- nav.insertAdjacentElement("afterend",layout);
+
+ // Keep the rail limited to controls used repeatedly during combat. Rehome
+ // every remaining rendered panel into the main column so a tall resource
+ // list can never hold the right side open as an empty grid cell.
+ const conditions=root.querySelector(".session-current");
+ const rest=root.querySelector("#psRest");
+ const undo=root.querySelector(".ps-undo-row");
+ const heroNode=root.querySelector(".ps-hero");
+ const support=make("div","ps-unified-support");
+ support.setAttribute("aria-label","跑團詳細資訊與筆記");
+ if(quick.childElementCount)support.append(quick);
+ support.append(resources);
+ for(const node of [...root.children]){
+  if(node===heroNode||node===nav||node===action||node===conditions||node===rest||node===undo)continue;
+  support.append(node);
+ }
+ // Property management belongs outside the adventure journal. Route to the
+ // existing character sheet fields and import workflow; never invent a loot
+ // ledger, inventory copy, or a second writer for character gear.
+ const property=make("section","ps-section ps-property-section ps-jump-target");
+ property.id="psProperty";
+ const propertyHeading=make("h3","");
+ propertyHeading.textContent="裝備、物品與戰利品";
+ property.append(propertyHeading);
+ const propertyGrid=make("div","ps-property-grid");
+ const openProperty=(kind)=>{
+  go(7);
+  const sheet=document.getElementById("finalSheet");
+  if(kind==="equipment"){
+   document.querySelector('#finalJumpNav [data-sheet-jump="equipment"]')?.click();
+   return;
+  }
+  if(kind==="magic-loot"){
+   const importer=sheet?.querySelector("[data-magic-open-reference]");
+   if(importer){importer.click();return;}
+  }
+  const target=sheet?.querySelector('[data-bio="gearItems"]')?.closest(".play-box");
+  if(target){
+   const navHeight=document.querySelector("nav.steps")?.getBoundingClientRect().height||0;
+   const indexHeight=document.getElementById("finalJumpNav")?.getBoundingClientRect().height||0;
+   window.scrollTo({top:Math.max(0,Math.round(window.scrollY+target.getBoundingClientRect().top-navHeight-indexHeight-12)),behavior:"instant"});
+  }
+ };
+ for(const [kind,title,description,label] of [
+  ["equipment","裝備","武器、護甲、穿戴與同調","管理裝備"],
+  ["items","物品","已持有物品、金錢與背包","管理物品"],
+  ["loot","戰利品","已取得的獎勵可登記入庫；團隊分配尚未接入。","登記已取得戰利品"]
+ ]){
+  const card=make("div","ps-property-card");
+  const heading=make("h4","");heading.textContent=title;decorate(heading,kind);
+  const detail=make("p","");detail.textContent=description;
+  const button=make("button","");button.type="button";button.dataset.psProperty=kind;button.textContent=label;
+  decorate(button,kind);
+  button.addEventListener("click",()=>openProperty(kind));
+  card.append(heading,detail,button);
+  if(kind==="loot"&&S.ruleset==="2024"&&window.MagicItemImport5R){
+   const magic=make("button","");magic.type="button";magic.dataset.psProperty="magic-loot";magic.textContent="新增魔法物品";
+   decorate(magic,"magic-loot");
+   magic.addEventListener("click",()=>openProperty("magic-loot"));card.append(magic);
+  }
+  propertyGrid.append(card);
+ }
+ property.append(propertyGrid);
+ support.append(property);
+ const notes=support.querySelector("#psNotes")?.closest(".ps-section");
+ if(notes){
+  notes.id=notes.id||"psRunNotes";
+  notes.classList.add("ps-notes-section","ps-jump-target");
+  const editor=notes.querySelector("#psNotes");
+  editor.placeholder="記錄 NPC、任務、線索、劇情與下次待辦…";
+  editor.setAttribute("aria-label","跑團筆記");
+  const noteTools=make("div","ps-note-tools");
+  const expand=make("button","ps-note-expand");
+  expand.type="button";
+  expand.textContent="放大筆記";
+  expand.setAttribute("aria-controls","psNotes");
+  expand.setAttribute("aria-expanded","false");
+  expand.addEventListener("click",()=>{
+   const expanded=notes.classList.toggle("ps-notes-expanded");
+   expand.setAttribute("aria-expanded",String(expanded));
+   expand.textContent=expanded?"還原高度":"放大筆記";
+   decorate(expand,"expand");
+  });
+  decorate(expand,"expand");
+  const back=make("button","ps-note-back");
+  back.type="button";
+  back.textContent="返回行動";
+  back.dataset.psJump="psActions";
+  back.setAttribute("aria-controls","psActions");
+  decorate(back,"back");
+  const diceShortcut=make("button","ps-note-dice");
+  diceShortcut.type="button";diceShortcut.textContent="擲骰";
+  diceShortcut.setAttribute("aria-controls","sharedDicePanel");
+  decorate(diceShortcut,"dice");
+  diceShortcut.addEventListener("click",()=>document.querySelector('#sharedDiceDock .sd-toggle[aria-expanded="false"]')?.click());
+  noteTools.append(expand,back,diceShortcut);
+  notes.insertBefore(noteTools,editor);
+  const headings=make("div","ps-note-headings");
+  headings.setAttribute("role","group");
+  headings.setAttribute("aria-label","在同一份筆記插入標題");
+  for(const label of ["場次日期","劇情紀錄","NPC","任務","線索","待辦"]){
+   const button=make("button","ps-note-heading");
+   button.type="button";button.textContent=label;button.dataset.psNoteHeading=label;
+   button.addEventListener("click",()=>{
+    const at=editor.selectionEnd??editor.value.length;
+    const before=editor.value.slice(0,at);
+    const title=label==="場次日期"?label+" "+new Intl.DateTimeFormat("sv-SE").format(new Date()):label;
+    const insertion=(before&&!before.endsWith("\n")?"\n":"")+"\n## "+title+"\n";
+    editor.setRangeText(insertion,at,at,"end");
+    editor.dispatchEvent(new Event("input",{bubbles:true}));
+    editor.focus({preventScroll:true});
+   });
+   decorate(button,({"場次日期":"date","劇情紀錄":"story","NPC":"npc","任務":"quest","線索":"clue","待辦":"todo"})[label]);
+   headings.append(button);
+  }
+  notes.insertBefore(headings,editor);
+  support.append(notes);
+ }
+ main.append(action);
+ if(support.childElementCount)main.append(support);
+ layout.append(rail,main);
+ // Optional task-focused workspace, inspired by mobile character sheets.
+ // Reuse the existing panels and delegated handlers; no duplicate form or save data.
+ const viewBar=make("div","ps-workspace-views ps-jump-target");
+ viewBar.id="psWorkspaceViews";
+ viewBar.setAttribute("role","group");
+ viewBar.setAttribute("aria-label","跑團工作區切換");
+ const viewLabel=make("span","ps-workspace-label");
+ viewLabel.textContent="工作區";
+ viewBar.append(viewLabel);
+ const panels=[{node:action,key:"actions"},...[...support.children].map(node=>({
+  node,key:node===quick||node.id==="psSkills"?"checks":
+   node.id==="psCreatures"?"creatures":
+   node===property?"property":
+   node.classList.contains("ps-notes-section")?"notes":
+   node.matches(".session-effects,.session-projection")?"status":"resources"
+ }))];
+ const names={all:"全部",actions:"行動／法術",checks:"技能／豁免",resources:"資源／特性",creatures:"生物／夥伴",status:"狀態／專注",property:"裝備／物品",notes:"跑團筆記"};
+ const views=["all",...Object.keys(names).filter(key=>key!=="all"&&panels.some(p=>p.key===key))];
+ const buttons=[];
+ const showView=(key,scroll=false)=>{
+  if(!views.includes(key))key="all";
+  root.dataset.psWorkspaceView=key;
+  for(const {node,key:kind} of panels)node.hidden=key!=="all"&&key!==kind;
+  support.hidden=key==="actions";
+  for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.psWorkspaceView===key));
+  if(key==="checks"&&scroll&&support.querySelector("#psSkills"))support.querySelector("#psSkills").open=true;
+  if(scroll){
+   const first=key==="all"?viewBar:panels.find(p=>p.key===key)?.node;
+   first?.scrollIntoView({block:"start",behavior:"instant"});
+  }
+ };
+ for(const key of views){
+  const button=make("button","ps-workspace-view-button");
+  button.type="button";button.dataset.psWorkspaceView=key;
+  button.textContent=names[key];
+  decorate(button,key);
+  button.addEventListener("click",()=>showView(key,true));
+  buttons.push(button);viewBar.append(button);
+ }
+ if(root.dataset.psWorkspaceCharacter!==viewCharacter){
+  root.dataset.psWorkspaceCharacter=viewCharacter;
+  root.dataset.psWorkspaceView="all";
+ }
+ nav.insertAdjacentElement("afterend",viewBar);
+ viewBar.insertAdjacentElement("afterend",layout);
+ showView(root.dataset.psWorkspaceView||"all");
+ // Every existing quick jump remains usable while a focused view is selected.
+ // Reveal its original destination before the existing jump handler runs.
+ const revealJump=event=>{
+  const jump=event.target.closest("button[data-ps-jump]");
+  if(!jump)return;
+  const target=document.getElementById(jump.dataset.psJump);
+  if(!target)return;
+  if(target===viewBar){showView("all");return;}
+  const owner=panels.find(p=>p.node===target||p.node.contains(target));
+  if(owner&&owner.node.hidden)showView(owner.key);
+ };
+ nav.addEventListener("click",revealJump,true);
+ layout.addEventListener("click",revealJump,true);
+ // A sticky, independently scrolling rail must scroll its own viewport.
+ // Native scrollIntoView otherwise also scrolls the document and can hide
+ // the target behind the two sticky navigation bars.
+ const jumpRail=event=>{
+  const jump=event.target.closest("button[data-ps-jump]");
+  if(!jump||getComputedStyle(rail).position!=="sticky")return;
+  const target=document.getElementById(jump.dataset.psJump);
+  if(!target||!rail.contains(target))return;
+  event.stopPropagation();
+  if(target.tagName==="DETAILS")target.open=true;
+  for(let parent=target.parentElement;parent&&parent!==rail;parent=parent.parentElement){
+   if(parent.tagName==="DETAILS")parent.open=true;
+  }
+  const desired=parseFloat(getComputedStyle(rail).top);
+  const railTop=rail.getBoundingClientRect().top;
+  if(Number.isFinite(desired)&&(railTop<desired-1||railTop>desired+10)){
+   window.scrollTo({top:Math.max(0,window.scrollY+layout.getBoundingClientRect().top-desired),behavior:"instant"});
+  }
+  rail.scrollTo({top:Math.max(0,rail.scrollTop+target.getBoundingClientRect().top-rail.getBoundingClientRect().top-8),behavior:"instant"});
+ };
+ nav.addEventListener("click",jumpRail);
+ layout.addEventListener("click",jumpRail);
+ // The guided creator scrolls the document, but this desktop rail has its own
+ // scroll viewport. Keep the original guide as the owner of highlight/pointer
+ // state and only reveal its focused target inside this rail.
+ const revealGuidedRailTarget=()=>{
+  if(getComputedStyle(rail).position!=="sticky")return;
+  const target=rail.querySelector(".dnd5r-guide-focus");
+  if(!target)return;
+  // Guide targets need room for both the highlighted card and the floating
+  // pointer. Centering the target lets the browser scroll the rail and the
+  // document together; aligning only to the rail top can strand a tall caster
+  // HUD under sticky navigation with no room above or below for the pointer.
+  target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+  requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true})));
+ };
+ const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
+ guideRailObserver.observe(rail,{subtree:true,attributes:true,attributeFilter:["class"]});
+ rail.addEventListener("scroll",()=>requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true}))),{passive:true});
  // The main renderer deliberately moves these three controls after arranging
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
   if(!root.isConnected||root.querySelector(".ps-unified-workspace")!==layout)return;
+  // Keep the native quick-jump order so novice-critical saves/conditions
+  // remain visible without horizontal scrolling. Notes already have their
+  // dedicated action-toolbar shortcut; do not displace core combat jumps.
+  const jumpList=nav.querySelector(".ps-jump-scroll");
+  if(jumpList&&!jumpList.querySelector('[data-ps-jump="psWorkspaceViews"]')){
+   const viewJump=make("button","");
+   viewJump.type="button";viewJump.dataset.psJump="psWorkspaceViews";
+   viewJump.textContent="工作區";
+   viewJump.setAttribute("aria-controls","psWorkspaceViews");
+   jumpList.append(viewJump);
+  }
   const conditions=root.querySelector(".session-current");
   if(conditions){if(slots.parentNode===rail)rail.insertBefore(conditions,slots);else rail.prepend(conditions);}
   for(const selector of ["#psRest",".ps-undo-row"]){

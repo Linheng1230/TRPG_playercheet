@@ -36,6 +36,26 @@
     outline: 2px solid var(--ps-focus);
     outline-offset: 2px;
   }
+  #playStatusBody .ps-notes-section {
+    margin: 0;
+    min-width: 0;
+    scroll-margin-top: calc(var(--ps-jump-top, 0px) + var(--ps-jump-height, 0px) + 12px);
+  }
+  #playStatusBody .ps-notes-section #psNotes {
+    display: block;
+    width: 100%;
+    min-height: 240px;
+    height: clamp(240px, 40vh, 440px);
+    box-sizing: border-box;
+    resize: vertical;
+    overflow: auto;
+    padding: 12px 14px;
+    border: 1px solid #bda079;
+    border-radius: 9px;
+    background: #fffdf6;
+    color: var(--ps-ink);
+    font: 16px/1.7 "PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
+  }
   #playStatusBody .ps-run-hp-row > strong,
   #playStatusBody .ps-run-metric strong,
   #playStatusBody .ps-count {
@@ -79,6 +99,14 @@
     background: #fff4d9;
   }
   #playStatusBody #psInspiration > b { color: #654516; }
+}
+
+@media screen and (min-width: 850px) {
+  #playStatusBody .ps-notes-section #psNotes {
+    min-height: 320px;
+    height: clamp(320px, 44vh, 560px);
+    padding: 14px 16px;
+  }
 }
 
 @media screen and (max-width: 600px) {
