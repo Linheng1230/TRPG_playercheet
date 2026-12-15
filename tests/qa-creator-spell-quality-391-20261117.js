@@ -18,6 +18,9 @@ assert.equal(rows.length,391);
 assert.deepEqual(row("message").slice(3,6),["傳訊術",0,"T"]);
 assert.equal(row("message")[12],"1 輪","PHB 2024 p.298 Message duration");
 assert.deepEqual(row("message")[14].d,["timed",false,1,"round",false,[]]);
+for(const id of ["astral-projection","imprisonment","leomunds-secret-chest"]) assert.equal(row(id)[12],"直到解除",id);
+assert.equal(row("glyph-of-warding")[12],"直到解除或觸發");
+assert.equal(row("creation")[12],"特殊");
 assert.equal(row("sending")[12],"即效","Sending is a different spell");
 assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
