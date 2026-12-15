@@ -314,9 +314,15 @@ const tuples = source.spell.map((spell) => {
     .join("");
   // PHB 2024 p.298 lists Message as 1 round.
   // https://www.dndbeyond.com/spells/2619034-message
-  const officialFacts = identifier === "message"
-    ? {...spell, duration: [{type: "timed", duration: {type: "round", amount: 1}}]}
-    : spell;
+  let officialFacts = spell;
+  if (identifier === "message") {
+    officialFacts = {...spell, duration: [{type: "timed", duration: {type: "round", amount: 1}}]};
+  }
+  // PHB 2024 / SRD 5.2.1: Summon Dragon is 60 feet, unlike most summon spells.
+  // https://www.dndbeyond.com/spells/2618843-summon-dragon
+  if (identifier === "summon-dragon") {
+    officialFacts = {...spell, range: {type: "point", distance: {type: "feet", amount: 60}}};
+  }
   const duration = officialFacts.duration?.[0];
   const concentration = !!duration?.concentration;
   const ritual = !!spell.meta?.ritual;
@@ -344,7 +350,7 @@ const tuples = source.spell.map((spell) => {
     ritual ? 1 : 0,
     classes,
     formatTime(spell.time),
-    formatRange(spell.range),
+    formatRange(officialFacts.range),
     formatComponents(spell.components),
     formatDuration(officialFacts.duration),
     summary,
