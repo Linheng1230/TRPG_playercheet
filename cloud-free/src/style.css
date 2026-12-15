@@ -57,3 +57,17 @@
 .invite-management{border-top:1px solid #e0d4bb}.invite-management>summary{display:flex;align-items:center;min-height:42px;cursor:pointer;color:#41563e;font-weight:800}.invite-management-list{display:grid;gap:7px}.invite-management-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #ded1b7;border-radius:7px;background:#fffdf7}.invite-management-row>div{display:grid;gap:1px;min-width:0}.invite-management-row strong{font-size:13px}.invite-management-row span{font-size:12px;color:#75664f}.invite-management-row button{min-height:38px;padding:6px 10px}
 @media(max-width:700px){.campaign-join-card{grid-template-columns:1fr}.campaign-join-card>small{grid-column:auto}.campaign-card-head{align-items:stretch;flex-direction:column}.campaign-card-head>button{width:100%}.campaign-invite-summary{align-items:stretch;flex-direction:column}.campaign-invite-summary>button{width:100%}}
 @media(max-width:520px){.campaign-join-form{grid-template-columns:1fr}.campaign-join-form button{width:100%}.invite-code-card>code{font-size:32px;letter-spacing:.18em}.invite-management-row{align-items:stretch;flex-direction:column}.invite-management-row button{width:100%}.campaign-player-card{align-items:stretch!important}.campaign-player-card>.actions{width:100%}}
+
+/* Campaign desk-flow hierarchy polish. */
+.campaign-host-card>.wow-rules-panel{border-top:1px dashed #d6c8aa;padding-top:10px;margin-top:2px;display:grid;gap:8px}
+.campaign-host-card>.wow-rules-panel>.hint{display:inline-flex;width:max-content;max-width:100%;padding:3px 8px;border-radius:999px;background:#eee8d9;color:#675b46;font-size:12px}
+.campaign-host-card>.wow-rules-panel .actions{align-items:center}
+.campaign-host-card>.wow-rules-panel .upload-label{flex:1 1 280px;padding:8px 10px;border-width:1px;font-size:12px}
+.campaign-host-card>.wow-rules-panel .upload-label input{margin-top:4px;min-height:38px;font-size:12px;padding:6px 8px}
+.campaign-player-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;padding:14px!important;background:#fffaf0!important}
+.campaign-player-card>div:first-child{display:grid;gap:5px}
+.campaign-player-card>.actions{justify-content:flex-end}
+.campaign-player-card>.actions button:first-child{background:#38553c;font-weight:850}
+.campaign-hub>.inner-panel{border:2px solid #718c69;background:#fffdf5;box-shadow:0 10px 26px #334a2818}
+.campaign-hub>.inner-panel h4{font-size:20px;color:#355039;margin-bottom:5px}
+@media(max-width:520px){.campaign-player-card{grid-template-columns:1fr}.campaign-player-card>.actions{justify-content:stretch}.campaign-player-card>.actions button{width:100%}.campaign-host-card>.wow-rules-panel .upload-label{flex-basis:100%}}
