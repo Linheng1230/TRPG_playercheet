@@ -33,6 +33,7 @@
 3. 對齊「角色卷宗」低飽和日式奇幻手繪水彩、羊皮紙／棕金／苔綠、繁中可讀性；不得再用簡單 SVG 幾何路徑冒充手繪插畫。
 4. 改動共用 UI 或同一素材前檢查 lease、mtime／diff。其他 Owner 活躍就避讓；不修改角色 State、5RTools 規則、2014／2024 或 JSON/PDF 機制。
 5. Source→QA→Live：檢查原稿 SHA、網站圖片實際載入、裁切／對比、390／480／1440px、觸控／鍵盤；90 Release Gate 通過後才部署並於公開網站讀回。只有生成圖片不等於網站美術 DONE。
+6. 視覺品質沿用全域 `domains/LIVE_UAT_RULES.md` 的 Visual quality / player-facing content Gate。正式插畫須依原圖比例完整呈現，非刻意核准的裝飾裁切不得用 cover；不能用外框長寬比或 decode 取代主體檢查。玩家簡介與詳細規則分層，內部 QA／施工文字在折疊及展開狀態都不得出現；應誠實說明功能可用性。既有 QA 必須有反例，並留實際畫面供審閱。生活技能首個回歸入口為 `tests/qa-house-profession-browser.cjs`（320/390/1440、原圖比例、contain、三欄上限、內部文案反例）；這個自動檢查不代表所有美術已做目視審閱。
 
 本文件前段 A 階段獨立展示頁為歷史紀錄；此節是現在統一的素材庫路徑與存放規則。
 

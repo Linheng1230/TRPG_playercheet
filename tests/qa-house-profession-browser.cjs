@@ -20,6 +20,22 @@ const lost={...initial,items:initial.items.replace("、鍊金工具（主要生�
 for(let n=1;n<=20;n++){const pb=2+Math.floor((n-1)/4),r=h.projectProfessionRank(n,pb);assert(r.ok);assert.equal(r.primaryCap,["common","uncommon","rare","veryRare","legendary"][pb-2]);assert.equal(r.secondaryCap,pb===2?"common":"uncommon");}
 assert.deepEqual(h.restoreProfessionSelectionFields({}),{});
 for(const invalid of [{primary:"alchemy",secondary:"alchemy"},{secondary:"gathering"},{primary:"mining"},{primary:"alchemy",freeTool:true}])assert.throws(()=>h.restoreProfessionSelectionFields({professionChoices:invalid}));
+
+// Check the painted source, not just the shape of its containing box.
+async function verifyProfessionArt(card){
+ const m=await card.locator(".hp-card-art5r").evaluate(img=>{
+  const b=img.getBoundingClientRect(),s=getComputedStyle(img),c=img.closest("article").getBoundingClientRect();
+  return {w:b.width,h:b.height,sourceW:img.naturalWidth,sourceH:img.naturalHeight,fit:s.objectFit,centerOffset:Math.abs((b.left+b.right-c.left-c.right)/2)};
+ });
+ assert(m.sourceW>0&&m.sourceH>0&&m.w>0&&m.h>0,"illustration must decode and be visible");
+ assert.equal(m.fit,"contain","illustration must not crop source");
+ assert(Math.abs(m.w/m.h-m.sourceW/m.sourceH)<0.025,"illustration frame must follow actual source aspect");
+ assert(m.centerOffset<=2,"illustration must be centered");
+}
+async function verifyProfessionCopy(card){
+ assert.doesNotMatch(await card.innerText(),/隔離試玩|試玩已驗證|配方規劃中|規劃中|待接入|CI PASS|TARGETED PASS|LIVE-UAT|DEBUG/,"internal release text leaked into player UI");
+}
+
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".pdf":"application/pdf",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res);}catch(_){res.writeHead(404);res.end("not found")}});
 (async()=>{
@@ -55,11 +71,35 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    assert.match(visible,/例如/);assert.match(visible,/工具與資格/);
    assert.doesNotMatch(visible,/代表用途|贈送工具與熟練|其他資格|隔離試玩|尚未開放|規劃中|待接入/);
    for(const selector of [".hp-icon5r",".hp-card-art5r"]){const img=card.locator(selector);await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0));}
-   const art=await card.locator(".hp-card-art5r").boundingBox();
-   assert(art&&Math.abs(art.width/art.height-1.6)<0.03,"profession art framing "+width);
+   await verifyProfessionArt(card);
+   await verifyProfessionCopy(card);
    await card.getByText("工具與資格",{exact:true}).click();
    assert.match(await card.innerText(),/贈送工具與熟練/);
+   await verifyProfessionCopy(card);
    await card.getByText("工具與資格",{exact:true}).click();
+  }
+  const grid=page.locator(".hp-grid5r");
+  const columns=await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length);
+  assert(columns>=1&&columns<=3,"profession grid must not squeeze six cards into one row");
+  if(width<=390)assert.equal(columns,1);
+  if(width===1440){
+   const first=page.locator("[data-profession-card]").first();
+   const art=first.locator(".hp-card-art5r");
+   const priorStyle=await art.getAttribute("style");
+   try{
+    await art.evaluate(e=>{e.style.objectFit="cover";e.style.aspectRatio="16 / 10";});
+    await assert.rejects(()=>verifyProfessionArt(first),/must not crop source/);
+   }finally{await art.evaluate((e,old)=>{if(old===null)e.removeAttribute("style");else e.setAttribute("style",old);},priorStyle);}
+   await verifyProfessionArt(first);
+   await first.evaluate(e=>{const p=document.createElement("p");p.dataset.qaSentinel="";p.textContent="隔離試玩已驗證";e.append(p)});
+   try{await assert.rejects(()=>verifyProfessionCopy(first),/internal release text leaked/);}
+   finally{await first.locator("[data-qa-sentinel]").evaluate(e=>e.remove());}
+   await verifyProfessionCopy(first);
+   console.log("PASS negative visual mutations: crop and internal release copy");
+  }
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){
+   fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});
+   await page.locator("#houseProfessionChooser").screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"professions-"+width+".png"),timeout:30000});
   }
   assert(await page.locator("[data-profession-card]").first().locator(".hp-desc5r").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15));
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
