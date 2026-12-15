@@ -360,17 +360,23 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
   const fmt=(ts:number)=>new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
   const remaining=(ts:number)=>{const mins=Math.max(0,Math.ceil((ts-now)/60000));if(mins>=60){const hours=Math.floor(mins/60),rest=mins%60;return rest?`剩 ${hours} 小時 ${rest} 分`:`剩 ${hours} 小時`;}return `剩 ${mins} 分`;};
   const inviteUrl=latest?(()=>{const url=new URL("./",window.location.href);url.search="";url.hash="";url.searchParams.set("invite",latest.code);return url.href;})():"";
-  const createInvite=async()=>{
+  const createInvite=async(replaceExisting=false)=>{
     if(busy)return;
+    if(replaceExisting&&active.length>0&&!window.confirm("換新邀請碼後，目前所有舊邀請碼與舊邀請連結都會立即失效。確定換新嗎？"))return;
     setBusy(true);setNotice("");
+    const oldInviteIds=replaceExisting?active.map(x=>String(x._id)):[];
     try{
       for(let attempt=0;attempt<4;attempt++){
         const code=makeInviteCode();
         const expiresAt=Date.now()+24*3600000;
         try{
           const inviteId=await issue({campaignId,codeHash:await sha256(code),expiresAt});
+          if(oldInviteIds.length){
+            const results=await Promise.allSettled(oldInviteIds.map(inviteId=>revoke({campaignId,inviteId})));
+            if(results.some(x=>x.status==="rejected"))setNotice("新邀請碼已建立，但有舊碼撤銷失敗；請在下方有效碼管理確認。");
+            else setNotice("已換成新的多人邀請碼，先前所有舊碼與舊連結都已停用。");
+          }else setNotice("邀請碼已建立。這一組可以直接傳給所有玩家。");
           setLatest({id:String(inviteId),code,expiresAt});
-          setNotice("邀請碼已建立。這一組可以直接傳給所有玩家。");
           return;
         }catch(error){
           if(!String(error).includes("INVITE_ALREADY_EXISTS"))throw error;
@@ -379,6 +385,18 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       throw Error("邀請碼重複，請再試一次。");
     }catch(e){setNotice(e instanceof Error?e.message:"無法建立邀請碼，請重試");}
     finally{setBusy(false);}
+  };
+  const keepNewestInvite=async()=>{
+    if(busy||active.length<2)return;
+    const newest=[...active].sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
+    const old=active.filter(x=>String(x._id)!==String(newest._id));
+    if(!window.confirm(`會撤銷 ${old.length} 組較舊邀請碼，只保留最新一組。確定嗎？`))return;
+    setBusy(true);setNotice("");
+    try{
+      const results=await Promise.allSettled(old.map(x=>revoke({campaignId,inviteId:String(x._id)})));
+      const failed=results.filter(x=>x.status==="rejected").length;
+      setNotice(failed?`已整理邀請碼，但有 ${failed} 組舊碼撤銷失敗，請再試一次。`:"已撤銷舊邀請碼，現在只保留最新一組。");
+    }finally{setBusy(false);}
   };
   const revokeOne=async(inviteId:string)=>{
     if(busy)return;
@@ -419,7 +437,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
   return <div className="campaign-invite-panel">
     <div className="campaign-invite-summary">
       <div><strong>邀請玩家</strong><span>{active.length>0?`目前有 ${active.length} 組有效邀請碼・${remaining(Number(active[0].expiresAt))}`:"目前沒有有效邀請碼"}</span></div>
-      <button className="primary-action" type="button" disabled={busy} onClick={()=>void createInvite()}>{busy?"處理中…":"取得多人邀請碼"}</button>
+      <div className="campaign-invite-primary-actions"><button className="primary-action" type="button" disabled={busy} onClick={()=>void createInvite(false)}>{busy?"處理中…":"取得多人邀請碼"}</button>{active.length>0&&<button type="button" disabled={busy} onClick={()=>void createInvite(true)}>換新碼並停用舊碼</button>}</div>
     </div>
     {latest&&<div className="invite-code-card" role="status">
       <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small><strong className="invite-time-left">{remaining(latest.expiresAt)}</strong>・有效到 {fmt(latest.expiresAt)}</small></div>
@@ -429,7 +447,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       <small>邀請連結只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
     </div>}
     {!latest&&active.length>0&&<p className="invite-existing-note">已有有效邀請碼。若你手邊還有原本的 5 碼，直接繼續分享即可；如果找不到明碼，可以產生新碼，再到下方撤銷舊碼。</p>}
-    {active.length>1&&<p className="invite-warning">目前同時有 {active.length} 組有效碼，全部都能加入這個戰役。若只想保留一組，請撤銷不用的舊碼。</p>}
+    {active.length>1&&<div className="invite-warning"><span>目前同時有 {active.length} 組有效碼，全部都能加入這個戰役。</span><button type="button" disabled={busy} onClick={()=>void keepNewestInvite()}>只保留最新一組</button></div>}
     {active.length>0&&<details className="invite-management"><summary>管理有效邀請碼（{active.length}）</summary><div className="invite-management-list">
       {active.map((x:AnyDoc)=><div className="invite-management-row" key={String(x._id)}><div><strong>有效邀請碼</strong><span>建立 {fmt(Number(x.createdAt))}・{remaining(Number(x.expiresAt))}・到期 {fmt(Number(x.expiresAt))}</span></div><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(String(x._id))}>撤銷</button></div>)}
     </div></details>}
@@ -517,7 +535,7 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
       setMsg("已更新分享權限");
     }catch{setMsg("操作失敗");}
   };
-  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
+  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className={`item share-row${ids.has(String(c._id))?" is-shared":""}`} key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button aria-pressed={ids.has(String(c._id))} onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"已分享・點此撤銷":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
 function DmPanel({campaignId,onClose}:{campaignId:string;onClose:()=>void}) {
   const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
