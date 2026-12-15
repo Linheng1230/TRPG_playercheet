@@ -264,6 +264,15 @@ const checked = (identifier, pattern) => {
 // Only verified historical mismatches belong here. Never use remembered 2014
 // quantities to construct a 2024 spell summary.
 const canonicalCorrections = new Map([
+  ["giant-insect", () => {
+    checked("giant-insect", /召喚一隻巨化的蜈蚣、蜘蛛或黃蜂/);
+    return "召喚巨化蜈蚣、蜘蛛或黃蜂（施法時選一種）；不需要現成的昆蟲";
+  }],
+  ["true-polymorph", () => {
+    checked("true-polymorph", /不同的生物或一個非魔法物件/);
+    checked("true-polymorph", /持續時間會延長為直至被解除/);
+    return "使生物變成另一種生物或非魔法物件，或使非魔法物件變成生物。專注滿 1 小時後，效果持續到被解除。";
+  }],
     ["conjure-elemental", () => {
       const initial = checked("conjure-elemental", /失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
       const repeat = checked("conjure-elemental", /重新豁免，失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
