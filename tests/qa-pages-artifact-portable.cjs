@@ -70,6 +70,23 @@ assert(!compiled.includes("https://scintillating-hornet-218.convex.cloud"),"Host
 // The direct creator bridge must be the exact hashed build, not a stale
 // independently copied module. The default-disabled release has no mount script.
 const nativeHtml=fs.readFileSync(path.join(output,"index.html"),"utf8");
+// The transport file must be derived from the exact same six canonical sources,
+// with order, bytes, original assets and content-derived cache identity preserved.
+const referenceFiles=["magic-items-5r","magic-items-5r-zh","creatures-5r","creatures-5r-zh","player-reference-5r-meta","player-reference-zh-meta"].map(n=>"assets/data/"+n+".js");
+const expectedReference=referenceFiles.map(f=>{
+ const original=fs.readFileSync(path.join(root,f));
+ assert.deepEqual(fs.readFileSync(path.join(output,f)),original,"original reference asset retained: "+f);
+ assert(!nativeHtml.includes('src="'+f+'"')&&!nativeHtml.includes('src="'+f+'?'),"duplicate reference startup request: "+f);
+ return original.toString("utf8").replace(/\r\n/g,"\n");
+}).join("\n;\n");
+const referenceHash=crypto.createHash("sha256").update(expectedReference,"utf8").digest("hex").slice(0,20);
+const referencePath="assets/creator-reference-data-"+referenceHash+".js";
+assert.equal(nativeHtml.split('src="'+referencePath+'"').length,2,"exactly one content-addressed reference transport");
+assert.equal(fs.readFileSync(path.join(output,referencePath),"utf8"),expectedReference,"generated transport is exact canonical data");
+const vm=require("node:vm"),separate=vm.createContext({window:{}}),combined=vm.createContext({window:{}});
+for(const f of referenceFiles)vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),separate);
+vm.runInContext(expectedReference,combined);
+assert.equal(JSON.stringify(combined.window),JSON.stringify(separate.window),"combined rules identical to separate runtime");
 if(manifest.creatorSync===true){
  assert.equal(nativeHtml.split('id="convex-creator-sync-root"').length,2,"one direct native mount required");
  assert(manifest.files.some(x=>x.file==="creator-bridge.html"),"bridge HTML must be manifested");

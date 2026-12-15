@@ -80,12 +80,32 @@ fs.rmSync(out,{recursive:true,force:true});
 fs.mkdirSync(out,{recursive:true});
 for(const file of roots)fs.copyFileSync(path.join(root,file),path.join(out,file));
 for(const dir of dirs)fs.cpSync(path.join(root,dir),path.join(out,dir),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
+// Derive a single transport file from the six consecutive canonical data scripts.
+// Keep original assets for other consumers; this is a build artifact, not a new rule source.
+function packCreatorReferenceData(html){
+ const files=["magic-items-5r","magic-items-5r-zh","creatures-5r","creatures-5r-zh","player-reference-5r-meta","player-reference-zh-meta"].map(n=>"assets/data/"+n+".js");
+ const tags=[...html.matchAll(/<script src="(assets\/data\/(?:magic-items-5r(?:-zh)?|creatures-5r(?:-zh)?|player-reference-5r-meta|player-reference-zh-meta)\.js)(?:\?[^"]*)?"><\/script>/g)];
+ if(tags.length!==files.length||tags.some((t,i)=>t[1]!==files[i]))throw Error("REFERENCE_SCRIPT_ORDER_CHANGED");
+ for(let i=1;i<tags.length;i++)if(html.slice(tags[i-1].index+tags[i-1][0].length,tags[i].index).trim())throw Error("REFERENCE_SCRIPTS_NOT_CONSECUTIVE");
+ const parts=files.map(file=>{
+  const source=fs.readFileSync(path.join(root,file),"utf8");
+  // These are data-only window assignments; don't silently combine a new executable module.
+  if(!/^(?:\/\*[\s\S]*?\*\/\s*)?window\.ZIZI_5R_[A-Z_]+=Object\.freeze\(/.test(source)||!source.trimEnd().endsWith(");")||/document\.currentScript|sourceMappingURL=/.test(source))throw Error("REFERENCE_DATA_CONTRACT_CHANGED:"+file);
+  return source.replace(/\r\n/g,"\n");
+ });
+ const body=parts.join("\n;\n"),hash=crypto.createHash("sha256").update(body,"utf8").digest("hex");
+ const file="assets/creator-reference-data-"+hash.slice(0,20)+".js";
+ fs.writeFileSync(path.join(out,file),body,"utf8");
+ const last=tags.at(-1);
+ return html.slice(0,tags[0].index)+'<script src="'+file+'"></script>'+html.slice(last.index+last[0].length);
+}
 // Stamp HTML and the manifest with the same exact deployment SHA.
 for(const name of ["index.html","home.html"]){
  const target=path.join(out,name),text=fs.readFileSync(target,"utf8");
  const token="__DND5R_BUILD_VERSION__";
  if(text.split(token).length!==2)throw Error("VERSION_STAMP_MISSING:"+name);
  let stamped=text.replace(token,buildSha);
+ if(name==="index.html")stamped=packCreatorReferenceData(stamped);
  if(bridgeTags){
   if(stamped.split('id="site-account-root"').length!==2||stamped.split("</body>").length!==2)throw Error("ACCOUNT_MOUNT_MISSING_OR_DUPLICATE:"+name);
   if(name==="index.html"&&stamped.split('id="convex-creator-sync-root"').length!==2)throw Error("CREATOR_MOUNT_MISSING_OR_DUPLICATE");
