@@ -230,3 +230,44 @@ describe("legacy local v10 must never downgrade a newer Cloud mode",()=>{
   expect(boundOwner(s,id)).toBe("ownerA");
  });
 });
+
+describe("live incoming update pre-commit protection",()=>{
+ it("blocks an edit arriving during asynchronous remote read without changing the cache or baseline",async()=>{
+  const desktop=storage(raw()),phone=storage(),server=backend();
+  await syncNativeSave(desktop,server.api,"ownerA",id,current);
+  await readNativeCloudSave(phone,server.api,"ownerA","cloudRow",current);
+  phone.setItem(characterStorageKey(id),raw(12,2));
+  await syncNativeSave(phone,server.api,"ownerA",id,current);
+  const prior=desktop.getItem("dnd5r:convex-sync:"+id);
+  let checked=0;
+  await expect(resumeNativeCloudSave(desktop,server.api,"ownerA",id,current,()=>{
+    checked++;throw Error("LOCAL_REVISION_CONFLICT");
+  })).rejects.toThrow("LOCAL_REVISION_CONFLICT");
+  expect(checked).toBe(1);expect(readLocalRaw(desktop,id)).toBe(raw());
+  expect(desktop.getItem("dnd5r:convex-sync:"+id)).toBe(prior);
+  expect(server.row?.originalJson).toBe(raw(12,2));
+  expect((await resumeNativeCloudSave(desktop,server.api,"ownerA",id,current,()=>{checked++})).refreshed).toBe(true);
+  expect(readLocalRaw(desktop,id)).toBe(raw(12,2));
+ });
+});
+
+describe("semantic digest and existing binding compatibility",()=>{
+ it("ignores nested object key order without manufacturing revisions, but preserves array order",async()=>{
+  const one=JSON.stringify({...JSON.parse(raw()),gear:{armor:"",purchases:{},shopEquipped:{}}});
+  const two=JSON.stringify({...JSON.parse(raw()),gear:{shopEquipped:{},purchases:{},armor:""}});
+  const local=storage(one),server=backend();
+  await syncNativeSave(local,server.api,"ownerA",id,current);
+  local.setItem(characterStorageKey(id),two);
+  expect((await syncNativeSave(local,server.api,"ownerA",id,current)).revision).toBe(1);
+  expect(server.row?.originalJson).toBe(one);
+ });
+ it("migrates an acknowledged insertion-order digest without changing server revision",async()=>{
+  const json=raw(),s=storage(json),server=backend();
+  await syncNativeSave(s,server.api,"ownerA",id,current);
+  const x=JSON.parse(json);delete x.ts;
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,"0")).join("");
+  s.setItem("dnd5r:convex-sync:"+id,JSON.stringify({ownerId:"ownerA",baseline:{ownerId:"ownerA",revision:1,digest}}));
+  expect((await resumeNativeCloudSave(s,server.api,"ownerA",id,current)).record.revision).toBe(1);
+  expect(JSON.parse(s.getItem("dnd5r:convex-sync:"+id)!).baseline.digestVersion).toBe(2);
+ });
+});

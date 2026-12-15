@@ -3,11 +3,11 @@
   "mode": "PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED",
   "creatorSync": true,
   "sourceInputs": {
-    "cloud-free/src/creator-cloud-sync.ts": "404beb6483567ff89cd1b339b5df8838aceeaf0384d3392c8857d42174f5b8fa",
-    "cloud-free/src/creator-cloud-sync-panel.tsx": "8b155f8c35e1d2877d7d97d61eb68405e66ca8d85b1308a86da2f0c53a925267",
+    "cloud-free/src/creator-cloud-sync.ts": "897c1b5bab276ce6cb46e6a854d219d86b144a6b491ca78f63c0e4de75969932",
+    "cloud-free/src/creator-cloud-sync-panel.tsx": "7425f949180d96993b83984f5c531af1b50937f90447d45e700af4ad85101438",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "f17eef29b7672bdfc281dac31e21bd5b7fc48c41e159cf86099b81cbe8105adf",
+    "cloud-free/src/main.tsx": "59599714351ed096681f186bfe484abb86489c238fbfbc4c97147135af479037",
     "cloud-free/src/campaign-mode-setup.tsx": "c58ab7a588d656b626df0e911a9ef1359a8a5ed122746896b3c239d39edd07dd",
     "cloud-free/src/manual-cloud-upload.ts": "beef89190930ebb8005ea5f0f505d8e86cccc0867771289e9d3fee1b5e071501",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
@@ -15,12 +15,15 @@
     "cloud-free/src/dm-native-sheet.tsx": "3812cc6ee692d6e7c1f4262b648d5abd69138ca61047a6b9e3a6481afee6c6bc",
     "cloud-free/src/dm-team-overview.tsx": "1987a68f302da68fefc8db9dfe0b0b6506daf81fd9a702e5a17b37722df28e0a",
     "cloud-free/src/style.css": "507fccf915218921b35b5d22aa75ed6914ec301125852cbc30c6919489a28a0e",
-    "cloud-free/src/creator-entry.tsx": "61916781f184e10d334293673391299dce7779c982d4ce62db65f2435b55f9d1",
+    "cloud-free/src/creator-entry.tsx": "7234e522c39abee77f3a5238b3a08a4ab558639c606a2cf9da919f4ed4f2b22e",
     "cloud-free/src/signup-local-merge.ts": "57efc480444ca887245129263a84d43ef251d0d351cfb8962c09b7c7438f42a5",
     "cloud-free/src/vault-actions.ts": "5477cff9387dbd28b128cca786ff446887a1411f0bb20095db043a37e1eb5437",
     "cloud-free/convex/lib/characterPayload.ts": "bb4ebec78e851a1905f06ab3069a1d8a3d9bb09e71f0a3ea542cb2a04a2948bb"
   },
   "retainedAssets": [
+    "assets/creator-entry-SqHjM3wr.js",
+    "assets/creatorBridge-Ciha04rT.js",
+    "assets/vault-D343rM_0.js",
     "assets/creator-entry-M3-DaI_W.js",
     "assets/creatorBridge-Bd7Qio2R.js",
     "assets/vault-BMfP4sKH.js",
@@ -69,15 +72,31 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "bbf33f53f47b75e641e0704347246d03da10d403d27bea1f7865ba859ed82642"
+      "sha256": "8814b0787826ae660c036eb86185b4ecfb36f3830de3e5a725e3c7fdc8f0703c"
     },
     {
       "file": "creator-bridge.html",
-      "sha256": "322e00118109c8086158bafe20ec0b7372ded126d4bd421f7641c1a22442ccbd"
+      "sha256": "2dbb0f850ba0da183adbb9c9e1040e6a58bc9ac7ee6adadae2e6e8ad0d236358"
+    },
+    {
+      "file": "assets/creator-entry-Cfo6AXP_.js",
+      "sha256": "9326e32cac1bbf10d9ef6c0969beb9d1fb315d1973c82035a0c8c5a332b8e026"
     },
     {
       "file": "assets/creator-entry-CsCaq98i.css",
       "sha256": "f974def7d0acaad3e2cc20fb60aedf10bb7e1aa99b83e0eabef2c8b643196442"
+    },
+    {
+      "file": "assets/creatorBridge-CZRiZJ6K.js",
+      "sha256": "c09496f003cb884680176700ff77723bdfe1cc0e703f43281376a4dfce37c57a"
+    },
+    {
+      "file": "assets/vault-CcIgX6XI.css",
+      "sha256": "5b818324f03df723f61cee62eb003345d10b5139a9db6fc093c52b47af0de564"
+    },
+    {
+      "file": "assets/vault-jOMMnRz9.js",
+      "sha256": "10f39adc9395ff8ea093c05db18e5148033c1c22011be38676c80be70da5a25b"
     },
     {
       "file": "assets/creator-entry-SqHjM3wr.js",
@@ -86,10 +105,6 @@
     {
       "file": "assets/creatorBridge-Ciha04rT.js",
       "sha256": "df4bfbf82ed05aaa36fd90e496c300f9a0b0ccec9fa9815bd8637c090729184f"
-    },
-    {
-      "file": "assets/vault-CcIgX6XI.css",
-      "sha256": "5b818324f03df723f61cee62eb003345d10b5139a9db6fc093c52b47af0de564"
     },
     {
       "file": "assets/vault-D343rM_0.js",

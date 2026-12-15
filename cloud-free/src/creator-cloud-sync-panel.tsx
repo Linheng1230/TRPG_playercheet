@@ -8,18 +8,20 @@ import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
 type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string};
 type Active={id:string;revision:number;raw:string};
 const sessionKey="dnd5r:convex-sync-session";
+export function rememberSyncSession(owner:string,id:string){sessionStorage.setItem(sessionKey,JSON.stringify({owner,id}));}
 export function clearSyncSession(){try{sessionStorage.removeItem(sessionKey);}catch{/* No persistent resume. */}}
 type SyncStatus="idle"|"active"|"attention";
-export function CreatorCloudSyncEntry({rows,openNative,prepareNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
+type NativeSnapshot={id:string|null;content:string};
+export function CreatorCloudSyncEntry({rows,openNative,prepareNative,snapshotNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const auth=useConvexAuth();
   const id=useQuery(anyApi.users.myIdentity,auth.isAuthenticated?{}:"skip") as string|undefined;
   const owner=auth.isAuthenticated?id:undefined;
   const current=useRef(owner);
   current.current=owner;
   useEffect(()=>{if(!auth.isLoading&&!auth.isAuthenticated)clearSyncSession();},[auth.isLoading,auth.isAuthenticated]);
-  return owner?<CreatorCloudSyncPanel key={owner} owner={owner} rows={rows.filter(r=>r.ownerId===owner)} isOwner={()=>current.current===owner} openNative={openNative} prepareNative={prepareNative} onSyncStatus={onSyncStatus} refreshVersion={refreshVersion}/>:null;
+  return owner?<CreatorCloudSyncPanel key={owner} owner={owner} rows={rows.filter(r=>r.ownerId===owner)} isOwner={()=>current.current===owner} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} onSyncStatus={onSyncStatus} refreshVersion={refreshVersion}/>:null;
 }
-export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
+export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,snapshotNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const client=useConvex();
   const [local,setLocal]=useState<LocalCharacter[]>([]);
   const [selected,setSelected]=useState("");
@@ -27,6 +29,21 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
   const live=useRef(false),run=useRef(false),binding=useRef<Active|null>(null);
+  const latestRows=useRef(rows);latestRows.current=rows;
+  const paused=useRef(false),tickRef=useRef<()=>void>(()=>{});
+  const activeEditor=()=>!!openNative&&!!document.activeElement?.matches("main input:not([type=button]):not([type=checkbox]):not([type=radio]),main textarea,main select,main [contenteditable=true]");
+  const refreshGuard=(id:string,flush:boolean)=>{
+    if(!snapshotNative)return undefined;
+    const initial=snapshotNative();
+    if(!initial||initial.id!==id)throw Error("LOCAL_REVISION_CONFLICT");
+    if(flush)prepareNative?.();
+    const captured=snapshotNative();
+    if(!captured||captured.id!==id)throw Error("LOCAL_REVISION_CONFLICT");
+    return ()=>{
+      const latest=snapshotNative();
+      if(!latest||latest.id!==id||latest.content!==captured.content||activeEditor())throw Error("LOCAL_REVISION_CONFLICT");
+    };
+  };
   const current=()=>live.current&&isOwner();
   const api:CloudApi={
     list:async()=>await client.query(anyApi.characters.listMine,{}) as Meta[],
@@ -42,11 +59,11 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   }));};
   const setBinding=(b:Active|null)=>{
     binding.current=b;setActive(b);
-    try{if(b)sessionStorage.setItem(sessionKey,JSON.stringify({owner,id:b.id}));else sessionStorage.removeItem(sessionKey);}catch{/* Keep current-tab state only. */}
+    try{if(b)rememberSyncSession(owner,b.id);else sessionStorage.removeItem(sessionKey);}catch{/* Keep current-tab state only. */}
   };
   const failure=(e:unknown)=>{
     if(!current())return;
-    setBinding(null);
+    paused.current=true;setBinding(null);
     const m=String(e);
     setNotice(m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色使用尚未開放自動同步的規則，已停止同步。本機資料仍保留；可至雲端角色庫使用「存回本機角色庫」備份，再使用手動儲存。":
       m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
@@ -54,10 +71,19 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   };
   const activate=async(id:string,remote=false,resuming=false)=>{
     if(run.current||!current())return;
-    run.current=true;setBusy(true);setBinding(null);
+    const previous=binding.current;
+    paused.current=false;run.current=true;setBusy(true);
     try{
-      if(!resuming)prepareNative?.();
-      const resumed=resuming?await resumeNativeCloudSave(localStorage,api,owner,id,current):null;
+      if(!resuming){
+        prepareNative?.();
+        // Finish the outgoing bound character before opening another. If the
+        // server has changed, retain the local edit and refuse to switch.
+        if(previous&&localStorage.getItem(characterStorageKey(previous.id))!==previous.raw)
+          await syncNativeSave(localStorage,api,owner,previous.id,current);
+      }
+      setBinding(null);
+      const guard=resuming&&snapshotNative?refreshGuard(id,false):undefined;
+      const resumed=resuming?await resumeNativeCloudSave(localStorage,api,owner,id,current,guard):null;
       const result=resumed?.record??(remote?await readNativeCloudSave(localStorage,api,owner,id,current):
         await syncNativeSave(localStorage,api,owner,id,current));
       if(!current())return;
@@ -73,34 +99,71 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   useEffect(()=>{
     live.current=true;refresh();
     const tick=async()=>{
-      const b=binding.current;
-      if(!b||run.current||!current())return;
-      if(openNative&&localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY)!==b.id){
-        setBinding(null);setNotice("已切換本機角色，請明確選擇要同步的新角色。");return;
+      let b=binding.current;
+      if(run.current||!current()||paused.current)return;
+      const id=localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY);
+      if(openNative&&b&&id!==b.id){
+        // Normal roster navigation has already saved the old character. Finish
+        // that cache's pending upload before activating the newly opened role.
+        run.current=true;
+        try{
+          if(localStorage.getItem(characterStorageKey(b.id))!==b.raw)
+            await syncNativeSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current);
+          if(!current()||binding.current!==b)return;
+          setBinding(null);b=null;
+        }catch(e){if(binding.current===b)failure(e);return;}
+        finally{run.current=false;}
+      }
+      if(!b){
+        // A previously acknowledged character follows the account across reloads
+        // and normal roster navigation. Never upload an unbound guest save.
+        if(openNative&&id&&latestRows.current.some(r=>r.characterId===id)){
+          try{
+            if(boundOwner(localStorage,id)===owner&&isNativeCloudSyncEligible(localStorage.getItem(characterStorageKey(id))??"")&&(!snapshotNative||snapshotNative()?.id===id))void activate(id,false,true);
+          }catch{/* invalid or foreign local binding stays local */}
+        }
+        return;
       }
       const raw=localStorage.getItem(characterStorageKey(b.id));
-      if(raw===b.raw)return;
+      const newer=latestRows.current.some(r=>r.characterId===b.id&&r.revision>b!.revision);
+      if(!newer&&raw===b.raw)return;
+      // Let active text/number input complete before replacing the native view.
+      if(newer&&activeEditor())return;
       run.current=true;
       try{
-        const result=await syncNativeSave(localStorage,api,owner,b.id,current);
+        let result:CloudRecord;
+        let refreshed=false;
+        if(newer){
+          // The native creator has a debounced save. Flush pending in-memory
+          // changes before deciding whether the local copy is clean.
+          const guard=refreshGuard(b.id,true);
+          const resumed=await resumeNativeCloudSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current,guard);
+          result=resumed.record;refreshed=resumed.refreshed;
+        }else{
+          result=await syncNativeSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current);
+        }
         if(!current()||binding.current!==b)return;
-        setBinding({id:b.id,revision:result.revision,raw:raw??result.originalJson});
-        if(result.revision!==b.revision)setNotice("已確認雲端修訂 "+result.revision+"。");
+        if(refreshed)openNative?.(result.characterId);
+        setBinding({id:b.id,revision:result.revision,raw:refreshed?result.originalJson:(raw??result.originalJson)});
+        if(result.revision!==b.revision)setNotice("\u5df2\u540c\u6b65\u81f3\u96f2\u7aef\u7248\u672c "+result.revision+"\u3002");
       }catch(e){if(binding.current===b)failure(e);}
       finally{run.current=false;}
     };
+    tickRef.current=()=>void tick();
     const storage=()=>{refresh();void tick();};
-    window.addEventListener("focus",refresh);window.addEventListener("storage",storage);
+    window.addEventListener("focus",storage);window.addEventListener("storage",storage);
+    document.addEventListener("visibilitychange",storage);
     const timer=window.setInterval(()=>void tick(),1200);
     // A reload may resume only the explicitly bound owner and role in this tab.
     try{
       const prior=JSON.parse(sessionStorage.getItem(sessionKey)??"null");
       if(prior?.owner===owner&&typeof prior.id==="string"&&boundOwner(localStorage,prior.id)===owner&&(!openNative||localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY)===prior.id))void activate(prior.id,false,true);
-      else sessionStorage.removeItem(sessionKey);
+      else {sessionStorage.removeItem(sessionKey);void tick();}
     }catch{sessionStorage.removeItem(sessionKey);}
-    return()=>{live.current=false;binding.current=null;clearInterval(timer);window.removeEventListener("focus",refresh);window.removeEventListener("storage",storage);};
+    return()=>{live.current=false;binding.current=null;clearInterval(timer);tickRef.current=()=>{};window.removeEventListener("focus",storage);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",storage);};
   },[owner]);
   useEffect(()=>{refresh();},[refreshVersion]);
+  useEffect(()=>{tickRef.current();},[rows]);
   const newer=active?Math.max(active.revision,...rows.filter(r=>r.characterId===active.id).map(r=>r.revision)):0;
   useEffect(()=>{
     const attention=!!active&&newer>active.revision||/已停止同步|尚未確認/.test(notice);
@@ -109,18 +172,18 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   useEffect(()=>()=>onSyncStatus?.("idle"),[onSyncStatus]);
   return <section className="panel" aria-label="角色自動雲端同步">
     <h2>角色自動雲端同步</h2>
-    <p>{openNative?"只同步本頁主動選擇的角色；切換角色或登出會停止同步。":"只同步主動選擇的角色。保持此角色庫分頁開啟，在另一分頁使用原創角器；登出或關閉本分頁就停止同步。"}</p>
+    <p>{openNative?"\u767b\u5165\u540c\u4e00\u5e33\u865f\uff0c\u958b\u555f\u540c\u4e00\u4f4d\u96f2\u7aef\u89d2\u8272\uff0c\u624b\u6a5f\u8207\u96fb\u8166\u6703\u81ea\u52d5\u540c\u6b65\u3002":"\u8acb\u5f9e\u4e0b\u65b9\u89d2\u8272\u6e05\u55ae\u958b\u555f\u89d2\u8272\uff0c\u9032\u5165\u539f\u89d2\u8272\u5361\u5f8c\u81ea\u52d5\u540c\u6b65\u3002"}</p>
     <p role="note">自動同步僅支援既有 2014／2024 原版；生活專長、房規與 WoW DLC 請到「雲端角色庫」明確手動儲存。WoW 需有效戰役授權；未授權或不相容模式仍會拒絕上傳。</p>
     <select aria-label="選擇要綁定的本機角色" value={selected} onFocus={refresh} onChange={e=>setSelected(e.target.value)}>
       <option value="">選擇角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
-    <button type="button" disabled={busy||!!active||!selected} onClick={()=>void activate(selected)}>綁定及啟用同步</button>
+    <button type="button" disabled={busy||!selected} onClick={()=>void activate(selected)}>存入雲端並開啟同步</button>
     {rows.map(r=><div key={r._id}><span>{r.displayName||"雲端角色"} · 修訂 {r.revision}</span>
-      <button type="button" disabled={busy||!!active} onClick={()=>void activate(r._id,true)}>讀回並同步</button></div>)}
+      <button type="button" disabled={busy} onClick={()=>void activate(r._id,true)}>開啟角色</button></div>)}
     {active&&<div><strong>自動同步中 · 修訂 {active.revision}</strong>
-      {newer>active.revision&&<p role="alert">已有較新的雲端修訂 {newer}，請先停止同步再讀回；不會自動覆寫本機修改。</p>}
+      {newer>active.revision&&<p role="status">\u6b63\u5728\u8b80\u53d6\u5176\u4ed6\u88dd\u7f6e\u7684\u66f4\u65b0\u2026\u4e0d\u6703\u8986\u84cb\u5c1a\u672a\u540c\u6b65\u7684\u7de8\u8f2f\u3002</p>}
       {!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟創角器（新分頁）</a>}
-      <button type="button" onClick={()=>{setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
+      <button type="button" onClick={()=>{paused.current=true;setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
     </div>}
     {notice&&<p role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;

@@ -15,6 +15,13 @@ function prepareNative(){
   // Flush the existing creator's debounced in-memory edits before a readback.
   if(w.serialize()?.cls&&w.saveCurrent(true)!==true)throw Error("LOCAL_SAVE_FAILED");
 }
+function snapshotNative(){
+  const serialize=(window as Window&{serialize?:()=>Record<string,unknown>}).serialize;
+  if(typeof serialize!=="function")return null;
+  const value=serialize();const id=typeof value.id==="string"?value.id:null;
+  delete value.ts;
+  return {id,content:JSON.stringify(value)};
+}
 function openNative(id:string){
   const load=(window as Window&{loadChar?:(id:string)=>void}).loadChar;
   if(typeof load!=="function")throw Error("NATIVE_CREATOR_NOT_READY");
@@ -48,7 +55,7 @@ function SiteConnected({native}:{native:HTMLElement|null}){
       </button>
       <dialog ref={syncDialog} className="site-account-dialog site-cloud-sync-dialog" aria-label="雲端角色同步" onClose={()=>syncTrigger.current?.focus()}>
         <div className="site-account-heading"><strong>雲端角色同步</strong><button type="button" aria-label="關閉同步視窗" onClick={()=>syncDialog.current?.close()}>×</button></div>
-        {auth.isAuthenticated&&<CreatorCloudSyncEntry rows={rows??[]} openNative={openNative} prepareNative={prepareNative} onSyncStatus={setSyncStatus} refreshVersion={syncOpenVersion}/>}
+        {auth.isAuthenticated&&<CreatorCloudSyncEntry rows={rows??[]} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} onSyncStatus={setSyncStatus} refreshVersion={syncOpenVersion}/>}
       </dialog>
     </>}
     <button ref={trigger} className="site-account-trigger" type="button" disabled={auth.isLoading} onClick={()=>dialog.current?.showModal()}>{auth.isLoading?"確認帳號…":auth.isAuthenticated?"我的帳號":"登入／註冊"}</button>
