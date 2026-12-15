@@ -478,11 +478,10 @@ function arrangePlayActionWorkspace(root){
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
   if(!root.isConnected||root.querySelector(".ps-unified-workspace")!==layout)return;
-  // Keep existing quick-jump controls and their original handler; bring the
-  // single notes shortcut near the first three combat/skill shortcuts.
+  // Keep the native quick-jump order so novice-critical saves/conditions
+  // remain visible without horizontal scrolling. Notes already have their
+  // dedicated action-toolbar shortcut; do not displace core combat jumps.
   const jumpList=nav.querySelector(".ps-jump-scroll");
-  const noteJump=jumpList?.querySelector('[data-ps-jump="psRunNotes"]');
-  if(noteJump&&jumpList.children.length>3)jumpList.insertBefore(noteJump,jumpList.children[3]);
   if(jumpList&&!jumpList.querySelector('[data-ps-jump="psWorkspaceViews"]')){
    const viewJump=make("button","");
    viewJump.type="button";viewJump.dataset.psJump="psWorkspaceViews";
