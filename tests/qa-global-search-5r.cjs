@@ -17,6 +17,26 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch(process.platform==="win32"?{headless:true,channel:"chrome"}:{headless:true});
  try{
+ // Deliberately withhold two optional modules. Native search must work before
+ // their responses arrive, then presentation enhancements must recover.
+ const weak=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const held=new Set(),weakErrors=[];weak.on('pageerror',e=>weakErrors.push(e.message));
+ let release;const barrier=new Promise(r=>release=r);
+ await weak.route(/\/assets\/(?:damage-semantic-5r|site-update-notice)\.js(?:\?|$)/,async route=>{held.add(new URL(route.request().url()).pathname.split('/').pop());await barrier;await route.continue()});
+ try{
+  await weak.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+  assert.equal(held.size,2,'both optional modules must still be withheld');
+  if(await weak.locator('#firstVisitExpert').isVisible())await weak.locator('#firstVisitExpert').click();
+  if(await weak.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await weak.locator('#rulesetModal [data-ruleset="2024"]').click();
+  if(await weak.locator('#closeRuleset').isVisible())await weak.locator('#closeRuleset').click();
+  await check(weak,'Fireball','spell',null,'#sref-\u706b\u7403\u8853.flash');
+  assert.equal(await weak.evaluate(()=>!!window.ZIZI_DAMAGE_SEMANTICS_5R),false,'search works before semantic module arrives');
+  release();
+  await weak.waitForFunction(()=>!!window.ZIZI_DAMAGE_SEMANTICS_5R);
+  await weak.waitForFunction(()=>!!document.querySelector('#sref-\u706b\u7403\u8853 .damage-semantic'));
+  assert.deepEqual(weakErrors,[]);
+  log.push({optionalResourcesNonblocking:true,lateDecorationRecovered:true});
+ }finally{release();await weak.close()}
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.goto(url,{waitUntil:'networkidle'});if(await p.locator('#firstVisitExpert').isVisible())await p.locator('#firstVisitExpert').click();if(await p.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await p.locator('#rulesetModal [data-ruleset="2024"]').click();if(await p.locator('#closeRuleset').isVisible())await p.locator('#closeRuleset').click();

@@ -1,5 +1,29 @@
 (function(){
 "use strict";
+// PDF is an explicit export action, not a creator startup dependency.
+const pdfVendorLoads=new Map();
+function loadPdfVendor(file,ready){
+ if(ready())return Promise.resolve();
+ if(pdfVendorLoads.has(file))return pdfVendorLoads.get(file);
+ const pending=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src=new URL("assets/vendor/"+file,document.baseURI).href;
+  script.async=true;
+  const fail=()=>{script.remove();reject(new Error("PDF library unavailable: "+file))};
+  script.onload=()=>ready()?resolve():fail();
+  script.onerror=fail;
+  document.head.appendChild(script);
+ });
+ pdfVendorLoads.set(file,pending);
+ pending.catch(()=>pdfVendorLoads.delete(file));
+ return pending;
+}
+function ensurePdfRuntime(){
+ return Promise.all([
+  loadPdfVendor("pdf-lib.min.js",()=>!!window.PDFLib?.PDFDocument),
+  loadPdfVendor("fontkit.umd.min.js",()=>!!window.fontkit)
+ ]);
+}
 const A={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 const el=id=>document.getElementById(id), val=id=>(el(id)?.value||"").trim(), signed=n=>n>=0?`+${n}`:`${n}`;
 const text=(form,name,value,size=8)=>{try{const f=form.getTextField(name);const v=value==null?"":String(value);if(v.includes("\n"))try{f.enableMultiline()}catch(_){}f.setText(v);try{f.setFontSize(size)}catch(_){f.acroField.setDefaultAppearance(`/Helvetica ${size} Tf`);f.setFontSize(size)}return true}catch(_){return false}};
@@ -214,5 +238,5 @@ function appendWizardBook2024(doc,form,font){
   }
  }
 }
-window.exportOfficialCharacterSheet=async function(){if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=is14?"assets/character-sheets/DnD5E-中文角色卡-2014.pdf":"assets/character-sheets/dnd-2024-中文角色紙.pdf";try{toast("正在產生正式角色卡…");const [pdfBytes,fontBytes]=await Promise.all([fetch(base+'?v=20261127-pdf-skill-parity-v1').then(r=>{if(!r.ok)throw Error("無法讀取角色卡模板");return r.arrayBuffer()}),fetch("assets/fonts/NotoSansCJKtc-Regular.otf").then(r=>r.arrayBuffer())]);const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:false});const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);if(!is14)appendWizardBook2024(doc,form,font);form.updateFieldAppearances(font);applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);toast("正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
+window.exportOfficialCharacterSheet=async function(){if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=is14?"assets/character-sheets/DnD5E-中文角色卡-2014.pdf":"assets/character-sheets/dnd-2024-中文角色紙.pdf";try{toast("正在產生正式角色卡…");const [pdfBytes,fontBytes]=await Promise.all([fetch(base+'?v=20261127-pdf-skill-parity-v1').then(r=>{if(!r.ok)throw Error("無法讀取角色卡模板");return r.arrayBuffer()}),fetch("assets/fonts/NotoSansCJKtc-Regular.otf").then(r=>r.arrayBuffer()),ensurePdfRuntime()]);const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:false});const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);if(!is14)appendWizardBook2024(doc,form,font);form.updateFieldAppearances(font);applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);toast("正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
 })();
