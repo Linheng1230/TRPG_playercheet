@@ -50,6 +50,7 @@ assert(compiled.includes("5 碼英數邀請碼"),"Five-character campaign code U
 const currentVaultAsset=fs.readFileSync(path.join(output,"cloud-vault/index.html"),"utf8").match(/assets\/(vault-[^"'?]+\.js)/)?.[1];
 assert(currentVaultAsset,"Current vault JavaScript entry missing");
 const currentVaultCompiled=fs.readFileSync(path.join(output,"cloud-vault/assets",currentVaultAsset),"utf8");
+assert(manifest.sourceInputs["cloud-free/src/invite-qr.ts"],"Invite QR source must be tied to the cloud-vault manifest");
 assert(currentVaultCompiled.includes("同一組邀請碼可以給整團使用"),"Reusable multi-player campaign invite copy must ship in current vault entry");
 assert(currentVaultCompiled.includes("取得多人邀請碼"),"GM reusable invite primary action must ship");
 assert(currentVaultCompiled.includes("換新碼並停用舊碼"),"GM must be able to rotate a campaign invite safely");
@@ -57,6 +58,8 @@ assert(currentVaultCompiled.includes("只保留最新一組"),"GM must be able t
 assert(currentVaultCompiled.includes("管理有效邀請碼"),"GM active invite management must ship");
 assert(currentVaultCompiled.includes("分享給玩家"),"GM invite share action must ship");
 assert(currentVaultCompiled.includes("複製邀請連結"),"GM one-tap campaign invite link must ship");
+assert(currentVaultCompiled.includes("顯示 QR Code"),"GM local QR invite action must ship");
+assert(currentVaultCompiled.includes("invite-qr-canvas"),"Local QR canvas renderer must ship");
 assert(currentVaultCompiled.includes("邀請碼已從邀請連結填入"),"Invite deep link must prefill after authentication");
 assert(currentVaultCompiled.includes("系統不會自動加入"),"Invite deep link must require explicit join confirmation");
 assert(currentVaultCompiled.includes('searchParams.delete("invite")'),"Successful join must clear invite code from the browser URL");
