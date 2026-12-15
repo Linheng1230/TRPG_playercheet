@@ -21,6 +21,10 @@ assert.deepEqual(row("message")[14].d,["timed",false,1,"round",false,[]]);
 for(const id of ["astral-projection","imprisonment","leomunds-secret-chest"]) assert.equal(row(id)[12],"直到解除",id);
 assert.equal(row("glyph-of-warding")[12],"直到解除或觸發");
 assert.equal(row("creation")[12],"特殊");
+assert.equal(row("summon-dragon")[10],"60 呎");
+assert.deepEqual(row("summon-dragon")[14].r,["point","feet",60]);
+assert.equal(row("summon-beast")[10],"90 呎");
+assert.equal(row("summon-elemental")[10],"90 呎");
 assert.equal(row("sending")[12],"即效","Sending is a different spell");
 assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
