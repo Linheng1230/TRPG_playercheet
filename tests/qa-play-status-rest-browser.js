@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,"..");
  try{
   for(const width of [320,390,480,1440]){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844}});
-   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+   const errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));
    await page.goto(pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof go==="function" && window.PlayStatusRest5R);
    await page.waitForTimeout(250);
