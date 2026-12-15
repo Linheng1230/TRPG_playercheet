@@ -72,7 +72,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const autoOpenOnlyCampaign=wantWowCreator&&campaignCount===1;
   const myRole=useQuery(anyApi.users.myRole) as "user" | "admin" | undefined;
   const create=useMutation(anyApi.campaigns.create);
-  const issue=useMutation(anyApi.campaigns.issueInvite);
   const join=useMutation(anyApi.campaigns.join);
   const leave=useMutation(anyApi.campaigns.leave);
   const share=useMutation(anyApi.campaigns.share);
@@ -91,7 +90,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const refreshLocal=()=>setLocalCharacters(readLocalCharacters(window.localStorage));
   const [campaignName,setCampaignName]=useState("");
   const [inviteCode,setInviteCode]=useState("");
-  const [latestCode,setLatestCode]=useState("");
   const [selectedCampaign,setSelectedCampaign]=useState("");
   const [selectedCharacter,setSelectedCharacter]=useState("");
   const [dmCampaign,setDmCampaign]=useState("");
@@ -243,22 +241,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       downloadJson(raw,name);
     },"角色 JSON 已準備下載。");
   };
-  const createInvite=async(id:string)=>{
-    await run(async()=>{
-      for (let attempt=0;attempt<4;attempt++){
-        const code=makeInviteCode();
-        try{
-          await issue({campaignId:id,codeHash:await sha256(code),expiresAt:Date.now()+24*3600000});
-          setLatestCode(code);
-          return;
-        }catch(error){
-          // Five-character codes can collide. Retry only the server's exact collision error.
-          if(!String(error).includes("INVITE_ALREADY_EXISTS"))throw error;
-        }
-      }
-      throw Error("邀請碼重複，請再次按下產生邀請碼。");
-    },"已建立五碼英數邀請碼（多人可共用、有效 24 小時），可直接傳給所有玩家。");
-  };
   const joinByInvite=async()=>{
     if(pending)return;
     const normalized=normalizeInviteCode(inviteCode);
@@ -312,18 +294,26 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           </div>
         </details>
       </section>
-      <section className="panel" id="wow-campaign-list"><h2>跑團戰役與 DM</h2>
-        {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><button disabled={pending||campaignName.trim().length<2} onClick={()=>void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立")}>建立戰役</button></div>}
-        {myRole!=="admin"&&<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；僅已授權的 GM 帳號能建立新戰役。</p>}
-        <div className="inline-form"><input value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="5 碼英數邀請碼" aria-label="戰役邀請碼" autoComplete="off"/><button disabled={pending||!inviteCode.trim()} onClick={()=>void joinByInvite()}>加入戰役</button></div>
-        <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），<strong>同一組可供所有玩家重複加入</strong>，有效 24 小時；GM 撤銷或到期後才會失效。舊版長邀請碼在有效期內仍可使用。</p>
-        {latestCode&&<div className="notice"><strong>戰役邀請碼（此碼可給所有玩家使用；明碼只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
-        <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生多人邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
+      <section className="panel campaign-hub" id="wow-campaign-list"><div className="campaign-hub-head"><div><h2>跑團戰役與 DM</h2><p>玩家用邀請碼加入；GM 在自己的戰役卡產生一組碼，就可以直接分享給整桌玩家。</p></div></div>
+        <div className="campaign-join-card">
+          <div><span className="campaign-role-badge">玩家加入</span><h3>輸入 GM 的邀請碼</h3><p>同一組邀請碼可以給整團使用，不會因第一位玩家加入就失效。</p></div>
+          <form className="campaign-join-form" onSubmit={e=>{e.preventDefault();void joinByInvite();}}>
+            <input className="join-code-input" value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="例如：9AUET" aria-label="戰役邀請碼" autoComplete="off" spellCheck={false}/>
+            <button className="primary-action" disabled={pending||!inviteCode.trim()} type="submit">{pending?"處理中…":"加入戰役"}</button>
+          </form>
+          <small>5 碼英文字母＋數字，不分大小寫；有效 24 小時。GM 撤銷或到期後才會失效，舊版長邀請碼在有效期內仍可使用。</small>
+        </div>
+        {myRole==="admin"?<details className="campaign-create-tools"><summary>建立新戰役</summary><form className="inline-form" onSubmit={e=>{e.preventDefault();void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立");}}><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱" aria-label="戰役名稱"/><button type="submit" disabled={pending||campaignName.trim().length<2}>建立戰役</button></form></details>:<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；只有已授權的 GM 帳號能建立新戰役。</p>}
+        <h3>我主持的戰役</h3><div className="items campaign-list">
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item campaign-host-card" key={c._id}>
+            <div className="campaign-card-head"><div><span className="campaign-role-badge">GM</span><strong>{c.name}</strong></div><button type="button" onClick={()=>setDmCampaign(c._id)}>查看團員角色</button></div>
+            <CampaignInvitePanel campaignId={c._id} campaignName={c.name}/>
+            <WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} />
+          </article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
-        <h3>我參加的戰役</h3><div className="items">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理我分享的角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
+        <h3>我參加的戰役</h3><div className="items campaign-list">
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item campaign-player-card" key={c._id}><div><span className="campaign-role-badge">玩家</span><strong>{c.name}</strong></div><div className="actions"><button onClick={()=>setSelectedCampaign(c._id)}>管理分享角色</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出戰役</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
@@ -331,6 +321,85 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       </section>
     </main></>;
 }
+
+function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campaignName:string}) {
+  const invites=useQuery(anyApi.campaigns.listInvites,{campaignId}) as AnyDoc[]|undefined;
+  const issue=useMutation(anyApi.campaigns.issueInvite);
+  const revoke=useMutation(anyApi.campaigns.revokeInvite);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [latest,setLatest]=useState<{id:string;code:string;expiresAt:number}|null>(null);
+  const active=(invites??[]).filter(x=>!x.revokedAt&&Number(x.expiresAt)>Date.now()).sort((a,b)=>Number(a.expiresAt)-Number(b.expiresAt));
+  const fmt=(ts:number)=>new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
+  const createInvite=async()=>{
+    if(busy)return;
+    setBusy(true);setNotice("");
+    try{
+      for(let attempt=0;attempt<4;attempt++){
+        const code=makeInviteCode();
+        const expiresAt=Date.now()+24*3600000;
+        try{
+          const inviteId=await issue({campaignId,codeHash:await sha256(code),expiresAt});
+          setLatest({id:String(inviteId),code,expiresAt});
+          setNotice("邀請碼已建立。這一組可以直接傳給所有玩家。");
+          return;
+        }catch(error){
+          if(!String(error).includes("INVITE_ALREADY_EXISTS"))throw error;
+        }
+      }
+      throw Error("邀請碼重複，請再試一次。");
+    }catch(e){setNotice(e instanceof Error?e.message:"無法建立邀請碼，請重試");}
+    finally{setBusy(false);}
+  };
+  const revokeOne=async(inviteId:string)=>{
+    if(busy)return;
+    setBusy(true);setNotice("");
+    try{
+      await revoke({campaignId,inviteId});
+      if(latest?.id===String(inviteId))setLatest(null);
+      setNotice("這組邀請碼已撤銷，之後不能再用來加入。");
+    }catch(e){setNotice(e instanceof Error?e.message:"撤銷失敗，請重試");}
+    finally{setBusy(false);}
+  };
+  const copyLatest=async()=>{
+    if(!latest)return;
+    try{
+      if(!navigator.clipboard?.writeText)throw Error("CLIPBOARD_UNAVAILABLE");
+      await navigator.clipboard.writeText(latest.code);
+      setNotice("邀請碼已複製，可以直接貼給所有玩家。");
+    }catch{setNotice("瀏覽器無法自動複製，請手動選取上方邀請碼。");}
+  };
+  const shareLatest=async()=>{
+    if(!latest)return;
+    const text=`加入 D&D 戰役「${campaignName}」\n邀請碼：${latest.code}\n此碼可供所有玩家使用，有效到 ${fmt(latest.expiresAt)}。`;
+    if(navigator.share){
+      try{await navigator.share({title:"D&D 戰役邀請",text});setNotice("已開啟系統分享選單。");}
+      catch(e){if(e instanceof DOMException&&e.name==="AbortError")return;setNotice("分享未完成，可以改用複製邀請碼。");}
+      return;
+    }
+    await copyLatest();
+  };
+  return <div className="campaign-invite-panel">
+    <div className="campaign-invite-summary">
+      <div><strong>邀請玩家</strong><span>{active.length>0?`目前有 ${active.length} 組有效邀請碼`:"目前沒有有效邀請碼"}</span></div>
+      <button className="primary-action" type="button" disabled={busy} onClick={()=>void createInvite()}>{busy?"處理中…":"取得多人邀請碼"}</button>
+    </div>
+    {latest&&<div className="invite-code-card" role="status">
+      <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small>有效到 {fmt(latest.expiresAt)}</small></div>
+      <code>{latest.code}</code>
+      <p>把這一組傳給整桌玩家即可；第一個人加入後，其他人仍可繼續使用。</p>
+      <div className="invite-code-actions"><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
+      <small>基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼仍會維持有效直到到期或撤銷。</small>
+    </div>}
+    {!latest&&active.length>0&&<p className="invite-existing-note">已有有效邀請碼。若你手邊還有原本的 5 碼，直接繼續分享即可；如果找不到明碼，可以產生新碼，再到下方撤銷舊碼。</p>}
+    {active.length>1&&<p className="invite-warning">目前同時有 {active.length} 組有效碼，全部都能加入這個戰役。若只想保留一組，請撤銷不用的舊碼。</p>}
+    {active.length>0&&<details className="invite-management"><summary>管理有效邀請碼（{active.length}）</summary><div className="invite-management-list">
+      {active.map((x:AnyDoc)=><div className="invite-management-row" key={String(x._id)}><div><strong>有效邀請碼</strong><span>建立 {fmt(Number(x.createdAt))}・到期 {fmt(Number(x.expiresAt))}</span></div><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(String(x._id))}>撤銷</button></div>)}
+    </div></details>}
+    {notice&&<p className="invite-feedback" role="status">{notice}</p>}
+  </div>;
+}
+
 function WowRulesPanel({campaignId,owner=false,creatorIntent=false,autoStart=false}:{
   campaignId:string;owner?:boolean;creatorIntent?:boolean;autoStart?:boolean;
 }) {
