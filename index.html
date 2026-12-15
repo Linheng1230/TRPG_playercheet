@@ -1456,7 +1456,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261126-folio-v5b-font-safe">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
-<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=4627f4294d7ee244">
+<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=56a3f07fe549d7ce">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
@@ -1953,8 +1953,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shared-dice-ui.js?v=c541f6a76f09e5c5"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
-<script src="assets/play-action-deck-5r.js?v=a345b135347c58e5"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=477ddc2a858c188b"></script>
+<script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=e3fdd1ffcf56d285"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -6737,6 +6737,8 @@ function go(i){
  if(i===14&&S.ruleset==="2014")i=7; // 2014 裝備已在職業步驟
  // Pinned rule cards belong to the previous page; dismiss before rendering a new step.
  if(i!==S.step)closeAllRulePopovers();
+ const returningToPlay=S.step!==11&&i===11;
+ if(S.step===11&&i!==11)window.capturePlayWorkspaceLocation?.();
  window.SiteNavUX5R?.beforeGo?.(S.step,i);
  S.step=i;
  document.querySelector("main")?.classList.toggle("final-card-focus",i===7);
@@ -6749,7 +6751,7 @@ function go(i){
  if(i===6)renderSpells();
  if(i===14){renderStartingGearStep24();syncGuidedSpellNavigation();}
  if(i===7)renderFinal();
- if(i===11)renderPlayStatusTab();
+ if(i===11){renderPlayStatusTab();if(returningToPlay)window.restorePlayWorkspaceLocation?.()}
  if(i===8||i===12||i===13)activateReferenceCatalog5R(i);
  if(i===9)renderSpellRefList();
  if(i===10)renderShop();

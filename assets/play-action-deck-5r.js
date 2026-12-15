@@ -162,7 +162,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
         '<button type="button" data-basic-weapon-verdict="hit">命中</button> <button type="button" data-basic-weapon-verdict="miss">未命中</button></div>'+
         '<details><summary>分開擲骰</summary>'+individual+'</details></div>';
     };
-    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small>'+weaponButtons(r)+'<p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
+    const weapon=r=>'<article class="ps-ad-card" data-ps-action-weapon="'+escape(r.id)+'" data-ps-weapon-key="'+escape(r.name+":"+r.mode)+'"><div class="ps-ad-preview"><strong>'+escape(r.name)+'</strong><small> · '+(r.mode==="nick"?"迅捷（輕型額外攻擊）":r.mode==="light"?"輕型額外攻擊":r.mode==="dual"?"雙持客額外攻擊":"攻擊動作")+'</small>'+weaponButtons(r)+'<p>'+escape([r.properties,r.mastery?"精通："+r.mastery:"",r.range,r.mode==="attack"?r.vers:"",r.note].filter(Boolean).join(" · "))+'</p>'+(r.mode==="attack"?"":'<p>須先在自己回合以攻擊動作使用另一把輕型武器攻擊；各來源額外攻擊至多一次，符合持握條件時使用。'+(r.mode==="nick"?"使用攻擊動作內的額外攻擊，不再消耗附贈動作。":"")+'</p>')+'</div></article>';
     const spellRollButton=(r,x)=>{
       const normal=dice.button(x.expression,r.name+" "+x.label,x.label+" "+x.expression,x.kind==="d20"?"d20":"damage");
       if(!combat||x.attackDamage!==true||x.kind!=="damage")return normal;
@@ -190,7 +190,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       // Metadata appears once in the closed summary; opening reveals only the
       // existing canonical full rule and links back to the original resource counters.
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
-      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
+      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'" data-ps-spell-level="'+escape(Number(r.lv)||0)+'" data-ps-spell-con="'+(r.con?"1":"0")+'" data-ps-spell-rit="'+(r.rit?"1":"0")+'" data-ps-spell-slot-ready="'+(r.slotReady?"1":"0")+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+usage+'</div></details>';
     };
     const quickGuide=wg.action.some(simpleWeapon)
       ?"先報命中總值，DM 確認後再報基礎傷害。"
