@@ -8,6 +8,7 @@ on:
       - assets/cantrip-tooltip-2024.js
       - tests/qa-spell-condition-semantic-20261120.cjs
       - tests/qa-spell-condition-full-391-20261120.cjs
+      - tests/qa-spell-outcome-all-391.cjs
       - tests/qa-spell-condition-browser-20261120.cjs
       - assets/damage-semantic-5r.css
       - assets/damage-semantic-5r.js
@@ -29,6 +30,7 @@ on:
       - assets/cantrip-tooltip-2024.js
       - tests/qa-spell-condition-semantic-20261120.cjs
       - tests/qa-spell-condition-full-391-20261120.cjs
+      - tests/qa-spell-outcome-all-391.cjs
       - tests/qa-spell-condition-browser-20261120.cjs
       - assets/damage-semantic-5r.css
       - assets/damage-semantic-5r.js
@@ -97,6 +99,7 @@ jobs:
           node --check tests/qa-spell-condition-browser-20261120.cjs
           node tests/qa-spell-condition-semantic-20261120.cjs
           node tests/qa-spell-condition-full-391-20261120.cjs
+          node tests/qa-spell-outcome-all-391.cjs
           node tests/qa-spell-condition-browser-20261120.cjs
       - name: Sitewide rule-preview semantic parity and actual browser views
         run: |
