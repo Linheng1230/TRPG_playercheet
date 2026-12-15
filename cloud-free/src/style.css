@@ -101,3 +101,8 @@
 .share-row.is-shared{border-color:#8ea382;background:#edf3e8}
 .share-row.is-shared button{background:#6b5840}
 @media(max-width:520px){.campaign-invite-primary-actions{flex-direction:column}.campaign-invite-primary-actions button{width:100%;flex-basis:auto}.invite-warning{align-items:stretch;flex-direction:column}.invite-warning button{width:100%}}
+
+/* Local campaign QR sharing. */
+.invite-qr-wrap{display:grid;justify-items:center;gap:8px;margin-top:10px;padding:12px;border:1px solid #aebd9d;border-radius:10px;background:#fffdf8}
+.invite-qr-canvas{display:block;width:min(270px,100%);height:auto;aspect-ratio:1/1;background:#fff;border:8px solid #fff;border-radius:8px;box-shadow:0 4px 16px #2f3f2918;image-rendering:pixelated}
+.invite-qr-wrap p{margin:0;max-width:520px;text-align:center;font-size:13px;color:#586049}
