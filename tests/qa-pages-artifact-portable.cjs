@@ -60,6 +60,8 @@ assert(currentVaultCompiled.includes("系統不會自動加入"),"Invite deep li
 assert(currentVaultCompiled.includes('searchParams.delete("invite")'),"Successful join must clear invite code from the browser URL");
 assert(currentVaultCompiled.includes("分享角色給 DM"),"Player campaign card must expose the next-step share action");
 assert(currentVaultCompiled.includes("分享哪些角色給 DM"),"Expanded share panel must state its purpose clearly");
+assert(currentVaultCompiled.includes("一鍵分享這位角色給 DM"),"Single-character accounts must get a safe one-tap share shortcut");
+assert(currentVaultCompiled.includes("已分享 "), "Share panel must expose explicit shared-character count");
 assert(currentVaultCompiled.includes("團員角色"),"GM campaign card must expose the compact roster action");
 assert(currentVaultCompiled.includes("campaign-share-panel"),"Join/share flow must ship the focused share-panel anchor");
 assert(currentVaultCompiled.includes("剩 "), "Current invite entry must expose live remaining-time copy");
