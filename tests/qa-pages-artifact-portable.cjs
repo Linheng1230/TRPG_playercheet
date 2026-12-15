@@ -54,6 +54,10 @@ assert(currentVaultCompiled.includes("同一組邀請碼可以給整團使用"),
 assert(currentVaultCompiled.includes("取得多人邀請碼"),"GM reusable invite primary action must ship");
 assert(currentVaultCompiled.includes("管理有效邀請碼"),"GM active invite management must ship");
 assert(currentVaultCompiled.includes("分享給玩家"),"GM invite share action must ship");
+assert(currentVaultCompiled.includes("複製邀請連結"),"GM one-tap campaign invite link must ship");
+assert(currentVaultCompiled.includes("邀請碼已從邀請連結填入"),"Invite deep link must prefill after authentication");
+assert(currentVaultCompiled.includes("系統不會自動加入"),"Invite deep link must require explicit join confirmation");
+assert(currentVaultCompiled.includes('searchParams.delete("invite")'),"Successful join must clear invite code from the browser URL");
 assert(currentVaultCompiled.includes("分享角色給 DM"),"Player campaign card must expose the next-step share action");
 assert(currentVaultCompiled.includes("分享哪些角色給 DM"),"Expanded share panel must state its purpose clearly");
 assert(currentVaultCompiled.includes("團員角色"),"GM campaign card must expose the compact roster action");
