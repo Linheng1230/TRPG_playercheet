@@ -15,6 +15,42 @@ function preview(id,l=4){
  return engine.preview(sp,l,{time:r[9],range:r[10],dur:r[12]}).text;
 }
 assert.equal(rows.length,391);
+assert.deepEqual(row("message").slice(3,6),["傳訊術",0,"T"]);
+assert.equal(row("message")[12],"1 輪","PHB 2024 p.298 Message duration");
+assert.deepEqual(row("message")[14].d,["timed",false,1,"round",false,[]]);
+for(const id of ["astral-projection","imprisonment","leomunds-secret-chest"]) assert.equal(row(id)[12],"直到解除",id);
+assert.equal(row("glyph-of-warding")[12],"直到解除或觸發");
+assert.equal(row("creation")[12],"特殊");
+assert.equal(row("summon-dragon")[10],"60 呎");
+assert.deepEqual(row("summon-dragon")[14].r,["point","feet",60]);
+assert.equal(row("summon-beast")[10],"90 呎");
+assert.equal(row("summon-elemental")[10],"90 呎");
+assert.match(row("find-familiar")[11],/燃燒的薰香、價值至少 10 金幣、會消耗/);
+assert.match(row("summon-dragon")[11],/刻有龍圖樣的物品、價值至少 500 金幣/);
+assert.doesNotMatch(row("summon-dragon")[11],/會消耗/);
+assert.doesNotMatch(row("find-steed")[11],/材料/);
+assert.equal(row("darkness")[11],"聲語、材料");
+assert.deepEqual(row("darkness")[14].c.slice(0,3),[true,false,true]);
+assert.equal(row("illusory-script")[11],"姿勢、材料（墨水、價值至少 10 金幣、會消耗）");
+assert.match(row("identify")[11],/珍珠、價值至少 100 金幣/);
+assert.doesNotMatch(row("identify")[11],/會消耗/);
+assert.match(row("protection-from-evil-and-good")[11],/一瓶聖水、價值至少 25 金幣、會消耗/);
+assert.match(row("arcane-lock")[11],/金粉、價值至少 25 金幣、會消耗/);
+assert.match(row("continual-flame")[11],/紅寶石粉末、價值至少 50 金幣、會消耗/);
+assert.deepEqual(row("illusory-script")[14].c.slice(0,5),[false,true,true,10,true]);
+assert.match(row("warding-bond")[11],/兩枚白金戒指，各至少 50 金幣，不消耗.*各戴一枚/);
+assert.match(row("leomunds-secret-chest")[11],/寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗/);
+assert.match(row("legend-lore")[11],/薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗/);
+assert.match(row("clone")[11],/鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗/);
+assert.match(row("astral-projection")[11],/每名目標各需.*1000 金幣.*100 金幣.*兩者皆消耗/);
+assert.equal(row("illusory-script")[8],"BKW");
+assert.equal(row("planar-binding")[8],"BCDKW");
+const formFallbackCases=[
+ ["巨蟲術",/召喚巨化蜈蚣、蜘蛛或黃蜂/,/將昆蟲變為/],
+ ["完全變形術",/專注滿 1 小時後，效果持續到被解除/,/永久變為/]
+];
+assert.equal(row("sending")[12],"即效","Sending is a different spell");
+assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
  "divination":["25％","7日"],
  "commune":["25％","三個"],
@@ -157,6 +193,24 @@ const server=http.createServer((req,res)=>{
    assert(state.overflow<=1,"Horizontal overflow "+JSON.stringify(state));
    assert.deepEqual(errors,[],"Browser page errors");
    result.push({width,...state});
+   await page.close();
+  }
+  for(const width of [320,390]){
+   const page=await browser.newPage({viewport:{width,height:844},hasTouch:true});
+   await page.route("**/spell-rules-2024.js*",route=>route.fulfill({status:200,contentType:"application/javascript",body:"/* Simulate the optional full-text asset missing. */"}));
+   await page.goto(base,{waitUntil:"domcontentloaded"});
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor();
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   await page.locator("#rulesetModal.open #closeRuleset").click();
+   await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(9)});
+   for(const [name,expected,stale] of formFallbackCases){
+    await page.locator("#srefQ").fill(name);
+    const body=page.locator('.sref-entry[data-sref="'+name+'"] .sr-rule-content');
+    await body.waitFor({state:"visible"});
+    const text=await body.innerText();
+    assert.match(text,expected,name);
+    assert.doesNotMatch(text,stale,name);
+   }
    await page.close();
   }
   console.log("CREATOR_391_QUALITY_TARGETED_PASS",JSON.stringify({sourceCount:rows.length,cantripLevels:[1,5,11,17],confirmedCases:Object.keys(required).length,results:result}));

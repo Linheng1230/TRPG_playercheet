@@ -346,7 +346,24 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }})};
  });
  try{
-  await combined.click();
+  const priorViewport=p.viewportSize();
+  if(width<700){
+   await p.setViewportSize({width,height:520});
+   await combined.scrollIntoViewIfNeeded();
+   if(pathway==="quiz")await combined.click();
+   else {await combined.focus();await p.keyboard.press("Enter");}
+   await p.waitForFunction(()=>{
+    const choices=document.querySelector("#psActions [data-basic-weapon-choices]:not([hidden])");
+    const result=choices?.previousElementSibling;
+    const controls=[result,...(choices?.querySelectorAll("button")||[])];
+    return controls.length===3&&controls.every(el=>{
+     if(!el)return false;
+     const r=el.getBoundingClientRect();
+     return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    });
+   });
+   await p.setViewportSize(priorViewport);
+  }else await combined.click();
   const hit=weapon.getByRole("button",{name:"命中",exact:true});
   const miss=weapon.getByRole("button",{name:"未命中",exact:true});
   assert.equal(await receipt.innerText(),"命中總值 16，請 DM 確認。");
@@ -382,7 +399,13 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await skillsJump.getAttribute("aria-controls"),"psSkills");
  assert.equal(await p.locator(".ps-jump-scroll button").nth(1).getAttribute("data-ps-jump"),"psSkills","skill checks follow the action shortcut");
  assert(await skillsJump.evaluate(b=>b.getBoundingClientRect().right<=b.parentElement.getBoundingClientRect().right),"skill checks are reachable without swiping the rail");
- await skillsJump.click();
+ if(width<700&&pathway==="direct"){
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
+  assert(await loc("#psSkills > summary").evaluate(e=>document.activeElement===e),"keyboard shortcut focuses the native skill heading");
+  await p.keyboard.press("Tab");
+  assert(await loc("#psSkills [data-sd-expr]").evaluate(e=>document.activeElement===e),"next Tab reaches the first skill roll");
+ }else await skillsJump.click();
  assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
  await p.waitForFunction(()=>{
   const heading=document.querySelector("#psSkills summary").getBoundingClientRect();
@@ -391,7 +414,17 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  });
  const skill=p.locator("#psSkills .ps-line").filter({hasText:/^運動（力量）/}).locator("[data-sd-expr]");
  assert.equal(await skill.getAttribute("data-sd-expr"),"1d20+5","STR 17 (+3, after Soldier background) and Athletics proficiency (+2)");
- await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ if(width<700){
+  await skill.focus();
+  await p.keyboard.press("Enter");
+  assert((await loc(".sd-result").innerText()).includes("1d20"));
+  await p.waitForFunction(()=>document.activeElement.matches("#sharedDicePanel [data-sd-close]"));
+  await p.keyboard.press("Escape");
+  assert(await loc("#sharedDicePanel").isHidden());
+  await p.waitForFunction(e=>document.activeElement===e,await skill.elementHandle());
+ }else{
+  await skill.click();assert((await loc(".sd-result").innerText()).includes("1d20"));await click("[data-sd-close]");
+ }
  const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
  const statsJump=loc('.ps-jump-scroll [data-ps-jump="psStats"]');
@@ -432,11 +465,16 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="true"));
   await p.keyboard.press("Tab");
   assert(await native.locator("../details/summary").evaluate(e=>document.activeElement===e));
+  const rule=native.locator("../details");
+  await p.keyboard.press("Enter");
+  assert(await rule.evaluate(e=>e.open));
   await p.keyboard.press("Shift+Tab");
   assert(await native.evaluate(e=>document.activeElement===e));
   await p.keyboard.press("Space");
   assert(await native.evaluate(e=>document.activeElement===e&&e.getAttribute("aria-pressed")==="false"));
+  assert(await rule.evaluate(e=>e.open),"removing a condition keeps its open explanation");
   await p.keyboard.press("Enter");
+  assert(await rule.evaluate(e=>e.open),"applying a condition keeps its open explanation");
   const chip=section.locator('[data-session-chip="blinded"]');
   await chip.focus();
   await p.keyboard.press("Enter");
@@ -445,6 +483,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   await p.keyboard.press("Enter");
   await record.evaluate(e=>e.isConnected);
   await p.waitForFunction(()=>document.activeElement?.dataset.psJump==="psConditionEditor");
+  assert.equal(await chip.count(),0);
+  const undo=p.locator('button[data-ps-action="undo"]');
+  await undo.focus();
+  await p.keyboard.press("Enter");
+  const undoStatus=p.locator(".ps-undo-row small");
+  await p.waitForFunction(()=>document.activeElement.matches(".ps-undo-row small"));
+  assert.match(await undoStatus.innerText(),/尚無可撤銷操作/);
+  assert(await chip.isVisible(),"undo restores the actual condition on the same character");
+  assert.equal(await p.evaluate(()=>S.id),snapshot.id);
+  await p.keyboard.press("Tab");
+  assert(await p.evaluate(()=>document.activeElement.matches(".ps-section summary")&&!document.activeElement.closest(".ps-jump-nav")));
+  await native.click();
   assert.equal(await chip.count(),0);
   await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').click();
  }else{
@@ -481,7 +531,10 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }),"keep the existing conditions shortcut visible and tappable");
   const previousViewport=p.viewportSize();
   await p.setViewportSize({width,height:520});
-  await savingJump.click();
+  if(pathway==="direct"){
+   await savingJump.focus();
+   await p.keyboard.press("Enter");
+  }else await savingJump.click();
   const saveHelp=p.locator("#psSavingThrows [data-ps-save-help]");
   assert.match(await saveHelp.innerText(),/豁免抵抗危險.*DM 指定的屬性/);
   const save=p.locator('#psSavingThrows [data-sd-label="力量豁免"]');
@@ -496,9 +549,17 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   }));
   assert.equal(await save.getAttribute("data-sd-expr"),"1d20+5");
   const before=await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear]));
-  await save.click();
+  if(pathway==="direct"){
+   assert(await save.evaluate(e=>document.activeElement===e),"saving throw shortcut should target the actual save, not a plain check or the rail");
+   await p.keyboard.press("Enter");
+   await p.waitForFunction(()=>document.activeElement.matches("#sharedDicePanel [data-sd-close]"));
+  }else await save.click();
   assert.match(await loc(".sd-history .sd-result").innerText(),/力量豁免/);
-  await click("[data-sd-close]");
+  if(pathway==="direct"){
+   await p.keyboard.press("Escape");
+   assert(await loc("#sharedDicePanel").isHidden());
+   await p.waitForFunction(e=>document.activeElement===e,await save.elementHandle());
+  }else await click("[data-sd-close]");
   await dexSave.click();
   assert.match(await loc(".sd-history .sd-result").innerText(),/敏捷豁免/);
   assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.play,S.slotsUsed,S.gear])),before);

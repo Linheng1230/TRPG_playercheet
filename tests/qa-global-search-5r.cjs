@@ -41,6 +41,22 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
   await check(p,'Grappled','condition','Grappled','.rc-card[open]',async p=>assert.equal(await p.locator('.rc-card[open] summary > span').first().textContent(),'Grappled'));
   await check(p,'Dash','rule','Dash','.rc-card[open]',async p=>assert.equal(await p.locator('.rc-card[open] summary > span').first().textContent(),'Dash'));
  }
+ // Deterministic stale native-search timer: switch catalogs in the same browser task.
+ await check(p,"Alchemist's Supplies",'equipment',"Alchemist's Supplies",'.tool-ref-card[open]');
+ const beforeStale=await snapshot(p);
+ await p.locator('#globalSearch5RInput').fill('Grappled');
+ await p.evaluate(()=>{
+  const q=document.querySelector('#toolRefQ');
+  if(!q)throw Error('missing native tool search');
+  q.value='Alchemist';q.dispatchEvent(new Event('input',{bubbles:true}));
+  const result=[...document.querySelectorAll('[data-gs-index]')].find(n=>n.textContent.includes('Grappled'));
+  if(!result)throw Error('missing Grappled result');
+  result.click();
+ });
+ await p.waitForFunction(()=>!LIVE_SEARCH_TIMERS.has('toolRefQ'));
+ assert.equal(await p.locator('.rc-card[open] summary > span').first().textContent(),'Grappled','stale tool search must not close target');
+ assert.equal(await snapshot(p),beforeStale,'stale timer transition mutated character');
+ log.push({staleNativeTimer:true});
  const official=await p.evaluate(()=>({count:GlobalSearch5R.count(),alchemy:GlobalSearch5R.results('alchemy').filter(x=>x.type==='profession')}));
  assert.equal(official.alchemy.length,0);
  await p.locator('#btnRuleset').click();await p.locator('#houseRulesEntry').click();

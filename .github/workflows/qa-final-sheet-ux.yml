@@ -13,6 +13,8 @@ on:
       - tests/qa-spell-readability.js
       - tests/qa-final-sheet-jump-nav.js
       - tests/qa-final-spell-sheet-metadata.js
+      - tests/qa-spell-components-2024.js
+      - assets/data/spells-phb-2024.js
       - tests/qa-final-sheet-live-ui.js
       - tests/qa-mobile-character-preview.js
       - tests/qa-final-sheet-release.cjs
@@ -29,6 +31,8 @@ on:
       - tests/qa-spell-readability.js
       - tests/qa-final-sheet-jump-nav.js
       - tests/qa-final-spell-sheet-metadata.js
+      - tests/qa-spell-components-2024.js
+      - assets/data/spells-phb-2024.js
       - tests/qa-final-sheet-live-ui.js
       - tests/qa-mobile-character-preview.js
       - tests/qa-final-sheet-release.cjs

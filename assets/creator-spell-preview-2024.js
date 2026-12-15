@@ -463,7 +463,7 @@ function compactParts(text){
  // One-word labels are NEVER substitutes for save outcomes/conditions in full rules.
  return {lead,numeric,remaining,isShort:false};
 }
-const previewColorPattern=/(豁免成功|豁免失敗|(?:力量|敏捷|體質|智力|感知|魅力)\s*豁免|豁免|優勢|劣勢|主要動作|附贈動作|反應|儀式|專注|酸蝕|鈍擊|寒冷|火焰|力場|閃電|黯蝕|穿刺|毒素|心靈|光耀|揮砍|雷鳴|[+\-]?\d+d\d+(?:\s*[+＋\-]\s*\d+)?|AC\s*[+\-]?\d+|DC\s*[+\-]?\d+)/gu;
+const previewColorPattern=/([dD]20\s*檢定|豁免成功|豁免失敗|(?:力量|敏捷|體質|智力|感知|魅力)\s*豁免|豁免|優勢|劣勢|主要動作|附贈動作|反應|儀式|專注|酸蝕|鈍擊|寒冷|火焰|力場|閃電|黯蝕|穿刺|毒素|心靈|光耀|揮砍|雷鳴|[+\-]?\d+d\d+(?:\s*[+＋\-]\s*\d+)?|AC\s*[+\-]?\d+|DC\s*[+\-]?\d+)/gu;
 const colorTypes=Object.freeze({"酸蝕":"acid","鈍擊":"bludgeoning","寒冷":"cold","火焰":"fire","力場":"force","閃電":"lightning","黯蝕":"necrotic","穿刺":"piercing","毒素":"poison","心靈":"psychic","光耀":"radiant","揮砍":"slashing","雷鳴":"thunder"});
 function emphasisKind(token){
  if(token==="優勢")return "advantage";
@@ -484,6 +484,12 @@ function appendEmphasis(parent,plain){
  for(const match of raw.matchAll(previewColorPattern)){
   const offset=match.index||0;
   if(offset>last)parent.append(doc.createTextNode(raw.slice(last,offset)));
+  if(/^[dD]20\s*檢定$/u.test(match[0])&&g.DND5RSessionEffects?.d20TestTermHTML){
+   // No additional interactive control inside a selection preview.
+   const node=doc.createElement("span");
+   node.innerHTML=g.DND5RSessionEffects.d20TestTermHTML(match[0],{interactive:false});
+   parent.append(node);last=offset+match[0].length;continue;
+  }
   const kind=emphasisKind(match[0]),node=doc.createElement("strong");
   node.className="creator-semantic-ink creator-semantic-"+kind;
   node.textContent=match[0];
