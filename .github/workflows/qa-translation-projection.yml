@@ -7,6 +7,7 @@ on:
       - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-global-search-5r.cjs
       - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
       - tests/qa-feature-structural-cards-browser.js
@@ -24,6 +25,7 @@ on:
       - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-global-search-5r.cjs
       - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
       - tests/qa-feature-structural-cards-browser.js
@@ -64,7 +66,9 @@ jobs:
       - name: Reject translation projection bypasses on desktop and mobile
         env:
           QA_BASE: http://127.0.0.1:18766
-        run: node tests/qa-translation-projection-gate.js
+        run: |
+          node tests/qa-translation-projection-gate.js
+          node tests/qa-global-search-5r.cjs
       - name: Verify canonical Feature nested labels and tables
         run: node tests/qa-feature-structural-parity-2024.js
       - name: Verify real Feature popovers on desktop and mobile
