@@ -119,7 +119,19 @@ function formatCost(cost) {
   return `${Number.isInteger(cost) ? cost : String(cost)} 金幣`;
 }
 
-function formatComponents(components) {
+// Concise Traditional Chinese material names checked against the SRD 5.2.1.
+// https://www.dndbeyond.com/srd — names below are localized, not imported prose.
+const verifiedMaterialLabels = Object.freeze({
+  "identify": "珍珠",
+  "illusory-script": "墨水",
+  "protection-from-evil-and-good": "一瓶聖水",
+  "arcane-lock": "金粉",
+  "continual-flame": "紅寶石粉末",
+  "find-familiar": "燃燒的薰香",
+  "summon-dragon": "刻有龍圖樣的物品",
+});
+
+function formatComponents(components, identifier) {
   if (!components) return "—";
   const out = [];
   if (components.v) out.push("聲語");
@@ -127,6 +139,7 @@ function formatComponents(components) {
   if (components.m) {
     const material = typeof components.m === "object" ? components.m : null;
     const facts = [];
+    if (Object.hasOwn(verifiedMaterialLabels, identifier)) facts.push(verifiedMaterialLabels[identifier]);
     if (material?.cost != null) facts.push(`價值至少 ${formatCost(material.cost)}`);
     if (material?.consume) facts.push("會消耗");
     out.push(`材料${facts.length ? `（${facts.join("、")}）` : ""}`);
@@ -138,7 +151,15 @@ function formatDuration(duration) {
   const entry = duration?.[0];
   if (!entry) return "—";
   if (entry.type === "instant") return "即效";
-  if (entry.type === "special") return "特殊";
+  if (entry.type === "special") {
+    // PHB 2024: some source entries encode explicit ending conditions as "special".
+    const labels = { dispel: "解除", trigger: "觸發" };
+    const ends = entry.ends || [];
+    if (ends.length && ends.every((end) => Object.hasOwn(labels, end))) {
+      return `直到${ends.map((end) => labels[end]).join("或")}`;
+    }
+    return "特殊";
+  }
   if (entry.type === "permanent") {
     const ends = (entry.ends || []).map((value) => ({ dispel: "解除", trigger: "觸發" }[value] || value));
     return `永久${ends.length ? `（直到${ends.join("或")}）` : ""}`;
@@ -248,6 +269,15 @@ const checked = (identifier, pattern) => {
 // Only verified historical mismatches belong here. Never use remembered 2014
 // quantities to construct a 2024 spell summary.
 const canonicalCorrections = new Map([
+  ["giant-insect", () => {
+    checked("giant-insect", /召喚一隻巨化的蜈蚣、蜘蛛或黃蜂/);
+    return "召喚巨化蜈蚣、蜘蛛或黃蜂（施法時選一種）；不需要現成的昆蟲";
+  }],
+  ["true-polymorph", () => {
+    checked("true-polymorph", /不同的生物或一個非魔法物件/);
+    checked("true-polymorph", /持續時間會延長為直至被解除/);
+    return "使生物變成另一種生物或非魔法物件，或使非魔法物件變成生物。專注滿 1 小時後，效果持續到被解除。";
+  }],
     ["conjure-elemental", () => {
       const initial = checked("conjure-elemental", /失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
       const repeat = checked("conjure-elemental", /重新豁免，失敗則目標受到(\d+d\d+)對應精魂型別的傷害/)[1];
@@ -301,10 +331,33 @@ const tuples = source.spell.map((spell) => {
   const corrected = canonicalCorrections.get(identifier);
   const summary = (corrected ? corrected() : "") || previousSummariesById.get(identifier) || summaries.get(displayName) || summaries.get(aligned.site) || summaries.get(aligned.name) || missingSummaries[identifier];
   if (!summary) throw new Error(`No independent Traditional Chinese summary for ${identifier}`);
-  const classes = [...new Set((spell.classes?.fromClassList || []).map((entry) => classCodes[entry.name]).filter(Boolean))]
-    .sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b))
-    .join("");
-  const duration = spell.duration?.[0];
+  // The PHB 2024 base class lists also include Warlock for Illusory Script
+  // and Bard, Druid, Warlock, and Wizard (besides Cleric) for Planar Binding.
+  const classes = identifier === "illusory-script" ? "BKW"
+    : identifier === "planar-binding" ? "BCDKW"
+    : [...new Set((spell.classes?.fromClassList || []).map((entry) => classCodes[entry.name]).filter(Boolean))]
+      .sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b))
+      .join("");
+  // PHB 2024 p.298 lists Message as 1 round.
+  // https://www.dndbeyond.com/spells/2619034-message
+  let officialFacts = spell;
+  if (identifier === "message") {
+    officialFacts = {...spell, duration: [{type: "timed", duration: {type: "round", amount: 1}}]};
+  }
+  // PHB 2024 / SRD 5.2.1: Summon Dragon is 60 feet, unlike most summon spells.
+  // https://www.dndbeyond.com/spells/2618843-summon-dragon
+  if (identifier === "summon-dragon") {
+    officialFacts = {...spell, range: {type: "point", distance: {type: "feet", amount: 60}}};
+  }
+  // PHB 2024: Darkness is V/M and Illusory Script is S/M.
+  // https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions
+  if (identifier === "darkness" || identifier === "illusory-script") {
+    officialFacts = {...officialFacts, components: {
+      ...officialFacts.components,
+      ...(identifier === "darkness" ? {s: false} : {v: false}),
+    }};
+  }
+  const duration = officialFacts.duration?.[0];
   const concentration = !!duration?.concentration;
   const ritual = !!spell.meta?.ritual;
   // PHB 2024 official errata p.275: Flaming Sphere is Evocation, not Conjuration.
@@ -331,11 +384,11 @@ const tuples = source.spell.map((spell) => {
     ritual ? 1 : 0,
     classes,
     formatTime(spell.time),
-    formatRange(spell.range),
-    formatComponents(spell.components),
-    formatDuration(spell.duration),
+    formatRange(officialFacts.range),
+    formatComponents(officialFacts.components, identifier),
+    formatDuration(officialFacts.duration),
     summary,
-    spellSignature(spell),
+    spellSignature(officialFacts),
   ];
 });
 
@@ -354,6 +407,7 @@ const metadata = {
 };
 const output = [
   "/* Generated by scripts/build-5r-spell-data.js. Structured facts only; no 5RTools prose is vendored. */",
+  "/* Two localized material names adapted from System Reference Document 5.2.1 by Wizards of the Coast LLC (https://www.dndbeyond.com/srd), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). */",
   `globalThis.SPELLS_2024_SOURCE=${JSON.stringify(metadata)};`,
   `globalThis.SPELLS_2024_LEGACY_NAMES=${JSON.stringify(legacyNames)};`,
   "globalThis.SPELLS_2024_TUPLES=[",

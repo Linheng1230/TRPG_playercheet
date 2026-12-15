@@ -1901,7 +1901,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/spells-phb-2024.js"></script>
 <script src="assets/data/spell-rules-2024.js"></script>
 <script src="assets/spell-quick-facts-2024.js"></script>
-<script src="assets/creator-spell-preview-2024.js?v=sem391-c6590648df27"></script>
+<script src="assets/creator-spell-preview-2024.js?v=sem391-3c3a3428819f"></script>
 <script src="assets/creator-spell-glance-2024.js?v=20261120-condition-semantic-24480ca"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
 <script src="assets/data/feature-5r-full-rules.js"></script>
@@ -1937,13 +1937,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261207-summon-ref-v4"></script>
-<script src="assets/play-status-rest-5r.js?v=97fa75c30d75e9ef"></script>
+<script src="assets/play-status-rest-5r.js?v=9c2f860cc519eb13"></script>
 <script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=20261208-1">
-<script src="assets/session-effects-2024.js?v=20261214-condition-dialog-focus"></script>
+<script src="assets/session-effects-2024.js?v=20261214-condition-rule-open-d20-623e803ebb05"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=207-v1">
@@ -9753,6 +9753,38 @@ function renderPlayStatusTab(){
   root.dataset.psJumpResizeBound="1";
  }
  root.onclick=e=>{
+  const attack=e.target.closest("#psActions button[data-basic-weapon-roll]");
+  if(firstLevelPlayHelp&&attack&&root.contains(attack)&&matchMedia("(max-width: 699px)").matches){
+   const card=attack.closest("[data-basic-weapon]"),character=S;
+   requestAnimationFrame(()=>{
+    const choices=card?.querySelector("[data-basic-weapon-choices]");
+    if(S!==character||!attack.isConnected||!attack.getClientRects().length||!choices||choices.hidden)return;
+    const overflow=choices.getBoundingClientRect().bottom-innerHeight+12;
+    if(overflow>0)window.scrollBy({top:overflow,behavior:"instant"});
+   });
+  }
+  const diceButton=e.target.closest('#psSkills button[data-sd-expr],#psSavingThrows button[data-sd-label$="豁免"]');
+  if(firstLevelPlayHelp&&diceButton&&root.contains(diceButton)&&e.detail===0&&matchMedia("(max-width: 699px)").matches){
+   const character=S;
+   requestAnimationFrame(()=>{
+    const panel=document.getElementById("sharedDicePanel"),close=panel?.querySelector("[data-sd-close]");
+    if(!close||panel.hidden||S!==character||document.activeElement!==diceButton)return;
+    const handoff=new AbortController();
+    const stop=()=>{closed.disconnect();handoff.abort();};
+    const closed=new MutationObserver(()=>{
+     if(!panel.hidden)return;
+     stop();
+     if(S===character&&diceButton.isConnected&&diceButton.getClientRects().length&&document.activeElement===document.querySelector("#sharedDiceDock .sd-toggle"))
+      diceButton.focus({preventScroll:true});
+    });
+    closed.observe(panel,{attributes:true,attributeFilter:["hidden"]});
+    panel.addEventListener("focusout",ev=>{
+     if(!panel.hidden&&!panel.contains(ev.relatedTarget))stop();
+    },{signal:handoff.signal});
+    close.focus({preventScroll:true});
+    if(document.activeElement!==close)stop();
+   });
+  }
   const jump=e.target.closest("button[data-ps-jump]");
   if(jump&&root.contains(jump)){
    const target=document.getElementById(jump.dataset.psJump);
@@ -9765,6 +9797,10 @@ function renderPlayStatusTab(){
     const gap=rail?target.getBoundingClientRect().top-rail.getBoundingClientRect().bottom-12:0;
     if(gap>0)window.scrollBy({top:gap,behavior:"instant"});
    }
+   if(firstLevelPlayHelp&&target.id==="psSkills"&&e.detail===0&&matchMedia("(max-width: 699px)").matches)
+    target.querySelector(":scope > summary")?.focus({preventScroll:true});
+   if(firstLevelPlayHelp&&target.id==="psSavingThrows"&&e.detail===0&&matchMedia("(max-width: 699px)").matches)
+    target.querySelector('button[data-sd-label$="豁免"]')?.focus({preventScroll:true});
    if(target.id==="psConditionEditor"&&e.detail===0){
     target.tabIndex=-1;
     target.focus({preventScroll:true});
@@ -9781,7 +9817,13 @@ function renderPlayStatusTab(){
    const r=undo?.undo(S,maxHP);
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
    if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;toast("無法儲存撤銷，已保留原狀態");return}
-   renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);return;
+   renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);
+   if(firstLevelPlayHelp&&e.detail===0&&matchMedia("(max-width: 699px)").matches)requestAnimationFrame(()=>{
+    if(document.activeElement!==document.body)return;
+    const status=root.querySelector(".ps-undo-row small");
+    if(status){status.tabIndex=-1;status.focus({preventScroll:true});}
+   });
+   return;
   }
   if(action==="house-scroll"||action==="house-scroll-unlock"){
    const items=window.MagicItemImport5R;
@@ -9842,7 +9884,7 @@ function renderPlayStatusTab(){
    if(!rest){toast("休息功能尚未載入，請重新整理網頁");return}
    rest.open(action==="rest-short"?"short":"long",{
     state:Object.assign({},S,{className:S.cls.n}),maxHP:maxHP-(window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0),hitDie:S.cls.hd,
-    conMod:mod(finalScore("con")??10),originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
+    conMod:mod(finalScore("con")??10),beginnerRestHelp:firstLevelPlayHelp,originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
     diceTypes:S.ruleset==="2014"?Object.entries(S.classLevels||{}).map(([name,level])=>({name,level,hitDie:CLASSES.find(c=>c.n===name)?.hd||S.cls.hd})):[],
     resources:[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources(),...(window.WowPrivateCreatorProjection?.restResources?.(wowPrivateProvider5R())||[])],slots:playStatusSlots(),
     longRestChoice:action==="rest-long"&&S.spConfirmed&&wowBloodCantripChoices5R().length?{label:"血精靈：長休後戲法",current:S.spChoices.wowBloodCantrip,options:wowBloodCantripChoices5R()}:null,
@@ -10724,6 +10766,17 @@ function formatSpellRuleHTML(raw){
  const flush=()=>{if(!normal.length)return;blocks.push({label:"",text:normal.join("")});normal=[]};
  for(const sentenceRaw of sentences){
    const sentence=sentenceRaw.trim();if(!sentence)continue;
+   // Only explicit sentence-leading save outcomes start a separate block.
+   const outcome=typeof S!=="undefined"&&S.ruleset==="2024"?sentence.match(/^(豁免成功|豁免失敗)([，,：:])(\s*)(.+)$/u):null;
+   if(outcome){flush();blocks.push({label:outcome[1]+outcome[2],text:outcome[3]+outcome[4]});continue;}
+   // A directly continuing sentence belongs to the immediately preceding outcome.
+   if(!normal.length&&/^豁免失敗[，,：:]$/u.test(blocks.at(-1)?.label||"")&&/^同樣的[，,]在此期間[，,]/u.test(sentence)){
+     blocks.at(-1).text+=sentence;continue;
+   }
+   // Label only an explicit repeat-save sentence that also states termination.
+   if(typeof S!=="undefined"&&S.ruleset==="2024"&&/^目標.*(?:回合開始|回合結束).*重複豁免.*豁免成功.*(?:法術終止|法術結束|效果終止|效果結束)/u.test(sentence)){
+     flush();blocks.push({label:"",text:sentence,repeatSave:true});continue;
+   }
    const m=sentence.match(/^([^：]{1,12})：\s*(.*)$/);
    if(m&&m[2]){
      flush();blocks.push({label:m[1].trim(),text:m[2].trim()});continue;
@@ -10732,9 +10785,9 @@ function formatSpellRuleHTML(raw){
    if(normal.join("").length>=130)flush();
  }
  flush();
- return blocks.map(({label,text})=>{
-   const important=/^(升環施法|戲法強化|成功|失敗|豁免失敗|豁免成功|特殊|限制|心靈連線)$/u.test(label);
-   return '<div class="sr-rule-block'+(important?' important':'')+'">'+
+ return blocks.map(({label,text,repeatSave})=>{
+   const important=/^(升環施法|戲法強化|成功|失敗|豁免失敗|豁免成功|特殊|限制|心靈連線)$/u.test(label.replace(/[，,：:]$/u,""));
+   return '<div class="sr-rule-block'+(important?' important':'')+'"'+(repeatSave?' data-rule-section="repeat-save"':'')+'>'+
      (label?'<div class="sr-rule-label">'+escFeatureHTML(label)+'</div>':"")+
      '<div class="sr-rule-text">'+escFeatureHTML(text)+'</div></div>';
  }).join("");
@@ -10764,9 +10817,10 @@ function featureSemanticHTML5R(raw,linkSpells=true){
  const types=typeof CLASS_DAMAGE_TYPES_2024==="undefined"?[]:CLASS_DAMAGE_TYPES_2024;
  const escaped=types.map(t=>t.replace(/[.*+?^$()|[\]\\{}]/g,"\\$&")).join("|");
  const damage=escaped?"(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\s*)?(?:"+escaped+")傷害|":"";
- const token=featureSemanticRe5R||(featureSemanticRe5R=new RegExp(damage+"\\b(?:DC|AC)\\s*\\d+\\b|\\b\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\b|[+＋-]\\s*\\d+(?!\\w)|\\b\\d+\\s*(?:呎|尺|公尺|分鐘|小時|回合|輪|天|次|點|級|環)|附贈動作|魔法動作|攻擊動作|反應動作|反應|長休|短休|每回合|每長休|每短休|熟練加值|豁免失敗|豁免成功|豁免|檢定|優勢|劣勢|抗性|免疫|易傷|臨時生命值|生命值|恐慌|中毒|倒地|震懾|失能|魅惑|隱形|擒抱|束縛","gu"));
+ const token=featureSemanticRe5R||(featureSemanticRe5R=new RegExp(damage+"\\b(?:DC|AC)\\s*\\d+\\b|\\b\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋-]\\s*\\d+)?\\b|[+＋-]\\s*\\d+(?!\\w)|\\b\\d+\\s*(?:呎|尺|公尺|分鐘|小時|回合|輪|天|次|點|級|環)|附贈動作|魔法動作|攻擊動作|反應動作|反應|長休|短休|每回合|每長休|每短休|熟練加值|[dD]20\\s*檢定|豁免失敗|豁免成功|豁免|檢定|優勢|劣勢|抗性|免疫|易傷|臨時生命值|生命值|恐慌|中毒|倒地|震懾|失能|魅惑|隱形|擒抱|束縛","gu"));
  const category=s=>/^(?:DC|AC|[+＋-]?\s*\d)/u.test(s)?"number":/動作|反應/u.test(s)?"action":/休|每回合|熟練加值/u.test(s)?"resource":s==="優勢"?"advantage":s==="劣勢"?"disadvantage":/優勢|劣勢|豁免|檢定/u.test(s)?"check":"condition";
  return linked.split(/(<[^>]+>)/g).map(part=>part.startsWith("<")?part:part.replace(token,t=>{
+  if(/^[dD]20\s*檢定$/u.test(t)&&typeof S!=="undefined"&&S.ruleset==="2024"&&globalThis.DND5RSessionEffects?.d20TestTermHTML)return globalThis.DND5RSessionEffects.d20TestTermHTML(t);
   const kind=types.find(name=>t.includes(name+"傷害"));
   const dtype=kind?globalThis.ZIZI_DAMAGE_SEMANTICS_5R?.types?.[kind]:null;
   return dtype?'<strong class="rule-em damage-semantic sr-damage" data-damage-type="'+dtype+'">'+t+'</strong>':
@@ -11144,7 +11198,7 @@ const COMBAT_ACTIONS_5R=[
 ];
 const COMBAT_OTHER_5R=[
 ["附贈動作","Bonus Action","每回合最多 1 次，必須有明確授權才能使用。","例如輕型武器符合條件的額外攻擊、盜賊的靈巧動作（疾行／撤離／躲藏）、狂暴、武僧特性，或治療真言等明寫附贈動作的法術。不能把任何一般動作任意變成附贈動作。"],
-["反應：藉機攻擊","Opportunity Attack","看得見的敵人離開你觸及範圍時，可用反應進行一次近戰武器攻擊或徒手打擊。","於敵人離開觸及範圍之前結算；敵人使用撤離、傳送，或被外力推離而非自行移動時，通常不引發。"],
+["反應：藉機攻擊","Opportunity Attack","看得見的生物將離開你的觸及時，可花一次反應，用武器近戰攻擊或徒手打擊；在離開前結算。","撤離、傳送，或被移走但沒用自己的移動、動作、附贈動作或反應，都不觸發。你倒地時仍可做藉機攻擊，但攻擊擲骰有劣勢；失能則不能用反應。"],
 ["反應：準備動作","Readied Reaction","若你先在自己回合使用「準備」，觸發條件成立時可花反應執行。","準備移動可移動至多自身速度；準備法術的維持需要專注。條件不發生則可能什麼都沒做。"],
 ["反應：法術／特性","Feature Reaction","符合觸發條件時，使用法術或職業特性提供的反應。","例如護盾術遭到攻擊命中時、羽落術有生物墜落時、反制法術察覺施法時；各自需符合施法條件。護衛戰鬥風格等職業特性也可能提供反應。"],
 ["移動","Movement","每回合可移動至多自身速度；移動並非「動作」。","可在動作前後移動，符合規則時可拆開；站起倒地需消耗一半速度，困難地形成本提高。"],
@@ -12053,7 +12107,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261114-cantrip-1"></script>
-<script src="assets/cantrip-tooltip-2024.js?v=20261128-casting-time-parity"></script>
+<script src="assets/cantrip-tooltip-2024.js?v=d20-9f669d3237e2-outcomes-094aa23423fb"></script>
 <script src="assets/character-sheet-export.js?v=e5386431ff065c82"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>

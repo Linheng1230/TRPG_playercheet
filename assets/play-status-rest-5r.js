@@ -141,6 +141,8 @@
       } catch(e) {data.notify(e.message);}
     };
     if (kind === "long") {const c=data.longRestChoice;if(c&&Array.isArray(c.options)&&c.options.includes(c.current)){showDialog("長休",'<label>'+safe(c.label)+'<select id="psLongRestChoice">'+c.options.map(x=>'<option value="'+safe(x)+'"'+(x===c.current?' selected':'')+'>'+safe(x)+'</option>').join("")+'</select></label>',"完成長休",dlg=>{const v=dlg.querySelector("#psLongRestChoice")?.value;if(!c.options.includes(v)){data.notify("戲法選擇無效");return;}perform(0,dlg,v);});return;}perform(0);return;}
+    const showGain=remain>0&&data.beginnerRestHelp===true;
+    const gainHelp='每顆 d'+clamp(data.hitDie,1,20)+' 加體質調整值 '+(data.conMod>=0?"+":"")+data.conMod+'，至少回復 1 HP。';
     const diceField = mix
       ? '<p class="ps-rest-notes">2014 多職業角色可能持有不同骰型的生命骰。為避免錯擲，本次請使用既有生命骰／治療欄位手動記錄；短休資源仍可自動恢復。</p>'
       : '<fieldset class="ps-rest-choice"><legend>是否使用生命骰？</legend>'
@@ -148,9 +150,9 @@
        + '<label><input type="radio" name="psRestUse" value="yes" '+(remain===0?'disabled':'')+'>使用生命骰</label></fieldset>'
        + '<label class="ps-rest-dice" id="psRestDiceField" hidden>使用幾枚生命骰？'
        + '<input id="psRestDiceCount" type="number" inputmode="numeric" min="1" max="'+remain+'" value="1" step="1" disabled>'
-       + '<small>剩餘 '+remain+' 枚 · 每枚 d'+clamp(data.hitDie,1,20)+'＋體質調整值 '+(data.conMod>=0?"+":"")+data.conMod+'（至少恢復 1 HP）</small></label>'
+       + '<small>剩餘 '+remain+' 枚'+(showGain?'':' · 每枚 d'+clamp(data.hitDie,1,20)+'＋體質調整值 '+(data.conMod>=0?"+":"")+data.conMod+'（至少恢復 1 HP）')+'</small></label>'
        + (remain===0?'<p class="ps-rest-notes">目前已無生命骰，仍可正常完成短休。</p>':'');
-    showDialog("短休 · 1 小時",'<p class="ps-rest-desc">可選擇不使用生命骰；完成短休仍會恢復符合條件的能力。</p>' + diceField +
+    showDialog("短休 · 1 小時",'<p class="ps-rest-desc">'+(showGain?gainHelp:'可選擇不使用生命骰；完成短休仍會恢復符合條件的能力。')+'</p>' + diceField +
       '<p class="ps-rest-desc"><b>本次可恢復：</b>'+applicable+'</p>'+notes,
       "完成短休",dlg=>{
         let count=0;

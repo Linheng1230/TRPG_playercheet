@@ -202,12 +202,15 @@
   // Reuse the site's canonical 13 damage types and centralized damage-semantic palette.
   const damageTypes=typeof CLASS_DAMAGE_TYPES_2024!=="undefined"?CLASS_DAMAGE_TYPES_2024:[];
   const damagePattern=damageTypes.join("|");
-  const emphasisRe=new RegExp("(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?\\s*(?:點)?)?\\s*(?:"+damagePattern+")傷害|法術\\s*豁免\\s*DC|豁免\\s*DC|DC\\s*\\d+|(?:力量|敏捷|體質|智力|感知|魅力)\\s*豁免(?:檢定)?|豁免(?:檢定)?(?:失敗|成功)?|(?:"+conditionPattern+")|魔法動作|優勢|劣勢|成功|失敗|(?<![A-Za-z])(?:\\d+\\s*)?[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?","gu");
+  const emphasisRe=new RegExp("[dD]20\\s*檢定|(?:\\d+\\s*[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?\\s*(?:點)?)?\\s*(?:"+damagePattern+")傷害|法術\\s*豁免\\s*DC|豁免\\s*DC|DC\\s*\\d+|(?:力量|敏捷|體質|智力|感知|魅力)\\s*豁免(?:檢定)?|豁免(?:檢定)?(?:失敗|成功)?|(?:"+conditionPattern+")|魔法動作|優勢|劣勢|成功|失敗|(?<![A-Za-z])(?:\\d+\\s*)?[dD]\\s*\\d+(?:\\s*[+＋]\\s*\\d+)?","gu");
   function highlightRule(raw){
     const source=String(raw||"");let result="",last=0;
     for(const match of source.matchAll(emphasisRe)){
       const token=match[0],at=match.index;
       result+=escape(source.slice(last,at));
+      if(/^[dD]20\s*檢定$/u.test(token)&&globalThis.DND5RSessionEffects?.d20TestTermHTML){
+        result+=globalThis.DND5RSessionEffects.d20TestTermHTML(token,{short:false});last=at+token.length;continue;
+      }
       const kind=damageTypes.find(x=>token.includes(x+"傷害"));
       if(kind){
         const type=globalThis.ZIZI_DAMAGE_SEMANTICS_5R?.types?.[kind];
@@ -309,17 +312,75 @@
       // original punctuation. Restore it for 2024 without touching source data.
       const text=node.textContent||"";
       const label=node.classList.contains("sr-rule-label");
-      node.innerHTML=highlightRule(text+(label&&!/[：:]$/u.test(text)?"：":""));
+      node.innerHTML=highlightRule(text+(label&&!/[，,：:]$/u.test(text)?"：":""));
       node.closest(".sr-rule-block")?.classList.add("sr-readable");
+    }
+    return template.innerHTML;
+  }
+  // Presentation only: classify explicit outcomes without inferring missing results.
+  // Keep repeat-save timing and its outcome in the same section. Never split a
+  // parenthetical, a named choice, or an existing audited option lead.
+  function spellOutcomeKind2024(text){
+    const m=String(text).match(/^\s*豁免(?:檢定|擲骰)?(成功|失敗)(?=[，,：:]|者|則|時|將|受|只|僅|的生物|的目標|傷害|會|不|無|可|對|令)/u);
+    return m?(m[1]==="成功"?"save-success":"save-failure"):"";
+  }
+  function isSpellRepeatSave2024(text){
+    return /(?:重複(?:進行)?(?:該|此|這次)?豁免|重新(?:進行(?:該|此|這次)?(?:力量|敏捷|體質|智力|感知|魅力)?豁免|豁免)|再進行一次(?:該|此|這次)?(?:力量|敏捷|體質|智力|感知|魅力)?豁免)/u.test(text)||
+      /回合(?:開始|結束)時[^。！？]*?(?:可以|可|必須|進行)[^。！？]*?豁免[^。！？]*?(?:法術終止|法術結束|終止其身上|結束其身上|終止其身上|結束自己身上|效應終止|結束該法術)/u.test(text);
+  }
+  function spellOutcomeParts2024(text){
+    const parts=[];
+    const add=(value,kind="")=>{if(!value)return;const prev=parts.at(-1);if(prev&&prev.kind===kind&&kind==="")prev.text+=value;else parts.push({text:value,kind});};
+    for(const sentence of text.match(/[^。！？]*[。！？]+|[^。！？]+$/gu)||[text]){
+      if(isSpellRepeatSave2024(sentence)){add(sentence,"repeat-save");continue;}
+      let start=0,depth=0,kind=spellOutcomeKind2024(sentence);
+      for(let i=0;i<sentence.length;i++){
+        const ch=sentence[i];if("（(【[「『".includes(ch)){depth++;continue;}
+        if("）)】]」』".includes(ch)){depth=Math.max(0,depth-1);continue;}
+        if(depth||!/[，,；;]/u.test(ch))continue;
+        const next=spellOutcomeKind2024(sentence.slice(i+1));
+        if(!next)continue;
+        // Split a direct outcome after a save instruction, or an explicit
+        // opposite outcome in the same sentence. Keep all punctuation verbatim.
+        const before=sentence.slice(start,i+1);
+        if((kind&&kind!==next)||(!kind&&/豁免(?:檢定|擲骰)?[，,；;]$/u.test(before))){
+          add(before,kind);start=i+1;kind=next;
+        }
+      }
+      add(sentence.slice(start),kind);
+    }
+    return parts;
+  }
+  function formatSpellOutcomes2024(html){
+    const template=document.createElement("template");template.innerHTML=html;
+    for(const block of template.content.querySelectorAll(".sr-rule-block")){
+      if(block.dataset.ruleSection)continue;
+      const label=block.querySelector(".sr-rule-label"),body=block.querySelector(".sr-rule-text");
+      if(!body)continue;
+      if(label){
+        const kind=spellOutcomeKind2024(label.textContent||"");
+        if(kind)block.dataset.ruleSection=kind;
+        continue;
+      }
+      if(body.querySelector(".sr-option-lead"))continue;
+      const text=body.textContent||"",parts=spellOutcomeParts2024(text);
+      if(!parts.some(p=>p.kind)||parts.map(p=>p.text).join("")!==text)continue;
+      if(parts.length===1){block.dataset.ruleSection=parts[0].kind;continue;}
+      const replacement=document.createDocumentFragment();
+      for(const part of parts){
+        const copy=block.cloneNode(false);if(part.kind)copy.dataset.ruleSection=part.kind;
+        const content=body.cloneNode(false);content.innerHTML=highlightRule(part.text);copy.append(content);replacement.append(copy);
+      }
+      block.replaceWith(replacement);
     }
     return template.innerHTML;
   }
   formatSpellRuleHTML=function(raw){
     if(S.ruleset!=="2024")return originalRuleFormat(raw);
     const text=String(raw||"").replace(/\s+/g," ").trim();
-    return cantripRules.has(text)||firstLevelRules.has(text)
+    return formatSpellOutcomes2024(cantripRules.has(text)||firstLevelRules.has(text)
       ?readableCantrip(raw)
-      :readableHigherLevel(originalRuleFormat(raw));
+      :readableHigherLevel(originalRuleFormat(raw)));
   };
   globalThis.cantripReadableRules2024={phase:0,count:cantripRules.size,format:readableCantrip};
   globalThis.spellReadableRules2024={phase:1,count:firstLevelRules.size,cantripCount:cantripRules.size,format:readableCantrip};
