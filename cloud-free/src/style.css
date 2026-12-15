@@ -91,3 +91,13 @@
 /* GM shared-character count. */
 .campaign-roster-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .campaign-roster-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#f4ead3;color:#4f422f;font-size:12px;font-weight:900}
+
+/* Invite rotation and explicit share-state polish. */
+.campaign-invite-primary-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.campaign-invite-primary-actions button{flex:1 1 180px}
+.invite-warning{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.invite-warning span{min-width:0}
+.invite-warning button{flex:0 0 auto;min-height:38px;padding:6px 10px;background:#72522d;border-color:#72522d}
+.share-row.is-shared{border-color:#8ea382;background:#edf3e8}
+.share-row.is-shared button{background:#6b5840}
+@media(max-width:520px){.campaign-invite-primary-actions{flex-direction:column}.campaign-invite-primary-actions button{width:100%;flex-basis:auto}.invite-warning{align-items:stretch;flex-direction:column}.invite-warning button{width:100%}}
