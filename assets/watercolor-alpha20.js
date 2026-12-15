@@ -9,7 +9,10 @@
     "遊蕩者":"rogue", "術士":"sorcerer", "邪術師":"warlock", "法師":"wizard"
   });
   const dir="assets/watercolor-icons-alpha/";
+  const panel=grid.closest(".step-panel");if(!panel)return;
   function sync(){
+    // Deep links to reference/play pages must not download hidden class art.
+    if(!panel.classList.contains("active"))return;
     const cards=grid.querySelectorAll(":scope > .pick-card");
     for(const card of cards){
       if(card.querySelector(".wcs-alpha-class-icon"))continue;
@@ -29,6 +32,7 @@
   const observer=new MutationObserver(sync);
   // renderClasses replaces direct children, so observing immediate children is enough.
   observer.observe(grid,{childList:true});
+  observer.observe(panel,{attributes:true,attributeFilter:["class"]});
   sync();
 })();
 /* The existing portrait node remains the sole upload/display control.
