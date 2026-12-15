@@ -189,27 +189,40 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   useEffect(()=>{refresh();},[refreshVersion]);
   useEffect(()=>{tickRef.current();},[rows]);
   const newer=active?Math.max(active.revision,...rows.filter(r=>r.characterId===active.id).map(r=>r.revision)):0;
+  const activeRow=active?rows.find(r=>r.characterId===active.id):undefined;
+  const syncState=networkPending?"offline":busy?"busy":active?"active":"idle";
+  const syncLabel=networkPending?"離線待同步":busy?"正在同步…":active?"已同步":"尚未同步";
   useEffect(()=>{
     const attention=networkPending||!!active&&newer>active.revision||/已停止同步|尚未確認/.test(notice);
     onSyncStatus?.(attention?"attention":active?"active":"idle");
   },[active,newer,notice,networkPending,onSyncStatus]);
   useEffect(()=>()=>onSyncStatus?.("idle"),[onSyncStatus]);
-  return <section className="panel" aria-label="角色自動雲端同步">
-    <h2>角色自動雲端同步</h2>
-    <p>{openNative?"\u767b\u5165\u540c\u4e00\u5e33\u865f\uff0c\u958b\u555f\u540c\u4e00\u4f4d\u96f2\u7aef\u89d2\u8272\uff0c\u624b\u6a5f\u8207\u96fb\u8166\u6703\u81ea\u52d5\u540c\u6b65\u3002":"\u8acb\u5f9e\u4e0b\u65b9\u89d2\u8272\u6e05\u55ae\u958b\u555f\u89d2\u8272\uff0c\u9032\u5165\u539f\u89d2\u8272\u5361\u5f8c\u81ea\u52d5\u540c\u6b65\u3002"}</p>
-    <p role="note">自動同步僅支援既有 2014／2024 原版；生活專長、房規與 WoW DLC 請到「雲端角色庫」明確手動儲存。WoW 需有效戰役授權；未授權或不相容模式仍會拒絕上傳。</p>
-    <select aria-label="選擇要綁定的本機角色" value={selected} onFocus={refresh} onChange={e=>setSelected(e.target.value)}>
-      <option value="">選擇角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-    </select>
-    <button type="button" disabled={busy||!selected} onClick={()=>void activate(selected)}>存入雲端並開啟同步</button>
-    {rows.map(r=><div key={r._id}><span>{r.displayName||"雲端角色"} · 修訂 {r.revision}</span>
-      <button type="button" disabled={busy} onClick={()=>void activate(r._id,true)}>開啟角色</button></div>)}
-    {active&&<div><strong>自動同步中 · 修訂 {active.revision}</strong>
-      {newer>active.revision&&<p role="status">\u6b63\u5728\u8b80\u53d6\u5176\u4ed6\u88dd\u7f6e\u7684\u66f4\u65b0\u2026\u4e0d\u6703\u8986\u84cb\u5c1a\u672a\u540c\u6b65\u7684\u7de8\u8f2f\u3002</p>}
-      {!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟創角器（新分頁）</a>}
-      <button type="button" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
+  return <section className="panel sync-panel" aria-label="跨裝置角色同步">
+    <div className="sync-heading">
+      <div><h2>跨裝置同步</h2><p>同一個 Google 帳號開啟同一位角色後，<strong>等級、法術、裝備、資源與生命值</strong>都會一起更新。</p></div>
+      <span className={"sync-state sync-state-"+syncState} role="status"><span aria-hidden="true"></span>{syncLabel}</span>
+    </div>
+    {active&&<div className="sync-active-card">
+      <div><strong>{activeRow?.displayName||"目前角色"}</strong><span>這台裝置已連上雲端；其他裝置會自動收到完整角色更新。</span></div>
+      {networkPending&&<p className="sync-warning" role="status">目前沒有連線。你可以繼續編輯，資料會先留在這台裝置，網路恢復後自動補同步。</p>}
+      {newer>active.revision&&<p className="sync-info" role="status">另一台裝置有新版本，正在安全讀取；尚未送出的編輯不會被直接覆蓋。</p>}
+      <details className="sync-settings"><summary>同步設定與狀態</summary><p>雲端版本 {active.revision}</p>{!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟角色卡（新分頁）</a>}<button type="button" className="sync-secondary" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("這台裝置已暫停自動同步；角色資料仍保留。");}}>暫停這台裝置的同步</button></details>
     </div>}
-    {networkPending&&<p role="status">連線暫時中斷，修改保留在本機。網路恢復後自動重試，如有版本衝突將停止並保留雙方資料。</p>}
-    {notice&&<p role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
+    {rows.length>0&&<div className="sync-cloud-list">
+      <h3>{active?"切換雲端角色":"我的雲端角色"}</h3>
+      <div className="sync-role-list">{rows.map(r=>{
+        const isActive=active?.id===r.characterId;
+        return <div className={"sync-role "+(isActive?"is-active":"")} key={r._id}><div><strong>{r.displayName||"雲端角色"}</strong><span>{isActive?"目前正在同步":"已存於你的帳號"}</span></div><button type="button" disabled={busy||isActive} onClick={()=>void activate(r._id,true)}>{isActive?"目前開啟":"在此裝置開啟"}</button></div>;
+      })}</div>
+    </div>}
+    {!active&&<div className="sync-start">
+      <h3>第一次把這台裝置的角色加入同步</h3>
+      <p>只需要做一次。之後其他裝置登入同一帳號，直接從上方「我的雲端角色」開啟。</p>
+      {local.length>0?<div className="sync-start-controls"><select aria-label="選擇要開始跨裝置同步的本機角色" value={selected} onFocus={refresh} onChange={e=>setSelected(e.target.value)}>
+        <option value="">選擇這台裝置的角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+      </select><button className="sync-primary" type="button" disabled={busy||!selected} onClick={()=>void activate(selected)}>{busy?"正在連上雲端…":"開始跨裝置同步"}</button></div>:<p className="sync-empty">這台裝置目前沒有可自動同步的 2014／2024 原版角色。</p>}
+    </div>}
+    <details className="sync-help"><summary>房規、生活專長或 WoW 角色怎麼辦？</summary><p>目前自動同步只開放既有 2014／2024 原版角色。其他模式仍可到「雲端角色庫」手動備份；WoW 仍需有效戰役授權，系統不會繞過模式限制。</p></details>
+    {notice&&<p className="sync-notice" role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;
 }

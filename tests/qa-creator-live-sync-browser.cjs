@@ -58,9 +58,12 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
    await p.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
    await p.locator(".site-cloud-sync-trigger").click();
    const d=p.locator(".site-cloud-sync-dialog");
-   await d.getByRole("button",{name:"\u958b\u555f\u89d2\u8272",exact:true}).click();
+   await d.getByRole("heading",{name:"跨裝置同步"}).waitFor();
+   await d.getByText("尚未同步",{exact:true}).waitFor();
+   await d.getByRole("button",{name:"在此裝置開啟",exact:true}).click();
    await p.waitForFunction(()=>serialize().id==="qa-sync-wizard");
-   await d.getByText(/\u81ea\u52d5\u540c\u6b65\u4e2d/).waitFor();
+   await d.getByText("已同步",{exact:true}).waitFor();
+   await d.getByText(/其他裝置會自動收到完整角色更新/).waitFor();
    await d.getByRole("button",{name:"\u95dc\u9589\u540c\u6b65\u8996\u7a97"}).click();
    await p.evaluate(()=>{S.step=7;renderFinal();});
   }
