@@ -290,19 +290,32 @@ async function startServer(){
   });
   assert.equal(noCaster,0,"noncaster without grants shows no borrowed spells");
   assert.equal(await page.locator(".ps-run-magic").count(),0,"noncaster must not see misleading spell DC/attack");
+  // Hold the canonical legacy metadata until the first 2014 play view is rendered.
+  // The real navigation must start the fetch and refresh the action group on arrival.
+  let releaseLegacy,seenLegacy;
+  const legacyBarrier=new Promise(r=>releaseLegacy=r),legacyStarted=new Promise(r=>seenLegacy=r);
+  let legacyRequests=0;
+  await page.route("**/assets/data/spells-phb-2014.json",async route=>{legacyRequests++;seenLegacy();await legacyBarrier;await route.continue()});
   await page.evaluate(()=>{
    S.ruleset="2014";S.cls=CLASSES.find(c=>c.n==="法師");S.level=5;S.classLevels={[S.cls.n]:5};
-   const reaction=SPELLS14.find(sp=>/盾|護盾/.test(sp.n)&&spellMetaDb()[sp.n]?.time?.includes("反應"));
-   const chosen=reaction||SPELLS14.find(sp=>/盾|護盾/.test(sp.n));
+   // Shield identity is independent of the metadata request that is still held.
+   const chosen=SPELLS14.find(sp=>sp.n==="護盾術");
    if(!chosen)throw Error("2014 shield not found");
    S.spellByClass={"法師":{cantrips:[],known:[],book:[chosen.n],prepared:[chosen.n]}};
    S.cantrips=new Set();S.prepared=new Set();S.customSpells=[];
    go(11);
   });
+  try{
+   await Promise.race([legacyStarted,new Promise((_,reject)=>setTimeout(()=>reject(Error("2014 navigation did not request canonical metadata")),5000))]);
+   assert.equal(legacyRequests,1,"exactly one pending legacy request");
+  }finally{releaseLegacy()}
+  assert.equal(await page.evaluate(()=>loadSpellMeta14()),true,"canonical legacy metadata must resolve");
+  await page.locator('#psActions [data-ps-action-group="reaction"] [data-ps-action-spell] summary').first().waitFor({state:"visible"});
+  assert.equal(legacyRequests,1,"repeated metadata requests must be shared");
   const legacy=await page.locator("#psActions").innerText();
   assert(legacy.includes("2014")||legacy.includes("法術")||legacy.includes("盾"),"2014 action deck renders");
   assert.equal(await page.locator(".ps-run-magic-stat").count(),2,"2014 caster retains visible spell attack and save DC");
-  const oldCard=page.locator("#psActions [data-ps-action-spell]").first();
+  const oldCard=page.locator('#psActions [data-ps-action-group="reaction"] [data-ps-action-spell]').first();
   assert.equal(await oldCard.locator("summary .ss-entry").count(),1,"2014 uses the same glance before expansion");
   assert.equal(await oldCard.getAttribute("open"),null);
   await oldCard.locator("summary").click();

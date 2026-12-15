@@ -6732,6 +6732,8 @@ function stepDone(i){
  return false;
 }
 function go(i){
+ // All legacy navigation paths share the same demand-loaded metadata request.
+ if(S.ruleset==="2014"&&[6,7,9,11].includes(i))void loadSpellMeta14();
  if(i===14&&S.ruleset==="2014")i=7; // 2014 裝備已在職業步驟
  // Pinned rule cards belong to the previous page; dismiss before rendering a new step.
  if(i!==S.step)closeAllRulePopovers();
