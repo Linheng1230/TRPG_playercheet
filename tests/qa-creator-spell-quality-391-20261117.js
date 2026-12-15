@@ -38,6 +38,11 @@ assert.match(row("protection-from-evil-and-good")[11],/一瓶聖水、價值至�
 assert.match(row("arcane-lock")[11],/金粉、價值至少 25 金幣、會消耗/);
 assert.match(row("continual-flame")[11],/紅寶石粉末、價值至少 50 金幣、會消耗/);
 assert.deepEqual(row("illusory-script")[14].c.slice(0,5),[false,true,true,10,true]);
+assert.match(row("warding-bond")[11],/兩枚白金戒指，各至少 50 金幣，不消耗.*各戴一枚/);
+assert.match(row("leomunds-secret-chest")[11],/寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗/);
+assert.match(row("legend-lore")[11],/薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗/);
+assert.match(row("clone")[11],/鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗/);
+assert.match(row("astral-projection")[11],/每名目標各需.*1000 金幣.*100 金幣.*兩者皆消耗/);
 assert.equal(row("illusory-script")[8],"BKW");
 assert.equal(row("planar-binding")[8],"BCDKW");
 const formFallbackCases=[
