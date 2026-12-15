@@ -4,6 +4,46 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  let checks=0;
  try{
+  // Real site CSS: a history-first panel must contain every control and long record.
+  for(const [width,height] of [[320,640],[390,720],[390,844],[1440,900],[667,375]]){
+   const context=await browser.newContext({viewport:{width,height}});
+   const page=await context.newPage();
+   await page.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>window.CreatorDiceUI&&window.SharedDiceCore&&document.querySelector("#sharedDiceDock"));
+   await page.evaluate(()=>{S.ruleset="2024";S.id="qa-layout";CreatorDiceUI.sync();for(let i=0;i<12;i++)CreatorDiceUI.roll("2d6+3","StarryWisp".repeat(12),"damage");});
+   const panel=page.locator("#sharedDicePanel");
+   const geometry=await panel.evaluate(p=>{
+    const r=p.getBoundingClientRect(), h=p.querySelector(".sd-history"), hr=h.getBoundingClientRect();
+    const inside=[...p.querySelectorAll("header,form,button,input,small,.sd-result strong,.sd-result b")].every(e=>{const b=e.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1&&e.scrollWidth<=e.clientWidth+2;});
+    const controls=[...p.children].filter(e=>e!==h).map(e=>e.getBoundingClientRect().height);
+    return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,height:r.height,history:hr.height,historyScroll:h.scrollHeight>h.clientHeight,overflow:p.scrollWidth>p.clientWidth+1,verticalScroll:p.scrollHeight>p.clientHeight+1,inside,controls,largest:hr.height>Math.max(...controls)};
+   });
+   console.log("dice-layout",width,height,JSON.stringify(geometry));
+   assert.ok(geometry.x>=0&&geometry.y>=0&&geometry.right<=width+1&&geometry.bottom<=height+1,"panel fits viewport");
+   assert.ok(geometry.inside&&!geometry.overflow,"text and controls fit horizontally");
+   if(width<=640){
+    const quickTargets=await panel.locator(".sd-quick button").evaluateAll(buttons=>buttons.map(button=>{const r=button.getBoundingClientRect();return {w:r.width,h:r.height}}));
+    assert.equal(quickTargets.length,7,"seven quick dice remain available");
+    assert.ok(quickTargets.every(x=>x.w>=44&&x.h>=44),"mobile quick dice meet 44px touch targets: "+JSON.stringify(quickTargets));
+   }
+   assert.ok(geometry.historyScroll,"history independently scrolls");
+   assert.ok(geometry.largest,"history is the largest region");
+   if(height>=640){assert.ok(!geometry.verticalScroll,"all controls fit normal portrait/desktop panel");assert.ok(geometry.history>=geometry.height*.38,"history gets meaningful space");}
+   await panel.locator(".sd-history").evaluate(h=>h.scrollTop=h.scrollHeight);
+   assert.ok(await panel.locator(".sd-history").evaluate(h=>h.scrollTop>0));
+   await panel.locator("form input").fill("not-a-die");
+   await panel.locator("form button").click();
+   assert.equal(await panel.locator('[role="status"]').getAttribute("data-error"),"true");
+   assert.ok(await panel.locator('[role="status"]').evaluate(e=>e.getBoundingClientRect().height>10&&e.scrollWidth<=e.clientWidth+2));
+   assert.equal(await panel.locator(".sd-result").count(),12);
+   await panel.locator("form input").fill("1d20");
+   await panel.locator("form button").click({force:true});
+   assert.match(await panel.locator(".sd-result").first().innerText(),/1d20/);
+   assert.equal(await panel.locator('[role="status"]').getAttribute("data-error"),null);
+   assert.equal(await panel.locator(".sd-history").evaluate(h=>h.scrollTop),0);
+   await context.close();checks+=12;
+  }
+
   for(const width of [390,1440]){
    const context=await browser.newContext({viewport:{width,height:width===390?844:900}});
    const page=await context.newPage(), errors=[];
