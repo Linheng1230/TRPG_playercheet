@@ -7,7 +7,7 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "09dc6f8392482cd3d40cf99d7bacfaec3d36ba651b4611148f4a4a994620547c",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "9804fe82567c42f62e541c30d5d97e202a783866aef10adca603daa0513174f3",
+    "cloud-free/src/main.tsx": "03f52fff5b4f73484950986ca9b3367302046b5903c2afd20428e7f8db0f6d0f",
     "cloud-free/src/manual-cloud-upload.ts": "ba54e55492f3a3ca82811c698beae811abd188bbbb26f922358f1a120e8ec481",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
     "cloud-free/src/dm-character-sheet.tsx": "3b2e2115149c9ddffd33b6635f1945184fd48c8db013dbcc13cd20729f390db9",
@@ -70,12 +70,14 @@
     "assets/index-BlyFKIUm.js",
     "assets/index-ISex6jF0.css",
     "assets/vault-DV24x8TV.js",
-    "assets/vault-DUb0kUs2.css"
+    "assets/vault-DUb0kUs2.css",
+    "assets/vault-7e19dfbfd5b8.js",
+    "assets/vault-819cc731c184.css"
   ],
   "files": [
     {
       "file": "index.html",
-      "sha256": "2637f5a44375d9b28509d35994ed2bcfb6992a3acb323a2407728f1d3fd7e6d7"
+      "sha256": "55006ef2145a5606967263b3059da1b37be2936452dde84cc60176b2d1fb4b53"
     },
     {
       "file": "creator-bridge.html",
@@ -316,6 +318,14 @@
     {
       "file": "assets/vault-7e19dfbfd5b8.js",
       "sha256": "7e19dfbfd5b8f5bd89175c769f1507b67a2984b01f4a14ff4eb46a0744374e59"
+    },
+    {
+      "file": "assets/vault-2b7ecc4d2e62.css",
+      "sha256": "2b7ecc4d2e6253c7630b14329ad44c9da957c581c42075302fd1c52182530ca3"
+    },
+    {
+      "file": "assets/vault-2df45af8c44f.js",
+      "sha256": "2df45af8c44fd05268a27b852756055ad551417f9b85a620cae7566f118662a7"
     }
   ]
 }
