@@ -52,7 +52,7 @@ async function run(){
   await seed.close();
   for(const width of [390,1440])for(const [i,c] of cases.entries()){
    const context=await browser.newContext({viewport:{width,height:844},acceptDownloads:true,isMobile:width===390,hasTouch:width===390});
-   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+   const page=await context.newPage(),errors=[],vendorRequests=[];page.on("request",r=>{if(/\/assets\/vendor\/(?:pdf-lib\.min|fontkit\.umd\.min)\.js(?:\?|$)/.test(r.url()))vendorRequests.push(new URL(r.url()).pathname.split("/").pop())});page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    await page.goto(base+"/home.html?qa=pdf-skill-parity",{waitUntil:"domcontentloaded"});
    await page.locator('a[href="./index.html?view=creator"]:visible').first().click();
    await page.waitForFunction(()=>typeof deserialize==="function");await page.waitForTimeout(400);
@@ -76,8 +76,10 @@ async function run(){
     const r=rows.find(x=>x.id==="隱匿");assert.deepEqual([r.name,r.value,r.marker],["隱匿","+6","❖"]);
     assert.equal(rows.find(x=>x.id==="雜技").name,"特技");assert.equal(rows.find(x=>x.id==="說服").name,"說服");
    }
+   assert.deepEqual(vendorRequests,[],"PDF libraries must not block creator startup or character import");
    const dl=page.waitForEvent("download",{timeout:90000});await page.locator('button[onclick="exportOfficialCharacterSheet()"]:visible').first().click();
    const filename=c.rs+"-"+i+"-"+width+".pdf",file=path.join(out,filename);await (await dl).saveAs(file);
+   assert.deepEqual(vendorRequests.slice().sort(),["fontkit.umd.min.js","pdf-lib.min.js"],"first PDF export loads each vendor exactly once");
    const pdf=await PDFLib.PDFDocument.load(fs.readFileSync(file)),form=pdf.getForm(),map=c.rs==="2014"?map14:map24;
    for(const r of rows){
     const [num,check]=map[r.id],label="skill-label-"+num;
