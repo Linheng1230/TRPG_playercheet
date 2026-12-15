@@ -154,6 +154,14 @@ fs.mkdirSync(output,{recursive:true});
    await panel.locator(".ps-action-note-shortcut").click();
    assert(await notes.isVisible(),"note jump from action toolbar");
    await panel.locator(".ps-note-back").click();
+   await page.evaluate(()=>{
+    const nav=document.querySelector(".ps-jump-nav");
+    const probe=document.createElement("button");
+    probe.type="button";probe.dataset.psJump="qa-missing-play-target";
+    nav.append(probe);probe.click();probe.remove();
+   });
+   await page.waitForTimeout(20);
+   assert(!errors.some(message=>message.includes("contains")&&message.includes("Node")),"missing legacy jump target must fail closed");
    if(width>=1280){
     await page.evaluate(()=>window.scrollTo(0,document.querySelector("#psRunNotes").offsetTop/2));
     const pinned=await rail.evaluate(el=>{
