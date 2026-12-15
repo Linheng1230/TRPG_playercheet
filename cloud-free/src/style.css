@@ -81,3 +81,9 @@
 /* Campaign invite-link convenience. */
 .invite-link-prefill{grid-column:1/-1;margin:0;padding:9px 10px;border-radius:7px;background:#e8efdf;border-left:4px solid #6c8b68;color:#355238;font-size:13px;font-weight:750}
 .invite-code-actions .invite-link-action{background:#38553c;font-weight:850}
+
+/* Single-character share shortcut. */
+.share-summary{margin:8px 0 10px;padding:7px 9px;border-radius:7px;background:#f0eadb;color:#65563f;font-size:13px;font-weight:750}
+.share-one-tap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:11px;border:1px solid #9ab08f;border-radius:9px;background:#edf3e8}
+.share-one-tap>div{min-width:0}.share-one-tap strong,.share-one-tap span{display:block}.share-one-tap span{font-size:12px;color:#5e674f}
+@media(max-width:520px){.share-one-tap{align-items:stretch;flex-direction:column}.share-one-tap button{width:100%}}
