@@ -138,7 +138,15 @@ function formatDuration(duration) {
   const entry = duration?.[0];
   if (!entry) return "—";
   if (entry.type === "instant") return "即效";
-  if (entry.type === "special") return "特殊";
+  if (entry.type === "special") {
+    // PHB 2024: some source entries encode explicit ending conditions as "special".
+    const labels = { dispel: "解除", trigger: "觸發" };
+    const ends = entry.ends || [];
+    if (ends.length && ends.every((end) => Object.hasOwn(labels, end))) {
+      return `直到${ends.map((end) => labels[end]).join("或")}`;
+    }
+    return "特殊";
+  }
   if (entry.type === "permanent") {
     const ends = (entry.ends || []).map((value) => ({ dispel: "解除", trigger: "觸發" }[value] || value));
     return `永久${ends.length ? `（直到${ends.join("或")}）` : ""}`;
