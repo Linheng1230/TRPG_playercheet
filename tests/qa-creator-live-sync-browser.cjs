@@ -126,6 +126,36 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   await a.reload();await a.waitForFunction(()=>serialize().id==="qa-sync-wizard"&&document.querySelector("[data-sync-status=active]"),{},{timeout:18000});
   assert.equal(await hp(a),9);await assertFullCard(a);
   console.log("RELOAD RESUMES WITHOUT BINDING PASS");
+  // Mobile connection loss must not turn off a previously bound session.
+  const offlineRevision=row.revision;
+  await phone.setOffline(true);
+  await b.evaluate(()=>{S.gear.gold.gp=63;S.play.notes="QA offline note";renderFinal();autoSave()});
+  await b.waitForFunction(()=>JSON.parse(localStorage.getItem("dnd5r:char:qa-sync-wizard")).gear.gold.gp===63);
+  await b.waitForTimeout(1800);
+  assert.equal(row.revision,offlineRevision,"offline edit must stay local");
+  await phone.setOffline(false);
+  await a.waitForFunction(()=>serialize().gear.gold.gp===63,{},{timeout:10000});
+  assert.equal(await assertFullCard(a),fields);
+  assert.equal(await a.evaluate(()=>serialize().play.notes),"QA offline note");
+  assert.equal(row.revision,offlineRevision+1);
+  console.log("OFFLINE MOBILE EDIT RECONNECT WITHOUT REBIND PASS");
+  // A transport failure can also occur while navigator.onLine stays true.
+  // Abort just the first upload before it reaches the fixture server.
+  let lostRequest=0;
+  const transient=async route=>{
+   if(!lostRequest){lostRequest++;await route.abort("failed");}
+   else await route.continue();
+  };
+  await b.route("**/qa/upload",transient);
+  const transientRevision=row.revision;
+  await b.evaluate(()=>{S.gear.gold.gp=74;S.play.notes="QA transient network";renderFinal();autoSave()});
+  await a.waitForFunction(()=>serialize().gear.gold.gp===74,{},{timeout:15000});
+  await b.unroute("**/qa/upload",transient);
+  assert.equal(lostRequest,1);
+  assert.equal(row.revision,transientRevision+1);
+  assert.equal(await assertFullCard(a),fields);
+  console.log("TRANSIENT TRANSPORT FAILURE AUTO RETRY PASS");
+
   // Simulate an unsaved native edit in desktop RAM while a remote revision lands.
   // The actual native pre-commit guard flushes the pending save and rejects overwrite.
   await a.evaluate(()=>{clearTimeout(autoT);autoT=null;S.play.hp=8;});
@@ -137,6 +167,6 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   assert.equal(row.revision,previousRevision+1);
   console.log("CONCURRENT UNSAVED EDIT PRESERVED PASS");
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,writes,errors}));
+  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,writes,errors}));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
