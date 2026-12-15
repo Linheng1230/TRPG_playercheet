@@ -174,6 +174,14 @@ async function startServer(){
     for(const key of ["學派","施法時間","施法距離","持續時間","聲／勢／材"])
       assert(item.keys.includes(key),"missing canonical preview field "+key);
   }
+  const search=page.locator(".ps-action-search");
+  await search.fill("  SHIELD  ");
+  assert.equal(await page.locator('#psActions .ps-ad-card[data-ps-action-spell]:visible').count(),1,"English spell search returns one prepared shield card");
+  assert.match(await page.locator('#psActions .ps-ad-card[data-ps-action-spell]:visible').innerText(),/Shield/i);
+  await search.fill(basics.names.MistyStep||basics.names["Misty Step"]);
+  assert.equal(await page.locator('#psActions .ps-ad-group[data-ps-action-group="bonus"] .ps-ad-card:visible').count(),1,"Chinese spell search in bonus action");
+  await page.locator(".ps-action-clear").click();
+  assert.equal(await page.locator('#psActions .ps-ad-card[hidden]').count(),0,"clearing restores all cards");
   const elementalism=page.locator("#psActions .ps-ad-card").filter({hasText:basics.names.Elementalism}).first();
   assert.equal(await elementalism.locator("summary .ss-quick-effect").count(),1,"Elementalism effect should be available without clicking");
   await elementalism.scrollIntoViewIfNeeded();
@@ -226,8 +234,8 @@ async function startServer(){
       actions:play.querySelectorAll('#psActions').length,
       slots:play.querySelectorAll('#psSlots').length,
       resources:play.querySelectorAll('#psResources').length,
-      death:play.querySelectorAll('#psActions .ps-action-secondary #psDeath').length,
-      ability:play.querySelectorAll('#psActions .ps-action-secondary .ps-abilities').length,
+      death:play.querySelectorAll('.ps-main-quick #psDeath').length,
+      ability:play.querySelectorAll('.ps-main-quick .ps-abilities').length,
       controls:play.querySelectorAll('.ps-desktop-tools button').length
      };
     });
