@@ -190,7 +190,12 @@ function formatDuration(duration) {
     return "特殊";
   }
   if (entry.type === "permanent") {
-    const ends = (entry.ends || []).map((value) => ({ dispel: "解除", trigger: "觸發" }[value] || value));
+    const labels = { dispel: "解除", trigger: "觸發" };
+    const ends = entry.ends || [];
+    // SRD 5.2.1: an explicit ending condition is not an unqualified permanent effect.
+    if (ends.length && ends.every((end) => Object.hasOwn(labels, end))) {
+      return `直到${ends.map((end) => labels[end]).join("或")}`;
+    }
     return `永久${ends.length ? `（直到${ends.join("或")}）` : ""}`;
   }
   if (entry.type === "timed") {
