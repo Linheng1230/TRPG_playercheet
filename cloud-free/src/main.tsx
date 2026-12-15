@@ -502,7 +502,16 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
   const shares=useQuery(anyApi.campaigns.myShares,{campaignId}) as AnyDoc[]|undefined;
   const share=useMutation(anyApi.campaigns.share),unshare=useMutation(anyApi.campaigns.unshare);
   const ids=new Set((shares??[]).map(s=>String(s.characterId)));
-  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p>{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void (ids.has(c._id)?unshare({campaignId,characterId:c._id}):share({campaignId,characterId:c._id})).then(()=>setMsg("已更新分享權限")).catch(()=>setMsg("操作失敗"))}>{ids.has(c._id)?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(c._id)).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
+  const onlyCharacter=characters.length===1?characters[0]:null;
+  const onlyShared=onlyCharacter?ids.has(String(onlyCharacter._id)):false;
+  const toggleShare=async(c:AnyDoc)=>{
+    try{
+      if(ids.has(String(c._id)))await unshare({campaignId,characterId:c._id});
+      else await share({campaignId,characterId:c._id});
+      setMsg("已更新分享權限");
+    }catch{setMsg("操作失敗");}
+  };
+  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className="item" key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"撤銷分享":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
 function DmPanel({campaignId,onClose}:{campaignId:string;onClose:()=>void}) {
   const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
