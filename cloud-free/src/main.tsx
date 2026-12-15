@@ -288,26 +288,29 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       </section>}
       {message&&<p className="message" role="status">{message}</p>}
       {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。可手動選擇角色上傳；遇到雲端版本不同時，系統會先要求確認。</p>}
-      <section className="panel"><h2>我的角色 <small>{itemList.length} 位</small></h2>
-        <label className="upload-label">選擇原生角色 JSON，儲存至雲端
-          <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
-        </label>
-        <p className="hint">支援創角網站匯出的角色 JSON（含 _save），只儲存完整原生存檔，不更動 2014／2024 規則。</p>
-        <div className="local-roster"><p className="hint" role="note">2014／2024 原版可維持既有自動同步；2024 生活專長／房規與 WoW DLC 改由此頁明確手動儲存至雲端。不同模式不得覆寫同一角色 ID；WoW 必須先具備戰役的正版私人規則授權。上傳前仍建議匯出 JSON 備份。</p><div className="local-heading"><h3>此裝置的本機角色庫 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>合併本機角色到雲端</button></div>
-          <p className="hint">僅能讀取<strong>與原創角網站相同網域</strong>的瀏覽器存檔；其他網址、不同瀏覽器或檔案模式請用上方 JSON 上傳；舊版或過大的角色可能無法自動合併。登入既有帳號不會自動上傳。</p>
-          {localCharacters.length===0?<p className="empty">此網域尚未找到可直接同步的 v9-v12 角色，原有本機資料不受影響。</p>:
-          <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions">
-            <button type="button" disabled={pending||!manualUploadEligible(c.id)} title={!manualUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>儲存此角色到雲端</button>
-          </div></article>)}</div>}
-        </div>
-        {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<p className="empty">雲端還沒有角色。若角色在這個瀏覽器，請按「儲存此角色到雲端」。若在其他裝置或瀏覽器，可在原處登入儲存，或匯出角色 JSON 再到這裡上傳。</p>:<div className="items">
-          {itemList.map((x:AnyDoc)=><article className="item" key={String(x._id)}><div><strong>{x.displayName || "未命名冒險者"}</strong><span>{x.ruleset} 規則・Save v{x.saveVersion}・修訂 {x.revision}</span></div><div className="actions">
-            <button disabled={pending} onClick={()=>void openCloudCharacter(x._id)}>開啟角色</button>
-            <button disabled={pending} onClick={()=>void download(x._id,x.displayName || "角色")}>下載 JSON</button>
-            <button disabled={pending} onClick={()=>void saveCloudToLocal(x._id)}>存回本機角色庫</button>
-            <button className="danger" disabled={pending} onClick={()=>{if(confirm("確認刪除雲端角色？本機 JSON 不會受影響。"))void run(()=>remove({id:x._id,expectedRevision:x.revision}),"已刪除雲端角色");}}>刪除</button>
+      <section className="panel vault-characters"><div className="vault-section-head"><div><h2>我的角色 <small>{itemList.length} 位</small></h2><p>平常只要按「開啟角色」。2014／2024 原版角色啟用同步後，其他裝置會自動收到完整更新。</p></div><span className="vault-sync-badge">同帳號・同一份角色</span></div>
+        {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<div className="vault-empty-start"><strong>雲端還沒有角色</strong><p>{localCharacters.length>0?("這台裝置找到 "+localCharacters.length+" 位本機角色，可以先把可支援的角色加入雲端。"):"先回角色卡建立或開啟角色，再從角色卡啟用跨裝置同步。"}</p>{localCharacters.length>0&&<button type="button" className="primary-action" disabled={pending} onClick={()=>void mergeAllLocal()}>把本機角色加入雲端</button>}<a href="../index.html?view=sheet">回角色卡</a></div>:<div className="items vault-character-list">
+          {itemList.map((x:AnyDoc)=><article className="item vault-character-card" key={String(x._id)}><div><strong>{x.displayName || "未命名冒險者"}</strong><span>{x.ruleset} 規則・Save v{x.saveVersion}</span></div><div className="actions vault-primary-actions">
+            <button className="primary-action" disabled={pending} onClick={()=>void openCloudCharacter(x._id)}>{pending?"處理中…":"開啟角色"}</button>
+            <details className="character-more"><summary>更多操作</summary><div className="character-more-actions">
+              <button disabled={pending} onClick={()=>void download(x._id,x.displayName || "角色")}>下載 JSON 備份</button>
+              <button disabled={pending} onClick={()=>void saveCloudToLocal(x._id)}>存回這台裝置</button>
+              <button className="danger" disabled={pending} onClick={()=>{if(confirm("確認刪除雲端角色？本機 JSON 不會受影響。"))void run(()=>remove({id:x._id,expectedRevision:x.revision}),"已刪除雲端角色");}}>刪除雲端角色</button>
+              <small>雲端版本 {x.revision}</small>
+            </div></details>
           </div></article>)}
         </div>}
+        <details className="advanced-tools">
+          <summary>備份、匯入與手動同步</summary>
+          <p className="hint">一般跨裝置使用不需要這裡。JSON、房規／生活專長、WoW 或救援資料時再展開。</p>
+          <label className="upload-label">選擇原生角色 JSON，儲存至雲端
+            <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
+          </label>
+          <div className="local-roster"><p className="hint" role="note">2014／2024 原版可使用自動同步；2024 生活專長／房規與 WoW DLC 仍由此頁明確手動儲存。不同模式不得覆寫同一角色 ID；WoW 必須先具備戰役授權。</p><div className="local-heading"><h3>這台裝置的本機角色 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>加入可支援角色</button></div>
+            {localCharacters.length===0?<p className="empty">此網域尚未找到可直接讀取的 v9-v12 角色，本機資料不受影響。</p>:
+            <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions"><button type="button" disabled={pending||!manualUploadEligible(c.id)} title={!manualUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>手動儲存到雲端</button></div></article>)}</div>}
+          </div>
+        </details>
       </section>
       <section className="panel" id="wow-campaign-list"><h2>跑團戰役與 DM</h2>
         {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><button disabled={pending||campaignName.trim().length<2} onClick={()=>void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立")}>建立戰役</button></div>}
