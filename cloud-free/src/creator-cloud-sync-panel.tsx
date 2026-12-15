@@ -31,6 +31,14 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const live=useRef(false),run=useRef(false),binding=useRef<Active|null>(null);
   const latestRows=useRef(rows);latestRows.current=rows;
   const paused=useRef(false),tickRef=useRef<()=>void>(()=>{});
+  const retryAt=useRef(0);
+  const [networkPending,setNetworkPending]=useState(false);
+  const deferNetwork=()=>{
+    retryAt.current=Date.now()+3000;
+    setNetworkPending(true);
+  };
+  const networkError=(e:unknown)=>e instanceof TypeError&&/^(failed to fetch|networkerror when attempting to fetch resource\.?|load failed|network request failed)$/i.test(e.message);
+
   const activeEditor=()=>!!openNative&&!!document.activeElement?.matches("main input:not([type=button]):not([type=checkbox]):not([type=radio]),main textarea,main select,main [contenteditable=true]");
   const refreshGuard=(id:string,flush:boolean)=>{
     if(!snapshotNative)return undefined;
@@ -63,6 +71,10 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   };
   const failure=(e:unknown)=>{
     if(!current())return;
+    // Only retry a recognized transport failure for an already bound role.
+    // A semantic refusal, revision conflict or owner change must still stop.
+    if(binding.current&&networkError(e)){deferNetwork();return;}
+    setNetworkPending(false);retryAt.current=0;
     paused.current=true;setBinding(null);
     const m=String(e);
     setNotice(m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色使用尚未開放自動同步的規則，已停止同步。本機資料仍保留；可至雲端角色庫使用「存回本機角色庫」備份，再使用手動儲存。":
@@ -72,7 +84,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const activate=async(id:string,remote=false,resuming=false)=>{
     if(run.current||!current())return;
     const previous=binding.current;
-    paused.current=false;run.current=true;setBusy(true);
+    paused.current=false;retryAt.current=0;setNetworkPending(false);run.current=true;setBusy(true);
     try{
       if(!resuming){
         prepareNative?.();
@@ -101,6 +113,11 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     const tick=async()=>{
       let b=binding.current;
       if(run.current||!current()||paused.current)return;
+      if(!navigator.onLine){
+        if(b)deferNetwork();
+        return;
+      }
+      if(Date.now()<retryAt.current)return;
       const id=localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY);
       if(openNative&&b&&id!==b.id){
         // Normal roster navigation has already saved the old character. Finish
@@ -126,7 +143,10 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       }
       const raw=localStorage.getItem(characterStorageKey(b.id));
       const newer=latestRows.current.some(r=>r.characterId===b.id&&r.revision>b!.revision);
-      if(!newer&&raw===b.raw)return;
+      if(!newer&&raw===b.raw){
+        setNetworkPending(false);retryAt.current=0;
+        return;
+      }
       // Let active text/number input complete before replacing the native view.
       if(newer&&activeEditor())return;
       run.current=true;
@@ -145,12 +165,16 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
         if(!current()||binding.current!==b)return;
         if(refreshed)openNative?.(result.characterId);
         setBinding({id:b.id,revision:result.revision,raw:refreshed?result.originalJson:(raw??result.originalJson)});
+        setNetworkPending(false);retryAt.current=0;
         if(result.revision!==b.revision)setNotice("\u5df2\u540c\u6b65\u81f3\u96f2\u7aef\u7248\u672c "+result.revision+"\u3002");
       }catch(e){if(binding.current===b)failure(e);}
       finally{run.current=false;}
     };
     tickRef.current=()=>void tick();
     const storage=()=>{refresh();void tick();};
+    const online=()=>{retryAt.current=0;void tick();};
+    const offline=()=>{if(binding.current&&!paused.current)deferNetwork();};
+    window.addEventListener("online",online);window.addEventListener("offline",offline);
     window.addEventListener("focus",storage);window.addEventListener("storage",storage);
     document.addEventListener("visibilitychange",storage);
     const timer=window.setInterval(()=>void tick(),1200);
@@ -160,15 +184,15 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       if(prior?.owner===owner&&typeof prior.id==="string"&&boundOwner(localStorage,prior.id)===owner&&(!openNative||localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY)===prior.id))void activate(prior.id,false,true);
       else {sessionStorage.removeItem(sessionKey);void tick();}
     }catch{sessionStorage.removeItem(sessionKey);}
-    return()=>{live.current=false;binding.current=null;clearInterval(timer);tickRef.current=()=>{};window.removeEventListener("focus",storage);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",storage);};
+    return()=>{live.current=false;binding.current=null;clearInterval(timer);tickRef.current=()=>{};window.removeEventListener("online",online);window.removeEventListener("offline",offline);window.removeEventListener("focus",storage);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",storage);};
   },[owner]);
   useEffect(()=>{refresh();},[refreshVersion]);
   useEffect(()=>{tickRef.current();},[rows]);
   const newer=active?Math.max(active.revision,...rows.filter(r=>r.characterId===active.id).map(r=>r.revision)):0;
   useEffect(()=>{
-    const attention=!!active&&newer>active.revision||/已停止同步|尚未確認/.test(notice);
+    const attention=networkPending||!!active&&newer>active.revision||/已停止同步|尚未確認/.test(notice);
     onSyncStatus?.(attention?"attention":active?"active":"idle");
-  },[active,newer,notice,onSyncStatus]);
+  },[active,newer,notice,networkPending,onSyncStatus]);
   useEffect(()=>()=>onSyncStatus?.("idle"),[onSyncStatus]);
   return <section className="panel" aria-label="角色自動雲端同步">
     <h2>角色自動雲端同步</h2>
@@ -183,8 +207,9 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     {active&&<div><strong>自動同步中 · 修訂 {active.revision}</strong>
       {newer>active.revision&&<p role="status">\u6b63\u5728\u8b80\u53d6\u5176\u4ed6\u88dd\u7f6e\u7684\u66f4\u65b0\u2026\u4e0d\u6703\u8986\u84cb\u5c1a\u672a\u540c\u6b65\u7684\u7de8\u8f2f\u3002</p>}
       {!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟創角器（新分頁）</a>}
-      <button type="button" onClick={()=>{paused.current=true;setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
+      <button type="button" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("已停止後續自動同步；已送出的儲存請求可能仍會完成。");}}>停止同步</button>
     </div>}
+    {networkPending&&<p role="status">連線暫時中斷，修改保留在本機。網路恢復後自動重試，如有版本衝突將停止並保留雙方資料。</p>}
     {notice&&<p role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;
 }
