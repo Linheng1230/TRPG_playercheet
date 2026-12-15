@@ -122,6 +122,12 @@ function formatCost(cost) {
 // Concise Traditional Chinese material names checked against the SRD 5.2.1.
 // https://www.dndbeyond.com/srd — names below are localized, not imported prose.
 const verifiedMaterialLabels = Object.freeze({
+  "revivify": "一顆鑽石",
+  "raise-dead": "一顆鑽石",
+  "resurrection": "一顆鑽石",
+  "true-resurrection": "鑽石",
+  "reincarnate": "珍稀油料",
+  "greater-restoration": "鑽石粉末",
   "identify": "珍珠",
   "illusory-script": "墨水",
   "protection-from-evil-and-good": "一瓶聖水",

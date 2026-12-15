@@ -43,6 +43,12 @@ assert.match(row("leomunds-secret-chest")[11],/寶箱至少 5000 金幣，同材
 assert.match(row("legend-lore")[11],/薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗/);
 assert.match(row("clone")[11],/鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗/);
 assert.match(row("astral-projection")[11],/每名目標各需.*1000 金幣.*100 金幣.*兩者皆消耗/);
+assert.match(row("revivify")[11],/一顆鑽石、價值至少 300 金幣、會消耗/);
+assert.match(row("raise-dead")[11],/一顆鑽石、價值至少 500 金幣、會消耗/);
+assert.match(row("resurrection")[11],/一顆鑽石、價值至少 1000 金幣、會消耗/);
+assert.match(row("true-resurrection")[11],/鑽石、價值至少 25000 金幣、會消耗/);
+assert.match(row("reincarnate")[11],/珍稀油料、價值至少 1000 金幣、會消耗/);
+assert.match(row("greater-restoration")[11],/鑽石粉末、價值至少 100 金幣、會消耗/);
 assert.equal(row("illusory-script")[8],"BKW");
 assert.equal(row("planar-binding")[8],"BCDKW");
 const formFallbackCases=[
