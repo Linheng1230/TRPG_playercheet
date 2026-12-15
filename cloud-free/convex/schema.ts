@@ -72,6 +72,8 @@ export default defineSchema({
     createdAt: v.number(),
     expiresAt: v.number(),
     revokedAt: v.optional(v.number()),
+    // Legacy one-use marker retained for schema/backward compatibility only.
+    // Current join logic deliberately ignores it; invites are reusable until expiry/revocation.
     usedAt: v.optional(v.number()),
   })
     .index("by_hash", ["codeHash"])

@@ -38,6 +38,7 @@ const usersSource=fs.readFileSync("convex/users.ts","utf8");
 check("5-character cryptographic invitation generator",vaultSource.includes("makeInviteCode") && inviteSource.includes("INVITE_LENGTH = 5") && inviteSource.includes("getRandomValues") && inviteSource.includes("UNBIASED_BYTE_LIMIT"));
 check("legacy long invite compatibility",inviteSource.includes("{64}"));
 check("persistent transactional join attempts",schema.includes("inviteJoinAttempts") && ca.includes("advanceInviteBudget") && ca.includes("status:\"rate_limited\""));
+check("reusable campaign invitations",ca.includes("invite.revokedAt") && ca.includes("invite.expiresAt <= now") && !ca.includes("invite.usedAt") && !ca.includes("{usedAt:now}"));
 check("server-enforced GM only creation",ca.includes("requireGameMaster(ctx)") && fs.readFileSync("convex/lib/authz.ts","utf8").includes('user?.role !== "admin"') && !usersSource.includes('role: "admin"'));
 check("server-projected cloud character names",c.includes("displayName: characterDisplayName(originalJson)") && ca.includes("displayName:characterDisplayName(character.originalJson)"));
 check("explicit share after joining",vaultSource.includes("setSelectedCampaign(String(result.campaignId))") && vaultSource.includes("分享給 DM"));

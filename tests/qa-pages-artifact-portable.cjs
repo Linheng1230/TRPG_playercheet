@@ -47,7 +47,13 @@ assert(compiled.includes("註冊成功後，自動把這個瀏覽器已有的角
 assert(compiled.includes("合併本機角色到雲端"),"Existing-account one-click merge is missing from deployed bundle");
 assert(compiled.includes("開啟角色"),"One-click open of cloud character must be in shipped bundle");
 assert(compiled.includes("5 碼英數邀請碼"),"Five-character campaign code UI must be in shipped bundle");
+const currentVaultAsset=fs.readFileSync(path.join(output,"cloud-vault/index.html"),"utf8").match(/assets\/(vault-[^"'?]+\.js)/)?.[1];
+assert(currentVaultAsset,"Current vault JavaScript entry missing");
+const currentVaultCompiled=fs.readFileSync(path.join(output,"cloud-vault/assets",currentVaultAsset),"utf8");
+assert(currentVaultCompiled.includes("同一組可供所有玩家重複加入"),"Reusable multi-player campaign invite copy must ship in current vault entry");
+assert(!currentVaultCompiled.includes("一次性且 24 小時內有效"),"Current vault entry must not ship obsolete single-use invitation copy");
 const backendJoinContract=fs.readFileSync(path.join(root,"cloud-free/convex/campaigns.ts"),"utf8");
+assert(!backendJoinContract.includes("invite.usedAt")&&!backendJoinContract.includes("{usedAt:now}"),"Campaign invite must not be consumed after one player joins");
 assert(compiled.includes('clientProtocol:"v2"'),"Compiled Pages must send join protocol v2 before the backend starts returning structured status results");
 assert(backendJoinContract.includes('if (clientProtocol !== "v2") throw new Error("CLIENT_UPDATE_REQUIRED")'),
   "Backend-first rollout must reject older Pages clients instead of falsely claiming invite join success");
