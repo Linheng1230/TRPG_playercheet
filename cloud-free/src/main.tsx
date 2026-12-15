@@ -370,13 +370,19 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items campaign-list">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item campaign-player-card" key={c._id}><div><span className="campaign-role-badge">玩家</span><strong>{c.name}</strong></div><div className="actions"><button onClick={()=>openSharePanel(c._id)}>分享角色給 DM</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出戰役</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item campaign-player-card" key={c._id}><div><span className="campaign-role-badge">玩家</span><strong>{c.name}</strong></div><div className="actions"><CampaignShareButton campaignId={c._id} onOpen={()=>openSharePanel(c._id)}/><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出戰役</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
         {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>String(c._id)===String(dmCampaign)) && <DmPanel key={dmCampaign} campaignId={dmCampaign} initialCharacterId={String(dmCampaign)===dmCampaignIntent?dmCharacterIntent:""} onClose={closeDmPanel}/>}
       </section>
     </main></>;
+}
+
+function CampaignShareButton({campaignId,onOpen}:{campaignId:string;onOpen:()=>void}) {
+  const shares=useQuery(anyApi.campaigns.myShares,{campaignId}) as AnyDoc[]|undefined;
+  const count=shares?.length??0;
+  return <button className={`campaign-share-button${count>0?" has-shares":""}`} type="button" onClick={onOpen} aria-label={shares===undefined?"正在讀取角色分享狀態":`分享角色給 DM，目前已分享 ${count} 位`}>分享角色給 DM <span className="campaign-share-count">{shares===undefined?"…":count}</span></button>;
 }
 
 function CampaignRosterButton({campaignId,onOpen}:{campaignId:string;onOpen:()=>void}) {
