@@ -7,7 +7,7 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "09dc6f8392482cd3d40cf99d7bacfaec3d36ba651b4611148f4a4a994620547c",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "ce4e0150e245f6b0fd85f8dcea176cabd986366a92c455af910278b27fc9a93c",
+    "cloud-free/src/main.tsx": "22cf0909f2300c520e4986da503d833d3959fa4474fd9dc0de7dcd295293815e",
     "cloud-free/src/manual-cloud-upload.ts": "ba54e55492f3a3ca82811c698beae811abd188bbbb26f922358f1a120e8ec481",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
     "cloud-free/src/dm-character-sheet.tsx": "3b2e2115149c9ddffd33b6635f1945184fd48c8db013dbcc13cd20729f390db9",
@@ -83,12 +83,14 @@
     "assets/vault-b559de7be8bc.js",
     "assets/vault-34bcc1bb17e4.css",
     "assets/vault-410dac346fa5.js",
-    "assets/vault-12d50cb8177a.css"
+    "assets/vault-12d50cb8177a.css",
+    "assets/vault-109cf0612b7b.js",
+    "assets/vault-0c8e3a916107.css"
   ],
   "files": [
     {
       "file": "index.html",
-      "sha256": "4fadfa6d1a42f3104e5b5433e9f8e1485bc28072c04fda67f1e2601d9d0ef78a"
+      "sha256": "7331ee86dffd1a410ae4e60ebe8bc8104bd632af3e710f7dc99c8d674594cec3"
     },
     {
       "file": "creator-bridge.html",
@@ -377,6 +379,14 @@
     {
       "file": "assets/vault-109cf0612b7b.js",
       "sha256": "109cf0612b7b00654ce41d86c178576f544c0dd06c66e91eb4e16d1f80772c51"
+    },
+    {
+      "file": "assets/vault-8f948055a481.css",
+      "sha256": "8f948055a48169c8c178181381932dc9ea49ee318fd662000d0f19ff93bfa6ef"
+    },
+    {
+      "file": "assets/vault-f8aa5159dde7.js",
+      "sha256": "f8aa5159dde785c02d4123ee0002a9af3564631799be0a8e03c022215488304f"
     }
   ]
 }
