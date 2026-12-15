@@ -180,6 +180,7 @@ fs.mkdirSync(output,{recursive:true});
     });
     assert(guideRail.scrollTop>0&&guideRail.visible,"guided target inside sticky rail must be revealed "+JSON.stringify(guideRail));
     await rest.evaluate(el=>el.classList.remove("dnd5r-guide-focus"));
+    assert.deepEqual(errors,[],"guided sticky-rail scroll must not emit page errors");
    }
    if(width>=850){
     const flow=await page.evaluate(()=>{
