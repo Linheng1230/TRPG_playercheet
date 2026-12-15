@@ -25,6 +25,10 @@ assert.equal(row("summon-dragon")[10],"60 呎");
 assert.deepEqual(row("summon-dragon")[14].r,["point","feet",60]);
 assert.equal(row("summon-beast")[10],"90 呎");
 assert.equal(row("summon-elemental")[10],"90 呎");
+assert.match(row("find-familiar")[11],/燃燒的薰香、價值至少 10 金幣、會消耗/);
+assert.match(row("summon-dragon")[11],/刻有龍圖樣的物品、價值至少 500 金幣/);
+assert.doesNotMatch(row("summon-dragon")[11],/會消耗/);
+assert.doesNotMatch(row("find-steed")[11],/材料/);
 assert.equal(row("sending")[12],"即效","Sending is a different spell");
 assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
