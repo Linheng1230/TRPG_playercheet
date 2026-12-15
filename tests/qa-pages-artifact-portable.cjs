@@ -52,6 +52,8 @@ assert(currentVaultAsset,"Current vault JavaScript entry missing");
 const currentVaultCompiled=fs.readFileSync(path.join(output,"cloud-vault/assets",currentVaultAsset),"utf8");
 assert(currentVaultCompiled.includes("同一組邀請碼可以給整團使用"),"Reusable multi-player campaign invite copy must ship in current vault entry");
 assert(currentVaultCompiled.includes("取得多人邀請碼"),"GM reusable invite primary action must ship");
+assert(currentVaultCompiled.includes("換新碼並停用舊碼"),"GM must be able to rotate a campaign invite safely");
+assert(currentVaultCompiled.includes("只保留最新一組"),"GM must be able to clean duplicate active invites");
 assert(currentVaultCompiled.includes("管理有效邀請碼"),"GM active invite management must ship");
 assert(currentVaultCompiled.includes("分享給玩家"),"GM invite share action must ship");
 assert(currentVaultCompiled.includes("複製邀請連結"),"GM one-tap campaign invite link must ship");
@@ -62,6 +64,7 @@ assert(currentVaultCompiled.includes("分享角色給 DM"),"Player campaign card
 assert(currentVaultCompiled.includes("分享哪些角色給 DM"),"Expanded share panel must state its purpose clearly");
 assert(currentVaultCompiled.includes("一鍵分享這位角色給 DM"),"Single-character accounts must get a safe one-tap share shortcut");
 assert(currentVaultCompiled.includes("已分享 "), "Share panel must expose explicit shared-character count");
+assert(currentVaultCompiled.includes("已分享・點此撤銷"),"Shared-role rows must expose an explicit reversible state");
 assert(currentVaultCompiled.includes("團員角色"),"GM campaign card must expose the compact roster action");
 assert(currentVaultCompiled.includes("campaign-roster-count"),"GM campaign card must expose the live shared-role count badge");
 assert(currentVaultCompiled.includes("campaign-share-panel"),"Join/share flow must ship the focused share-panel anchor");
