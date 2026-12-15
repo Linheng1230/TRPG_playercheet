@@ -148,6 +148,7 @@ describe("four-mode local-only fail-closed source gate",()=>{
   ["Life v11",{v:11,houseBoonLifeNoAsi:true}],
   ["WoW class v10",{v:10,dlcId:"wow-2026",wowClassId:"monk",wowSpecializationId:"monk.brewmaster"}],
   ["House-only method v10",{v:10,method:"double-ordered"}],
+  ["Legacy House marker v10",{v:10,asi:{"4":{t:"feat",houseFeatMode:"house-2024-life-no-ability-increase"}}}],
   ["WoW lineage v10",{v:10,spChoices:{wowOriginId:"elf:wowsptBloodElf00"}}],
  ] as const;
  for(const [mode,ext] of blocked){

@@ -76,6 +76,8 @@ export function isNativeCloudSyncEligible(raw:string):boolean{
     const save=JSON.parse(raw) as Record<string,unknown>;
     const choices=save.spChoices;
     const origin=choices&&typeof choices==="object"&&!Array.isArray(choices)?choices as Record<string,unknown>:null;
+    const asi=save.asi&&typeof save.asi==="object"&&!Array.isArray(save.asi)?save.asi as Record<string,unknown>:{};
+    if(Object.values(asi).some(v=>v&&typeof v==="object"&&!Array.isArray(v)&&(v as Record<string,unknown>).houseFeatMode==="house-2024-life-no-ability-increase"))return false;
     return cloudModeIdentity(raw)===c.ruleset+":core"&&save.method!=="double-ordered"&&save.houseP0==null&&save.houseBoonLifeNoAsi!==true&&
       save.dlcId==null&&save.wowClassId==null&&save.wowSpecializationId==null&&save.wowProvider==null&&
       origin?.wowOriginId==null&&origin?.wowOriginFactionId==null;
