@@ -257,7 +257,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         }
       }
       throw Error("邀請碼重複，請再次按下產生邀請碼。");
-    },"已建立五碼英數邀請碼（一次性、有效 24 小時），請複製給玩家。");
+    },"已建立五碼英數邀請碼（多人可共用、有效 24 小時），可直接傳給所有玩家。");
   };
   const joinByInvite=async()=>{
     if(pending)return;
@@ -268,7 +268,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       const result=await join({codeHash:await sha256(normalized),clientProtocol:"v2"});
       if(result.status==="rate_limited")throw Error("邀請碼嘗試次數過多，請 10 分鐘後再試。");
       if(result.status==="owner")throw Error("你已經是這個戰役的 GM，不需要加入。");
-      if(result.status!=="joined"||!result.campaignId)throw Error("邀請碼無效、已使用或已過期，請向 GM 索取新碼。");
+      if(result.status!=="joined"||!result.campaignId)throw Error("邀請碼無效、已撤銷或已過期，請向 GM 確認目前使用的邀請碼。");
       setInviteCode("");
       setSelectedCampaign(String(result.campaignId));
       setMessage("已加入戰役！請在下方選擇要分享給 DM 的角色。");
@@ -316,10 +316,10 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         {myRole==="admin"&&<div className="inline-form"><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱（由 GM 建立）" aria-label="戰役名稱"/><button disabled={pending||campaignName.trim().length<2} onClick={()=>void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立")}>建立戰役</button></div>}
         {myRole!=="admin"&&<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；僅已授權的 GM 帳號能建立新戰役。</p>}
         <div className="inline-form"><input value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="5 碼英數邀請碼" aria-label="戰役邀請碼" autoComplete="off"/><button disabled={pending||!inviteCode.trim()} onClick={()=>void joinByInvite()}>加入戰役</button></div>
-        <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），一次性且 24 小時內有效；舊版長邀請碼在有效期內仍可使用。</p>
-        {latestCode&&<div className="notice"><strong>新邀請碼（只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
+        <p className="hint">邀請碼為 5 碼英文字母＋數字（不分大小寫），<strong>同一組可供所有玩家重複加入</strong>，有效 24 小時；GM 撤銷或到期後才會失效。舊版長邀請碼在有效期內仍可使用。</p>
+        {latestCode&&<div className="notice"><strong>戰役邀請碼（此碼可給所有玩家使用；明碼只顯示這一次）</strong><code>{latestCode}</code><button onClick={()=>void navigator.clipboard.writeText(latestCode)}>複製</button><button className="text-link" onClick={()=>setLatestCode("")}>關閉</button></div>}
         <h3>我主持的戰役</h3><div className="items">
-          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生一次性邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
+          {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item" key={c._id}><strong>{c.name}</strong><div className="actions"><button disabled={pending} onClick={()=>void createInvite(c._id)}>產生多人邀請碼</button><button onClick={()=>setDmCampaign(c._id)}>DM 團員角色</button></div><WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} /></article>)}
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items">

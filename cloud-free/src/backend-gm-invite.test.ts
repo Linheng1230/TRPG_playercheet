@@ -1,11 +1,11 @@
 import {afterEach,describe,expect,it,vi} from "vitest";
 vi.mock("@convex-dev/auth/server",()=>({
-  getAuthUserId:vi.fn(async()=>"u_test"),
+  getAuthUserId:vi.fn(async(ctx:{authUserId?:string})=>ctx.authUserId??"u_test"),
 }));
 import {create,join} from "../convex/campaigns";
 
 /** Deterministic in-memory transaction stub; exercises the actual exported handlers. */
-function fakeCampaignDb(role:"admin"|"user"="user"){
+function fakeCampaignDb(role:"admin"|"user"="user",userId="u_test",sharedInvite:Record<string,unknown>|null=null){
   let seq=0;
   const state:{
     role:"admin"|"user";
@@ -13,10 +13,10 @@ function fakeCampaignDb(role:"admin"|"user"="user"){
     invites:Record<string,unknown>|null;
     membership:Record<string,unknown>|null;
     writes:{table:string;value:unknown}[];
-  }={role,attempts:null,invites:null,membership:null,writes:[]};
+  }={role,attempts:null,invites:sharedInvite,membership:null,writes:[]};
   const db={
     get:async(id:string)=>{
-      if(id==="u_test")return {role:state.role};
+      if(id===userId)return {role:state.role};
       if(id==="campaign_a")return {_id:"campaign_a",ownerId:"owner_admin",name:"Test"};
       return null;
     },
@@ -43,7 +43,7 @@ function fakeCampaignDb(role:"admin"|"user"="user"){
       if(state.invites?._id===id)Object.assign(state.invites,value);
     },
   };
-  return {ctx:{db} as {db:typeof db},state};
+  return {ctx:{db,authUserId:userId} as {db:typeof db;authUserId:string},state};
 }
 afterEach(()=>vi.useRealTimers());
 describe("actual Convex GM creation handler",()=>{
@@ -81,15 +81,32 @@ describe("actual Convex invite join handler",()=>{
       .toEqual({status:"invalid"});
     expect(state.attempts?.attempts).toBe(1);
   });
-  it("joins a valid invitation atomically and does not auto-share any character",async()=>{
+  it("keeps one invite reusable and membership creation idempotent",async()=>{
     vi.useFakeTimers();vi.setSystemTime(2000000);
     const {ctx,state}=fakeCampaignDb("user");
-    state.invites={_id:"invite_a",campaignId:"campaign_a",expiresAt:Date.now()+80000};
+    // usedAt simulates a code consumed by an earlier player under the legacy one-use backend.
+    state.invites={_id:"invite_a",campaignId:"campaign_a",expiresAt:Date.now()+80000,usedAt:Date.now()-1000};
     expect(await (join as any)._handler(ctx,{codeHash:"b".repeat(64),clientProtocol:"v2"}))
       .toEqual({status:"joined",campaignId:"campaign_a"});
-    expect(state.writes.some(x=>x.table==="memberships")).toBe(true);
-    expect(state.writes.some(x=>x.table==="patch:invite_a")).toBe(true);
+    expect(await (join as any)._handler(ctx,{codeHash:"b".repeat(64),clientProtocol:"v2"}))
+      .toEqual({status:"joined",campaignId:"campaign_a"});
+    expect(state.writes.filter(x=>x.table==="memberships")).toHaveLength(1);
+    expect(state.writes.some(x=>x.table==="patch:invite_a")).toBe(false);
     expect(state.writes.some(x=>x.table==="characterShares")).toBe(false);
+  });
+  it("admits two different players with the same reusable invitation",async()=>{
+    vi.useFakeTimers();vi.setSystemTime(2000000);
+    const sharedInvite={_id:"invite_shared",campaignId:"campaign_a",expiresAt:Date.now()+80000,usedAt:Date.now()-1000};
+    const first=fakeCampaignDb("user","u_player_a",sharedInvite);
+    const second=fakeCampaignDb("user","u_player_b",sharedInvite);
+    expect(await (join as any)._handler(first.ctx,{codeHash:"c".repeat(64),clientProtocol:"v2"}))
+      .toEqual({status:"joined",campaignId:"campaign_a"});
+    expect(await (join as any)._handler(second.ctx,{codeHash:"c".repeat(64),clientProtocol:"v2"}))
+      .toEqual({status:"joined",campaignId:"campaign_a"});
+    expect(first.state.writes.filter(x=>x.table==="memberships")).toHaveLength(1);
+    expect(second.state.writes.filter(x=>x.table==="memberships")).toHaveLength(1);
+    expect(first.state.writes.some(x=>x.table==="patch:invite_shared")).toBe(false);
+    expect(second.state.writes.some(x=>x.table==="patch:invite_shared")).toBe(false);
   });
   it("returns owner status and does not consume an invite or share",async()=>{
     vi.useFakeTimers();vi.setSystemTime(2000000);

@@ -88,18 +88,20 @@ try {
   assert.equal(latest?.revision,2);
   assert.equal(JSON.parse((await bSecondDevice.query(api.characters.getMineForDownload,{id:cb.id})).originalJson).play.hp,13);
  });
- await test("A creates campaign and single-use invitation",async()=>{
+ await test("A creates campaign and reusable invitation",async()=>{
   campaign=await a.mutation(api.campaigns.create,{name:"Convex QA "+suffix});
   code=randomBytes(32).toString("hex");
   const codeHash=createHash("sha256").update(code).digest("hex");
   await a.mutation(api.campaigns.issueInvite,{campaignId:campaign,codeHash,expiresAt:Date.now()+3600000});
-  // A stale client cannot silently consume this invitation; V2 is mandatory.
+  // A stale client cannot silently redeem this invitation; V2 is mandatory.
   await rejected(()=>b.mutation(api.campaigns.join,{codeHash}));
   const joined=await b.mutation(api.campaigns.join,{codeHash,clientProtocol:"v2"});
   assert.equal(joined.status,"joined");
   assert.equal(joined.campaignId,campaign);
-  // The V2 API returns an explicit invalid status rather than throwing on replay.
-  assert.equal((await b.mutation(api.campaigns.join,{codeHash,clientProtocol:"v2"})).status,"invalid");
+  // Reusing the same code by an existing member is safe and idempotent.
+  const replay=await b.mutation(api.campaigns.join,{codeHash,clientProtocol:"v2"});
+  assert.equal(replay.status,"joined");
+  assert.equal(replay.campaignId,campaign);
  });
  await test("B cannot read DM roster before sharing or invoke DM endpoint",async()=>{
   assert.deepEqual(await a.query(api.campaigns.dmRoster,{campaignId:campaign}),[]);

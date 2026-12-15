@@ -29,6 +29,10 @@
       "syntaxErrors": 0
     },
     {
+      "name": "convex/wowRules.ts",
+      "syntaxErrors": 0
+    },
+    {
       "name": "convex/lib/authz.ts",
       "syntaxErrors": 0
     },
@@ -39,10 +43,14 @@
     {
       "name": "convex/lib/inviteCodes.ts",
       "syntaxErrors": 0
+    },
+    {
+      "name": "convex/lib/wowPrivateManifest.ts",
+      "syntaxErrors": 0
     }
   ],
   "failures": [],
   "warning": "Static TS transpile and source invariants only, no authenticated Convex backend tested.",
-  "totalChecks": 25,
-  "passedChecks": 25
+  "totalChecks": 34,
+  "passedChecks": 34
 }

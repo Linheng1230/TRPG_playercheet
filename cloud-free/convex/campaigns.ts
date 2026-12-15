@@ -81,15 +81,18 @@ export const join = mutation({
     if (!/^[a-f0-9]{64}$/.test(codeHash)) return {status:"invalid" as const};
     const invite = await ctx.db.query("campaignInvites")
       .withIndex("by_hash", q => q.eq("codeHash", codeHash)).unique();
-    if (!invite || invite.revokedAt || invite.usedAt || invite.expiresAt <= now)
+    // Invitations are campaign entry links, not consumable tickets. Legacy rows may
+    // still carry usedAt from the former one-use implementation; ignore it so the
+    // same unexpired, non-revoked code can admit the whole table.
+    if (!invite || invite.revokedAt || invite.expiresAt <= now)
       return {status:"invalid" as const};
     const campaign = await ctx.db.get(invite.campaignId);
     if (!campaign) return {status:"invalid" as const};
     if (campaign.ownerId === uid) return {status:"owner" as const};
     const existing = await ctx.db.query("memberships")
       .withIndex("by_campaign_user", q => q.eq("campaignId", campaign._id).eq("userId", uid)).unique();
+    // Re-entering the same reusable code is idempotent for an existing member.
     if (!existing) await ctx.db.insert("memberships", {campaignId:campaign._id,userId:uid,joinedAt:now});
-    await ctx.db.patch(invite._id, {usedAt:now}); // atomic one-use
     return {status:"joined" as const,campaignId:campaign._id};
   }
 });
