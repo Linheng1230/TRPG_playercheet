@@ -115,6 +115,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.evaluate(()=>document.activeElement.id),"houseProfessionSecondary");
   assert.equal(await page.locator('[data-profession-card="alchemy"]').getAttribute("data-role"),"primary");
   assert.equal(await page.locator('[data-profession-card="gathering"]').getAttribute("data-role"),"secondary");
+  const artRows=await page.locator('[data-profession-card]').evaluateAll(cards=>{const rows=new Map();for(const c of cards){const b=c.getBoundingClientRect(),a=c.querySelector('.hp-card-art5r').getBoundingClientRect(),key=Math.round(b.top);const row=rows.get(key)||[];row.push(a.top-b.top);rows.set(key,row);}return [...rows.values()];});
+  for(const row of artRows)assert.ok(Math.max(...row)-Math.min(...row)<=1,`selection badges shift art within a row: ${row}`);
   const selection={primary:"alchemy",secondary:"gathering"};
   assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
