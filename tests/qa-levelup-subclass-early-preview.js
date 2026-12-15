@@ -5,7 +5,7 @@ const server=http.createServer((req,res)=>{
  const f=path.resolve(root,decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname).replace(/^\/+/,"")||"index.html");
  if(!f.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  fs.readFile(f,(e,b)=>{if(e){res.writeHead(404).end();return;}
- res.writeHead(200,{"Content-Type":f.endsWith(".js")?"text/javascript; charset=utf-8":f.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream"});res.end(b);});
+ res.writeHead(200,{"Content-Type":f.endsWith(".js")?"text/javascript; charset=utf-8":f.endsWith(".html")?"text/html; charset=utf-8":f.endsWith(".css")?"text/css; charset=utf-8":"application/octet-stream"});res.end(b);});
 });
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
