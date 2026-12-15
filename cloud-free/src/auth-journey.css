@@ -16,3 +16,8 @@
 .journey-auth-guest strong,.journey-auth-guest p{flex-basis:100%;margin:0}
 .journey-auth-panel .journey-auth-guest a{display:inline-flex;align-items:center;min-height:44px;color:#38553c;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:360px){.journey-auth-heading img{width:55px;height:55px;flex-basis:55px}.journey-auth-wrap.auth-wrap{padding:10px}.journey-auth-panel .journey-auth-guest a{flex-basis:100%;min-height:38px}}
+
+.journey-auth-recommended{display:inline-flex;align-items:center;margin:0 0 8px;padding:3px 8px;border-radius:999px;background:#38553c;color:#fffdf5;font-size:12px;font-weight:800;letter-spacing:.03em}
+.journey-legacy-toggle{display:block;margin:12px auto 0!important;min-height:40px!important;font-weight:700}
+.journey-legacy-auth{margin-top:8px;padding:0 2px}
+.journey-auth-panel .journey-google-option strong{color:#334a36}

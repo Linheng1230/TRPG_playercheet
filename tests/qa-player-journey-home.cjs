@@ -119,15 +119,28 @@ const modeKey="dnd5r:first-visit:mode:v1";
     await page.locator("#closeRuleset").click();await page.locator("#classGrid .pick-card").first().waitFor({state:"visible"});
     if(process.env.QA_PACKAGE){
      await page.goto(base+"cloud-vault/",{waitUntil:"domcontentloaded"});
-     const google=page.getByRole("button",{name:"使用 Google 登入",exact:true});
-     await google.waitFor({state:"visible",timeout:20000});const info=await page.evaluate(()=>{
+     const google=page.getByRole("button",{name:"使用 Google 登入並同步角色",exact:true});
+     await google.waitFor({state:"visible",timeout:20000});
+     const beforeLegacy=await page.evaluate(()=>({
+      overflow:document.documentElement.scrollWidth-innerWidth,
+      googleHeight:document.querySelector(".journey-google-button")?.getBoundingClientRect().height||0,
+      recommended:!!document.querySelector(".journey-auth-recommended"),
+      username:!!document.querySelector('input[name="username"]'),
+      password:!!document.querySelector('input[type=password]'),
+      guest:document.querySelector(".journey-auth-guest a[href='../home.html']")?.textContent,
+      oldNav:document.querySelectorAll(".auth-wrap>.site-account-links").length,
+      art:document.querySelector(".journey-auth-heading img")?.naturalWidth
+     }));
+     assert(beforeLegacy.googleHeight>=44&&beforeLegacy.recommended&&!beforeLegacy.username&&!beforeLegacy.password&&beforeLegacy.guest&&beforeLegacy.oldNav===0&&beforeLegacy.art>0&&beforeLegacy.overflow<=1,JSON.stringify(beforeLegacy));
+     await page.getByRole("button",{name:"我以前使用帳號密碼登入"}).click();
+     const info=await page.evaluate(()=>{
       const g=document.querySelector(".journey-google-button"),u=document.querySelector('input[name="username"]');
-      return {overflow:document.documentElement.scrollWidth-innerWidth,googleFirst:g.getBoundingClientRect().top<u.getBoundingClientRect().top,googleHeight:g.getBoundingClientRect().height,password:!!document.querySelector('input[type=password]'),guest:document.querySelector(".journey-auth-guest a[href='../home.html']")?.textContent,oldNav:document.querySelectorAll(".auth-wrap>.site-account-links").length,art:document.querySelector(".journey-auth-heading img")?.naturalWidth};
+      return {overflow:document.documentElement.scrollWidth-innerWidth,googleFirst:!!g&&!!u&&g.getBoundingClientRect().top<u.getBoundingClientRect().top,password:!!document.querySelector('input[type=password]')};
      });
-     assert(info.googleFirst&&info.googleHeight>=44&&info.password&&info.guest&&info.oldNav===0&&info.art>0&&info.overflow<=1,JSON.stringify(info));
+     assert(info.googleFirst&&info.password&&info.overflow<=1,JSON.stringify(info));
      await page.screenshot({path:path.join(out,"login-"+width+".png"),fullPage:true});
-     await page.getByRole("button",{name:"沒有帳號？建立新帳號"}).click();assert.equal(await page.locator('input[type=password]').getAttribute("autocomplete"),"new-password");
-     await page.getByRole("button",{name:"已有帳號？返回登入"}).click();assert.equal(await page.locator('input[type=password]').getAttribute("autocomplete"),"current-password");
+     await page.getByRole("button",{name:"沒有舊帳號？建立帳密帳號"}).click();assert.equal(await page.locator('input[type=password]').getAttribute("autocomplete"),"new-password");
+     await page.getByRole("button",{name:"已有帳密帳號？返回登入"}).click();assert.equal(await page.locator('input[type=password]').getAttribute("autocomplete"),"current-password");
      await page.getByRole("link",{name:"回冒險首頁"}).click();await page.waitForURL(/home\.html/);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
