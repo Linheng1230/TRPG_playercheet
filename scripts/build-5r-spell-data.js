@@ -131,12 +131,26 @@ const verifiedMaterialLabels = Object.freeze({
   "summon-dragon": "刻有龍圖樣的物品",
 });
 
+// SRD 5.2.1: compound material descriptions cannot be faithfully reduced to one
+// combined price and one consumed flag. Override presentation only, not signature.c.
+const verifiedCompoundMaterials = Object.freeze({
+  "warding-bond": "兩枚白金戒指，各至少 50 金幣，不消耗；施法者與目標各戴一枚",
+  "leomunds-secret-chest": "稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
+  "legend-lore": "薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗",
+  "clone": "鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗",
+  "astral-projection": "每名目標各需一顆至少 1000 金幣的紅鋯石與一條至少 100 金幣的銀條，兩者皆消耗",
+});
+
 function formatComponents(components, identifier) {
   if (!components) return "—";
   const out = [];
   if (components.v) out.push("聲語");
   if (components.s) out.push("姿勢");
   if (components.m) {
+    if (Object.hasOwn(verifiedCompoundMaterials, identifier)) {
+      out.push(`材料（${verifiedCompoundMaterials[identifier]}）`);
+      return out.join("、");
+    }
     const material = typeof components.m === "object" ? components.m : null;
     const facts = [];
     if (Object.hasOwn(verifiedMaterialLabels, identifier)) facts.push(verifiedMaterialLabels[identifier]);
