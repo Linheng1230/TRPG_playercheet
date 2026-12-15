@@ -68,19 +68,63 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   const hp=async p=>p.evaluate(()=>serialize().play.hp);
   assert.equal(await hp(a),17);assert.equal(await hp(b),17);
   assert.equal(writes,0,"opening the same role must not create or overwrite a cloud row");
-  await b.evaluate(()=>{S.play.hp=12;renderFinal();autoSave()});
+  // Exercise complete native state, not a selected-field sync. The fixture
+  // makes normal creator choices directly, then uses the existing render/save.
+  await b.evaluate(()=>{
+   S.level=11;S.classLevels[S.cls.n]=11;S.base.int=16;
+   const old=[...S.prepared][0],replacement=[...S.spellbook].find(x=>!S.prepared.has(x));
+   if(!old||!replacement)throw Error("spell fixture unavailable");
+   S.prepared.delete(old);S.prepared.add(replacement);
+   S.gear.gold.gp=37;S.gear.items="QA mobile inventory";
+   S.bio.notes="QA mobile character notes";S.play.notes="QA mobile play notes";
+   S.play.hp=12;S.play.thp=3;
+   const slot=playStatusSlots().find(x=>x.max>0);
+   if(!slot)throw Error("spell slot fixture unavailable");
+   S.slotsUsed[slot.key]=1;
+   S.step=7;renderFinal();autoSave();
+  });
   try{await a.waitForFunction(()=>serialize().play.hp===12,{},{timeout:7000});}catch(e){
    for(const [label,p] of [["desktop",a],["phone",b]])console.log(label,await p.evaluate(()=>({hp:serialize().play.hp,stored:JSON.parse(localStorage.getItem("dnd5r:char:qa-sync-wizard")).play.hp,marker:document.querySelector(".site-cloud-sync-trigger")?.getAttribute("data-sync-status"),notice:document.querySelector(".site-cloud-sync-dialog")?.textContent,baseline:JSON.parse(localStorage.getItem("dnd5r:convex-sync:qa-sync-wizard"))?.baseline?.revision,editor:document.activeElement?.tagName})));
    console.log("backend",row.revision,JSON.parse(row.originalJson).play.hp,"writes",writes,"errors",errors);throw e;
   }
   assert.equal(JSON.parse(row.originalJson).play.hp,12);
   assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem("dnd5r:char:qa-sync-wizard")).play.hp),12);
-  console.log("PHONE->DESKTOP WITHOUT RELOAD PASS");
-  await a.evaluate(()=>{S.play.hp=9;renderFinal();autoSave()});
+  const withoutTimestamp=save=>{const data=structuredClone(save);delete data.ts;return data};
+  async function assertFullCard(p){
+   const cloud=withoutTimestamp(JSON.parse(row.originalJson));
+   const cache=withoutTimestamp(JSON.parse(await p.evaluate(()=>localStorage.getItem("dnd5r:char:qa-sync-wizard"))));
+   const native=withoutTimestamp(await p.evaluate(()=>serialize()));
+   assert.deepEqual(cache,cloud,"entire local Save matches cloud (except timestamp)");
+   assert.deepEqual(native,cloud,"entire reloaded native Save matches cloud (except timestamp)");
+   return Object.keys(cloud).length;
+  }
+  const fields=await assertFullCard(a);
+  assert.equal(await a.evaluate(()=>serialize().level),11);
+  assert.equal(await a.evaluate(()=>serialize().base.int),16);
+  assert.equal(await a.evaluate(()=>serialize().gear.gold.gp),37);
+  assert.equal(await a.evaluate(()=>serialize().play.thp),3);
+  assert.equal(await a.evaluate(()=>serialize().bio.notes),"QA mobile character notes");
+  assert.deepEqual(await a.evaluate(()=>serialize().prepared),await b.evaluate(()=>serialize().prepared));
+  assert.deepEqual(await a.evaluate(()=>serialize().slotsUsed),await b.evaluate(()=>serialize().slotsUsed));
+  console.log("PHONE->DESKTOP WHOLE CARD WITHOUT RELOAD PASS, fields="+fields);
+  await a.evaluate(()=>{
+   S.level=12;S.classLevels[S.cls.n]=12;S.base.wis=12;
+   const old=[...S.prepared][0],replacement=[...S.spellbook].find(x=>!S.prepared.has(x));
+   S.prepared.delete(old);S.prepared.add(replacement);
+   S.gear.gold.gp=52;S.bio.notes="QA desktop character notes";
+   S.play.hp=9;S.play.thp=1;S.play.insp=true;
+   S.step=7;renderFinal();autoSave();
+  });
   await b.waitForFunction(()=>serialize().play.hp===9,{},{timeout:18000});
-  assert.equal(JSON.parse(row.originalJson).play.hp,9);console.log("DESKTOP->PHONE WITHOUT RELOAD PASS");
+  assert.equal(JSON.parse(row.originalJson).play.hp,9);
+  assert.equal(await assertFullCard(b),fields);
+  assert.equal(await b.evaluate(()=>serialize().level),12);
+  assert.equal(await b.evaluate(()=>serialize().gear.gold.gp),52);
+  assert.equal(await b.evaluate(()=>serialize().play.insp),true);
+  assert.equal(await b.evaluate(()=>serialize().bio.notes),"QA desktop character notes");
+  console.log("DESKTOP->PHONE WHOLE CARD WITHOUT RELOAD PASS");
   await a.reload();await a.waitForFunction(()=>serialize().id==="qa-sync-wizard"&&document.querySelector("[data-sync-status=active]"),{},{timeout:18000});
-  assert.equal(await hp(a),9);
+  assert.equal(await hp(a),9);await assertFullCard(a);
   console.log("RELOAD RESUMES WITHOUT BINDING PASS");
   // Simulate an unsaved native edit in desktop RAM while a remote revision lands.
   // The actual native pre-commit guard flushes the pending save and rejects overwrite.
@@ -93,6 +137,6 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   assert.equal(row.revision,previousRevision+1);
   console.log("CONCURRENT UNSAVED EDIT PRESERVED PASS");
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,writes,errors}));
+  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,writes,errors}));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
