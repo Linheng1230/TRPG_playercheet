@@ -122,6 +122,15 @@ function formatCost(cost) {
 // Concise Traditional Chinese material names checked against the SRD 5.2.1.
 // https://www.dndbeyond.com/srd — names below are localized, not imported prose.
 const verifiedMaterialLabels = Object.freeze({
+  "forcecage": "紅寶石粉末",
+  "glyph-of-warding": "鑽石粉末",
+  "hallow": "薰香",
+  "heroes-feast": "鑲寶石的碗",
+  "magic-circle": "鹽與銀粉",
+  "nondetection": "一撮鑽石粉末",
+  "stoneskin": "鑽石粉末",
+  "teleportation-circle": "珍稀墨水",
+  "true-seeing": "蘑菇粉末",
   "revivify": "一顆鑽石",
   "raise-dead": "一顆鑽石",
   "resurrection": "一顆鑽石",

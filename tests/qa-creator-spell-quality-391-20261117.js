@@ -49,6 +49,15 @@ assert.match(row("resurrection")[11],/一顆鑽石、價值至少 1000 金幣、
 assert.match(row("true-resurrection")[11],/鑽石、價值至少 25000 金幣、會消耗/);
 assert.match(row("reincarnate")[11],/珍稀油料、價值至少 1000 金幣、會消耗/);
 assert.match(row("greater-restoration")[11],/鑽石粉末、價值至少 100 金幣、會消耗/);
+assert.match(row("forcecage")[11],/紅寶石粉末、價值至少 1500 金幣、會消耗/);
+assert.match(row("glyph-of-warding")[11],/鑽石粉末、價值至少 200 金幣、會消耗/);
+assert.match(row("hallow")[11],/薰香、價值至少 1000 金幣、會消耗/);
+assert.match(row("heroes-feast")[11],/鑲寶石的碗、價值至少 1000 金幣、會消耗/);
+assert.match(row("magic-circle")[11],/鹽與銀粉、價值至少 100 金幣、會消耗/);
+assert.match(row("nondetection")[11],/一撮鑽石粉末、價值至少 25 金幣、會消耗/);
+assert.match(row("stoneskin")[11],/鑽石粉末、價值至少 100 金幣、會消耗/);
+assert.match(row("teleportation-circle")[11],/珍稀墨水、價值至少 50 金幣、會消耗/);
+assert.match(row("true-seeing")[11],/蘑菇粉末、價值至少 25 金幣、會消耗/);
 assert.equal(row("illusory-script")[8],"BKW");
 assert.equal(row("planar-binding")[8],"BCDKW");
 const formFallbackCases=[
