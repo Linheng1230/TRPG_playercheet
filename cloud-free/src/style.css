@@ -87,3 +87,7 @@
 .share-one-tap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:11px;border:1px solid #9ab08f;border-radius:9px;background:#edf3e8}
 .share-one-tap>div{min-width:0}.share-one-tap strong,.share-one-tap span{display:block}.share-one-tap span{font-size:12px;color:#5e674f}
 @media(max-width:520px){.share-one-tap{align-items:stretch;flex-direction:column}.share-one-tap button{width:100%}}
+
+/* GM shared-character count. */
+.campaign-roster-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.campaign-roster-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#f4ead3;color:#4f422f;font-size:12px;font-weight:900}
