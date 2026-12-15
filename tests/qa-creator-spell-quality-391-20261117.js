@@ -15,6 +15,11 @@ function preview(id,l=4){
  return engine.preview(sp,l,{time:r[9],range:r[10],dur:r[12]}).text;
 }
 assert.equal(rows.length,391);
+assert.deepEqual(row("message").slice(3,6),["傳訊術",0,"T"]);
+assert.equal(row("message")[12],"1 輪","PHB 2024 p.298 Message duration");
+assert.deepEqual(row("message")[14].d,["timed",false,1,"round",false,[]]);
+assert.equal(row("sending")[12],"即效","Sending is a different spell");
+assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
  "divination":["25％","7日"],
  "commune":["25％","三個"],
