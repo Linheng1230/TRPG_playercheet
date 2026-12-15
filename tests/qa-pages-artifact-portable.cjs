@@ -69,7 +69,11 @@ assert(currentVaultCompiled.includes("一鍵分享這位角色給 DM"),"Single-c
 assert(currentVaultCompiled.includes("已分享 "), "Share panel must expose explicit shared-character count");
 assert(currentVaultCompiled.includes("已分享・點此撤銷"),"Shared-role rows must expose an explicit reversible state");
 assert(currentVaultCompiled.includes("團員角色"),"GM campaign card must expose the compact roster action");
+assert(currentVaultCompiled.includes("新分頁"),"Each shared character must expose a standalone-tab action");
 assert(currentVaultCompiled.includes("campaign-roster-count"),"GM campaign card must expose the live shared-role count badge");
+assert(currentVaultCompiled.includes("全部開新分頁"),"GM must be able to open all shared character sheets in separate tabs");
+assert(currentVaultCompiled.includes("dm-campaign-panel"),"GM deep-link roster panel anchor must ship");
+assert(currentVaultCompiled.includes("dm-campaign")&&currentVaultCompiled.includes("dm-character"),"GM shared-character deep links must ship");
 assert(currentVaultCompiled.includes("campaign-share-panel"),"Join/share flow must ship the focused share-panel anchor");
 assert(currentVaultCompiled.includes("剩 "), "Current invite entry must expose live remaining-time copy");
 assert(currentVaultCompiled.includes("重新整理後不會再次顯示明碼"),"Plaintext invite safety explanation must ship");
