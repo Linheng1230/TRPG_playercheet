@@ -428,6 +428,7 @@ function arrangePlayActionWorkspace(root){
   const jump=event.target.closest("button[data-ps-jump]");
   if(!jump)return;
   const target=document.getElementById(jump.dataset.psJump);
+  if(!target)return;
   if(target===viewBar){showView("all");return;}
   const owner=panels.find(p=>p.node===target||p.node.contains(target));
   if(owner&&owner.node.hidden)showView(owner.key);
