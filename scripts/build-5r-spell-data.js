@@ -317,9 +317,13 @@ const tuples = source.spell.map((spell) => {
   const corrected = canonicalCorrections.get(identifier);
   const summary = (corrected ? corrected() : "") || previousSummariesById.get(identifier) || summaries.get(displayName) || summaries.get(aligned.site) || summaries.get(aligned.name) || missingSummaries[identifier];
   if (!summary) throw new Error(`No independent Traditional Chinese summary for ${identifier}`);
-  const classes = [...new Set((spell.classes?.fromClassList || []).map((entry) => classCodes[entry.name]).filter(Boolean))]
-    .sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b))
-    .join("");
+  // The PHB 2024 base class lists also include Warlock for Illusory Script
+  // and Bard, Druid, Warlock, and Wizard (besides Cleric) for Planar Binding.
+  const classes = identifier === "illusory-script" ? "BKW"
+    : identifier === "planar-binding" ? "BCDKW"
+    : [...new Set((spell.classes?.fromClassList || []).map((entry) => classCodes[entry.name]).filter(Boolean))]
+      .sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b))
+      .join("");
   // PHB 2024 p.298 lists Message as 1 round.
   // https://www.dndbeyond.com/spells/2619034-message
   let officialFacts = spell;
@@ -330,6 +334,14 @@ const tuples = source.spell.map((spell) => {
   // https://www.dndbeyond.com/spells/2618843-summon-dragon
   if (identifier === "summon-dragon") {
     officialFacts = {...spell, range: {type: "point", distance: {type: "feet", amount: 60}}};
+  }
+  // PHB 2024: Darkness is V/M and Illusory Script is S/M.
+  // https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions
+  if (identifier === "darkness" || identifier === "illusory-script") {
+    officialFacts = {...officialFacts, components: {
+      ...officialFacts.components,
+      ...(identifier === "darkness" ? {s: false} : {v: false}),
+    }};
   }
   const duration = officialFacts.duration?.[0];
   const concentration = !!duration?.concentration;
@@ -359,7 +371,7 @@ const tuples = source.spell.map((spell) => {
     classes,
     formatTime(spell.time),
     formatRange(officialFacts.range),
-    formatComponents(spell.components, identifier),
+    formatComponents(officialFacts.components, identifier),
     formatDuration(officialFacts.duration),
     summary,
     spellSignature(officialFacts),

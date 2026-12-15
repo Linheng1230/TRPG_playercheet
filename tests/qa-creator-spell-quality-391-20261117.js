@@ -29,6 +29,12 @@ assert.match(row("find-familiar")[11],/燃燒的薰香、價值至少 10 金幣�
 assert.match(row("summon-dragon")[11],/刻有龍圖樣的物品、價值至少 500 金幣/);
 assert.doesNotMatch(row("summon-dragon")[11],/會消耗/);
 assert.doesNotMatch(row("find-steed")[11],/材料/);
+assert.equal(row("darkness")[11],"聲語、材料");
+assert.deepEqual(row("darkness")[14].c.slice(0,3),[true,false,true]);
+assert.equal(row("illusory-script")[11],"姿勢、材料（價值至少 10 金幣、會消耗）");
+assert.deepEqual(row("illusory-script")[14].c.slice(0,5),[false,true,true,10,true]);
+assert.equal(row("illusory-script")[8],"BKW");
+assert.equal(row("planar-binding")[8],"BCDKW");
 assert.equal(row("sending")[12],"即效","Sending is a different spell");
 assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
