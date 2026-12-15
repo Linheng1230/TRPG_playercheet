@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  fs.readFile(file,(err,data)=>{
   if(err){res.writeHead(404).end();return;}
-  res.writeHead(200,{"Content-Type":file.endsWith(".js")?"text/javascript; charset=utf-8":file.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream"}).end(data);
+  res.writeHead(200,{"Content-Type":file.endsWith(".js")?"text/javascript; charset=utf-8":file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css; charset=utf-8":"application/octet-stream"}).end(data);
  });
 });
 (async()=>{
