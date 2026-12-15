@@ -122,6 +122,11 @@ function formatCost(cost) {
 // Concise Traditional Chinese material names checked against the SRD 5.2.1.
 // https://www.dndbeyond.com/srd — names below are localized, not imported prose.
 const verifiedMaterialLabels = Object.freeze({
+  "identify": "珍珠",
+  "illusory-script": "墨水",
+  "protection-from-evil-and-good": "一瓶聖水",
+  "arcane-lock": "金粉",
+  "continual-flame": "紅寶石粉末",
   "find-familiar": "燃燒的薰香",
   "summon-dragon": "刻有龍圖樣的物品",
 });
