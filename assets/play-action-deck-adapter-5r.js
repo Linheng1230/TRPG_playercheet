@@ -464,23 +464,24 @@ function arrangePlayActionWorkspace(root){
   if(getComputedStyle(rail).position!=="sticky")return;
   const target=rail.querySelector(".dnd5r-guide-focus");
   if(!target)return;
-  const rr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
-  if(tr.top>=rr.top+6&&tr.bottom<=rr.bottom-6)return;
-  rail.scrollTo({top:Math.max(0,rail.scrollTop+tr.top-rr.top-8),behavior:"instant"});
-  requestAnimationFrame(()=>document.dispatchEvent(new Event("scroll",{bubbles:true})));
+  // Guide targets need room for both the highlighted card and the floating
+  // pointer. Centering the target lets the browser scroll the rail and the
+  // document together; aligning only to the rail top can strand a tall caster
+  // HUD under sticky navigation with no room above or below for the pointer.
+  target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+  requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true})));
  };
  const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
  guideRailObserver.observe(rail,{subtree:true,attributes:true,attributeFilter:["class"]});
- rail.addEventListener("scroll",()=>requestAnimationFrame(()=>document.dispatchEvent(new Event("scroll",{bubbles:true}))),{passive:true});
+ rail.addEventListener("scroll",()=>requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true}))),{passive:true});
  // The main renderer deliberately moves these three controls after arranging
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
   if(!root.isConnected||root.querySelector(".ps-unified-workspace")!==layout)return;
-  // Keep existing quick-jump controls and their original handler; bring the
-  // single notes shortcut near the first three combat/skill shortcuts.
+  // Keep the native quick-jump order so novice-critical saves/conditions
+  // remain visible without horizontal scrolling. Notes already have their
+  // dedicated action-toolbar shortcut; do not displace core combat jumps.
   const jumpList=nav.querySelector(".ps-jump-scroll");
-  const noteJump=jumpList?.querySelector('[data-ps-jump="psRunNotes"]');
-  if(noteJump&&jumpList.children.length>3)jumpList.insertBefore(noteJump,jumpList.children[3]);
   if(jumpList&&!jumpList.querySelector('[data-ps-jump="psWorkspaceViews"]')){
    const viewJump=make("button","");
    viewJump.type="button";viewJump.dataset.psJump="psWorkspaceViews";

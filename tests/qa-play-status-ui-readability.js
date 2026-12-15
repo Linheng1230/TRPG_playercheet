@@ -52,7 +52,8 @@ fs.mkdirSync(output,{recursive:true});
    assert(noteHeight>=(width>=850?320:220),"notes editor too short at "+width+": "+noteHeight);
    const noteJump=panel.locator('.ps-jump-scroll [data-ps-jump="psRunNotes"]');
    assert.equal(await noteJump.count(),1,"one notes quick jump");
-   assert.equal(await noteJump.evaluate(el=>[...el.parentElement.children].indexOf(el)),3,"notes near combat shortcuts");
+   assert(await noteJump.evaluate(el=>[...el.parentElement.children].indexOf(el)>=3),"preserve core combat shortcut priority");
+   assert.equal(await panel.locator(".ps-action-note-shortcut").count(),1,"dedicated note entry available");
    await noteJump.click();
    assert(await notes.isVisible());
    const expand=panel.locator(".ps-note-expand");
@@ -183,6 +184,7 @@ fs.mkdirSync(output,{recursive:true});
     });
     assert(guideRail.scrollTop>0&&guideRail.visible,"guided target inside sticky rail must be revealed "+JSON.stringify(guideRail));
     await rest.evaluate(el=>el.classList.remove("dnd5r-guide-focus"));
+    assert.deepEqual(errors,[],"guided sticky-rail scroll must not emit page errors");
    }
    if(width>=850){
     const flow=await page.evaluate(()=>{
