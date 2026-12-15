@@ -17,8 +17,8 @@ import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
 import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
 import {DmCharacterSheet} from "./dm-character-sheet";
-import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
-import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
+import {clearSyncSession,rememberSyncSession} from "./creator-cloud-sync-panel";
+import {canUseLocalCharacter,isNativeCloudSyncEligible,readNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
 import {validateCharacterJson} from "../convex/lib/characterPayload";
 import "./style.css";
@@ -53,6 +53,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const {signOut}=useAuthActions();
   const owner=useQuery(anyApi.users.myIdentity,syncEnabled?{}:"skip") as string|undefined;
   const ownerNow=async()=>syncEnabled?String(await client!.query(anyApi.users.myIdentity,{})):undefined;
+  const ownerRef=useRef(owner);ownerRef.current=owner;
+  useEffect(()=>{ownerRef.current=owner;return()=>{ownerRef.current=undefined;};},[owner]);
   const guardLocal=(id:string,expectedOwner:string|undefined)=>{
     if(syncEnabled&&(!expectedOwner||!canUseLocalCharacter(localStorage,id,expectedOwner)))throw Error("本機角色已綁定其他帳號或歸屬未確認。");
   };
@@ -194,6 +196,22 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       if(expectedOwner&&String(cloud.ownerId)!==expectedOwner)throw Error("帳號已切換，已取消開啟。");
       guardLocal(decodeSave(String(cloud.originalJson)).id,expectedOwner);
 
+      if(syncEnabled&&expectedOwner&&isNativeCloudSyncEligible(raw)){
+        // Open the authoritative character, not a duplicate. A conflict must
+        // preserve the local and cloud saves and require deliberate resolution.
+        const api:CloudApi={
+          list:async()=>await client!.query(anyApi.characters.listMine,{}) as any,
+          read:async recordId=>await client!.query(anyApi.characters.getMineForDownload,{id:recordId}) as CloudRecord,
+          upload:async args=>await client!.mutation(anyApi.characters.upload,args) as {id:string;revision:number}
+        };
+        const opened=await readNativeCloudSave(localStorage,api,expectedOwner, id,()=>ownerRef.current===expectedOwner);
+        if(ownerRef.current!==expectedOwner)throw Error("ACCOUNT_CHANGED");
+        rememberSyncSession(expectedOwner,opened.characterId);
+        sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
+        location.assign("../index.html?view=sheet");
+        return;
+      }
+
       const scope=readWowCharacterScope(raw);
       if(scope){
         const provider=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
@@ -211,7 +229,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       window.location.assign(scope?"../index.html?view=sheet&wow-private=1":"../index.html?view=sheet");
     }catch(e){
       window.sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
-      setMessage(e instanceof Error?e.message:"無法開啟雲端角色");
+      setMessage(String(e).includes("LOCAL_REVISION_CONFLICT")?"\u6b64\u89d2\u8272\u6709\u672c\u6a5f\u8207\u96f2\u7aef\u4e0d\u540c\u7684\u7de8\u8f2f\uff0c\u96d9\u65b9\u5df2\u4fdd\u7559\uff0c\u8acb\u5148\u5099\u4efd\u4e26\u78ba\u8a8d\u7248\u672c\u3002":e instanceof Error?e.message:"無法開啟雲端角色");
     }
     finally{setPending(false);}
   };
@@ -270,7 +288,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       </section>}
       {message&&<p className="message" role="status">{message}</p>}
       {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。可手動選擇角色上傳；遇到雲端版本不同時，系統會先要求確認。</p>}
-      {import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"&&<CreatorCloudSyncEntry rows={itemList.map(x=>({_id:String(x._id),characterId:String(x.characterId),ownerId:String(x.ownerId),revision:Number(x.revision),displayName:x.displayName}))}/>}
       <section className="panel"><h2>我的角色 <small>{itemList.length} 位</small></h2>
         <label className="upload-label">選擇原生角色 JSON，儲存至雲端
           <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
