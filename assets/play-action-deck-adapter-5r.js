@@ -456,6 +456,21 @@ function arrangePlayActionWorkspace(root){
  };
  nav.addEventListener("click",jumpRail);
  layout.addEventListener("click",jumpRail);
+ // The guided creator scrolls the document, but this desktop rail has its own
+ // scroll viewport. Keep the original guide as the owner of highlight/pointer
+ // state and only reveal its focused target inside this rail.
+ const revealGuidedRailTarget=()=>{
+  if(getComputedStyle(rail).position!=="sticky")return;
+  const target=rail.querySelector(".dnd5r-guide-focus");
+  if(!target)return;
+  const rr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
+  if(tr.top>=rr.top+6&&tr.bottom<=rr.bottom-6)return;
+  rail.scrollTo({top:Math.max(0,rail.scrollTop+tr.top-rr.top-8),behavior:"instant"});
+  requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll")));
+ };
+ const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
+ guideRailObserver.observe(rail,{subtree:true,attributes:true,attributeFilter:["class"]});
+ rail.addEventListener("scroll",()=>requestAnimationFrame(()=>window.dispatchEvent(new Event("scroll"))),{passive:true});
  // The main renderer deliberately moves these three controls after arranging
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
