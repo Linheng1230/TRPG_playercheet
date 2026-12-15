@@ -325,7 +325,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         {myRole==="admin"?<details className="campaign-create-tools"><summary>建立新戰役</summary><form className="inline-form" onSubmit={e=>{e.preventDefault();void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立");}}><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱" aria-label="戰役名稱"/><button type="submit" disabled={pending||campaignName.trim().length<2}>建立戰役</button></form></details>:<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；只有已授權的 GM 帳號能建立新戰役。</p>}
         <h3>我主持的戰役</h3><div className="items campaign-list">
           {(campaigns?.owned??[]).map((c:AnyDoc)=><article className="item campaign-host-card" key={c._id}>
-            <div className="campaign-card-head"><div><span className="campaign-role-badge">GM</span><strong>{c.name}</strong></div><button type="button" onClick={()=>setDmCampaign(c._id)}>團員角色</button></div>
+            <div className="campaign-card-head"><div><span className="campaign-role-badge">GM</span><strong>{c.name}</strong></div><CampaignRosterButton campaignId={c._id} onOpen={()=>setDmCampaign(c._id)}/></div>
             <CampaignInvitePanel campaignId={c._id} campaignName={c.name}/>
             <WowRulesPanel campaignId={c._id} owner creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign} />
           </article>)}
@@ -339,6 +339,12 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>c._id===dmCampaign) && <DmPanel key={dmCampaign} campaignId={dmCampaign} onClose={()=>setDmCampaign("")}/>}
       </section>
     </main></>;
+}
+
+function CampaignRosterButton({campaignId,onOpen}:{campaignId:string;onOpen:()=>void}) {
+  const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
+  const count=roster?.length??0;
+  return <button className="campaign-roster-button" type="button" onClick={onOpen} aria-label={roster===undefined?"正在讀取團員角色":`團員角色，已分享 ${count} 張角色卡`}>團員角色 {roster===undefined?<span className="campaign-roster-count">…</span>:<span className="campaign-roster-count">{count}</span>}</button>;
 }
 
 function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campaignName:string}) {
