@@ -41,7 +41,7 @@ check("persistent transactional join attempts",schema.includes("inviteJoinAttemp
 check("reusable campaign invitations",ca.includes("invite.revokedAt") && ca.includes("invite.expiresAt <= now") && !ca.includes("invite.usedAt") && !ca.includes("{usedAt:now}"));
 check("server-enforced GM only creation",ca.includes("requireGameMaster(ctx)") && fs.readFileSync("convex/lib/authz.ts","utf8").includes('user?.role !== "admin"') && !usersSource.includes('role: "admin"'));
 check("server-projected cloud character names",c.includes("displayName: characterDisplayName(originalJson)") && ca.includes("displayName:characterDisplayName(character.originalJson)"));
-check("explicit share after joining",vaultSource.includes("setSelectedCampaign(String(result.campaignId))") && vaultSource.includes("分享給 DM"));
+check("explicit share after joining",vaultSource.includes("openSharePanel(String(result.campaignId))") && vaultSource.includes("分享給 DM") && vaultSource.includes("campaign-share-panel"));
 check("v2 mounted components",conf.includes("components/password/convex.config.js")&&conf.includes("components/username/convex.config.js"));
 check("no custom auth secrets",!schema.includes("passwordHash")&&!schema.includes("managementApiSecret"));
 check("campaign-scoped WoW private manifest table",schema.includes("wowRuleManifests")&&schema.includes("contentBundleJson")&&schema.includes("manifestSha")&&schema.includes("contentBundleSha")&&schema.includes('.index("by_campaign", ["campaignId"])'));
