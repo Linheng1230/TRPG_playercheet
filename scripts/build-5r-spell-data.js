@@ -304,7 +304,12 @@ const tuples = source.spell.map((spell) => {
   const classes = [...new Set((spell.classes?.fromClassList || []).map((entry) => classCodes[entry.name]).filter(Boolean))]
     .sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b))
     .join("");
-  const duration = spell.duration?.[0];
+  // PHB 2024 p.298 lists Message as 1 round.
+  // https://www.dndbeyond.com/spells/2619034-message
+  const officialFacts = identifier === "message"
+    ? {...spell, duration: [{type: "timed", duration: {type: "round", amount: 1}}]}
+    : spell;
+  const duration = officialFacts.duration?.[0];
   const concentration = !!duration?.concentration;
   const ritual = !!spell.meta?.ritual;
   // PHB 2024 official errata p.275: Flaming Sphere is Evocation, not Conjuration.
@@ -333,9 +338,9 @@ const tuples = source.spell.map((spell) => {
     formatTime(spell.time),
     formatRange(spell.range),
     formatComponents(spell.components),
-    formatDuration(spell.duration),
+    formatDuration(officialFacts.duration),
     summary,
-    spellSignature(spell),
+    spellSignature(officialFacts),
   ];
 });
 
