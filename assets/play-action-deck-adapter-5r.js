@@ -464,9 +464,11 @@ function arrangePlayActionWorkspace(root){
   if(getComputedStyle(rail).position!=="sticky")return;
   const target=rail.querySelector(".dnd5r-guide-focus");
   if(!target)return;
-  const rr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
-  if(tr.top>=rr.top+6&&tr.bottom<=rr.bottom-6)return;
-  rail.scrollTo({top:Math.max(0,rail.scrollTop+tr.top-rr.top-8),behavior:"instant"});
+  // Guide targets need room for both the highlighted card and the floating
+  // pointer. Centering the target lets the browser scroll the rail and the
+  // document together; aligning only to the rail top can strand a tall caster
+  // HUD under sticky navigation with no room above or below for the pointer.
+  target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
   requestAnimationFrame(()=>document.documentElement.dispatchEvent(new Event("scroll",{bubbles:true})));
  };
  const guideRailObserver=new MutationObserver(()=>requestAnimationFrame(revealGuidedRailTarget));
