@@ -63,6 +63,7 @@ assert(currentVaultCompiled.includes("分享哪些角色給 DM"),"Expanded share
 assert(currentVaultCompiled.includes("一鍵分享這位角色給 DM"),"Single-character accounts must get a safe one-tap share shortcut");
 assert(currentVaultCompiled.includes("已分享 "), "Share panel must expose explicit shared-character count");
 assert(currentVaultCompiled.includes("團員角色"),"GM campaign card must expose the compact roster action");
+assert(currentVaultCompiled.includes("campaign-roster-count"),"GM campaign card must expose the live shared-role count badge");
 assert(currentVaultCompiled.includes("campaign-share-panel"),"Join/share flow must ship the focused share-panel anchor");
 assert(currentVaultCompiled.includes("剩 "), "Current invite entry must expose live remaining-time copy");
 assert(currentVaultCompiled.includes("重新整理後不會再次顯示明碼"),"Plaintext invite safety explanation must ship");
