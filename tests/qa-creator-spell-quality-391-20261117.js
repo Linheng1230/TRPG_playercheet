@@ -21,6 +21,17 @@ assert.deepEqual(row("message")[14].d,["timed",false,1,"round",false,[]]);
 for(const id of ["astral-projection","imprisonment","leomunds-secret-chest"]) assert.equal(row(id)[12],"直到解除",id);
 assert.equal(row("glyph-of-warding")[12],"直到解除或觸發");
 assert.equal(row("creation")[12],"特殊");
+assert.equal(row("arcane-lock")[12],"直到解除");
+assert.equal(row("continual-flame")[12],"直到解除");
+assert.equal(row("magic-mouth")[12],"直到解除");
+assert.equal(row("hallow")[12],"直到解除");
+assert.equal(row("drawmijs-instant-summons")[12],"直到解除");
+assert.equal(row("magic-jar")[12],"直到解除");
+assert.equal(row("programmed-illusion")[12],"直到解除");
+assert.equal(row("sequester")[12],"直到解除");
+assert.equal(row("simulacrum")[12],"直到解除");
+assert.equal(row("symbol")[12],"直到解除或觸發");
+
 assert.equal(row("summon-dragon")[10],"60 呎");
 assert.deepEqual(row("summon-dragon")[14].r,["point","feet",60]);
 assert.equal(row("summon-beast")[10],"90 呎");
