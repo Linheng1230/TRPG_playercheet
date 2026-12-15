@@ -71,3 +71,9 @@
 .campaign-hub>.inner-panel{border:2px solid #718c69;background:#fffdf5;box-shadow:0 10px 26px #334a2818}
 .campaign-hub>.inner-panel h4{font-size:20px;color:#355039;margin-bottom:5px}
 @media(max-width:520px){.campaign-player-card{grid-template-columns:1fr}.campaign-player-card>.actions{justify-content:stretch}.campaign-player-card>.actions button{width:100%}.campaign-host-card>.wow-rules-panel .upload-label{flex-basis:100%}}
+
+/* Campaign live-time and next-step focus polish. */
+.invite-code-meta small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.invite-time-left{color:#315a38;font-size:13px}
+#campaign-share-panel{scroll-margin-top:88px}
+#campaign-share-panel:focus{outline:none}
