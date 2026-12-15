@@ -115,3 +115,8 @@
 .dm-roster-head>button{flex:0 0 auto}
 .dm-roster-row>.actions{justify-content:flex-end}
 @media(max-width:620px){.dm-roster-head{flex-direction:column}.dm-roster-head>button{width:100%}.dm-roster-row{align-items:stretch!important}.dm-roster-row>.actions{width:100%}.dm-roster-row>.actions button{flex:1}}
+
+/* Player shared-role count. */
+.campaign-share-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.campaign-share-button.has-shares{background:#38553c;font-weight:850}
+.campaign-share-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#f4ead3;color:#4f422f;font-size:12px;font-weight:900}
