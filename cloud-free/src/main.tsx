@@ -89,7 +89,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   },[]);
   const refreshLocal=()=>setLocalCharacters(readLocalCharacters(window.localStorage));
   const [campaignName,setCampaignName]=useState("");
-  const [inviteCode,setInviteCode]=useState("");
+  const inviteFromUrl=useMemo(()=>normalizeInviteCode(new URLSearchParams(window.location.search).get("invite")??""),[]);
+  const [inviteCode,setInviteCode]=useState(()=>inviteFromUrl??"");
   const [selectedCampaign,setSelectedCampaign]=useState("");
   const [selectedCharacter,setSelectedCharacter]=useState("");
   const [dmCampaign,setDmCampaign]=useState("");
@@ -97,6 +98,14 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     setSelectedCampaign(campaignId);
     window.setTimeout(()=>document.getElementById("campaign-share-panel")?.scrollIntoView({behavior:"smooth",block:"start"}),0);
   };
+  useEffect(()=>{
+    if(!inviteFromUrl)return;
+    setMessage("邀請碼已從邀請連結填入。確認無誤後按「加入戰役」；系統不會自動加入。");
+    window.setTimeout(()=>{
+      document.getElementById("campaign-join")?.scrollIntoView({behavior:"smooth",block:"center"});
+      (document.querySelector('[aria-label="戰役邀請碼"]') as HTMLInputElement|null)?.focus();
+    },0);
+  },[inviteFromUrl]);
   const itemList=useMemo(()=>syncEnabled?(list??[]).filter(c=>owner&&String(c.ownerId)===owner):list??[],[list,owner]);
   const run=async(fn:()=>Promise<unknown>,ok:string)=>{setPending(true);setMessage("");try{await fn();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:"操作失敗，請重試");}finally{setPending(false);}};
   const mergeAllLocal=async()=>{
@@ -256,6 +265,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       if(result.status==="owner")throw Error("你已經是這個戰役的 GM，不需要加入。");
       if(result.status!=="joined"||!result.campaignId)throw Error("邀請碼無效、已撤銷或已過期，請向 GM 確認目前使用的邀請碼。");
       setInviteCode("");
+      const cleanUrl=new URL(window.location.href);
+      if(cleanUrl.searchParams.has("invite")){
+        cleanUrl.searchParams.delete("invite");
+        window.history.replaceState(null,"",cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+      }
       openSharePanel(String(result.campaignId));
       setMessage("加入成功！已打開分享角色區，選擇要讓主持人查看的角色。");
     }catch(e){setMessage(e instanceof Error?e.message:"加入戰役失敗");}
@@ -299,12 +313,13 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         </details>
       </section>
       <section className="panel campaign-hub" id="wow-campaign-list"><div className="campaign-hub-head"><div><h2>跑團戰役與 DM</h2><p>玩家用邀請碼加入；GM 在自己的戰役卡產生一組碼，就可以直接分享給整桌玩家。</p></div></div>
-        <div className="campaign-join-card">
+        <div className="campaign-join-card" id="campaign-join">
           <div><span className="campaign-role-badge">玩家加入</span><h3>輸入 GM 的邀請碼</h3><p>同一組邀請碼可以給整團使用，不會因第一位玩家加入就失效。</p></div>
           <form className="campaign-join-form" onSubmit={e=>{e.preventDefault();void joinByInvite();}}>
             <input className="join-code-input" value={inviteCode} maxLength={64} onChange={e=>setInviteCode(e.target.value.toUpperCase())} placeholder="例如：9AUET" aria-label="戰役邀請碼" autoComplete="off" spellCheck={false}/>
             <button className="primary-action" disabled={pending||!inviteCode.trim()} type="submit">{pending?"處理中…":"加入戰役"}</button>
           </form>
+          {inviteFromUrl&&normalizeInviteCode(inviteCode)===inviteFromUrl&&<p className="invite-link-prefill" role="status">邀請連結已幫你填好邀請碼；確認後按「加入戰役」。系統不會自動加入。</p>}
           <small>5 碼英文字母＋數字，不分大小寫；有效 24 小時。GM 撤銷或到期後才會失效，舊版長邀請碼在有效期內仍可使用。</small>
         </div>
         {myRole==="admin"?<details className="campaign-create-tools"><summary>建立新戰役</summary><form className="inline-form" onSubmit={e=>{e.preventDefault();void run(async()=>{await create({name:campaignName.trim()});setCampaignName("");},"戰役已建立");}}><input value={campaignName} maxLength={80} onChange={e=>setCampaignName(e.target.value)} placeholder="戰役名稱" aria-label="戰役名稱"/><button type="submit" disabled={pending||campaignName.trim().length<2}>建立戰役</button></form></details>:<p className="hint">玩家帳號可加入 GM 邀請的戰役並分享角色；只有已授權的 GM 帳號能建立新戰役。</p>}
@@ -338,6 +353,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
   const active=(invites??[]).filter(x=>!x.revokedAt&&Number(x.expiresAt)>now).sort((a,b)=>Number(a.expiresAt)-Number(b.expiresAt));
   const fmt=(ts:number)=>new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
   const remaining=(ts:number)=>{const mins=Math.max(0,Math.ceil((ts-now)/60000));if(mins>=60){const hours=Math.floor(mins/60),rest=mins%60;return rest?`剩 ${hours} 小時 ${rest} 分`:`剩 ${hours} 小時`;}return `剩 ${mins} 分`;};
+  const inviteUrl=latest?(()=>{const url=new URL("./",window.location.href);url.search="";url.hash="";url.searchParams.set("invite",latest.code);return url.href;})():"";
   const createInvite=async()=>{
     if(busy)return;
     setBusy(true);setNotice("");
@@ -376,15 +392,23 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       setNotice("邀請碼已複製，可以直接貼給所有玩家。");
     }catch{setNotice("瀏覽器無法自動複製，請手動選取上方邀請碼。");}
   };
+  const copyInviteLink=async()=>{
+    if(!latest||!inviteUrl)return;
+    try{
+      if(!navigator.clipboard?.writeText)throw Error("CLIPBOARD_UNAVAILABLE");
+      await navigator.clipboard.writeText(inviteUrl);
+      setNotice("邀請連結已複製。玩家點開後會自動填好邀請碼，再按一次「加入戰役」即可。");
+    }catch{setNotice("瀏覽器無法自動複製邀請連結，請改用複製邀請碼。");}
+  };
   const shareLatest=async()=>{
     if(!latest)return;
-    const text=`加入 D&D 戰役「${campaignName}」\n邀請碼：${latest.code}\n此碼可供所有玩家使用，有效到 ${fmt(latest.expiresAt)}。`;
+    const text=`加入 D&D 戰役「${campaignName}」\n邀請碼：${latest.code}\n此碼可供所有玩家使用，有效到 ${fmt(latest.expiresAt)}。\n點開邀請連結會自動填碼，但仍需按「加入戰役」確認。`;
     if(navigator.share){
-      try{await navigator.share({title:"D&D 戰役邀請",text});setNotice("已開啟系統分享選單。");}
-      catch(e){if(e instanceof DOMException&&e.name==="AbortError")return;setNotice("分享未完成，可以改用複製邀請碼。");}
+      try{await navigator.share({title:"D&D 戰役邀請",text,url:inviteUrl});setNotice("已開啟系統分享選單。");}
+      catch(e){if(e instanceof DOMException&&e.name==="AbortError")return;setNotice("分享未完成，可以改用複製邀請連結。");}
       return;
     }
-    await copyLatest();
+    await copyInviteLink();
   };
   return <div className="campaign-invite-panel">
     <div className="campaign-invite-summary">
@@ -395,8 +419,8 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small><strong className="invite-time-left">{remaining(latest.expiresAt)}</strong>・有效到 {fmt(latest.expiresAt)}</small></div>
       <code>{latest.code}</code>
       <p>把這一組傳給整桌玩家即可；第一個人加入後，其他人仍可繼續使用。</p>
-      <div className="invite-code-actions"><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
-      <small>基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼仍會維持有效直到到期或撤銷。</small>
+      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
+      <small>邀請連結只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
     </div>}
     {!latest&&active.length>0&&<p className="invite-existing-note">已有有效邀請碼。若你手邊還有原本的 5 碼，直接繼續分享即可；如果找不到明碼，可以產生新碼，再到下方撤銷舊碼。</p>}
     {active.length>1&&<p className="invite-warning">目前同時有 {active.length} 組有效碼，全部都能加入這個戰役。若只想保留一組，請撤銷不用的舊碼。</p>}
@@ -572,7 +596,10 @@ function ConnectedApp(){
     :isAuthenticated?<Vault autoMergeAfterSignup={signupAutoMerge} onAutoMergeHandled={()=>setSignupAutoMerge(false)}/>
     :<main className="auth-wrap journey-auth-wrap"><AuthPanel siteRoot="../" redirectTo={()=>{
       const target=new URL("./",location.href);
-      if(new URLSearchParams(location.search).get("wow-creator")==="1"){
+      const params=new URLSearchParams(location.search);
+      const invite=normalizeInviteCode(params.get("invite")??"");
+      if(invite)target.searchParams.set("invite",invite);
+      if(params.get("wow-creator")==="1"){
         target.searchParams.set("wow-creator","1");target.hash="wow-campaign-setup";
       }
       return target.href;
