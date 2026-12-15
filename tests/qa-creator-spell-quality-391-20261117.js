@@ -35,6 +35,10 @@ assert.equal(row("illusory-script")[11],"姿勢、材料（價值至少 10 金�
 assert.deepEqual(row("illusory-script")[14].c.slice(0,5),[false,true,true,10,true]);
 assert.equal(row("illusory-script")[8],"BKW");
 assert.equal(row("planar-binding")[8],"BCDKW");
+const formFallbackCases=[
+ ["巨蟲術",/召喚巨化蜈蚣、蜘蛛或黃蜂/,/將昆蟲變為/],
+ ["完全變形術",/專注滿 1 小時後，效果持續到被解除/,/永久變為/]
+];
 assert.equal(row("sending")[12],"即效","Sending is a different spell");
 assert.match(fulls.sending,/法術會讓目標能夠理解/);
 const required={
@@ -179,6 +183,24 @@ const server=http.createServer((req,res)=>{
    assert(state.overflow<=1,"Horizontal overflow "+JSON.stringify(state));
    assert.deepEqual(errors,[],"Browser page errors");
    result.push({width,...state});
+   await page.close();
+  }
+  for(const width of [320,390]){
+   const page=await browser.newPage({viewport:{width,height:844},hasTouch:true});
+   await page.route("**/spell-rules-2024.js*",route=>route.fulfill({status:200,contentType:"application/javascript",body:"/* Simulate the optional full-text asset missing. */"}));
+   await page.goto(base,{waitUntil:"domcontentloaded"});
+   await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor();
+   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   await page.locator("#rulesetModal.open #closeRuleset").click();
+   await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(9)});
+   for(const [name,expected,stale] of formFallbackCases){
+    await page.locator("#srefQ").fill(name);
+    const body=page.locator('.sref-entry[data-sref="'+name+'"] .sr-rule-content');
+    await body.waitFor({state:"visible"});
+    const text=await body.innerText();
+    assert.match(text,expected,name);
+    assert.doesNotMatch(text,stale,name);
+   }
    await page.close();
   }
   console.log("CREATOR_391_QUALITY_TARGETED_PASS",JSON.stringify({sourceCount:rows.length,cantripLevels:[1,5,11,17],confirmedCases:Object.keys(required).length,results:result}));
