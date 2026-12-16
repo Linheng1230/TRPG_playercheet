@@ -141,7 +141,10 @@ function capturePlayWorkspaceLocation(){
 function restorePlayWorkspaceLocation(){
  const root=document.getElementById("playStatusBody"),p=root?._playReturn;
  if(root)delete root._playReturn;
- if(!p||!S.id||p.key!==[S.id,S.ruleset,S.dlcId||""].join("|")||document.body.hasAttribute("data-guide-mobile-creating")||document.querySelector(".dnd5r-guide-focus"))return;
+ if(!p||!S.id||p.key!==[S.id,S.ruleset,S.dlcId||""].join("|")||document.body.hasAttribute("data-guide-mobile-creating"))return;
+ // A mobile hint may still mark the previous, hidden panel until the coach repaints.
+ const mobile=window.matchMedia("(max-width: 699px)").matches;
+ if([...document.querySelectorAll(".dnd5r-guide-focus")].some(el=>!mobile||!el.closest(".step-panel:not(.active)")))return;
  // Restoring expanded details changes layout; prevent the browser's automatic
  // scroll anchoring from shifting the explicit saved position during that frame.
  const html=document.documentElement;

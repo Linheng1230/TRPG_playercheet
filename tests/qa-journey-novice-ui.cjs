@@ -427,6 +427,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  }
  const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
+ if(width<700){
+  const nav=loc("#stepNav .nav-primary");
+  const position=await p.evaluate(()=>[S.id,scrollY,JSON.stringify(S.play)]);
+  assert(position[1]>0,"start from the actual skill list, not the page top");
+  await nav.getByRole("button",{name:"角色卡",exact:true}).click();await active(7);
+  await nav.getByRole("button",{name:"跑團狀態",exact:true}).click();await active(11);
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert(await loc("#psSkills").evaluate(el=>el.open),"the same character reopens skill checks on return with the guide active");
+  const returned=await p.evaluate(()=>[S.id,scrollY,JSON.stringify(S.play)]);
+  assert.deepEqual([returned[0],returned[2]],[position[0],position[2]]);
+  assert(Math.abs(returned[1]-position[1])<=2,"the old sheet hint must not reset the play position");
+ }
  const statsJump=loc('.ps-jump-scroll [data-ps-jump="psStats"]');
  assert.equal(await p.locator('.ps-jump-scroll [data-ps-jump="psStats"]').count(),1,"move the existing shortcut without duplicating it");
  if(width<700){
