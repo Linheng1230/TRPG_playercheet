@@ -1958,7 +1958,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
 <script src="assets/house-rules-p0-5r.js?v=a4aee83de6d34dc0"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
-<script src="assets/shared-dice-ui.js?v=9cb40a5ffc71"></script>
+<script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=a345b135347c58e5"></script>
@@ -9022,7 +9022,7 @@ function renderShop(){
   if(!houseP0CanRoll())return;
   const event=prompt("輸入 DM 核定的本次商人遭遇識別（相同遭遇不得重抽）");
   if(!event||!confirm("DM 已確認此為新的合法遭遇？抽中後不能任意重抽。"))return;
-  const previous=S.gear,result=market.draw(S,shop,all,event,true,expr=>window.CreatorDiceUI?.roll(expr,"魔法商人抽選","damage"));
+  const previous=S.gear,result=market.draw(S,shop,all,event,true,expr=>window.CreatorDiceUI?.roll(expr,"魔法商人抽選","damage",false));
   if(!result.ok){toast(result.message);return}
   if(!saveCurrent(true)){S.gear=previous;toast("無法保存抽選；請停止重抽並由 DM 記錄結果");return}
   renderShop();toast("已取得一件購買資格，尚未扣款");
