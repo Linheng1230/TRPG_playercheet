@@ -405,6 +405,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await loc("#psSkills > summary").evaluate(e=>document.activeElement===e),"keyboard shortcut focuses the native skill heading");
   await p.keyboard.press("Tab");
   assert(await loc("#psSkills [data-sd-expr]").evaluate(e=>document.activeElement===e),"next Tab reaches the first skill roll");
+  const normalViewport=p.viewportSize();
+  await p.setViewportSize({...normalViewport,height:480});
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
+  assert(await loc('#psSkills [data-sd-label="奧秘檢定"]').evaluate(el=>{
+   const r=el.getBoundingClientRect(),heading=document.querySelector("#psSkills > summary");
+   const gap=heading.getBoundingClientRect().top-document.querySelector(".ps-jump-nav").getBoundingClientRect().bottom;
+   return document.activeElement===heading&&gap>=8&&gap<=16&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  }),"short-phone explicit Skills jump leaves the heading and fifth native roll hittable");
+  await p.setViewportSize(normalViewport);
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
  }else await skillsJump.click();
  assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
  const skillHelp=loc("#psSkills > [data-ps-skill-help]");
