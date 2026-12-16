@@ -399,6 +399,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
   const [notice,setNotice]=useState("");
   const [latest,setLatest]=useState<{id:string;code:string;expiresAt:number}|null>(null);
   const [showQr,setShowQr]=useState(false);
+  const [presentQr,setPresentQr]=useState(false);
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60000);return()=>window.clearInterval(timer);},[]);
   const active=(invites??[]).filter(x=>!x.revokedAt&&Number(x.expiresAt)>now).sort((a,b)=>Number(a.expiresAt)-Number(b.expiresAt));
@@ -422,7 +423,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
             else setNotice("已換成新的多人邀請碼，先前所有舊碼與舊連結都已停用。");
           }else setNotice("邀請碼已建立。這一組可以直接傳給所有玩家。");
           setLatest({id:String(inviteId),code,expiresAt});
-          setShowQr(false);
+          setShowQr(false);setPresentQr(false);
           return;
         }catch(error){
           if(!String(error).includes("INVITE_ALREADY_EXISTS"))throw error;
@@ -449,7 +450,7 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
     setBusy(true);setNotice("");
     try{
       await revoke({campaignId,inviteId});
-      if(latest?.id===String(inviteId)){setLatest(null);setShowQr(false);}
+      if(latest?.id===String(inviteId)){setLatest(null);setShowQr(false);setPresentQr(false);}
       setNotice("這組邀請碼已撤銷，之後不能再用來加入。");
     }catch(e){setNotice(e instanceof Error?e.message:"撤銷失敗，請重試");}
     finally{setBusy(false);}
@@ -480,6 +481,14 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
     }
     await copyInviteLink();
   };
+  useEffect(()=>{
+    if(!presentQr)return;
+    const previous=document.body.style.overflow;
+    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setPresentQr(false);};
+    document.body.style.overflow="hidden";
+    window.addEventListener("keydown",onKey);
+    return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey);};
+  },[presentQr]);
   return <div className="campaign-invite-panel">
     <div className="campaign-invite-summary">
       <div><strong>邀請玩家</strong><span>{active.length>0?`目前有 ${active.length} 組有效邀請碼・${remaining(Number(active[0].expiresAt))}`:"目前沒有有效邀請碼"}</span></div>
@@ -489,8 +498,21 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small><strong className="invite-time-left">{remaining(latest.expiresAt)}</strong>・有效到 {fmt(latest.expiresAt)}</small></div>
       <code>{latest.code}</code>
       <p>把這一組傳給整桌玩家即可；第一個人加入後，其他人仍可繼續使用。</p>
-      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button type="button" aria-expanded={showQr} onClick={()=>setShowQr(v=>!v)}>{showQr?"收起 QR Code":"顯示 QR Code"}</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
+      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button type="button" aria-expanded={showQr} onClick={()=>setShowQr(v=>!v)}>{showQr?"收起 QR Code":"顯示 QR Code"}</button><button className="invite-present-action" type="button" aria-haspopup="dialog" onClick={()=>setPresentQr(true)}>??? QR ??</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
       {showQr&&inviteUrl&&<div className="invite-qr-wrap"><InviteQrCanvas value={inviteUrl}/><p>玩家用手機相機掃描後會開啟邀請連結並自動填碼；仍需本人按「加入戰役」確認。</p></div>}
+      {presentQr&&inviteUrl&&<div className="invite-presenter" role="dialog" aria-modal="true" aria-label={`???${campaignName}?????? QR Code`}>
+        <div className="invite-presenter-card">
+          <button className="invite-presenter-close" type="button" autoFocus onClick={()=>setPresentQr(false)}>????</button>
+          <span className="invite-presenter-kicker">??????</span>
+          <h2>{campaignName}</h2>
+          <InviteQrCanvas value={inviteUrl}/>
+          <div className="invite-presenter-code"><span>???</span><code>{latest.code}</code></div>
+          <p className="invite-presenter-time">{remaining(latest.expiresAt)}???? {fmt(latest.expiresAt)}</p>
+          <p className="invite-presenter-help">??????? QR Code???????????????????????????</p>
+          <div className="invite-presenter-actions"><button type="button" onClick={()=>void copyInviteLink()}>??????</button><button type="button" onClick={()=>void copyLatest()}>?? 5 ?</button></div>
+          <small>? Esc ?????????????????</small>
+        </div>
+      </div>}
       <small>邀請連結與 QR Code 都只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
     </div>}
     {!latest&&active.length>0&&<p className="invite-existing-note">已有有效邀請碼。若你手邊還有原本的 5 碼，直接繼續分享即可；如果找不到明碼，可以產生新碼，再到下方撤銷舊碼。</p>}
