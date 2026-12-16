@@ -489,10 +489,12 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 .fs-sec ul{list-style:none}
 .fs-sec li{padding:2.5px 0;border-bottom:1px dotted var(--line-soft)}
 .fs-sec li:last-child{border-bottom:none}
-#finalSheet .skill-source{display:inline-block;vertical-align:middle;margin-left:6px;max-width:100%;font-size:12px;color:var(--gold-dim)}
-#finalSheet .skill-source summary{cursor:pointer;padding:4px 2px;line-height:1.4}
-#finalSheet .skill-source[open]{display:block;clear:both;margin:3px 0}
-#finalSheet .skill-source div{color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+#finalSheet .skill-source,#psSkills .skill-source{display:inline-block;vertical-align:middle;margin-left:6px;max-width:100%;font-size:12px;color:var(--gold-dim)}
+#finalSheet .skill-source summary,#psSkills .skill-source summary{cursor:pointer;padding:4px 2px;line-height:1.4}
+#finalSheet .skill-source[open],#psSkills .skill-source[open]{display:block;clear:both;margin:3px 0}
+#finalSheet .skill-source div,#psSkills .skill-source div{color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+#psSkills .skill-source[open]{flex-basis:100%;margin-left:0}
+@media(max-width:699px){#psSkills .skill-source summary{box-sizing:border-box;min-width:44px;min-height:44px;align-content:center}}
 @media print{#finalSheet .skill-source{display:none!important}}
 .fs-sec .dim{color:var(--muted)}
 .fs-sec .flv{color:var(--gold);font-size:11px;margin-right:7px;font-family:var(--sans);letter-spacing:.04em}
@@ -6573,6 +6575,9 @@ function skillCheckDetails(sk){
  return {total:parts.reduce((a,b)=>a+b.amount,0),parts,trained,expert};
 }
 function skillCheckTotal(sk){return skillCheckDetails(sk)?.total??null}
+function skillSourceDetailsHTML(label,breakdown){
+ return breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(label)}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:"";
+}
 function initiativeDetails(){
  const v=finalScore("dex");if(v==null)return null;
  const parts=[{label:"敏捷",amount:mod(v)}],notes=[];
@@ -9731,9 +9736,11 @@ function renderPlayStatusTab(){
   ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p></section>':""}
   <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
    ${SKILLS.map(sk=>{
-    const total=skillCheckTotal(sk),value=total==null?null:affectedD20(total);
+    const info=skillCheckDetails(sk),value=info==null?null:affectedD20(info.total);
     const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
-    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}</div>`;
+    const parts=info?.parts.map(x=>x.label+" "+fmt(x.amount))||[];
+    if(info&&value!==info.total)parts.push("力竭 "+fmt(value-info.total));
+    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
    }).join("")}
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
@@ -11644,7 +11651,7 @@ function renderFinal(){
    const b=total!=null?fmt(total):"—";
    const info=skillCheckDetails(sk),notes=skillRollNotes(sk);
    const breakdown=[...(info?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...notes].join(" · ");
-   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b>${breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(displayName5R("skills",sk.n))}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:""}</li>`;
+   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b>${skillSourceDetailsHTML(displayName5R("skills",sk.n),breakdown)}</li>`;
  });
  html+=`</ul>${S.ruleset==="2014"&&hasFeatNamed("敏銳觀察")?`<div class="dim" style="font-size:12px;margin-top:6px">敏銳觀察：被動察覺 ${passivePerceptionTotal()} · 被動調查 ${passiveInvestigationTotal()}（各 +5）</div>`:""}${S.ruleset==="2014"&&modifierClassLevel("戰士")>=7&&modifierSubclass("戰士")==="冠軍"?`<div class="dim" style="font-size:12px;margin-top:6px">冠軍：運動健將，未熟練的力量／敏捷／體質屬性檢定 +${Math.ceil(pb()/2)}</div>`:""}${modifierClassLevel("吟遊詩人")>=2?`<div class="dim" style="font-size:12px;margin-top:6px">${S.ruleset==="2014"?"全能高手":"萬事通"}：未熟練${S.ruleset==="2014"?"屬性檢定":"技能檢定"} +${Math.floor(pb()/2)}（半熟練）</div>`:""}${modifierClassLevel("遊俠")>=3&&modifierSubclass("遊俠")==="精類浪遊者"?`<div class="dim" style="font-size:12px;margin-top:6px">異界魅力：魅力檢定額外 +${Math.max(1,mod(finalScore("wis")||10))}</div>`:""}</div>`;
 
