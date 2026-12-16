@@ -407,6 +407,13 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await loc("#psSkills [data-sd-expr]").evaluate(e=>document.activeElement===e),"next Tab reaches the first skill roll");
  }else await skillsJump.click();
  assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
+ const skillHelp=loc("#psSkills > [data-ps-skill-help]");
+ assert.match(await skillHelp.innerText(),/主持人（DM）指定技能.*來源/);
+ if(width<700)assert(await skillHelp.evaluate(e=>{
+  const r=e.getBoundingClientRect();
+  return r.top>=document.querySelector(".ps-jump-nav").getBoundingClientRect().bottom-2 && r.bottom<=innerHeight;
+ }),"first-level skill context is readable after the phone shortcut");
+
  await p.waitForFunction(()=>{
   const heading=document.querySelector("#psSkills summary").getBoundingClientRect();
   const rail=document.querySelector(".ps-jump-nav").getBoundingClientRect();
