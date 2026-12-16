@@ -125,6 +125,31 @@ function normalizeProfessionChoices(selection){
   return {ok:true,primary,secondary};
 }
 
+
+// Project creator categories without rewriting saved profession IDs or receipts.
+const craftToolIds=Object.freeze(["smithing","crafting","cooking"]);
+const creatorCategory=id=>craftToolIds.includes(id)?"craft":id;
+const professionCreatorOptions=Object.freeze([
+ ...professionOptions.filter(option=>!craftToolIds.includes(option.id)),
+ Object.freeze({id:"craft",name:"製作",tools:Object.freeze(craftToolIds.map(id=>Object.freeze({id,name:professionToolMap[id][0]})))})
+]);
+function selectProfessionForCreator(prior,slot,category,tool=null){
+ const old=normalizeProfessionChoices(prior);
+ if(!old.ok)return old;
+ if(slot!=="primary"&&slot!=="secondary")return fail("invalid-slot");
+ const option=professionCreatorOptions.find(p=>p.id===category);
+ if(category!==null&&!option)return fail("invalid-profession");
+ if(category==="craft"? !craftToolIds.includes(tool):tool!==null)return fail("invalid-starter-tool");
+ const id=category==="craft"?tool:category;
+ const next={primary:old.primary,secondary:old.secondary};
+ if(old[slot]===id)return {ok:true,...next};
+ const other=slot==="primary"?"secondary":"primary";
+ if(id!==null&&creatorCategory(id)===creatorCategory(old[other]))return fail("duplicate-profession-category");
+ next[slot]=id;
+ if(slot==="primary"&&id===null)next.secondary=null;
+ return normalizeProfessionChoices(next);
+}
+
 function professionGiftToken(slot,id){
  const tool=professionToolMap[id]?.[0];
  return tool?tool+"（"+(slot==="primary"?"主要":"次要")+"生活技能贈送）":"";
@@ -179,6 +204,6 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

@@ -59,13 +59,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#enableHouseP0").click();
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
-  assert.equal(await page.locator("[data-profession-card]").count(),6);
+  assert.deepEqual(await page.locator("[data-profession-card] h4").allTextContents(),["採集","煉金","附魔","製作"]);
   const scope=page.locator("[data-profession-web-scope]");
   assert.equal(await scope.count(),1);
   assert.match(await scope.innerText(),/網站記錄專業和工具.*採集與製作由 DM 裁定/);
   assert(await scope.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector("#houseProfessionPrimary"))&Node.DOCUMENT_POSITION_FOLLOWING)),"availability must be readable before choosing");
 
-  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),12);
+  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),8);
   for(const card of await page.locator("[data-profession-card]").all()){
    const visible=await card.innerText();
    assert.match(visible,/例如/);assert.match(visible,/工具與資格/);
@@ -105,8 +105,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());
   const pick=(id,slot)=>page.locator('[data-profession-card="'+id+'"] [data-hp-select="'+slot+'"]');
-  assert.equal(await page.locator("[data-hp-select]").count(),12);
-  assert.equal(await page.locator("[data-hp-select=secondary]:disabled").count(),6);
+  assert.equal(await page.locator("[data-hp-select]").count(),8);
+  assert.equal(await page.locator("[data-hp-select=secondary]:disabled").count(),4);
   assert.match(await page.locator('[data-profession-card="alchemy"] [data-hp-gift]').innerText(),/鍊金工具/);
   assert.match(await page.locator("[data-hp-next-rank]").innerText(),/Lv5 熟練工.*還差 4 級/);
   for(const btn of await page.locator("[data-hp-select]").all()){const r=await btn.boundingBox();assert(r&&r.height>=44&&r.width>=44,"touch target");}
@@ -151,7 +151,9 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.evaluate(()=>S.gear.items),giftAfter.items);
   assert.deepEqual(await page.evaluate(()=>houseProfessionView5R().giftTools),["鍊金工具","草藥工具"]);
   // Actual role changes must remove only derived grants; no new persistent tools.
-  await pick("smithing","primary").click();
+  assert(await pick("craft","primary").isDisabled(),"require an explicit starter tool");
+  await page.locator("[data-craft-tool]").selectOption("smithing");
+  await pick("craft","primary").click();
   const switched=await page.evaluate(()=>proficiencySummary14().tools.split("、"));
   assert(switched.includes("鐵匠工具"));assert(switched.includes("草藥工具"));
   const alchemyName=await page.evaluate(()=>displayName5R("tools","煉金工具"));
@@ -184,7 +186,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
     if(!(await other.locator("#rosterModal").isVisible()))await other.locator("#btnRoster").click();
     await other.locator('[data-load="'+id+'"]').click();await other.evaluate(()=>go(2));
     await page.evaluate(()=>go(2));await page.locator("#houseProfessionPrimary").selectOption("smithing");
-    await other.locator('[data-profession-card="cooking"] [data-hp-select="primary"]').click();
+    await other.locator('[data-craft-tool]').selectOption("cooking");
+    await other.locator('[data-profession-card="craft"] [data-hp-select="primary"]').click();
     assert.equal(await other.locator("#houseProfessionPrimary").inputValue(),"alchemy","stale tab selection rolled back");
     assert.equal(await other.evaluate(()=>S.gear.items),giftAfter.items);
     assert.match(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.items),/鐵匠工具（主要生活技能贈送）/);

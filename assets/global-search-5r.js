@@ -130,7 +130,11 @@ function build(){
   }
  }
  if(mode()==="house")for(const p of window.HouseRulesP0.professionOptions){
-  add("profession",p.name,[p.id],()=>{go(2);later(()=>reveal(()=>document.querySelector('[data-profession-card="'+CSS.escape(p.id)+'"]')))},"生活技能",p.id);
+  add("profession",p.name,[p.id],()=>{go(2);later(()=>reveal(()=>{
+   const grouped=window.HouseRulesP0?.professionCreatorOptions?.find(option=>option.tools?.some(tool=>tool.id===p.id));
+   const card=id=>document.querySelector('[data-profession-card="'+CSS.escape(id)+'"]');
+   return card(p.id)||(grouped?card(grouped.id):null);
+  }))},"生活技能",p.id);
  }
 }
 function rows(q){
