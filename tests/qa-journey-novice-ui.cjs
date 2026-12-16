@@ -428,6 +428,14 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  const stealth=p.locator("#psSkills .ps-line").filter({hasText:/^隱匿（敏捷）/}).locator("[data-sd-expr]");
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
  if(width<700){
+  const source=loc('#psSkills details.skill-source:has(summary[aria-label="運動加值來源"])');
+  assert.equal(await source.evaluate(el=>el.open),false,"skill breakdown starts collapsed");
+  const sourceToggle=source.locator("summary");
+  assert(await sourceToggle.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),"skill source has a phone-size target");
+  await sourceToggle.click();
+  assert.equal(await source.locator("div").innerText(),"力量 +3 · 熟練 +2");
+  assert.equal(await skill.getAttribute("data-sd-expr"),"1d20+5","the explanation does not change the native roll");
+  await sourceToggle.click();
   const nav=loc("#stepNav .nav-primary");
   const position=await p.evaluate(()=>[S.id,scrollY,JSON.stringify(S.play)]);
   assert(position[1]>0,"start from the actual skill list, not the page top");
