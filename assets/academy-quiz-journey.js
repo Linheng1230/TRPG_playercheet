@@ -268,14 +268,14 @@ function renderBeginnerDiceTrial(){
   const formula=make("div","academy-d20-math");
   const blue=make("div","academy-d20-number academy-d20-number-roll");
   const face=make("strong","academy-d20-number-value","？");face.id="academyD20Rolled";
-  blue.append(make("span","academy-d20-number-label","藍色｜擲到幾？"),face);
+  blue.append(make("span","academy-d20-number-label","骰點"),face);
   const green=make("div","academy-d20-number academy-d20-number-bonus");
-  green.append(make("span","academy-d20-number-label","綠色｜角色加值"),make("strong","academy-d20-number-value","+2"));
+  green.append(make("span","academy-d20-number-label","敏捷調整值"),make("strong","academy-d20-number-value","+2"));
   const sum=make("div","academy-d20-number academy-d20-number-total");
   const total=make("strong","academy-d20-number-value","？");total.id="academyD20Total";
-  sum.append(make("span","academy-d20-number-label","你的總數"),total);
+  sum.append(make("span","academy-d20-number-label","總數"),total);
   formula.append(blue,make("span","academy-d20-operator","+"),green,make("span","academy-d20-operator","＝"),sum);
-  lesson.append(formula,make("p","academy-d20-target","橘色｜DC 是難度。總數達到 12 就成功。這次用敏捷調整值 +2，假設沒有隱匿熟練。"));
+  lesson.append(formula,make("p","academy-d20-target","難度（DC）是 12，達到就成功。這裡只加敏捷調整值 +2，假設沒有隱匿熟練。"));
   const result=make("p","academy-d20-result","還沒擲骰。點一下，看看今天哥布林有沒有發現你！");
   result.id="academyD20Feedback";result.setAttribute("role","status");result.setAttribute("aria-live","polite");
   const roll=btn("🎲 擲一顆 d20，看看能不能溜過去",()=>{
