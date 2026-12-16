@@ -35,8 +35,21 @@ const modeKey="dnd5r:first-visit:mode:v1";
      assert(new URL(page.url()).searchParams.get("view")==="creator"&&!page.url().includes("home.html"));
      await page.goto(base+"home.html",{waitUntil:"networkidle"});
     }
+    // Regression: the real beginner learning link and expandable primer must be tappable on phones.
+    const accountTap=await page.locator("#site-account-root .site-account-trigger,#site-account-root .wcs-home-toplink").first().boundingBox();
+    const legalLinks=await page.locator(".wcs-note a").all();
+    assert(accountTap&&accountTap.height>=44,`Home account button too short at ${width}: ${accountTap?.height}`);
+    for(const legal of legalLinks){const box=await legal.boundingBox();assert(box&&box.height>=44,`Home policy link too short at ${width}: ${box?.height}`)}
+    const brandTap=await page.locator(".wcs-home-topbar .journey-brand").boundingBox();
+    const diceTap=await page.locator("#journeyTryDice").boundingBox();
+    const primerTap=await page.locator(".journey-primer summary").boundingBox();
+    assert(brandTap&&brandTap.height>=44,`Home brand link touch target too short at ${width}: ${brandTap?.height}`);
+    assert(diceTap&&diceTap.height>=44,`D20 entry touch target too short at ${width}: ${diceTap?.height}`);
+    assert(primerTap&&primerTap.height>=44,`Primer disclosure touch target too short at ${width}: ${primerTap?.height}`);
     await page.locator("#journeyTryDice").click();
     await page.waitForURL(/home\.html\?step=lesson\.welcome/);await page.locator("#academyContinueQuiz").waitFor({state:"visible"});
+    const returnTap=await page.locator("#academyHome .academy-footer a").boundingBox();
+    assert(returnTap&&returnTap.height>=44,`Academy return-home link too short at ${width}: ${returnTap?.height}`);
     assert.equal(await page.locator(".academy-foundations-card").count(),2);
     assert.match(await page.locator(".academy-foundations-card").last().innerText(),/d20/i);
     assert.equal(await page.locator(".academy-choice").count(),0);
