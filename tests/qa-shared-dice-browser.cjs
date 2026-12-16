@@ -59,6 +59,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    const fixture=await page.evaluate(()=>{const b=document.querySelector("#playStatusBody .ps-ability button[data-sd-expr]");return {expr:b?.dataset.sdExpr,expected:mod(finalScore("str")),rolls:document.querySelectorAll("#playStatusBody .ps-ability button[data-sd-expr]").length,weapon:[...document.querySelectorAll("#playStatusBody [data-ps-action-weapon] button[data-sd-expr]")].map(x=>x.dataset.sdExpr)};});
    assert.equal(fixture.rolls,12);assert.equal(fixture.expr,"1d20"+(fixture.expected>=0?"+":"")+fixture.expected);checks+=2;
    assert.ok(fixture.weapon.length>=2,"weapon roll projections");checks++;
+   // System-owned rolls (for example a merchant table draw) still persist, but
+   // must not force the mobile overlay open and block the next page action.
+   await page.evaluate(()=>{
+    const id=S.id;
+    S.id="qa-dice-system";CreatorDiceUI.sync();
+    CreatorDiceUI.roll("1d6","系統抽選","damage",false);
+    S.id=id;CreatorDiceUI.sync();
+   });
+   assert.equal(await panel.isVisible(),false,"system roll must not force the dice overlay open");checks++;
    await dock.locator(".sd-toggle").click({force:true});
    assert.equal(await panel.isVisible(),true);checks++;
    const box=await panel.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=width+1);checks++;
