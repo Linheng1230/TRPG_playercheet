@@ -7,7 +7,7 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "09dc6f8392482cd3d40cf99d7bacfaec3d36ba651b4611148f4a4a994620547c",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "add56d22315dda929f9242365f740828f17494305af6a6f46db0e9749064ef00",
+    "cloud-free/src/main.tsx": "1bce118f6002b803e6e115cab40f3dae9611e93fb1d3078638851c181514d2bd",
     "cloud-free/src/invite-qr.ts": "8dc5ea71cece03ac4afd63285c821cc9176cf79c3a521f6e913eee1eea685203",
     "cloud-free/src/manual-cloud-upload.ts": "ba54e55492f3a3ca82811c698beae811abd188bbbb26f922358f1a120e8ec481",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
@@ -18,6 +18,7 @@
     "cloud-free/convex/lib/characterPayload.ts": "a7613bb30bfeb89cc7b7f769ce7d7c7853d84ebde52bd3cf01b398955912c138"
   },
   "retainedAssets": [
+    "assets/vault-CbAhpOhc.js",
     "assets/vault-DUb0kUs2.css",
     "assets/vault-DV24x8TV.js",
     "assets/vault-Bn-i2ni7.css",
@@ -94,7 +95,7 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "f130b5cf5b32854cb51920d9501ac3f841de3c97cc58ebc2bfa2abc5c9df7100"
+      "sha256": "b494532803c7f2199fae3d6d0423f9d159b84945c218057b0dc0f4c89db21e8c"
     },
     {
       "file": "creator-bridge.html",
@@ -113,12 +114,16 @@
       "sha256": "da9175f57dd1d7647c918d88da9c20142ffa5bf3e676fe23bfcb34cc757a2a7e"
     },
     {
-      "file": "assets/vault-CbAhpOhc.js",
-      "sha256": "7dea8b3741bea263a58282088a3e57455c877843669bfa3cdad3c95783413536"
+      "file": "assets/vault-Bz143De0.js",
+      "sha256": "762c9a79e6665eb16f1e0e571b8baa4d658f1d68a1f88307b2b85349084f17af"
     },
     {
       "file": "assets/vault-D9rFH9cC.css",
       "sha256": "61a19237e0cf588512a52c640b6ae49c72b286c435b85dc76436576dcae911a4"
+    },
+    {
+      "file": "assets/vault-CbAhpOhc.js",
+      "sha256": "7dea8b3741bea263a58282088a3e57455c877843669bfa3cdad3c95783413536"
     },
     {
       "file": "assets/vault-DUb0kUs2.css",
