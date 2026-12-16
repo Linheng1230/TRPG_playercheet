@@ -16,6 +16,7 @@
  location.replace(home.href);
 })();
 </script>
+<script src="assets/gm-native-readonly-5r.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a3342a'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='32' fill='%23f2ebd7'%3ED%26D%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/watercolor-visual-system.css?v=20261115-b2">
 <style>
@@ -488,10 +489,12 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 .fs-sec ul{list-style:none}
 .fs-sec li{padding:2.5px 0;border-bottom:1px dotted var(--line-soft)}
 .fs-sec li:last-child{border-bottom:none}
-#finalSheet .skill-source{display:inline-block;vertical-align:middle;margin-left:6px;max-width:100%;font-size:12px;color:var(--gold-dim)}
-#finalSheet .skill-source summary{cursor:pointer;padding:4px 2px;line-height:1.4}
-#finalSheet .skill-source[open]{display:block;clear:both;margin:3px 0}
-#finalSheet .skill-source div{color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+#finalSheet .skill-source,#psSkills .skill-source{display:inline-block;vertical-align:middle;margin-left:6px;max-width:100%;font-size:12px;color:var(--gold-dim)}
+#finalSheet .skill-source summary,#psSkills .skill-source summary{cursor:pointer;padding:4px 2px;line-height:1.4}
+#finalSheet .skill-source[open],#psSkills .skill-source[open]{display:block;clear:both;margin:3px 0}
+#finalSheet .skill-source div,#psSkills .skill-source div{color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+#psSkills .skill-source[open]{flex-basis:100%;margin-left:0}
+@media(max-width:699px){#psSkills .skill-source summary{box-sizing:border-box;min-width:44px;min-height:44px;align-content:center}}
 @media print{#finalSheet .skill-source{display:none!important}}
 .fs-sec .dim{color:var(--muted)}
 .fs-sec .flv{color:var(--gold);font-size:11px;margin-right:7px;font-family:var(--sans);letter-spacing:.04em}
@@ -1962,7 +1965,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=907338c69ad53e13"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=7043d0f2a69d350c"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -6572,6 +6575,9 @@ function skillCheckDetails(sk){
  return {total:parts.reduce((a,b)=>a+b.amount,0),parts,trained,expert};
 }
 function skillCheckTotal(sk){return skillCheckDetails(sk)?.total??null}
+function skillSourceDetailsHTML(label,breakdown){
+ return breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(label)}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:"";
+}
 function initiativeDetails(){
  const v=finalScore("dex");if(v==null)return null;
  const parts=[{label:"敏捷",amount:mod(v)}],notes=[];
@@ -9731,10 +9737,13 @@ function renderPlayStatusTab(){
   ${actionDeckHTML}
   ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p><p>採集素材：'+safe(houseProfessionMaterialSummary5R())+'</p><button type="button" id="psHouseProfessionCatalog5R">生活技能圖鑑 →</button></section>':""}
   <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
+   ${firstLevelPlayHelp?'<p data-ps-skill-help>等主持人（DM）指定技能；「來源」可看加值怎麼算。</p>':""}
    ${SKILLS.map(sk=>{
-    const total=skillCheckTotal(sk),value=total==null?null:affectedD20(total);
+    const info=skillCheckDetails(sk),value=info==null?null:affectedD20(info.total);
     const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
-    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}</div>`;
+    const parts=info?.parts.map(x=>x.label+" "+fmt(x.amount))||[];
+    if(info&&value!==info.total)parts.push("力竭 "+fmt(value-info.total));
+    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
    }).join("")}
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
@@ -10030,6 +10039,7 @@ function characterSaveVersion5R(){
 const SK={roster:"dnd5r:roster",char:id=>"dnd5r:char:"+id,cur:"dnd5r:current"};
 let storeOK=null;
 function storageAvailable(){
+ if(window.DND5RGmReadOnly)return false;
  if(storeOK!==null)return storeOK;
  try{const t="dnd5r:__t";localStorage.setItem(t,"1");localStorage.removeItem(t);storeOK=true}
  catch(e){storeOK=false}
@@ -11701,7 +11711,7 @@ function renderFinal(){
    const b=total!=null?fmt(total):"—";
    const info=skillCheckDetails(sk),notes=skillRollNotes(sk);
    const breakdown=[...(info?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...notes].join(" · ");
-   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b>${breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(displayName5R("skills",sk.n))}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:""}</li>`;
+   html+=`<li title="${escFeatureHTML(breakdown)}">${exp?"❖":has?"◆":"◇"} ${S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n} <span class="dim">(${ABN[sk.a]})</span>${exp?`<span class="dim" style="font-size:10.5px">專精</span>`:""}<b style="float:right">${creatorDiceD20(total,sk.n+"檢定",b)}</b>${skillSourceDetailsHTML(displayName5R("skills",sk.n),breakdown)}</li>`;
  });
  html+=`</ul>${S.ruleset==="2014"&&hasFeatNamed("敏銳觀察")?`<div class="dim" style="font-size:12px;margin-top:6px">敏銳觀察：被動察覺 ${passivePerceptionTotal()} · 被動調查 ${passiveInvestigationTotal()}（各 +5）</div>`:""}${S.ruleset==="2014"&&modifierClassLevel("戰士")>=7&&modifierSubclass("戰士")==="冠軍"?`<div class="dim" style="font-size:12px;margin-top:6px">冠軍：運動健將，未熟練的力量／敏捷／體質屬性檢定 +${Math.ceil(pb()/2)}</div>`:""}${modifierClassLevel("吟遊詩人")>=2?`<div class="dim" style="font-size:12px;margin-top:6px">${S.ruleset==="2014"?"全能高手":"萬事通"}：未熟練${S.ruleset==="2014"?"屬性檢定":"技能檢定"} +${Math.floor(pb()/2)}（半熟練）</div>`:""}${modifierClassLevel("遊俠")>=3&&modifierSubclass("遊俠")==="精類浪遊者"?`<div class="dim" style="font-size:12px;margin-top:6px">異界魅力：魅力檢定額外 +${Math.max(1,mod(finalScore("wis")||10))}</div>`:""}</div>`;
 
@@ -12143,6 +12153,20 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 
 /* 啟動:嘗試恢復上次編輯的角色 */
 (function boot(){
+ if(window.DND5RGmReadOnly){
+   window.DND5RGmReadOnly.install(async save=>{
+     syncRulesetUI();
+     const result=deserialize(save);
+     if(!result.ok||!S.cls)throw Error("NATIVE_SAVE_UNSUPPORTED");
+     if(S.ruleset==="2014")await loadSpellMeta14();
+     S.step=7;
+     document.querySelector("main")?.classList.add("final-card-focus");
+     document.querySelectorAll(".step-panel").forEach(p=>p.classList.toggle("active",+p.dataset.step===7));
+     renderFinal();
+     normalizeVisibleClassTerms5R();
+   });
+   return;
+ }
  const retryKey="dnd5r:creator:rule-names-retry";
  if(typeof globalThis.ZIZI_5R_PROJECT_NAME!=="function"){
    window.DND5RSafeVersionReload=()=>false;

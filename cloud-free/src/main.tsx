@@ -17,6 +17,7 @@ import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
 import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
 import {DmCharacterSheet} from "./dm-character-sheet";
+import {DmNativeSheet,type DmCanonicalStats} from "./dm-native-sheet";
 import {clearSyncSession,rememberSyncSession} from "./creator-cloud-sync-panel";
 import {canUseLocalCharacter,isNativeCloudSyncEligible,readNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
@@ -606,6 +607,25 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
   };
   return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className={`item share-row${ids.has(String(c._id))?" is-shared":""}`} key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button aria-pressed={ids.has(String(c._id))} onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"已分享・點此撤銷":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
+function DmRosterStatsProbe({campaignId,row,onDone}:{campaignId:string;row:AnyDoc;onDone:(stats:DmCanonicalStats|null)=>void}) {
+  const [raw,setRaw]=useState<string|null>(null);
+  const done=useRef(false),doneRef=useRef(onDone);doneRef.current=onDone;
+  const finish=(stats:DmCanonicalStats|null)=>{if(done.current)return;done.current=true;doneRef.current(stats);};
+  useEffect(()=>{
+    let active=true;setRaw(null);done.current=false;
+    const revision=Number(row.revision);
+    if(!Number.isSafeInteger(revision)||revision<1){finish(null);return()=>{active=false};}
+    void client!.query(anyApi.campaigns.dmReadShared,{campaignId,characterId:row.id}).then((shared:AnyDoc)=>{
+      if(!active)return;
+      const projected=projectDmSheet(String(shared.originalJson));
+      if(Number(shared.revision)!==revision||projected.id!==row.characterId||projected.id!==String(shared.characterId)||projected.ruleset!==row.ruleset||projected.ruleset!==shared.ruleset)throw Error("SHARED_SAVE_MISMATCH");
+      setRaw(String(shared.originalJson));
+    }).catch(()=>{if(active)finish(null);});
+    return()=>{active=false;};
+  },[campaignId,row.id,row.characterId,row.ruleset,row.revision]);
+  return raw?<DmNativeSheet raw={raw} statsOnly onStats={finish} onFailed={()=>finish(null)}/>:null;
+}
+
 function DmPanel({campaignId,initialCharacterId="",onClose}:{campaignId:string;initialCharacterId?:string;onClose:()=>void}) {
   const roster=useQuery(anyApi.campaigns.dmRoster,{campaignId}) as AnyDoc[]|undefined;
   const [openedId,setOpenedId]=useState<string|null>(()=>initialCharacterId||null);
@@ -615,9 +635,12 @@ function DmPanel({campaignId,initialCharacterId="",onClose}:{campaignId:string;i
   const [busyId,setBusyId]=useState<string|null>(null);
   const [message,setMessage]=useState("");
   const [refreshCount,setRefreshCount]=useState(0);
+  const [stats,setStats]=useState<Record<string,DmCanonicalStats|null>>({});
   const request=useRef(0);
   const rosterRef=useRef(roster);
   rosterRef.current=roster;
+  const statKey=(row:AnyDoc)=>String(row.id)+":"+String(row.revision);
+  const nextProbe=roster?.find(row=>!Object.prototype.hasOwnProperty.call(stats,statKey(row)));
   const selectedRow=openedId?roster?.find(c=>String(c.id)===openedId):undefined;
   const selectedRevision=selectedRow?Number(selectedRow.revision):null;
   const sharedStatus=openedId?sharedSheetRevisionStatus(roster,openedId,openedRevision):"loading";
@@ -683,19 +706,20 @@ function DmPanel({campaignId,initialCharacterId="",onClose}:{campaignId:string;i
     return ()=>{request.current++;};
   },[campaignId,openedId,selectedRevision,refreshCount,roster!==undefined]);
   return <div id="dm-campaign-panel" className="inner-panel" tabIndex={-1}>
+    {nextProbe&&<DmRosterStatsProbe key={"stats:"+statKey(nextProbe)} campaignId={campaignId} row={nextProbe} onDone={value=>setStats(prev=>Object.prototype.hasOwnProperty.call(prev,statKey(nextProbe))?prev:{...prev,[statKey(nextProbe)]:value})}/>}
     <button type="button" className="close" onClick={()=>{request.current++;setSheet(null);setLoadedForId(null);onClose();}}>關閉</button>
     <div className="dm-roster-head"><div><h4>DM 團員角色（雲端同步・唯讀）</h4><p>直接讀取玩家主動分享到這個戰役的最新雲端角色卡。玩家更新雲端存檔後，角色卡會依修訂版號重新讀取；分享撤銷即停止顯示。不會複製或改寫 GM 的角色資料。</p></div>{roster&&roster.length>1&&<button type="button" onClick={openAllRoleTabs}>全部開新分頁（{roster.length}）</button>}</div>
     {roster===undefined?<p role="status">正在確認玩家分享權限…</p>:roster.length===0?
       <p className="empty">目前沒有團員分享角色。</p>:
-      roster.map((c:AnyDoc)=><div className="item dm-roster-row" key={c.id}>
-        <span>{c.displayName||"未命名冒險者"}・{c.ruleset}・雲端修訂 {c.revision}</span>
+      roster.map((c:AnyDoc)=>{const canonical=stats[statKey(c)];return <div className="item dm-roster-row" key={c.id}>
+        <span><strong>{c.displayName||"未命名冒險者"}</strong>・{c.className||"未指定職業"} Lv{c.level??1}{c.hp!==null&&c.hp!==undefined?`・HP ${c.hp}${c.hpMax!==null&&c.hpMax!==undefined?"/"+c.hpMax:""}`:""}<br/>{canonical===undefined?"AC／DC／被動察覺計算中…":canonical===null?"AC／DC／被動察覺暫不可用":`AC ${canonical.ac??"—"}・DC ${canonical.spellSaveDc??"—"}・被動察覺 ${canonical.passivePerception??"—"}`}<br/><small>{c.ruleset}・雲端修訂 {c.revision}</small></span>
         <div className="actions"><button type="button" disabled={busyId===String(c.id)} onClick={()=>{
           // Clear the previous character synchronously, even when both saves share a revision number.
           setSheet(null);setOpenedRevision(null);setLoadedForId(null);
           setOpenedId(String(c.id));setRefreshCount(n=>n+1);
         }}>{busyId===String(c.id)?"正在同步角色卡…":
           openedId===String(c.id)?"重新讀取最新角色卡":"查看同步角色卡"}</button><button type="button" onClick={()=>openRoleTab(String(c.id))}>新分頁</button></div>
-      </div>)}
+      </div>})}
     {message&&<p role="alert">{message}</p>}
     {busyId&&<p role="status" className="hint">正在從雲端讀回已授權的角色修訂…</p>}
     {canShow&&sheet&&<>

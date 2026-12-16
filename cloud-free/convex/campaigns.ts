@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId, requireCampaignOwner, requireGameMaster } from "./lib/authz";
-import { characterDisplayName } from "./lib/characterPayload";
+import { characterDisplayName, characterPersistedRosterSummary } from "./lib/characterPayload";
 import { advanceInviteBudget } from "./lib/inviteCodes";
 import { requireWowCharacterAccess } from "./lib/wowCharacterAccess";
 
@@ -161,10 +161,12 @@ export const dmRoster = query({
       if (member && character && character.ownerId === share.ownerId) {
         try { await requireWowCharacterAccess(ctx, share.ownerId, character.originalJson, campaignId); }
         catch { continue; }
+        const summary=characterPersistedRosterSummary(character.originalJson);
         rows.push({
           id:character._id,ownerId:share.ownerId,characterId:character.characterId,
           displayName:characterDisplayName(character.originalJson),
           ruleset:character.ruleset,revision:character.revision,
+          ...summary,
         });
       }
     }
