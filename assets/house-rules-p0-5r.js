@@ -179,6 +179,63 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+
+
+/* Local collection records are part of the existing character gear, never a
+ * second storage key. Inputs are restricted to the reviewed catalog subset. */
+const professionTrialMaterials=Object.freeze([
+ Object.freeze({id:"classic-wow.item.2447",name:"寧神花",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.765",name:"銀葉草",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.3371",name:"空玻璃瓶",category:"加工材料",rarity:null,status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認合格空瓶"})
+]);
+const professionTrialRecipes=Object.freeze([
+ Object.freeze({id:"kcg107.alchemy.potion.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",hours:2,effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:"classic-wow.item.2447",quantity:2}),Object.freeze({id:"classic-wow.item.765",quantity:1}),Object.freeze({id:"classic-wow.item.3371",quantity:1})])})
+]);
+function validateProfessionGear(gear){
+ const stock=gear?.professionMaterials24,tracked=gear?.professionTracked24;
+ if(stock!==undefined&&(stock===null||typeof stock!=="object"||Array.isArray(stock)||Object.entries(stock).some(([id,n])=>!professionTrialMaterials.some(m=>m.id===id)||!Number.isSafeInteger(n)||n<1||n>9999)))return false;
+ if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!professionTrialRecipes.some(r=>r.id===id))))return false;
+ return true;
+}
+function adjustProfessionMaterial(gear,id,delta){
+ if(!gear||!validateProfessionGear(gear)||!professionTrialMaterials.some(m=>m.id===id)||!Number.isSafeInteger(delta)||delta===0)return null;
+ const stock={...(gear.professionMaterials24||{})},n=(stock[id]||0)+delta;
+ if(!Number.isSafeInteger(n)||n<0||n>9999)return null;
+ if(n===0)delete stock[id];else stock[id]=n;
+ return {...gear,professionMaterials24:stock};
+}
+function setProfessionRecipeTracking(gear,id,track,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||typeof track!=="boolean"||!Array.isArray(visibleRecipes)||!visibleRecipes.some(r=>r.id===id)||!professionTrialRecipes.some(r=>r.id===id))return null;
+ const set=new Set(gear.professionTracked24||[]);
+ if(track)set.add(id);else set.delete(id);
+ return {...gear,professionTracked24:[...set]};
+}
+function professionRecipeMissing(gear,recipe){
+ if(!validateProfessionGear(gear)||!recipe||!Array.isArray(recipe.ingredients))return [];
+ const stock=gear?.professionMaterials24||{};
+ return recipe.ingredients.map(i=>({id:i.id,quantity:Math.max(0,i.quantity-(stock[i.id]||0))})).filter(i=>i.quantity>0);
+}
+
+/* DEC-004: catalog visibility derives from the existing selected profession and
+ * rank. No new saved knowledge state. Eligibility is not craft execution. */
+function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials}={}){
+ const empty=()=>({ok:false,recipes:[],materials:[],professionTiers:[]});
+ if(!enabled(ruleset,profile))return empty();
+ const c=normalizeProfessionChoices(selection),r=projectProfessionRank(totalLevel,proficiencyBonus);
+ if(!c.ok||!r.ok||!Array.isArray(recipes)||!Array.isArray(materials))return empty();
+ const allowed=x=>x?.status==="ADOPTED"||x?.status==="GM_OPT_IN_TRIAL_ONLY";
+ const capFor=id=>c.primary===id?r.primaryCap:c.secondary===id?r.secondaryCap:null;
+ const tierOf=x=>x==="common"?"initial":x==="uncommon"?"intermediate":rarities.includes(x)?"advanced":null;
+ const professionTiers=professionOptions.filter(p=>p.id!=="gathering").map(p=>{
+  const cap=capFor(p.id),i=rarities.indexOf(cap);
+  return {id:p.id,name:p.name,selected:i>=0,initial:i>=0,intermediate:i>=1,advanced:i>=2,cap};
+ });
+ const validMats=new Map(materials.filter(x=>allowed(x)&&typeof x.id==="string"&&typeof x.name==="string").map(x=>[x.id,x]));
+ const visible=recipes.filter(x=>allowed(x)&&x.profession!=="gathering"&&typeof x.id==="string"&&typeof x.name==="string"&&rarities.includes(x.rarity)&&capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession))&&Array.isArray(x.ingredients)&&x.ingredients.length>0&&x.ingredients.every(m=>validMats.has(m.id)&&Number.isFinite(m.quantity)&&m.quantity>0)).map(x=>({id:x.id,name:x.name,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
+ const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
+ return {ok:true,recipes:visible,materials:projected,professionTiers};
+}
+
+const api=Object.freeze({PROFILE,enabled,professionOptions,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
