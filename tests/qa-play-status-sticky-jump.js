@@ -41,26 +41,18 @@ const server=http.createServer((req,res)=>{
    }
    const nav=page.locator("#playStatusBody > .ps-jump-nav");
    await nav.waitFor({state:"visible"});
-   const labels=await nav.locator(".ps-jump-scroll button").allTextContents();
-   const statsLabel=width<700?"先攻":"數值速查";
-   assert(expected.every(name=>labels.includes(name==="數值速查"?statsLabel:name)),"all major headings must be reachable: "+labels.join(" / "));
-   assert.equal(await nav.locator('[data-ps-jump="psStats"]').innerText(),statsLabel,"the same stats target has a width-appropriate label");
-   assert(labels.length>=expected.length,"all headings and subsection shortcuts present");
-   assert.equal(new Set(labels).size,labels.length,"no duplicate navigation labels");
-   const targetIds=await nav.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psJump));
-   assert.equal(targetIds[0],"psActions","turn shortcut must be first in keyboard order");
-   if(width<700){
-    assert.deepEqual(targetIds.slice(0,3),["psActions","psSkills","psStats"]);
-    assert(await nav.locator('[data-ps-jump="psStats"]').evaluate(button=>{
-     const r=button.getBoundingClientRect(),rail=button.parentElement.getBoundingClientRect();
-     return r.left>=rail.left-1 && r.right<=Math.min(rail.right,innerWidth)+1;
-    }),"initiative fits beside actions and skills before swiping");
-   }
-   assert(await nav.locator('[data-ps-jump="psActions"]').evaluate(button=>{
-    const r=button.getBoundingClientRect(),rail=button.parentElement.getBoundingClientRect();
-    return r.width>0 && r.left>=rail.left-1 && r.right<=Math.min(rail.right,innerWidth)+1;
-   }),"turn shortcut must fit without horizontal scrolling");
-   assert.equal(new Set(targetIds).size,targetIds.length,"no duplicate target links");
+    const legacy=nav.locator(".ps-jump-scroll");
+    const workspace=nav.locator(".ps-workspace-views");
+    assert(await legacy.isHidden(),"legacy row is hidden in ordinary play");
+    assert(await workspace.isVisible(),"single illustrated workspace is visible");
+    const labels=await legacy.locator("button").allTextContents();
+    const statsLabel=width<700?"先攻":"數值速查";
+    assert(expected.every(name=>labels.includes(name==="數值速查"?statsLabel:name)),"original section targets retained: "+labels.join(" / "));
+    const targetIds=await legacy.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psJump));
+    assert.equal(new Set(targetIds).size,targetIds.length,"no duplicate target links");
+    const views=await workspace.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psWorkspaceView));
+    assert.deepEqual(views,["all","actions","checks","resources","creatures","status","property","notes"].filter(k=>views.includes(k)));
+    assert(["all","actions","checks","resources","status","property","notes"].every(k=>views.includes(k)));
    assert.equal(await page.locator('#psLife [data-ps-action="damage1"],#psLife [data-ps-action="heal1"],#psLife [data-ps-action="hd"][data-ps-delta="-1"]').count(),0,"duplicated detail quick controls removed");
    assert.equal(await page.locator('.ps-run-hud [data-ps-action="damage1"],.ps-run-hud [data-ps-action="heal1"],.ps-run-hud [data-ps-action="hd"][data-ps-delta="-1"]').count(),3,"single primary HUD controls remain");
    assert.equal(await page.locator(".ps-secondary-stats .ps-stat").count(),3,"advanced stats exclude always-visible spell numbers");
@@ -69,55 +61,56 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(missing,[],"every major heading has a jump");
 
    assert.equal(await page.locator('#playStatusBody [data-ps-action="creatureJump"]').count(),0);
-   const geometry=await nav.evaluate(el=>{
-    const buttons=[...el.querySelectorAll("button")];
-    const scroll=el.querySelector(".ps-jump-scroll");
-    return {wrap:getComputedStyle(scroll).flexWrap,rows:[...new Set(buttons.map(b=>b.offsetTop))],
-      heights:buttons.map(b=>b.getBoundingClientRect().height),horizontal:scroll.scrollWidth-scroll.clientWidth,
-      documentOverflow:document.documentElement.scrollWidth-innerWidth};
-   });
-   assert.equal(geometry.wrap,"nowrap");assert.equal(geometry.rows.length,1);
-   assert(geometry.heights.every(h=>h>=43));assert(geometry.documentOverflow<=2);
-   if(width===390)assert(geometry.horizontal>0,"mobile shortcuts need horizontal swipe");
-   await page.evaluate(()=>{
-    const el=document.querySelector("#playStatusBody > .ps-jump-nav");
-    window.scrollTo(0,Math.ceil(window.scrollY+el.getBoundingClientRect().top+240));
-   });
-   await page.waitForTimeout(120);
-   const sticky=await page.evaluate(()=>{
-    const el=document.querySelector("#playStatusBody > .ps-jump-nav");
-    return {top:el.getBoundingClientRect().top,global:document.querySelector("#stepNav").getBoundingClientRect().height};
-   });
-   assert(Math.abs(sticky.top-sticky.global)<10,"sticky nav must be below global nav "+JSON.stringify(sticky));
-   if(output)await page.screenshot({path:path.join(output,"e-live-sticky-"+width+".png"),fullPage:false});
-   for(let i=0;i<labels.length;i++){
-    const button=nav.locator('button[data-ps-jump="'+targetIds[i]+'"]');
-    assert.equal(await button.count(),1);
-    await button.click();
-    const rect=await page.evaluate(id=>{
+    const geometry=await workspace.evaluate(el=>{
+     const buttons=[...el.querySelectorAll("button")];
+     return {wrap:getComputedStyle(el).flexWrap,rows:[...new Set(buttons.map(b=>Math.round(b.getBoundingClientRect().top)))],
+       heights:buttons.map(b=>b.getBoundingClientRect().height),horizontal:el.scrollWidth-el.clientWidth,
+       documentOverflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    assert.equal(geometry.wrap,"nowrap");assert.equal(geometry.rows.length,1);
+    assert(geometry.heights.every(h=>h>=43));assert(geometry.documentOverflow<=2);
+    if(width===390)assert(geometry.horizontal>0,"mobile workspace uses one horizontally scrollable row");
+    await page.evaluate(()=>{
+     const el=document.querySelector("#playStatusBody > .ps-jump-nav");
+     window.scrollTo(0,Math.ceil(window.scrollY+el.getBoundingClientRect().top+240));
+    });
+    await page.waitForTimeout(120);
+    const sticky=await page.evaluate(()=>{
+     const el=document.querySelector("#playStatusBody > .ps-jump-nav");
+     return {top:el.getBoundingClientRect().top,global:document.querySelector("#stepNav").getBoundingClientRect().height};
+    });
+    assert(Math.abs(sticky.top-sticky.global)<10,"single workspace stays below global nav "+JSON.stringify(sticky));
+    if(output)await page.screenshot({path:path.join(output,"e-live-sticky-"+width+".png"),fullPage:false});
+    const reached=new Set();
+    for(const key of views){
+     const button=workspace.locator('[data-ps-workspace-view="'+key+'"]');
+     assert.equal(await button.count(),1);
+     await button.click();
+     assert.equal(await button.getAttribute("aria-pressed"),"true");
+     const visible=await page.evaluate(ids=>ids.filter(id=>{
       const el=document.getElementById(id);
-      if(!el)return null;
-      const bar=document.querySelector(".ps-jump-nav");
-      return {top:el.getBoundingClientRect().top,global:document.querySelector("#stepNav").getBoundingClientRect().height,
-        bar:bar.getBoundingClientRect().height,height:innerHeight,open:el.tagName==="DETAILS"?el.open:null};
-    },targetIds[i]);
-    assert(rect,"missing "+targetIds[i]);
-    assert(rect.top>=rect.global+rect.bar-20 && rect.top<rect.height,"jump hidden under sticky bars "+targetIds[i]+" "+JSON.stringify(rect));
-    if(["psFeatures","psStats"].includes(targetIds[i]))assert.equal(rect.open,true,"details shortcut should expand its section");
-   }
+      if(!el)return false;
+      const outer=el.closest("details:not([open])");
+      return !!(outer||el).getClientRects().length;
+     }),targetIds);
+     visible.forEach(id=>reached.add(id));
+     if(key==="checks")assert(await page.locator("#psSkills").evaluate(el=>el.open),"checks opens native skill list");
+    }
+    assert.deepEqual(targetIds.filter(id=>!reached.has(id)),[],"every original target remains reachable through the workspace or permanent combat rail");
+    await workspace.locator('[data-ps-workspace-view="all"]').click();
    await page.locator('#playStatusBody [data-ps-action="damage1"]').click();
    const hpBefore=await page.evaluate(()=>S.play.hp);
    await page.locator('#playStatusBody [data-ps-action="heal1"]').click();
    assert.equal(await page.evaluate(()=>S.play.hp),hpBefore+1);
-   assert.deepEqual(await nav.locator("button").allTextContents(),labels,"shortcut survives state rerender");
+   assert.deepEqual(await legacy.locator("button").allTextContents(),labels,"shortcut survives state rerender");
    assert.equal(await page.locator("#stepNav .nav-ux-back").count(),1,"existing global back preserved");
    if(width===390){
     await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="野蠻人");S.classLevels={野蠻人:4};S.slotsUsed={};renderPlayStatusTab()});
-    const noSlots=await nav.locator("button").allTextContents();
+    const noSlots=await legacy.locator("button").allTextContents();
     assert(!noSlots.includes("法術位"),"barbarian without slots must hide spell shortcut");
     assert(noSlots.includes("職業資源")&&noSlots.includes("特性說明"));
     await page.evaluate(()=>{S.ruleset="2014";renderPlayStatusTab()});
-    const legacyLabels=await nav.locator("button").allTextContents();
+    const legacyLabels=await legacy.locator("button").allTextContents();
     for(const name of ["目前狀態","狀態影響投影","專注管理","狀態效果","法術位"])
      assert(!legacyLabels.includes(name),"2014/noncaster must not show "+name);
     const legacyMissing=await page.evaluate(()=>[...document.querySelectorAll("#playStatusBody .ps-section")].filter(s=>s.querySelector(":scope > h3")&&!document.querySelector('#playStatusBody [data-ps-jump="'+s.id+'"]')).map(s=>s.querySelector("h3").textContent));
