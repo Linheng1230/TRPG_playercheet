@@ -226,6 +226,9 @@ async function startServer(){
   // An actual click on the existing dice control updates recents, not resources.
   const unarmed=page.locator('[data-ps-action-unarmed]');
   await unarmed.locator('button[data-sd-expr]').first().click();
+  assert(await page.locator("#sharedDicePanel").isVisible(),"existing dice panel opens");
+  await page.locator("#sharedDicePanel [data-sd-close]").click();
+  assert.equal(await page.locator("#sharedDicePanel").isVisible(),false,"existing close restores action access");
   await page.locator('[data-ps-filter="recent"]').click();
   assert.equal(await page.locator('.ps-ad-card:visible').count(),1);
   assert(await unarmed.isVisible());

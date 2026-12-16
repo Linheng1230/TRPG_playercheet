@@ -1423,18 +1423,26 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 #houseProfessionChooser select{width:100%;min-height:44px;font-size:16px;color:#403425;background:#fffaf0;border:1px solid #aa9777;border-radius:6px;padding:8px}
 #houseProfessionRank{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:8px;background:#ede7d7;color:#473b2b}
 #houseProfessionRank b{font-size:16px;color:#75441e}
-.hp-grid5r{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;margin:16px 0}
+.hp-grid5r{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(245px,calc((100% - 24px)/3))),1fr));gap:12px;margin:16px 0}
 .hp-card5r{--pc:#655847;background:#fffaf0;border:1px solid #cab89a;border-radius:10px;border-top:4px solid var(--pc);padding:14px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
 .hp-card5r[data-role="primary"]{border-color:#a35e39;box-shadow:inset 0 0 0 1px #a35e39}
 .hp-card5r[data-role="secondary"]{border-color:#557c69;box-shadow:inset 0 0 0 1px #557c69}
 .hp-card-title5r{display:flex;align-items:center;gap:10px}
+.hp-card-title5r>div{min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
 .hp-card-title5r img{width:46px;height:46px;object-fit:contain;flex:none;border-radius:9px}
-.hp-card-art5r{width:100%;height:auto;aspect-ratio:16 / 10;display:block;object-fit:cover;object-position:center;border-radius:7px;background:#f1e9d8}
+.hp-card-art5r{width:min(100%,240px);height:auto;aspect-ratio:auto;display:block;object-fit:contain;object-position:center;align-self:center;border-radius:7px;background:#f1e9d8}
 .hp-role5r{display:inline-block;margin:5px 0 0;padding:1px 7px;border-radius:999px;background:#f4e3d5;color:#703f25;font-size:13px;font-weight:700}
 .hp-card5r[data-role="secondary"] .hp-role5r{background:#e4eee5;color:#36594b}
 .hp-card-title5r h4{font-family:var(--serif);font-size:21px;font-weight:750;color:var(--pc);margin:0;line-height:1.3}
 .hp-example5r{background:#f1e9d8;border-radius:7px;padding:9px 10px;display:grid;gap:4px;font-size:15px;color:#453728}
 .hp-example5r b{color:#6d4827;font-size:14px}
+.hp-card-actions5r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto}
+#houseProfessionChooser .hp-card-actions5r button{min-height:44px;padding:6px 4px;border:1px solid #a58c6d;border-radius:6px;background:#fbf4e5;color:#573c27;font-size:14px;font-weight:700;line-height:1.35;white-space:normal;cursor:pointer}
+#houseProfessionChooser .hp-card-actions5r button[data-hp-select="secondary"]{border-color:#789080;color:#345746;background:#eef3e9}
+#houseProfessionChooser .hp-card-actions5r button:disabled{opacity:.55;cursor:default}
+#houseProfessionChooser .hp-card-actions5r button:focus-visible{outline:2px solid #36594b;outline-offset:2px}
+.hp-gift-preview5r{font-size:14px;color:#493828;line-height:1.55}
+.hp-next-rank5r{flex-basis:100%;padding-top:6px;border-top:1px solid #cbbd9f;font-size:14px}
 .hp-details5r summary{cursor:pointer;color:#634621;font-weight:700;padding:6px 0}
 .hp-tools5r{font-size:14px;color:#534837;line-height:1.55}
 .hp-note5r{border-left:3px solid #997b4b;padding:10px 12px;background:#f0e8d6;font-size:15px;color:#493a2b;line-height:1.65;border-radius:5px}
@@ -7273,28 +7281,35 @@ const houseProfessionGuide5R=Object.freeze({
 function renderHouseProfessionCreator5R(){
  const host=$("houseProfessionChooser");if(!host)return;
  const v=houseProfessionView5R();host.hidden=!v;host.style.display=v?"block":"none";if(!v){host.replaceChildren();return}
- const opts=window.HouseRulesP0.professionOptions;
+ const api=window.HouseRulesP0,opts=api.professionOptions;
+ const openDetails=new Set([...host.querySelectorAll("details[data-hp-detail][open]")].map(e=>e.dataset.hpDetail));
  const options=(selected,exclude)=>'<option value="">暫不選擇</option>'+opts.map(p=>'<option value="'+p.id+'"'+(selected===p.id?' selected':'')+(exclude===p.id?' disabled':'')+'>'+p.name+'</option>').join("");
 
  const cards=opts.map(p=>{
   const d=houseProfessionGuide5R[p.id],role=v.primary===p.id?"primary":v.secondary===p.id?"secondary":"none";
   const picked=role==="primary"?"已選主要":role==="secondary"?"已選次要":"";
   const artBase="assets/art/house-professions/v1/"+p.id;
-  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>例如</b><span>'+d.examples+'</span></div><details class="hp-details5r"><summary>工具與資格</summary><div class="hp-tools5r"><strong>贈送工具與熟練：</strong>'+window.HouseRulesP0.professionToolMap[p.id].map(t=>displayName5R("tools",t)).join("、")+'<br><strong>其他資格：</strong>'+d.tools+'</div></details></article>';
+  const tool=api.professionToolMap[p.id].map(t=>displayName5R("tools",t)).join("、");
+  const buttons=["primary","secondary"].map(slot=>{const main=slot==="primary",label=main?"主要":"次要",disabled=!S.cls||role!=="none"||(!main&&!v.primary);return '<button type="button" data-hp-select="'+slot+'" aria-label="'+p.name+'：設為'+label+'專業"'+(disabled?" disabled":"")+' >'+(role===slot?"已選"+label:"設為"+label)+'</button>';}).join("");
+  return '<article class="hp-card5r" data-profession-card="'+p.id+'" data-role="'+role+'" style="--pc:'+d.color+'"><header class="hp-card-title5r"><img class="hp-icon5r" src="'+artBase+'-icon.webp" alt="" width="46" height="46"><div><h4>'+p.name+'</h4>'+(picked?'<b class="hp-role5r">'+picked+'</b>':'')+'</div></header><img class="hp-card-art5r" src="'+artBase+'-card.webp" alt="" width="420" height="420" loading="lazy" decoding="async"><p class="hp-desc5r">'+d.desc+'</p><div class="hp-example5r"><b>例如</b><span>'+d.examples+'</span></div><div class="hp-gift-preview5r" data-hp-gift>贈送：'+tool+'</div><div class="hp-card-actions5r">'+buttons+'</div><details class="hp-details5r" data-hp-detail="'+p.id+'"><summary>工具與資格</summary><div class="hp-tools5r"><strong>贈送工具與熟練：</strong>'+tool+'<br><strong>其他資格：</strong>'+d.tools+'</div></details></article>';
  }).join("");
- const rankRows=[[1,4,"學徒","普通","普通"],[5,8,"熟練工","非普通","非普通"],[9,12,"專家","稀有","非普通"],[13,16,"工匠","極稀有","非普通"],[17,20,"大師","傳奇","非普通"]];
+ const rankRows=[1,5,9,13,17].map((a,i)=>{const r=api.projectProfessionRank(a,i+2);return [a,a+3,r.rank,houseProfessionRarityLabels5R[r.primaryCap],houseProfessionRarityLabels5R[r.secondaryCap]]});
+ const nextRank=rankRows.find(([a])=>a>S.level);
+ const nextText=nextRank?"下一階：Lv"+nextRank[0]+" "+nextRank[2]+"（還差 "+(nextRank[0]-S.level)+" 級）｜主要製作上限："+nextRank[3]+"；次要："+nextRank[4]:"已達最高專業階級；製作仍須符合配方資格。";
  const table=rankRows.map(([a,b,n,main,sub])=>'<tr aria-current="'+(S.level>=a&&S.level<=b)+'"><td>Lv'+a+'–'+b+' '+n+'</td><td>'+main+'</td><td>'+sub+'</td></tr>').join("");
- host.innerHTML='<h3>生活技能（選用）</h3><p>可選一主一副；各送一套工具和對應熟練。</p><p data-profession-web-scope>網站記錄專業和工具；採集與製作由 DM 裁定。</p>'+
+ host.innerHTML='<h3>生活技能（選用）</h3><p>可選一主一副；各送一套工具和對應熟練。可用卡片直接選擇，或使用下拉選單調整。</p><p data-profession-web-scope>網站記錄專業和工具；採集與製作由 DM 裁定。</p>'+
  '<div class="hp-slots5r"><div class="hp-slot5r"><label for="houseProfessionPrimary">主要專業</label><select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,null)+'</select></div><div class="hp-slot5r"><label for="houseProfessionSecondary">次要專業</label><select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></div></div>'+
- '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><details><summary>選了會拿到什麼？</summary><p>每項專業送一套工具及對應熟練，不扣金幣。換專業會交換原贈工具；遺失不補發，也不能退款。不增加屬性、不占專長。配方另有資格。</p></details><details><summary>查看房規製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
- const change=slot=>{
+ '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span><span class="hp-next-rank5r" data-hp-next-rank>'+nextText+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><details data-hp-detail="gift"><summary>選了會拿到什麼？</summary><p>每項專業送一套工具及對應熟練，不扣金幣。換專業會交換原贈工具；遺失不補發，也不能退款。不增加屬性、不占專長。配方另有資格。</p></details><details data-hp-detail="rank"><summary>查看房規製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
+ host.querySelectorAll("details[data-hp-detail]").forEach(e=>{e.open=openDetails.has(e.dataset.hpDetail)});
+ const change=(slot,trigger=null)=>{
   if(!houseP0Enabled()||!S.cls)return;
   const old=S.houseP0.professionChoices,oldGear=S.gear,cur=window.HouseRulesP0.normalizeProfessionChoices(old);
   if(!cur.ok)return;
   const next={primary:cur.primary,secondary:cur.secondary};
   const selector=slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary";
   const control=host.querySelector(selector),hadFocus=document.activeElement===control;
-  const restoreFocus=()=>{if(hadFocus)host.querySelector(selector)?.focus({preventScroll:true})};
+  const focusCard=trigger?.closest("[data-profession-card]")?.dataset.professionCard;
+  const restoreFocus=()=>{if(focusCard){const card=[...host.querySelectorAll("[data-profession-card]")].find(e=>e.dataset.professionCard===focusCard);const btn=card?.querySelector("[data-hp-select="+slot+"]");(btn&&!btn.disabled?btn:card?.querySelector("summary"))?.focus({preventScroll:true})}else if(hadFocus)host.querySelector(selector)?.focus({preventScroll:true})};
   next[slot]=control.value||null;
   if(slot==="primary"&&(!next.primary||next.primary===next.secondary))next.secondary=null;
   const checked=window.HouseRulesP0.normalizeProfessionChoices(next);
@@ -7306,6 +7321,7 @@ function renderHouseProfessionCreator5R(){
  };
  host.querySelector("#houseProfessionPrimary").onchange=()=>change("primary");
  host.querySelector("#houseProfessionSecondary").onchange=()=>change("secondary");
+ host.querySelectorAll("[data-hp-select]").forEach(btn=>btn.onclick=()=>{if(btn.disabled)return;const slot=btn.dataset.hpSelect,id=btn.closest("[data-profession-card]")?.dataset.professionCard,control=host.querySelector(slot==="primary"?"#houseProfessionPrimary":"#houseProfessionSecondary");if(!control||control.disabled||![...control.options].some(o=>o.value===id&&!o.disabled))return;control.value=id;change(slot,btn)});
 }
 
 function renderHouseP0(){
