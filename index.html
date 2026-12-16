@@ -9735,6 +9735,7 @@ function renderPlayStatusTab(){
   ${actionDeckHTML}
   ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p></section>':""}
   <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
+   ${firstLevelPlayHelp?'<p data-ps-skill-help>等主持人（DM）指定技能；「來源」可看加值怎麼算。</p>':""}
    ${SKILLS.map(sk=>{
     const info=skillCheckDetails(sk),value=info==null?null:affectedD20(info.total);
     const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
