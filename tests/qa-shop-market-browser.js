@@ -70,6 +70,10 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    const start=page.locator("[data-house-draw-start]");
    await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(0);return buf}});
    await start.click();
+   if(await page.locator("#sharedDicePanel").isVisible()){
+    await page.locator("#sharedDicePanel [data-sd-close]").click();
+    assert.equal(await page.locator("#sharedDicePanel").isVisible(),false);
+   }
    assert.deepEqual(await page.evaluate(()=>[ShopMarket5R.currentDraw(S,ShopStores5R.selected()).itemId,ShopMarket5R.currentDraw(S,ShopStores5R.selected()).status]),[itemId,"offered"]);
    assert.equal(await start.count(),0);
    const saved=await page.evaluate(()=>{if(!saveCurrent(true))throw Error("draw save failed");return S.id});
@@ -85,6 +89,10 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert.equal(await page.evaluate(()=>S.gear.houseMerchantDraws.length),1,"same encounter cannot redraw");
    event="QA-遇商人-2";
    await start.click();
+   if(await page.locator("#sharedDicePanel").isVisible()){
+    await page.locator("#sharedDicePanel [data-sd-close]").click();
+    assert.equal(await page.locator("#sharedDicePanel").isVisible(),false);
+   }
    assert.equal(await page.evaluate(()=>ShopMarket5R.currentDraw(S,ShopStores5R.selected()).itemId),"magic:potion-of-hill-giant-strength|xdmg");
    await page.locator("[data-house-draw-decline]").click();
    assert.equal(await page.evaluate(()=>ShopMarket5R.currentDraw(S,ShopStores5R.selected()).status),"declined");

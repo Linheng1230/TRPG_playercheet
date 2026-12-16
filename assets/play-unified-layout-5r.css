@@ -155,3 +155,10 @@
  #finalSheet .fs-statrow{grid-template-columns:repeat(2,minmax(0,1fr))}
  #finalSheet .fs-statrow .stat-box .sv{font-size:clamp(19px,5vw,28px)}
 }
+
+#playStatusBody .ps-spell-filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px;align-items:center}
+#playStatusBody .ps-spell-filters select{flex:1 1 135px;min-width:0;min-height:44px;font-size:14px;padding:6px;border:1px solid #baa17e;border-radius:8px;background:#fffdf6;color:#392817}
+#playStatusBody .ps-spell-reset{min-height:44px;padding:6px 10px}
+#playStatusBody .ps-action-pinbar{display:flex;justify-content:flex-end;padding:4px 0}
+#playStatusBody .ps-action-pin{min-height:44px;padding:5px 10px;font-size:14px;color:#654a34;background:#fff8e8;border:1px solid #bba382;border-radius:8px}
+#playStatusBody .ps-action-pin[aria-pressed="true"]{background:#e5eddf;border-color:#7c9b81;color:#284d37}

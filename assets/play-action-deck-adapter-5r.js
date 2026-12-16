@@ -73,6 +73,8 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   }
  }
  for(const r of picked){
+  // A slot filter is a resource hint, not an assertion that casting is legal.
+  r.slotReady=r.slotAvailable&&slots.some(x=>x.level>=Number(r.lv)&&x.max>(S.slotsUsed[x.key]||0));
   if(r.ritualOnly)continue;
   const ps=[...r.rollProfiles.values()],profile=ps.length===1?{...ps[0],attack:affectedD20(ps[0].attack)}:null;
   const ranks=r.slotAvailable?slots.filter(x=>x.max>(S.slotsUsed[x.key]||0)).map(x=>x.level):[];
@@ -127,6 +129,33 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
 /* Presentation only: rehome the SAME controls. No extra character State or counters.
    Keep all spell cards under #psActions so existing rule detail, quick jumps and QA
    continue using the canonical spell projection. */
+function capturePlayWorkspaceLocation(){
+ const root=document.getElementById("playStatusBody");
+ if(!S.id||!root?.querySelector(".ps-unified-workspace"))return;
+ root._playReturn={key:[S.id,S.ruleset,S.dlcId||""].join("|"),y:window.scrollY,
+  rail:root.querySelector(".ps-unified-rail")?.scrollTop||0,
+  skills:!!root.querySelector("#psSkills")?.open,
+  groups:[...root.querySelectorAll(".ps-ad-group[open]")].map(el=>el.dataset.psActionGroup),
+  spells:[...root.querySelectorAll("[data-ps-action-spell][open]")].map(el=>el.dataset.psActionSpell)};
+}
+function restorePlayWorkspaceLocation(){
+ const root=document.getElementById("playStatusBody"),p=root?._playReturn;
+ if(root)delete root._playReturn;
+ if(!p||!S.id||p.key!==[S.id,S.ruleset,S.dlcId||""].join("|")||document.body.hasAttribute("data-guide-mobile-creating")||document.querySelector(".dnd5r-guide-focus"))return;
+ // Restoring expanded details changes layout; prevent the browser's automatic
+ // scroll anchoring from shifting the explicit saved position during that frame.
+ const html=document.documentElement;
+ const oldAnchor=html.style.overflowAnchor;
+ html.style.overflowAnchor="none";
+ const skills=root.querySelector("#psSkills");if(skills)skills.open=p.skills;
+ for(const el of root.querySelectorAll(".ps-ad-group"))el.open=p.groups.includes(el.dataset.psActionGroup);
+ for(const el of root.querySelectorAll("[data-ps-action-spell]"))el.open=p.spells.includes(el.dataset.psActionSpell);
+ const rail=root.querySelector(".ps-unified-rail");if(rail)rail.scrollTop=p.rail;
+ window.scrollTo({top:p.y,behavior:"instant"});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  html.style.overflowAnchor=oldAnchor;
+ }));
+}
 function arrangePlayActionWorkspace(root){
  const nav=root?.querySelector(".ps-jump-nav");
  const action=root?.querySelector("#psActions"),slots=root?.querySelector("#psSlots"),resources=root?.querySelector("#psResources");
@@ -157,11 +186,37 @@ function arrangePlayActionWorkspace(root){
  // Filtering is a view preference only. The original action cards and handlers
  // remain in the same DOM and no character/resource State is copied.
  const groups=[...columns.querySelectorAll(".ps-ad-group")];
+ const viewCharacter=String(S.id||"")+"|"+String(S.ruleset||"")+"|"+String(S.dlcId||"");
+ // Only presentation preferences, scoped to this character and browser.
+ const preferenceKey=S.id?"dnd5r:play-action-preferences:"+viewCharacter:null;
+ let prefs={favorites:[],recent:[]};
+ try{const saved=preferenceKey&&JSON.parse(localStorage.getItem(preferenceKey)||"null");
+  if(saved){for(const k of ["favorites","recent"])if(Array.isArray(saved[k]))prefs[k]=saved[k].filter(x=>typeof x==="string").slice(0,100)}
+ }catch(_){}
+ const savePrefs=()=>{if(preferenceKey)try{localStorage.setItem(preferenceKey,JSON.stringify(prefs))}catch(_){}};
+ if(root.dataset.psActionViewCharacter!==viewCharacter){
+  root.dataset.psActionViewCharacter=viewCharacter;
+  root.dataset.psActionView="all";
+  root.dataset.psActionQuery="";
+  root.dataset.psSpellLevel="all";
+  root.dataset.psSpellTag="all";
+ }
+ const spellFilters=make("div","ps-spell-filters");
+ const level=make("select","");
+ level.setAttribute("aria-label","法術環階");
+ const tag=make("select","");
+ tag.setAttribute("aria-label","法術條件");
+ const options=(el,rows)=>{for(const [v,t] of rows){const o=make("option","");o.value=v;o.textContent=t;el.append(o)}};
+ options(level,[["all","全部行動／環階"],["spells","所有法術"],["0","戲法"],...Array.from({length:9},(_,i)=>[String(i+1),(i+1)+" 環"])]);
+ options(tag,[["all","所有條件"],["con","專注法術"],["rit","儀式法術"],["slot","有剩餘法術位／戲法"]]);
+ level.value=root.dataset.psSpellLevel||"all";tag.value=root.dataset.psSpellTag||"all";
+ const reset=make("button","ps-spell-reset");reset.type="button";reset.textContent="重設篩選";
+ spellFilters.append(level,tag,reset);
  const filters=make("div","ps-action-filter");
  filters.setAttribute("role","group");
  filters.setAttribute("aria-label","行動類型篩選");
- const labels={all:"全部",action:"主要動作",bonus:"附贈動作",reaction:"反應",other:"其他"};
- const keys=["all",...groups.map(group=>group.dataset.psActionGroup)];
+ const labels={all:"全部",favorites:"收藏",recent:"最近點選",action:"主要動作",bonus:"附贈動作",reaction:"反應",other:"其他"};
+ const keys=["all","favorites","recent",...groups.map(group=>group.dataset.psActionGroup)];
  const filterButtons=[];
  const searchBar=make("div","ps-action-searchbar");
  const search=make("input","ps-action-search");
@@ -186,36 +241,65 @@ function arrangePlayActionWorkspace(root){
  const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().trim();
  const catalog=groups.map(group=>({
   group,cards:[...group.querySelectorAll(".ps-ad-list > .ps-ad-card")].map(card=>({
-   card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||""))
+   card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||"")),
+   id:card.dataset.psActionSpell?"spell:"+card.dataset.psActionSpell:card.dataset.psWeaponKey?"weapon:"+card.dataset.psWeaponKey:card.hasAttribute("data-ps-action-unarmed")?"unarmed":null
   }))
  }));
  const select=(key,openSelected=false)=>{
   if(!keys.includes(key))key="all";
   root.dataset.psActionView=key;
   root.dataset.psActionQuery=search.value;
+  root.dataset.psSpellLevel=level.value;
+  root.dataset.psSpellTag=tag.value;
   const terms=normalize(search.value).split(/\s+/).filter(Boolean);
+  const active=terms.length>0||level.value!=="all"||tag.value!=="all"||key==="favorites"||key==="recent";
   let matches=0;
   for(const {group,cards} of catalog){
-   const category=key==="all"||group.dataset.psActionGroup===key;
+   const category=["all","favorites","recent"].includes(key)||group.dataset.psActionGroup===key;
    let groupMatches=0;
-   for(const {card,text} of cards){
-    card.hidden=terms.length>0&&!terms.every(term=>text.includes(term));
+   for(const {card,text,id} of cards){
+    const spell=card.hasAttribute("data-ps-action-spell");
+    const rank=card.dataset.psSpellLevel;
+    const levelMatch=level.value==="all"||(spell&&(level.value==="spells"||rank===level.value));
+    const tagMatch=tag.value==="all"||(spell&&(tag.value==="con"?card.dataset.psSpellCon==="1":tag.value==="rit"?card.dataset.psSpellRit==="1":rank==="0"||card.dataset.psSpellSlotReady==="1"));
+    const chosen=key==="favorites"?prefs.favorites.includes(id):key==="recent"?prefs.recent.includes(id):true;
+    card.hidden=!chosen||!levelMatch||!tagMatch||!terms.every(term=>text.includes(term));
     if(!card.hidden)groupMatches++;
    }
-   group.hidden=!category||(terms.length>0&&groupMatches===0);
+   group.hidden=!category||(active&&groupMatches===0);
    if(!group.hidden){
     matches+=groupMatches;
-    if(terms.length>0||(openSelected&&key!=="all"))group.open=true;
+    if(active||(openSelected&&key!=="all"))group.open=true;
    }
   }
   for(const col of [primary,secondary])col.hidden=![...col.children].some(group=>!group.hidden);
-  columns.classList.toggle("ps-action-filtered",key!=="all"||terms.length>0);
-  result.hidden=terms.length===0;
+  columns.classList.toggle("ps-action-filtered",key!=="all"||active);
+  result.hidden=!active;
   result.textContent=matches?"找到 "+matches+" 項行動":"找不到符合的行動，請調整分類或關鍵字。";
   clear.disabled=search.value.length===0;
   for(const button of filterButtons)button.setAttribute("aria-pressed",String(button.dataset.psFilter===key));
  };
+ for(const {cards} of catalog)for(const {card,id} of cards){
+  if(!id)continue;
+  const pin=make("button","ps-action-pin");pin.type="button";
+  const update=()=>{const on=prefs.favorites.includes(id);pin.setAttribute("aria-pressed",String(on));pin.textContent=on?"★ 已收藏":"☆ 收藏"};
+  update();
+  pin.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();
+   prefs.favorites=prefs.favorites.includes(id)?prefs.favorites.filter(x=>x!==id):[id,...prefs.favorites].slice(0,100);
+   savePrefs();update();select(root.dataset.psActionView||"all");
+  });
+  // Place outside summary to avoid nested interactive controls toggling details.
+  const bar=make("div","ps-action-pinbar");bar.append(pin);
+  if(card.tagName==="DETAILS"){const body=card.querySelector(".ps-ad-full");body?.prepend(bar)}else card.append(bar);
+  card.addEventListener("click",event=>{
+   const roll=event.target.closest(".sd-trigger:not(:disabled)");
+   if(!roll)return;
+   prefs.recent=[id,...prefs.recent.filter(x=>x!==id)].slice(0,12);savePrefs();
+  },true);
+ }
  search.addEventListener("input",()=>select(root.dataset.psActionView||"all"));
+ for(const el of [level,tag])el.addEventListener("change",()=>select(root.dataset.psActionView||"all",true));
+ reset.addEventListener("click",()=>{search.value="";level.value="all";tag.value="all";select("all",true)});
  clear.addEventListener("click",()=>{search.value="";select(root.dataset.psActionView||"all");search.focus()});
  for(const key of keys){
   const button=make("button","ps-action-filter-button");
@@ -224,18 +308,12 @@ function arrangePlayActionWorkspace(root){
   const group=groups.find(g=>g.dataset.psActionGroup===key);
   button.textContent=labels[key]+(group?" "+group.querySelector("summary > span")?.textContent.replace(/[^0-9]/g,""):"");
   button.addEventListener("click",()=>select(key,true));
-  decorate(button,key==="all"?"filter-all":key);
+  decorate(button,key==="all"?"filter-all":key==="favorites"?"inspiration":key==="recent"?"initiative":key);
   filterButtons.push(button);
   filters.append(button);
  }
- const viewCharacter=String(S.id||"")+"|"+String(S.ruleset||"");
- if(root.dataset.psActionViewCharacter!==viewCharacter){
-  root.dataset.psActionViewCharacter=viewCharacter;
-  root.dataset.psActionView="all";
-  root.dataset.psActionQuery="";
- }
  search.value=root.dataset.psActionQuery||"";
- action.append(searchBar,filters,result,columns);
+ action.append(searchBar,filters,spellFilters,result,columns);
  select(root.dataset.psActionView||"all",true);
  const death=root.querySelector("#psDeath");
  const ability=[...root.querySelectorAll(".ps-section")].find(s=>

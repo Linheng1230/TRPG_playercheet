@@ -182,6 +182,71 @@ async function startServer(){
   assert.equal(await page.locator('#psActions .ps-ad-group[data-ps-action-group="bonus"] .ps-ad-card:visible').count(),1,"Chinese spell search in bonus action");
   await page.locator(".ps-action-clear").click();
   assert.equal(await page.locator('#psActions .ps-ad-card[hidden]').count(),0,"clearing restores all cards");
+  // Stage 8: structured filters, canonical pin, direct navigation restore.
+  const rank=page.locator('.ps-spell-filters select').first(),tag=page.locator('.ps-spell-filters select').last();
+  await rank.selectOption("1");
+  assert(await page.locator('[data-ps-action-spell]:visible').count()>0);
+  assert.equal(await page.locator('[data-ps-action-spell]:visible:not([data-ps-spell-level="1"])').count(),0);
+  await rank.selectOption("all");
+  await tag.selectOption("rit");
+  assert(await page.locator('[data-ps-action-spell]:visible').count()>0);
+  assert.equal(await page.locator('[data-ps-action-spell]:visible:not([data-ps-spell-rit="1"])').count(),0);
+  await tag.selectOption("all");
+  const oldPrepared=await page.evaluate(()=>{
+   const prior=[...S.prepared],spell=SPELLS.find(sp=>sp.eng==="Detect Magic");
+   if(!spell||!spell.con)throw Error("missing canonical concentration fixture");
+   S.prepared.add(spell.n);go(11);return prior;
+  });
+  await tag.selectOption("con");
+  assert(await page.locator('[data-ps-action-spell]:visible').count()>0);
+  assert.equal(await page.locator('[data-ps-action-spell]:visible:not([data-ps-spell-con="1"])').count(),0);
+  await page.evaluate(prior=>{S.prepared=new Set(prior);go(11)},oldPrepared);
+  await tag.selectOption("all");
+  const allSlots=await page.evaluate(()=>{const prior={...S.slotsUsed};for(const r of playStatusSlots())S.slotsUsed[r.key]=r.max;go(11);return prior});
+  await tag.selectOption("slot");
+  assert(await page.locator('[data-ps-action-spell]:visible').count()>0);
+  assert.equal(await page.locator('[data-ps-action-spell]:visible:not([data-ps-spell-level="0"])').count(),0,"exhausted slots do not appear in slot filter");
+  await page.evaluate(prior=>{S.slotsUsed=prior;go(11)},allSlots);
+  await page.locator(".ps-spell-reset").click();
+  const shield=page.locator('[data-ps-action-spell]').filter({hasText:basics.names.Shield}).first();
+  await shield.locator("summary").click();
+  await shield.locator(".ps-action-pin").click();
+  await page.locator('[data-ps-filter="favorites"]').click();
+  assert.equal(await page.locator('[data-ps-action-spell]:visible').count(),1);
+  assert(await shield.isVisible());
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   await shield.scrollIntoViewIfNeeded();
+   const location=await page.evaluate(()=>({y:scrollY,slots:JSON.stringify(S.slotsUsed),id:S.id}));
+   await page.evaluate(()=>go(7));
+   await page.evaluate(()=>go(11));
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.locator('[data-ps-filter="favorites"]').getAttribute("aria-pressed"),"true");
+   assert.equal(await shield.getAttribute("open"),"");
+   assert(Math.abs((await page.evaluate(()=>scrollY))-location.y)<=20,"direct return restores scroll at "+width+"px");
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.slotsUsed)),location.slots,"UI preferences never spend slots");
+   assert.equal(await page.evaluate(()=>document.documentElement.style.overflowAnchor),"","temporary scroll anchor override cleared");
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.locator(".ps-spell-reset").click();
+  // An actual click on the existing dice control updates recents, not resources.
+  const unarmed=page.locator('[data-ps-action-unarmed]');
+  await unarmed.locator('button[data-sd-expr]').first().click();
+  assert(await page.locator("#sharedDicePanel").isVisible(),"existing dice panel opens");
+  await page.locator("#sharedDicePanel [data-sd-close]").click();
+  assert.equal(await page.locator("#sharedDicePanel").isVisible(),false,"existing close restores action access");
+  await page.locator('[data-ps-filter="recent"]').click();
+  assert.equal(await page.locator('.ps-ad-card:visible').count(),1);
+  assert(await unarmed.isVisible());
+  await page.locator(".ps-spell-reset").click();
+  const beforeSwap=await page.evaluate(()=>{const old=S.id;S.id=newId();go(11);return old});
+  await page.locator('[data-ps-filter="favorites"]').click();
+  assert.equal(await page.locator('.ps-ad-card:visible').count(),0,"preferences cannot leak to another character");
+  await page.evaluate(old=>{S.id=old;go(11)},beforeSwap);
+  await page.locator('[data-ps-filter="favorites"]').click();
+  assert(await shield.isVisible(),"original character retains favorites");
+  await page.locator(".ps-spell-reset").click();
+  await page.evaluate(()=>{for(const card of document.querySelectorAll("[data-ps-action-spell]"))card.open=false});
   const elementalism=page.locator("#psActions .ps-ad-card").filter({hasText:basics.names.Elementalism}).first();
   assert.equal(await elementalism.locator("summary .ss-quick-effect").count(),1,"Elementalism effect should be available without clicking");
   await elementalism.scrollIntoViewIfNeeded();
@@ -215,6 +280,12 @@ async function startServer(){
   await page.evaluate(()=>go(11));
   assert(await page.locator("#psActions [data-ps-action-group=reaction] .ps-ad-card").count()>=2,"reaction spells survive save/reload");
   assert(await page.locator("#psActions [data-ps-action-group=bonus] .ps-ad-card").count()>=2,"bonus spells survive save/reload");
+  await page.locator('[data-ps-filter="favorites"]').click();
+  assert.equal(await page.locator('[data-ps-action-spell]:visible').count(),1,"favorite survives reload of saved character");
+  assert(await shield.isVisible(),"saved favorite retains canonical spell");
+  await page.locator('[data-ps-filter="recent"]').click();
+  assert(await page.locator('[data-ps-action-unarmed]').isVisible(),"recent action survives reload");
+  await page.locator(".ps-spell-reset").click();
   for(const width of [320,360,480,768,1024,1440]){
    await page.setViewportSize({width,height:900});
    const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth,board:document.querySelector("#psActions")?.getBoundingClientRect().width}));
