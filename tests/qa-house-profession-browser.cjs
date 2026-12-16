@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   await page.locator("#hpCatalogOpen5R").click();
   assert.equal(await page.locator("[data-hpc-recipe]").count(),0);
-  await page.locator('[data-hpc-view="materials"]').click();assert.equal(await page.locator("[data-hpc-material]").count(),3);assert.equal(await page.locator("[data-hpc-recipe-link]").count(),0);assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水/);
+  await page.locator('[data-hpc-view="materials"]').click();assert.equal(await page.locator("[data-hpc-material]").count(),3);await page.locator("#hpcMaterialTier5R").selectOption("initial");assert.equal(await page.locator("[data-hpc-material]").count(),2);await page.locator("#hpcMaterialTier5R").selectOption("advanced");assert.equal(await page.locator("[data-hpc-material]").count(),0);await page.locator("#hpcMaterialTier5R").selectOption("unknown");assert.equal(await page.locator("[data-hpc-material]").count(),1);await page.locator("#hpcMaterialTier5R").selectOption("all");assert.equal(await page.locator("[data-hpc-recipe-link]").count(),0);assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水/);
   await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
   assert.deepEqual(await page.locator("[data-profession-card] h4").allTextContents(),["採集","煉金","附魔","製作"]);
@@ -268,7 +268,21 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator('[data-hpc-material="classic-wow.item.765"] [data-hpc-add]').click();
   await page.locator('[data-hpc-material="classic-wow.item.3371"] [data-hpc-add]').click();
   await page.locator('[data-hpc-view="recipes"]').click();
-  assert(!(await page.locator("[data-hpc-craft]").isDisabled()),"complete stock and tool enables trial");
+  assert(await page.locator("[data-hpc-craft]").isDisabled(),"work not complete");
+  await page.locator('[data-hpc-work="start"]').click();
+  assert.match(await page.locator("[data-hpc-hours]").innerText(),/0 \/ 2/);
+  await page.locator('[data-hpc-work="cancel"]').click();assert.match(await page.locator("[data-hpc-hours]").innerText(),/尚未開始/);await page.locator('[data-hpc-work="start"]').click();
+  await page.locator('[data-hpc-work="hour"]').click();
+  assert.match(await page.locator("[data-hpc-hours]").innerText(),/1 \/ 2/);
+  await page.locator('[data-hpc-work="cancel"]').click();
+  assert.match(await page.locator("[data-hpc-hours]").innerText(),/尚未開始/);
+  assert.equal(await page.evaluate(()=>S.gear.professionMaterials24["classic-wow.item.2447"]),2);
+  await page.locator('[data-hpc-work="start"]').click();
+  await page.locator('[data-hpc-work="hour"]').click();
+  await page.evaluate(()=>loadChar(S.id));await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  assert.match(await page.locator("[data-hpc-hours]").innerText(),/1 \/ 2/);
+  await page.locator('[data-hpc-work="hour"]').click();
+  assert(!(await page.locator("[data-hpc-craft]").isDisabled()),"complete stock, tool and work enable trial");
   const beforeCancel=await page.evaluate(()=>JSON.stringify(S.gear));
   cancelNext=true;await page.locator("[data-hpc-craft]").click();
   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeCancel,"cancel must preserve all gear");
@@ -286,6 +300,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const crafted=await page.evaluate(()=>{const g=JSON.parse(localStorage.getItem(SK.char(S.id))).gear;return {qty:g.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,stock:g.professionMaterials24,money:moneyCp(),purchases:JSON.stringify(g.purchases),ledger:JSON.stringify(g.shopLedger)}});
   assert.equal(crafted.qty,magicBefore.qty+1);assert.deepEqual(crafted.stock,{});assert.equal(crafted.money,magicBefore.money);assert.equal(crafted.purchases,magicBefore.purchases);assert.equal(crafted.ledger,magicBefore.ledger);
   assert(await page.locator("[data-hpc-craft]").isDisabled(),"cannot craft twice without inputs");
+  await page.locator('[data-hpc-view="work"]').click();assert.equal(await page.locator("[data-hpc-history]").count(),1);assert.match(await page.locator("[data-hpc-history]").innerText(),/治療藥水.*2 小時/);
+  assert.equal(await page.evaluate(()=>Object.keys(S.gear.professionWork24).length),0);
   if(staleCraft){
    const staleBefore=await staleCraft.evaluate(()=>JSON.stringify(S.gear));
    await staleCraft.locator("[data-hpc-craft]").click();
