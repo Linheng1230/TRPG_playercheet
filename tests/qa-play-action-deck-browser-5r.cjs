@@ -214,14 +214,20 @@ async function startServer(){
   await page.locator('[data-ps-filter="favorites"]').click();
   assert.equal(await page.locator('[data-ps-action-spell]:visible').count(),1);
   assert(await shield.isVisible());
-  await shield.scrollIntoViewIfNeeded();
-  const location=await page.evaluate(()=>({y:scrollY,slots:JSON.stringify(S.slotsUsed),id:S.id}));
-  await page.evaluate(()=>go(7));
-  await page.evaluate(()=>go(11));
-  assert.equal(await page.locator('[data-ps-filter="favorites"]').getAttribute("aria-pressed"),"true");
-  assert.equal(await shield.getAttribute("open"),"");
-  assert(Math.abs((await page.evaluate(()=>scrollY))-location.y)<=20,"direct return restores scroll");
-  assert.equal(await page.evaluate(()=>JSON.stringify(S.slotsUsed)),location.slots,"UI preferences never spend slots");
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   await shield.scrollIntoViewIfNeeded();
+   const location=await page.evaluate(()=>({y:scrollY,slots:JSON.stringify(S.slotsUsed),id:S.id}));
+   await page.evaluate(()=>go(7));
+   await page.evaluate(()=>go(11));
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.locator('[data-ps-filter="favorites"]').getAttribute("aria-pressed"),"true");
+   assert.equal(await shield.getAttribute("open"),"");
+   assert(Math.abs((await page.evaluate(()=>scrollY))-location.y)<=20,"direct return restores scroll at "+width+"px");
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.slotsUsed)),location.slots,"UI preferences never spend slots");
+   assert.equal(await page.evaluate(()=>document.documentElement.style.overflowAnchor),"","temporary scroll anchor override cleared");
+  }
+  await page.setViewportSize({width:390,height:844});
   await page.locator(".ps-spell-reset").click();
   // An actual click on the existing dice control updates recents, not resources.
   const unarmed=page.locator('[data-ps-action-unarmed]');

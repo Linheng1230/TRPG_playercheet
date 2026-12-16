@@ -142,11 +142,19 @@ function restorePlayWorkspaceLocation(){
  const root=document.getElementById("playStatusBody"),p=root?._playReturn;
  if(root)delete root._playReturn;
  if(!p||!S.id||p.key!==[S.id,S.ruleset,S.dlcId||""].join("|")||document.body.hasAttribute("data-guide-mobile-creating")||document.querySelector(".dnd5r-guide-focus"))return;
+ // Restoring expanded details changes layout; prevent the browser's automatic
+ // scroll anchoring from shifting the explicit saved position during that frame.
+ const html=document.documentElement;
+ const oldAnchor=html.style.overflowAnchor;
+ html.style.overflowAnchor="none";
  const skills=root.querySelector("#psSkills");if(skills)skills.open=p.skills;
  for(const el of root.querySelectorAll(".ps-ad-group"))el.open=p.groups.includes(el.dataset.psActionGroup);
  for(const el of root.querySelectorAll("[data-ps-action-spell]"))el.open=p.spells.includes(el.dataset.psActionSpell);
  const rail=root.querySelector(".ps-unified-rail");if(rail)rail.scrollTop=p.rail;
  window.scrollTo({top:p.y,behavior:"instant"});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  html.style.overflowAnchor=oldAnchor;
+ }));
 }
 function arrangePlayActionWorkspace(root){
  const nav=root?.querySelector(".ps-jump-nav");
