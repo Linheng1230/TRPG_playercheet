@@ -60,9 +60,9 @@ assert(currentVaultCompiled.includes("分享給玩家"),"GM invite share action 
 assert(currentVaultCompiled.includes("複製邀請連結"),"GM one-tap campaign invite link must ship");
 assert(currentVaultCompiled.includes("顯示 QR Code"),"GM local QR invite action must ship");
 assert(currentVaultCompiled.includes("invite-qr-canvas"),"Local QR canvas renderer must ship");
-assert(currentVaultCompiled.includes("??? QR ??"),"GM full-screen invite presentation action must ship");
+assert(currentVaultCompiled.includes("全螢幕 QR 開團"),"GM full-screen invite presentation action must ship");
 assert(currentVaultCompiled.includes("invite-presenter"),"Full-screen invite presentation dialog must ship");
-assert(currentVaultCompiled.includes("????"),"Full-screen invite presentation must expose an explicit close action");
+assert(currentVaultCompiled.includes("結束投影"),"Full-screen invite presentation must expose an explicit close action");
 assert(currentVaultCompiled.includes("邀請碼已從邀請連結填入"),"Invite deep link must prefill after authentication");
 assert(currentVaultCompiled.includes("系統不會自動加入"),"Invite deep link must require explicit join confirmation");
 assert(currentVaultCompiled.includes('searchParams.delete("invite")'),"Successful join must clear invite code from the browser URL");

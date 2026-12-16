@@ -498,19 +498,19 @@ function CampaignInvitePanel({campaignId,campaignName}:{campaignId:string;campai
       <div className="invite-code-meta"><span className="invite-status-badge">24 小時・多人共用</span><small><strong className="invite-time-left">{remaining(latest.expiresAt)}</strong>・有效到 {fmt(latest.expiresAt)}</small></div>
       <code>{latest.code}</code>
       <p>把這一組傳給整桌玩家即可；第一個人加入後，其他人仍可繼續使用。</p>
-      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button type="button" aria-expanded={showQr} onClick={()=>setShowQr(v=>!v)}>{showQr?"收起 QR Code":"顯示 QR Code"}</button><button className="invite-present-action" type="button" aria-haspopup="dialog" onClick={()=>setPresentQr(true)}>??? QR ??</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
+      <div className="invite-code-actions"><button className="invite-link-action" type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製邀請碼</button><button type="button" onClick={()=>void shareLatest()}>分享給玩家</button><button type="button" aria-expanded={showQr} onClick={()=>setShowQr(v=>!v)}>{showQr?"收起 QR Code":"顯示 QR Code"}</button><button className="invite-present-action" type="button" aria-haspopup="dialog" onClick={()=>setPresentQr(true)}>全螢幕 QR 開團</button><button className="danger" type="button" disabled={busy} onClick={()=>void revokeOne(latest.id)}>撤銷此碼</button></div>
       {showQr&&inviteUrl&&<div className="invite-qr-wrap"><InviteQrCanvas value={inviteUrl}/><p>玩家用手機相機掃描後會開啟邀請連結並自動填碼；仍需本人按「加入戰役」確認。</p></div>}
-      {presentQr&&inviteUrl&&<div className="invite-presenter" role="dialog" aria-modal="true" aria-label={`???${campaignName}?????? QR Code`}>
+      {presentQr&&inviteUrl&&<div className="invite-presenter" role="dialog" aria-modal="true" aria-label={`戰役「${campaignName}」全螢幕邀請 QR Code`}>
         <div className="invite-presenter-card">
-          <button className="invite-presenter-close" type="button" autoFocus onClick={()=>setPresentQr(false)}>????</button>
-          <span className="invite-presenter-kicker">??????</span>
+          <button className="invite-presenter-close" type="button" autoFocus onClick={()=>setPresentQr(false)}>結束投影</button>
+          <span className="invite-presenter-kicker">掃碼加入戰役</span>
           <h2>{campaignName}</h2>
           <InviteQrCanvas value={inviteUrl}/>
-          <div className="invite-presenter-code"><span>???</span><code>{latest.code}</code></div>
-          <p className="invite-presenter-time">{remaining(latest.expiresAt)}???? {fmt(latest.expiresAt)}</p>
-          <p className="invite-presenter-help">??????? QR Code???????????????????????????</p>
-          <div className="invite-presenter-actions"><button type="button" onClick={()=>void copyInviteLink()}>??????</button><button type="button" onClick={()=>void copyLatest()}>?? 5 ?</button></div>
-          <small>? Esc ?????????????????</small>
+          <div className="invite-presenter-code"><span>邀請碼</span><code>{latest.code}</code></div>
+          <p className="invite-presenter-time">{remaining(latest.expiresAt)}・有效到 {fmt(latest.expiresAt)}</p>
+          <p className="invite-presenter-help">用手機相機掃描 QR Code，登入後會自動填好邀請碼；玩家仍需自己按「加入戰役」。</p>
+          <div className="invite-presenter-actions"><button type="button" onClick={()=>void copyInviteLink()}>複製邀請連結</button><button type="button" onClick={()=>void copyLatest()}>複製 5 碼</button></div>
+          <small>按 Esc 或右上角「結束投影」返回管理畫面。</small>
         </div>
       </div>}
       <small>邀請連結與 QR Code 都只會預填邀請碼，不會自動加入。基於安全，重新整理後不會再次顯示明碼；已傳給玩家的碼或連結仍會維持有效直到到期或撤銷。</small>
