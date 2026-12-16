@@ -158,6 +158,7 @@ function restorePlayWorkspaceLocation(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   html.style.overflowAnchor=oldAnchor;
  }));
+ return true;
 }
 function arrangePlayActionWorkspace(root){
  const nav=root?.querySelector(".ps-jump-nav");

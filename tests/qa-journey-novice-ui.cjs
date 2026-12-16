@@ -662,8 +662,13 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await read.click();
  await roster.waitFor({state:"hidden"});
  assert.deepEqual(await p.evaluate(()=>[S.step,S.id,S.play.hp,S.gear.gold.gp]),[7,session.id,session.hp-1,session.gear]);
+ if(width<700)await p.setViewportSize({width,height:480});
  await p.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
  assert.equal(await p.evaluate(()=>S.id),session.id,"return to play without creating another role");
+ if(width<700)assert(await loc('[data-ps-jump="psSkills"]').evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ }),"short-phone roster return shows the existing Skills shortcut without extra scrolling");
  assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,pathway,JSON.stringify(snapshot));await ctx.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});
