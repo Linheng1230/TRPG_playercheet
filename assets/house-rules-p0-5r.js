@@ -125,6 +125,31 @@ function normalizeProfessionChoices(selection){
   return {ok:true,primary,secondary};
 }
 
+
+// Project creator categories without rewriting saved profession IDs or receipts.
+const craftToolIds=Object.freeze(["smithing","crafting","cooking"]);
+const creatorCategory=id=>craftToolIds.includes(id)?"craft":id;
+const professionCreatorOptions=Object.freeze([
+ ...professionOptions.filter(option=>!craftToolIds.includes(option.id)),
+ Object.freeze({id:"craft",name:"製作",tools:Object.freeze(craftToolIds.map(id=>Object.freeze({id,name:professionToolMap[id][0]})))})
+]);
+function selectProfessionForCreator(prior,slot,category,tool=null){
+ const old=normalizeProfessionChoices(prior);
+ if(!old.ok)return old;
+ if(slot!=="primary"&&slot!=="secondary")return fail("invalid-slot");
+ const option=professionCreatorOptions.find(p=>p.id===category);
+ if(category!==null&&!option)return fail("invalid-profession");
+ if(category==="craft"? !craftToolIds.includes(tool):tool!==null)return fail("invalid-starter-tool");
+ const id=category==="craft"?tool:category;
+ const next={primary:old.primary,secondary:old.secondary};
+ if(old[slot]===id)return {ok:true,...next};
+ const other=slot==="primary"?"secondary":"primary";
+ if(id!==null&&creatorCategory(id)===creatorCategory(old[other]))return fail("duplicate-profession-category");
+ next[slot]=id;
+ if(slot==="primary"&&id===null)next.secondary=null;
+ return normalizeProfessionChoices(next);
+}
+
 function professionGiftToken(slot,id){
  const tool=professionToolMap[id]?.[0];
  return tool?tool+"（"+(slot==="primary"?"主要":"次要")+"生活技能贈送）":"";
@@ -236,6 +261,23 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
  return {ok:true,recipes:visible,materials:projected,professionTiers};
 }
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+
+/* One GM-opt-in local trial. The caller confirms completed time and GM ruling;
+ * no authenticated GM approval, remote mutation, or automatic time advance. */
+function planProfessionTrialCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,toolProficiencies,heldTools,gmConfirmed,completedHours}={}){
+ const fail=reason=>({ok:false,reason});
+ if(!validateProfessionGear(gear)||!gear)return fail("invalid-gear");
+ const catalog=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionTrialRecipes,materials:professionTrialMaterials});
+ const recipe=catalog.recipes.find(r=>r.id===recipeId);
+ if(!recipe||recipe.status!=="GM_OPT_IN_TRIAL_ONLY"||recipe.id!==professionTrialRecipes[0].id)return fail("recipe-locked");
+ if(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t)))return fail("tool-required");
+ if(professionRecipeMissing(gear,recipe).length)return fail("materials-required");
+ if(gmConfirmed!==true||!Number.isFinite(completedHours)||completedHours<recipe.hours)return fail("gm-time-confirmation-required");
+ let next=gear;
+ for(const input of recipe.ingredients){next=adjustProfessionMaterial(next,input.id,-input.quantity);if(!next)return fail("materials-required")}
+ return {ok:true,gear:next,outputId:"potion-of-healing|xdmg",quantity:1};
+}
+
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,planProfessionTrialCraft,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

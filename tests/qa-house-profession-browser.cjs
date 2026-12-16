@@ -65,7 +65,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
  for(const width of (process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,390,1440])){
   const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
   await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(20000);
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));let cancelNext=false;page.on("dialog",d=>{if(cancelNext){cancelNext=false;return d.dismiss()}return d.accept()});page.setDefaultTimeout(20000);
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
@@ -82,13 +82,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator('[data-hpc-view="materials"]').click();assert.equal(await page.locator("[data-hpc-material]").count(),3);assert.equal(await page.locator("[data-hpc-recipe-link]").count(),0);assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水/);
   await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
-  assert.equal(await page.locator("[data-profession-card]").count(),6);
+  assert.deepEqual(await page.locator("[data-profession-card] h4").allTextContents(),["採集","煉金","附魔","製作"]);
   const scope=page.locator("[data-profession-web-scope]");
   assert.equal(await scope.count(),1);
   assert.match(await scope.innerText(),/網站記錄專業和工具.*採集與製作由 DM 裁定/);
   assert(await scope.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector("#houseProfessionPrimary"))&Node.DOCUMENT_POSITION_FOLLOWING)),"availability must be readable before choosing");
 
-  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),12);
+  assert.equal(await page.locator("[data-profession-card] img").evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),8);
   for(const card of await page.locator("[data-profession-card]").all()){
    const visible=await card.innerText();
    assert.match(visible,/例如/);assert.match(visible,/工具與資格/);
@@ -128,8 +128,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await page.locator("#houseProfessionChooser").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert(await page.locator("#houseProfessionSecondary").isDisabled());
   const pick=(id,slot)=>page.locator('[data-profession-card="'+id+'"] [data-hp-select="'+slot+'"]');
-  assert.equal(await page.locator("[data-hp-select]").count(),12);
-  assert.equal(await page.locator("[data-hp-select=secondary]:disabled").count(),6);
+  assert.equal(await page.locator("[data-hp-select]").count(),8);
+  assert.equal(await page.locator("[data-hp-select=secondary]:disabled").count(),4);
   assert.match(await page.locator('[data-profession-card="alchemy"] [data-hp-gift]').innerText(),/鍊金工具/);
   assert.match(await page.locator("[data-hp-next-rank]").innerText(),/Lv5 熟練工.*還差 4 級/);
   for(const btn of await page.locator("[data-hp-select]").all()){const r=await btn.boundingBox();assert(r&&r.height>=44&&r.width>=44,"touch target");}
@@ -198,7 +198,9 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.evaluate(()=>S.gear.items),giftAfter.items);
   assert.deepEqual(await page.evaluate(()=>houseProfessionView5R().giftTools),["鍊金工具","草藥工具"]);
   // Actual role changes must remove only derived grants; no new persistent tools.
-  await pick("smithing","primary").click();
+  assert(await pick("craft","primary").isDisabled(),"require an explicit starter tool");
+  await page.locator("[data-craft-tool]").selectOption("smithing");
+  await pick("craft","primary").click();
   const switched=await page.evaluate(()=>proficiencySummary14().tools.split("、"));
   assert(switched.includes("鐵匠工具"));assert(switched.includes("草藥工具"));
   const alchemyName=await page.evaluate(()=>displayName5R("tools","煉金工具"));
@@ -242,7 +244,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
     await page.locator('[data-hpc-material="classic-wow.item.2447"] [data-hpc-remove]').click();assert.equal(await page.locator('[data-hpc-stock="classic-wow.item.2447"]').innerText(),"2");
     await other.evaluate(()=>go(2));
     await page.evaluate(()=>go(2));await page.locator("#houseProfessionPrimary").selectOption("smithing");
-    await other.locator('[data-profession-card="cooking"] [data-hp-select="primary"]').click();
+    await other.locator('[data-craft-tool]').selectOption("cooking");
+    await other.locator('[data-profession-card="craft"] [data-hp-select="primary"]').click();
     assert.equal(await other.locator("#houseProfessionPrimary").inputValue(),"alchemy","stale tab selection rolled back");
     assert.equal(await other.evaluate(()=>S.gear.items),giftAfter.items);
     assert.match(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.items),/鐵匠工具（主要生活技能贈送）/);
@@ -257,6 +260,43 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
       assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);assert.match(text,/草藥\s*工具/);const equipmentFields=doc.getForm().getFields().filter(f=>typeof f.getText==="function").map(f=>f.getText()||"").join("\n").replace(/\s/g,"");assert.match(equipmentFields,/鍊金工具（主要生活技能贈送）/);console.log("PASS actual PDF profession fields");
     }
   }
+  // Finish the approved trial using the actual existing backpack importer.
+  await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  assert(await page.locator("[data-hpc-craft]").isDisabled(),"missing ingredients block craft");
+  const magicBefore=await page.evaluate(()=>({qty:S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,money:moneyCp(),purchases:JSON.stringify(S.gear.purchases),ledger:JSON.stringify(S.gear.shopLedger)}));
+  await page.locator('[data-hpc-view="materials"]').click();
+  await page.locator('[data-hpc-material="classic-wow.item.765"] [data-hpc-add]').click();
+  await page.locator('[data-hpc-material="classic-wow.item.3371"] [data-hpc-add]').click();
+  await page.locator('[data-hpc-view="recipes"]').click();
+  assert(!(await page.locator("[data-hpc-craft]").isDisabled()),"complete stock and tool enables trial");
+  const beforeCancel=await page.evaluate(()=>JSON.stringify(S.gear));
+  cancelNext=true;await page.locator("[data-hpc-craft]").click();
+  assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeCancel,"cancel must preserve all gear");
+  let staleCraft=null;
+  if(width===390){
+   staleCraft=await context.newPage();staleCraft.on("dialog",d=>d.accept());
+   await staleCraft.goto(url,{waitUntil:"domcontentloaded"});await staleCraft.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+   await staleCraft.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+   if(!(await staleCraft.locator("#rosterModal").isVisible()))await staleCraft.locator("#btnRoster").click();
+   await staleCraft.locator('[data-load="'+id+'"]').click();await staleCraft.evaluate(()=>go(2));await staleCraft.locator("#hpCatalogOpen5R").click();
+   assert(!(await staleCraft.locator("[data-hpc-craft]").isDisabled()));
+  }
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await page.locator("[data-hpc-craft]").scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"craft-ready-"+width+".png")});}
+  await page.locator("[data-hpc-craft]").click();
+  const crafted=await page.evaluate(()=>{const g=JSON.parse(localStorage.getItem(SK.char(S.id))).gear;return {qty:g.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,stock:g.professionMaterials24,money:moneyCp(),purchases:JSON.stringify(g.purchases),ledger:JSON.stringify(g.shopLedger)}});
+  assert.equal(crafted.qty,magicBefore.qty+1);assert.deepEqual(crafted.stock,{});assert.equal(crafted.money,magicBefore.money);assert.equal(crafted.purchases,magicBefore.purchases);assert.equal(crafted.ledger,magicBefore.ledger);
+  assert(await page.locator("[data-hpc-craft]").isDisabled(),"cannot craft twice without inputs");
+  if(staleCraft){
+   const staleBefore=await staleCraft.evaluate(()=>JSON.stringify(S.gear));
+   await staleCraft.locator("[data-hpc-craft]").click();
+   assert.equal(await staleCraft.evaluate(()=>JSON.stringify(S.gear)),staleBefore,"stale craft must roll back materials and output");
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg").qty),crafted.qty);
+   await staleCraft.close();
+  }
+  await page.evaluate(()=>loadChar(S.id));await page.evaluate(()=>go(11));
+  assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty),crafted.qty);
+  assert(await page.locator('[data-house-potions] [data-ps-key="potion-of-healing|xdmg"]').count()>0,"crafted potion can use existing potion UI");
+  console.log("PASS actual trial craft atomic material consumption, canonical potion, save reload, no purchase record");
   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
   assert(!(await page.locator("#houseProfessionChooser").isVisible()));
   assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
