@@ -162,3 +162,24 @@
 #playStatusBody .ps-action-pinbar{display:flex;justify-content:flex-end;padding:4px 0}
 #playStatusBody .ps-action-pin{min-height:44px;padding:5px 10px;font-size:14px;color:#654a34;background:#fff8e8;border:1px solid #bba382;border-radius:8px}
 #playStatusBody .ps-action-pin[aria-pressed="true"]{background:#e5eddf;border-color:#7c9b81;color:#284d37}
+
+/* One visible navigation row: the workspace replaces duplicate section jumps.
+   The expanded beginner coach keeps its exact guided targets, never both rows. */
+#playStatusBody .ps-jump-nav:has(> .ps-workspace-views){padding:4px;gap:0}
+#playStatusBody .ps-jump-nav:has(> .ps-workspace-views) > .ps-jump-scroll{display:none}
+#playStatusBody .ps-jump-nav > .ps-workspace-views{
+ display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto;
+ min-width:0;max-width:100%;padding:0;margin:0;border:0;border-radius:0;background:transparent;
+ scrollbar-width:thin;overscroll-behavior-x:contain;scroll-padding-inline:4px
+}
+#playStatusBody .ps-jump-nav .ps-workspace-label{flex:0 0 auto;padding-inline:5px;white-space:nowrap}
+#playStatusBody .ps-jump-nav .ps-workspace-view-button.ps-icon-label{
+ flex:0 0 auto;flex-direction:row;gap:5px;min-height:44px;padding:6px 10px;white-space:nowrap;font-size:14px
+}
+#playStatusBody .ps-jump-nav .ps-workspace-view-button[aria-pressed="true"]{background:#486751;border-color:#486751;color:#fff}
+body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .ps-jump-nav:has(> .ps-workspace-views) > .ps-jump-scroll{display:flex}
+body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .ps-jump-nav > .ps-workspace-views{display:none}
+@media(max-width:699px){
+ #playStatusBody .ps-jump-nav .ps-workspace-view-button.ps-icon-label{padding:5px 8px;font-size:13px}
+ #playStatusBody .ps-jump-nav .ps-workspace-view-button .ps-ui-icon{width:22px;height:22px}
+}

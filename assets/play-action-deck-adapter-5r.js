@@ -480,8 +480,8 @@ function arrangePlayActionWorkspace(root){
   support.hidden=key==="actions";
   for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.psWorkspaceView===key));
   if(key==="checks"&&scroll&&support.querySelector("#psSkills"))support.querySelector("#psSkills").open=true;
-  if(scroll){
-   const first=key==="all"?viewBar:panels.find(p=>p.key===key)?.node;
+  if(scroll&&key!=="all"){
+   const first=panels.find(p=>p.key===key)?.node;
    first?.scrollIntoView({block:"start",behavior:"instant"});
   }
  };
@@ -497,8 +497,11 @@ function arrangePlayActionWorkspace(root){
   root.dataset.psWorkspaceCharacter=viewCharacter;
   root.dataset.psWorkspaceView="all";
  }
- nav.insertAdjacentElement("afterend",viewBar);
- viewBar.insertAdjacentElement("afterend",layout);
+ // One sticky navigation surface: ordinary play shows the illustrated
+ // workspace. The old exact jumps remain available only in the active coach
+ // or when the enhanced workspace cannot mount.
+ nav.append(viewBar);
+ nav.insertAdjacentElement("afterend",layout);
  showView(root.dataset.psWorkspaceView||"all");
  // Every existing quick jump remains usable while a focused view is selected.
  // Reveal its original destination before the existing jump handler runs.
@@ -556,17 +559,6 @@ function arrangePlayActionWorkspace(root){
  // the workspace. Rehome them after that move without cloning or rebinding.
  queueMicrotask(()=>{
   if(!root.isConnected||root.querySelector(".ps-unified-workspace")!==layout)return;
-  // Keep the native quick-jump order so novice-critical saves/conditions
-  // remain visible without horizontal scrolling. Notes already have their
-  // dedicated action-toolbar shortcut; do not displace core combat jumps.
-  const jumpList=nav.querySelector(".ps-jump-scroll");
-  if(jumpList&&!jumpList.querySelector('[data-ps-jump="psWorkspaceViews"]')){
-   const viewJump=make("button","");
-   viewJump.type="button";viewJump.dataset.psJump="psWorkspaceViews";
-   viewJump.textContent="工作區";
-   viewJump.setAttribute("aria-controls","psWorkspaceViews");
-   jumpList.append(viewJump);
-  }
   const conditions=root.querySelector(".session-current");
   if(conditions){if(slots.parentNode===rail)rail.insertBefore(conditions,slots);else rail.prepend(conditions);}
   for(const selector of ["#psRest",".ps-undo-row"]){

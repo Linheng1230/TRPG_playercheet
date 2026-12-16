@@ -38,10 +38,12 @@ const OUT=process.env.QA_SCREENSHOT_DIR||path.join(require("node:os").tmpdir(),"
    assert(first.entries.every(f=>f.full.length>20),"canonical full rules missing for some 2024 feats");
    const lib=page.locator("#psSelectedFeats");
    assert.equal(await lib.count(),1,"selected feats block missing");
-   const shortcut=page.locator(".ps-jump-scroll [data-ps-jump=\"psSelectedFeats\"]");
-   assert.equal(await shortcut.count(),1,"selected-feat jump shortcut missing");
+   const shortcut=page.locator('.ps-workspace-views [data-ps-workspace-view="resources"]');
+   assert.equal(await shortcut.count(),1,"resource workspace missing");
    await shortcut.click();
-   assert(await lib.evaluate(e=>e.open),"selected-feat jump must expand the section");
+   assert(await lib.isVisible(),"selected feats accessible within resources");
+   if(!await lib.evaluate(e=>e.open))await lib.locator(":scope > summary").click();
+   assert(await lib.evaluate(e=>e.open),"selected-feat section expands");
    assert.equal(await lib.locator(".ps-selected-feat").count(),first.entries.length);
    assert(await lib.locator(".ps-selected-feat-effect").first().innerText().then(x=>x.length>20),"full effects not directly visible");
    assert(await lib.locator(".ps-selected-feat-choice").count()>0,"chosen options not visible");
