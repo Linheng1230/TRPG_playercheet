@@ -87,6 +87,10 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await p.locator('#btnRuleset').click();await p.locator('#houseRulesEntry').click();
  assert(await p.evaluate(()=>houseP0Enabled()));
  await check(p,'alchemy','profession','alchemy','[data-profession-card="alchemy"].flash');
+ for(const tool of ['smithing','crafting','cooking']){
+  await check(p,tool,'profession',tool,'[data-profession-card="craft"].flash');
+  await p.locator('[data-profession-card="craft"].flash').waitFor({state:'detached',timeout:3000});
+ }
  const house=await p.evaluate(()=>GlobalSearch5R.count());
  assert.equal(house,official.count+6);
  await p.locator('#btnRuleset').click();await p.locator('[data-ruleset="2014"]').click();
