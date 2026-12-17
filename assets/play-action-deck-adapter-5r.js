@@ -204,6 +204,8 @@ function arrangePlayActionWorkspace(root){
   root.dataset.psActionQuery="";
   root.dataset.psSpellLevel="all";
   root.dataset.psSpellTag="all";
+  root.dataset.psSkillQuery="";
+  root.dataset.psSkillView="all";
  }
  const spellFilters=make("div","ps-spell-filters");
  const level=make("select","");
@@ -356,6 +358,55 @@ function arrangePlayActionWorkspace(root){
  // Property management belongs outside the adventure journal. Route to the
  // existing character sheet fields and import workflow; never invent a loot
  // ledger, inventory copy, or a second writer for character gear.
+ // The first-level guide retains its original compact skill list. For
+ // experienced play, extend the existing per-character preferences, using
+ // stable canonical skill keys, never translated labels or dice formulas.
+ const skillPanel=support.querySelector("#psSkills");
+ const skillRows=skillPanel?[...skillPanel.querySelectorAll(":scope > [data-ps-skill-key]")]:[];
+ if(skillRows.length&&!skillPanel.querySelector("[data-ps-skill-help]")){
+  const toolbar=make("div","ps-skill-tools");
+  const input=make("input","ps-skill-search");
+  input.type="search";input.placeholder="搜尋技能…";input.setAttribute("aria-label","搜尋技能");input.maxLength=100;
+  input.value=root.dataset.psSkillQuery||"";
+  const all=make("button","ps-skill-view"),favorites=make("button","ps-skill-view");
+  all.type=favorites.type="button";all.textContent="全部技能";favorites.textContent="收藏";
+  all.dataset.psSkillView="all";favorites.dataset.psSkillView="favorites";
+  const result=make("span","ps-skill-result");result.setAttribute("role","status");
+  const rows=skillRows.map(row=>{
+   const id="skill:"+row.dataset.psSkillKey;
+   const name=row.querySelector(":scope > span")?.textContent||row.dataset.psSkillKey;
+   const button=make("button","ps-skill-pin");button.type="button";
+   button.setAttribute("aria-label","收藏 "+name);
+   const update=()=>{
+    const on=prefs.favorites.includes(id);
+    button.textContent=on?"★":"☆";button.setAttribute("aria-pressed",String(on));
+   };
+   button.addEventListener("click",()=>{
+    prefs.favorites=prefs.favorites.includes(id)?prefs.favorites.filter(x=>x!==id):[id,...prefs.favorites].slice(0,100);
+    savePrefs();apply();
+   });
+   row.append(button);
+   return {row,id,update,text:normalize(name+" "+row.dataset.psSkillKey)};
+  });
+  const apply=()=>{
+   const view=root.dataset.psSkillView==="favorites"?"favorites":"all";
+   const terms=normalize(input.value).split(/\s+/).filter(Boolean);
+   root.dataset.psSkillQuery=input.value;
+   all.setAttribute("aria-pressed",String(view==="all"));
+   favorites.setAttribute("aria-pressed",String(view==="favorites"));
+   let shown=0;
+   for(const {row,id,text,update} of rows){
+    update();row.hidden=!(view==="all"||prefs.favorites.includes(id))||!terms.every(term=>text.includes(term));
+    if(!row.hidden)shown++;
+   }
+   result.textContent=shown?"顯示 "+shown+" / "+rows.length+" 項技能":view==="favorites"&&!terms.length?"尚未收藏技能，切換全部技能後按星號。":"找不到符合的技能。";
+  };
+  for(const button of [all,favorites])button.addEventListener("click",()=>{root.dataset.psSkillView=button.dataset.psSkillView;apply();});
+  input.addEventListener("input",apply);
+  toolbar.append(input,all,favorites,result);
+  skillPanel.querySelector(":scope > summary").after(toolbar);
+  apply();
+ }
  const property=make("section","ps-section ps-property-section ps-jump-target");
  property.id="psProperty";
  const propertyHeading=make("h3","");

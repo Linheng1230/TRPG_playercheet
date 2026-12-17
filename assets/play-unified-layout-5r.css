@@ -189,3 +189,13 @@ body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .
 #playStatusBody .ps-note-find-input{flex:1 1 160px;min-width:0;min-height:44px;padding:8px 10px;font-size:16px;box-sizing:border-box;border:1px solid #bba382;border-radius:8px;background:#fffdf6;color:#392817}
 #playStatusBody .ps-note-find button{min-height:44px;flex:0 0 auto;padding:6px 10px;font-size:14px}
 #playStatusBody .ps-note-find-count{flex-basis:100%;color:#654a34;font-size:13px;min-height:1.5em}
+
+/* Skill quick access reuses the original skill rows and dice controls. */
+#playStatusBody #psSkills .ps-skill-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;min-width:0}
+#playStatusBody #psSkills .ps-skill-search{flex:1 1 140px;min-width:0;min-height:44px;box-sizing:border-box;padding:7px 9px;font-size:16px;border:1px solid #bba382;border-radius:8px;background:#fffdf6;color:#392817}
+#playStatusBody #psSkills .ps-skill-view,#playStatusBody #psSkills .ps-skill-pin{min-height:44px;padding:6px 9px;font-size:14px;flex:0 0 auto}
+#playStatusBody #psSkills .ps-skill-pin{min-width:44px;font-size:20px;line-height:1;color:#76532e}
+#playStatusBody #psSkills .ps-skill-view[aria-pressed="true"]{background:#486751;border-color:#486751;color:white}
+#playStatusBody #psSkills .ps-skill-pin[aria-pressed="true"]{background:#e5eddf;color:#654a34;border-color:#8aab91}
+#playStatusBody #psSkills .ps-skill-result{flex-basis:100%;font-size:13px;color:#654a34}
+#playStatusBody #psSkills [data-ps-skill-key][hidden]{display:none!important}
