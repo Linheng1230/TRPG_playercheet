@@ -206,6 +206,10 @@ function arrangePlayActionWorkspace(root){
   root.dataset.psSpellTag="all";
   root.dataset.psSkillQuery="";
   root.dataset.psSkillView="all";
+  root.dataset.psResourceView="all";
+  root.dataset.psResourceQuery="";
+  root.dataset.psFeatureQuery="";
+  root.dataset.psFeatureView="all";
  }
  const spellFilters=make("div","ps-spell-filters");
  const level=make("select","");
@@ -363,7 +367,7 @@ function arrangePlayActionWorkspace(root){
  // stable canonical skill keys, never translated labels or dice formulas.
  const skillPanel=support.querySelector("#psSkills");
  const skillRows=skillPanel?[...skillPanel.querySelectorAll(":scope > [data-ps-skill-key]")]:[];
- if(skillRows.length&&!skillPanel.querySelector("[data-ps-skill-help]")){
+ if(skillRows.length&&!skillPanel.querySelector(".ps-skill-tools")){
   const toolbar=make("div","ps-skill-tools");
   const input=make("input","ps-skill-search");
   input.type="search";input.placeholder="搜尋技能…";input.setAttribute("aria-label","搜尋技能");input.maxLength=100;
@@ -406,6 +410,100 @@ function arrangePlayActionWorkspace(root){
   toolbar.append(input,all,favorites,result);
   skillPanel.querySelector(":scope > summary").after(toolbar);
   apply();
+ }
+ // Keep the canonical resource entries, counters and delegated handlers.
+ // Only built-in resources have stable IDs; custom counters and item charges
+ // remain available without filtering or introducing index-based favorites.
+ const resourceRows=[...resources.querySelectorAll(":scope > [data-ps-resource]")];
+ if(resourceRows.length&&!resources.querySelector(".ps-resource-tools")){
+  const toolbar=make("div","ps-resource-tools");
+  const input=make("input","ps-resource-search");
+  input.type="search";input.placeholder="搜尋內建資源…";input.setAttribute("aria-label","搜尋內建資源");input.maxLength=100;
+  input.value=root.dataset.psResourceQuery||"";
+  const all=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
+  all.type=favorites.type="button";all.textContent="全部資源";favorites.textContent="收藏";
+  all.dataset.psResourceView="all";favorites.dataset.psResourceView="favorites";
+  const result=make("span","ps-resource-result");result.setAttribute("role","status");
+  const rows=resourceRows.map(row=>{
+   const id="resource:"+row.dataset.psResource;
+   const name=row.querySelector(".ps-counter-name")?.textContent||row.dataset.psResource;
+   const pin=make("button","ps-resource-pin");pin.type="button";pin.setAttribute("aria-label","收藏 "+name);
+   const update=()=>{
+    const on=prefs.favorites.includes(id);pin.textContent=on?"★":"☆";pin.setAttribute("aria-pressed",String(on));
+   };
+   pin.addEventListener("click",()=>{
+    prefs.favorites=prefs.favorites.includes(id)?prefs.favorites.filter(x=>x!==id):[id,...prefs.favorites].slice(0,100);
+    savePrefs();apply();
+   });
+   row.querySelector(".ps-counter-actions")?.append(pin);
+   return {row,id,update,text:normalize(name+" "+row.dataset.psResource)};
+  });
+  const apply=()=>{
+   const view=root.dataset.psResourceView==="favorites"?"favorites":"all";
+   const terms=normalize(input.value).split(/\s+/).filter(Boolean);
+   root.dataset.psResourceQuery=input.value;
+   all.setAttribute("aria-pressed",String(view==="all"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
+   let shown=0;
+   for(const {row,id,text,update} of rows){
+    update();row.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||!terms.every(term=>text.includes(term));
+    if(!row.hidden)shown++;
+   }
+   result.textContent="顯示 "+shown+" / "+rows.length+" 項內建資源"+(shown?"":"；未找到符合的資源")+"。自訂計數器、物品與特性不受此篩選影響。";
+  };
+  for(const button of [all,favorites])button.addEventListener("click",()=>{root.dataset.psResourceView=button.dataset.psResourceView;apply();});
+  input.addEventListener("input",apply);
+  toolbar.append(input,all,favorites,result);
+  resources.querySelector(":scope > h3")?.after(toolbar);apply();
+ }
+ // Canonical class/subclass feature identity comes from the existing
+ // upstream progression, not a translated display label. Keep native rule cards.
+ const featurePanel=resources.querySelector("#psFeatures");
+ if(featurePanel&&!support.querySelector("[data-ps-skill-help]")){
+  const toolbar=make("div","ps-resource-tools ps-feature-tools");
+  const input=make("input","ps-feature-search");
+  input.type="search";input.placeholder="搜尋職業特性或規則文字…";input.setAttribute("aria-label","搜尋職業特性");input.maxLength=100;
+  input.value=root.dataset.psFeatureQuery||"";
+  const all=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
+  all.type=favorites.type="button";all.textContent="全部特性";favorites.textContent="收藏";
+  all.dataset.psFeatureView="all";favorites.dataset.psFeatureView="favorites";
+  const result=make("span","ps-resource-result");result.setAttribute("role","status");
+  const groups=[...featurePanel.querySelectorAll(".ps-feature-group")].map(group=>({
+   group,items:[...group.querySelectorAll(".ps-feature-item")].map(item=>{
+    const chip=item.querySelector(".ps-feature-chip");
+    const text=normalize((group.querySelector(".ps-feature-group-title")?.textContent||"")+" "+item.textContent+" "+(chip?.dataset.tip||""));
+    const id=item.dataset.psFeatureKey?"feature:"+item.dataset.psFeatureKey:null;
+    let update=()=>{};
+    if(id){
+     const pin=make("button","ps-feature-pin");pin.type="button";pin.setAttribute("aria-label","收藏 "+(chip?.textContent||"職業特性"));
+     update=()=>{const on=prefs.favorites.includes(id);pin.textContent=on?"★":"☆";pin.setAttribute("aria-pressed",String(on));};
+     pin.addEventListener("click",()=>{
+      prefs.favorites=prefs.favorites.includes(id)?prefs.favorites.filter(x=>x!==id):[id,...prefs.favorites].slice(0,100);
+      savePrefs();apply();
+     });
+     item.append(pin);
+    }
+    return {item,text,id,update};
+   })
+  }));
+  const apply=()=>{
+   root.dataset.psFeatureQuery=input.value;
+   const view=root.dataset.psFeatureView==="favorites"?"favorites":"all";
+   const terms=normalize(input.value).split(/\s+/).filter(Boolean);
+   all.setAttribute("aria-pressed",String(view==="all"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
+   let shown=0,total=0;
+   for(const {group,items} of groups){
+    let count=0;
+    for(const {item,text,id,update} of items){
+     update();item.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||!terms.every(term=>text.includes(term));total++;
+     if(!item.hidden){count++;shown++;}
+    }
+    group.hidden=count===0;
+   }
+   result.textContent="顯示 "+shown+" / "+total+" 項特性"+(shown?"":view==="favorites"&&!terms.length?"；尚未收藏特性":"；找不到符合的特性");
+  };
+  for(const button of [all,favorites])button.addEventListener("click",()=>{root.dataset.psFeatureView=button.dataset.psFeatureView;apply();});
+  input.addEventListener("input",apply);toolbar.append(input,all,favorites,result);
+  featurePanel.querySelector(":scope > summary")?.after(toolbar);apply();
  }
  const property=make("section","ps-section ps-property-section ps-jump-target");
  property.id="psProperty";
