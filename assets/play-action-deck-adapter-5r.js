@@ -420,9 +420,9 @@ function arrangePlayActionWorkspace(root){
   const input=make("input","ps-resource-search");
   input.type="search";input.placeholder="搜尋內建資源…";input.setAttribute("aria-label","搜尋內建資源");input.maxLength=100;
   input.value=root.dataset.psResourceQuery||"";
-  const all=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
-  all.type=favorites.type="button";all.textContent="全部資源";favorites.textContent="收藏";
-  all.dataset.psResourceView="all";favorites.dataset.psResourceView="favorites";
+  const all=make("button","ps-resource-view"),available=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
+  all.type=available.type=favorites.type="button";all.textContent="全部資源";available.textContent="可用";favorites.textContent="收藏";
+  all.dataset.psResourceView="all";available.dataset.psResourceView="available";favorites.dataset.psResourceView="favorites";
   const result=make("span","ps-resource-result");result.setAttribute("role","status");
   const rows=resourceRows.map(row=>{
    const id="resource:"+row.dataset.psResource;
@@ -439,20 +439,20 @@ function arrangePlayActionWorkspace(root){
    return {row,id,update,text:normalize(name+" "+row.dataset.psResource)};
   });
   const apply=()=>{
-   const view=root.dataset.psResourceView==="favorites"?"favorites":"all";
+   const view=["available","favorites"].includes(root.dataset.psResourceView)?root.dataset.psResourceView:"all";
    const terms=normalize(input.value).split(/\s+/).filter(Boolean);
    root.dataset.psResourceQuery=input.value;
-   all.setAttribute("aria-pressed",String(view==="all"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
+   all.setAttribute("aria-pressed",String(view==="all"));available.setAttribute("aria-pressed",String(view==="available"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
    let shown=0;
    for(const {row,id,text,update} of rows){
-    update();row.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||!terms.every(term=>text.includes(term));
+    update();const usable=!!row.querySelector('[data-ps-action="res"][data-ps-delta="1"]:not(:disabled)');row.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||(view==="available"&&!usable)||!terms.every(term=>text.includes(term));
     if(!row.hidden)shown++;
    }
-   result.textContent="顯示 "+shown+" / "+rows.length+" 項內建資源"+(shown?"":"；未找到符合的資源")+"。自訂計數器、物品與特性不受此篩選影響。";
+   result.textContent="顯示 "+shown+" / "+rows.length+" 項內建資源"+(shown?view==="available"?"；只顯示目前仍可消耗":"":view==="available"?"；目前沒有可用資源":"；未找到符合的資源")+"。自訂計數器、物品與特性不受此篩選影響。";
   };
-  for(const button of [all,favorites])button.addEventListener("click",()=>{root.dataset.psResourceView=button.dataset.psResourceView;apply();});
+  for(const button of [all,available,favorites])button.addEventListener("click",()=>{root.dataset.psResourceView=button.dataset.psResourceView;apply();});
   input.addEventListener("input",apply);
-  toolbar.append(input,all,favorites,result);
+  toolbar.append(input,all,available,favorites,result);
   resources.querySelector(":scope > h3")?.after(toolbar);apply();
  }
  // Canonical class/subclass feature identity comes from the existing
