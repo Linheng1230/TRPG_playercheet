@@ -405,6 +405,18 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   assert(await loc("#psSkills > summary").evaluate(e=>document.activeElement===e),"keyboard shortcut focuses the native skill heading");
   await p.keyboard.press("Tab");
   assert(await loc("#psSkills [data-sd-expr]").evaluate(e=>document.activeElement===e),"next Tab reaches the first skill roll");
+  const normalViewport=p.viewportSize();
+  await p.setViewportSize({...normalViewport,height:480});
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
+  assert(await loc('#psSkills [data-sd-label="奧秘檢定"]').evaluate(el=>{
+   const r=el.getBoundingClientRect(),heading=document.querySelector("#psSkills > summary");
+   const gap=heading.getBoundingClientRect().top-document.querySelector(".ps-jump-nav").getBoundingClientRect().bottom;
+   return document.activeElement===heading&&gap>=8&&gap<=16&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  }),"short-phone explicit Skills jump leaves the heading and fifth native roll hittable");
+  await p.setViewportSize(normalViewport);
+  await skillsJump.focus();
+  await p.keyboard.press("Enter");
  }else await skillsJump.click();
  assert(await loc("#psSkills").evaluate(el=>el.open),"shortcut opens the native skill list");
  const skillHelp=loc("#psSkills > [data-ps-skill-help]");
@@ -662,8 +674,28 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await read.click();
  await roster.waitFor({state:"hidden"});
  assert.deepEqual(await p.evaluate(()=>[S.step,S.id,S.play.hp,S.gear.gold.gp]),[7,session.id,session.hp-1,session.gear]);
+ const mediumRail=width===390&&pathway==="direct";
+ if(width<700)await p.setViewportSize({width,height:mediumRail?720:480});
+ // Force overflow regardless of platform font metrics; measure the actual inset, not a fixed scroll distance.
+ if(mediumRail)await p.addStyleTag({content:"#playStatusBody .ps-jump-nav{margin-top:100px}"});
  await p.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
  assert.equal(await p.evaluate(()=>S.id),session.id,"return to play without creating another role");
+ if(width<700){
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(mediumRail){
+   const inset=await p.locator("#playStatusBody .ps-jump-nav").evaluate(el=>({
+    y:scrollY,bottom:innerHeight-el.getBoundingClientRect().bottom
+   }));
+   assert(inset.y>0&&Math.abs(inset.bottom-8)<=2,"overflowing rail settles at the viewport inset: "+JSON.stringify(inset));
+  }
+  const skillsShortcut=loc('.ps-jump-nav :is([data-ps-jump="psSkills"],[data-ps-workspace-view="checks"]):visible');
+  assert(await skillsShortcut.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  }),"short-phone roster return shows the active Skills or Skills/Saves shortcut without extra scrolling");
+  await skillsShortcut.click();
+  assert(await loc("#psSkills").evaluate(el=>el.open),"visible shortcut opens native Skills");
+ }
  assert.deepEqual(errors,[]);console.log("NOVICE_UI_PASS",width,pathway,JSON.stringify(snapshot));await ctx.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.log(e.stack||e);process.exitCode=1});

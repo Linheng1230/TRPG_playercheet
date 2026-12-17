@@ -158,6 +158,7 @@ function restorePlayWorkspaceLocation(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   html.style.overflowAnchor=oldAnchor;
  }));
+ return true;
 }
 function arrangePlayActionWorkspace(root){
  const nav=root?.querySelector(".ps-jump-nav");
@@ -452,6 +453,48 @@ function arrangePlayActionWorkspace(root){
    headings.append(button);
   }
   notes.insertBefore(headings,editor);
+  // Search the original note editor; never copy or rewrite saved notes.
+  const findBar=make("div","ps-note-find");
+  findBar.setAttribute("role","group");
+  findBar.setAttribute("aria-label","筆記全文搜尋");
+  const query=make("input","ps-note-find-input");
+  query.type="search";query.placeholder="搜尋 NPC、任務、關鍵字…";
+  query.setAttribute("aria-label","搜尋跑團筆記");
+  query.setAttribute("aria-controls","psNotes");
+  query.maxLength=200;
+  const previous=make("button","ps-note-find-prev"),next=make("button","ps-note-find-next");
+  previous.type=next.type="button";previous.textContent="上一筆";next.textContent="下一筆";
+  const count=make("span","ps-note-find-count");count.setAttribute("role","status");
+  let matches=[],matchIndex=-1;
+  const updateFind=()=>{
+   const text=query.value.trim();
+   // Literal Unicode search, including regex punctuation. Match indices are
+   // UTF-16 offsets from the actual editor, not a normalized copy.
+   const slash=String.fromCharCode(92),special=".*+?^${}()|[]"+slash;
+   const pattern=Array.from(text,ch=>special.includes(ch)?slash+ch:ch).join("");
+   matches=text?[...editor.value.matchAll(new RegExp(pattern,"giu"))]:[];
+   matchIndex=-1;
+   previous.disabled=next.disabled=!matches.length;
+   count.textContent=text?(matches.length?"共 "+matches.length+" 筆":"找不到符合的文字"):"搜尋不會修改筆記";
+  };
+  const jumpFind=direction=>{
+   if(!matches.length)return;
+   matchIndex=matchIndex<0?(direction>0?0:matches.length-1):(matchIndex+direction+matches.length)%matches.length;
+   const match=matches[matchIndex];
+   editor.focus({preventScroll:true});
+   editor.setSelectionRange(match.index,match.index+match[0].length);
+   count.textContent=(matchIndex+1)+" / "+matches.length+" 筆";
+  };
+  query.addEventListener("input",updateFind);
+  editor.addEventListener("input",updateFind);
+  previous.addEventListener("click",()=>jumpFind(-1));
+  next.addEventListener("click",()=>jumpFind(1));
+  query.addEventListener("keydown",event=>{
+   if(event.key==="Enter"){event.preventDefault();jumpFind(event.shiftKey?-1:1);}
+  });
+  findBar.append(query,previous,next,count);
+  notes.insertBefore(findBar,editor);
+  updateFind();
   support.append(notes);
  }
  main.append(action);
@@ -476,6 +519,22 @@ function arrangePlayActionWorkspace(root){
  const names={all:"全部",actions:"行動／法術",checks:"技能／豁免",resources:"資源／特性",creatures:"生物／夥伴",status:"狀態／專注",property:"裝備／物品",notes:"跑團筆記"};
  const views=["all",...Object.keys(names).filter(key=>key!=="all"&&panels.some(p=>p.key===key))];
  const buttons=[];
+ // Keep the scroll offset only on the existing presentation root and only
+ // for the same character. The selected chip is revealed without scrolling
+ // the document or its independently scrolling desktop combat rail.
+ const rememberViewScroll=()=>{
+  if(viewBar.isConnected&&viewBar.clientWidth&&root.dataset.psWorkspaceCharacter===viewCharacter)
+   root.dataset.psWorkspaceScroll=String(viewBar.scrollLeft);
+ };
+ const revealSelectedView=()=>{
+  const selected=buttons.find(button=>button.getAttribute("aria-pressed")==="true");
+  if(!selected||!viewBar.clientWidth)return;
+  const outer=viewBar.getBoundingClientRect(),inner=selected.getBoundingClientRect();
+  if(inner.left<outer.left+3)viewBar.scrollLeft+=inner.left-outer.left-3;
+  else if(inner.right>outer.right-3)viewBar.scrollLeft+=inner.right-outer.right+3;
+  rememberViewScroll();
+ };
+ viewBar.addEventListener("scroll",rememberViewScroll,{passive:true});
  const showView=(key,scroll=false)=>{
   if(!views.includes(key))key="all";
   root.dataset.psWorkspaceView=key;
@@ -483,6 +542,7 @@ function arrangePlayActionWorkspace(root){
   support.hidden=key==="actions";
   for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.psWorkspaceView===key));
   if(key==="checks"&&scroll&&support.querySelector("#psSkills"))support.querySelector("#psSkills").open=true;
+  if(scroll)revealSelectedView();
   if(scroll&&key!=="all"){
    const first=panels.find(p=>p.key===key)?.node;
    first?.scrollIntoView({block:"start",behavior:"instant"});
@@ -499,12 +559,15 @@ function arrangePlayActionWorkspace(root){
  if(root.dataset.psWorkspaceCharacter!==viewCharacter){
   root.dataset.psWorkspaceCharacter=viewCharacter;
   root.dataset.psWorkspaceView="all";
+  root.dataset.psWorkspaceScroll="0";
  }
  // One sticky navigation surface: ordinary play shows the illustrated
  // workspace. The old exact jumps remain available only in the active coach
  // or when the enhanced workspace cannot mount.
  nav.append(viewBar);
  nav.insertAdjacentElement("afterend",layout);
+ const previousScroll=Number(root.dataset.psWorkspaceScroll);
+ if(Number.isFinite(previousScroll)&&previousScroll>0)viewBar.scrollLeft=previousScroll;
  showView(root.dataset.psWorkspaceView||"all");
  // Every existing quick jump remains usable while a focused view is selected.
  // Reveal its original destination before the existing jump handler runs.
@@ -513,9 +576,9 @@ function arrangePlayActionWorkspace(root){
   if(!jump)return;
   const target=document.getElementById(jump.dataset.psJump);
   if(!target)return;
-  if(target===viewBar){showView("all");return;}
+  if(target===viewBar){showView("all");revealSelectedView();return;}
   const owner=panels.find(p=>p.node===target||p.node.contains(target));
-  if(owner&&owner.node.hidden)showView(owner.key);
+  if(owner&&owner.node.hidden){showView(owner.key);revealSelectedView();}
  };
  nav.addEventListener("click",revealJump,true);
  layout.addEventListener("click",revealJump,true);

@@ -183,3 +183,9 @@ body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .
  #playStatusBody .ps-jump-nav .ps-workspace-view-button.ps-icon-label{padding:5px 8px;font-size:13px}
  #playStatusBody .ps-jump-nav .ps-workspace-view-button .ps-ui-icon{width:22px;height:22px}
 }
+
+/* Journal search remains inside the single existing editor. */
+#playStatusBody .ps-note-find{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;min-width:0}
+#playStatusBody .ps-note-find-input{flex:1 1 160px;min-width:0;min-height:44px;padding:8px 10px;font-size:16px;box-sizing:border-box;border:1px solid #bba382;border-radius:8px;background:#fffdf6;color:#392817}
+#playStatusBody .ps-note-find button{min-height:44px;flex:0 0 auto;padding:6px 10px;font-size:14px}
+#playStatusBody .ps-note-find-count{flex-basis:100%;color:#654a34;font-size:13px;min-height:1.5em}

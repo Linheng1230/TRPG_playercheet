@@ -97,8 +97,19 @@ const server=http.createServer((req,res)=>{
      if(key==="checks")assert(await page.locator("#psSkills").evaluate(el=>el.open),"checks opens native skill list");
     }
     assert.deepEqual(targetIds.filter(id=>!reached.has(id)),[],"every original target remains reachable through the workspace or permanent combat rail");
-    await workspace.locator('[data-ps-workspace-view="all"]').click();
-   await page.locator('#playStatusBody [data-ps-action="damage1"]').click();
+     if(width<700){
+      await workspace.locator('[data-ps-workspace-view="notes"]').click();
+      const offset=await workspace.evaluate(el=>el.scrollLeft);
+      assert(offset>0,"last workspace entry requires horizontal scrolling");
+      await page.evaluate(()=>renderPlayStatusTab());
+      assert.equal(await workspace.locator('[data-ps-workspace-view="notes"]').getAttribute("aria-pressed"),"true");
+      assert(Math.abs((await workspace.evaluate(el=>el.scrollLeft))-offset)<=2,"same-character rerender preserves horizontal nav offset");
+      await page.evaluate(()=>go(7));
+      await page.evaluate(()=>go(11));
+      assert(Math.abs((await workspace.evaluate(el=>el.scrollLeft))-offset)<=2,"return to play preserves horizontal nav offset");
+     }
+     await workspace.locator('[data-ps-workspace-view="all"]').click();
+    await page.locator('#playStatusBody [data-ps-action="damage1"]').click();
    const hpBefore=await page.evaluate(()=>S.play.hp);
    await page.locator('#playStatusBody [data-ps-action="heal1"]').click();
    assert.equal(await page.evaluate(()=>S.play.hp),hpBefore+1);
