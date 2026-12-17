@@ -367,7 +367,7 @@ function arrangePlayActionWorkspace(root){
  // stable canonical skill keys, never translated labels or dice formulas.
  const skillPanel=support.querySelector("#psSkills");
  const skillRows=skillPanel?[...skillPanel.querySelectorAll(":scope > [data-ps-skill-key]")]:[];
- if(skillRows.length&&!skillPanel.querySelector(".ps-skill-tools")){
+ if(skillRows.length&&!skillPanel.querySelector("[data-ps-skill-help]")){
   const toolbar=make("div","ps-skill-tools");
   const input=make("input","ps-skill-search");
   input.type="search";input.placeholder="搜尋技能…";input.setAttribute("aria-label","搜尋技能");input.maxLength=100;
@@ -415,7 +415,7 @@ function arrangePlayActionWorkspace(root){
  // Only built-in resources have stable IDs; custom counters and item charges
  // remain available without filtering or introducing index-based favorites.
  const resourceRows=[...resources.querySelectorAll(":scope > [data-ps-resource]")];
- if(resourceRows.length&&!resources.querySelector(".ps-resource-tools")){
+ if(resourceRows.length&&!support.querySelector("[data-ps-skill-help]")){
   const toolbar=make("div","ps-resource-tools");
   const input=make("input","ps-resource-search");
   input.type="search";input.placeholder="搜尋內建資源…";input.setAttribute("aria-label","搜尋內建資源");input.maxLength=100;

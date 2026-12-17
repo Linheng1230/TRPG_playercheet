@@ -1,9 +1,13 @@
 "use strict";
 const assert=require("node:assert/strict");
-const fs=require("node:fs"),path=require("node:path");
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const {pathToFileURL}=require("node:url");
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
+const fingerprint=file=>crypto.createHash("sha256").update(fs.readFileSync(path.join(root,file),"utf8").replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
+const indexSource=fs.readFileSync(path.join(root,"index.html"),"utf8");
+assert(indexSource.includes("assets/play-unified-layout-5r.css?v="+fingerprint("assets/play-unified-layout-5r.css")),"play workspace CSS cache fingerprint matches source");
+assert(indexSource.includes("assets/play-action-deck-adapter-5r.js?v="+fingerprint("assets/play-action-deck-adapter-5r.js")),"play workspace adapter cache fingerprint matches source");
 const url=pathToFileURL(path.join(root,"index.html")).href;
 const output="D:\\Tools\\zizi-ai-runtime\\trpg-playercheet-qa\\play-status-ui-20261215";
 fs.mkdirSync(output,{recursive:true});
