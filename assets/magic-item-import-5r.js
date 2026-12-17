@@ -223,6 +223,12 @@ function normalWeightSummary(s){
  if(grant?.shieldSet&&!g.shield)review.push("起始盾牌未配置，確認是否仍持有");
  if(grant?.weapons?.some(n=>!(g.weapons||[]).includes(n)&&!items.some(t=>parse(t)[0]===n)))review.push("起始武器已取消配置，確認是否仍持有");
  if(!grant&&g.classPackage24)review.push("舊起始裝備缺少領取來源，數量可能重疊");
+ // Living-profession stock is owned by the existing gear record; project it once,
+ // without copying it into purchases or custom inventory. Weights are not yet adopted.
+ const hp=window.HouseRulesP0;
+ if(hp?.enabled(s.ruleset,s.houseP0?.profile)&&hp.validateProfessionGear?.(g)){
+  for(const m of hp.professionTrialMaterials||[]){const qty=g.professionMaterials24?.[m.id];if(Number.isSafeInteger(qty)&&qty>0)entries.push({name:m.name,qty,source:"採集素材",key:"profession:"+m.id,canStore:false,weightLb:null,professionStock:true})}
+ }
  const coins=Object.entries(g.gold||{}).filter(([k])=>["pp","gp","ep","sp","cp"].includes(k));
  const validCoins=coins.every(([,v])=>Number.isSafeInteger(Number(v))&&Number(v)>=0);
  const coinCount=validCoins?coins.reduce((n,[,v])=>n+Number(v),0):0;
@@ -230,7 +236,7 @@ function normalWeightSummary(s){
  if(coinCount)entries.push({name:"錢幣",qty:coinCount,source:"財物",key:"coins",canStore:true,weightLb:0.02});
  const metadata=ordinaryDetails(s),used=new Set();
  for(const e of entries){
-  const d=Object.hasOwn(metadata,e.key)?metadata[e.key]:null;
+  const d=!e.professionStock&&Object.hasOwn(metadata,e.key)?metadata[e.key]:null;
   e.canonicalWeight=e.weightLb;
   e.bagIndex=null;e.volumeFt3=null;e.manualWeight=false;
   if(d&&!d.invalidated&&d.qty===e.qty&&d.name===e.name){
@@ -291,6 +297,7 @@ function setOrdinaryDetails(s,key,raw){
  if(s?.ruleset!=="2024"||!validContainerInput(raw))return {ok:false,message:"容器或體積不正確"};
  const projection=normalWeightSummary(s),e=projection.rows.find(x=>x.key===key);
  if(!e)return {ok:false,message:"裝備來源已變更，請重新開啟明細"};
+ if(e.professionStock)return {ok:false,message:"採集素材數量請至生活技能圖鑑管理；重量與收納尚待核定"};
  if(raw.weightLb!=null&&String(raw.weightLb).trim()!==""&&weight(raw.weightLb)===null)return {ok:false,message:"重量必須是非負磅數"};
  const index=bagIndex(raw.bagIndex);
  if(index!==null&&!e.canStore)return {ok:false,message:"配置中的武器、護甲或盾牌不能同時放入次元袋"};
@@ -507,13 +514,14 @@ function customEditor(s,r={}){
 }
 function ordinaryRowHTML(s,r,bagCount){
  const caption=esc(r.name)+' ×'+r.qty+'：'+(r.weightLb===null?'重量未知':Number((r.qty*r.weightLb).toFixed(3))+' 磅')+'（'+esc(r.source)+(r.manualWeight?'・DM 核定':'')+'）';
+ if(r.professionStock)return '<div data-inv-profession-stock="'+esc(r.key)+'">'+caption+'<p>數量由生活技能圖鑑管理；重量及收納待 DM 核定。</p></div>';
  const controls=(r.canonicalWeight===null?field("DM 核定單件重量（磅）","weightLb",r.manualWeight?r.weightLb:null,'type="number" min="0" max="100000" step="any"'):"")+(r.canStore?bagFields(s,r,"",bagCount):'<p>配置中的武器／護甲／盾牌須先卸下，才能收納。</p>');
  if(r.canonicalWeight!==null&&(!r.canStore||!bagCount))return '<div>'+caption+'</div>';
  return '<details data-inv-normal="'+esc(r.key)+'"><summary>'+caption+'</summary><div>'+controls+'<button type="button" data-inv-save-normal>儲存重量／收納</button></div></details>';
 }
 function customHTML(s){
  const rows=customRows(s),summary=weightSummary(s),load=carriedSummary(s);
- return '<section class="pr-inv-custom"><div class="pt">背包／自訂物品</div><p>魔法與自訂物品已知重量：'+Number(summary.knownLb.toFixed(3))+' 磅'+(summary.unknownQty?'；'+summary.unknownQty+' 件重量未知':'')+'。不含其他裝備與財物，不是完整負重。</p><p>一般裝備依現有配置、購買紀錄與裝備文字概算；無法辨識的項目不當成零。自訂效果由 DM 判定。</p>'+ (s.ruleset==="2024"?'<div data-inventory-carried><b>'+esc(carriedText(s,load))+'</b>'+load.bags.map(b=>'<details><summary>'+esc(bagLabel(b))+'</summary><p>'+esc(b.contents.map(d=>d.name+" ×"+d.qty).join("、")||"空袋")+'</p></details>').join("")+'<details><summary>一般裝備重量明細</summary>'+load.normal.rows.map(r=>ordinaryRowHTML(s,r,load.bags.length)).join("")+'</details></div>':"")+' '+
+ return '<section class="pr-inv-custom"><div class="pt">背包／自訂物品</div><p>魔法與自訂物品已知重量：'+Number(summary.knownLb.toFixed(3))+' 磅'+(summary.unknownQty?'；'+summary.unknownQty+' 件重量未知':'')+'。不含其他裝備與財物，不是完整負重。</p><p>一般裝備依現有配置、購買紀錄、裝備文字及已登記採集素材概算；無法辨識的項目不當成零。自訂效果由 DM 判定。</p>'+ (s.ruleset==="2024"?'<div data-inventory-carried><b>'+esc(carriedText(s,load))+'</b>'+load.bags.map(b=>'<details><summary>'+esc(bagLabel(b))+'</summary><p>'+esc(b.contents.map(d=>d.name+" ×"+d.qty).join("、")||"空袋")+'</p></details>').join("")+'<details><summary>一般裝備重量明細</summary>'+load.normal.rows.map(r=>ordinaryRowHTML(s,r,load.bags.length)).join("")+'</details></div>':"")+' '+
  rows.map(r=>'<details><summary>'+esc(r.name)+' ×'+r.qty+(r.weightLb===null?' · 重量未知':' · '+r.weightLb+' 磅／件')+'</summary>'+customEditor(s,r)+'</details>').join("")+
  '<details><summary>＋ 新增自訂物品</summary>'+customEditor(s)+'</details></section>';
 }
