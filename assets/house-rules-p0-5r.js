@@ -243,6 +243,25 @@ function professionRecipeMissing(gear,recipe){
  return recipe.ingredients.map(i=>({id:i.id,quantity:Math.max(0,i.quantity-(stock[i.id]||0))})).filter(i=>i.quantity>0);
 }
 
+
+/* Read-only shopping/gathering projection. Sum the demand before subtracting
+ * inventory; only the same authorized visible recipe projection is eligible. */
+function projectProfessionGatheringNeeds(gear,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||!Array.isArray(visibleRecipes))return {ok:false,recipeCount:0,rows:[]};
+ const tracked=new Set(gear.professionTracked24||[]),seen=new Set(),totals=new Map();
+ for(const r of visibleRecipes){
+  if(!r||!tracked.has(r.id)||seen.has(r.id))continue;
+  const canonical=professionTrialRecipes.find(x=>x.id===r.id);
+  if(!canonical)continue;
+  seen.add(r.id);
+  for(const i of canonical.ingredients){
+   const row=totals.get(i.id)||{id:i.id,required:0,recipeCount:0};
+   row.required+=i.quantity;row.recipeCount++;totals.set(i.id,row);
+  }
+ }
+ return {ok:true,recipeCount:seen.size,rows:[...totals.values()].map(r=>{const held=gear.professionMaterials24?.[r.id]||0;return {...r,held,missing:Math.max(0,r.required-held)}})};
+}
+
 /* DEC-004: catalog visibility derives from the existing selected profession and
  * rank. No new saved knowledge state. Eligibility is not craft execution. */
 function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials}={}){
@@ -309,6 +328,6 @@ function finishProfessionWork(args){
  return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
 }
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

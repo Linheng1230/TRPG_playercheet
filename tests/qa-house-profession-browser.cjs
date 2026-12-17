@@ -40,6 +40,19 @@ const m1=h.professionTrialMaterials[0].id,r1=h.professionTrialRecipes[0].id;
 assert.equal(h.adjustProfessionMaterial({},m1,-1),null);assert.equal(h.adjustProfessionMaterial({},"fake",1),null);assert.equal(h.adjustProfessionMaterial({},m1,1.5),null);assert.equal(h.adjustProfessionMaterial({},m1,10000),null);
 const local=h.adjustProfessionMaterial({items:"原裝備",gold:{gp:5}},m1,2);assert.equal(local.professionMaterials24[m1],2);assert.equal(local.items,"原裝備");assert.equal(local.gold.gp,5);assert.equal(h.adjustProfessionMaterial(local,m1,-3),null);assert.deepEqual(h.adjustProfessionMaterial(local,m1,-2).professionMaterials24,{});assert(!h.validateProfessionGear({professionMaterials24:{fake:1}}));assert(!h.validateProfessionGear({professionMaterials24:{[m1]:-1}}));assert(!h.validateProfessionGear({professionTracked24:[r1,r1]}));assert.equal(h.setProfessionRecipeTracking(local,r1,true,[]),null);assert.equal(h.professionRecipeMissing(local,h.professionTrialRecipes[0]).length,2);
 
+const needGear=h.setProfessionRecipeTracking(local,r1,true,h.professionTrialRecipes);
+const snapshot=JSON.stringify(needGear);
+const needRows=h.projectProfessionGatheringNeeds(needGear,[h.professionTrialRecipes[0],h.professionTrialRecipes[0],{id:"unknown"}]);
+assert.equal(needRows.recipeCount,1);assert.equal(needRows.rows.length,3);assert.deepEqual(needRows.rows[0],{id:m1,required:2,recipeCount:1,held:2,missing:0});
+assert.equal(h.projectProfessionGatheringNeeds(needGear,[]).rows.length,0,"locked tracked recipe must not leak into needs");
+assert.equal(h.projectProfessionGatheringNeeds({professionMaterials24:{[m1]:-1}},h.professionTrialRecipes).ok,false);
+assert.equal(JSON.stringify(needGear),snapshot,"needs must be read only");
+const fullStock={professionMaterials24:Object.fromEntries(h.professionTrialRecipes[0].ingredients.map(i=>[i.id,i.quantity]))};
+const eligibility={ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,gear:fullStock,recipeId:r1,toolProficiencies:["鍊金工具"],heldTools:[],gmConfirmed:false,completedHours:0};
+assert.equal(h.planProfessionTrialCraft(eligibility).reason,"tool-required");
+assert.equal(h.planProfessionTrialCraft({...eligibility,heldTools:["草藥工具"]}).reason,"tool-required","must hold the same tool that is proficient");
+assert.equal(h.planProfessionTrialCraft({...eligibility,heldTools:["鍊金工具"]}).reason,"gm-time-confirmation-required");
+console.log("PASS needs deduplication, locked exclusion, read-only and same-tool eligibility");
 // Check the painted source, not just the shape of its containing box.
 async function verifyProfessionArt(card){
  const m=await card.locator(".hp-card-art5r").evaluate(img=>{
@@ -171,7 +184,14 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('[data-hpc-view="monster"]').click();
   assert.match(await cat.innerText(),/沒有已核准的固定地區或怪物/);
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
-  await cat.locator('[data-hpc-view="recipes"]').click();await cat.locator("[data-hpc-track]").click();await cat.locator('[data-hpc-view="tracked"]').click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);assert.match(await cat.innerText(),/缺少 2/);
+  await cat.locator('[data-hpc-view="recipes"]').click();await cat.locator("#hpcReadyOnly5R").check();assert.equal(await cat.locator("[data-hpc-recipe]").count(),0);assert.match(await cat.innerText(),/目前沒有材料與工具齊全/);await cat.locator("#hpcReadyOnly5R").uncheck();
+  await cat.locator("[data-hpc-track]").click();await cat.locator('[data-hpc-view="tracked"]').click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);assert.match(await cat.innerText(),/缺少 2/);
+  const tabs=await cat.locator("[data-hpc-view]").evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(b);const tr=t.getBoundingClientRect();return {w:r.width,h:r.height,lines:t.getClientRects().length,textWidth:tr.width,client:b.clientWidth,scroll:b.scrollWidth}}));
+  assert.equal(tabs.length,8);for(const t of tabs){assert(t.h>=44&&t.w>=44&&t.h<=60,"catalog tab touch target");assert(t.lines===1&&t.textWidth<=t.client&&t.scroll<=t.client+1,"catalog label must stay horizontal and fit")}
+  await cat.locator('[data-hpc-view="needs"]').click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);assert.match(await cat.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 0／缺少 2/);
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-need]").first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"needs-"+width+".png")});}
+  await cat.locator('[data-hpc-need="classic-wow.item.2447"] button').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);
+  await cat.locator('[data-hpc-view="tracked"]').click();
   await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();await cat.locator("input[type=number]").fill("2");await cat.locator("[data-hpc-add]").click();assert.equal(await cat.locator("[data-hpc-stock]").innerText(),"2");await cat.locator('[data-hpc-view="bag"]').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-recipe-link]").click();assert.match(await cat.innerText(),/持有 2／缺少 0/);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionMaterials24["classic-wow.item.2447"]),2);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionTracked24.length),1);
@@ -219,7 +239,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.evaluate(()=>S.level),5);
   assert.match(await page.locator("[data-house-profession-level]").innerText(),/熟練工.*非普通/);
   await page.evaluate(()=>go(2));assert.match(await page.locator("[data-hp-next-rank]").innerText(),/Lv9 專家.*還差 4 級/);
-  await page.locator("#hpCatalogOpen5R").click();assert(!(await page.locator('[data-hpc-tier="intermediate"]').isDisabled()));assert(await page.locator('[data-hpc-tier="advanced"]').isDisabled());await page.locator('[data-hpc-tier="intermediate"]').click();assert.equal(await page.locator("[data-hpc-recipe]").count(),0);assert.match(await page.locator("#hpcResults5R").innerText(),/沒有可查閱/);
+  await page.locator("#hpCatalogOpen5R").click();assert(!(await page.locator('[data-hpc-tier="intermediate"]').isDisabled()));assert(await page.locator('[data-hpc-tier="advanced"]').isDisabled());await page.locator('[data-hpc-tier="intermediate"]').click();assert.equal(await page.locator("[data-hpc-recipe]").count(),0);assert.match(await page.locator("#hpcResults5R").innerText(),/沒有符合篩選的已核准配方/);
   await page.evaluate(()=>go(7));
   assert.match(await page.locator("[data-house-profession-sheet]").innerText(),/主要：煉金.*次要：採集/);
   await page.evaluate(()=>go(11));
@@ -278,6 +298,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.locator("[data-inv-profession-stock]:visible").count(),3);
   assert.match(await page.locator('[data-inv-profession-stock="profession:classic-wow.item.2447"]').innerText(),/寧神花 ×2.*重量未知/);
   await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  await page.locator("#hpcReadyOnly5R").check();assert.equal(await page.locator("[data-hpc-recipe]").count(),1);await page.locator("#hpcReadyOnly5R").uncheck();
+  await page.locator('[data-hpc-view="needs"]').click();assert.equal(await page.locator("[data-hpc-need]").count(),3);assert.match(await page.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 2／缺少 0/);await page.locator('[data-hpc-view="recipes"]').click();
   assert(await page.locator("[data-hpc-craft]").isDisabled(),"work not complete");
   await page.locator('[data-hpc-work="start"]').click();
   assert.match(await page.locator("[data-hpc-hours]").innerText(),/0 \/ 2/);
