@@ -244,6 +244,25 @@ function arrangePlayActionWorkspace(root){
  noteShortcut.setAttribute("aria-controls","psRunNotes");
  decorate(noteShortcut,"write");
  searchBar.append(search,clear,noteShortcut);
+ // Only route to consumable controls that the canonical item renderer supplied.
+ // Do not infer ownership, edition eligibility, accessibility or consumption.
+ const consumables=make("div","ps-consumable-shortcuts");
+ if(!root.querySelector("[data-ps-skill-help]")){
+  for(const [selector,id,label,icon] of [
+   ["#psLife [data-house-potions]","psQuickPotions","治療藥水","heal"],
+   ["#psLife [data-house-scrolls]","psQuickScrolls","法術卷軸","spell"]
+  ]){
+   const target=root.querySelector(selector);
+   if(!target)continue;
+   target.id=id;target.classList.add("ps-jump-target");
+   const button=make("button","ps-consumable-jump");button.type="button";
+   button.dataset.psJump=id;button.setAttribute("aria-controls",id);
+   button.textContent=label;decorate(button,icon);consumables.append(button);
+  }
+  if(consumables.childElementCount){
+   consumables.setAttribute("role","group");consumables.setAttribute("aria-label","消耗品快捷入口");
+  }
+ }
  const result=make("p","ps-action-results");
  result.setAttribute("role","status");
  result.setAttribute("aria-live","polite");
@@ -255,6 +274,18 @@ function arrangePlayActionWorkspace(root){
    id:card.dataset.psActionSpell?"spell:"+card.dataset.psActionSpell:card.dataset.psWeaponKey?"weapon:"+card.dataset.psWeaponKey:card.hasAttribute("data-ps-action-unarmed")?"unarmed":null
   }))
  }));
+ // A reminder, not a cast or a state transition. Read the same concentration
+ // record used by the native status panel; no change to slots or pending saves.
+ const concentration=root.querySelector('.session-effects[aria-label="專注管理"]');
+ const activeConcentration=concentration&&typeof S.play?.concentration2024==="string"?S.play.concentration2024.trim():"";
+ if(activeConcentration&&!root.querySelector("[data-ps-skill-help]")){
+  for(const {cards} of catalog)for(const {card} of cards){
+   if(card.dataset.psSpellCon!=="1")continue;
+   const notice=make("p","ps-concentration-reminder");
+   notice.textContent="目前專注："+activeConcentration+"。若重新施放需專注的法術，原專注將結束；查看卡片不會變更專注。";
+   card.querySelector(".ps-ad-preview")?.append(notice);
+  }
+ }
  const select=(key,openSelected=false)=>{
   if(!keys.includes(key))key="all";
   root.dataset.psActionView=key;
@@ -323,7 +354,9 @@ function arrangePlayActionWorkspace(root){
   filters.append(button);
  }
  search.value=root.dataset.psActionQuery||"";
- action.append(searchBar,filters,spellFilters,result,columns);
+ action.append(searchBar);
+ if(consumables.childElementCount)action.append(consumables);
+ action.append(filters,spellFilters,result,columns);
  select(root.dataset.psActionView||"all",true);
  const death=root.querySelector("#psDeath");
  const ability=[...root.querySelectorAll(".ps-section")].find(s=>
