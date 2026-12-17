@@ -233,6 +233,8 @@ function arrangePlayActionWorkspace(root){
  search.type="search";
  search.placeholder="搜尋武器、法術、效果…";
  search.setAttribute("aria-label","搜尋目前角色的行動及法術");
+  search.setAttribute("aria-keyshortcuts","/");
+  search.title="按 / 快速搜尋行動與法術";
  const clear=make("button","ps-action-clear");
  clear.type="button";
  clear.textContent="清除";
@@ -710,6 +712,16 @@ function arrangePlayActionWorkspace(root){
   root.dataset.psWorkspaceView="all";
   root.dataset.psWorkspaceScroll="0";
  }
+  if(root._psActionSearchShortcut)document.removeEventListener("keydown",root._psActionSearchShortcut);
+  const actionSearchShortcut=event=>{
+   const target=event.target;
+   const editing=target instanceof Element&&(target.matches("input,textarea,select,[contenteditable=true]")||target.closest("[contenteditable=true]"));
+   if(event.defaultPrevented||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key!=="/"||editing)return;
+   if(!matchMedia("(min-width: 700px)").matches||S.step!==11||!root.isConnected||document.querySelector(".modal.open")||document.body.hasAttribute("data-guide-mobile-creating"))return;
+   event.preventDefault();showView("actions");search.focus({preventScroll:true});search.select();search.scrollIntoView({block:"nearest",behavior:"instant"});
+  };
+  root._psActionSearchShortcut=actionSearchShortcut;
+  document.addEventListener("keydown",actionSearchShortcut);
  // One sticky navigation surface: ordinary play shows the illustrated
  // workspace. The old exact jumps remain available only in the active coach
  // or when the enhanced workspace cannot mount.
