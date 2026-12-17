@@ -204,6 +204,130 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+
+
+/* Local collection records are part of the existing character gear, never a
+ * second storage key. Inputs are restricted to the reviewed catalog subset. */
+const professionTrialMaterials=Object.freeze([
+ Object.freeze({id:"classic-wow.item.2447",name:"寧神花",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.765",name:"銀葉草",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.3371",name:"空玻璃瓶",category:"加工材料",rarity:null,status:"GM_OPT_IN_TRIAL_ONLY",acquisition:"由 DM 確認合格空瓶"})
+]);
+const professionTrialRecipes=Object.freeze([
+ Object.freeze({id:"kcg107.alchemy.potion.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",hours:2,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:"classic-wow.item.2447",quantity:2}),Object.freeze({id:"classic-wow.item.765",quantity:1}),Object.freeze({id:"classic-wow.item.3371",quantity:1})])})
+]);
+function validateProfessionGear(gear){
+ const stock=gear?.professionMaterials24,tracked=gear?.professionTracked24,work=gear?.professionWork24,history=gear?.professionHistory24;
+ if(work!==undefined&&(!work||typeof work!=="object"||Array.isArray(work)||Object.entries(work).some(([id,n])=>!professionTrialRecipes.some(r=>r.id===id&&Number.isSafeInteger(n)&&n>=0&&n<=r.hours))))return false;
+ if(history!==undefined&&(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity"].includes(k))||!professionTrialRecipes.some(r=>r.id===h.recipeId&&h.hours===r.hours&&h.quantity===1))))return false;
+ if(stock!==undefined&&(stock===null||typeof stock!=="object"||Array.isArray(stock)||Object.entries(stock).some(([id,n])=>!professionTrialMaterials.some(m=>m.id===id)||!Number.isSafeInteger(n)||n<1||n>9999)))return false;
+ if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!professionTrialRecipes.some(r=>r.id===id))))return false;
+ return true;
+}
+function adjustProfessionMaterial(gear,id,delta){
+ if(!gear||!validateProfessionGear(gear)||!professionTrialMaterials.some(m=>m.id===id)||!Number.isSafeInteger(delta)||delta===0)return null;
+ const stock={...(gear.professionMaterials24||{})},n=(stock[id]||0)+delta;
+ if(!Number.isSafeInteger(n)||n<0||n>9999)return null;
+ if(n===0)delete stock[id];else stock[id]=n;
+ return {...gear,professionMaterials24:stock};
+}
+function setProfessionRecipeTracking(gear,id,track,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||typeof track!=="boolean"||!Array.isArray(visibleRecipes)||!visibleRecipes.some(r=>r.id===id)||!professionTrialRecipes.some(r=>r.id===id))return null;
+ const set=new Set(gear.professionTracked24||[]);
+ if(track)set.add(id);else set.delete(id);
+ return {...gear,professionTracked24:[...set]};
+}
+function professionRecipeMissing(gear,recipe){
+ if(!validateProfessionGear(gear)||!recipe||!Array.isArray(recipe.ingredients))return [];
+ const stock=gear?.professionMaterials24||{};
+ return recipe.ingredients.map(i=>({id:i.id,quantity:Math.max(0,i.quantity-(stock[i.id]||0))})).filter(i=>i.quantity>0);
+}
+
+
+/* Read-only shopping/gathering projection. Sum the demand before subtracting
+ * inventory; only the same authorized visible recipe projection is eligible. */
+function projectProfessionGatheringNeeds(gear,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||!Array.isArray(visibleRecipes))return {ok:false,recipeCount:0,rows:[]};
+ const tracked=new Set(gear.professionTracked24||[]),seen=new Set(),totals=new Map();
+ for(const r of visibleRecipes){
+  if(!r||!tracked.has(r.id)||seen.has(r.id))continue;
+  const canonical=professionTrialRecipes.find(x=>x.id===r.id);
+  if(!canonical)continue;
+  seen.add(r.id);
+  for(const i of canonical.ingredients){
+   const row=totals.get(i.id)||{id:i.id,required:0,recipeCount:0};
+   row.required+=i.quantity;row.recipeCount++;totals.set(i.id,row);
+  }
+ }
+ return {ok:true,recipeCount:seen.size,rows:[...totals.values()].map(r=>{const held=gear.professionMaterials24?.[r.id]||0;return {...r,held,missing:Math.max(0,r.required-held)}})};
+}
+
+/* DEC-004: catalog visibility derives from the existing selected profession and
+ * rank. No new saved knowledge state. Eligibility is not craft execution. */
+function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials}={}){
+ const empty=()=>({ok:false,recipes:[],materials:[],professionTiers:[]});
+ if(!enabled(ruleset,profile))return empty();
+ const c=normalizeProfessionChoices(selection),r=projectProfessionRank(totalLevel,proficiencyBonus);
+ if(!c.ok||!r.ok||!Array.isArray(recipes)||!Array.isArray(materials))return empty();
+ const allowed=x=>x?.status==="ADOPTED"||x?.status==="GM_OPT_IN_TRIAL_ONLY";
+ const capFor=id=>c.primary===id?r.primaryCap:c.secondary===id?r.secondaryCap:null;
+ const tierOf=x=>x==="common"?"initial":x==="uncommon"?"intermediate":rarities.includes(x)?"advanced":null;
+ const professionTiers=professionOptions.filter(p=>p.id!=="gathering").map(p=>{
+  const cap=capFor(p.id),i=rarities.indexOf(cap);
+  return {id:p.id,name:p.name,selected:i>=0,initial:i>=0,intermediate:i>=1,advanced:i>=2,cap};
+ });
+ const validMats=new Map(materials.filter(x=>allowed(x)&&typeof x.id==="string"&&typeof x.name==="string").map(x=>[x.id,x]));
+ const visible=recipes.filter(x=>allowed(x)&&x.profession!=="gathering"&&typeof x.id==="string"&&typeof x.name==="string"&&rarities.includes(x.rarity)&&capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession))&&Array.isArray(x.ingredients)&&x.ingredients.length>0&&new Set(x.ingredients.map(m=>m?.id)).size===x.ingredients.length&&x.ingredients.every(m=>m&&validMats.has(m.id)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&m.quantity<=9999)).map(x=>({id:x.id,name:x.name,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
+ const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
+ return {ok:true,recipes:visible,materials:projected,professionTiers};
+}
+
+
+/* One GM-opt-in local trial. The caller confirms completed time and GM ruling;
+ * no authenticated GM approval, remote mutation, or automatic time advance. */
+function planProfessionTrialCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,toolProficiencies,heldTools,gmConfirmed,completedHours}={}){
+ const fail=reason=>({ok:false,reason});
+ if(!validateProfessionGear(gear)||!gear)return fail("invalid-gear");
+ const catalog=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionTrialRecipes,materials:professionTrialMaterials});
+ const recipe=catalog.recipes.find(r=>r.id===recipeId);
+ if(!recipe||recipe.status!=="GM_OPT_IN_TRIAL_ONLY")return fail("recipe-locked");
+ const output=professionTrialRecipes.find(r=>r.id===recipe.id)?.output;
+ if(!output||output.kind!=="magic"||typeof output.id!=="string"||output.quantity!==1)return fail("output-not-supported");
+ if(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t)))return fail("tool-required");
+ if(professionRecipeMissing(gear,recipe).length)return fail("materials-required");
+ if(gmConfirmed!==true||!Number.isFinite(completedHours)||completedHours<recipe.hours)return fail("gm-time-confirmation-required");
+ let next=gear;
+ for(const input of recipe.ingredients){next=adjustProfessionMaterial(next,input.id,-input.quantity);if(!next)return fail("materials-required")}
+ return {ok:true,gear:next,outputId:output.id,quantity:output.quantity,output:{...output}};
+}
+
+
+/* Progress and receipts live in the same character gear. Work does not reserve
+ * materials; final execution rechecks the current inventory and eligibility. */
+function updateProfessionWork(args,action){
+ const {gear,recipeId}=args||{};
+ if(!gear||!validateProfessionGear(gear))return null;
+ const jobs={...(gear.professionWork24||{})},old=jobs[recipeId];
+ const recipe=professionTrialRecipes.find(r=>r.id===recipeId);
+ if(!recipe)return null;
+ if(action==="cancel"){if(old===undefined)return null;delete jobs[recipeId];return {...gear,professionWork24:jobs}}
+ const plan=planProfessionTrialCraft({...args,gmConfirmed:false,completedHours:0});
+ if(plan.reason!=="gm-time-confirmation-required")return null;
+ if(action==="start"){if(old!==undefined)return null;jobs[recipeId]=0}
+ else if(action==="hour"){if(old===undefined||old>=recipe.hours)return null;jobs[recipeId]=old+1}
+ else return null;
+ return {...gear,professionWork24:jobs};
+}
+function finishProfessionWork(args){
+ const {gear,recipeId}=args||{},recipe=professionTrialRecipes.find(r=>r.id===recipeId);
+ if(!recipe||!validateProfessionGear(gear)||gear?.professionWork24?.[recipeId]!==recipe.hours)return {ok:false,reason:"work-incomplete"};
+ const plan=planProfessionTrialCraft({...args,completedHours:recipe.hours});
+ if(!plan.ok)return plan;
+ const jobs={...gear.professionWork24};delete jobs[recipeId];
+ const history=[...(gear.professionHistory24||[]),{recipeId,hours:recipe.hours,quantity:plan.quantity}].slice(-50);
+ return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
+}
+
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionTrialMaterials,professionTrialRecipes,validateProfessionGear,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
