@@ -674,10 +674,12 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await read.click();
  await roster.waitFor({state:"hidden"});
  assert.deepEqual(await p.evaluate(()=>[S.step,S.id,S.play.hp,S.gear.gold.gp]),[7,session.id,session.hp-1,session.gear]);
- if(width<700)await p.setViewportSize({width,height:width===390&&pathway==="direct"?667:480});
+ if(width<700)await p.setViewportSize({width,height:width===390&&pathway==="direct"?720:480});
  await p.locator("#stepNav .nav-primary button").filter({hasText:/^跑團狀態$/}).click();
  assert.equal(await p.evaluate(()=>S.id),session.id,"return to play without creating another role");
  if(width<700){
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(width===390&&pathway==="direct")assert(await p.evaluate(()=>scrollY>0&&scrollY<65),"medium-height entry nudges just enough after responsive layout settles");
   const skillsShortcut=loc('.ps-jump-nav :is([data-ps-jump="psSkills"],[data-ps-workspace-view="checks"]):visible');
   assert(await skillsShortcut.evaluate(el=>{
    const r=el.getBoundingClientRect();
