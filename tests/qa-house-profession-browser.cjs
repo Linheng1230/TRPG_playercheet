@@ -162,6 +162,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
   assert.equal(await cat.locator("[data-hpc-material]").count(),1);
   assert.match(await cat.innerText(),/寧神花/);
+  await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);assert(!(await cat.locator("[data-hpc-return]").isVisible()));
+  await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
   await cat.locator("[data-hpc-recipe-link]").click();
   assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);
   await cat.locator('[data-hpc-view="region"]').click();
@@ -291,6 +293,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await page.locator("[data-hpc-hours]").innerText(),/1 \/ 2/);
   await page.locator('[data-hpc-work="hour"]').click();
   assert(!(await page.locator("[data-hpc-craft]").isDisabled()),"complete stock, tool and work enable trial");
+  if(width===390){
+   const priorMagic=await page.evaluate(()=>{const previous=JSON.parse(JSON.stringify(S.gear.magicItems));S.gear.magicItems=[...previous.filter(x=>x.id!=="potion-of-healing|xdmg"),{id:"potion-of-healing|xdmg",qty:99}];if(!saveCurrent(true))throw Error("capacity fixture");return previous});
+   const beforeFull=await page.evaluate(()=>JSON.stringify(S.gear));await page.locator("[data-hpc-craft]").click();assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeFull,"full inventory must preserve inputs and work");
+   await page.evaluate(previous=>{S.gear.magicItems=previous;if(!saveCurrent(true))throw Error("capacity fixture restore")},priorMagic);
+  }
   const beforeCancel=await page.evaluate(()=>JSON.stringify(S.gear));
   cancelNext=true;await page.locator("[data-hpc-craft]").click();
   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeCancel,"cancel must preserve all gear");
