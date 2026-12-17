@@ -6750,13 +6750,16 @@ function stepDone(i){
 }
 function showShortRosterPlayRail(){
  if(S.ruleset!=="2024"||S.level!==1||houseP0Enabled()||houseP0DlcBlocked(S)||
-    !matchMedia("(max-width: 699px) and (max-height: 700px)").matches)return;
+    !matchMedia("(max-width: 699px) and (max-height: 760px)").matches)return;
  const params=new URLSearchParams(location.search);
  if(params.get("view")!=="sheet"||params.get("entry")!=="roster")return;
- const rail=$("playStatusBody")?.querySelector(".ps-jump-nav");
- if(!rail)return;
- const overflow=rail.getBoundingClientRect().bottom-innerHeight;
- if(overflow>0)window.scrollBy({top:Math.ceil(overflow+8),behavior:"instant"});
+ const role=S.id;
+ requestAnimationFrame(()=>{
+  if(S.step!==11||S.id!==role||window.scrollY!==0)return;
+  const rail=$("playStatusBody")?.querySelector(".ps-jump-nav");
+  const overflow=rail?rail.getBoundingClientRect().bottom-innerHeight:0;
+  if(overflow>0)window.scrollBy({top:Math.ceil(overflow+8),behavior:"instant"});
+ });
 }
 function go(i,fromSheetPlayButton=false){
  // All legacy navigation paths share the same demand-loaded metadata request.
