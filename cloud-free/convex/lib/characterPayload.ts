@@ -15,6 +15,18 @@ export function characterDisplayName(originalJson: string): string {
   return "未命名冒險者";
 }
 
+export type PersistedRosterSummary={className:string;level:number;hp:number|null;hpMax:number|null};
+/** Persisted-only roster values. Derived AC/DC/passive are intentionally computed by the canonical creator runtime. */
+export function characterPersistedRosterSummary(originalJson:string):PersistedRosterSummary{
+  validateCharacterJson(originalJson);
+  const save=JSON.parse(originalJson) as Record<string,unknown>;
+  const play=save.play&&typeof save.play==="object"&&!Array.isArray(save.play)?save.play as Record<string,unknown>:{};
+  const clean=(v:unknown,max=80)=>typeof v==="string"?v.replace(/<[^>]*>/g,"").replace(/[\u0000-\u001f\u007f<>]/g,"").trim().slice(0,max):"";
+  const n=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:null;
+  const level=Number(save.level);
+  return {className:clean(save.cls)||clean(save.wowClassId)||"未指定職業",level:Number.isInteger(level)&&level>=1&&level<=20?level:1,hp:n(play.hp),hpMax:n(play.hpMax)};
+}
+
 export type NativeSaveVersion = 9 | 10 | 11 | 12;
 
 export type ValidatedCharacter = {

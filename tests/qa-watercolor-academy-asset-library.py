@@ -58,7 +58,13 @@ def check():
                 alpha=im.getchannel("A")
                 a,b=alpha.getextrema()
                 assert a==0 and b>=200,f"No visible alpha variation: {item['id']}"
-    assert len([a for a in assets if a["kind"]=="icon"])==12
+    # Preserve every original navigation icon; the shared catalog may grow.
+    legacy=[a for a in assets if a["kind"]=="icon" and a["id"].startswith("icon-")]
+    assert len(legacy)==12
+    new_icons=[a for a in assets if a["id"].startswith("play-20261216-")]
+    assert len(new_icons)==81 and all(a["kind"]=="icon" for a in new_icons)
+    assert len({a["source"] for a in new_icons})==9
+    assert len({a["web"] for a in new_icons})==81
     assert len([a for a in assets if a["kind"]=="ornament"])>=7
     for doc in ("PROJECT_RULES.md","README.md","docs/WATERCOLOR_VISUAL_SYSTEM.md"):
         text=(ROOT/doc).read_text(encoding="utf-8")
@@ -67,6 +73,6 @@ def check():
     workflow=(ROOT/".github/workflows/qa-creator-visual-golden.yml").read_text(encoding="utf-8")
     assert "assets/art/watercolor-academy/**" in workflow
     assert "python tests/qa-watercolor-academy-asset-library.py" in workflow
-    print(f"PASS WATERCOLOUR_LIBRARY six originals / {len(assets)} web assets / 12 icons / {len([a for a in assets if a['kind']=='ornament'])} ornaments / 3 rule entrypoints / 1 CI gate")
+    print(f"PASS WATERCOLOUR_LIBRARY six originals / {len(assets)} web assets / {len(legacy)+len(new_icons)} icons / {len([a for a in assets if a['kind']=='ornament'])} ornaments / 3 rule entrypoints / 1 CI gate")
 if __name__=="__main__":
     check()

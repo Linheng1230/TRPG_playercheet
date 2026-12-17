@@ -50,7 +50,7 @@ const root=path.resolve(__dirname,"..");
     const norm=x=>x.replace(/\s+/g,' ').trim();
     if(kind==="familiar"){const card=document.querySelector('#warlockFamiliar .wf-selected');const nodes=[...card.children].filter(el=>el.matches('.wf-stats,.wf-attributes,.wf-note,.wf-rule,.wf-ruletext'));return norm(nodes.map(el=>el.textContent).join(''));}
     const card=[...document.querySelectorAll('#ciSheet .ci-card')].find(el=>el.dataset.ciKind===kind&&el.dataset.ciId===id);
-    return norm([...card.children].filter(el=>el.matches('.ci-stat-grid,.ci-abilities,.ci-rules,.ci-companion-actual')).map(el=>el.textContent).join(''));
+    return norm([...card.children].filter(el=>el.matches('.ci-material,.ci-summon-config,.ci-stat-grid,.ci-summon-attacks,.ci-abilities,.ci-note,.ci-rules,.ci-companion-actual')).map(el=>el.textContent).join(''));
    },item);
    assert.equal(item.text,full,"character sheet stat/rule parity "+item.kind+" "+item.id);
   }
@@ -60,8 +60,8 @@ const root=path.resolve(__dirname,"..");
   assert.equal(await page.locator("#playStatusBody .psc-card").count(),types.length,"HP rerender must preserve creature cards");
   assert.equal(await page.evaluate(()=>JSON.stringify(S.creatureLibrary)),original,"Read-only projection cannot mutate saved creature collection");
   assert.equal(await page.locator('#playStatusBody [data-ps-action="creatureJump"]').count(),0,"Redundant creature jump button removed");
-  await page.locator('#playStatusBody .ps-jump-nav button', {hasText:"生物／夥伴／坐騎"}).click();
-  assert(await page.locator("#psCreatures").isVisible(),"Sticky quick jump creature section must remain visible");
+  await page.locator('#playStatusBody [data-ps-workspace-view="creatures"]').click();
+  assert(await page.locator("#psCreatures").isVisible(),"Creature workspace must reveal original section");
   await page.locator('#playStatusBody .psc-card[data-psc-kind="wildShape"][data-psc-id="'+sample.wild+'"] [data-ps-action="creature"]').click();
   assert.equal(await page.locator('#finalSheet .ci-card[data-ci-kind="wildShape"][data-ci-id="'+sample.wild+'"]').count(),1,"Full creature card must be targetable by stable source ID");
   assert(await page.locator('#finalSheet .ci-card[data-ci-kind="wildShape"][data-ci-id="'+sample.wild+'"]').evaluate(x=>x.open),"Full card should be expanded after jump");

@@ -42,3 +42,94 @@
 .vault-empty-start{display:grid;gap:10px;padding:18px;border:1px dashed #ab936b;border-radius:10px;background:#f7f0e2}.vault-empty-start strong{font-size:18px;color:#3d5037}.vault-empty-start p{margin:0}.vault-empty-start a{color:#38553c;font-weight:700}
 .advanced-tools{margin-top:18px;border-top:1px solid #d2c09c;padding-top:13px}.advanced-tools>summary{cursor:pointer;display:flex;align-items:center;min-height:44px;font-weight:800;color:#4a5839}.advanced-tools[open]>summary{margin-bottom:8px}.advanced-tools .upload-label{margin-top:10px}
 @media(max-width:520px){.vault-section-head{display:grid}.vault-sync-badge{justify-self:start}.vault-character-card{align-items:stretch}.vault-primary-actions{width:100%}.vault-primary-actions>.primary-action{flex:1}.character-more{flex:1}.character-more>summary{justify-content:center}.character-more-actions{position:fixed;left:12px;right:12px;bottom:12px;width:auto;max-height:60vh;overflow:auto;z-index:100}}
+
+.campaign-hub-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.campaign-hub-head h2{margin-bottom:6px}.campaign-hub-head p{margin:0 0 14px;color:#66573f}
+.campaign-join-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px 18px;align-items:center;padding:16px;border:1px solid #bca77e;border-radius:11px;background:linear-gradient(135deg,#fbf7ea,#efe4ca);box-shadow:inset 0 1px #ffffff99}
+.campaign-join-card h3{margin:5px 0 3px!important;color:#3d5037}.campaign-join-card p{margin:0;color:#65573f}.campaign-join-card>small{grid-column:1/-1;color:#74664e}
+.campaign-role-badge{display:inline-flex!important;width:max-content;padding:3px 8px;border:1px solid #95a989;border-radius:999px;background:#e8efdf;color:#355238!important;font-size:11px!important;font-weight:850;letter-spacing:.04em}
+.campaign-join-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.join-code-input{font-family:ui-monospace,"Cascadia Mono","Microsoft JhengHei",monospace;font-size:20px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;text-align:center;background:#fffdf6}
+.campaign-create-tools{margin:14px 0 4px;border-top:1px solid #dfd1b5;border-bottom:1px solid #dfd1b5}.campaign-create-tools>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:#40533d;font-weight:800}
+.campaign-list{gap:12px}.campaign-host-card{display:grid!important;align-items:stretch!important;padding:16px!important;background:#fffaf0!important}.campaign-player-card{align-items:center!important}
+.campaign-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.campaign-card-head>div{display:grid;gap:5px}.campaign-card-head strong{font-size:18px;color:#344d38}.campaign-card-head>button{background:#665640}
+.campaign-invite-panel{border-top:1px solid #ddd0b4;padding-top:12px;display:grid;gap:10px}.campaign-invite-summary{display:flex;align-items:center;justify-content:space-between;gap:12px}.campaign-invite-summary>div{display:grid;gap:2px}.campaign-invite-summary>div>strong{font-size:15px}.campaign-invite-summary>div>span{font-size:12px;color:#74644b}
+.invite-code-card{padding:14px;border:2px solid #718c69;border-radius:10px;background:linear-gradient(135deg,#f5f8eb,#e8efdd);box-shadow:0 8px 20px #334a2812}.invite-code-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.invite-code-meta small{color:#5d654d}.invite-status-badge{display:inline-flex;padding:3px 8px;border-radius:999px;background:#365b3e;color:#fffdf2;font-size:11px;font-weight:850}.invite-code-card>code{display:block;margin:10px 0 6px;padding:10px;border:1px dashed #889a73;border-radius:8px;background:#fffdf5;color:#2f4e35;font-family:ui-monospace,"Cascadia Mono",monospace;font-size:clamp(28px,5vw,42px);font-weight:900;letter-spacing:.24em;text-align:center;line-height:1.1}.invite-code-card p{margin:6px 0;color:#4f593f}.invite-code-card>small{display:block;margin-top:8px;color:#6f6b56}
+.invite-code-actions{display:flex;flex-wrap:wrap;gap:8px}.invite-code-actions button{flex:1 1 145px}.invite-existing-note,.invite-warning,.invite-feedback{margin:0;padding:9px 10px;border-radius:7px;font-size:13px}.invite-existing-note{background:#f0eadb;color:#65563f}.invite-warning{background:#f8ead3;border-left:4px solid #b67a2d;color:#6d491f}.invite-feedback{background:#e9f0df;color:#365039}
+.invite-management{border-top:1px solid #e0d4bb}.invite-management>summary{display:flex;align-items:center;min-height:42px;cursor:pointer;color:#41563e;font-weight:800}.invite-management-list{display:grid;gap:7px}.invite-management-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #ded1b7;border-radius:7px;background:#fffdf7}.invite-management-row>div{display:grid;gap:1px;min-width:0}.invite-management-row strong{font-size:13px}.invite-management-row span{font-size:12px;color:#75664f}.invite-management-row button{min-height:38px;padding:6px 10px}
+@media(max-width:700px){.campaign-join-card{grid-template-columns:1fr}.campaign-join-card>small{grid-column:auto}.campaign-card-head{align-items:stretch;flex-direction:column}.campaign-card-head>button{width:100%}.campaign-invite-summary{align-items:stretch;flex-direction:column}.campaign-invite-summary>button{width:100%}}
+@media(max-width:520px){.campaign-join-form{grid-template-columns:1fr}.campaign-join-form button{width:100%}.invite-code-card>code{font-size:32px;letter-spacing:.18em}.invite-management-row{align-items:stretch;flex-direction:column}.invite-management-row button{width:100%}.campaign-player-card{align-items:stretch!important}.campaign-player-card>.actions{width:100%}}
+
+/* Campaign desk-flow hierarchy polish. */
+.campaign-host-card>.wow-rules-panel{border-top:1px dashed #d6c8aa;padding-top:10px;margin-top:2px;display:grid;gap:8px}
+.campaign-host-card>.wow-rules-panel>.hint{display:inline-flex;width:max-content;max-width:100%;padding:3px 8px;border-radius:999px;background:#eee8d9;color:#675b46;font-size:12px}
+.campaign-host-card>.wow-rules-panel .actions{align-items:center}
+.campaign-host-card>.wow-rules-panel .upload-label{flex:1 1 280px;padding:8px 10px;border-width:1px;font-size:12px}
+.campaign-host-card>.wow-rules-panel .upload-label input{margin-top:4px;min-height:38px;font-size:12px;padding:6px 8px}
+.campaign-player-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;padding:14px!important;background:#fffaf0!important}
+.campaign-player-card>div:first-child{display:grid;gap:5px}
+.campaign-player-card>.actions{justify-content:flex-end}
+.campaign-player-card>.actions button:first-child{background:#38553c;font-weight:850}
+.campaign-hub>.inner-panel{border:2px solid #718c69;background:#fffdf5;box-shadow:0 10px 26px #334a2818}
+.campaign-hub>.inner-panel h4{font-size:20px;color:#355039;margin-bottom:5px}
+@media(max-width:520px){.campaign-player-card{grid-template-columns:1fr}.campaign-player-card>.actions{justify-content:stretch}.campaign-player-card>.actions button{width:100%}.campaign-host-card>.wow-rules-panel .upload-label{flex-basis:100%}}
+
+/* Campaign live-time and next-step focus polish. */
+.invite-code-meta small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.invite-time-left{color:#315a38;font-size:13px}
+#campaign-share-panel{scroll-margin-top:88px}
+#campaign-share-panel:focus{outline:none}
+
+/* Campaign invite-link convenience. */
+.invite-link-prefill{grid-column:1/-1;margin:0;padding:9px 10px;border-radius:7px;background:#e8efdf;border-left:4px solid #6c8b68;color:#355238;font-size:13px;font-weight:750}
+.invite-code-actions .invite-link-action{background:#38553c;font-weight:850}
+
+/* Single-character share shortcut. */
+.share-summary{margin:8px 0 10px;padding:7px 9px;border-radius:7px;background:#f0eadb;color:#65563f;font-size:13px;font-weight:750}
+.share-one-tap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:11px;border:1px solid #9ab08f;border-radius:9px;background:#edf3e8}
+.share-one-tap>div{min-width:0}.share-one-tap strong,.share-one-tap span{display:block}.share-one-tap span{font-size:12px;color:#5e674f}
+@media(max-width:520px){.share-one-tap{align-items:stretch;flex-direction:column}.share-one-tap button{width:100%}}
+
+/* GM shared-character count. */
+.campaign-roster-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.campaign-roster-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#f4ead3;color:#4f422f;font-size:12px;font-weight:900}
+
+/* Invite rotation and explicit share-state polish. */
+.campaign-invite-primary-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.campaign-invite-primary-actions button{flex:1 1 180px}
+.invite-warning{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.invite-warning span{min-width:0}
+.invite-warning button{flex:0 0 auto;min-height:38px;padding:6px 10px;background:#72522d;border-color:#72522d}
+.share-row.is-shared{border-color:#8ea382;background:#edf3e8}
+.share-row.is-shared button{background:#6b5840}
+@media(max-width:520px){.campaign-invite-primary-actions{flex-direction:column}.campaign-invite-primary-actions button{width:100%;flex-basis:auto}.invite-warning{align-items:stretch;flex-direction:column}.invite-warning button{width:100%}}
+
+/* Local campaign QR sharing. */
+.invite-qr-wrap{display:grid;justify-items:center;gap:8px;margin-top:10px;padding:12px;border:1px solid #aebd9d;border-radius:10px;background:#fffdf8}
+.invite-qr-canvas{display:block;width:min(270px,100%);height:auto;aspect-ratio:1/1;background:#fff;border:8px solid #fff;border-radius:8px;box-shadow:0 4px 16px #2f3f2918;image-rendering:pixelated}
+.invite-qr-wrap p{margin:0;max-width:520px;text-align:center;font-size:13px;color:#586049}
+
+/* GM multi-tab shared-character workflow. */
+#dm-campaign-panel{scroll-margin-top:88px}
+#dm-campaign-panel:focus{outline:none}
+.dm-roster-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.dm-roster-head>div{min-width:0}.dm-roster-head h4{margin-bottom:4px}.dm-roster-head p{margin:0}
+.dm-roster-head>button{flex:0 0 auto}
+.dm-roster-row>.actions{justify-content:flex-end}
+@media(max-width:620px){.dm-roster-head{flex-direction:column}.dm-roster-head>button{width:100%}.dm-roster-row{align-items:stretch!important}.dm-roster-row>.actions{width:100%}.dm-roster-row>.actions button{flex:1}}
+
+/* Player shared-role count. */
+.campaign-share-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.campaign-share-button.has-shares{background:#38553c;font-weight:850}
+.campaign-share-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#f4ead3;color:#4f422f;font-size:12px;font-weight:900}
+
+
+/* Full-screen campaign invite presentation. */
+.invite-code-actions .invite-present-action{background:#2f4935;font-weight:850}
+.invite-presenter{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:clamp(12px,3vw,36px);overflow:auto;background:radial-gradient(circle at 50% 20%,#465c43 0,#243126 42%,#121813 100%)}
+.invite-presenter-card{position:relative;box-sizing:border-box;width:min(980px,100%);height:min(94dvh,900px);max-height:calc(100dvh - 24px);display:grid;align-content:center;justify-items:center;gap:clamp(10px,1.7vh,18px);padding:clamp(22px,4vw,54px);overflow:auto;border:2px solid #c9b783;border-radius:24px;background:linear-gradient(150deg,#fffaf0 0,#efe5cd 100%);box-shadow:0 28px 80px #0008;text-align:center;color:#2d3e30}
+.invite-presenter-close{position:absolute;top:16px;right:16px;min-height:44px;padding:8px 13px;background:#665640}
+.invite-presenter-kicker{display:inline-flex;padding:5px 11px;border-radius:999px;background:#365b3e;color:#fffdf2;font-size:13px;font-weight:900;letter-spacing:.08em}
+.invite-presenter h2{max-width:820px;margin:0;color:#324b37;font-size:clamp(28px,5vw,56px);line-height:1.1}
+.invite-presenter .invite-qr-canvas{width:min(52vh,520px,72vw);max-width:none;border-width:12px;border-radius:16px;box-shadow:0 14px 40px #2431262e}
+.invite-presenter-code{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap}.invite-presenter-code>span{font-size:15px;font-weight:800;color:#665b45}.invite-presenter-code code{font-family:ui-monospace,"Cascadia Mono","Microsoft JhengHei",monospace;font-size:clamp(34px,7vw,72px);font-weight:950;letter-spacing:.24em;color:#2d5036}
+.invite-presenter-time{margin:0;font-size:clamp(16px,2vw,22px);font-weight:850;color:#4a5839}.invite-presenter-help{max-width:720px;margin:0;font-size:clamp(14px,1.8vw,19px);line-height:1.65;color:#5a604d}.invite-presenter-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.invite-presenter-actions button{min-width:160px;min-height:46px}.invite-presenter-card>small{color:#736953}
+@media(max-width:620px){.invite-presenter{padding:0}.invite-presenter-card{height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:70px 18px 24px}.invite-presenter-close{top:12px;right:12px}.invite-presenter .invite-qr-canvas{width:min(70vw,380px)}.invite-presenter-code{display:grid;gap:4px}.invite-presenter-code code{letter-spacing:.16em}.invite-presenter-actions{width:100%}.invite-presenter-actions button{flex:1 1 140px}}

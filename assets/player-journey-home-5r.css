@@ -1,6 +1,6 @@
 /* Player journey P0: home only, reuse canonical painted art and page widths. */
 body.wcs-home .wcs-home-topbar{justify-content:space-between;gap:12px;min-height:64px}
-body.wcs-home .wcs-home-topbar .journey-brand{display:flex;align-items:center;gap:8px;min-width:0}
+body.wcs-home .wcs-home-topbar .journey-brand{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;box-sizing:border-box}
 body.wcs-home .journey-brand img{width:42px;height:42px;object-fit:contain}
 body.wcs-home #site-account-root{margin-left:auto}
 body.wcs-demo.wcs-home .wcs-hero{min-height:clamp(210px,22vw,325px);padding-block:clamp(25px,4vw,54px);margin-bottom:20px;justify-content:center}
@@ -20,8 +20,10 @@ body.wcs-home .journey-path p{font-size:16px;line-height:1.6;margin:0;color:#514
 body.wcs-home .journey-cta{margin-top:auto;display:block;width:100%;box-sizing:border-box;padding:11px 12px;min-height:44px;text-align:center;font-weight:700;border:1px solid #8b9b7d;border-radius:7px;color:#304831;background:#edf0e4}
 body.wcs-home .journey-path--new .journey-cta{background:#38553c;color:#fffdf3;border-color:#38553c}
 body.wcs-home .journey-hint{font-size:14px;line-height:1.65;margin:13px 0;color:#51483a}
+/* Secondary learning actions stay finger-sized without becoming a competing start card. */
+body.wcs-home .journey-hint #journeyTryDice{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:8px;vertical-align:middle}
 body.wcs-home .journey-primer{margin:26px 0;border:1px solid #bcad8d;background:#fffaf0;border-radius:12px;padding:18px}
-body.wcs-home .journey-primer summary{font-size:18px;font-weight:700;cursor:pointer;color:#3e523b;min-height:36px}
+body.wcs-home .journey-primer summary{font-size:18px;font-weight:700;cursor:pointer;color:#3e523b;min-height:44px;box-sizing:border-box;padding-block:8px}
 body.wcs-home .journey-primer p{font-size:16px;line-height:1.7;color:#4c4235;margin:8px 0}
 body.wcs-home .journey-roadmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;list-style:none;margin:12px 0 0;padding:0}
 body.wcs-home .journey-roadmap li{padding:12px;border-left:3px solid #8f9f7f;min-width:0;background:#f0ebda;border-radius:6px;font-size:15px;line-height:1.55}
@@ -66,3 +68,6 @@ body.wcs-demo.wcs-home .journey-tools[aria-labelledby="wcs-portal-title"]::befor
 body.wcs-home .journey-practice-link{margin:12px 0 16px;padding:10px 14px;border-left:3px solid #8f9f7f;background:#fffaf0;font-size:15px;line-height:1.6;color:#51483a;border-radius:0 6px 6px 0}
 body.wcs-home .journey-practice-link a{display:inline-flex;align-items:center;min-height:44px;color:#38553c;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body.wcs-home .journey-practice-link span{font-size:14px}
+/* Keep account, learning-return and policy links operable on touch devices. */
+body.wcs-home #site-account-root .site-account-trigger,body.wcs-home #site-account-root .wcs-home-toplink{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+body.wcs-home .academy-footer a,body.wcs-home .wcs-note a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 6px}
