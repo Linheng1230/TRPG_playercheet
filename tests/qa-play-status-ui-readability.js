@@ -319,6 +319,18 @@ fs.mkdirSync(output,{recursive:true});
    }
    await viewBar.locator('[data-ps-workspace-view="all"]').click();
    const actionSearch=panel.locator(".ps-action-search");
+   assert.equal(await actionSearch.getAttribute("aria-keyshortcuts"),"/");
+   if(width>=1280){
+    await viewBar.locator('[data-ps-workspace-view="resources"]').click();
+    await page.locator("body").press("/");
+    assert.equal(await viewBar.locator('[data-ps-workspace-view="actions"]').getAttribute("aria-pressed"),"true","slash reveals the action workspace");
+    assert(await actionSearch.evaluate(el=>document.activeElement===el),"slash focuses the existing action search");
+    await viewBar.locator('[data-ps-workspace-view="all"]').click();
+    const beforeSlashNote=await notes.inputValue();
+    await notes.focus();await notes.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));await page.keyboard.type("/");
+    assert.equal(await notes.inputValue(),beforeSlashNote+"/","slash remains ordinary text inside notes");
+    await notes.fill(beforeSlashNote);
+   }
    await actionSearch.fill("徒手打擊");
    assert.equal(await panel.locator(".ps-ad-card[data-ps-action-unarmed]:visible").count(),1,"matching unarmed action visible");
    assert.match(await panel.locator(".ps-action-results").innerText(),/1/);
