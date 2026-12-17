@@ -1467,7 +1467,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261126-folio-v5b-font-safe">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
-<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=1a2a951589d3c986">
+<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=379b7516620b3cde">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
@@ -1965,7 +1965,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=039e9616302e3f54"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=566837b31d5fbc91"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -9760,7 +9760,7 @@ function renderPlayStatusTab(){
     const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
     const parts=info?.parts.map(x=>x.label+" "+fmt(x.amount))||[];
     if(info&&value!==info.total)parts.push("力竭 "+fmt(value-info.total));
-    return `<div class="ps-line"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
+    return `<div class="ps-line" data-ps-skill-key="${safe(sk.n)}"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
    }).join("")}
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
