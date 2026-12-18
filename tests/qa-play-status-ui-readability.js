@@ -319,6 +319,18 @@ fs.mkdirSync(output,{recursive:true});
    }
    await viewBar.locator('[data-ps-workspace-view="all"]').click();
    const actionSearch=panel.locator(".ps-action-search");
+   if(width>=1280){
+    await panel.locator('.ps-workspace-views [data-ps-workspace-view="resources"]').focus();
+    await page.keyboard.press("/");
+    assert(await actionSearch.evaluate(el=>document.activeElement===el),"desktop slash focuses the current action search");
+    assert.equal(await actionSearch.getAttribute("aria-keyshortcuts"),"/","search exposes the desktop shortcut to assistive technology");
+    assert.equal(await viewBar.locator('[data-ps-workspace-view="actions"]').getAttribute("aria-pressed"),"true","slash reveals the action workspace");
+    await actionSearch.fill("QAShortcutProbe");
+    await page.keyboard.press("Escape");
+    assert.equal(await actionSearch.inputValue(),"","Escape clears the focused action search");
+    assert.equal(await panel.locator(".ps-ad-card[hidden]").count(),0,"Escape restores the complete action list");
+    await viewBar.locator('[data-ps-workspace-view="all"]').click();
+   }
    await actionSearch.fill("徒手打擊");
    assert.equal(await panel.locator(".ps-ad-card[data-ps-action-unarmed]:visible").count(),1,"matching unarmed action visible");
    assert.match(await panel.locator(".ps-action-results").innerText(),/1/);

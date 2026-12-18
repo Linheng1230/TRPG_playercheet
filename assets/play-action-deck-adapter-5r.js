@@ -233,6 +233,8 @@ function arrangePlayActionWorkspace(root){
  search.type="search";
  search.placeholder="搜尋武器、法術、效果…";
  search.setAttribute("aria-label","搜尋目前角色的行動及法術");
+ search.title="桌面快捷鍵：/ 聚焦搜尋，Esc 清空";
+ search.setAttribute("aria-keyshortcuts","/");
  const clear=make("button","ps-action-clear");
  clear.type="button";
  clear.textContent="清除";
@@ -718,6 +720,19 @@ function arrangePlayActionWorkspace(root){
  const previousScroll=Number(root.dataset.psWorkspaceScroll);
  if(Number.isFinite(previousScroll)&&previousScroll>0)viewBar.scrollLeft=previousScroll;
  showView(root.dataset.psWorkspaceView||"all");
+  // Desktop-only search shortcut. Rebind on render so the listener always
+  // targets the current action search without accumulating duplicate handlers.
+  if(root._psKeyboardSearchHandler)document.removeEventListener("keydown",root._psKeyboardSearchHandler);
+  root._psKeyboardSearchHandler=event=>{
+   if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||matchMedia("(max-width: 699px)").matches||!root.isConnected||root.offsetParent===null)return;
+   const active=document.activeElement,editing=active?.matches?.("input,textarea,select,[contenteditable=\"true\"]");
+   if(event.key==="/"&&!editing){
+    event.preventDefault();showView("actions",true);search.focus({preventScroll:true});search.select();
+   }else if(event.key==="Escape"&&active===search&&search.value){
+    event.preventDefault();search.value="";select(root.dataset.psActionView||"all");
+   }
+  };
+  document.addEventListener("keydown",root._psKeyboardSearchHandler);
  // Every existing quick jump remains usable while a focused view is selected.
  // Reveal its original destination before the existing jump handler runs.
  const revealJump=event=>{
