@@ -200,7 +200,21 @@ async function startServer(){
   await tag.selectOption("con");
   assert(await page.locator('[data-ps-action-spell]:visible').count()>0);
   assert.equal(await page.locator('[data-ps-action-spell]:visible:not([data-ps-spell-con="1"])').count(),0);
-  await page.evaluate(prior=>{S.prepared=new Set(prior);go(11)},oldPrepared);
+  const beforeCon=await page.evaluate(()=>{
+   const prior={name:S.play.concentration2024,checks:[...S.play.concentrationChecks2024],slots:JSON.stringify(S.slotsUsed)};
+   S.play.concentration2024="QA Active Focus";S.play.concentrationChecks2024=[12];go(11);return prior;
+  });
+  const focusCards=page.locator('[data-ps-action-spell][data-ps-spell-con="1"]');
+  assert(await focusCards.count()>0);
+  assert.equal(await focusCards.locator(".ps-concentration-reminder").count(),await focusCards.count());
+  assert.equal(await page.locator('[data-ps-action-spell][data-ps-spell-con="0"] .ps-concentration-reminder').count(),0);
+  const notice=focusCards.first().locator(".ps-concentration-reminder");
+  assert.match(await notice.textContent(),/QA Active Focus/);
+  assert(await notice.isVisible());
+  await focusCards.first().locator("summary").click();
+  assert.deepEqual(await page.evaluate(()=>[S.play.concentration2024,S.play.concentrationChecks2024,JSON.stringify(S.slotsUsed)]),["QA Active Focus",[12],beforeCon.slots],"reminder and rule preview never mutate concentration or slots");
+  await page.evaluate(prior=>{S.play.concentration2024=prior.name||"";S.play.concentrationChecks2024=prior.checks;S.prepared=new Set(prior.prepared);go(11)},{...beforeCon,prepared:oldPrepared});
+  assert.equal(await page.locator(".ps-concentration-reminder").count(),0,"ending recorded concentration removes reminder");
   await tag.selectOption("all");
   const allSlots=await page.evaluate(()=>{const prior={...S.slotsUsed};for(const r of playStatusSlots())S.slotsUsed[r.key]=r.max;go(11);return prior});
   await tag.selectOption("slot");

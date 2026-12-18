@@ -213,3 +213,8 @@ body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .
 #playStatusBody #psFeatures .ps-feature-pin{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px;font-size:20px;line-height:1;color:#76532e}
 #playStatusBody #psFeatures .ps-feature-pin[aria-pressed="true"]{background:#e5eddf;color:#654a34;border-color:#8aab91}
 #playStatusBody #psFeatures .ps-feature-item{max-width:100%;overflow-wrap:anywhere}
+
+/* Native consumable shortcuts and read-only concentration reminders. */
+#playStatusBody .ps-consumable-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;min-width:0}
+#playStatusBody .ps-consumable-jump{min-height:44px;max-width:100%;padding:6px 10px;font-size:14px}
+#playStatusBody .ps-concentration-reminder{margin:6px 0 0;padding:7px 9px;border-inline-start:3px solid #ac7e43;background:#fff4da;color:#61401d;font-size:14px;line-height:1.5;overflow-wrap:anywhere}

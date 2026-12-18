@@ -190,7 +190,14 @@ if(process.argv.includes("--browser")){
     assert.match(await potions.locator('[data-potion-mode="action"]').first().textContent(),/主要動作.*房規/);
     assert.equal(await potions.locator("[data-potion-mode]").count(),2);
     assert.equal(await potions.locator('[data-potion-mode="out-of-combat"]').count(),0);
-    const use=async mode=>{await potions.locator("summary").click();await potions.locator('[data-ps-key="'+pid+'"][data-potion-mode="'+mode+'"]').click()};
+    const potionShortcut=page.locator('#psActions [data-ps-jump="psQuickPotions"]');
+    assert.equal(await potionShortcut.count(),1);
+    const beforeShortcut=await page.evaluate(()=>JSON.stringify([S.gear,S.play]));
+    await potionShortcut.click();
+    assert(await potions.evaluate(el=>el.open),"shortcut opens original potion panel");
+    assert.equal(await page.evaluate(()=>JSON.stringify([S.gear,S.play])),beforeShortcut,"shortcut does not consume a potion");
+    assert.equal(await potions.count(),1);
+    const use=async mode=>{if(!await potions.evaluate(el=>el.open))await potions.locator("summary").click();await potions.locator('[data-ps-key="'+pid+'"][data-potion-mode="'+mode+'"]').click()};
     const status=()=>page.evaluate(id=>[S.play.hp,S.gear.magicItems.find(x=>x.id===id)?.qty||0,S.gear.purchases["magic:"+id]||0,S.gear.shopLedger.filter(x=>x.id==="magic:"+id).length,moneyCp()],pid);
     await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
     await use("action");
@@ -262,9 +269,15 @@ if(process.argv.includes("--browser")){
      go(11);
     },scrollId);
     promptReply="Magic Missile";
+    const scrollShortcut=page.locator('#psActions [data-ps-jump="psQuickScrolls"]');
+    assert.equal(await scrollShortcut.count(),1);
+    const beforeScrollJump=await page.evaluate(()=>JSON.stringify([S.gear,S.play]));
+    await scrollShortcut.click();
+    assert(await scrolls.evaluate(el=>el.open),"shortcut opens original scroll panel");
+    assert.equal(await page.evaluate(()=>JSON.stringify([S.gear,S.play])),beforeScrollJump);
     const useScroll=async(index,action,face)=>{
      await page.evaluate(n=>{window.crypto.getRandomValues=buf=>{buf.fill(n-1);return buf}},face);
-     await scrolls.locator("summary").click();
+     if(!await scrolls.evaluate(el=>el.open))await scrolls.locator("summary").click();
      await scrolls.locator('[data-ps-action="'+action+'"][data-scroll-index="'+index+'"]').click();
     };
     // Force a normal failure on the retained disadvantage die (not a N1).
