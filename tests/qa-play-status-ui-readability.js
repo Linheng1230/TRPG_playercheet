@@ -8,6 +8,8 @@ const fingerprint=file=>crypto.createHash("sha256").update(fs.readFileSync(path.
 const indexSource=fs.readFileSync(path.join(root,"index.html"),"utf8");
 assert(indexSource.includes("assets/play-unified-layout-5r.css?v="+fingerprint("assets/play-unified-layout-5r.css")),"play workspace CSS cache fingerprint matches source");
 assert(indexSource.includes("assets/play-action-deck-adapter-5r.js?v="+fingerprint("assets/play-action-deck-adapter-5r.js")),"play workspace adapter cache fingerprint matches source");
+assert(indexSource.includes("assets/play-status-ui-polish.css?v="+fingerprint("assets/play-status-ui-polish.css")),"play status polish cache fingerprint matches source");
+assert(indexSource.includes("assets/play-status-undo-5r.js?v="+fingerprint("assets/play-status-undo-5r.js")),"play status Undo cache fingerprint matches source");
 const url=pathToFileURL(path.join(root,"index.html")).href;
 const output="D:\\Tools\\zizi-ai-runtime\\trpg-playercheet-qa\\play-status-ui-20261215";
 fs.mkdirSync(output,{recursive:true});
@@ -60,6 +62,32 @@ fs.mkdirSync(output,{recursive:true});
    assert(hpBoxes.every(x=>x.w>=43&&x.h>=43),"quick HP controls keep 44px touch targets");
    const hpRows=[...new Set(hpBoxes.map(x=>Math.round(x.top)))];
    assert.equal(hpRows.length,width<=699?2:1,"quick HP controls use 2x2 mobile and 4x1 desktop layout");
+   const turnTracker=panel.locator(".ps-turn-tracker");
+   assert.equal(await turnTracker.count(),1,"one canonical turn tracker");
+   const turnMain=turnTracker.locator('[data-ps-action="turn-action"]'),turnBonus=turnTracker.locator('[data-ps-action="turn-bonus"]'),turnReaction=turnTracker.locator('[data-ps-action="turn-reaction"]');
+   assert.equal(await turnMain.getAttribute("aria-pressed"),"false");
+   await turnMain.click();await turnBonus.click();
+   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:true,bonus:true,reaction:false,move:0});
+   await turnTracker.locator('[data-ps-action="turn-move"][data-ps-delta="5"]').click();
+   await turnTracker.locator('[data-ps-action="turn-move"][data-ps-delta="5"]').click();
+   assert.equal(await page.evaluate(()=>S.play.turn.move),10,"movement tracker records 5-foot increments");
+   await turnReaction.click();
+   assert.equal(await page.evaluate(()=>S.play.turn.reaction),true);
+   assert.deepEqual(await page.evaluate(()=>serialize().play.turn),{action:true,bonus:true,reaction:true,move:10},"serialized Save carries canonical turn state");
+   if(width===390){
+    const turnRoundtrip=await page.evaluate(()=>{const saved=serialize(),result=deserialize(JSON.parse(JSON.stringify(saved)));return {ok:result.ok,turn:S.play.turn,id:S.id}});
+    assert.equal(turnRoundtrip.ok,true,"character Save roundtrip remains valid with turn state");
+    assert.deepEqual(turnRoundtrip.turn,{action:true,bonus:true,reaction:true,move:10},"deserialize restores turn state");
+   }
+   await panel.locator('[data-ps-action="undo"]').click();
+   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:true,bonus:true,reaction:false,move:10},"Undo restores the previous turn tracker snapshot");
+   await turnTracker.locator('[data-ps-action="turn-reset"]').click();
+   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:false,bonus:false,reaction:false,move:0},"new turn resets manual tracking only");
+   await panel.locator('[data-ps-action="undo"]').click();
+   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:true,bonus:true,reaction:false,move:10},"Undo restores pre-reset turn state");
+   await turnTracker.locator('[data-ps-action="turn-reset"]').click();
+   const turnButtons=await turnTracker.locator("button").evaluateAll(btns=>btns.map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height}}));
+   assert(turnButtons.every(x=>x.w>=43&&x.h>=43),"turn controls keep full touch targets");
    const geom=await page.evaluate(()=>{
     const a=document.querySelector(".ps-vitals-main").getBoundingClientRect();
     const b=document.querySelector(".ps-vitals-side").getBoundingClientRect();

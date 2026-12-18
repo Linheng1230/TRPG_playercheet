@@ -341,8 +341,10 @@ function arrangePlayActionWorkspace(root){
   columns.classList.add("ps-action-columns-single");
  }
  const hud=root.querySelector(".ps-run-hud");
+ const turnTracker=root.querySelector(".ps-turn-tracker");
  const life=root.querySelector("#psLife");
  if(hud)rail.append(hud);
+ if(turnTracker)rail.append(turnTracker);
  rail.append(slots);
  if(life)rail.append(life);
 
