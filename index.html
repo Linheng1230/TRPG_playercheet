@@ -1948,11 +1948,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shop-gear-link-5r.js?v=20261205-creature-sheet-parity-v1"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261207-summon-ref-v4"></script>
 <script src="assets/play-status-rest-5r.js?v=9c2f860cc519eb13"></script>
-<script src="assets/play-status-undo-5r.js?v=f25f3f1a0fe9c432"></script>
+<script src="assets/play-status-undo-5r.js?v=52cc88938e061641"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
-<link rel="stylesheet" href="assets/play-status-ui-polish.css?v=cb38ef89d9aeec41">
+<link rel="stylesheet" href="assets/play-status-ui-polish.css?v=721c05d9ee6345c9">
 <script src="assets/session-effects-2024.js?v=20261214-condition-rule-open-d20-623e803ebb05"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
@@ -9671,6 +9671,7 @@ function renderPlayStatusTab(){
  if(pl.hp==null)pl.hp=maxHP;
  if(pl.hd==null)pl.hd=S.level;
  pl.ds=pl.ds||{s:0,f:0};pl.res=pl.res||{};pl.resMax=pl.resMax||{};pl.custom=pl.custom||[];
+  const turn=pl.turn&&typeof pl.turn==="object"&&!Array.isArray(pl.turn)?pl.turn:(pl.turn={});turn.action=turn.action===true;turn.bonus=turn.bonus===true;turn.reaction=turn.reaction===true;turn.move=Number.isSafeInteger(turn.move)&&turn.move>=0&&turn.move<=9999?turn.move:0;
  const score=finalScore("dex"),initiative=initiativeDetails(),speed=speedInfo();
  const effectProjection=S.ruleset==="2024"?DND5RSessionEffects.project(pl,speed?.total||0):null;
  const d20Penalty=effectProjection?.d20Penalty||0;
@@ -9729,6 +9730,9 @@ function renderPlayStatusTab(){
    <div class="ps-run-magic-stat"><span>法術攻擊命中加值</span><strong>${creatorDiceD20(affectedD20(profile.attack),profile.name+"法術攻擊",fmt(affectedD20(profile.attack)))}</strong></div>
    <div class="ps-run-magic-stat"><span>法術豁免 DC</span><strong>${safe(profile.dc)}</strong></div>
   </div>`).join("");
+  const turnButton=(key,label)=>`<button type="button" data-ps-action="turn-${key}" aria-pressed="${turn[key]}" class="${turn[key]?"ps-turn-used":""}"><span>${label}</span><b>${turn[key]?"已用":"可用"}</b></button>`;
+  const turnResetDisabled=!turn.action&&!turn.bonus&&!turn.reaction&&turn.move===0;
+  const turnHTML=`<section class="ps-turn-tracker" aria-label="我的回合"><div class="ps-turn-head"><strong>我的回合</strong><button type="button" data-ps-action="turn-reset" ${turnResetDisabled?"disabled":""}>新回合重置</button></div><div class="ps-turn-actions">${turnButton("action","主要動作")}${turnButton("bonus","附贈動作")}${turnButton("reaction","反應")}</div><div class="ps-turn-move"><span>已移動 <b>${turn.move} 呎</b>${hudSpeed==null?"":" · 目前速度 "+safe(hudSpeed)+" 呎"}</span><div><button type="button" data-ps-action="turn-move" data-ps-delta="-5" ${turn.move<=0?"disabled":""} aria-label="已移動距離減少 5 呎">−5</button><button type="button" data-ps-action="turn-move" data-ps-delta="5" aria-label="已移動距離增加 5 呎">＋5</button></div></div><small>手動記錄用；不會自動推斷攻擊、疾走或特性消耗。</small></section>`;
  const hud=`<section class="ps-run-hud" aria-label="跑團戰鬥速覽">
    <div class="ps-run-hp"><div class="ps-run-kicker">生命值 HP</div>
     <div class="ps-run-hp-row"><strong>${safe(pl.hp)} <small>/ ${safe(maxHP)}</small></strong><span>臨時 HP ${safe(pl.thp||0)}</span></div>
@@ -9740,6 +9744,7 @@ function renderPlayStatusTab(){
      <div class="ps-run-metric"><span>生命骰 d${safe(S.cls.hd)}</span><strong>${safe(pl.hd)} / ${safe(S.level)}</strong>
        <button type="button" data-mrm-action="hd" data-ps-action="hd" data-ps-delta="-1" aria-label="使用 1 顆生命骰" ${pl.hd<=0?"disabled":""}>使用 −1</button></div>
    </div>
+    ${turnHTML}
    ${hudMagic?`<div class="ps-run-magic" aria-label="法術攻擊命中與豁免難度">${hudMagic}</div>`:""}
  </section>`;
  const ds=(type,label)=>`<div class="ps-death"><span class="ps-ds-label">${label}</span>${[1,2,3].map(i=>`<button type="button" data-ps-action="ds" data-ps-type="${type}" data-ps-count="${i}" class="${(pl.ds[type]||0)>=i?"ps-on":""}" aria-pressed="${(pl.ds[type]||0)>=i}">${i}</button>`).join("")}<b>${pl.ds[type]||0} / 3</b></div>`;
@@ -9960,7 +9965,7 @@ function renderPlayStatusTab(){
   if(action.startsWith("wow-basic-")||action==="wow-origin-hide"){const r=wowOriginBasicAction5R(action,root,maxHP);if(!r){toast("條件未確認、數值無效或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();}if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action.startsWith("wow-pulse-")||action.startsWith("wow-embrace-")){const r=wowOriginSpellEffectAction5R(action,root);if(!r){toast("條件未確認、數值無效或資源不足");return;}undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action==="wow-heroic-presence"){const h=wowHeroicPresenceResource5R(),g=root.querySelector("#wowHeroicSpell")?.value;if(!h||h.used!==0||pl.insp||root.querySelector("#wowHeroicConfirmed")?.checked!==true||!wowOriginCoreSpellGrants5R().some(x=>x.wowOriginGrantKey===g))return;pl.insp=true;pl.res[h.k]=1;undo?.record(S,"英雄氣概",before,maxHP);renderPlayStatusTab();autoSave();return;}
-  const undoLabels={"wow-origin-resist-damage":"物種抗性傷害","wow-fall-damage":"墜落鈍擊（抗性）",damage:"受傷",heal:"治療",damage1:"受傷 1 點",heal1:"治療 1 點",damage5:"受傷 5 點",heal5:"治療 5 點",temp:"給予暫時 HP",tempclear:"清除暫時 HP",hd:"生命骰變更",ds:"死亡豁免變更",inspiration:"英雄激勵變更",slot:"法術位變更",res:"職業資源變更",custom:"自訂資源變更",addcustom:"新增自訂計數器"};
+  const undoLabels={"wow-origin-resist-damage":"物種抗性傷害","wow-fall-damage":"墜落鈍擊（抗性）",damage:"受傷",heal:"治療",damage1:"受傷 1 點",heal1:"治療 1 點",damage5:"受傷 5 點",heal5:"治療 5 點",temp:"給予暫時 HP",tempclear:"清除暫時 HP",hd:"生命骰變更",ds:"死亡豁免變更",inspiration:"英雄激勵變更",slot:"法術位變更",res:"職業資源變更",custom:"自訂資源變更",addcustom:"新增自訂計數器", "turn-action":"主要動作記錄", "turn-bonus":"附贈動作記錄", "turn-reaction":"反應記錄", "turn-move":"移動距離記錄", "turn-reset":"新回合重置"};
   const num=id=>{const n=Number(root.querySelector("#"+id)?.value);return Number.isInteger(n)&&n>=0&&n<=9999?n:NaN};
   if(action==="rest-short"||action==="rest-long"){
    const rest=window.PlayStatusRest5R;
@@ -10016,6 +10021,11 @@ function renderPlayStatusTab(){
   else if(action==="hd")pl.hd=Math.max(0,Math.min(S.level,pl.hd+d));
   else if(action==="ds"){const kind=b.dataset.psType,n=Number(b.dataset.psCount);if(!["s","f"].includes(kind)||n<1||n>3)return;pl.ds[kind]=pl.ds[kind]===n?n-1:n}
   else if(action==="inspiration")pl.insp=!pl.insp;
+   else if(action==="turn-action")turn.action=!turn.action;
+   else if(action==="turn-bonus")turn.bonus=!turn.bonus;
+   else if(action==="turn-reaction")turn.reaction=!turn.reaction;
+   else if(action==="turn-move"){if(![-5,5].includes(d))return;turn.move=Math.max(0,Math.min(9999,turn.move+d));}
+   else if(action==="turn-reset"){turn.action=false;turn.bonus=false;turn.reaction=false;turn.move=0;}
   else if(action==="slot"){
    const slot=playStatusSlots().find(x=>x.key===b.dataset.psKey);if(!slot)return;
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
