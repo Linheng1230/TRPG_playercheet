@@ -77,6 +77,8 @@ if(!base)throw Error("QA_BASE required");
     const saved=await p.evaluate(()=>({id:S.id,saved:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
     assert(saved.saved&&saved.saved.cls==="戰士");
     await p.locator("#academyReview1").click();assert.equal(await p.evaluate(()=>S.step),1);
+    await p.locator(".step-panel.active[data-step='1']").waitFor({state:"visible",timeout:8000});
+    await p.locator("#academyFirstSession").waitFor({state:"detached",timeout:8000});
     assert.equal(await p.locator("#academyFirstSession").count(),0,"practice link must be removed when leaving review");
     assert.deepEqual(errors,[]);
     console.log("PASS creator review",edition,"native save and missing-step navigation; no false completion");
