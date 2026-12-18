@@ -16,21 +16,26 @@
   }
 
   /* Keep action roles legible by their labels as well as by color. */
-  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):not(:disabled) {
+  #playStatusBody [data-ps-action^="damage"]:not(:disabled) {
     background: var(--ps-damage);
     border-color: var(--ps-damage);
     color: #fff9ee;
   }
-  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):not(:disabled) {
+  #playStatusBody [data-ps-action^="heal"]:not(:disabled) {
     background: #e8f2e7;
     border-color: #76917c;
     color: var(--ps-heal);
   }
-  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):hover:not(:disabled) {
+  #playStatusBody [data-ps-action^="damage"]:hover:not(:disabled) {
     background: #702920;
   }
-  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):hover:not(:disabled) {
+  #playStatusBody [data-ps-action^="heal"]:hover:not(:disabled) {
     background: #d2e5d4;
+  }
+  #playStatusBody .ps-run-hp-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+    gap: 6px;
   }
   #playStatusBody :is(button, input, textarea, summary):focus-visible {
     outline: 2px solid var(--ps-focus);
@@ -106,6 +111,12 @@
     min-height: 320px;
     height: clamp(320px, 44vh, 560px);
     padding: 14px 16px;
+  }
+}
+
+@media screen and (max-width: 699px) {
+  #playStatusBody .ps-run-hp-buttons {
+    grid-template-columns: repeat(2, minmax(44px, 1fr));
   }
 }
 
