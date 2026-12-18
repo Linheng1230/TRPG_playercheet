@@ -27,10 +27,17 @@ if(!base)throw Error("QA_BASE required");
      for(const step of scene.steps){
       assert.match(await p.locator(".academy-panel h3").first().innerText(),new RegExp(step.title));
       assert(await p.locator("#academyPracticeNext").isDisabled());
+      const practiceHint=p.locator("#academyPracticeNextHint");
+      assert.match(await practiceHint.innerText(),/請先選擇一個行動/);
+      assert.equal(await practiceHint.getAttribute("role"),"status");
+      assert.equal(await practiceHint.getAttribute("aria-live"),"polite");
+      assert.equal(await p.locator("#academyPracticeNext").getAttribute("aria-describedby"),"academyPracticeNextHint");
       const choice=step.choices.find(x=>x.feedback.tone==="hint")||step.choices[0];
       await p.getByRole("button",{name:choice.label,exact:true}).click();
       assert.equal(await p.locator("#academyPracticeFeedback h3").innerText(),choice.feedback.title);
       assert.match(await p.locator("#academyPracticeFeedback").innerText(),/角色卡位置/);
+      assert.match(await practiceHint.innerText(),/已選擇一個行動/);
+      assert.equal(await p.evaluate(()=>document.activeElement?.id),"academyPracticeFeedback","keep existing feedback focus");
       assert(await p.locator("#academyPracticeNext").isEnabled());
       assert(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1);
       await p.locator("#academyPracticeNext").click();count++;

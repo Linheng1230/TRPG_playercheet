@@ -414,11 +414,19 @@ function renderPractice(){
   practiceState.choice=null;render(true);
  });
  next.id="academyPracticeNext";next.disabled=practiceState.choice===null;
+ const practiceHint=make("p","academy-caption academy-practice-next-hint",
+  practiceState.choice===null
+   ?"請先選擇一個行動，再閱讀主持人的回饋；接著就能按「下一步」。"
+   :"已選擇一個行動，請先閱讀下方回饋，再按「下一步」繼續。");
+ practiceHint.id="academyPracticeNextHint";
+ practiceHint.setAttribute("role","status");
+ practiceHint.setAttribute("aria-live","polite");
+ next.setAttribute("aria-describedby",practiceHint.id);
  for(const choice of step.choices){
   const b=btn(choice.label,()=>{practiceState.choice=choice.id;render(false);document.getElementById("academyPracticeFeedback")?.focus();},"academy-choice");
   b.setAttribute("aria-pressed",String(practiceState.choice===choice.id));choices.append(b);
  }
- panel.append(choices);
+ panel.append(choices,practiceHint);
  if(practiceState.choice!==null){
   const f=practice.getFeedback(scenario.id,step.id,practiceState.choice);
   if(f){const feedback=make("section","academy-foundations-card");feedback.id="academyPracticeFeedback";feedback.tabIndex=-1;feedback.setAttribute("role","status");feedback.append(make("h3","",f.title),make("p","",f.body));paragraph(feedback,"角色卡位置",f.sheetFields.join("、"));panel.append(feedback);}
