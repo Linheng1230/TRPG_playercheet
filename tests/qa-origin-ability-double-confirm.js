@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:19759/index.html";
@@ -123,6 +124,7 @@ async function check2024(browser,width){
 async function check2014(browser,width){
  const page=await browser.newPage({viewport:{width,height:width===390?844:900}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await enableArchivedCreatorFixture(page.context());
  await begin(page,"2014");
  await page.locator('[data-bg14="lang1"]').selectOption({index:1});
  await lockOnce(page,".confirm-bg button");

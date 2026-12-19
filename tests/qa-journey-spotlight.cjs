@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 (async()=>{
@@ -6,6 +7,7 @@ const assert=require("node:assert/strict");
  try{
  for(const width of [1440])for(const edition of ["2014","2024"])for(const caster of [false,true]){
   const page=await browser.newPage({viewport:{width,height:800},reducedMotion:"reduce"});
+  if(edition==="2014")await enableArchivedCreatorFixture(page.context());
   page.setDefaultTimeout(5000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));

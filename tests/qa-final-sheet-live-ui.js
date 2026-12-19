@@ -1,4 +1,5 @@
 "use strict";
+const {restoreLegacyDraft}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
@@ -40,8 +41,14 @@ async function runCase(browser,{ruleset,width,height}){
  if(process.env.QA_SHEET_SHA)assert.equal(await page.locator('meta[name="dnd5r-build-version"]').getAttribute("content"),process.env.QA_SHEET_SHA,"rendered release SHA");
  await page.waitForTimeout(380); // initial dialogs appear shortly after first visit
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
- if(!(await page.locator("#rulesetModal.open").count()))await page.locator("#btnRuleset").click();
- await page.locator('[data-ruleset="'+ruleset+'"]').click();
+ if(ruleset==="2014"){
+  // A published 2014 character arrives from a save, not from the public chooser.
+  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await restoreLegacyDraft(page);
+ }else{
+  if(!(await page.locator("#rulesetModal.open").count()))await page.locator("#btnRuleset").click();
+  await page.locator('[data-ruleset="'+ruleset+'"]').click();
+ }
  await page.locator('#classGrid [data-class-name="戰士"]').click();
  await acceptNextConfirm(page,page.locator("[data-step='0'] .class-confirm-controls button"));
   if(ruleset==="2014"){
@@ -164,7 +171,7 @@ async function runCase(browser,{ruleset,width,height}){
  const screenshot=path.join(__dirname,"..","tmp","qa-final-sheet-ux","real-ui-"+ruleset+"-"+width+".png");
  fs.mkdirSync(path.dirname(screenshot),{recursive:true});
  await page.screenshot({path:screenshot,fullPage:false});
- console.log("PASS REAL-UI final-sheet "+ruleset+" "+width+"px: choose class/origin/stats/skills, confirm, card, AC, JSON export, run-state and level-up, print");
+ console.log("PASS REAL-UI final-sheet "+ruleset+" "+width+"px: edit class/origin/stats/skills, confirm, card, AC, JSON export, run-state and level-up, print");
  await context.close();
 }
 async function verifyPublishedFolio(){

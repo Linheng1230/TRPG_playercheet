@@ -102,6 +102,7 @@ jobs:
           node tests/qa-academy-terminology.cjs
           node tests/qa-first-visit-onboarding-browser.js
           node tests/qa-journey-legacy-guide.cjs
+          node tests/qa-legacy-2014-archive-entry.cjs
           node tests/qa-journey-choices.cjs
           node tests/qa-journey-spotlight.cjs
           QA_OUT_DIR="$RUNNER_TEMP/academy/novice-ui" node tests/qa-journey-novice-ui.cjs

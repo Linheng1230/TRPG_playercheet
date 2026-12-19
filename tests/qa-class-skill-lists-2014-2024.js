@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
@@ -30,6 +31,7 @@ async function go(page,step){
  await page.locator("#stepNav .nav-secondary button").nth(step).click();
 }
 async function open(page,edition){
+ if(edition==="2014")await enableArchivedCreatorFixture(page.context());
  await page.goto(URL+"?class-skill-qa="+edition+"-"+Date.now(),{waitUntil:"networkidle"});
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();

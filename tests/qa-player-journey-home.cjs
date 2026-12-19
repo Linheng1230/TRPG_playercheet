@@ -1,3 +1,4 @@
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 "use strict";
 // Real navigation tests for the first player journey slice, no account creation.
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
@@ -68,13 +69,15 @@ const modeKey="dnd5r:first-visit:mode:v1";
       assert(await edition.isHidden(),"mobile guided 2014 starts collapsed");
       await more.click();
       assert.equal(await more.getAttribute("aria-expanded"),"true");
-      await edition.click();
+      assert(await edition.isHidden(),"archived 2014 never appears in public chooser");
+      await p.locator("#rulesetModal.open [data-ruleset='2024']").click();
       await p.locator("#academyGuidedCoach").waitFor({state:"visible"});
       assert.equal(await p.locator("#firstVisitModal.open,#firstVisitGuideMenu.open").count(),0);
-      assert.equal(await p.evaluate(()=>S.ruleset),"2014");
+      assert.equal(await p.evaluate(()=>S.ruleset),"2024");
       assert.equal(await p.evaluate(()=>S.cls),null);
      }finally{await direct.close()}
      const legacy=await browser.newContext({viewport:{width:390,height:900}});
+     await enableArchivedCreatorFixture(legacy);
      try{
       const p=await legacy.newPage();
       await p.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});
