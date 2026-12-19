@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict"),path=require("node:path");
 const {chromium}=require("playwright");
 const curriculum=require("../assets/first-session-tutorial-5r.js");
@@ -48,6 +49,7 @@ if(!base)throw Error("QA_BASE required");
   }
   for(const edition of ["2024","2014"]){
    const c=await browser.newContext({viewport:{width:390,height:900}});const p=await c.newPage(),errors=[];
+   if(edition==="2014")await enableArchivedCreatorFixture(c);
    p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
    try{
     await p.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});

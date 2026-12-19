@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:19757/index.html";
@@ -12,6 +13,7 @@ async function go(page,step){
  await page.locator("#stepNav .nav-secondary button").nth(step).click();
 }
 async function open(page,ruleset,cls,race){
+ if(ruleset==="2014")await enableArchivedCreatorFixture(page.context());
  await page.goto(URL+"?skill-gate-qa="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  const rules=page.locator("#rulesetModal");

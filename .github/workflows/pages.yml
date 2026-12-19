@@ -181,7 +181,7 @@ jobs:
         env:
           QA_BASE: ${{ steps.deployment.outputs.page_url }}
         run: node tests/qa-final-sheet-release.cjs "$RUNNER_TEMP/dnd5r-pages-site"
-      - name: Live UAT - five widths and fresh 2014 / 2024 creation
+      - name: Live UAT - five widths, archived 2014 and fresh 2024
         env:
           SITE_URL: ${{ steps.deployment.outputs.page_url }}
           QA_SHEET_SHA: ${{ github.sha }}
@@ -189,6 +189,7 @@ jobs:
           export QA_BASE="${SITE_URL%/}"
           node tests/qa-final-sheet-ux.js
           node tests/qa-final-sheet-live-ui.js
+          QA_URL="${QA_BASE}/index.html?qa=${QA_SHEET_SHA}" node tests/qa-legacy-2014-archive-entry.cjs
       - name: Attach published final sheet screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,4 +1,5 @@
 "use strict";
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -50,6 +51,7 @@ async function prepare(page,url,ruleset){
 }
 async function testAt(browser,url,width,ruleset){
  const ctx=await browser.newContext({viewport:{width,height:width===390?844:900}});
+ if(ruleset==="2014")await enableArchivedCreatorFixture(ctx);
  const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await prepare(page,url,ruleset);
  const button=page.locator("#rollBtn");

@@ -57,7 +57,7 @@ async function run(){
    await page.locator('a[href="./index.html?view=creator"]:visible').first().click();
    await page.waitForFunction(()=>typeof deserialize==="function");await page.waitForTimeout(400);
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
-   if(await page.locator("#rulesetModal.open").count())await page.locator('[data-ruleset="'+c.rs+'"]').click();
+   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click(); // The imported save selects its own edition.
    await page.locator("#btnRoster").click();const ch=page.waitForEvent("filechooser");
    await page.locator("#actImport").click();await (await ch).setFiles({name:"qa-synthetic-"+i+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({_save:fixtures[i]}))});
    await page.waitForFunction(c=>S.cls?.n===c.cls&&S.ruleset===c.rs&&S.level===c.lv,c);
