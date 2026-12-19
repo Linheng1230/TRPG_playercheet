@@ -42,8 +42,10 @@ assert.equal(state.step,0);assert.equal(state.house,null);
 assert.match(state.cta.href,/cloud-vault\/\?wow-creator=1#wow-campaign-setup$/);
 assert.equal(state.cta.visible,true);
 assert.equal(state.overflow,false,"mobile horizontal clipping");
-await page.locator("#btnRuleset").click();await page.locator('#rulesetModal.open [data-ruleset="2014"]').click();
-assert.equal(await page.evaluate(()=>S.ruleset),"2014");assert.equal(new URL(page.url()).searchParams.get("wow-private"),null);
+await page.locator("#btnRuleset").click();
+assert(await page.locator('#rulesetModal.open [data-ruleset="2014"]').isHidden());
+await page.locator('#rulesetModal.open [data-ruleset="2024"]').click();
+assert.equal(await page.evaluate(()=>S.ruleset),"2024");assert.equal(new URL(page.url()).searchParams.get("wow-private"),null);
 assert.equal(await page.locator("#wowDlcInlineAccess").isHidden(),true);
 assert.equal(await page.locator("#classGrid").isVisible(),true);
 await page.locator("#btnRuleset").click();await page.locator("#houseRulesEntry").click();
@@ -62,7 +64,7 @@ assert.equal(new URL(page.url()).searchParams.get("wow-creator"),"1");
 assert.equal(new URL(page.url()).hash,"#wow-campaign-setup");
 assert.ok(await page.locator("#root").count(),"cloud vault application shell must load");
 if(process.env.QA_SHOT_OUT){fs.mkdirSync(process.env.QA_SHOT_OUT,{recursive:true});await page.screenshot({path:path.join(process.env.QA_SHOT_OUT,"oneclick-"+width+".png"),fullPage:false})}
-console.log("PASS WoW chooser",width,"native close, inline scoped gate, preserved 2014/House and no JSON modal");
+console.log("PASS WoW chooser",width,"native close, inline scoped gate, official 5R exit, House retained and no JSON modal");
 await page.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1;});

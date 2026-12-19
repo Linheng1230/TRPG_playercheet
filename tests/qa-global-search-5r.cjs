@@ -1,3 +1,4 @@
+const {restoreLegacyDraft}=require("./support/legacy-2014-fixture.cjs");
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
 const root=process.cwd(),server=http.createServer((q,s)=>{const p=path.resolve(root,'.'+new URL(q.url,'http://x').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){s.writeHead(404);return s.end()}s.setHeader("Content-Type",({".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"})[path.extname(p)]||"application/octet-stream");fs.createReadStream(p).pipe(s)});
 const snapshot=p=>p.evaluate(()=>{const {ts,...rest}=serialize(); if(rest.gear && rest.gear.purchases===undefined)rest.gear={...rest.gear,purchases:{}};return JSON.stringify(rest)});
@@ -15,7 +16,7 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
 };
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch(process.platform==="win32"?{headless:true,channel:"chrome"}:{headless:true});
+ const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch(process.platform==="win32"?{headless:true,channel:"chrome"}:{headless:true,executablePath:process.env.QA_BROWSER||undefined});
  try{
  // Deliberately withhold two optional modules. Native search must work before
  // their responses arrive, then presentation enhancements must recover.
@@ -93,7 +94,7 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  }
  const house=await p.evaluate(()=>GlobalSearch5R.count());
  assert.equal(house,official.count+6);
- await p.locator('#btnRuleset').click();await p.locator('[data-ruleset="2014"]').click();
+ await restoreLegacyDraft(p);
  assert.equal(await p.evaluate(()=>S.ruleset),'2014');
  assert(await p.evaluate(async()=>{const a=loadSpellMeta14(),b=loadSpellMeta14();return await a===true&&await b===true}),'2014 metadata loaded');
  assert.equal(legacyRequests(),1,'2014 metadata loads once on entry');

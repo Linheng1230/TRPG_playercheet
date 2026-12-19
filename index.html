@@ -1534,7 +1534,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
     <h3>選擇規則版本</h3>
     <div class="mhint">依團長指定的版本；沒指定，可以從 2024 開始。切換既有角色的版本會清除不相容的選擇。</div>
     <div class="ruleset-chooser">
-      <button class="ruleset-card" data-ruleset="2014"><b>D&amp;D 5E · 2014</b><span>種族與亞種提供屬性加值；經典背景、職業進程與法術規則。</span></button>
+      <button class="ruleset-card" data-ruleset="2014" hidden style="display:none"><b>D&amp;D 5E · 2014</b><span>種族與亞種提供屬性加值；經典背景、職業進程與法術規則。</span></button>
       <button class="ruleset-card" data-ruleset="2024"><b>D&amp;D 5R · 2024</b><span>物種、背景屬性加值、起源專長、武器精通與修訂職業進程。</span></button>
       <button type="button" class="ruleset-card" id="houseRulesEntry" data-ruleset-mode="house"><b>D&amp;D 5R · 2024 房規版</b><span>團長採用房規時再選。屬性與生命值使用房規。</span></button>
     </div>
@@ -6378,7 +6378,10 @@ function syncRulesetUI(){
  document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=is14&&hidden14.has(b.dataset.r));
  if(is14&&hidden14.has(refTab))refTab="weapon";
  document.querySelectorAll("#refTabs button").forEach(b=>b.classList.toggle("active",b.dataset.r===refTab));
- document.querySelectorAll("[data-ruleset]").forEach(b=>b.classList.toggle("selected",b.dataset.ruleset===S.ruleset&&!wowSelected&&!houseSelected));
+ document.querySelectorAll("[data-ruleset]").forEach(b=>{
+  if(b.dataset.ruleset==="2014"){b.hidden=!legacy2014PublicCreation5R;b.style.display=b.hidden?"none":""}
+  b.classList.toggle("selected",b.dataset.ruleset===S.ruleset&&!wowSelected&&!houseSelected);
+ });
  $("houseRulesEntry")?.classList.toggle("selected",houseSelected);
  $("wowDlcEntry")?.classList.toggle("selected",wowSelected);
  window.WowDlcEntry?.refresh?.();
@@ -6391,7 +6394,11 @@ function dropWowModeQuery5R(){
    history.replaceState(history.state,"",url.href);
  }
 }
+// Retirement only affects public creation entry points. Existing character
+// restore, catalogues, compatibility and exports remain on their original edition.
+const legacy2014PublicCreation5R=false;
 function chooseRuleset(next){
+ if(next==="2014"&&!legacy2014PublicCreation5R){toast("2014 暫停新建；舊角色仍可從角色庫讀取或匯出");return}
  if(next!=="2014"&&next!=="2024")return;
  const currentWow=new URLSearchParams(location.search).get("wow-private")==="1";
  if(next===S.ruleset&&!houseP0Enabled()&&!currentWow){$("rulesetModal").classList.remove("open");return}
@@ -10466,6 +10473,7 @@ function dupChar(id){
 }
 function newChar(){
  if(S.cls&&storageAvailable())saveCurrent(true);
+ if(!legacy2014PublicCreation5R&&S.ruleset==="2014"){S.ruleset="2024";syncRulesetUI()}
  resetState();refreshAll();closeRoster();toast("已新建空白角色");
 }
 function resetState(){
@@ -12044,6 +12052,7 @@ function exportJSON(){
 }
 function resetAll(){
  if(!confirm("確定要清空目前編輯內容,重新建立一個角色嗎?\n(已儲存進角色庫的角色不受影響)"))return;
+ if(!legacy2014PublicCreation5R&&S.ruleset==="2014"){S.ruleset="2024";syncRulesetUI()}
  resetState();refreshAll();toast("已重置");
 }
 

@@ -1,3 +1,4 @@
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 "use strict";
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -111,6 +112,7 @@ async function noviceQuiz(browser,url){
 async function novice2014(browser,url){
  const {ctx,page,errors}=await makePage(browser,390);
  try{
+  await enableArchivedCreatorFixture(ctx);
   await firstPage(page,url);
   await page.locator("#firstVisitBeginner").click();
   await page.locator('#rulesetModal [data-ruleset="2014"]').click();
@@ -166,9 +168,10 @@ async function delayedGuide(browser,url){
      await page.locator("#closeRuleset").click();
     }else if(mode==="novice"){
      await page.locator("#firstVisitBeginner").click();
-     await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+     assert(await page.locator("#rulesetModal.open [data-ruleset='2014']").isHidden());
+     await page.locator("#rulesetModal.open [data-ruleset='2024']").click();
      await page.locator("#firstVisitGuideMenu.open").waitFor({state:"visible"});
-     assert(await page.locator("#firstVisitOpenQuiz").isHidden());
+     assert(await page.locator("#firstVisitOpenQuiz").isVisible());
     }
    }
    assert.deepEqual(errors,[]);
@@ -191,16 +194,17 @@ async function referenceEntry(browser,url){
    }
    await page.goto(url+"index.html?view=characters",{waitUntil:"networkidle"});
    await page.locator("#btnRuleset").click();
-   await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
-   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
+   assert(await page.locator("#rulesetModal.open [data-ruleset='2014']").isHidden());
+   await page.locator("#rulesetModal.open [data-ruleset='2024']").click();
+   assert.equal(await page.evaluate(()=>S.ruleset),"2024");
    assert.equal(await page.evaluate(()=>S.step),12,"explicit reference edition switch stays in encyclopedia");
    assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open").count(),0);
    await page.locator("#stepNav .nav-primary button").filter({hasText:/^角色創建$/}).click();
    await page.locator("#firstVisitModal.open").waitFor({state:"visible"});
    await page.locator("#firstVisitExpert").click();
-   await page.locator("#rulesetModal.open [data-ruleset='2014']").click();
+   await page.locator("#rulesetModal.open [data-ruleset='2024']").click();
    assert.equal(await page.evaluate(()=>S.step),0);
-   assert.equal(await page.evaluate(()=>S.ruleset),"2014");
+   assert.equal(await page.evaluate(()=>S.ruleset),"2024");
    assert.equal(await page.evaluate(()=>!!S.cls),false);
    assert.equal(await page.locator("main > aside.sheet").isVisible(),width===1440);
    assert.deepEqual(errors,[]);

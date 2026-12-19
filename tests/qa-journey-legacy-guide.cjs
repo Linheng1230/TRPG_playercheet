@@ -1,7 +1,8 @@
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),base=process.env.QA_BASE||"http://127.0.0.1:18766/";
 (async()=>{const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});try{
   for(const [width,caster] of [[320,false],[320,true],[390,false],[1440,false],[390,true],[1440,true]]){
-   const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage(),errors=[];
+   const ctx=await browser.newContext({viewport:{width,height:900}});await enableArchivedCreatorFixture(ctx);const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    try{
     page.setDefaultTimeout(15000);
