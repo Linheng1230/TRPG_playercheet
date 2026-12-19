@@ -1952,7 +1952,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
-<link rel="stylesheet" href="assets/play-status-ui-polish.css?v=f33c3247d1605ea7">
+<link rel="stylesheet" href="assets/play-status-ui-polish.css?v=e1f25708dcf5161d">
 <script src="assets/session-effects-2024.js?v=20261214-condition-rule-open-d20-623e803ebb05"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261208-condition-cards"></script>
@@ -9754,7 +9754,12 @@ function renderPlayStatusTab(){
  root.innerHTML=`
 	  <div class="ps-hero"><h3>${safe($("fName").value.trim()||"未命名冒險者")}</h3><span>${safe(S.ruleset==="2014"?classSummary():(displayName5R("classes",S.cls.n)+" Lv."+S.level))} · ${housePlay?"2024 房規":S.ruleset}</span></div>
 	  ${hud}
-  <nav class="ps-jump-nav" aria-label="跑團狀態快速導覽"><div class="ps-jump-scroll"></div></nav>
+  <nav class="ps-jump-nav" aria-label="跑團狀態快速導覽">
+${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-quick" data-5r-mobile-quick role="group" aria-label="角色速覽">
+<span>AC <b>${safe(acInfo().total)}</b></span><span>HP <b>${safe(pl.hp)}/${safe(maxHP)}</b></span>
+<span>先攻 <b>${initiative?safe(fmt(affectedD20(initiative.total))):"—"}</b></span>
+<span>被動察覺 <b>${safe(passivePerceptionTotal()??"—")}</b></span>
+</div>`:""}<div class="ps-jump-scroll"></div></nav>
 	  ${DND5RSessionEffects.summaryHTML(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
 	  <div id="psRest" class="ps-rest-shortcuts" role="group" aria-label="休息操作"><button type="button" data-ps-action="rest-short"><span class="ps-term ps-term-rest">短休</span> · 1 小時</button><button type="button" class="ps-primary" data-ps-action="rest-long"><span class="ps-term ps-term-rest">長休</span> · 8 小時</button></div>
   <div class="ps-undo-row"><button type="button" data-ps-action="undo" ${undoRecord?"":"disabled"}>↶ 撤銷上一步</button><small aria-live="polite">${undoRecord?"可還原："+safe(undoRecord.label):"尚無可撤銷操作；僅保留最近一次狀態變更。"}</small></div>
