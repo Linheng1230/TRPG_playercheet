@@ -23,12 +23,20 @@ const url=process.env.QA_URL||'http://127.0.0.1:8119/index.html';
  const hud=page.locator('[data-5r-mobile-quick]');
  assert.equal(await hud.isVisible(),width<700);
  if(width<700){
-  const fit=await hud.evaluate(e=>{
-   const rect=e.getBoundingClientRect(),css=getComputedStyle(e);const parts=[...e.children].map(x=>({w:x.scrollWidth,c:x.clientWidth,y:x.getBoundingClientRect().top}));
-   return {left:rect.left,right:rect.right,parts,viewport:innerWidth,pos:css.position};
-  });
-  assert.equal(fit.parts.length,4);assert(fit.left>=0&&fit.right<=fit.viewport+1);
-  assert(fit.parts.every(p=>p.y===fit.parts[0].y&&p.w<=p.c+1));
+  for(const biggerText of [false,true]){
+   const fit=await hud.evaluate((e,scale)=>{
+    const saved=e.style.fontSize;
+    if(scale)e.style.fontSize=".9rem";
+    const r=e.getBoundingClientRect();
+    const parts=[...e.children].map(x=>({text:x.textContent,w:x.scrollWidth,c:x.clientWidth,y:x.getBoundingClientRect().top}));
+    const metrics={left:r.left,right:r.right,parts,viewport:innerWidth,scroll:e.scrollWidth,client:e.clientWidth};
+    e.style.fontSize=saved;
+    return metrics;
+   },biggerText);
+   assert.equal(fit.parts.length,4);
+   assert(fit.left>=0&&fit.right<=fit.viewport+1&&fit.scroll<=fit.client+1,JSON.stringify({width,biggerText,fit}));
+   assert(fit.parts.every(p=>Math.abs(p.y-fit.parts[0].y)<1&&p.w<=p.c+1),JSON.stringify({width,biggerText,fit}));
+  }
   const expected=await page.evaluate(()=>[String(acInfo().total),String(passivePerceptionTotal())]);
   const metrics=await hud.locator('b').allTextContents();
   assert.deepEqual([metrics[0],metrics[3]],expected);

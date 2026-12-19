@@ -184,8 +184,8 @@
 #playStatusBody .ps-mobile-quick { display: none; }
 @media (max-width: 699px) {
   #playStatusBody .ps-mobile-quick {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    align-items: baseline;
     gap: 4px;
     padding: 4px 5px 2px;
     color: var(--ink);
@@ -193,6 +193,6 @@
     line-height: 1.35;
     text-align: center;
   }
-  #playStatusBody .ps-mobile-quick > span { white-space: nowrap; }
+  #playStatusBody .ps-mobile-quick > span { flex: 1 0 auto; white-space: nowrap; }
   #playStatusBody .ps-mobile-quick b { font-variant-numeric: tabular-nums; }
 }
