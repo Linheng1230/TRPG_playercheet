@@ -8,7 +8,7 @@ const path=require("node:path");
 const http=require("node:http");
 const {chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,"..");
-const OUT=path.join(ROOT,"tmp","qa-watercolor-alpha20","browser");
+const OUT=process.env.QA_EVIDENCE_DIR||path.join(ROOT,"tmp","qa-watercolor-alpha20","browser");
 const MIMES={".html":"text/html",".js":"application/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".webp":"image/webp",".woff2":"font/woff2"};
 const HOME=["creator","sheet","play","spells","shop","characters","adventures","rules"];
 const CLASSES=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","武僧","聖武士","遊俠","遊蕩者","術士","邪術師","法師"];
@@ -148,6 +148,28 @@ async function check(page,which,width){
       await page.locator("#classGrid").screenshot({path:path.join(OUT,"class-selected-"+width+".png")});
       assert.deepEqual(errors,[],"browser errors "+width);
       await page.close();
+    }
+    // Actual non-creator deep link must not request hidden artwork. Returning
+    // through the existing navigation restores all original class images.
+    for(const width of [390,1440]){
+      const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1});
+      try{
+        const requests=[],errors=[];
+        page.on("request",r=>requests.push(new URL(r.url()).pathname));
+        page.on("pageerror",e=>errors.push(e.message));
+        await page.goto(base+"/index.html?view=spells",{waitUntil:"networkidle"});
+        assert.equal(await page.evaluate(()=>S.step),9,"spell reference deep link");
+        assert(await page.locator("#classGrid").isHidden(),"class grid should be hidden");
+        assert.equal(requests.filter(p=>SLUGS.some(n=>p.endsWith("/watercolor-icons-alpha/"+n+".png"))).length,0,"hidden class art must not request network");
+        if(await page.locator("#firstVisitModal.open").isVisible())await page.locator("#firstVisitExpert").click();
+        if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+        await page.locator("#stepNav .nav-primary button").filter({hasText:/^\u89d2\u8272\u5275\u5efa$/}).click();
+        await page.locator("#classGrid .wcs-alpha-class-icon").first().waitFor();
+        await page.evaluate(async()=>Promise.all([...document.querySelectorAll("#classGrid .wcs-alpha-class-icon")].map(img=>img.decode())));
+        await check(page,"class",width);
+        assert.deepEqual(errors,[]);
+        console.log("PASS hidden class art deferred and restored "+width);
+      }finally{await page.close()}
     }
     console.log("PASS BROWSER ALL 5 WIDTHS (home 8 + class 12 + selection mutation)");
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
