@@ -80,7 +80,15 @@ check(activeChoices(released,widePool).choices[0].allowedIds.join(","),"str,con"
 check(choices(released,{ability_increase:["dex"]},widePool).ok,false,"out of source ASI blocked");
 check(sourceCandidate({...syntheticRow,publication_approved:true,review_ready_5r_2024:{ready_for_human_review:false}}).record.enabled,false,"held content cannot enable");
 
-check(project(sample,{ability_increase:["wis"]},sampleCtx).asi.delta,1,"official life-purpose general retains ASI");
+check(project(sample,{ability_increase:["wis"]},sampleCtx).asi,null,"house Faerun general strips ASI");
+const houseLifeBoon={...sample,id:"frhof-2025/test-life-boon",category:"boon",minLevel:19,asiCap:30,grants:[]};
+const lifeBoonCtx={...sampleCtx,level:19,slot:"boon"};
+check(activeChoices(houseLifeBoon,lifeBoonCtx).choices.length,0,"house boon hides score-only choice");
+check(project(houseLifeBoon,{},lifeBoonCtx).asi,null,"house boon strips ASI");
+check(project(houseLifeBoon,{ability_increase:["wis"]},lifeBoonCtx).ok,false,"obsolete score choice is not selectable");
+check(project(houseLifeBoon,{ability_increase:["wis"]},{...lifeBoonCtx,mode:"2024"}).asi.delta,1,"official boon retains ASI");
+check(project({...sample,purpose:"combat"},{ability_increase:["wis"]},sampleCtx).asi.delta,1,"house combat still gets ASI");
+
 check(project(sample,{ability_increase:["wis"]},sampleCtx).grants[1].ability,"wis","retained choice");
 check(project(sample,{ability_increase:["wis"]},{...sampleCtx,mode:"2024"}).asi.delta,1,"original ASI");
 check(project(sample,{ability_increase:["str"]},sampleCtx).ok,false,"limited ability choices");
@@ -137,7 +145,7 @@ const restored=restoreSlot(stored,sample,current);
 check(restored.ok,true,"restore JSON with acquired language now present");
 check(restored.projection.grants[0].id,"sample-language","branch preserved on reload");
 check(restored.projection.grants[1].ability,"wis","selection preserved");
-check(restored.projection.asi.delta,1,"official life-purpose ASI retained after reload");
+check(restored.projection.asi,null,"house life-purpose has no ASI after reload");
 check(restoreSlot(stored,undefined,current).preserveSlot,true,"missing provider keeps raw slot");
 check(restoreSlot(stored,sample,{...current,providerAuthorized:false}).reason,"source_unavailable","denied provider");
 check(restoreSlot(stored,sample,{...current,providerRevision:"b".repeat(64)}).reason,"source_revision_mismatch","revision pin");
@@ -307,7 +315,7 @@ if (process.argv[2]) {
     check(choices(fixture,selected,c).ok,true,r.id+" valid choices");
     const proj=project(fixture,selected,c);
     check(proj.ok,true,r.id+" static projection");
-    check(proj.asi?.delta??0,r.category==="boon"?1:0,r.id+" house official capped ASI");
+    check(proj.asi?.delta??0,r.category==="boon"&&r.purpose!=="life"?1:0,r.id+" house official capped ASI");
     check(proj.grants.every(g=>g.sourceFeatId===r.id),true,r.id+" grant source");
     check(proj.resources.every(g=>g.sourceFeatId===r.id && Number.isInteger(g.max)),true,r.id+" resource definitions");
     if(ac.choices.length){
@@ -315,8 +323,8 @@ if (process.argv[2]) {
     }
     if(r.purpose==="life"&&r.category!=="origin") {
       const belowCap={...c,abilities:Object.fromEntries(Object.keys(c.abilities).map(k=>[k,r.asiCap-1]))};
-      check(project(fixture,selected,belowCap).asi.delta,1,r.id+" official life-purpose retains +1");
-      check(asi(r,"2024-house"),1,r.id+" official raw ASI preserved");
+      check(project(fixture,selected,belowCap).asi,null,r.id+" house life-purpose removes ASI");
+      check(asi(r,"2024-house"),0,r.id+" house policy");
     }
     const orig={...c,mode:"2024"};
     const origChoices=activeChoices(fixture,orig);

@@ -90,11 +90,11 @@ export function checkExpansionFeatEligibility(record, context) {
   if (!evaluateExpansionGuard(record.guard,context)) return result(false,"prerequisite_required");
   return result(true,"eligible");
 }
-// House Doki life variants have zero ASI; official source records retain original acquisition and ASI.
+// House life feats never increase ability scores, regardless of book or slot.
 export function expansionFeatAsiBonus(record, mode) {
   if (!object(record) || !MODES.has(mode) || !["life","combat"].includes(record.purpose)
       || !Number.isInteger(record.asiBonus) || record.asiBonus < 0 || record.asiBonus > 2) return null;
-  return mode === "2024-house" && record.source === "doki-v9.1" && record.purpose === "life" ? 0 : record.asiBonus;
+  return mode === "2024-house" && record.purpose === "life" ? 0 : record.asiBonus;
 }
 // Project existing canonical owner rows into the shared runtime contract. This is
 // not an auth boundary: callers must obtain source rows and revision from a trusted
@@ -172,8 +172,12 @@ function activeChoicesFor(record, context, historical) {
     seen.add(def.key);
     const applies = conditionalActive(def,context,historical);
     if (applies === null) return result(false,"choice_context_required");
-    if (!applies || (def.skipWhenHouseLifeNoAsi === true && context.mode === "2024-house"
-        && record.purpose === "life" && expansionFeatAsiBonus(record,context.mode) === 0)) continue;
+    if (!applies) continue;
+    if (context.mode === "2024-house" && record.purpose === "life") {
+      // A legacy score choice can also determine a granted spell's casting ability.
+      const usedByGrant = isList(record.grants) && record.grants.some(g=>g?.abilityChoice===def.key || g?.idChoice===def.key);
+      if (!usedByGrant && (def.key === "ability_increase" || def.skipWhenHouseLifeNoAsi === true)) continue;
+    }
     const pool = context.choicePools?.[def.kind];
     if (!isList(pool) || !pool.every(isId)) return result(false,"choice_context_required");
     const allowed = [...new Set(pool.filter(id => (!own(def,"allowedIds") || member(def.allowedIds,id))
