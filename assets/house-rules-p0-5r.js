@@ -204,20 +204,318 @@ function restoreProfessionSelectionFields(profile){
 }
 
 
-// 2024 official recipe, separate from the local two-hour campaign trial.
+// Craft catalog: the 2024 official recipe and the local house trial recipe
+// coexist under distinct IDs and modes. Official crafting is available to any
+// 2024 character; the trial stays house-profile only and needs DM confirmation.
 const officialCraftSource="srd52";
 const officialCraftRef="https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=103";
 const professionOfficialMaterials=Object.freeze([
- Object.freeze({id:"srd52.raw-materials.healing-potion",name:"治療藥水原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})
+ Object.freeze({id:"srd52.raw-materials.healing-potion",name:"治療藥水原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef}),
+ Object.freeze({id:"srd52.raw-materials.antitoxin",name:"解毒劑原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})
 ]);
 const professionOfficialRecipes=Object.freeze([
- Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"ADOPTED",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef})
+ Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"以附贈動作飲用，恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef}),
+ Object.freeze({id:"srd52.antitoxin",name:"解毒劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:40,output:Object.freeze({kind:"custom",name:"解毒劑",quantity:1,weightLb:0,notes:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。"}),effect:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[1].id,quantity:1})]),sourceRef:officialCraftRef})
 ]);
-// Compendium coverage can expand without granting a craftable runtime output.
-const professionOfficialReferenceRecipes=Object.freeze([
- ...professionOfficialRecipes,
- Object.freeze({id:"srd52.antitoxin",name:"解毒劑",hours:40,tools:Object.freeze(["草藥工具"]),materialSummary:"由主持人確認的原料（價值 25 GP）",output:Object.freeze({name:"解毒劑",quantity:1}),effect:"以附贈動作飲用。接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。",sourceRef:officialCraftRef})
+const professionOfficialReferenceRecipes=professionOfficialRecipes;
+
+/* Local collection records are part of the existing character gear, never a
+ * second storage key. Inputs are restricted to the reviewed catalog subset. */
+const professionTrialMaterials=Object.freeze([
+ Object.freeze({id:"classic-wow.item.2447",name:"寧神花",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規試玩（DM 核准）",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.765",name:"銀葉草",category:"草藥",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規試玩（DM 核准）",acquisition:"由 DM 確認取得"}),
+ Object.freeze({id:"classic-wow.item.3371",name:"空玻璃瓶",category:"加工材料",rarity:null,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規試玩（DM 核准）",acquisition:"由 DM 確認合格空瓶"})
 ]);
-const api=Object.freeze({PROFILE,enabled,professionOfficialRecipes,professionOfficialReferenceRecipes,professionOfficialMaterials,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const professionTrialRecipes=Object.freeze([
+ Object.freeze({id:"kcg107.alchemy.potion.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規試玩（DM 核准）",hours:2,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:"classic-wow.item.2447",quantity:2}),Object.freeze({id:"classic-wow.item.765",quantity:1}),Object.freeze({id:"classic-wow.item.3371",quantity:1})])})
+]);
+// Canonical catalog: every craft helper below resolves against these lists,
+// never against a single mode's subset.
+
+/* House recipe catalog (mass expansion 2026-12-20): original house recipes
+ * under DM approval. Magic outputs reuse existing catalog IDs; mundane and
+ * food outputs enter the custom inventory. Effects are concise summaries;
+ * house-only effects are marked 房規 in the text. */
+const houseMat=(id,name,category,rarity)=>Object.freeze({id:"house.mat."+id,name,category,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",acquisition:"採集、購買或任務取得，須由 DM 確認；地區／怪物來源待核，依 GM 裁定"});
+const professionHouseMaterials=Object.freeze([
+ houseMat("moonmoss","月光苔","草藥","common"),houseMat("marigold","金盞花","草藥","common"),houseMat("wormwood","苦艾葉","草藥","common"),houseMat("wildberry","野莓","草藥","common"),houseMat("mint","薄荷葉","草藥","common"),
+ houseMat("emberpepper","赤焰椒","草藥","uncommon"),houseMat("frostgrass","霜結草","草藥","uncommon"),houseMat("starflower","星輝花","草藥","uncommon"),houseMat("shadowshroom","影霧菇","草藥","uncommon"),houseMat("dragonorchid","龍息蘭","草藥","uncommon"),
+ houseMat("phoenixgrass","鳳凰羽草","草藥","rare"),houseMat("dreamlotus","夢境蓮","草藥","rare"),houseMat("bloodginseng","血玉參","草藥","rare"),
+ houseMat("copper-ore","銅礦石","礦石","common"),houseMat("iron-ore","鐵礦石","礦石","common"),houseMat("coal","煤炭","礦石","common"),houseMat("quartz","石英晶簇","礦石","common"),
+ houseMat("silver-ore","銀礦石","礦石","uncommon"),houseMat("obsidian","黑曜石","礦石","uncommon"),houseMat("mithral-ore","秘銀礦石","礦石","uncommon"),
+ houseMat("adamantine-ore","精金礦石","礦石","rare"),houseMat("stargold","星辰金","礦石","rare"),houseMat("dragoncrystal","龍晶","礦石","rare"),
+ houseMat("sulfur","硫磺粉","鍊金試劑","common"),houseMat("saltcrystal","鹽晶","鍊金試劑","common"),houseMat("resin","樹脂","鍊金試劑","common"),houseMat("wax","蠟塊","鍊金試劑","common"),houseMat("charcoal","炭粉","鍊金試劑","common"),houseMat("oil","油脂","鍊金試劑","common"),
+ houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon"),houseMat("arcanedust","奧術塵","附魔素材","uncommon"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon"),
+ houseMat("magic-essence","魔法精華","附魔素材","rare"),houseMat("fire-core","元素火核","附魔素材","rare"),houseMat("ice-core","元素冰核","附魔素材","rare"),houseMat("storm-core","元素雷核","附魔素材","rare"),houseMat("runestone","符文石","附魔素材","rare"),
+ houseMat("hardwood","硬木原木","木材皮革","common"),houseMat("thick-hide","厚皮革","木材皮革","common"),houseMat("flax-thread","麻線","木材皮革","common"),houseMat("cloth","布料","木材皮革","common"),
+ houseMat("ironwood","鐵木","木材皮革","uncommon"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon"),
+ houseMat("worldtree-branch","世界樹枝","木材皮革","rare"),houseMat("starwood","星辰木","木材皮革","rare"),
+ houseMat("game-meat","野味肉","食材","common"),houseMat("river-fish","河魚","食材","common"),houseMat("flour","穀粉","食材","common"),houseMat("honey","蜂蜜","食材","common"),houseMat("spices","香料包","食材","common"),houseMat("mushroom","蘑菇","食材","common"),houseMat("nuts","堅果","食材","common"),houseMat("cheese","起司","食材","common"),
+ houseMat("spirit-fruit","靈果","食材","uncommon"),houseMat("snow-trout","雪山鱒","食材","uncommon"),houseMat("truffle","松露","食材","uncommon"),
+ houseMat("golden-honey","黃金蜂蜜","食材","rare"),houseMat("starfruit","星輝果","食材","rare")
+]);
+const houseRecipe=(id,name,profession,rarity,hours,tools,ingredients,effect,output)=>Object.freeze({id:"house.recipe."+id,name,profession,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",hours,effect,tools:Object.freeze(tools),ingredients:Object.freeze(ingredients.map(([mid,quantity])=>Object.freeze({id:mid.startsWith("classic-")?mid:"house.mat."+mid,quantity}))),output:Object.freeze(output.startsWith("custom:")?{kind:"custom",name:output.slice(7),quantity:1,notes:effect}:{kind:"magic",id:output,name,quantity:1})});
+const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工工具"],CRA=["木工工具"],COO=["炊具"];
+const professionHouseRecipes=Object.freeze([
+ // 煉金
+ houseRecipe("potion-climbing","攀爬藥水","alchemy","common",8,ALC,[["moonmoss",2],["resin",1],["classic-wow.item.3371",1]],"飲用後 1 小時攀爬速度等於步行速度","potion-of-climbing|xdmg"),
+ houseRecipe("potion-comprehension","理解藥水","alchemy","common",8,ALC,[["mint",2],["saltcrystal",1],["classic-wow.item.3371",1]],"飲用後 1 小時能理解任何語言（不能說或讀寫）","potion-of-comprehension|xdmg"),
+ houseRecipe("styptic-powder","止血粉","alchemy","common",4,ALC,[["marigold",2],["charcoal",1]],"房規：以附贈動作撒在自己或相鄰生物傷口，恢復 1d4 點生命值；每包一次","custom:止血粉"),
+ houseRecipe("focus-tonic","提神藥劑","alchemy","common",4,ALC,[["mint",1],["wildberry",2],["classic-wow.item.3371",1]],"房規：飲用後 1 小時，感知（察覺）檢定具有優勢；效果結束後力竭不增加","custom:提神藥劑"),
+ houseRecipe("purify-drops","淨水藥劑","alchemy","common",4,ALC,[["saltcrystal",2],["charcoal",1],["classic-wow.item.3371",1]],"房規：倒入一加侖水中，淨化一般病菌與沉澱（魔法毒素與疾病不解除）","custom:淨水藥劑"),
+ houseRecipe("smoke-bomb","煙霧彈","alchemy","common",4,ALC,[["charcoal",2],["sulfur",1],["cloth",1]],"房規：以動作投擲至 30 呎內一點，產生 10 呎半徑煙霧，持續 1 分鐘或強風吹散","custom:煙霧彈"),
+ houseRecipe("potion-greater-healing","強效治療藥水","alchemy","uncommon",24,ALC,[["classic-wow.item.2447",4],["classic-wow.item.765",2],["marigold",2],["classic-wow.item.3371",1]],"以附贈動作飲用，恢復 4d4＋4 點生命值","potion-of-greater-healing|xdmg"),
+ houseRecipe("potion-fire-breath","火息藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["sulfur",2],["classic-wow.item.3371",1]],"飲用後 1 小時可用附贈動作吐出 30 呎錐形火焰，目標敏捷豁免（DC 13）失敗受 4d6 火焰傷害，成功減半；最多 3 次","potion-of-fire-breath|xdmg"),
+ houseRecipe("potion-growth","成長藥水","alchemy","uncommon",24,ALC,[["starflower",2],["resin",2],["classic-wow.item.3371",1]],"飲用後 1d4 小時體型增大一級，力量檢定與力量豁免具有優勢，武器傷害額外 1d4","potion-of-growth|xdmg"),
+ houseRecipe("potion-water-breathing","水下呼吸藥水","alchemy","uncommon",24,ALC,[["moonmoss",3],["saltcrystal",2],["classic-wow.item.3371",1]],"飲用後 1 小時能在水下呼吸","potion-of-water-breathing|xdmg"),
+ houseRecipe("potion-fire-resistance","抗火藥水","alchemy","uncommon",24,ALC,[["frostgrass",3],["emberpepper",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有火焰傷害抗性","potion-of-fire-resistance|xdmg"),
+ houseRecipe("potion-cold-resistance","抗寒藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["frostgrass",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有寒冷傷害抗性","potion-of-cold-resistance|xdmg"),
+ houseRecipe("potion-lightning-resistance","抗電藥水","alchemy","uncommon",24,ALC,[["quartz",3],["quicksilver",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有閃電傷害抗性","potion-of-lightning-resistance|xdmg"),
+ houseRecipe("potion-poison-resistance","抗毒藥水","alchemy","uncommon",24,ALC,[["wormwood",3],["marigold",2],["classic-wow.item.3371",1]],"飲用後 1 小時具有毒素傷害抗性","potion-of-poison-resistance|xdmg"),
+ houseRecipe("potion-animal-friendship","動物友誼藥水","alchemy","uncommon",24,ALC,[["wildberry",4],["honey",1],["classic-wow.item.3371",1]],"飲用後 1 小時可對 30 呎內一隻野獸施放動物友誼（豁免 DC 13）","potion-of-animal-friendship|xdmg"),
+ houseRecipe("philter-of-love","愛情靈藥","alchemy","uncommon",40,ALC,[["starflower",2],["honey",2],["classic-wow.item.3371",1]],"飲用者 1 小時內魅惑於飲用後第一眼看到的生物（若該生物屬於其可能受吸引的物種與性別）","philter-of-love|xdmg"),
+ houseRecipe("oil-of-slipperiness","滑溜油","alchemy","uncommon",24,ALC,[["oil",3],["shadowshroom",2],["classic-wow.item.3371",1]],"塗抹需 10 分鐘；8 小時內等同對自己施放行動自如，或塗在 10 呎見方地面形成油膩術效果 8 小時","oil-of-slipperiness|xdmg"),
+ houseRecipe("dust-of-disappearance","消失之塵","alchemy","uncommon",40,ALC,[["shadowshroom",3],["arcanedust",2]],"以動作撒出，自己與 10 呎內生物隱形 2d4 分鐘（攻擊或施法結束）","dust-of-disappearance|xdmg"),
+ houseRecipe("potion-superior-healing","卓越治療藥水","alchemy","rare",80,ALC,[["bloodginseng",2],["classic-wow.item.2447",6],["starflower",3],["classic-wow.item.3371",1]],"以附贈動作飲用，恢復 8d4＋8 點生命值","potion-of-superior-healing|xdmg"),
+ houseRecipe("elixir-of-health","健康靈藥","alchemy","rare",80,ALC,[["phoenixgrass",2],["marigold",4],["classic-wow.item.3371",1]],"飲用後治癒一種疾病，並移除目盲、耳聾、麻痺或中毒狀態","elixir-of-health|xdmg"),
+ houseRecipe("potion-invisibility","隱形藥水","alchemy","rare",80,ALC,[["shadowshroom",4],["moonmoss",3],["classic-wow.item.3371",1]],"飲用後隱形 1 小時（攻擊或施法結束）","potion-of-invisibility|xdmg"),
+ houseRecipe("potion-heroism","英雄氣概藥水","alchemy","rare",80,ALC,[["dragonorchid",3],["bloodginseng",1],["classic-wow.item.3371",1]],"飲用後 1 小時獲得 10 點臨時生命值，且不畏懼","potion-of-heroism|xdmg"),
+ houseRecipe("potion-gaseous-form","氣化形態藥水","alchemy","rare",80,ALC,[["shadowshroom",3],["starflower",3],["classic-wow.item.3371",1]],"飲用後 1 小時等同氣化形態法術效果（無需專注）","potion-of-gaseous-form|xdmg"),
+ houseRecipe("potion-clairvoyance","千里眼藥水","alchemy","rare",80,ALC,[["dreamlotus",2],["quartz",3],["classic-wow.item.3371",1]],"飲用後等同千里眼法術效果（無需專注）","potion-of-clairvoyance|xdmg"),
+ houseRecipe("potion-mind-reading","讀心藥水","alchemy","rare",80,ALC,[["dreamlotus",3],["shadowshroom",2],["classic-wow.item.3371",1]],"飲用後等同偵測思想法術效果（豁免 DC 13，無需專注）","potion-of-mind-reading|xdmg"),
+ houseRecipe("potion-hill-giant","丘陵巨人力量藥水","alchemy","uncommon",40,ALC,[["dragonorchid",2],["bloodginseng",1],["classic-wow.item.3371",1]],"飲用後 1 小時力量變為 21（原本更高則不變）","potion-of-hill-giant-strength|xdmg"),
+ houseRecipe("potion-supreme-healing","至尊治療藥水","alchemy","veryRare",240,ALC,[["phoenixgrass",4],["bloodginseng",3],["starflower",4],["classic-wow.item.3371",1]],"以附贈動作飲用，恢復 10d4＋20 點生命值","potion-of-supreme-healing|xdmg"),
+ houseRecipe("potion-flying","飛行藥水","alchemy","veryRare",240,ALC,[["starflower",5],["storm-core",1],["classic-wow.item.3371",1]],"飲用後 1 小時獲得等於步行速度的飛行速度並可懸停","potion-of-flying|xdmg"),
+ houseRecipe("potion-speed","速度藥水","alchemy","veryRare",240,ALC,[["storm-core",1],["emberpepper",4],["classic-wow.item.3371",1]],"飲用後 1 分鐘等同加速術效果（無需專注）","potion-of-speed|xdmg"),
+ houseRecipe("oil-of-sharpness","鋒利油","alchemy","veryRare",240,ALC,[["adamantine-ore",2],["oil",3],["classic-wow.item.3371",1]],"塗抹一把武器或 5 發彈藥需 1 分鐘；1 小時內該武器或彈藥攻擊與傷害具有 +3 加值","oil-of-sharpness|xdmg"),
+ // 鍛造
+ houseRecipe("iron-nails","鐵釘組","smithing","common",4,SMI,[["iron-ore",2],["coal",1]],"房規：一組 50 支鐵釘，可用於修繕與簡易固定","custom:鐵釘組"),
+ houseRecipe("horseshoes","馬蹄鐵","smithing","common",8,SMI,[["iron-ore",4],["coal",2]],"房規：一套四只馬蹄鐵，須由熟練者為坐騎釘上","custom:馬蹄鐵"),
+ houseRecipe("iron-pot","鐵鍋","smithing","common",8,SMI,[["iron-ore",3],["coal",2]],"房規：堅固鐵鍋，可供炊具使用","custom:鐵鍋"),
+ houseRecipe("chain","鐵鍊（10 呎）","smithing","common",8,SMI,[["iron-ore",4],["coal",1]],"房規：10 呎鐵鍊，可束縛或固定物品（力量 DC 由 DM 裁定）","custom:鐵鍊（10 呎）"),
+ houseRecipe("hunting-trap","狩獵陷阱","smithing","common",8,SMI,[["iron-ore",3],["hardwood",1]],"房規：設置後生物踩中須通過敏捷豁免（DC 由 DM 裁定），失敗受 1d4 穿刺傷害且速度變為 0，直到脫困","custom:狩獵陷阱"),
+ houseRecipe("shield-mundane","盾牌","smithing","common",16,SMI,[["iron-ore",3],["hardwood",2],["coal",2]],"房規：普通盾牌，裝備時 AC +2（與其他盾牌不疊加）","custom:盾牌"),
+ houseRecipe("longsword-mundane","長劍","smithing","common",16,SMI,[["iron-ore",4],["coal",2],["thick-hide",1]],"房規：普通長劍，1d8 揮砍（多用 1d10）","custom:長劍"),
+ houseRecipe("shield-of-expression","表情盾","smithing","common",24,SMI,[["iron-ore",3],["hardwood",2],["arcanedust",1]],"盾面表情可依持用者意願改變","shield-of-expression|xdmg"),
+ houseRecipe("silvered-weapon","鍍銀武器","smithing","uncommon",40,SMI,[["silver-ore",4],["iron-ore",2],["coal",2]],"房規：為一把普通武器鍍銀；對具有銀弱點的生物視為銀製武器","custom:鍍銀武器"),
+ houseRecipe("mithral-mail","秘銀鍊甲衫","smithing","uncommon",80,SMI,[["mithral-ore",6],["coal",3]],"房規：秘銀鍊甲衫，AC 13＋敏捷調整值（上限 2），不造成潛行劣勢","custom:秘銀鍊甲衫"),
+ houseRecipe("sentinel-shield","哨兵盾","smithing","uncommon",80,SMI,[["iron-ore",4],["hardwood",2],["arcanecrystal",1]],"持用時感知（察覺）檢定與先攻擲骰具有優勢","sentinel-shield|xdmg"),
+ houseRecipe("arrow-catching-shield","抗箭盾","smithing","rare",120,SMI,[["mithral-ore",4],["hardwood",3],["storm-core",1]],"持用時對遠程攻擊 AC +2；反應可使 5 呎內盟友成為遠程攻擊目標改為攻擊你","arrow-catching-shield|xdmg"),
+ houseRecipe("animated-shield","活化盾","smithing","veryRare",240,SMI,[["adamantine-ore",3],["magic-essence",2],["storm-core",1]],"以附贈動作命令盾牌漂浮護衛 1 分鐘，期間 AC +2 且雙手自由","animated-shield|xdmg"),
+ houseRecipe("adamantine-plate","精金全身板甲","smithing","veryRare",320,SMI,[["adamantine-ore",8],["coal",6],["thick-hide",2]],"房規：精金全身板甲 AC 18；穿戴時重擊對你視為普通命中","custom:精金全身板甲"),
+ // 附魔
+ houseRecipe("cloak-billowing","漂浮斗篷","enchanting","common",16,ENC,[["cloth",3],["arcanedust",1]],"以附贈動作使斗篷在身後戲劇性飄揚","cloak-of-billowing|xdmg"),
+ houseRecipe("cloak-fashions","多變斗篷","enchanting","common",16,ENC,[["cloth",3],["elven-silk",1]],"以附贈動作改變斗篷樣式與顏色（重量不變）","cloak-of-many-fashions|xdmg"),
+ houseRecipe("clockwork-amulet","發條護符","enchanting","common",24,ENC,[["copper-ore",2],["quartz",1],["arcanedust",1]],"攻擊擲骰前可啟動，使該次攻擊擲骰結果視為 10；每日一次","clockwork-amulet|xdmg"),
+ houseRecipe("dark-shard-amulet","黑暗碎片護符","enchanting","common",24,ENC,[["obsidian",1],["silver-ore",1],["arcanedust",1]],"邪術師可將其作為施法法器；同調後可嘗試施放未知的邪術師戲法（奧秘 DC 10）","dark-shard-amulet|xdmg"),
+ houseRecipe("hat-wizardry","法師帽","enchanting","common",24,ENC,[["cloth",2],["starflower",1],["arcanedust",1]],"法師同調後可嘗試施放未準備的法師戲法（奧秘 DC 10）","hat-of-wizardry|xdmg"),
+ houseRecipe("ruby-war-mage","戰法師紅寶石","enchanting","common",24,ENC,[["quartz",2],["arcanecrystal",1]],"附在武器上後，該武器可作為施法法器","ruby-of-the-war-mage|xdmg"),
+ houseRecipe("staff-birdcalls","鳥鳴法杖","enchanting","common",16,ENC,[["hardwood",2],["starflower",1]],"持用時可模仿鳥鳴聲","staff-of-birdcalls|xdmg"),
+ houseRecipe("staff-flowers","花卉法杖","enchanting","common",16,ENC,[["hardwood",2],["marigold",2]],"持用時可使杖上開出花朵","staff-of-flowers|xdmg"),
+ houseRecipe("cloak-protection","防護斗篷","enchanting","uncommon",80,ENC,[["elven-silk",3],["moonsilver-thread",2],["arcanecrystal",1]],"同調穿戴時 AC 與豁免各 +1","cloak-of-protection|xdmg"),
+ houseRecipe("brooch-shielding","防護胸針","enchanting","uncommon",80,ENC,[["silver-ore",3],["arcanecrystal",1]],"同調穿戴時免疫魔法飛彈，力場傷害抗性","brooch-of-shielding|xdmg"),
+ houseRecipe("circlet-blasting","爆裂頭環","enchanting","uncommon",80,ENC,[["copper-ore",3],["fire-core",1]],"每日一次以動作施放灼熱射線（攻擊加值 +5）","circlet-of-blasting|xdmg"),
+ houseRecipe("goggles-night","夜視鏡","enchanting","uncommon",80,ENC,[["obsidian",2],["silver-ore",2],["arcanedust",2]],"穿戴時黑暗視覺 60 呎（已有黑暗視覺則增加 60 呎）","goggles-of-night|xdmg"),
+ houseRecipe("driftglobe","漂浮光球","enchanting","uncommon",80,ENC,[["quartz",3],["arcanecrystal",1]],"以動作啟動光亮術或晝明術效果，漂浮跟隨","driftglobe|xdmg"),
+ houseRecipe("lantern-revealing","顯現提燈","enchanting","uncommon",80,ENC,[["iron-ore",2],["quartz",2],["arcanecrystal",1]],"點亮 6 小時，30 呎內隱形生物與物體可見","lantern-of-revealing|xdmg"),
+ houseRecipe("stone-good-luck","幸運石","enchanting","uncommon",80,ENC,[["quartz",2],["starflower",2],["arcanecrystal",1]],"同調攜帶時能力檢定與豁免各 +1","stone-of-good-luck|xdmg"),
+ houseRecipe("pearl-power","力量珍珠","enchanting","uncommon",80,ENC,[["quartz",2],["magic-essence",1]],"同調施法者每日一次以動作回復一個 3 環以下法術位","pearl-of-power|xdmg"),
+ houseRecipe("periapt-health","健康護符","enchanting","uncommon",80,ENC,[["silver-ore",2],["marigold",3],["arcanecrystal",1]],"同調穿戴時免疫疾病","periapt-of-health|xdmg"),
+ houseRecipe("periapt-wound","傷口閉合護符","enchanting","uncommon",80,ENC,[["silver-ore",2],["bloodginseng",1],["arcanecrystal",1]],"同調穿戴時瀕死自動穩定，生命骰回復加倍","periapt-of-wound-closure|xdmg"),
+ houseRecipe("ring-protection","防護戒指","enchanting","rare",160,ENC,[["stargold",2],["magic-essence",2],["runestone",1]],"同調穿戴時 AC 與豁免各 +1","ring-of-protection|xdmg"),
+ houseRecipe("amulet-health","健康護符（體質）","enchanting","rare",160,ENC,[["stargold",2],["bloodginseng",2],["magic-essence",1]],"同調穿戴時體質變為 19（原本更高則不變）","amulet-of-health|xdmg"),
+ houseRecipe("ioun-protection","艾恩石（防護）","enchanting","rare",160,ENC,[["dragoncrystal",1],["magic-essence",2]],"同調環繞時 AC +1","ioun-stone-protection|xdmg"),
+ houseRecipe("ioun-awareness","艾恩石（覺察）","enchanting","rare",160,ENC,[["dragoncrystal",1],["dreamlotus",2]],"同調環繞時不能被突襲（失去意識時除外）","ioun-stone-awareness|xdmg"),
+ houseRecipe("ioun-agility","艾恩石（敏捷）","enchanting","veryRare",320,ENC,[["dragoncrystal",2],["storm-core",1],["magic-essence",2]],"同調環繞時敏捷 +2（上限 20）","ioun-stone-agility|xdmg"),
+ houseRecipe("ioun-intellect","艾恩石（智力）","enchanting","veryRare",320,ENC,[["dragoncrystal",2],["dreamlotus",2],["magic-essence",2]],"同調環繞時智力 +2（上限 20）","ioun-stone-intellect|xdmg"),
+ houseRecipe("cloak-invisibility","隱形斗篷","enchanting","legendary",640,ENC,[["elven-silk",6],["shadowshroom",6],["magic-essence",4],["dragoncrystal",1]],"同調穿戴時以動作拉起兜帽隱形（每日上限 2 小時，可分段）","cloak-of-invisibility|xdmg"),
+ // 工藝
+ houseRecipe("rope-mending","修復繩","crafting","common",16,CRA,[["flax-thread",4],["resin",1],["arcanedust",1]],"以動作命令繩索修復自身斷裂處","rope-of-mending|xdmg"),
+ houseRecipe("wooden-shield","木盾","crafting","common",8,CRA,[["hardwood",3],["thick-hide",1]],"房規：普通木盾，裝備時 AC +2（與其他盾牌不疊加）","custom:木盾"),
+ houseRecipe("arrows","箭矢（20 支）","crafting","common",8,CRA,[["hardwood",2],["iron-ore",1]],"房規：20 支普通箭矢","custom:箭矢（20 支）"),
+ houseRecipe("bolts","弩矢（20 支）","crafting","common",8,CRA,[["hardwood",2],["iron-ore",1]],"房規：20 支普通弩矢","custom:弩矢（20 支）"),
+ houseRecipe("quarterstaff","木杖","crafting","common",8,CRA,[["hardwood",2]],"房規：普通木杖，1d6 鈍擊（多用 1d8）","custom:木杖"),
+ houseRecipe("fishing-rod","釣竿","crafting","common",8,CRA,[["hardwood",1],["flax-thread",2]],"房規：釣魚工具，漁獲由 DM 裁定","custom:釣竿"),
+ houseRecipe("climbing-kit","攀爬工具組","crafting","common",16,CRA,[["iron-ore",2],["flax-thread",4],["thick-hide",1]],"房規：攀爬時可固定自身，避免墜落超過 25 呎","custom:攀爬工具組"),
+ houseRecipe("boots-false-tracks","假足跡靴","crafting","common",24,CRA,[["thick-hide",3],["cloth",1],["arcanedust",1]],"穿戴時可使足跡看起來像其他生物留下","boots-of-false-tracks|xdmg"),
+ houseRecipe("rope-climbing","攀爬繩","crafting","uncommon",40,CRA,[["flax-thread",6],["arcanecrystal",1]],"以動作命令 60 呎繩索自行移動、打結與固定","rope-of-climbing|xdmg"),
+ houseRecipe("boots-elvenkind","精靈靴","crafting","uncommon",80,CRA,[["elven-silk",3],["beast-hide",2]],"同調穿戴時潛行檢定具有優勢","boots-of-elvenkind|xdmg"),
+ houseRecipe("boots-winterlands","冬地靴","crafting","uncommon",80,CRA,[["beast-hide",3],["frostgrass",3]],"同調穿戴時寒冷傷害抗性，冰雪地形不視為困難地形","boots-of-the-winterlands|xdmg"),
+ houseRecipe("gloves-swim-climb","游泳攀爬手套","crafting","uncommon",80,CRA,[["beast-hide",2],["moonmoss",3]],"同調穿戴時游泳與攀爬速度等於步行速度，攀爬檢定具有優勢","gloves-of-swimming-and-climbing|xdmg"),
+ houseRecipe("gloves-thievery","盜賊手套","crafting","uncommon",80,CRA,[["elven-silk",2],["shadowshroom",2]],"同調穿戴時敏捷（巧手）與開鎖檢定 +5","gloves-of-thievery|xdmg"),
+ houseRecipe("bag-holding","次元袋","crafting","uncommon",120,CRA,[["beast-hide",4],["elven-silk",3],["arcanecrystal",2]],"內部空間可容納 500 磅、64 立方呎，袋重 15 磅","bag-of-holding|xdmg"),
+ houseRecipe("boots-speed","速度靴","crafting","rare",160,CRA,[["beast-hide",3],["storm-core",1],["elven-silk",2]],"同調穿戴時以附贈動作啟動，10 分鐘內步行速度加倍且藉機攻擊對你具有劣勢","boots-of-speed|xdmg"),
+ houseRecipe("boots-levitation","懸浮靴","crafting","rare",160,CRA,[["beast-hide",3],["starflower",3],["magic-essence",1]],"同調穿戴時可隨意對自己施放漂浮術","boots-of-levitation|xdmg"),
+ houseRecipe("cloak-bat","蝙蝠斗篷","crafting","rare",160,CRA,[["beast-hide",4],["shadowshroom",3],["magic-essence",1]],"同調穿戴時黑暗中優勢潛行；雙手握斗篷邊緣可飛行 40 呎","cloak-of-the-bat|xdmg"),
+ // 烹飪
+ houseRecipe("game-stew","野味燉肉","cooking","common",4,COO,[["game-meat",2],["spices",1],["mushroom",1]],"房規：食用後恢復 1d4 點生命值；每份一次，製作當日食用","custom:野味燉肉"),
+ houseRecipe("grilled-fish","烤河魚","cooking","common",4,COO,[["river-fish",2],["saltcrystal",1]],"房規：食用後 1 小時游泳檢定具有優勢","custom:烤河魚"),
+ houseRecipe("honey-bread","蜂蜜麵包","cooking","common",4,COO,[["flour",2],["honey",1]],"房規：食用後獲得 1d4 點臨時生命值（不疊加）","custom:蜂蜜麵包"),
+ houseRecipe("berry-pie","野莓派","cooking","common",4,COO,[["wildberry",3],["flour",1],["honey",1]],"房規：食用後 1 小時魅力檢定具有優勢","custom:野莓派"),
+ houseRecipe("mushroom-soup","蘑菇湯","cooking","common",4,COO,[["mushroom",3],["spices",1]],"房規：食用後 1 小時感知（察覺）檢定具有優勢","custom:蘑菇湯"),
+ houseRecipe("nut-bar","堅果能量棒","cooking","common",4,COO,[["nuts",2],["honey",1]],"房規：食用後 1 小時力量（運動）檢定具有優勢","custom:堅果能量棒"),
+ houseRecipe("spiced-skewers","香料烤肉串","cooking","common",4,COO,[["game-meat",1],["spices",1],["emberpepper",1]],"房規：食用後 1 小時寒冷傷害抗性","custom:香料烤肉串"),
+ houseRecipe("cheese-bake","起司焗穀物","cooking","common",4,COO,[["cheese",1],["flour",2]],"房規：食用後獲得 1d6 點臨時生命值（不疊加）","custom:起司焗穀物"),
+ houseRecipe("spirit-salad","靈果沙拉","cooking","uncommon",8,COO,[["spirit-fruit",2],["wildberry",2],["honey",1]],"房規：食用後恢復 2d4 點生命值，並移除一級力竭以外的疲勞感（不移除力竭等級）","custom:靈果沙拉"),
+ houseRecipe("truffle-risotto","松露燉飯","cooking","uncommon",8,COO,[["truffle",1],["flour",2],["cheese",1]],"房規：食用後 8 小時智力檢定具有優勢","custom:松露燉飯"),
+ houseRecipe("snow-trout-dish","雪山鱒排","cooking","uncommon",8,COO,[["snow-trout",2],["frostgrass",1],["saltcrystal",1]],"房規：食用後 8 小時寒冷傷害抗性，冰雪地形移動不受困難地形影響","custom:雪山鱒排"),
+ houseRecipe("golden-mead","黃金蜂蜜酒","cooking","uncommon",24,COO,[["golden-honey",1],["honey",2],["classic-wow.item.3371",1]],"房規：飲用後 1 小時不畏懼，魅力檢定具有優勢；體質豁免 DC 10 失敗則中毒 1 小時","custom:黃金蜂蜜酒"),
+ houseRecipe("bead-nourishment","滋養珠","cooking","common",16,COO,[["flour",2],["honey",1],["arcanedust",1]],"食用後提供一整天所需營養","bead-of-nourishment|xdmg"),
+ houseRecipe("bead-refreshment","清爽珠","cooking","common",16,COO,[["wildberry",2],["mint",1],["arcanedust",1]],"食用後提供一整天所需水分","bead-of-refreshment|xdmg"),
+ houseRecipe("starfruit-tart","星輝果塔","cooking","rare",24,COO,[["starfruit",2],["flour",2],["golden-honey",1]],"房規：食用後 8 小時法術豁免具有優勢","custom:星輝果塔"),
+ houseRecipe("phoenix-tea","鳳凰羽草茶","cooking","rare",24,COO,[["phoenixgrass",1],["honey",1],["mint",1]],"房規：飲用後恢復 4d4＋4 點生命值，並移除中毒狀態","custom:鳳凰羽草茶"),
+ houseRecipe("dragon-hotpot","龍息蘭辣鍋","cooking","rare",24,COO,[["dragonorchid",2],["game-meat",3],["emberpepper",2]],"房規：食用後 8 小時火焰傷害抗性，力量檢定具有優勢","custom:龍息蘭辣鍋")
+]);
+
+const professionMaterials=Object.freeze([...professionOfficialMaterials,...professionTrialMaterials,...professionHouseMaterials]);
+const professionRecipes=Object.freeze([...professionOfficialRecipes,...professionTrialRecipes,...professionHouseRecipes]);
+const canonicalMaterial=id=>professionMaterials.find(m=>m.id===id);
+const canonicalRecipe=id=>professionRecipes.find(r=>r.id===id);
+function validateProfessionGear(gear){
+ const stock=gear?.professionMaterials24,tracked=gear?.professionTracked24,work=gear?.professionWork24,history=gear?.professionHistory24;
+ if(work!==undefined&&(!work||typeof work!=="object"||Array.isArray(work)||Object.entries(work).some(([id,n])=>!professionRecipes.some(r=>r.id===id&&Number.isSafeInteger(n)&&n>=0&&n<=r.hours))))return false;
+ if(history!==undefined&&(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity"].includes(k))||!professionRecipes.some(r=>r.id===h.recipeId&&h.hours===r.hours&&h.quantity===1))))return false;
+ if(stock!==undefined&&(stock===null||typeof stock!=="object"||Array.isArray(stock)||Object.entries(stock).some(([id,n])=>!canonicalMaterial(id)||!Number.isSafeInteger(n)||n<1||n>9999)))return false;
+ if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!canonicalRecipe(id))))return false;
+ return true;
+}
+// Mode isolation for saved gear: a non-house 2024 character may only carry
+// official craft state; trial state requires the house profile.
+function professionGearModeOk(gear,{ruleset,profile}={}){
+ if(!validateProfessionGear(gear))return false;
+ if(gear?.professionMaterials24===undefined&&gear?.professionTracked24===undefined&&gear?.professionWork24===undefined&&gear?.professionHistory24===undefined)return profile==null||enabled(ruleset,profile);
+ if(enabled(ruleset,profile))return true;
+ if(ruleset!=="2024"||profile!=null)return false;
+ const officialMaterial=id=>canonicalMaterial(id)?.mode==="official";
+ const officialRecipe=id=>canonicalRecipe(id)?.mode==="official";
+ return Object.keys(gear?.professionMaterials24||{}).every(officialMaterial)
+  &&(gear?.professionTracked24||[]).every(officialRecipe)
+  &&Object.keys(gear?.professionWork24||{}).every(officialRecipe)
+  &&(gear?.professionHistory24||[]).every(h=>officialRecipe(h.recipeId));
+}
+function adjustProfessionMaterial(gear,id,delta){
+ if(!gear||!validateProfessionGear(gear)||!canonicalMaterial(id)||!Number.isSafeInteger(delta)||delta===0)return null;
+ const stock={...(gear.professionMaterials24||{})},n=(stock[id]||0)+delta;
+ if(!Number.isSafeInteger(n)||n<0||n>9999)return null;
+ if(n===0)delete stock[id];else stock[id]=n;
+ return {...gear,professionMaterials24:stock};
+}
+function setProfessionRecipeTracking(gear,id,track,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||typeof track!=="boolean"||!Array.isArray(visibleRecipes)||!visibleRecipes.some(r=>r.id===id)||!canonicalRecipe(id))return null;
+ const set=new Set(gear.professionTracked24||[]);
+ if(track)set.add(id);else set.delete(id);
+ return {...gear,professionTracked24:[...set]};
+}
+function professionRecipeMissing(gear,recipe){
+ if(!validateProfessionGear(gear)||!recipe||!Array.isArray(recipe.ingredients))return [];
+ const stock=gear?.professionMaterials24||{};
+ return recipe.ingredients.map(i=>({id:i.id,quantity:Math.max(0,i.quantity-(stock[i.id]||0))})).filter(i=>i.quantity>0);
+}
+
+
+/* Read-only shopping/gathering projection. Sum the demand before subtracting
+ * inventory; only the same authorized visible recipe projection is eligible. */
+function projectProfessionGatheringNeeds(gear,visibleRecipes){
+ if(!gear||!validateProfessionGear(gear)||!Array.isArray(visibleRecipes))return {ok:false,recipeCount:0,rows:[]};
+ const tracked=new Set(gear.professionTracked24||[]),seen=new Set(),totals=new Map();
+ for(const r of visibleRecipes){
+  if(!r||!tracked.has(r.id)||seen.has(r.id))continue;
+  const canonical=canonicalRecipe(r.id);
+  if(!canonical)continue;
+  seen.add(r.id);
+  for(const i of canonical.ingredients){
+   const row=totals.get(i.id)||{id:i.id,required:0,recipeCount:0};
+   row.required+=i.quantity;row.recipeCount++;totals.set(i.id,row);
+  }
+ }
+ return {ok:true,recipeCount:seen.size,rows:[...totals.values()].map(r=>{const held=gear.professionMaterials24?.[r.id]||0;return {...r,held,missing:Math.max(0,r.required-held)}})};
+}
+
+/* Catalog visibility: house trial recipes derive from the selected profession
+ * and rank; official recipes are visible to every 2024 character (house or
+ * not) regardless of profession choice. No new saved knowledge state. */
+function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials}={}){
+ const empty=()=>({ok:false,recipes:[],materials:[],professionTiers:[]});
+ const house=enabled(ruleset,profile);
+ if(ruleset!=="2024"||(!house&&profile!=null))return empty();
+ if(!Array.isArray(recipes)||!Array.isArray(materials))return empty();
+ const c=house?normalizeProfessionChoices(selection):{ok:true,primary:null,secondary:null};
+ const r=house?projectProfessionRank(totalLevel,proficiencyBonus):{ok:true,primaryCap:null,secondaryCap:null};
+ if(!c.ok||!r.ok)return empty();
+ const allowed=x=>x?.status==="ADOPTED"||x?.status==="GM_OPT_IN_TRIAL_ONLY";
+ const capFor=id=>c.primary===id?r.primaryCap:c.secondary===id?r.secondaryCap:null;
+ const tierOf=x=>x==="common"?"initial":x==="uncommon"?"intermediate":rarities.includes(x)?"advanced":null;
+ const professionTiers=professionOptions.filter(p=>p.id!=="gathering").map(p=>{
+  const cap=capFor(p.id),i=rarities.indexOf(cap);
+  return {id:p.id,name:p.name,selected:i>=0,initial:i>=0,intermediate:i>=1,advanced:i>=2,cap};
+ });
+ const visibleMaterial=x=>allowed(x)&&(house||x.mode==="official");
+ const validMats=new Map(materials.filter(x=>visibleMaterial(x)&&typeof x.id==="string"&&typeof x.name==="string").map(x=>[x.id,x]));
+ const visible=recipes.filter(x=>{
+  if(!allowed(x)||x.profession==="gathering"||typeof x.id!=="string"||typeof x.name!=="string"||!rarities.includes(x.rarity))return false;
+  if(!Array.isArray(x.ingredients)||x.ingredients.length===0||new Set(x.ingredients.map(m=>m?.id)).size!==x.ingredients.length)return false;
+  if(!x.ingredients.every(m=>m&&validMats.has(m.id)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&m.quantity<=9999))return false;
+  if(x.mode==="official")return true;
+  if(x.mode==="trial"&&!house)return false;
+  return !!capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession));
+ }).map(x=>({id:x.id,name:x.name,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,mode:x.mode||null,sourceLabel:x.sourceLabel||null,sourceRef:x.sourceRef||null,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],output:x.output?{...x.output}:null,ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
+ const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
+ return {ok:true,recipes:visible,materials:projected,professionTiers};
+}
+
+
+/* Craft execution plan. Trial: GM confirmation plus completed hours.
+ * Official: the player confirms the completed work hours only. Materials are
+ * deducted atomically in the returned gear; the caller adds the output to
+ * gear.magicItems and must discard this plan if that cannot be stored. */
+function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,toolProficiencies,heldTools,gmConfirmed,timeConfirmed,completedHours}={}){
+ const fail=reason=>({ok:false,reason});
+ if(!validateProfessionGear(gear)||!gear)return fail("invalid-gear");
+ const catalog=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionRecipes,materials:professionMaterials});
+ const recipe=catalog.recipes.find(r=>r.id===recipeId);
+ if(!recipe)return fail("recipe-locked");
+ const output=canonicalRecipe(recipe.id)?.output;
+ if(!output||!["magic","custom"].includes(output.kind)||(output.kind==="magic"&&typeof output.id!=="string")||(output.kind==="custom"&&typeof output.name!=="string")||output.quantity!==1)return fail("output-not-supported");
+ if(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t)))return fail("tool-required");
+ if(professionRecipeMissing(gear,recipe).length)return fail("materials-required");
+ const confirmed=recipe.mode==="trial"?gmConfirmed===true:timeConfirmed===true;
+ if(!confirmed||!Number.isFinite(completedHours)||completedHours<recipe.hours)return fail(recipe.mode==="trial"?"gm-time-confirmation-required":"time-confirmation-required");
+ let next=gear;
+ for(const input of recipe.ingredients){next=adjustProfessionMaterial(next,input.id,-input.quantity);if(!next)return fail("materials-required")}
+ return {ok:true,gear:next,outputId:output.id||null,quantity:output.quantity,output:{...output},mode:recipe.mode};
+}
+function planProfessionTrialCraft(args){
+ if(canonicalRecipe(args?.recipeId)?.mode!=="trial")return {ok:false,reason:"recipe-locked"};
+ return planProfessionCraft(args);
+}
+
+
+/* Progress and receipts live in the same character gear. Work does not reserve
+ * materials; final execution rechecks the current inventory and eligibility. */
+function updateProfessionWork(args,action){
+ const {gear,recipeId}=args||{};
+ if(!gear||!validateProfessionGear(gear))return null;
+ const jobs={...(gear.professionWork24||{})},old=jobs[recipeId];
+ const recipe=canonicalRecipe(recipeId);
+ if(!recipe)return null;
+ if(action==="cancel"){if(old===undefined)return null;delete jobs[recipeId];return {...gear,professionWork24:jobs}}
+ const plan=planProfessionCraft({...args,gmConfirmed:false,timeConfirmed:false,completedHours:0});
+ if(!["gm-time-confirmation-required","time-confirmation-required"].includes(plan.reason))return null;
+ if(action==="start"){if(old!==undefined)return null;jobs[recipeId]=0}
+ else if(action==="hour"){if(old===undefined||old>=recipe.hours)return null;jobs[recipeId]=old+1}
+ else return null;
+ return {...gear,professionWork24:jobs};
+}
+function finishProfessionWork(args){
+ const {gear,recipeId}=args||{},recipe=canonicalRecipe(recipeId);
+ if(!recipe||!validateProfessionGear(gear)||gear?.professionWork24?.[recipeId]!==recipe.hours)return {ok:false,reason:"work-incomplete"};
+ const plan=planProfessionCraft({...args,completedHours:recipe.hours});
+ if(!plan.ok)return plan;
+ const jobs={...gear.professionWork24};delete jobs[recipeId];
+ const history=[...(gear.professionHistory24||[]),{recipeId,hours:recipe.hours,quantity:plan.quantity}].slice(-50);
+ return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
+}
+
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,validateProfessionGear,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

@@ -1,9 +1,9 @@
 /* Global 5R search: a read-only index over canonical, already-rendered references. */
 (()=>{"use strict";
-const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業"};
+const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材"};
 let indexedMode="";
 const wow=()=>new URLSearchParams(location.search).get("wow-private")==="1",
- ed=()=>S?.ruleset||"2024", mode=()=>wow()?"wow":houseP0Enabled()?"house":ed(),
+ ed=()=>S?.ruleset||"2024", mode=()=>wow()?"wow":houseP0Enabled()?"house:"+S.level+":"+(S.houseP0.professionChoices?.primary||"")+"/"+(S.houseP0.professionChoices?.secondary||""):ed(),
  later=f=>requestAnimationFrame(()=>requestAnimationFrame(f)),
  find=(selector,value)=>[...document.querySelectorAll(selector)].find(n=>N(n.textContent)===N(value));
 function show(node){
@@ -113,8 +113,8 @@ function build(){
   }
  }
  for(const f of version==="2024"?featReferenceRows5R():GFEATS){
-  const id=f.id||f.n,n=canonicalFeatName5R(f),en=version==="2024"?(window.ZIZI_5R_FEAT_RULES?.[id]?.eng||NAMES5R.feats?.[id]?.en||""):"";
-  add("feat",n,[f.n,en,id,...aliases("feats",n,f.n)],()=>ref(12,"gfeat",()=>{Object.assign(gfeatRefFilter,{q:n,category:"all",purpose:"all",eligibleOnly:false,edition:"official"});gfeatRefFilter.abilities.clear()},()=>version==="2024"?document.querySelector('[data-gfeat-id="'+CSS.escape(id)+'"]'):[...document.querySelectorAll("#refBody tr")].find(r=>N(r.cells?.[0]?.textContent)===N(n))),en||"專長",id);
+  const id=f.id||f.n,n=canonicalFeatName5R(f),en=version==="2024"?(f.en||window.ZIZI_5R_FEAT_RULES?.[id]?.eng||NAMES5R.feats?.[id]?.en||""):"";
+  add("feat",n,[f.n,en,id,...aliases("feats",n,f.n)],()=>ref(12,"gfeat",()=>{Object.assign(gfeatRefFilter,{q:n,category:"all",purpose:"all",source:"all",eligibleOnly:false,edition:f.source==="doki-v9.1"?"house":"official"});gfeatRefFilter.abilities.clear()},()=>version==="2024"?document.querySelector('[data-gfeat-id="'+CSS.escape(id)+'"]'):[...document.querySelectorAll("#refBody tr")].find(r=>N(r.cells?.[0]?.textContent)===N(n))),en||"專長",id);
  }
  if(version==="2024"){
   for(const r of abilityRefRows()){
@@ -129,7 +129,15 @@ function build(){
    add("rule",shown,[n,...aliases("masteries",shown,n)],()=>ref(8,"mastery",null,()=>find(".asi-block .t",shown)?.closest(".asi-block")),"武器精通",n);
   }
  }
- if(mode()==="house")for(const p of window.HouseRulesP0.professionOptions){
+ if(version==="2024"&&window.HouseRulesP0?.professionRecipes){
+  const house=houseP0Enabled(),api=window.HouseRulesP0;
+  const catalog=api.projectProfessionRecipeCatalog({ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),recipes:api.professionRecipes,materials:api.professionMaterials});
+  if(catalog.ok){
+   for(const r of catalog.recipes)add("recipe",r.name,[r.id,r.sourceLabel,...r.tools,...r.ingredients.map(i=>i.name)],()=>{craftCatalogPending5R={view:"recipes",q:r.name,source:r.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · "+r.hours+" 小時",r.id);
+   for(const m of catalog.materials)add("material",m.name,[m.id,m.category,m.sourceLabel],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},m.sourceLabel||"製作素材",m.id);
+  }
+ }
+ if(mode().startsWith("house"))for(const p of window.HouseRulesP0.professionOptions){
   add("profession",p.name,[p.id],()=>{go(2);later(()=>reveal(()=>{
    const grouped=window.HouseRulesP0?.professionCreatorOptions?.find(option=>option.tools?.some(tool=>tool.id===p.id));
    const card=id=>document.querySelector('[data-profession-card="'+CSS.escape(id)+'"]');
