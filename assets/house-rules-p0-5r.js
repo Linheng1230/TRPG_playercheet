@@ -214,9 +214,39 @@ const professionOfficialRecipes=Object.freeze([
  Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"ADOPTED",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef})
 ]);
 // Compendium coverage can expand without granting a craftable runtime output.
+ // SRD 5.2.1 pp. 91–95: even listed prices only; avoid ambiguous precision for rounded odd amounts.
+ const recipeTools52={al:"鍊金工具",ca:"木匠工具",gl:"玻璃匠工具",le:"皮匠工具",sm:"鐵匠工具",ti:"修補匠工具",we:"織工工具",wo:"木雕工具",sc:"書法工具",je:"珠寶匠工具"};
+ const recipeRows52=[
+ ["防具","le",[
+  ["leather-armor","皮甲","Leather Armor",10],["hide-armor","獸皮甲","Hide Armor",10]
+ ]],
+ ["防具","sm",[
+  ["chain-shirt","鏈甲衫","Chain Shirt",50],["scale-mail","鱗甲","Scale Mail",50],["breastplate","胸甲","Breastplate",400],["half-plate","半身板甲","Half Plate Armor",750],["ring-mail","環甲","Ring Mail",30],["splint-armor","條板甲","Splint Armor",200],["plate-armor","板甲","Plate Armor",1500]
+ ]],
+ ["武器","sm",[
+  ["dagger","匕首","Dagger",2],["light-hammer","輕錘","Light Hammer",2],["battleaxe","戰斧","Battleaxe",10],["flail","連枷","Flail",10],["glaive","長柄刀","Glaive",20],["greataxe","巨斧","Greataxe",30],["greatsword","巨劍","Greatsword",50],["halberd","戟","Halberd",20],["lance","騎槍","Lance",10],["maul","巨鎚","Maul",10],["shortsword","短劍","Shortsword",10]
+ ]],
+ ["武器","wo",[
+  ["heavy-crossbow","重弩","Heavy Crossbow",50],["longbow","長弓","Longbow",50],["blowgun","吹箭筒","Blowgun",10]
+ ]],
+ ["武器","le",[["whip","長鞭","Whip",2]]],
+ ["冒險用品","al",[["alchemists-fire","鍊金火","Alchemist’s Fire",50],["paper","紙","Paper",2,"SP"]]],
+ ["冒險用品","ca",[["barrel","木桶","Barrel",2],["portable-ram","便攜式攻城槌","Portable Ram",4]]],
+ ["冒險用品","gl",[["glass-bottle","玻璃瓶","Glass Bottle",2],["magnifying-glass","放大鏡","Magnifying Glass",100],["spyglass","望遠鏡","Spyglass",1000]]],
+ ["冒險用品","le",[["backpack","背包","Backpack",2],["waterskin","水袋","Waterskin",2,"SP"]]],
+ ["冒險用品","sm",[["crowbar","撬棍","Crowbar",2],["grappling-hook","攀爬鉤","Grappling Hook",2],["iron-pot","鐵鍋","Iron Pot",2]]],
+ ["冒險用品","ti",[["bullseye-lantern","聚光提燈","Bullseye Lantern",10],["lock","鎖","Lock",10],["manacles","鐐銬","Manacles",2],["shovel","鏟子","Shovel",2],["flask","扁瓶","Flask",2,"CP"]]],
+ ["冒險用品","we",[["basket","籃子","Basket",4,"SP"],["travelers-clothes","旅行服","Traveler’s Clothes",2],["tent","帳篷","Tent",2]]],
+ ["冒險用品","sc",[["ink","墨水","Ink",10]]]
+ ];
+ const srdGearRecipes52=recipeRows52.flatMap(([category,tool,rows])=>rows.map(([slug,name,english,price,coin="GP"])=>{
+  const gp=price/({GP:1,SP:10,CP:100}[coin]);
+  return Object.freeze({id:"srd52."+slug,name,english,category,tools:Object.freeze([recipeTools52[tool]]),hours:8*Math.ceil(gp/10),materialSummary:"原料價值 "+(price/2)+" "+coin,output:Object.freeze({name,quantity:1}),sourceRef:officialCraftRef});
+ }));
 const professionOfficialReferenceRecipes=Object.freeze([
  ...professionOfficialRecipes,
- Object.freeze({id:"srd52.antitoxin",name:"解毒劑",hours:40,tools:Object.freeze(["草藥工具"]),materialSummary:"由主持人確認的原料（價值 25 GP）",output:Object.freeze({name:"解毒劑",quantity:1}),effect:"以附贈動作飲用。接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。",sourceRef:officialCraftRef})
+ Object.freeze({id:"srd52.antitoxin",name:"解毒劑",english:"Antitoxin",category:"藥水與藥劑",hours:40,tools:Object.freeze(["草藥工具","釀酒工具"]),materialSummary:"由主持人確認的原料（價值 25 GP）",output:Object.freeze({name:"解毒劑",quantity:1}),effect:"以附贈動作飲用。接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。",sourceRef:officialCraftRef}),
+ ...srdGearRecipes52
 ]);
 const api=Object.freeze({PROFILE,enabled,professionOfficialRecipes,professionOfficialReferenceRecipes,professionOfficialMaterials,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;

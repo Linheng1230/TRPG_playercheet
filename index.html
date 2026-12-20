@@ -1959,7 +1959,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=4f3d322a369a86b7"></script>
+<script src="assets/house-rules-p0-5r.js?v=7a22dec2782d8018"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -11386,15 +11386,38 @@ function officialCraftCatalogEnabled5R(){
  return S.ruleset==="2024"&&!S.houseP0?.profile&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionOfficialReferenceRecipes?.length;
 }
 function renderOfficialCraftCatalog5R(){
- const api=window.HouseRulesP0,esc=escFeatureHTML;
+ const api=window.HouseRulesP0,esc=escFeatureHTML, recipes=api.professionOfficialReferenceRecipes;
  const materials=new Map(api.professionOfficialMaterials.map(row=>[row.id,row.name]));
- return '<div class="catalog-reference-grid">'+api.professionOfficialReferenceRecipes.map(r=>
-  '<article class="asi-block" data-official-craft-recipe><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
-  '<p>使用並熟練'+esc(r.tools.join("、"))+' · '+esc(String(r.hours))+' 小時</p>'+
+ const category=r=>r.category||"藥水與藥劑";
+ const categories=[...new Set(recipes.map(category))];
+ return '<div data-srd-recipe-list><p>原料由主持人確認。配方僅供查閱，不會扣料或入庫。</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
+  '<input type="search" maxlength="80" aria-label="搜尋製作配方" placeholder="搜尋名稱或工具" data-recipe-query style="max-width:100%">'+
+  '<select aria-label="配方分類" data-recipe-category><option value="">全部分類</option>'+
+   categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")+'</select>'+
+  '<small role="status" data-recipe-count>'+recipes.length+' 項配方</small></div>'+
+  '<p hidden data-recipe-empty>沒有符合的配方。</p>'+
+  '<div class="catalog-reference-grid">'+recipes.map(r=>
+  '<article class="asi-block" data-official-craft-recipe="'+esc(r.id)+'" data-recipe-group="'+esc(category(r))+'" data-recipe-keys="'+esc([r.name,r.english||(r.id==="srd52.potion-of-healing"?"Potion of Healing":""),...r.tools].join(" ").toLowerCase())+'"><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
+  '<p>使用並熟練'+esc(r.tools.join("或"))+' · '+esc(String(r.hours))+' 小時</p>'+
   '<p>'+esc(r.materialSummary??r.ingredients.map(i=>materials.get(i.id)+(i.quantity>1?" ×"+i.quantity:"")).join("、"))+' → '+esc(r.output.name)+' ×'+esc(String(r.output.quantity))+'</p>'+
-  '<p>'+esc(r.effect)+'</p>'+
-  '<small>僅供查閱，不會扣料或入庫。改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></article>'
- ).join("")+'</div>';
+  (r.effect?'<p>'+esc(r.effect)+'</p>':'')+
+  '<small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></article>'
+ ).join("")+'</div></div>';
+}
+function attachOfficialCraftFilter5R(host){
+ const input=host.querySelector("[data-recipe-query]"),picker=host.querySelector("[data-recipe-category]");
+ const cards=[...host.querySelectorAll("[data-official-craft-recipe]")];
+ const filter=()=>{
+  const q=input.value.trim().toLowerCase(), c=picker.value;let n=0;
+  for(const card of cards){
+   const visible=(!c||card.dataset.recipeGroup===c)&&card.dataset.recipeKeys.includes(q);
+   card.style.display=visible?"":"none";if(visible)n++;
+  }
+  host.querySelector("[data-recipe-count]").textContent=n+" 項配方";
+  host.querySelector("[data-recipe-empty]").hidden=n!==0;
+ };
+ input.addEventListener("input",filter);picker.addEventListener("change",filter);
 }
 function renderRef(){
  const b=$("refBody");let h="";
@@ -11405,7 +11428,7 @@ function renderRef(){
  if(refTab==="ability"){b.innerHTML=renderAbilityRef();return;}
  if(refTab==="class"){b.innerHTML=renderClassRef5R();return;}
  if(refTab==="officialRecipe"){
-  if(officialCraftCatalogEnabled5R()){b.innerHTML=renderOfficialCraftCatalog5R();return}
+  if(officialCraftCatalogEnabled5R()){b.innerHTML=renderOfficialCraftCatalog5R();attachOfficialCraftFilter5R(b);return}
   refTab="creature";
  }
  if(refTab==="item"){b.innerHTML=renderMagicItemRef();return;}
