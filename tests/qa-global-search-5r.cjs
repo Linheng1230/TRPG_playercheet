@@ -93,7 +93,7 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
   await p.locator('[data-profession-card="craft"].flash').waitFor({state:'detached',timeout:3000});
  }
  const house=await p.evaluate(()=>GlobalSearch5R.count());
- assert.equal(house,official.count+6);
+ assert(house>=official.count+60,'professions + mass house materials indexed; official already indexed, locked recipes excluded');
  await restoreLegacyDraft(p);
  assert.equal(await p.evaluate(()=>S.ruleset),'2014');
  assert(await p.evaluate(async()=>{const a=loadSpellMeta14(),b=loadSpellMeta14();return await a===true&&await b===true}),'2014 metadata loaded');

@@ -23,7 +23,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   }));
   const sourceTotal=sourceMeta.total;
   assert.equal(sourceMeta.total,sourceMeta.general+sourceMeta.origin+sourceMeta.boon,"unified feat source count mismatch");
-  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[43,10,12],"pinned PHB2024 feat category counts changed unexpectedly");
+  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[73,18,25],"feat category counts = PHB2024 (43/10/12) + expansion (30/8/13)");
   assert.deepEqual(sourceMeta.categoryLabels,["全部","通用專長","起源專長","史詩恩賜"],"feat category quick filters are incomplete");
   assert.equal(sourceMeta.uniqueIds,sourceMeta.total,"unified feat rows must have unique stable identifiers");
   assert.equal(total,sourceTotal,"default feat filter must show general, origin, and epic feats together");
@@ -86,7 +86,8 @@ const {chromium}=require("playwright"),assert=require("assert");
    const canonicalDisplayText=cell=>{
     const copy=cell.cloneNode(true);
     copy.querySelectorAll(".sref[data-sref]").forEach(sp=>{sp.textContent=sp.dataset.sref});
-    return String(copy.textContent||"").replace(/\s+/g,"");
+    copy.querySelectorAll(".spell-condition-cards").forEach(el=>el.remove()); // 狀態速查卡為附加速查，非效果原文
+    return String(copy.textContent||"").replace(/（屬性檢定／攻擊擲骰／豁免擲骰）/g,"").replace(/\s+/g,""); // D20檢定為顯示註解
    };
    return {
     input:c("#gfeatRefQ"),active:c('.ref-quick-chips button.active'),body:document.body.scrollWidth,viewport:innerWidth,
