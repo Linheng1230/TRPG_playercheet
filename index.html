@@ -11487,7 +11487,7 @@ function renderHouseThirdPartyFeats5R(){
  }).join("");
  return `<section data-house-thirdparty="1" aria-label="第三方專長來源目錄">
    <h3 style="margin:18px 0 10px">第三方專長來源（${rows.length} / ${all.length}）</h3>
-   <p class="ref-quick-note">此區僅公開其餘未核准第三方專長名稱與來源書目，不含規則效果；已核准的 Doki 17 項見上方專長清單（來源篩選 Doki v9.1）。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
+   <p class="ref-quick-note">此區僅公開其餘未核准第三方專長名稱與來源書目，不含規則效果；已核准的 Doki 26 項見上方專長清單（來源篩選 Doki v9.1）。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
    <details ${q?"open":""}><summary>展開第三方來源清單（${rows.length} 項，唯讀）</summary>
    <div style="overflow-x:auto"><table class="ref-table"><thead><tr><th>專長（英文原名）</th><th>原書分類與頁數</th><th>第三方來源</th></tr></thead>
    <tbody>${results||'<tr><td colspan="3">沒有符合條件的第三方專長</td></tr>'}</tbody></table></div></details>

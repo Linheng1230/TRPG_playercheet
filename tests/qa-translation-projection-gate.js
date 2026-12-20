@@ -75,10 +75,10 @@ function leak(text,legacy){
       const mode=await surface.innerText();
       assert(mode.includes("2024 房規版")&&mode.includes("生活專長")&&mode.includes("戰鬥專長"),label+": house-feat variant must be included in canonical translation gate");
       assert.equal(await surface.locator('[data-house-thirdparty] [data-feat-import]').count(),0,label+": unapproved third-party options must stay read-only");
-      // 55 = PHB general 42 (43-ASI) + Faerun official general 13; Doki 17 stay house-only/read-only here.
+      // 55 = PHB general 42 (43-ASI) + Faerun official general 13; Doki 26 stay house-only/read-only here.
       assert.equal(await surface.locator('tr[data-gfeat-id] [data-feat-import]').count(),55,label+": official feat import stays available in house mode");
-      // 113 = 130 third-party source rows - 17 approved Doki moved into the main catalog.
-      assert.equal(await surface.locator('tr[data-house-feat-id]').count(),113,label+": house source catalog provenance count");
+      // 104 = 130 third-party source rows - 26 approved Doki moved into the main catalog.
+      assert.equal(await surface.locator('tr[data-house-feat-id]').count(),104,label+": house source catalog provenance count");
       const ancient=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));
       for(const item of leak(mode,ancient))violations.push({step,tab,edition:"house",kind:"text",...item});
       await surface.locator('[data-gfeat-edition="official"]').click();
