@@ -1426,7 +1426,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 #houseProfessionChooser select{width:100%;min-height:44px;font-size:16px;color:#403425;background:#fffaf0;border:1px solid #aa9777;border-radius:6px;padding:8px}
 #houseProfessionRank{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:8px;background:#ede7d7;color:#473b2b}
 #houseProfessionRank b{font-size:16px;color:#75441e}
-.hp-grid5r{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(245px,calc((100% - 24px)/3))),1fr));gap:12px;margin:16px 0}
+.hp-catalog-controls5r{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.hp-catalog-controls5r label{display:grid;gap:5px;flex:1 1 220px;min-width:0;font-size:14px;font-weight:700}.hp-catalog-controls5r input,.hp-catalog-controls5r select{width:100%;min-height:44px;box-sizing:border-box;font-size:16px}#houseProfessionCatalog5R button,#hpCatalogOpen5R,#psHouseProfessionCatalog5R{min-height:44px;white-space:normal;overflow-wrap:anywhere}#houseProfessionCatalog5R .method-tabs[aria-label="製作配方圖鑑分類"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:760px;box-sizing:border-box;gap:5px;border:0;margin:12px 0}
+#houseProfessionCatalog5R [data-hpc-view]{min-width:0;width:100%;padding:8px 6px;border:1px solid #cbbd9f;border-radius:6px;white-space:nowrap;overflow-wrap:normal;letter-spacing:0;font-size:14px;line-height:1.4}
+#houseProfessionCatalog5R [data-hpc-view].active{background:#784537;border-color:#784537;color:#fff}
+#hpcReadyLabel5R{margin:8px 0 12px;font-size:14px}#hpcReadyLabel5R label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}#hpcReadyLabel5R input{width:20px;height:20px;accent-color:#597459;flex:none}#hpcReadyLabel5R p{margin:0;color:#64523c}#hpcReadyLabel5R[hidden]{display:none}
+@media(max-width:520px){#houseProfessionCatalog5R .method-tabs[aria-label="製作配方圖鑑分類"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#houseProfessionCatalog5R [data-hpc-tier]:disabled{opacity:.65;cursor:default}#houseProfessionCatalog5R{color:#493828}#houseProfessionCatalog5R .hp-grid5r{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-width:960px}#houseProfessionCatalog5R .hp-card5r{--pc:#8b5f43;min-width:0;color:#493828;font-size:15px;line-height:1.6}#houseProfessionCatalog5R .hp-card5r h4{font-size:21px;color:#6f422c;margin:0}#houseProfessionCatalog5R .hp-card5r ul{list-style:none;padding:0;margin:0}#houseProfessionCatalog5R .hp-card5r li{margin:4px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}#houseProfessionCatalog5R .hp-card5r button{border:1px solid #a58c6d;background:#f4ead8;color:#543d2d;border-radius:6px;padding:7px 10px;font-size:14px;cursor:pointer}#houseProfessionCatalog5R .hp-card5r button:disabled{opacity:.6;cursor:default}.hpc-record5r{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.hpc-record5r label{display:grid;gap:4px}.hpc-record5r input{width:86px;min-height:44px;font-size:16px}.hpc-stock5r{font-size:14px;color:#64523c}.hpc-work5r{display:grid;gap:8px;padding:10px;border:1px solid #cbbd9f;border-radius:6px}.hpc-work5r p{margin:0}.hpc-work5r progress{width:100%;height:12px;accent-color:#597459}.hp-grid5r{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(245px,calc((100% - 24px)/3))),1fr));gap:12px;margin:16px 0}
 .hp-card5r{--pc:#655847;background:#fffaf0;border:1px solid #cab89a;border-radius:10px;border-top:4px solid var(--pc);padding:14px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
 .hp-card5r[data-role="primary"]{border-color:#a35e39;box-shadow:inset 0 0 0 1px #a35e39}
 .hp-card5r[data-role="secondary"]{border-color:#557c69;box-shadow:inset 0 0 0 1px #557c69}
@@ -1923,6 +1928,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/feat-5r-full-rules.js"></script>
 <script src="assets/feat-purpose-5r.js"></script>
 <script src="assets/data/feat-house-2024-catalog.js"></script>
+<script src="assets/data/feat-expansion-2024-catalog.js"></script>
+<script src="assets/feat-expansion-2024.js"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
 <script src="assets/data/magic-items-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=20261027-zh-v4"></script>
@@ -1930,7 +1937,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=20261207-summon-ref-v1"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
-<script src="assets/magic-item-import-5r.js?v=fd10b04787baa5248"></script>
+<script src="assets/magic-item-import-5r.js?v=76068e98c8e8e34c"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1959,7 +1966,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=7a22dec2782d8018"></script>
+<script src="assets/house-rules-p0-5r.js?v=e4c3f1e3946afa48"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -2009,7 +2016,7 @@ function bilingualProperTitle5R(kind,name,ownerClass=""){
  const zh=kind==="feats"?canonicalFeatName5R(name):displayName5R(kind,raw);
  if(typeof S!=="undefined"&&S?.ruleset==="2014"&&kind!=="classes")return zh;
  const key=kind==="subclasses"?(TITLE_EN_BY_ZH_5R.classes.get(displayName5R("classes",ownerClass))||"")+"|"+zh:kind==="feats"?zh.replace(/\([^)]*\)$/,"").trim():zh;
- const en=TITLE_EN_BY_ZH_5R[kind]?.get(key);
+ const en=TITLE_EN_BY_ZH_5R[kind]?.get(key)||(kind==="feats"&&typeof name==="object"?name?.en:"");
  if(!en||zh===en||zh.endsWith(" "+en))return zh;
  return zh+" "+en;
 }
@@ -2107,6 +2114,7 @@ function displayFeatureLabel5R(cls,sub,name,lv){
 }
 function featId5R(name){
  const base=String(name||"").split("(")[0].trim();
+ const expansion=window.FeatExpansion2024?.byName(base);if(expansion)return expansion.id;
  const originMap=typeof ORIGIN_FEAT_IDENTIFIER_2024!=="undefined"?ORIGIN_FEAT_IDENTIFIER_2024:{};
  const origin=originMap[base];if(origin)return origin;
  // Origin-feat storage names remain stable; accept canonical display names when resolving IDs.
@@ -2960,6 +2968,68 @@ const BOONS=[
  {n:"夜之精魂恩賜",id:"boon-of-the-night-spirit",d:"任選一項屬性+1(上限30);身處微光或黑暗時可用附贈動作隱形,執行動作、附贈動作或反應後結束;在微光或黑暗中,你對除心靈與光耀外的所有傷害具有抗性。",ab:["str","dex","con","int","wis","cha"]}
 ];
 const BOON_ENERGY_2024=["酸蝕","寒冷","火焰","閃電","黯蝕","毒素","心靈","光耀","雷鳴"];
+/* 擴充專長執行期併池：起源入 FEATS、一般入 GFEATS_2024、恩惠入 BOONS，
+ * 沿用既有 ASI/存檔/小卡/圖鑑路徑；模式與資格由 FeatExpansion2024 把關。 */
+(function mergeExpansionFeats2024(){
+ const rows=window.FeatExpansion2024?.catalog()||[];
+ for(const f of rows){
+  const row={...f,expansion:true};
+  if(f.category==="origin"){if(!(f.n in FEATS))FEATS[f.n]=f.d}
+  else if(f.category==="general"){if(!GFEATS_2024.some(x=>x.id===f.id))GFEATS_2024.push(row)}
+  else if(f.category==="boon"){if(!BOONS.some(x=>x.id===f.id))BOONS.push(row)}
+ }
+})();
+function expansionFeatOf(nameOrId){return window.FeatExpansion2024?.byId(nameOrId)||window.FeatExpansion2024?.byName(nameOrId)||null}
+function expansionOwnedFeats(){
+ if(S.ruleset!=="2024")return [];
+ const out=[],seen=new Set();
+ const add=(name,source,v=null)=>{const f=expansionFeatOf(name);if(!f||seen.has(f.id))return;seen.add(f.id);out.push({feat:f,source,v})};
+ originFeats().forEach(n=>add(n,"起源專長"));
+ asiEntries().forEach(({className,lv,v})=>{if(v?.t==="feat")add(v.feat,className+" "+lv+" 級 · 升級專長",v)});
+ if(S.level>=19&&S.boon)add(S.boon,"19 級 · 史詩恩賜");
+ if(houseP0Enabled())for(const row of window.FeatExpansion2024.lifeSelectionsKnown(S.houseP0.lifeSelections||{}))
+  if(row.feat)add(row.feat.id,"房規生活槽 · "+row.lv+" 級");
+ return out;
+}
+/* 擴充專長授予摘要：可自動者已由技能/工具/語言/法術路徑接通；
+ * 抗性/免疫/速度等以明示註記呈現，觸發型與待核者不假裝自動。 */
+function expansionGrantNotes(feat,v=null){
+ const out=[],DMG={acid:"酸蝕",cold:"寒冷",fire:"火焰",lightning:"閃電",necrotic:"黯蝕",poison:"毒素",psychic:"心靈",radiant:"光耀",thunder:"雷鳴",force:"力場",bludgeoning:"鈍擊",piercing:"穿刺",slashing:"揮砍"};
+ for(const g of feat?.grants||[]){
+  if(g.kind==="resistance"){
+   if(Array.isArray(g.value))out.push("抗性："+g.value.map(x=>DMG[x]||x).join("、")+"傷害");
+   else if(g.value==="all-except-force")out.push("抗性：重傷（生命值半數以下）時除力場外所有傷害（條件觸發，手動判定）");
+   else out.push("抗性："+g.value+"（待核，手動判定）");
+  }
+  if(g.kind==="immunity")out.push("免疫："+(Array.isArray(g.value)?g.value:[g.value]).map(x=>({"poison-damage":"毒素傷害","poisoned":"中毒狀態","frightened":"恐慌狀態"}[x]||x)).join("、"));
+  if(g.kind==="speed"){
+   if(g.swim)out.push("游泳速度等於步行速度");
+   if(g.swimBonusFeet)out.push("游泳速度 +"+g.swimBonusFeet+" 呎");
+   if(g.climb)out.push("可攀爬天花板而不需額外檢定");
+   if(g.walkingBonusFeet)out.push("步行速度 25 呎以下時 +"+g.walkingBonusFeet+" 呎（已計入速度）");
+  }
+  if(g.kind==="hp"){
+   if(g.temporaryBonus)out.push("獲得臨時生命值時額外 +"+g.temporaryBonus+"；生命骰回復取最大值（手動結算）");
+   if(g.heal)out.push("觸發時回復 "+g.heal+" 點生命值（手動結算）");
+   if(g.temporary)out.push("臨時生命值 "+g.temporary+(g.emanationFeet?"（"+g.emanationFeet+" 呎靈光）":"")+"（手動結算）");
+  }
+  if(g.kind==="choice"&&g.of==="resistance")out.push("自選傷害抗性："+(v?.featResistance||"尚未選擇")+"（可選類型待核）");
+  if(g.kind==="choice"&&g.of==="telepathy")out.push("心靈感應（距離待核，手動判定）");
+  if(g.kind==="choice"&&g.of==="polymorph")out.push("變形：挑戰等級 "+g.maxCR+" 以下野獸／人形／怪獸（動作、持續、次數待核，手動判定）");
+  if(g.kind==="spell"&&g.spell==="any-1st-level-sorcerer")out.push("每長休一次不耗法術位施展任一 1 環術士法術（施展當下選擇，手動記錄）");
+ }
+ out.push(...(window.FeatExpansion2024?.manualResourceNotes(feat)||[]));
+ if(window.FeatExpansion2024?.pendingCheck(feat))out.push("本專長含待核機制，數字以授權文本核對後為準");
+ return out;
+}
+function ownedFeatIds2024(excludeLv=null){
+ const ids=new Set();
+ originFeats().forEach(n=>{const id=featId5R(n);if(id)ids.add(id)});
+ asiEntries().forEach(({lv,v})=>{if(v?.t==="feat"&&v.feat&&(excludeLv==null||lv<excludeLv)){const id=featId5R(v.feat);if(id)ids.add(id)}});
+ if(houseP0Enabled())Object.values(S.houseP0.lifeSelections||{}).forEach(id=>ids.add(id));
+ if(S.level>=19&&S.boon){const id=featId5R(S.boon);if(id)ids.add(id)}
+ return ids;
+}
 /* ============ 超魔法選項(2024,術士) ============ */
 const METAMAGIC=[
  {n:"謹慎法術",p:1,d:"消耗1術法點:施放迫使其他生物豁免的法術時,選擇至多=魅力調整值個生物(至少1);它們自動通過該法術豁免,且若成功豁免原本仍受半傷,則改為不受傷害。"},
@@ -3431,6 +3501,13 @@ function featExtraUI2024(v){
  if(fid==="keen-mind")h+=sel("featUpgrade","技能提升",["奧秘","歷史","調查","自然","宗教"]);
  if(fid==="observant")h+=sel("featUpgrade","技能提升",["洞悉","調查","察覺"]);
  if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.filter(weaponProf).map(x=>x[1]));
+ if(fid==="frhof-2025/dragonscarred")h+=sel("featResistance","傷害抗性（可選類型待核）",CLASS_DAMAGE_TYPES_2024);
+ if(fid==="frhof-2025/zhentarim-tactics")h+=sel("featExpertise","專精技能（更換時機待核）",ALL_SKILLS);
+ if(fid==="third-party/doki-v9.1/adept-repairman"){
+  const got=Array.isArray(v.featTools)?v.featTools:[];
+  h+='<div style="margin-top:7px"><span style="font-size:12px;color:var(--gold-dim)">工具專精（'+got.length+'/2）</span><div class="skill-grid">'
+   +generalToolChoices2024().map(x=>'<button class="skill-chip'+(got.includes(x)?" selected":"")+'" data-featpick="featTools" data-value="'+x+'" data-max="2"'+(!got.includes(x)&&got.length>=2?" disabled":"")+'>'+choiceDisplayName2024(x)+'</button>').join("")+'</div></div>';
+ }
  return h;
 }
 function featExtraReady2024(v){
@@ -3440,6 +3517,9 @@ function featExtraReady2024(v){
  if(fid==="skill-expert")return !!v.featSkill&&!!v.featExpertise;
  if(fid==="keen-mind"||fid==="observant")return !!v.featUpgrade;
  if(fid==="weapon-master")return WEAPONS.some(w=>w[1]===v.featMasteryWeapon&&weaponProf(w));
+ if(fid==="frhof-2025/dragonscarred")return CLASS_DAMAGE_TYPES_2024.includes(v.featResistance);
+ if(fid==="frhof-2025/zhentarim-tactics")return ALL_SKILLS.includes(v.featExpertise);
+ if(fid==="third-party/doki-v9.1/adept-repairman")return Array.isArray(v.featTools)&&v.featTools.length===2&&new Set(v.featTools).size===2&&v.featTools.every(x=>generalToolChoices2024().includes(x));
  return true;
 }
 function originFeatState2024(key,feat){
@@ -3453,13 +3533,16 @@ function originFeatChoiceSpec2024(feat){
  if(fid==="crafter")return {key:"picks",label:"工匠工具",max:3,opts:CRAFTER_TOOLS_2024};
  if(fid==="skilled")return {key:"picks",label:"技能／工具",max:3,opts:[...ALL_SKILLS,...generalToolChoices2024()]};
  if(fid==="musician")return {key:"picks",label:"樂器",max:3,opts:INSTRUMENTS_2014};
+ if(fid==="frhof-2025/harper-agent")return {key:"picks",label:"樂器熟練",max:1,opts:INSTRUMENTS_2014};
+ if(fid==="frhof-2025/purple-dragon-rook")return {key:"picks",label:"技能熟練",max:1,opts:["洞悉","表演","說服"]};
+ if(fid==="frhof-2025/spellfire-spark")return {key:"picks",label:"聖火術施法屬性",max:1,opts:["智力","感知","魅力"]};
  return null;
 }
 function renderOriginFeatChoice2024(feat,key){
  if(S.ruleset!=="2024")return "";
  const spec=originFeatChoiceSpec2024(feat);if(!spec)return "";
  const st=originFeatState2024(key,feat),got=Array.isArray(st[spec.key])?st[spec.key]:(st[spec.key]=[]);
- return "<div class=\"asi-block\" style=\"margin:8px 0\"><div class=\"t\">"+canonicalFeatName5R(feat)+" · "+spec.label+" <span style=\"font-weight:400\">"+got.length+"/"+spec.max+"</span></div><div class=\"skill-grid\">"+spec.opts.map(x=>"<button class=\"skill-chip"+(got.includes(x)?" selected":"")+"\" data-originpick=\""+key+"\" data-originfield=\""+spec.key+"\" data-value=\""+x+"\" data-max=\""+spec.max+"\""+(!got.includes(x)&&got.length>=spec.max?" disabled":"")+">"+displayName5R(ALL_SKILLS.includes(x)?"skills":"tools",x)+"</button>").join("")+"</div></div>";
+ return "<div class=\"asi-block\" style=\"margin:8px 0\"><div class=\"t\">"+canonicalFeatName5R(feat)+" · "+spec.label+" <span style=\"font-weight:400\">"+got.length+"/"+spec.max+"</span></div><div class=\"skill-grid\">"+spec.opts.map(x=>"<button class=\"skill-chip"+(got.includes(x)?" selected":"")+"\" data-originpick=\""+key+"\" data-originfield=\""+spec.key+"\" data-value=\""+x+"\" data-max=\""+spec.max+"\""+(!got.includes(x)&&got.length>=spec.max?" disabled":"")+">"+(ALL_SKILLS.includes(x)?displayName5R("skills",x):["智力","感知","魅力"].includes(x)?x:displayName5R("tools",x))+"</button>").join("")+"</div></div>";
 }
 function classChoiceStore2024(name){if(!S.classChoices2024||typeof S.classChoices2024!=="object")S.classChoices2024={};return S.classChoices2024[name]||(S.classChoices2024[name]={})}
 function maneuverCount2024(lv){return lv>=15?9:lv>=10?7:lv>=7?5:lv>=3?3:0}
@@ -3679,9 +3762,12 @@ function renderClassChoices2024(name,lv){
 }
 const HOUSE_LIFE_FEAT_MODE_5R="house-2024-life-no-ability-increase";
 function isHouseLifeFeatChoice5R(v){
+ // 擴充專長不套房規生活去 ASI：費倫保留官方 ASI，Doki 生活本身零 ASI。
+ if(expansionFeatOf(v?.feat))return false;
  return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&v?.t==="feat"&&(houseP0Enabled()||v.houseFeatMode===HOUSE_LIFE_FEAT_MODE_5R)&&featPurpose5R(featId5R(v.feat))==="life";
 }
 function isHouseLifeBoonChoice5R(){
+ if(expansionFeatOf(S.boon))return false;
  const boon=BOONS.find(x=>x.n===S.boon);
  return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&(houseP0Enabled()||S.houseBoonLifeNoAsi===true)&&!!boon&&featPurpose5R(boon.id)==="life";
 }
@@ -3706,7 +3792,7 @@ function featChoiceSummary2024(v,key=""){
  if(!v||v.t!=="feat")return "";
  const out=[];if(isHouseLifeFeatChoice5R(v))out.push("房規生活專長：不提供屬性加值");
  if(v.featAb&&(!isHouseLifeFeatChoice5R(v)||houseLifeFeatUsesAbility5R(featId5R(v.feat))))out.push((isHouseLifeFeatChoice5R(v)?"使用屬性：":"屬性：")+ABN[v.featAb]+(isHouseLifeFeatChoice5R(v)?"":" +1"));
- if(v.featDamage)out.push("傷害類型："+v.featDamage);if(v.featSkill)out.push("技能熟練："+displayName5R("skills",v.featSkill));if(v.featExpertise)out.push("專精："+displayName5R("skills",v.featExpertise));if(v.featUpgrade)out.push("技能提升："+displayName5R("skills",v.featUpgrade));if(v.featMasteryWeapon)out.push("武器精通："+displayName5R("weapons",v.featMasteryWeapon));
+ if(v.featDamage)out.push("傷害類型："+v.featDamage);if(v.featResistance)out.push("傷害抗性："+v.featResistance);if(v.featTools?.length)out.push("工具專精："+v.featTools.map(x=>displayName5R("tools",x)).join("、"));if(v.featSkill)out.push("技能熟練："+displayName5R("skills",v.featSkill));if(v.featExpertise)out.push("專精："+displayName5R("skills",v.featExpertise));if(v.featUpgrade)out.push("技能提升："+displayName5R("skills",v.featUpgrade));if(v.featMasteryWeapon)out.push("武器精通："+displayName5R("weapons",v.featMasteryWeapon));
  const ch=key&&S.featSpells?.[key];if(ch){const labels={ab:"施法屬性",c1:"戲法一",c2:"戲法二",s1:"一環法術"};Object.entries(ch).filter(([,x])=>x).forEach(([k,x])=>out.push((labels[k]||(/^r\\d+$/.test(k)?"儀式法術":k))+"："+x))}
  return out.join("；");
 }
@@ -5390,6 +5476,30 @@ function featGrantedSpells(options={}){
      if(S.spChoices.fLine==="九獄"){add("火焰箭","提夫林 · 邪魔遺贈 · 煉獄",note);if(S.level>=3)add("地獄斥責","提夫林 · 邪魔遺贈 · 煉獄",`每長休免費一次；也可用法術位；${note}`);if(S.level>=5)add("黑暗術","提夫林 · 邪魔遺贈 · 煉獄",`每長休免費一次；也可用法術位；${note}`)}
    }
  }
+ if(S.ruleset==="2024"){
+   const add=(n,src,note="")=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);if(sp&&!out.some(x=>x.n===sp.n&&(!options.keepDistinctSources||x.src===src)))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src,note})};
+   for(const {feat,source,v} of expansionOwnedFeats()){
+    for(const g of feat.grants||[]){
+     if(g.kind!=="spell"||!g.spell||g.spell.startsWith("any-"))continue;
+     if(g.fromLevel&&S.level<g.fromLevel)continue;
+     const sp=SPELLS.find(x=>x.identifier===g.spell);
+     if(!sp)continue;
+     const notes=[];
+     if(g.cantrip)notes.push("戲法");
+     if(g.freeCasts==="proficiency-bonus")notes.push("每長休可不耗法術位施展熟練加值次數");
+     else if(g.freeCasts)notes.push("每長休可不耗法術位施展 "+g.freeCasts+" 次");
+     if(g.bonusAction)notes.push("可以附贈動作施展");
+     if(g.bonusActionCasts)notes.push("每長休可以附贈動作施展熟練加值次數");
+     if(g.abilityChoice){
+      const st=Object.values(S.originFeatChoices||{}).find(x=>x?.feat===feat.n);
+      notes.push("施法屬性："+(st?.picks?.[0]||"自智力／感知／魅力擇一（待選）"));
+     }else if(feat.id==="frhof-2025/cold-caster")notes.push("施法屬性："+(v?.featAb?ABN[v.featAb]:"同本專長提升屬性（待選）")+"（待核）");
+     else if(g.note)notes.push(g.note);
+     else if(!g.cantrip||feat.source==="doki-v9.1")notes.push("施法屬性依專長說明／DM 確認（摘要未明示）");
+     add(sp.n,"專長 · "+feat.n+"（"+source+"）",notes.join("；"));
+    }
+   }
+ }
  if(S.ruleset==="2014"){
    const add=(raw,src,note="")=>{const n=spell14Name(raw),sp=SPELLS14.find(x=>x.n===n);if(sp&&!out.some(x=>x.n===n&&(!options.keepDistinctSources||x.src===src)))out.push({n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src,note})};
    if(S.spChoices.highElfCantrip)add(S.spChoices.highElfCantrip,"高等精靈");
@@ -5657,6 +5767,14 @@ function languageRuleState(){
      slots.push({k:"ranger1",label:"遊俠額外語言一",source:"靈巧探險家 · 2級",pool:extra});
      slots.push({k:"ranger2",label:"遊俠額外語言二",source:"靈巧探險家 · 2級",pool:extra});
    }
+   for(const {feat} of expansionOwnedFeats()){
+    for(const g of feat.grants||[]){
+     if(g.kind==="language"&&g.value==="draconic")addFixed("專長 · "+feat.n,["龍語"]);
+     if(g.kind==="language"&&g.value==="thieves-cant")addFixed("專長 · "+feat.n,["盜賊黑話"]);
+     if(g.kind==="language"&&g.value==="understand-all")addFixed("專長 · "+feat.n,["理解任何語言（心靈感應距離待核）"]);
+     if(g.kind==="choice"&&g.of==="language")slots.push({k:"expansion-lang-"+feat.id,label:feat.n+"額外語言",source:"專長 · "+feat.n,pool:extra});
+    }
+   }
  }else{
    const racial={"人類":["通用語"],"人類（變體）":["通用語"],"矮人":["通用語","矮人語"],"精靈":["通用語","精靈語"],"半精靈":["通用語","精靈語"],"半獸人":["通用語","獸人語"],"半身人":["通用語","半身人語"],"龍裔":["通用語","龍語"],"侏儒":["通用語","侏儒語"],"提夫林":["通用語","煉獄語"]};
    addFixed("種族",racial[S.sp?.n]||["通用語"]);
@@ -5792,6 +5910,7 @@ function proficiencySummary14(){
    if(name==="武僧"&&sub==="慈悲之手"&&S.level>=3)tools.push("草藥工具");
    if(hasFeatNamed("廚師"))tools.push("廚師工具");
    if(hasFeatNamed("用毒者"))tools.push("毒藥工具");
+   asiEntries().forEach(({v})=>{if(v?.feat==="修理達人")(v.featTools||[]).forEach(x=>tools.push(x))});
  }else{
    (S.bg?.tool||"").split("、").filter(x=>x&&!x.includes("語言")&&!/^一種/.test(x)&&!/^兩種/.test(x)).forEach(x=>tools.push(x));
    Object.entries(S.bgChoices14||{}).filter(([k])=>!k.startsWith("lang")).forEach(([,v])=>{if(v)tools.push(v)});
@@ -5837,6 +5956,7 @@ function speedInfo(){
  if(n==="遊俠"&&S.level>=6){sp+=10;rows.push({l:"漫遊者(6 級)",v:10})}
  const str=finalScore("str");
  if(a&&a.str&&str!=null&&str<a.str){sp-=10;rows.push({l:`${a.n}力量不足`,v:-10})}
+ if(expansionOwnedFeats().some(x=>x.feat.id==="third-party/doki-v9.1/stout-and-sturdy")&&sp<=25){sp+=5;rows.push({l:"矮壯結實",v:5})}
  if(wowOriginWorgenActive5R()){sp+=10;rows.push({l:"黑暗疾速",v:10})}
  const wowMove=window.WowPrivateCreatorProjection?.movementBonus?.(wowPrivateProvider5R());if(wowMove){sp+=wowMove.amount;rows.push({l:wowMove.label,v:wowMove.amount})}
  return {total:Math.max(0,sp),rows,...(wowDracthyrFlightActive5R()?{fly:Math.max(0,sp)}:{})};
@@ -6375,9 +6495,9 @@ function syncRulesetUI(){
    :"2024《玩家手冊》法術表：依 2024 修訂法術列表、職業、環階、施法時間、射程、成分與持續時間瀏覽。";
  if($("bonusMode"))$("bonusMode").hidden=is14;
  const hidden14=new Set(["mastery","tool"]);
- const hiddenRecipe=!officialCraftCatalogEnabled5R();
- document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=b.dataset.r==="officialRecipe"?hiddenRecipe:is14&&hidden14.has(b.dataset.r));
- if(hiddenRecipe&&refTab==="officialRecipe"){refTab="creature";renderRef()}
+ const hiddenRecipe=!craftCatalogEnabled5R();
+ document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=b.dataset.r==="craft"?hiddenRecipe:is14&&hidden14.has(b.dataset.r));
+ if(hiddenRecipe&&["craft","profession","officialRecipe"].includes(refTab)){refTab="creature";renderRef()}
  if(is14&&hidden14.has(refTab))refTab="weapon";
  document.querySelectorAll("#refTabs button").forEach(b=>b.classList.toggle("active",b.dataset.r===refTab));
  document.querySelectorAll("[data-ruleset]").forEach(b=>{
@@ -6519,6 +6639,7 @@ function featSkillState2024(includeBoon=true){
  speciesSkills().forEach(n=>skills.add(n));
  effectiveOriginFeatChoices().forEach(st=>{
    if(st?.feat==="多才多藝")(st.picks||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>skills.add(x));
+   if(st?.feat==="紫龍新兵")(st.picks||[]).filter(x=>["洞悉","表演","說服"].includes(x)).forEach(x=>skills.add(x));
  });
  asiEntries().slice().sort((a,b)=>a.lv-b.lv).forEach(({v})=>{
    if(!v||v.t!=="feat")return;
@@ -6529,6 +6650,7 @@ function featSkillState2024(includeBoon=true){
    if((v.feat==="敏思"||v.feat==="明察")&&v.featUpgrade){
      if(skills.has(v.featUpgrade))expertise.add(v.featUpgrade);else skills.add(v.featUpgrade);
    }
+   if(v.feat==="散塔林戰術"&&ALL_SKILLS.includes(v.featExpertise)){skills.add(v.featExpertise);expertise.add(v.featExpertise)}
  });
  const ec=expertiseCount(),rawExp=[...S.expertise];
  if(rawExp.length<=ec){
@@ -6538,6 +6660,7 @@ function featSkillState2024(includeBoon=true){
    ALL_SKILLS.forEach(x=>skills.add(x));
    if(S.boonChoices?.skill)expertise.add(S.boonChoices.skill);
  }
+ if(includeBoon&&S.level>=19&&S.boon==="恐懼恩惠"){skills.add("威嚇");expertise.add("威嚇")}
  return {skills,expertise};
 }
 function allSkills(){
@@ -6776,6 +6899,7 @@ function go(i,fromSheetPlayButton=false){
  if(i===14&&S.ruleset==="2014")i=7; // 2014 裝備已在職業步驟
  // Pinned rule cards belong to the previous page; dismiss before rendering a new step.
  if(i!==S.step)closeAllRulePopovers();
+ if(i!==13&&$("refBody")?.querySelector("#houseProfessionCatalog5R"))$("refBody").replaceChildren();
  const returningToPlay=S.step!==11&&i===11;
  if(S.step===11&&i!==11)window.capturePlayWorkspaceLocation?.();
  window.SiteNavUX5R?.beforeGo?.(S.step,i);
@@ -7238,9 +7362,28 @@ function houseFeatSlotsHTML(){
   const feat=selected[key],valid=active.some(x=>x.key===key),spec=feat&&originFeatChoiceSpec2024(feat);
   return '<div class="asi-block" data-house-feat-slot="'+key+'"><div class="t">創角補償 '+(i+1)+'</div>'+
    (feat?'<p><b>'+escFeatureHTML(canonicalFeatName5R(feat))+'</b>（已選擇）'+(valid?' · 已完成選擇':' · 待完成附加選擇，尚不授予效果')+'</p>'+(valid?featureInlineHTML(featDesc(feat)):'')+(spec?renderOriginFeatChoice2024(feat,key):feat.startsWith("法術新手(")?'<p>請於下方「專長法術選擇」完成施法屬性、兩道不同戲法及一環法術。</p>':''):
-   '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>十種官方起源專長均可選擇；工具、技能或法術必須完成附加選擇才生效。通用與生活白名單尚待核准。</p>')+'</div>';
+   '<label>官方起源專長 <select data-house-compensation-choice="'+key+'"><option value="">— 保留名額 —</option>'+choices.map(f=>'<option value="'+escFeatureHTML(f)+'">'+escFeatureHTML(canonicalFeatName5R(f))+'</option>').join("")+'</select></label> <button type="button" data-house-compensation-confirm="'+key+'">確認取得</button><p>十種官方起源專長均可選擇；工具、技能或法術必須完成附加選擇才生效。生活槽見下方（Doki 生活專長、零屬性加值）。</p>')+'</div>';
  }).join("")+
- e.life.map(key=>'<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+key.split("-").pop()+' · 獨立生活專長</div><p>名額已保留，待核准白名單；可略過，不阻擋升級。</p></div>').join("");
+ e.life.map(key=>{
+  const lv=Number(key.split("-").pop()),sel=(S.houseP0.lifeSelections||{})[key]||"";
+  const feat=sel?expansionFeatOf(sel):null;
+  const taken=new Set(Object.entries(S.houseP0.lifeSelections||{}).filter(([k])=>k!==key).map(([,v])=>v));
+  const opts=window.FeatExpansion2024.lifeFeatOptions().map(f=>{
+   const r=window.FeatExpansion2024.eligibility(f,expansionGuardContext2024(lv));
+   const reason=taken.has(f.id)?"其他生活槽已取得":r.ok?"":r.reasons.join("；");
+   return '<option value="'+escFeatureHTML(f.id)+'"'+(sel===f.id?" selected":"")+(sel!==f.id&&reason?" disabled":"")+'>'+escFeatureHTML(f.n)+" "+escFeatureHTML(f.en)+(reason?"（"+escFeatureHTML(reason)+"）":"")+'</option>';
+  }).join("");
+  const warn=feat?window.FeatExpansion2024.eligibility(feat,expansionGuardContext2024(lv)).warnings:[];
+  return '<div class="asi-block" data-house-life-slot="'+key+'"><div class="t">Lv'+lv+' · 獨立生活專長（房規）</div>'
+   +'<p>僅 Doki 生活專長，不增加屬性值；可保留未使用名額，不阻擋升級。</p>'
+   +'<label>生活專長 <select data-house-life-choice="'+key+'"><option value="">— 保留名額 —</option>'+opts
+   +(sel&&!feat?'<option value="'+escFeatureHTML(sel)+'" selected>未識別的已存選擇（'+escFeatureHTML(sel)+'，保留不授予效果）</option>':"")
+   +'</select></label>'
+   +(feat?'<div style="margin-top:6px">'+featureInlineHTML(feat.d)
+     +'<div class="feat-import-hint">'+escFeatureHTML(featSourceLabel5R(feat))+' · 生活專長 · 不增加屬性值'+(window.FeatExpansion2024.pendingCheck(feat)?' · <span data-expansion-pending="1">待核</span>':"")+'</div>'
+     +(warn.length?'<div class="feat-import-hint">'+escFeatureHTML(warn.join("；"))+'</div>':"")+'</div>':"")
+   +'</div>';
+ }).join("");
 }
 function houseP0SaveConflict(previous,enabling=false,cancelHp=null){
  if(!previous||previous.id!==S.id)return !!cancelHp;
@@ -7250,6 +7393,7 @@ function houseP0SaveConflict(previous,enabling=false,cancelHp=null){
  if(!houseP0Enabled()||previous.houseP0.profile!==S.houseP0.profile)return true;
  const a=previous.houseP0,b=S.houseP0;
  if(Object.entries(a.compensation||{}).some(([k,v])=>b.compensation?.[k]!==v))return true;
+ if(JSON.stringify(a.lifeSelections||{})!==JSON.stringify(b.lifeSelections||{}))return true;
  if(window.ShopMarket5R?.validDraws&&(!window.ShopMarket5R.validDraws(previous)||!window.ShopMarket5R.validDraws(S)))return true;
  const oldDraws=previous.gear?.houseMerchantDraws,newDraws=S.gear?.houseMerchantDraws;
  if(Array.isArray(oldDraws)&&oldDraws.some((old,i)=>{
@@ -7305,11 +7449,11 @@ function houseProfessionSummaryText5R(){
 
 const houseProfessionGuide5R=Object.freeze({
  gathering:{desc:"取得野外素材，供自己或隊友使用。",examples:"草藥、礦石、皮革",tools:"依素材使用對應工具或技能，例如草藥工具。",color:"#466348"},
- alchemy:{desc:"把原料製成冒險補給。",examples:"治療藥水、解毒劑",tools:"房規初階治療藥水可用鍊金工具或草藥工具；其他配方依需求。",color:"#963c42"},
- smithing:{desc:"用金屬製作或修理裝備。",examples:"匕首、盾牌、護甲",tools:"依配方使用鐵匠工具等。",color:"#725035"},
- enchanting:{desc:"製作帶有魔法效果的物品。",examples:"魔杖、飾品、卷軸",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",color:"#65457d"},
- crafting:{desc:"用布料、皮革或木材製作道具。",examples:"皮甲、長袍、背包",tools:"依配方使用皮革、織工、木工或修補匠工具。",color:"#365f73"},
- cooking:{desc:"為隊伍準備旅途餐點。",examples:"口糧、料理",tools:"依配方使用廚具或釀酒用品。",color:"#8a5b28"}
+ alchemy:{desc:"把原料製成冒險補給。",examples:"藥劑、冒險補給",tools:"依已解鎖配方查閱工具資格。",color:"#963c42"},
+ smithing:{desc:"用金屬製作或修理裝備。",examples:"武器與防具",tools:"依配方使用鐵匠工具等。",color:"#725035"},
+ enchanting:{desc:"製作帶有魔法效果的物品。",examples:"魔法道具與飾品",tools:"依配方使用木雕、珠寶加工或書法等工具，可能另需奧秘或法術資格。",color:"#65457d"},
+ crafting:{desc:"用布料、皮革或木材製作道具。",examples:"衣物與日常裝備",tools:"依配方使用皮革、織工、木工或修補匠工具。",color:"#365f73"},
+ cooking:{desc:"為隊伍準備旅途餐點。",examples:"旅途餐食",tools:"依配方使用廚具或釀酒用品。",color:"#8a5b28"}
 });
 
 function renderHouseProfessionCreator5R(){
@@ -7340,9 +7484,10 @@ function renderHouseProfessionCreator5R(){
  const nextRank=rankRows.find(([a])=>a>S.level);
  const nextText=nextRank?"下一階：Lv"+nextRank[0]+" "+nextRank[2]+"（還差 "+(nextRank[0]-S.level)+" 級）｜主要製作上限："+nextRank[3]+"；次要："+nextRank[4]:"已達最高專業階級；製作仍須符合配方資格。";
  const table=rankRows.map(([a,b,n,main,sub])=>'<tr aria-current="'+(S.level>=a&&S.level<=b)+'"><td>Lv'+a+'–'+b+' '+n+'</td><td>'+main+'</td><td>'+sub+'</td></tr>').join("");
- host.innerHTML='<h3>生活技能（選用）</h3><p>可選一主一副；各送一套工具和對應熟練。可用卡片直接選擇，或使用下拉選單調整。</p><p data-profession-web-scope>網站記錄專業和工具；採集與製作由 DM 裁定。</p>'+
+ host.innerHTML='<h3>生活技能（選用）</h3><p>可選一主一副；各送一套工具和對應熟練。可用卡片直接選擇，或使用下拉選單調整。</p><p data-profession-web-scope>網站記錄專業和工具；採集與製作由 DM 裁定。</p><p><button type="button" id="hpCatalogOpen5R">查閱生活技能圖鑑 →</button></p>'+
  '<div class="hp-slots5r"><div class="hp-slot5r"><label for="houseProfessionPrimary">主要專業</label><select id="houseProfessionPrimary" '+(!S.cls?'disabled':'')+'>'+options(v.primary,v.secondary)+'</select></div><div class="hp-slot5r"><label for="houseProfessionSecondary">次要專業</label><select id="houseProfessionSecondary" '+(!S.cls||!v.primary?'disabled':'')+'>'+options(v.secondary,v.primary)+'</select></div></div>'+
  '<div id="houseProfessionRank" aria-live="polite"><b>'+v.rank+'</b><span>主要：'+v.main+'</span><span>次要：'+v.sub+'</span><span data-profession-gift-tools>已領工具：'+(v.giftTools.join("、")||"無")+'</span><span class="hp-next-rank5r" data-hp-next-rank>'+nextText+'</span></div><div class="hp-grid5r">'+cards+'</div><div class="hp-note5r"><details data-hp-detail="gift"><summary>選了會拿到什麼？</summary><p>每項專業送一套工具及對應熟練，不扣金幣。換專業會交換原贈工具；遺失不補發，也不能退款。不增加屬性、不占專長。配方另有資格。</p></details><details data-hp-detail="rank"><summary>查看房規製作上限</summary><table class="hp-rank-table5r"><thead><tr><th>角色等級／階級</th><th>主要</th><th>次要</th></tr></thead><tbody>'+table+'</tbody></table><p>採集依場景、工具與 DM 裁定，不套用製作稀有度上限。</p></details></div>';
+ host.querySelector("#hpCatalogOpen5R").onclick=openHouseProfessionCatalog5R;
  host.querySelectorAll("details[data-hp-detail]").forEach(e=>{e.open=openDetails.has(e.dataset.hpDetail)});
  const change=(slot,trigger=null)=>{
   if(!houseP0Enabled()||!S.cls)return;
@@ -8112,10 +8257,10 @@ function renderLevel(){
        const houseLife=isHouseLifeFeatChoice5R(v);
        const effect=gf?(houseLife?houseLifeFeatEffectText5R(gf.d):gf.d):sf?.d;
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
-         ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS,rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
+         ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS.filter(x=>!x.expansion||x.source==="frhof-2025"||houseP0Enabled()||v.feat===x.n),rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
-       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${effect}`:sf?effect:"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}</div>`;
+       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${featureSemanticHTML5R(effect)}`:sf?featureSemanticHTML5R(effect):"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}${gf?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(gf))} · ${featPurposeLabel5R(gf.id)}${window.FeatExpansion2024.pendingCheck(gf)?' · <span data-expansion-pending="1">待核</span>':""}</div>`:""}${gf?.expansion?expansionGrantNotes(gf,v).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}${gf?.expansion?window.FeatExpansion2024.eligibility(gf,expansionGuardContext2024(lv)).warnings.map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>`;
        if(houseLife&&gf?.ab)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">房規生活專長：不增加屬性值。</div>`;
        if(gf?.ab&&(!houseLife||featNeedsAbilityChoice2024(gf,v))){
           if(gf.ab.length===1){
@@ -8138,9 +8283,9 @@ function renderLevel(){
  if(S.ruleset==="2024"&&S.level>=19){
    const bn=BOONS.find(x=>x.n===S.boon);
    html+=`<div class="asi-block"><div class="t">19 級 · 史詩恩賜 <button type="button" class="feat-ref-shortcut" data-boon-browse="1">查看史詩恩賜速查 ↗</button></div>
-     <select id="boonInput" ${S.boonConfirmed?"disabled":""}><option value="">— 選擇史詩恩賜 —</option>${BOONS.map(x=>`<option value="${x.n}"${S.boon===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</select>
+     <select id="boonInput" ${S.boonConfirmed?"disabled":""}><option value="">— 選擇史詩恩賜 —</option>${BOONS.map(x=>{const r=x.expansion?window.FeatExpansion2024.eligibility(x,expansionGuardContext2024(19)):{ok:true,reasons:[]};const reason=r.ok?"":r.reasons.join("；");return `<option value="${x.n}"${S.boon===x.n?" selected":""}${S.boon!==x.n&&reason?" disabled":""}>${canonicalFeatName5R(x)}${x.en?" "+escFeatureHTML(x.en):""}${reason?"（"+escFeatureHTML(reason)+"）":""}</option>`}).join("")}</select>
      <div class="feat-lock-note">${S.boonConfirmed?"✓ 已確認史詩恩賜，無法修改。":"選好史詩恩賜後，按「確定史詩恩賜」。確認後無法修改。"}</div>${S.boonConfirmed?"":`<button type="button" id="confirmBoon" class="feat-confirm-button" ${S.boon?"":"disabled"}>確定史詩恩賜</button>`}
-     <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}</div>
+     <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?featureSemanticHTML5R(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}${bn?conditionCardsHTML5R(bn.d):""}${bn?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(bn))} · ${featPurposeLabel5R(bn.id)}${window.FeatExpansion2024.pendingCheck(bn)?' · <span data-expansion-pending="1">待核</span>':""}</div>`+expansionGrantNotes(bn).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>
      ${isHouseLifeBoonChoice5R()?`<p class="feat-import-hint" data-house-life-boon-no-asi="1">2024 房規生活專長：本恩賜不增加屬性值。</p>`:""}
       ${bn?.ab&&!isHouseLifeBoonChoice5R()?(bn.ab.length===1
        ?`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[bn.ab[0]]} +1 已計入最終屬性(上限 30)</div>`
@@ -8286,6 +8431,22 @@ function renderLevel(){
  body.querySelectorAll("[data-clremove]").forEach(b=>b.onclick=()=>{delete S.classLevels[b.dataset.clremove];delete S.classSubs[b.dataset.clremove];ensureClassLevels();renderLevel();update()});
  if($("multiAdd"))$("multiAdd").onchange=e=>{const n=e.target.value;if(n&&meetsMultiReq(n)&&meetsMultiReq(S.cls.n)){S.classLevels[n]=1;ensureClassLevels();renderLevel();update()}};
  body.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{if(houseP0Enabled())return;S.hpMode=b.dataset.hm;renderLevel();update()});
+ body.querySelectorAll("[data-house-life-choice]").forEach(sel=>sel.onchange=()=>{
+  if(!houseP0Enabled()||!houseP0CanRoll()){renderLevel();return}
+  const key=sel.dataset.houseLifeChoice,lv=Number(key.split("-").pop()),previous=S.houseP0;
+  const next={...(previous.lifeSelections||{})};
+  if(sel.value){
+   const feat=expansionFeatOf(sel.value);
+   if(!feat||!feat.lifeSlotAllowed){toast("生活槽僅可選 Doki 生活專長");renderLevel();return}
+   const r=window.FeatExpansion2024.eligibility(feat,expansionGuardContext2024(lv));
+   if(!r.ok){toast(r.reasons.join("；"));renderLevel();return}
+   if(Object.entries(next).some(([k,v])=>k!==key&&v===sel.value)){toast("其他生活槽已取得此專長");renderLevel();return}
+   next[key]=sel.value;
+  }else delete next[key];
+  S.houseP0={...previous,lifeSelections:next};
+  if(!saveCurrent(true)){S.houseP0=previous;toast("未能保存生活專長，未授予效果");renderLevel();return}
+  renderLevel();update();
+ });
  body.querySelectorAll("[data-house-compensation-confirm]").forEach(b=>b.onclick=()=>{
   if(!houseP0Enabled()||!houseP0CanRoll())return;
   const key=b.dataset.houseCompensationConfirm,choice=body.querySelector('[data-house-compensation-choice="'+key+'"]')?.value;
@@ -8391,7 +8552,7 @@ function renderLevel(){
        if((r==="t"||r==="feat")&&featIsConfirmed(className,lv)){renderLevel();toast("這項專長已確認，無法修改");return}
        if((r==="t"&&v.t!==el.value)||(r==="feat"&&v.feat!==el.value))delete S.featSpells["asi"+className+lv];
         if(r==="t"){v.t=el.value;if(v.t==="feat"){v.a1="";v.a2=""}else{v.feat="";v.featAb="";delete v.houseFeatMode}}
-       else if(r==="feat"){const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;delete v.houseFeatMode;if(houseP0Enabled()&&isHouseLifeFeatChoice5R(v))v.houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon"].forEach(k=>delete v[k])}
+       else if(r==="feat"){const f=GFEATS.find(x=>x.n===el.value),reason=S.ruleset==="2024"&&f?featEligibility2024(f,lv):"";if(reason){toast(reason);renderLevel();return}v.feat=el.value;delete v.houseFeatMode;if(houseP0Enabled()&&isHouseLifeFeatChoice5R(v))v.houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;["featAb","featDamage","featClass","featCantrip1","featCantrip2","featSpell1","featRituals","featManeuvers","featWeapons","featLanguages","featSkills","featSkill","featExpertise","featUpgrade","featMasteryWeapon","featResistance","featTools"].forEach(k=>delete v[k])}
        else v[r]=el.value;
        if(v.t==="a11"&&v.a1&&v.a1===v.a2)v.a2="";
        store[lv]=v;renderLevel();update();
@@ -8402,7 +8563,7 @@ function renderLevel(){
  if(S.boonConfirmed)addCreatorUnlock($("boonInput")?.parentElement.querySelector(".feat-lock-note"),"boon","史詩恩賜",()=>{S.boonConfirmed=false;renderLevel()});
   const confirmBoon=$("confirmBoon");if(confirmBoon)confirmBoon.onclick=()=>{if(!S.boon||S.boonConfirmed)return;S.boonConfirmed=true;renderLevel();update();autoSave()};
  const boon=$("boonInput");
- if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}S.boon=boon.value;S.houseBoonLifeNoAsi=houseP0Enabled()&&featPurpose5R(featId5R(S.boon))==="life";S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
+ if(boon)boon.onchange=()=>{if(S.boonConfirmed){renderLevel();toast("史詩恩賜已確認，無法修改");return}const bf=BOONS.find(x=>x.n===boon.value);if(bf?.expansion){const r=window.FeatExpansion2024.eligibility(bf,expansionGuardContext2024(19));if(!r.ok){toast(r.reasons.join("；"));renderLevel();return}}S.boon=boon.value;S.houseBoonLifeNoAsi=houseP0Enabled()&&featPurpose5R(featId5R(S.boon))==="life";S.boonAb="";S.boonChoices={energy:[],skill:""};renderLevel();update()};
  body.querySelectorAll("[data-order]").forEach(b=>b.onclick=()=>{
    const k=S.cls.n==="牧師"?"divineOrder":"primalOrder";
    S[k]=S[k]===b.dataset.order?"":b.dataset.order;
@@ -9486,6 +9647,12 @@ function playStatusSelectedFeats(){
  });
  if(S.ruleset==="2024"&&S.level>=19&&S.boon)
   add(S.boon,"19 級 · 史詩恩賜","","",boonChoiceSummary2024(),isHouseLifeBoonChoice5R());
+ if(houseP0Enabled())for(const row of window.FeatExpansion2024.lifeSelectionsKnown(S.houseP0.lifeSelections||{}))
+  if(row.feat)add(row.feat.n,"房規生活槽 · "+row.lv+" 級","","","生活專長 · 不增加屬性值");
+ for(const row of rows){
+  const f=expansionFeatOf(row.name);
+  if(f){const notes=expansionGrantNotes(f,asiEntries().find(({v})=>v?.feat===row.name)?.v);if(notes.length)row.choices=[row.choices,...notes].filter(Boolean).join("；")}
+ }
  return rows;
 }
 /* 已取得專長的有限使用次數投影。來源是角色既有選擇與 canonical feat key；
@@ -9511,8 +9678,10 @@ function playStatusFeatResources(){
  for(const feat of selected){
   // 2014 戰技專家沒有 2024 版本的 feat ID；由 2014 canonical 名稱精確映射。
   const id=S.ruleset==="2014"&&feat.name==="戰技專家"?"martial-adept":featId5R(feat.name);
-  const meta=PLAY_FEAT_LIMITED_USE_META[S.ruleset+"|"+id];
-  if(!meta)continue;
+  const expansion=S.ruleset==="2024"?expansionFeatOf(id):null;
+  const meta=PLAY_FEAT_LIMITED_USE_META[S.ruleset+"|"+id]
+   ||(expansion?window.FeatExpansion2024.resourceCounters(expansion).map(r=>[r.part,r.label,r.max,r.rest]):null);
+  if(!meta||!meta.length)continue;
   // 幸運等不可重複選取的專長不可因舊存檔重複條目而重複取得點數。
   if(!(S.ruleset==="2024"&&id==="magic-initiate")&&seen.has(id))continue;
   seen.add(id);
@@ -9766,7 +9935,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
 	  <div id="psRest" class="ps-rest-shortcuts" role="group" aria-label="休息操作"><button type="button" data-ps-action="rest-short"><span class="ps-term ps-term-rest">短休</span> · 1 小時</button><button type="button" class="ps-primary" data-ps-action="rest-long"><span class="ps-term ps-term-rest">長休</span> · 8 小時</button></div>
   <div class="ps-undo-row"><button type="button" data-ps-action="undo" ${undoRecord?"":"disabled"}>↶ 撤銷上一步</button><small aria-live="polite">${undoRecord?"可還原："+safe(undoRecord.label):"尚無可撤銷操作；僅保留最近一次狀態變更。"}</small></div>
   ${actionDeckHTML}
-  ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p></section>':""}
+  ${housePlay?'<section class="ps-section" id="psHouseProfessions"><h3>生活技能</h3><p>'+safe(houseProfessionSummaryText5R())+'</p><p>採集素材：'+safe(houseProfessionMaterialSummary5R())+'</p><button type="button" id="psHouseProfessionCatalog5R">生活技能圖鑑 →</button></section>':""}
   <details id="psSkills"><summary>技能檢定（點數值擲骰）</summary>
    ${firstLevelPlayHelp?'<p data-ps-skill-help>等主持人（DM）指定技能；「來源」可看加值怎麼算。</p>':""}
    ${SKILLS.map(sk=>{
@@ -9849,6 +10018,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   root.dataset.psJumpResizeBound="1";
  }
  root.onclick=e=>{
+  if(e.target.closest("#psHouseProfessionCatalog5R")){openHouseProfessionCatalog5R();return}
   const attack=e.target.closest("#psActions button[data-basic-weapon-roll]");
   if(firstLevelPlayHelp&&attack&&root.contains(attack)&&matchMedia("(max-width: 699px)").matches){
    const card=attack.closest("[data-basic-weapon]"),character=S;
@@ -9955,9 +10125,12 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    return;
   }
   if(action==="house-potion"){
-   const items=window.MagicItemImport5R;
-   if(!houseP0Enabled()||!undo||!items?.consumeHealingPotion||!houseP0CanRoll())return;
-   if(!confirm("確認自己可取用藥水、具備本次合法行動或場外時間？將消耗一瓶；已購買數量優先消耗，不退款。"))return;
+   const items=window.MagicItemImport5R,housePotion=houseP0Enabled();
+   if(!undo||!items?.consumeHealingPotion)return;
+   if(housePotion){if(!houseP0CanRoll())return}
+   else if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||b.dataset.potionMode!=="bonus")return;
+   else if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return}
+   if(!confirm(housePotion?"確認自己可取用藥水、具備本次合法行動或場外時間？將消耗一瓶；已購買數量優先消耗，不退款。":"確認以附贈動作喝下治療藥水（恢復 2d4＋2）？將消耗一瓶；已購買數量優先消耗，不退款。"))return;
    const before=undo.snapshot(S,true),previous={gear:S.gear,play:S.play};
    const result=items.consumeHealingPotion(S,{id:b.dataset.psKey,mode:b.dataset.potionMode,eligible:true,maxHp:maxHP},
     {rollReceipt:expr=>window.CreatorDiceUI?.roll(expr,"治療藥水","damage")});
@@ -10111,7 +10284,8 @@ function serialize(){
 }
 function validateHouseP0Save(o){
  const h=o.houseP0,api=window.HouseRulesP0;
- if(h==null){if(o.v===SAVE_VERSION||o.method==="double-ordered")throw Error("Missing house profile");return null}
+ if(h==null){if(o.v===SAVE_VERSION||o.method==="double-ordered")throw Error("Missing house profile");if(!api?.professionGearModeOk(o.gear,{ruleset:o.ruleset,profile:null})||(houseP0DlcBlocked(o)&&(o.gear?.professionMaterials24!==undefined||o.gear?.professionTracked24!==undefined||o.gear?.professionWork24!==undefined||o.gear?.professionHistory24!==undefined)))throw Error("Invalid craft gear");return null}
+ if(!api?.validateProfessionGear(o.gear))throw Error("Invalid profession gear");
  if(houseP0DlcBlocked(o))throw Error("WoW DLC cannot carry House P0 profile")
  if(!api?.enabled(o.ruleset,h.profile)||o.v!==SAVE_VERSION||typeof h!=="object"||Array.isArray(h)||!h.hp||typeof h.hp!=="object"||Array.isArray(h.hp))throw Error("Invalid profile");
  if(window.ShopMarket5R?.validDraws&&!window.ShopMarket5R.validDraws(o))throw Error("Invalid merchant draw history");
@@ -10154,7 +10328,8 @@ function validateHouseP0Save(o){
    }
   }
  }
- return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{}),...api.restoreProfessionSelectionFields(h)};
+ const lifeSelections=window.FeatExpansion2024.validateLifeSelections(h.lifeSelections,Math.min(20,Math.max(1,+o.level||1)));
+ return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{}),...(Object.keys(lifeSelections).length?{lifeSelections}:{}),...api.restoreProfessionSelectionFields(h)};
 }
 /* 容錯讀取:認不出的條目跳過並彙總告知 */
 function deserialize(o){
@@ -10216,7 +10391,7 @@ function deserialize(o){
  if(S.ruleset==="2014"&&S.cls&&!Object.keys(S.asiByClass).length&&Object.keys(S.asi).length)S.asiByClass[S.cls.n]=JSON.parse(JSON.stringify(S.asi));
  Object.values(S.asi).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!GFEATS.some(f=>f.n===v.feat)&&!FSTYLES.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
  Object.values(S.asiByClass).flatMap(x=>Object.values(x||{})).forEach(v=>{if(v&&v.t==="feat"&&v.feat&&!GFEATS.some(f=>f.n===v.feat))warn.push(`專長「${v.feat}」已不存在`)});
- S.boon=BOONS.some(b=>b.n===o.boon)?o.boon:(o.boon?(warn.push(`史詩恩賜「${o.boon}」已不存在`),""):"");
+ S.boon=o.boon||"";if(o.boon&&!BOONS.some(b=>b.n===o.boon))warn.push(`史詩恩賜「${o.boon}」未識別，已保留原值但不授予效果`);
  S.houseBoonLifeNoAsi=o.houseBoonLifeNoAsi===true&&S.ruleset==="2024"&&!!BOONS.find(x=>x.n===S.boon&&featPurpose5R(x.id)==="life");
  S.boonAb=o.boonAb||"";S.boonChoices=o.boonChoices&&typeof o.boonChoices==="object"?JSON.parse(JSON.stringify(o.boonChoices)):{energy:[],skill:""};
  S.style=[...FSTYLES,...Object.values(CLASS_STYLE_EXTRAS_2024).flat()].some(f=>f.n===o.style)||wowPrivateStyleOption5R()?.n===o.style?o.style:"";
@@ -10238,7 +10413,9 @@ function deserialize(o){
  if(o.spChoices&&S.sp&&S.sp.ch)S.sp.ch.forEach(c=>{
    const v=normalizeSpellName2024(o.spChoices[c.k]);if(!v)return;
    const ok=c.t==="skill"?ALL_SKILLS.includes(v):c.t==="ofeat"?originFeatOptions().includes(v):c.t==="subrace"?c.opts.includes(v):c.t==="castability"?["int","wis","cha"].includes(v):c.t==="ability"?ABILITIES.some(a=>a.k===v):c.t==="raw"?c.opts.includes(v):c.t==="spell"?spellsFor(c.code,c.level||0).some(x=>x.n===v):wowSpeciesOptionRows5R(c).some(x=>x.n===v);
-   if(ok)S.spChoices[c.k]=v;else warn.push(`物種選項「${v}」已不存在`);
+   if(ok)S.spChoices[c.k]=v;
+   else if(c.t==="ofeat"){S.spChoices[c.k]=v;warn.push(`起源專長「${v}」未識別，已保留原值但不授予效果`)}
+   else warn.push(`物種選項「${v}」已不存在`);
  });
  if(S.ruleset==="2024"&&S.sp?.n==="精靈"&&S.spChoices.eLine==="高等精靈"&&!S.spChoices.highElfCantrip)S.spChoices.highElfCantrip="魔法伎倆";
  const okSpell=n=>SPELLS.some(x=>x.n===normalizeSpellName2024(n));
@@ -10395,7 +10572,7 @@ function rosterEntry(save){
 }
 // Save/reload must not give back resources already spent on another tab.
 let localPlayRevision=null;
-const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null,save.houseP0?.professionChoices??null,save.houseP0?save.gear?.professionToolGrant24??null:null,save.houseP0&&save.gear?.professionToolGrant24?save.gear.items??null:null]);
+const playRevision5R=save=>JSON.stringify([save.play??null,save.slotsUsed??null,save.houseP0?.hp??null,save.houseP0?.professionChoices??null,save.houseP0?.lifeSelections??null,save.houseP0?save.gear?.professionToolGrant24??null:null,save.houseP0&&save.gear?.professionToolGrant24?save.gear.items??null:null,save.gear?.professionMaterials24??null,save.gear?.professionTracked24??null,(save.houseP0||save.gear?.professionMaterials24||save.gear?.professionWork24)?save.gear?.magicItems??null:null,save.gear?.professionWork24??null,save.gear?.professionHistory24??null]);
 const rememberPlayRevision5R=save=>{localPlayRevision={id:S.id,revision:playRevision5R(save)}};
 const playSaveConflict5R=save=>localPlayRevision?.id===S.id&&(!save||localPlayRevision.revision!==playRevision5R(save));
 function newestPlaySave5R(){
@@ -11088,14 +11265,14 @@ let refTab="ability";
 const REF_CATALOGS_5R={
  8:[["ability","能力速查"],["tool","工具速查"],["weapon","武器表"],["mastery","武器精通"],["actions","行動教學"],["conditions","狀態"],["resistance","抗性"]],
  12:[["class","職業與子職業"],["species","物種"],["background","背景"],["gfeat","專長"],["style","戰鬥風格"]],
- 13:[["creature","生物圖鑑"],["item","魔法物品"],["officialRecipe","製作配方"]]
+ 13:[["creature","生物圖鑑"],["item","魔法物品"],["craft","製作配方"]]
 };
 function activateReferenceCatalog5R(step){
  const host=document.getElementById({8:"referenceHostRules5R",12:"referenceHostCharacter5R",13:"referenceHostAdventure5R"}[step]);
  const tabs=document.getElementById("refTabs"),body=document.getElementById("refBody");
  if(!host||!tabs||!body)return;
  host.append(tabs,body);
- const entries=REF_CATALOGS_5R[step].filter(([key])=>key!=="officialRecipe"||officialCraftCatalogEnabled5R());
+ const entries=REF_CATALOGS_5R[step].filter(([key])=>key!=="craft"||craftCatalogEnabled5R());
  if(!entries.some(([key])=>key===refTab))refTab=entries[0][0];
  tabs.innerHTML=entries.map(([key,label])=>`<button type="button" data-r="${key}" class="${key===refTab?"active":""}" aria-pressed="${key===refTab}">${label}</button>`).join("");
  renderRef();
@@ -11116,7 +11293,7 @@ const GFEAT_CATEGORY_FILTERS_5R=[["all","全部"],["general","通用專長"],["o
 const GFEAT_CATEGORY_LABEL_5R={general:"通用專長",origin:"起源專長",boon:"史詩恩賜"};
 const GFEAT_ABILITY_FILTERS_5R=[["all","全部"],["str","力量"],["dex","敏捷"],["con","體質"],["int","智力"],["wis","感知"],["cha","魅力"],["none","未標示相關屬性"]];
 const GFEAT_ABILITY_LABEL_5R={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
-const gfeatRefFilter={q:"",abilities:new Set(),category:"all",purpose:"all",eligibleOnly:false,edition:"official"};
+const gfeatRefFilter={q:"",abilities:new Set(),category:"all",purpose:"all",source:"all",eligibleOnly:false,edition:"official"};
 /* 專長速查與升級欄位共用 GFEATS/BOONS 與既有 ASI 存檔，不建立第二份專長資料。 */
 let featImportSlotKey="";
 function featImportSlots(){
@@ -11155,8 +11332,25 @@ function featPrerequisiteScore2024(k,lv){
  }
  return Math.min(20,n);
 }
+function expansionGuardContext2024(lv){
+ const armor=armorProf(lv),proficiencies=new Set();
+ if(armor["盾牌"])proficiencies.add("shield-training");
+ if(WEAPONS.some(w=>w[0].startsWith("軍用")&&weaponProf(w)))proficiencies.add("martial-weapons");
+ if(allSkills().has("欺瞞"))proficiencies.add("skill:deception");
+ return {ruleset:S.ruleset,house:houseP0Enabled(),level:lv,
+  score:k=>featPrerequisiteScore2024(k,lv),ownedFeatIds:ownedFeatIds2024(lv),
+  canCast:!!castInfo(),proficiencies};
+}
 function featEligibility2024(f,lv){
  if(!S.cls||!f||!Number.isInteger(lv)||lv>S.level||!(PROG_2024[S.cls.n]?.asi||[]).includes(lv))return "不是有效的升級專長欄位";
+ const expansion=expansionFeatOf(f.id||f.n);
+ if(expansion){
+  const r=window.FeatExpansion2024.eligibility(expansion,expansionGuardContext2024(lv));
+  if(!r.ok)return r.reasons.join("；");
+  if(asiEntries().some(x=>x.lv!==lv&&x.v?.t==="feat"&&x.v.feat===f.n))return "其他升級欄位已取得此專長";
+  if(houseP0Enabled()&&Object.values(S.houseP0.lifeSelections||{}).includes(expansion.id))return "房規生活槽已取得此專長";
+  return "";
+ }
  if(f.id==="ability-score-improvement"||f.n==="屬性值提升")return "請使用屬性值提升選項";
  const p=String(f.p||"");
  if(/13\s*\+/.test(p)){
@@ -11182,9 +11376,10 @@ function importFeatFromReference(id,category){
   if(S.ruleset!=="2024"||S.level<19){toast("史詩恩賜須在 2024 規則達到 19 級後選擇");return}
   const boon=BOONS.find(x=>x.id===id);
   if(!boon)return;
+  if(boon.expansion){const r=window.FeatExpansion2024.eligibility(boon,expansionGuardContext2024(19));if(!r.ok){toast(r.reasons.join("；"));return}}
   if(S.boon&&S.boon!==boon.n&&!confirm("要以「"+canonicalFeatName5R(boon)+"」替換原本的史詩恩賜嗎？"))return;
   if(S.boon!==boon.n){S.boon=boon.n;S.boonAb="";S.boonChoices={energy:[],skill:""}}
-   S.houseBoonLifeNoAsi=(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(boon.id)==="life";
+   S.houseBoonLifeNoAsi=!boon.expansion&&(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(boon.id)==="life";
   update();autoSave();go(5);
   document.querySelector("#boonInput")?.scrollIntoView({block:"center"});
   toast("已導入「"+canonicalFeatName5R(boon)+"」，請完成必要選項");
@@ -11200,7 +11395,7 @@ function importFeatFromReference(id,category){
  const store=asiStore(slot.className),old=store[slot.lv];
  if(old&&(old.t!=="feat"||old.feat!==f.n)&&!confirm("要將「"+displayName5R("classes",slot.className)+" "+slot.lv+" 級」原本的屬性提升／專長改為「"+canonicalFeatName5R(f)+"」嗎？"))return;
  if(!old||old.t!=="feat"||old.feat!==f.n){delete S.featSpells["asi"+slot.className+slot.lv];store[slot.lv]={t:"feat",feat:f.n}}
-  if(S.ruleset==="2024"&&(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(f.id)==="life")store[slot.lv].houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;
+  if(S.ruleset==="2024"&&!f.expansion&&(houseP0Enabled()||gfeatRefFilter.edition==="house")&&featPurpose5R(f.id)==="life")store[slot.lv].houseFeatMode=HOUSE_LIFE_FEAT_MODE_5R;
   else delete store[slot.lv].houseFeatMode;
  update();autoSave();go(5);
  const target=[...document.querySelectorAll(".asi-block[data-asilv]")].find(b=>+b.dataset.asilv===slot.lv&&(b.dataset.asiclass||S.cls.n)===slot.className);
@@ -11209,27 +11404,29 @@ function importFeatFromReference(id,category){
 }
 
 function gfeatAbilities5R(f){
- if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(f?.id)==="life"&&!houseLifeFeatUsesAbility5R(f.id))return [];
+ if(S.ruleset==="2024"&&!f?.expansion&&gfeatRefFilter.edition==="house"&&featPurpose5R(f?.id)==="life"&&!houseLifeFeatUsesAbility5R(f.id))return [];
  if(f?.id==="ability-score-improvement")return ["str","dex","con","int","wis","cha"];
  return Array.isArray(f?.ab)?f.ab:[];
 }
 function featReferenceRows5R(){
  const general=(GFEATS_2024||[]).map(f=>({...f,category:"general"}));
- const origin=Object.keys(FEATS||{}).map(n=>({n,id:ORIGIN_FEAT_IDENTIFIER_2024[n]||featId5R(n),p:"—",d:featDesc(n),ab:[],category:"origin"}));
+ const origin=Object.keys(FEATS||{}).map(n=>{const x=expansionFeatOf(n);return x?{...x,expansion:true,category:"origin"}:{n,id:ORIGIN_FEAT_IDENTIFIER_2024[n]||featId5R(n),p:"—",d:featDesc(n),ab:[],category:"origin"}});
  const boon=(BOONS||[]).map(f=>({...f,p:f.p||"19 級+",category:"boon"}));
  return [...general,...origin,...boon];
 }
+function featRefSourceKey5R(f){return f?.expansion?(f.source==="frhof-2025"?"frhof":"doki"):"phb"}
 function filteredGeneralFeats5R(){
  const q=gfeatRefFilter.q.trim().toLowerCase();
  return featReferenceRows5R().filter(f=>{
    if(gfeatRefFilter.category!=="all"&&f.category!==gfeatRefFilter.category)return false;
-   if(gfeatRefFilter.edition==="house"&&!featPurposeMatches5R(f.id,gfeatRefFilter.purpose))return false;
+   if(gfeatRefFilter.source!=="all"&&featRefSourceKey5R(f)!==gfeatRefFilter.source)return false;
+   if(!featPurposeMatches5R(f.id,gfeatRefFilter.purpose))return false;
    if(gfeatRefFilter.eligibleOnly&&(f.category!=="general"||!!featImportReason(f,featImportSelectedSlot())))return false;
    const abs=gfeatAbilities5R(f);
    if(gfeatRefFilter.abilities.size&&![...gfeatRefFilter.abilities].some(a=>a==="none"?!abs.length:abs.includes(a)))return false;
 
    const category=GFEAT_CATEGORY_LABEL_5R[f.category]||"";
-   if(q&&!(`${canonicalFeatName5R(f)} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""}`).toLowerCase().includes(q))return false;
+   if(q&&!(`${canonicalFeatName5R(f)} ${f.en||""} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""} ${f.expansion&&window.FeatExpansion2024.pendingCheck(f)?"待核":""}`).toLowerCase().includes(q))return false;
    return true;
  });
 }
@@ -11241,6 +11438,7 @@ function renderGeneralFeatQuick5R(){
   return `<button type="button" data-gf-ability="${id}" class="${selected?"active":""}" aria-pressed="${selected}">${label}</button>`;
  }).join("");
  const purposeButtons=[["all","全部"],["life","生活專長"],["combat","戰鬥專長"]].map(([id,label])=>'<button type="button" data-gf-purpose="'+id+'" class="'+(gfeatRefFilter.purpose===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.purpose===id)+'">'+label+'</button>').join("");
+ const sourceButtons=[["all","全部來源"],["phb","玩家手冊 2024"],["frhof","費倫 Heroes of Faerûn"],["doki","Doki v9.1（房規）"]].map(([id,label])=>'<button type="button" data-gf-source="'+id+'" class="'+(gfeatRefFilter.source===id?'active':'')+'" aria-pressed="'+(gfeatRefFilter.source===id)+'">'+label+'</button>').join("");
  const editionButtons=[["official","2024 官方版"],["house","2024 房規版"]].map(([id,label])=>'<button type="button" data-gfeat-edition="'+id+'" class="'+(gfeatRefFilter.edition===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.edition===id)+'">'+label+'</button>').join("");
  const slots=featImportSlots(),selected=featImportSelectedSlot();
  const slotButtons=slots.map(slot=>`<button type="button" data-feat-import-slot="${escFeatureHTML(slot.key)}" class="${selected?.key===slot.key?"active":""}" aria-pressed="${selected?.key===slot.key}">${escFeatureHTML(displayName5R("classes",slot.className))} ${slot.lv} 級</button>`).join("");
@@ -11248,19 +11446,21 @@ function renderGeneralFeatQuick5R(){
  return `<div class="ref-quick-panel" data-gfeat-quick="1">
    <div class="ref-quick-row" data-feat-edition-selector="1"><span class="ref-quick-label">規則分區</span><div class="ref-quick-chips">${editionButtons}</div></div>
    <div class="ref-quick-tools"><input id="gfeatRefQ" value="${escFeatureHTML(gfeatRefFilter.q)}" placeholder="搜尋專長、先決條件或效果…"></div>
-   ${gfeatRefFilter.edition==="house"?`<div class="ref-quick-row"><span class="ref-quick-label">房規分類</span><div class="ref-quick-chips">${purposeButtons}</div></div>
-   <p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。官方專長可直接導入；從房規版選取的生活專長不增加屬性值，其餘效果與取得條件維持官方規則。<strong>不新增免費專長名額，未核准第三方專長不可導入。</strong></p>`:
-   `<p class="ref-quick-note">2024 官方版：保留《玩家手冊》2024 原有的專長能力與取得規則，導入後不受房規版影響。</p>`}
+   <div class="ref-quick-row"><span class="ref-quick-label">來源</span><div class="ref-quick-chips">${sourceButtons}</div></div>
+   <div class="ref-quick-row"><span class="ref-quick-label">用途分類</span><div class="ref-quick-chips">${purposeButtons}</div></div>
+   ${gfeatRefFilter.edition==="house"?`<p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。從房規版選取的《玩家手冊》生活專長不增加屬性值；費倫擴充專長保留官方屬性加值，Doki 專長僅房規可選（生活槽為 4/8/12/16 級既有名額、零屬性加值）；用途分類本身不新增免費專長名額。標「待核」者機制數字尚未核對授權文本。</p>`:
+   `<p class="ref-quick-note">2024 官方版：保留《玩家手冊》2024 與費倫擴充的專長能力與取得規則；Doki 第三方專長僅房規模式可選，此處僅供查閱。標「待核」者機制數字尚未核對授權文本。</p>`}
    <div class="ref-quick-row"><span class="ref-quick-label">取得類型</span><div class="ref-quick-chips">${categoryButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">相關屬性（可複選）</span><div class="ref-quick-chips">${abilityButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">資格</span><div class="ref-quick-chips"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> 只顯示目前符合資格的通用專長</label></div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
-   <div class="ref-quick-note" role="status">${targetHint}。官方通用專長可直接導入升級；起源專長請在創角時選擇，史詩恩賜需達 19 級。第三方候選仍不可匯入角色。</div>
-   <div class="ref-quick-note">官方清單 ${rows.length} / ${all.length} 項；另有 10 項戰鬥風格可在戰鬥風格頁查看。</div>
+   <div class="ref-quick-note" role="status">${targetHint}。通用專長可直接導入升級；起源專長請在創角時選擇，史詩恩賜需達 19 級。Doki 生活專長另可放入房規生活槽（4/8/12/16 級）。</div>
+   <div class="ref-quick-note">專長清單 ${rows.length} / ${all.length} 項（含擴充 51 項）；另有 10 項戰鬥風格可在戰鬥風格頁查看。</div>
   </div>`;
 }
 function renderHouseThirdPartyFeats5R(){
- const all=window.ZIZI_HOUSE_2024_THIRD_PARTY_FEATS||[];
+ const approved=new Set((window.FeatExpansion2024?.catalog()||[]).filter(f=>f.source==="doki-v9.1").map(f=>f.id.split("/").pop()));["stout-sturdy","leomund-s-renovation"].forEach(x=>approved.add(x)); // 第三方清單 slug 別名
+ const all=(window.ZIZI_HOUSE_2024_THIRD_PARTY_FEATS||[]).filter(f=>!approved.has(f.id.split("/").pop()));
  const q=gfeatRefFilter.q.trim().toLowerCase();
  const rows=all.filter(f=>(gfeatRefFilter.purpose==="all"||f.lane===gfeatRefFilter.purpose)&&(!q||(`${f.en} ${f.category} ${f.source_provenance.work_title} ${f.source_provenance.version} ${f.source_pages}`).toLowerCase().includes(q)));
  const results=rows.map(f=>{
@@ -11273,7 +11473,7 @@ function renderHouseThirdPartyFeats5R(){
  }).join("");
  return `<section data-house-thirdparty="1" aria-label="第三方專長來源目錄">
    <h3 style="margin:18px 0 10px">第三方專長來源（${rows.length} / ${all.length}）</h3>
-   <p class="ref-quick-note">此區僅公開專長名稱與來源書目，不含未核准規則效果。所有第三方項目與同名官方專長均有獨立 ID；未獲 DM 核准前不可匯入角色。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
+   <p class="ref-quick-note">此區僅公開其餘未核准第三方專長名稱與來源書目，不含規則效果；已核准的 Doki 17 項見上方專長清單（來源篩選 Doki v9.1）。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
    <details ${q?"open":""}><summary>展開第三方來源清單（${rows.length} 項，唯讀）</summary>
    <div style="overflow-x:auto"><table class="ref-table"><thead><tr><th>專長（英文原名）</th><th>原書分類與頁數</th><th>第三方來源</th></tr></thead>
    <tbody>${results||'<tr><td colspan="3">沒有符合條件的第三方專長</td></tr>'}</tbody></table></div></details>
@@ -11382,15 +11582,109 @@ function renderCombatConditionsRef5R(){
  const cardList=combatConditionFilter5R==="hazard"?COMBAT_HAZARDS_5R.map(x=>combatRefCard5R(x,"危害／規則註記")).join(""):chosen.map(x=>combatRefCard5R(x,"正式狀態")).join("");
  return '<div class="ref-combat" data-combat-conditions><div class="rc-note"><b>5R 狀態教學：</b>點擊名稱展開完整效果。「燃燒」是正式危害；「流血」沒有統一持續傷害規則；「染血／重傷」只是生命值門檻，不要混成正式狀態。相同狀態通常不疊加，力竭除外。</div><div class="rc-filter">'+buttons+'</div><div class="rc-grid">'+cardList+'</div><p class="rc-source">資料依據：<a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary" target="_blank" rel="noopener">D&D 2024 Free Rules：Rules Glossary</a>。此頁以 2024（5R）為準，2014 版部分條文不同。</p></div>';
 }
+
+/* Craft catalog: official 2024 recipes for every 2024 character, plus the
+ * house trial subset for house-profile characters. Unknown drops and areas
+ * stay unknown (待核／GM 裁定), never invented. */
+let craftCatalogPending5R=null;
+function craftCatalogEnabled5R(){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionRecipes?.length}
+function houseProfessionMaterialSummary5R(){if(!houseP0Enabled())return "";return window.HouseRulesP0.professionMaterials.filter(m=>(S.gear.professionMaterials24?.[m.id]||0)>0).map(m=>m.name+" ×"+S.gear.professionMaterials24[m.id]).join("、")||"無";}
+function openCraftCatalog5R(){if(craftCatalogEnabled5R()){refTab="craft";go(13)}}
+function openHouseProfessionCatalog5R(){openCraftCatalog5R()}
+function renderCraftCatalog5R(host){
+ if(!craftCatalogEnabled5R()){host.replaceChildren();return}
+ const api=window.HouseRulesP0,esc=x=>escFeatureHTML(String(x??"")),house=houseP0Enabled();
+ const data=api.projectProfessionRecipeCatalog({ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),recipes:api.professionRecipes,materials:api.professionMaterials});
+ if(!data.ok){host.textContent="無法讀取目前角色的製作配方。";return}
+ const rank=house?houseProfessionView5R():null,tiers=[["initial","初階","Lv1"],["intermediate","中階","Lv5"],["advanced","高階","Lv9 起"]];
+ const rmap=new Map(data.recipes.map(r=>[r.id,r])),mmap=new Map(data.materials.map(m=>[m.id,m]));
+ const profOptions=house?data.professionTiers.filter(p=>p.selected):data.professionTiers;
+ const roles='<option value="">全部專業</option>'+profOptions.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
+ const sourceOptions='<option value="all">全部來源</option><option value="official">5R 官方</option>'+(house?'<option value="trial">房規</option>':"");
+ host.innerHTML='<section id="houseProfessionCatalog5R"><h3>製作配方圖鑑</h3><p>'+(house?'共 151 項配方（5R 官方 47 項＋房規 104 項）。':'5R 官方配方共 47 項（可登記製作 2 項＋裝備速查 45 項）。')+'5R 官方配方供所有 2024 角色查閱；可登記製作的官方配方與裝備速查分開列示；'+(house?"房規配方僅限房規角色，須經 DM 核准，兩者材料與工時分開計算。":"房規配方僅在房規模式顯示。")+'素材可獨立查詢，但不顯示未解鎖配方的名稱與用途。</p>'+(house?'<p class="hp-note5r">目前階級：'+esc(rank.rank)+'｜主要：'+esc(rank.main)+'；次要：'+esc(rank.sub)+'</p>':'<p class="hp-note5r">一般 2024 角色：官方製作不需生活技能專業，確認工時即可登記。</p>')+'<div class="method-tabs" aria-label="製作配方圖鑑分類"><button type="button" data-hpc-view="recipes" aria-pressed="true" class="active">配方圖鑑</button><button type="button" data-hpc-view="materials" aria-pressed="false">素材圖鑑</button><button type="button" data-hpc-view="region" aria-pressed="false">地區素材</button><button type="button" data-hpc-view="monster" aria-pressed="false">怪物素材</button><button type="button" data-hpc-view="tracked" aria-pressed="false">追蹤配方</button><button type="button" data-hpc-view="needs" aria-pressed="false">採集需求</button><button type="button" data-hpc-view="bag" aria-pressed="false">採集背包</button><button type="button" data-hpc-view="work" aria-pressed="false">製作工作台</button><button type="button" data-hpc-view="official" aria-pressed="false">官方速查</button></div><div class="hp-catalog-controls5r"><label>搜尋<input id="hpcSearch5R" type="search" placeholder="搜尋目前可查閱的內容"></label><label id="hpcProfessionLabel5R">製作專業<select id="hpcProfession5R">'+roles+'</select></label><label id="hpcSourceLabel5R">來源<select id="hpcSource5R">'+sourceOptions+'</select></label><label id="hpcMaterialTierLabel5R" hidden>素材階級<select id="hpcMaterialTier5R"><option value="all">所有階級</option><option value="initial">初階</option><option value="intermediate">中階</option><option value="advanced">高階</option><option value="unknown">未定階級</option></select></label></div><div id="hpcReadyLabel5R"><label><input type="checkbox" id="hpcReadyOnly5R"> 只看材料與工具齊全的配方</label><p>工時'+(house?"與 DM 核准（房規）":"")+'仍須另行確認。</p></div><div class="method-tabs" id="hpcTiers5R" aria-label="配方階級"></div><div id="hpcReturn5R" hidden><button type="button" data-hpc-return>← 返回上一個查閱位置</button></div><div id="hpcResults5R" aria-live="polite"></div></section>';
+ const root=host.querySelector("#houseProfessionCatalog5R"),search=root.querySelector("#hpcSearch5R"),prof=root.querySelector("#hpcProfession5R"),source=root.querySelector("#hpcSource5R"),materialTier=root.querySelector("#hpcMaterialTier5R"),readyOnly=root.querySelector("#hpcReadyOnly5R"),tierHost=root.querySelector("#hpcTiers5R"),results=root.querySelector("#hpcResults5R");
+ let view="recipes",tier="initial",returnRecipe=null,pendingOfficialQ="";
+ if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;craftCatalogPending5R=null}
+ const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
+ const canRecord=!!S.cls;
+ const staleGuard=()=>house?houseP0CanRoll():!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))||(warnPlaySaveConflict5R(),false);
+ const recordGear=next=>{if(!canRecord||!craftCatalogEnabled5R()||!next)return false;const prior=S.gear;S.gear=next;let saved=false;try{saved=saveCurrent(true)}catch(e){saved=false}if(!saved){S.gear=prior;toast("未能儲存，原紀錄已保留");return false}return true};
+ const craftArgs=(id,confirmed=false)=>{const available=window.MagicItemImport5R?.normalWeightSummary(S)?.rows||[],names=available.filter(x=>x.qty>0).map(x=>displayName5R("tools",String(x.name).replace(/（(?:主要|次要)生活技能贈送）$/,"")));const gifts=house?api.professionOwnedGiftTools(S.gear,S.houseP0.professionChoices):[];const profs=proficiencySummary14().tools.split("、");const norm=t=>displayName5R("tools",t);const required=rmap.get(id)?.tools||[];const toolProficiencies=required.filter(t=>profs.includes(norm(t))),heldTools=required.filter(t=>[...names,...gifts.map(norm)].includes(norm(t)));const mode=rmap.get(id)?.mode;return {ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),gear:S.gear,recipeId:id,toolProficiencies,heldTools,gmConfirmed:confirmed&&mode==="trial",timeConfirmed:confirmed&&mode!=="trial",completedHours:0}};
+ const craftPlan=id=>api.planProfessionCraft(craftArgs(id));
+ const readyRecipe=r=>canRecord&&/confirmation-required$/.test(craftPlan(r.id).reason||"");
+ const craftControls=r=>{
+  const check=craftPlan(r.id),ready=/confirmation-required$/.test(check.reason||""),hours=S.gear.professionWork24?.[r.id],started=hours!==undefined;
+  const hint=ready?(r.mode==="trial"?"材料與工具資格符合；工時由 DM 確認。":"材料與工具資格符合；完成工時後確認即可製作。"):check.reason==="tool-required"?"需要持有且熟練對應工具。":check.reason==="materials-required"?"請先補齊材料。":"目前無法進行此配方。";
+  const disabled=ok=>ok&&canRecord?"":" disabled";
+  return '<p data-hpc-craft-status>'+esc(hint)+'</p><div class="hpc-work5r"><b>製作進度</b><p data-hpc-hours>'+(started?hours+' / '+r.hours+' 小時':'尚未開始')+'</p><progress value="'+(hours||0)+'" max="'+r.hours+'" aria-label="已登記工時"></progress><p>完成前不保留或扣除材料。</p><div class="hpc-record5r">'+(!started?'<button type="button" data-hpc-work="start" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>開始製作</button>':'<button type="button" data-hpc-work="hour" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready&&hours<r.hours)+'>登記 1 小時</button><button type="button" data-hpc-work="cancel" data-hpc-work-id="'+esc(r.id)+'"'+disabled(true)+'>取消工作</button>')+'</div><button type="button" data-hpc-craft="'+esc(r.id)+'"'+disabled(ready&&hours===r.hours)+'>完成製作並入庫</button></div>';
+ };
+ const recipeCard=r=>'<article class="hp-card5r" data-hpc-recipe="'+esc(r.id)+'"'+(r.mode==="official"?' data-official-craft-recipe':"")+'><h4>'+esc(r.name)+' · '+esc(r.sourceLabel||"")+'</h4><p>'+esc(houseProfessionRarityLabels5R[r.rarity])+'｜'+esc(r.hours)+' 遊戲內小時｜'+(r.mode==="official"?"官方製作":"房規製作")+'</p><p>'+esc(r.effect)+'</p><p>工具熟練：'+esc(r.tools.join("或"))+'（須持有且熟練）</p><p>'+(r.mode==="official"?'使用並熟練'+esc(r.tools.join("或"))+'，備妥原料並完成 '+esc(r.hours)+' 小時工作；確認工時後扣除原料，成品放入背包。網站不會自行推進時間，也不會自動扣金幣。':'DM 核准房規；完成規定工時後可登記製作，扣除材料並將成品放入原背包。網站不會自行推進時間。')+'</p>'+(r.sourceRef?'<p><small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></p>':"")+'<button type="button" data-hpc-track="'+esc(r.id)+'" '+(!canRecord?"disabled":"")+' aria-pressed="'+tracked(r.id)+'">'+(tracked(r.id)?"取消追蹤":"追蹤配方")+'</button><b>材料需求</b><ul>'+r.ingredients.map(m=>'<li><button type="button" data-hpc-material-link="'+esc(m.id)+'">'+esc(m.name)+'</button> ×'+esc(m.quantity)+' <span class="hpc-stock5r">（持有 '+stock(m.id)+'／缺少 '+Math.max(0,m.quantity-stock(m.id))+'）</span></li>').join("")+'</ul><p data-hpc-missing>'+(api.professionRecipeMissing(S.gear,r).length?"尚缺材料":"材料數量足夠；仍須確認資格"+(r.mode==="trial"?"與 DM 核准":"與工時"))+'</p>'+(r.id==="kcg107.alchemy.potion.potion-of-healing"?'<details class="hp-details5r"><summary>素材替代提示</summary><p>三份普通治癒素材至少須有兩種不同名稱；同分類、同稀有度的替代素材須由 DM 核准，不能全部使用同一種草藥。這裡只列目前房規配方的已知材料，不自動新增替代品。</p></details>':"")+craftControls(r)+'</article>';
+ const materialCard=m=>'<article class="hp-card5r" data-hpc-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p>'+esc(m.category||"素材")+'｜'+esc(m.rarity==="common"?"初階":m.rarity==="uncommon"?"中階":m.rarity?"高階":"未定階級")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"稀有度由 DM 確認")+'｜'+esc(m.sourceLabel||"")+'</p><p>'+esc(m.acquisition||"取得方式待核，請依 GM 裁定")+'</p><p>地區／怪物來源：'+esc(m.region||m.monster||"待核（無已核准資料，依 GM 裁定）")+'</p><p>背包持有：<strong data-hpc-stock="'+esc(m.id)+'">'+stock(m.id)+'</strong></p><div class="hpc-record5r"><label>數量<input type="number" min="1" max="9999" step="1" value="1" '+(!canRecord?"disabled":"")+' aria-label="'+esc(m.name)+' 登記數量"></label><button type="button" data-hpc-add="'+esc(m.id)+'" '+(!canRecord?"disabled":"")+'>登記取得</button><button type="button" data-hpc-remove="'+esc(m.id)+'" '+(!canRecord||!stock(m.id)?"disabled":"")+'>更正減少</button></div><b>目前可查閱的關聯配方</b>'+(m.recipeIds.length?'<ul>'+m.recipeIds.map(id=>'<li><button type="button" data-hpc-recipe-link="'+esc(id)+'">'+esc(rmap.get(id).name)+'（'+esc(rmap.get(id).sourceLabel||"")+'）</button></li>').join("")+'</ul>':'<p>目前沒有可查閱的配方。</p>')+'</article>';
+ const tierUnlocked=id=>{
+  if(!house)return true;
+  const p=data.professionTiers.find(p=>p.id===prof.value);
+  if(p)return !!p[id];
+  return data.professionTiers.some(p=>p.selected&&p[id])||id==="initial";
+ };
+ function render(){
+  const isRecipes=view==="recipes",isMaterials=["materials","region","monster","bag"].includes(view),q=search.value.trim().toLowerCase(),matches=text=>!q||text.toLowerCase().includes(q);
+  root.querySelectorAll("[data-hpc-view]").forEach(b=>{const a=b.dataset.hpcView===view;b.classList.toggle("active",a);b.setAttribute("aria-pressed",String(a))});
+  if(view==="official"){
+   root.querySelector(".hp-catalog-controls5r").style.display="none";root.querySelector("#hpcReadyLabel5R").hidden=true;tierHost.hidden=true;tierHost.style.display="none";root.querySelector("#hpcReturn5R").hidden=true;
+   results.innerHTML=officialCraftCatalogEnabled5R()?renderOfficialCraftCatalog5R():"<p>目前模式無法查閱官方速查配方。</p>";
+   if(officialCraftCatalogEnabled5R()){attachOfficialCraftFilter5R(results);if(pendingOfficialQ){const qi=results.querySelector("[data-recipe-query]");qi.value=pendingOfficialQ;pendingOfficialQ="";qi.dispatchEvent(new Event("input",{bubbles:true}))}}
+   return;
+  }
+  root.querySelector(".hp-catalog-controls5r").style.display="";
+  const mt=m=>m.rarity==="common"?"initial":m.rarity==="uncommon"?"intermediate":m.rarity?"advanced":"unknown";root.querySelector("#hpcMaterialTierLabel5R").hidden=!isMaterials;root.querySelector("#hpcMaterialTierLabel5R").style.display=isMaterials?"":"none";
+  root.querySelector("#hpcProfessionLabel5R").hidden=!isRecipes;root.querySelector("#hpcProfessionLabel5R").style.display=isRecipes?"":"none";
+  root.querySelector("#hpcSourceLabel5R").hidden=!(isRecipes||isMaterials||view==="tracked");root.querySelector("#hpcSourceLabel5R").style.display=(isRecipes||isMaterials||view==="tracked")?"":"none";
+  tierHost.hidden=!isRecipes;tierHost.style.display=isRecipes?"":"none";
+  root.querySelector("#hpcReadyLabel5R").hidden=!(isRecipes||view==="tracked");
+  root.querySelector("#hpcReturn5R").hidden=!(view==="materials"&&returnRecipe);
+  root.querySelectorAll("[data-hpc-view]").forEach(b=>{const a=b.dataset.hpcView===view;b.classList.toggle("active",a);b.setAttribute("aria-pressed",String(a))});
+  if(isRecipes){
+   if(!tierUnlocked(tier))tier="initial";
+   tierHost.innerHTML=tiers.map(([id,label,level])=>'<button type="button" data-hpc-tier="'+id+'"'+(!tierUnlocked(id)?' disabled aria-disabled="true"':'')+' class="'+(tier===id&&tierUnlocked(id)?"active":"")+'" aria-pressed="'+(tier===id&&tierUnlocked(id))+'">'+label+(!tierUnlocked(id)?'（未解鎖｜'+level+'）':'')+'</button>').join("");
+   const rows=tierUnlocked(tier)?data.recipes.filter(r=>(!prof.value||r.profession===prof.value)&&(source.value==="all"||r.mode===source.value)&&r.tier===tier&&(!readyOnly.checked||readyRecipe(r))&&matches([r.name,r.effect,r.sourceLabel,...r.tools,...r.ingredients.map(x=>x.name)].join(" "))):[];
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':'<p>'+(readyOnly.checked?"目前沒有材料與工具齊全且符合資格的配方；可取消篩選查看其他配方。":"此階級目前沒有符合篩選的已核准配方。")+'</p>';
+  }else if(view==="work"){
+   const jobs=data.recipes.filter(r=>S.gear.professionWork24?.[r.id]!==undefined&&matches(r.name));const history=(S.gear.professionHistory24||[]).slice().reverse().filter(h=>rmap.has(h.recipeId)&&matches(rmap.get(h.recipeId).name));
+   results.innerHTML='<h4>進行中</h4>'+(jobs.length?'<div class="hp-grid5r">'+jobs.map(recipeCard).join("")+'</div>':"<p>目前沒有可查閱的製作工作。</p>")+'<h4>最近完成（最多 50 筆）</h4>'+(history.length?'<ul>'+history.map(h=>'<li data-hpc-history>'+esc(rmap.get(h.recipeId).name)+'（'+esc(rmap.get(h.recipeId).sourceLabel||"")+'） ×'+h.quantity+'｜'+h.hours+' 小時</li>').join("")+"</ul>":"<p>尚無可查閱的製作紀錄。</p>");
+  }else if(view==="needs"){
+   const needs=api.projectProfessionGatheringNeeds(S.gear,data.recipes),rows=needs.rows.filter(r=>mmap.has(r.id)&&matches(mmap.get(r.id).name));
+   results.innerHTML='<h4>追蹤配方的採集需求</h4><p>已解鎖且追蹤的配方：'+needs.recipeCount+' 項。每項以製作一次合計，庫存只扣算一次；此清單不會預留或消耗材料。</p>'+(rows.length?'<div class="hp-grid5r">'+rows.map(r=>'<article class="hp-card5r" data-hpc-need="'+esc(r.id)+'"><h4>'+esc(mmap.get(r.id).name)+'</h4><p>總需求 '+r.required+'／持有 '+r.held+'／缺少 '+r.missing+'</p><p>'+(r.missing?"尚需採集或取得":"數量足夠")+'</p><button type="button" data-hpc-material-link="'+esc(r.id)+'">查看素材／登記取得</button></article>').join("")+'</div>':"<p>目前沒有符合條件的採集需求。</p>");
+  }else if(view==="tracked"){
+   const rows=data.recipes.filter(r=>tracked(r.id)&&(source.value==="all"||r.mode===source.value)&&(!readyOnly.checked||readyRecipe(r))&&matches([r.name,...r.ingredients.map(i=>i.name)].join(" ")));
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':"<p>目前沒有符合篩選的追蹤配方。</p>";
+  }else{
+   const rows=data.materials.filter(m=>(source.value==="all"||m.mode===source.value)&&(materialTier.value==="all"||mt(m)===materialTier.value)&&(view!=="bag"||stock(m.id)>0)&&(view!=="region"||m.region)&&(view!=="monster"||m.monster)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel].filter(Boolean).join(" ")));
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?"目前沒有已核准的固定地區或怪物掉落資料（待核）；請依 GM 裁定，不自行捏造來源。":view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":"沒有符合的素材。")+'</p>';
+  }
+ }
+ root.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;
+  if(b.hasAttribute("data-hpc-return")){if(returnRecipe){const saved=returnRecipe;returnRecipe=null;view=saved.view;prof.value=saved.prof;source.value=saved.source;tier=saved.tier;search.value=saved.search;render();results.querySelector("[data-hpc-recipe], [data-hpc-need]")?.querySelector("button")?.focus()}}
+  else if(b.dataset.hpcView){returnRecipe=null;view=b.dataset.hpcView;search.value="";materialTier.value="all";render()}
+  else if(b.dataset.hpcTier){if(tierUnlocked(b.dataset.hpcTier)){tier=b.dataset.hpcTier;render();tierHost.querySelector('[data-hpc-tier="'+tier+'"]')?.focus()}}
+  else if(b.dataset.hpcWork){const r=rmap.get(b.dataset.hpcWorkId);if(!r||!canRecord||!staleGuard())return;const action=b.dataset.hpcWork;if(action==="hour"&&!confirm(r.mode==="trial"?"確認 DM 已認可這 1 小時的遊戲內工作？":"確認已完成這 1 小時的遊戲內製作工作？"))return;if(action==="cancel"&&!confirm("取消目前工作？已登記工時將清除，材料不變。"))return;const next=api.updateProfessionWork(craftArgs(r.id),action);if(next&&recordGear(next)){render();toast("製作進度已儲存")}}
+  else if(b.dataset.hpcCraft){const r=rmap.get(b.dataset.hpcCraft);if(!r||!canRecord||!craftCatalogEnabled5R()||!staleGuard())return;const pre=craftPlan(r.id);if(!/confirmation-required$/.test(pre.reason||"")){render();return}const msg=r.mode==="trial"?"請確認 DM 已核准本次房規製作，角色已完成遊戲內連續 "+r.hours+" 小時，且材料、工具及工坊條件符合。確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。此為本機登記，不是線上 GM 身分驗證。":"確認角色已完成遊戲內 "+r.hours+" 小時製作工作，且持有並熟練"+r.tools.join("、")+"。確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。";if(!confirm(msg))return;const next=api.finishProfessionWork(craftArgs(r.id,true));if(!next.ok){toast("製作資格或材料已變更");render();return}const draft={...S,gear:JSON.parse(JSON.stringify(next.gear))};let added;if(next.output?.kind==="custom"){const list=Array.isArray(draft.gear.customInventory)?draft.gear.customInventory:[];const ex=list.find(x=>x.name===next.output.name);if(ex&&ex.qty>=9999)added={ok:false,message:"同種物品已達上限"};else if(ex){ex.qty+=next.quantity;draft.gear.customInventory=list;added={ok:true}}else added=window.MagicItemImport5R?.setCustom?(()=>{const r=window.MagicItemImport5R.setCustom(draft,null,{name:next.output.name,qty:next.quantity,weightLb:next.output.weightLb??"",notes:next.output.notes||""});return r})():{ok:false,message:"無法加入成品"}}else added=window.MagicItemImport5R?.add(draft,next.outputId);if(!added?.ok){toast(added?.message||"無法加入成品；未扣除材料");return}if(recordGear(draft.gear)){render();toast("已登記製作完成："+next.output.name+" ×"+next.quantity)}}
+  else if(b.dataset.hpcTrack){const r=rmap.get(b.dataset.hpcTrack);if(r&&staleGuard()&&recordGear(api.setProfessionRecipeTracking(S.gear,r.id,!tracked(r.id),data.recipes))){render();toast("已儲存配方追蹤")}}
+  else if(b.dataset.hpcAdd||b.dataset.hpcRemove){const id=b.dataset.hpcAdd||b.dataset.hpcRemove,m=mmap.get(id),n=Number(b.closest("article")?.querySelector("input[type=number]")?.value);if(!m||!Number.isSafeInteger(n)||n<1||n>9999){toast("請輸入有效整數數量");return}const next=api.adjustProfessionMaterial(S.gear,id,b.dataset.hpcAdd?n:-n);if(!next){toast("數量超出範圍，未修改背包");return}const msg=m.mode==="trial"?"依 DM 裁定，確認":"確認主持人已核可原料來源與價值，";if(staleGuard()&&confirm(msg+(b.dataset.hpcAdd?"登記取得":"更正減少")+" "+m.name+" ×"+n+"？")&&recordGear(next)){render();toast("素材紀錄已儲存")}}
+  else if(b.dataset.hpcMaterialLink){const m=mmap.get(b.dataset.hpcMaterialLink);if(m){returnRecipe={view,prof:prof.value,source:source.value,tier,search:search.value};view="materials";materialTier.value="all";source.value="all";search.value=m.name;render();search.focus()}}
+  else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
+ });
+ search.addEventListener("input",render);readyOnly.addEventListener("change",render);materialTier.addEventListener("change",render);source.addEventListener("change",render);prof.addEventListener("change",()=>{tier="initial";render()});render();
+}
 function officialCraftCatalogEnabled5R(){
- return S.ruleset==="2024"&&!S.houseP0?.profile&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionOfficialReferenceRecipes?.length;
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionOfficialReferenceRecipes?.length;
 }
 function renderOfficialCraftCatalog5R(){
- const api=window.HouseRulesP0,esc=escFeatureHTML, recipes=api.professionOfficialReferenceRecipes;
+ const api=window.HouseRulesP0,esc=escFeatureHTML, recipes=api.professionOfficialGearRecipes||api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly);
  const materials=new Map(api.professionOfficialMaterials.map(row=>[row.id,row.name]));
  const category=r=>r.category||"藥水與藥劑";
  const categories=[...new Set(recipes.map(category))];
- return '<div data-srd-recipe-list><p>原料由主持人確認。配方僅供查閱，不會扣料或入庫。</p>'+
+ return '<div data-srd-recipe-list><p>5R 官方裝備配方速查（'+recipes.length+' 項）：原料價值為成品售價一半，原料由主持人確認。僅供查閱，不會扣料或入庫；治療藥水與解毒劑可在「配方圖鑑」登記製作。</p>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
   '<input type="search" maxlength="80" aria-label="搜尋製作配方" placeholder="搜尋名稱或工具" data-recipe-query style="max-width:100%">'+
   '<select aria-label="配方分類" data-recipe-category><option value="">全部分類</option>'+
@@ -11419,18 +11713,17 @@ function attachOfficialCraftFilter5R(host){
  };
  input.addEventListener("input",filter);picker.addEventListener("change",filter);
 }
+function renderHouseProfessionCatalog5R(host){renderCraftCatalog5R(host)}
 function renderRef(){
  const b=$("refBody");let h="";
+ if(refTab==="profession"||refTab==="officialRecipe")refTab="craft";
+ if(refTab==="craft"){if(craftCatalogEnabled5R()){renderCraftCatalog5R(b);return}refTab="creature";document.querySelectorAll("#refTabs [data-r]").forEach(t=>{t.hidden=t.dataset.r==="craft";t.classList.toggle("active",t.dataset.r===refTab);t.setAttribute("aria-pressed",String(t.dataset.r===refTab))});}
  if(refTab==="actions"){b.innerHTML=renderCombatActionsRef5R();return;}
  if(refTab==="conditions"){b.innerHTML=renderCombatConditionsRef5R();return;}
  if(refTab==="resistance"){b.innerHTML=renderResistanceRef5R();return;}
  if(refTab==="species"||refTab==="background"){b.innerHTML=renderRoleCatalog5R(refTab);return;}
  if(refTab==="ability"){b.innerHTML=renderAbilityRef();return;}
  if(refTab==="class"){b.innerHTML=renderClassRef5R();return;}
- if(refTab==="officialRecipe"){
-  if(officialCraftCatalogEnabled5R()){b.innerHTML=renderOfficialCraftCatalog5R();attachOfficialCraftFilter5R(b);return}
-  refTab="creature";
- }
  if(refTab==="item"){b.innerHTML=renderMagicItemRef();return;}
  if(refTab==="creature"){b.innerHTML=renderCreatureRef();return;}
  if(refTab==="tool"){b.innerHTML=renderToolRef();return;}
@@ -11470,15 +11763,20 @@ function renderRef(){
        const abBadges=abs.length?`<div class="feat-badges">${abs.map(x=>`<span class="feat-badge">${escFeatureHTML(GFEAT_ABILITY_LABEL_5R[x]||x)}</span>`).join("")}</div>`:`<div class="feat-badges"><span class="feat-badge muted">—</span></div>`;
        const prereq=f.p||"—",preBadge=`<div class="feat-badges"><span class="feat-badge ${prereq==="—"?"muted":"prereq"}">${escFeatureHTML(prereq)}</span></div>`;
        const category=S.ruleset==="2024"?(f.category||"general"):"general";
-       const id=f.id||f.n,action=category==="origin"
+       const id=f.id||f.n;
+       const modeBlock=f.expansion?window.FeatExpansion2024.modeBlockReason(f,{ruleset:S.ruleset,house:houseP0Enabled()}):"";
+       const action=category==="origin"
          ?'<span class="feat-import-hint">請在創角選擇</span>'
-         :category==="boon"&&S.level<19
-          ?'<span class="feat-import-hint">19 級解鎖</span>'
-          :id==="ability-score-improvement"
-           ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
-           :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
-       const effect=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
-       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
+         :modeBlock
+          ?'<span class="feat-import-hint" data-expansion-blocked="1">'+escFeatureHTML(modeBlock)+'</span>'
+          :category==="boon"&&S.level<19
+           ?'<span class="feat-import-hint">19 級解鎖</span>'
+           :id==="ability-score-improvement"
+            ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
+            :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
+       const effect=S.ruleset==="2024"&&!f.expansion&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
+       const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">待核</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取（hold）</span>':""}</div>`:"";
+       return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"${f.expansion?' data-expansion-feat="1" data-feat-source-key="'+featRefSourceKey5R(f)+'"':""}><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"&&!f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}${badges}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
      }).join(""));
    if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house")h+=renderHouseThirdPartyFeats5R();
  }
@@ -11540,11 +11838,13 @@ $("refBody").addEventListener("click",e=>{
  const gfAbility=e.target?.closest?.("button[data-gf-ability]")?.dataset.gfAbility,
        gfCategory=e.target?.closest?.("button[data-gf-category]")?.dataset.gfCategory;
  const gfPurpose=e.target.closest?.("[data-gf-purpose]")?.dataset.gfPurpose;
+ const gfSource=e.target.closest?.("[data-gf-source]")?.dataset.gfSource;
+ if(gfSource){gfeatRefFilter.source=gfSource;renderRef();return}
  const gfEdition=e.target.closest?.("[data-gfeat-edition]")?.dataset.gfeatEdition;
  if(gfEdition){
   if(S.ruleset!=="2024"||!["official","house"].includes(gfEdition))return;
   gfeatRefFilter.edition=gfEdition;
-  Object.assign(gfeatRefFilter,{q:"",category:"all",purpose:"all",eligibleOnly:false});gfeatRefFilter.abilities.clear();
+  Object.assign(gfeatRefFilter,{q:"",category:"all",purpose:"all",source:"all",eligibleOnly:false});gfeatRefFilter.abilities.clear();
   renderRef();return;
  }
  if(gfPurpose){gfeatRefFilter.purpose=gfPurpose;renderRef();return}
@@ -11552,8 +11852,8 @@ $("refBody").addEventListener("click",e=>{
  if(eligibleFilter){gfeatRefFilter.eligibleOnly=eligibleFilter.checked;if(eligibleFilter.checked)gfeatRefFilter.category="general";renderRef();return}
  if(gfAbility){
   if(gfAbility==="all")gfeatRefFilter.abilities.clear();
-  else if(gfeatRefFilter.abilities.has(gfAbility))gfeatRefFilter.abilities.delete(gfAbility);
-  else gfeatRefFilter.abilities.add(gfAbility);
+  else if(gfAbility==="none"){const on=gfeatRefFilter.abilities.has("none")&&gfeatRefFilter.abilities.size===1;gfeatRefFilter.abilities.clear();if(!on)gfeatRefFilter.abilities.add("none")}
+  else{gfeatRefFilter.abilities.delete("none");gfeatRefFilter.abilities.has(gfAbility)?gfeatRefFilter.abilities.delete(gfAbility):gfeatRefFilter.abilities.add(gfAbility)}
   renderRef();return;
  }
  if(gfCategory){gfeatRefFilter.category=gfCategory;renderRef()}
@@ -11758,7 +12058,7 @@ function renderFinal(){
  if(S.bg&&S.ruleset!=="2014")html+=`<li>工具:${proficiencySummary14().tools}</li>`;
  html+=`<li>語言:${languageSummary().text}</li>`;
  html+=`</ul></div>`;
- if(houseP0Enabled())html+='<div class="fs-sec" data-house-profession-sheet><div class="st">生活技能</div><p>'+escFeatureHTML(houseProfessionSummaryText5R())+'</p></div>';
+ if(houseP0Enabled())html+='<div class="fs-sec" data-house-profession-sheet><div class="st">生活技能</div><p>'+escFeatureHTML(houseProfessionSummaryText5R())+'</p><p>採集素材：'+escFeatureHTML(houseProfessionMaterialSummary5R())+'</p></div>';
  const validMasteries=S.ruleset==="2024"?validMasterySet2024():S.mastery;
  if(validMasteries.size){
    html+=`<div class="fs-sec"><div class="st">武器精通(${validMasteries.size}/${masteryCount()})</div><ul>`;
@@ -11841,6 +12141,8 @@ function renderFinal(){
  if(S.spChoices.hFeat)html+=`<div class="fs-sec"><div class="st">額外起源專長:${featRefSpan(S.spChoices.hFeat,S.ruleset==="2024"?canonicalFeatName5R(S.spChoices.hFeat):S.spChoices.hFeat)}</div>${featDesc(S.spChoices.hFeat)}${conditionCardsHTML5R(featDesc(S.spChoices.hFeat))}</div>`;
  html+=`</div></div>`;
  houseCompensationRows().forEach(x=>{html+='<div class="fs-sec"><div class="st">'+escFeatureHTML(x.source)+'：'+featRefSpan(x.feat)+'</div>' +featDesc(x.feat)+conditionCardsHTML5R(featDesc(x.feat))+'</div>'});
+ if(houseP0Enabled())for(const row of window.FeatExpansion2024.lifeSelectionsKnown(S.houseP0.lifeSelections||{}))
+  if(row.feat)html+='<div class="fs-sec"><div class="st">房規生活槽 · '+row.lv+' 級：'+featRefSpan(row.feat.n)+'</div>'+featureSemanticHTML5R(row.feat.d)+conditionCardsHTML5R(row.feat.d)+'<div class="feat-import-hint">生活專長 · 不增加屬性值</div></div>';
  html+=spellSheet();
  html+=gearPanel();
 
@@ -12258,7 +12560,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=2d214954bf536f96"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=11be36af0ca8a73e" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=df9a89df99cb5540" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261210-wow-oneclick"></script>
 </body>

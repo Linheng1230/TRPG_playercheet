@@ -32,9 +32,9 @@ for(const width of [1440,390,320]){
  const original=await page.locator('[data-gfeat-id="observant"] td:nth-child(4)').innerText();
  assert(original.includes("智力或感知+1"),"official reference must preserve original bonus");
  await page.locator('[data-gfeat-edition="house"]').click();
- assert.equal(await page.locator('tr[data-house-feat-id]').count(),130);
+ assert.equal(await page.locator('tr[data-house-feat-id]').count(),113); // 130-17 approved Doki moved to main catalog
  assert.equal(await page.locator('[data-house-thirdparty] [data-feat-import]').count(),0,"unapproved source not selectable");
- assert.equal(await page.locator('tr[data-gfeat-id] [data-feat-import]').count(),42,"official feats importable inside house");
+ assert.equal(await page.locator('tr[data-gfeat-id] [data-feat-import]').count(),55,"official feats importable inside house"); // PHB 42 + Faerun general 13
  const altered=await page.locator('[data-gfeat-id="observant"] td:nth-child(4)').innerText();
  assert(!altered.includes("智力或感知+1"),"house life feat must not promise +1");
  assert(altered.includes("察覺"),"house life feat must retain actual non-ASI benefits");
@@ -61,7 +61,7 @@ for(const width of [1440,390,320]){
  await page.locator('[data-gf-ability="str"]').click();
  assert.deepEqual(await page.evaluate(()=>[...gfeatRefFilter.abilities]),["dex"]);
  await page.locator('[data-gf-ability="all"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),65);
+ assert.equal(await page.locator('tr[data-gfeat-id]').count(),116); // PHB 65 + expansion 51
  // Actual house-side import and effect calculation.
  const baseline=await page.evaluate(()=>finalScore("int"));
  await page.locator('[data-gfeat-id="observant"] [data-feat-import]').click();
@@ -180,7 +180,7 @@ for(const width of [1440,390,320]){
  assert.equal(effects.effect,"施法屬性：感知");assert.match(effects.full,/本專長選定的屬性/);
  assert.doesNotMatch(effects.full,/(?:本|此)專長提升的?屬性|屬性值提升：/);
  assert.equal(effects.bonus,0);assert.deepEqual(effects.unexpected,[]);assert.deepEqual(effects.boonUnexpected,[]);
- assert.deepEqual(effects.choices,["inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]);
+ assert.deepEqual(effects.choices,["frhof-2025/enclave-magic","inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]); // + Faerun life general with casting-ability choice
  await page.evaluate(()=>{S.level=19;S.classLevels={"邪術師":19};renderLevel()});
  await page.locator("#boonInput").selectOption(await page.evaluate(()=>BOONS.find(x=>x.id==="boon-of-skill").n));
  assert.equal(await page.locator("#boonAbSel").count(),0);
@@ -188,7 +188,7 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>boonAbilityMap().str),0,"direct house life boon cannot add ability scores");
  assert.deepEqual(errors,[],"no browser JS errors");
  assert((await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"no mobile horizontal overflow");
- console.log("PASS",width,"life no ASI / official ASI unchanged / combat ASI / boon no ASI / multiselect / 130 third-party blocked / roundtrip");
+ console.log("PASS",width,"life no ASI / official ASI unchanged / combat ASI / boon no ASI / multiselect / 113 third-party blocked / roundtrip");
  await page.close();
 }
 }finally{await browser.close()}

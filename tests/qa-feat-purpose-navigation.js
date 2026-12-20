@@ -13,7 +13,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.level=4;S.classLevels={"\u6cd5\u5e2b":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});
  const coverage=await page.evaluate(()=>({core:Object.keys(window.ZIZI_5R_FEAT_RULES).length,meta:Object.keys(window.ZIZI_FEAT_PURPOSE_5R).length,match:Object.keys(window.ZIZI_5R_FEAT_RULES).every(k=>k in window.ZIZI_FEAT_PURPOSE_5R),coreCount:GFEATS_2024.length,groups:Object.groupBy(Object.keys(window.ZIZI_FEAT_PURPOSE_5R),featPurpose5R)}));
- assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,43);
+ assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,73); // 43 PHB + 30 expansion general
  const binary=await page.evaluate(()=>{
   const ids=Object.keys(window.ZIZI_5R_FEAT_RULES),roles=window.ZIZI_FEAT_PURPOSE_5R;
   const counts=ids.reduce((acc,id)=>(acc[roles[id]]=(acc[roles[id]]||0)+1,acc),{});
@@ -122,7 +122,8 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  const all=await select.evaluate(e=>({groups:[...e.querySelectorAll("optgroup")].map(g=>g.label),values:[...e.querySelectorAll("option")].filter(o=>o.value).map(o=>o.value)}));
  assert.deepEqual(all.groups,["生活專長","戰鬥專長"],"upgrade feat chooser must have exactly two life/combat groups");
  assert.equal(all.values.length,new Set(all.values).size);
- assert.equal(await page.evaluate(values=>GFEATS_2024.every(f=>values.includes(f.n)),all.values),true);
+ // 官方模式：PHB+費倫擴充全在下拉；Doki 第三方不出現（房規限定）
+ assert.equal(await page.evaluate(values=>GFEATS_2024.filter(f=>f.source!=="doki-v9.1").every(f=>values.includes(f.n))&&GFEATS_2024.filter(f=>f.source==="doki-v9.1").every(f=>!values.includes(f.n)),all.values),true);
  let save=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
  await page.evaluate(x=>{deserialize(x);renderLevel()},save);
  assert.equal(await page.evaluate(()=>S.asi[4]?.feat),"\u6f14\u54e1");
