@@ -180,7 +180,23 @@ for(const width of [1440,390,320]){
  assert.equal(effects.effect,"施法屬性：感知");assert.match(effects.full,/本專長選定的屬性/);
  assert.doesNotMatch(effects.full,/(?:本|此)專長提升的?屬性|屬性值提升：/);
  assert.equal(effects.bonus,0);assert.deepEqual(effects.unexpected,[]);assert.deepEqual(effects.boonUnexpected,[]);
+ // Existing expanded Faerûn choices retain their effect in House without raising a score.
+ const expanded=await page.evaluate(()=>{
+  S.level=19;S.classLevels={"邪術師":19};S.asi={4:{t:"feat",feat:"結社魔法",featAb:"wis"}};
+  S.boon="溝通恩惠";S.boonAb="cha";
+  const current=()=>({general:featAbilityMap().wis,boon:boonAbilityMap().cha,
+   card:playStatusSelectedFeats().filter(x=>["結社魔法","溝通恩惠"].includes(x.name)).map(x=>x.full),
+   picks:S.asi[4]?.featAb,lang:languageSummary().text});
+  return current();
+ });
+ assert.equal(expanded.general,0,"House Enclave Magic must not raise Wisdom");
+ assert.equal(expanded.boon,0,"House Boon of Communication must not raise Charisma");
+ assert.equal(expanded.picks,"wis");
+ assert.equal(expanded.card.length,2);
+ assert(expanded.card.every(x=>!x.includes("+1")&&x.includes("不提供屬性加值")));
+ assert.match(expanded.lang,/理解任何語言/);
  assert.deepEqual(effects.choices,["frhof-2025/enclave-magic","inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]); // + Faerun life general with casting-ability choice
+ await page.evaluate(()=>{S.boon="";S.boonAb="";S.asi={};});
  await page.evaluate(()=>{S.level=19;S.classLevels={"邪術師":19};renderLevel()});
  await page.locator("#boonInput").selectOption(await page.evaluate(()=>BOONS.find(x=>x.id==="boon-of-skill").n));
  assert.equal(await page.locator("#boonAbSel").count(),0);
