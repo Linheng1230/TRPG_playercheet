@@ -30,18 +30,26 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   });
   await page.getByRole("button",{name:"製作配方",exact:true}).click(); // default 20s: heavy catalog render can exceed 3.5s on loaded CI runners
   assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"official healing and antitoxin");
-  // Integrated totals: 47 official (2 craftable + 45 reference-only gear) + 104 house = 151
-  assert.deepEqual(await page.evaluate(()=>{const a=window.HouseRulesP0;return {craftable:a.professionOfficialRecipes.map(r=>r.id),gear:a.professionOfficialGearRecipes.length,reference:a.professionOfficialReferenceRecipes.length,recipes:a.professionRecipes.length,total:new Set([...a.professionRecipes,...a.professionOfficialGearRecipes].map(r=>r.id)).size}}),
-   {craftable:["srd52.potion-of-healing","srd52.antitoxin"],gear:45,reference:47,recipes:106,total:151});
+  // Integrated totals: 61 official (2 craftable + 59 reference-only) + 104 house = 165
+  assert.deepEqual(await page.evaluate(()=>{const a=window.HouseRulesP0;return {craftable:a.professionOfficialRecipes.map(r=>r.id),gear:a.professionOfficialGearRecipes.length,reference:a.professionOfficialReferenceRecipes.length,recipes:a.professionRecipes.length,total:new Set([...a.professionRecipes,...a.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly)].map(r=>r.id)).size}}),
+   {craftable:["srd52.potion-of-healing","srd52.antitoxin"],gear:49,reference:61,recipes:106,total:165});
   const antitoxinCard=page.locator('[data-hpc-recipe="srd52.antitoxin"]');
   for(const x of ["解毒劑","草藥工具或釀酒工具","熟練","25 GP","40","附贈動作","1 小時","中毒","優勢"])assert((await antitoxinCard.innerText()).includes(x),x);
   // #402 official gear reference view (reference-only, no craft buttons, no state change)
   const gearBefore=await page.evaluate(()=>JSON.stringify(S.gear));
   await page.locator('[data-hpc-view="official"]').click();
   const refCard=page.locator("[data-official-craft-recipe]");
-  assert.equal(await refCard.count(),45,"bulk official gear reference set");
+  assert.equal(await refCard.count(),59,"bulk official gear reference set");
   assert.equal(await refCard.getByRole("button").count(),0,"reference-only: no craft buttons");
   const filter=page.getByRole("searchbox",{name:"搜尋製作配方"});
+  await page.getByLabel("配方分類").selectOption("法術卷軸");
+  assert.equal(await refCard.filter({visible:true}).count(),10);
+  await filter.fill("spell scroll level 9");
+  assert(await page.evaluate(()=>window.GlobalSearch5R.results("Spell Scroll Level 9").some(x=>x.type==="recipe"&&x.id==="srd52.spell-scroll-9")),"scroll is discoverable in existing global search");
+  const scroll=refCard.filter({visible:true});
+  assert.equal(await scroll.count(),1);
+  for(const x of ["9 環法術卷軸","50000 GP","960 小時","熟練奧秘或書法工具","卷軸完成時"])assert((await scroll.innerText()).includes(x),x);
+  await filter.fill("");await page.getByLabel("配方分類").selectOption("");
   await filter.fill("heavy crossbow");
   assert.equal(await refCard.filter({visible:true}).count(),1);
   for(const x of ["重弩","木雕工具","25 GP","40 小時"])assert((await refCard.filter({visible:true}).innerText()).includes(x),x);
@@ -55,7 +63,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await page.getByLabel("配方分類").selectOption("防具");
   assert.equal(await refCard.filter({visible:true}).count(),9);
   await page.getByLabel("配方分類").selectOption("");
-  assert.equal(await refCard.filter({visible:true}).count(),45);
+  assert.equal(await refCard.filter({visible:true}).count(),59);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"page does not overflow"); // +2px sub-pixel/font tolerance, as in feat separation QA
   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),gearBefore,"browsing reference recipes must not mutate gear");
   await page.locator('[data-hpc-view="recipes"]').click();

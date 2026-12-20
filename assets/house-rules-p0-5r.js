@@ -219,7 +219,7 @@ const professionOfficialRecipes=Object.freeze([
 ]);
 // Compendium coverage can expand without granting a craftable runtime output.
  // SRD 5.2.1 pp. 91–95: even listed prices only; avoid ambiguous precision for rounded odd amounts.
- const recipeTools52={al:"鍊金工具",ca:"木匠工具",gl:"玻璃匠工具",le:"皮匠工具",sm:"鐵匠工具",ti:"修補匠工具",we:"織工工具",wo:"木雕工具",sc:"書法工具",je:"珠寶匠工具"};
+ const recipeTools52={al:"鍊金工具",ca:"木匠工具",gl:"玻璃匠工具",le:"皮匠工具",sm:"鐵匠工具",ti:"修補匠工具",we:"織工工具",wo:"木雕工具",sc:"書法工具",je:"珠寶匠工具",po:"陶匠工具"};
  const recipeRows52=[
  ["防具","le",[
   ["leather-armor","皮甲","Leather Armor",10],["hide-armor","獸皮甲","Hide Armor",10]
@@ -234,6 +234,7 @@ const professionOfficialRecipes=Object.freeze([
   ["heavy-crossbow","重弩","Heavy Crossbow",50],["longbow","長弓","Longbow",50],["blowgun","吹箭筒","Blowgun",10]
  ]],
  ["武器","le",[["whip","長鞭","Whip",2]]],
+ ["武器",["ca","wo"],[["greatclub","巨棒","Greatclub",2,"SP"],["quarterstaff","木杖","Quarterstaff",2,"SP"]]],
  ["冒險用品","al",[["alchemists-fire","鍊金火","Alchemist’s Fire",50],["paper","紙","Paper",2,"SP"]]],
  ["冒險用品","ca",[["barrel","木桶","Barrel",2],["portable-ram","便攜式攻城槌","Portable Ram",4]]],
  ["冒險用品","gl",[["glass-bottle","玻璃瓶","Glass Bottle",2],["magnifying-glass","放大鏡","Magnifying Glass",100],["spyglass","望遠鏡","Spyglass",1000]]],
@@ -241,16 +242,24 @@ const professionOfficialRecipes=Object.freeze([
  ["冒險用品","sm",[["crowbar","撬棍","Crowbar",2],["grappling-hook","攀爬鉤","Grappling Hook",2],["iron-pot","鐵鍋","Iron Pot",2]]],
  ["冒險用品","ti",[["bullseye-lantern","聚光提燈","Bullseye Lantern",10],["lock","鎖","Lock",10],["manacles","鐐銬","Manacles",2],["shovel","鏟子","Shovel",2],["flask","扁瓶","Flask",2,"CP"]]],
  ["冒險用品","we",[["basket","籃子","Basket",4,"SP"],["travelers-clothes","旅行服","Traveler’s Clothes",2],["tent","帳篷","Tent",2]]],
- ["冒險用品","sc",[["ink","墨水","Ink",10]]]
+ ["冒險用品","sc",[["ink","墨水","Ink",10]]],
+ ["冒險用品","wo",[["ink-pen","墨水筆","Ink Pen",2,"CP"]]],
+ ["冒險用品","po",[["jug","陶壺","Jug",2,"CP"]]]
  ];
  const srdGearRecipes52=recipeRows52.flatMap(([category,tool,rows])=>rows.map(([slug,name,english,price,coin="GP"])=>{
   const gp=price/({GP:1,SP:10,CP:100}[coin]);
-  return Object.freeze({id:"srd52."+slug,name,english,category,mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze([recipeTools52[tool]]),hours:8*Math.ceil(gp/10),materialSummary:"原料價值 "+(price/2)+" "+coin,output:Object.freeze({name,quantity:1}),sourceRef:officialCraftRef});
+  return Object.freeze({id:"srd52."+slug,name,english,category,mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze([tool].flat().map(key=>recipeTools52[key])),hours:8*Math.ceil(gp/10),materialSummary:"原料價值 "+(price/2)+" "+coin,output:Object.freeze({name,quantity:1}),sourceRef:officialCraftRef});
  }));
 const professionOfficialGearRecipes=srdGearRecipes52;
-// Reference catalog = 2 craftable official recipes + 45 reference-only gear
-// recipes (#402). Antitoxin appears once, as the craftable entry above.
-const professionOfficialReferenceRecipes=Object.freeze([...professionOfficialRecipes,...professionOfficialGearRecipes]);
+// Scribing has its own fixed costs and qualifications, not the equipment-price formula.
+const srdScrollRecipes52=[[1,15],[1,25],[3,100],[5,150],[10,1000],[25,1500],[40,10000],[50,12500],[60,15000],[120,50000]].map(([days,cost],level)=>{
+ const name=(level===0?"戲法":level+" 環")+"法術卷軸";
+ return Object.freeze({id:"srd52.spell-scroll-"+level,name,english:"Spell Scroll "+(level===0?"Cantrip":"Level "+level),
+  category:"法術卷軸",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze(["奧秘","書法工具"]),requirement:"熟練奧秘或書法工具",hours:days*8,
+  materialSummary:"抄寫費用 "+cost+" GP",output:Object.freeze({name,quantity:1}),
+  effect:"抄寫者每天都須準備該法術，備妥所需施法材料。法術會消耗的材料在卷軸完成時才消耗。",sourceRef:officialCraftRef});
+});
+const professionOfficialReferenceRecipes=Object.freeze([...professionOfficialRecipes,...professionOfficialGearRecipes,...srdScrollRecipes52]);
 
 /* Local collection records are part of the existing character gear, never a
  * second storage key. Inputs are restricted to the reviewed catalog subset. */

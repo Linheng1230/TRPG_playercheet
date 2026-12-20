@@ -8,10 +8,18 @@ for(const r of api.professionRecipes){byProf[r.profession]=(byProf[r.profession]
 for(const p of ["alchemy","smithing","enchanting","crafting","cooking"])assert(byProf[p]>=10,p+" recipes "+byProf[p]);
 for(const r of ["common","uncommon","rare","veryRare"])assert(byRarity[r]>=3,r+" recipes "+byRarity[r]);
 assert.equal(byMode.official,2);
-// Integrated with #402: 45 reference-only official gear recipes on top of 106 craftable
-assert.equal(api.professionOfficialGearRecipes.length,45);
-assert.equal(api.professionOfficialReferenceRecipes.length,47,"2 craftable + 45 gear, antitoxin once");
-assert.equal(new Set([...api.professionRecipes,...api.professionOfficialGearRecipes].map(r=>r.id)).size,151,"151 distinct recipes");
+// Integrated with #402: 59 reference-only official equipment and scroll recipes on top of 106 craftable
+assert.equal(api.professionOfficialGearRecipes.length,49);
+assert.equal(api.professionOfficialReferenceRecipes.length,61,"2 craftable + 59 reference rows, antitoxin once");
+const added=api.professionOfficialReferenceRecipes.filter(r=>r.category==="法術卷軸");
+assert.equal(added.length,10);
+for(const [i,[hours,price]] of [[8,15],[8,25],[24,100],[40,150],[80,1000],[200,1500],[320,10000],[400,12500],[480,15000],[960,50000]].entries()){
+ const row=added.find(x=>x.id==="srd52.spell-scroll-"+i);
+ assert.equal(row.hours,hours);assert.equal(row.materialSummary,"抄寫費用 "+price+" GP");assert.equal(row.referenceOnly,true);
+}
+assert.deepEqual(api.professionOfficialRecipes.map(r=>r.id).sort(),["srd52.antitoxin","srd52.potion-of-healing"]);
+assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly).length,59);
+assert.equal(new Set([...api.professionRecipes,...api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly)].map(r=>r.id)).size,165,"165 distinct recipes");
 assert(api.professionOfficialGearRecipes.every(r=>r.referenceOnly&&r.mode==="official"&&/官方/.test(r.sourceLabel)&&!api.professionRecipes.some(x=>x.id===r.id)),"gear reference-only, not craftable/tracked");
 assert.deepEqual(api.professionOfficialRecipes.find(r=>r.id==="srd52.antitoxin").tools,["草藥工具","釀酒工具"]);
 const plate=api.professionOfficialGearRecipes.find(r=>r.id==="srd52.plate-armor");
