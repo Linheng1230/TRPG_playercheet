@@ -3762,25 +3762,22 @@ function renderClassChoices2024(name,lv){
 }
 const HOUSE_LIFE_FEAT_MODE_5R="house-2024-life-no-ability-increase";
 function isHouseLifeFeatChoice5R(v){
- // 擴充專長不套房規生活去 ASI：費倫保留官方 ASI，Doki 生活本身零 ASI。
- if(expansionFeatOf(v?.feat))return false;
- return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&v?.t==="feat"&&(houseP0Enabled()||v.houseFeatMode===HOUSE_LIFE_FEAT_MODE_5R)&&featPurpose5R(featId5R(v.feat))==="life";
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&v?.t==="feat"&&(houseP0Enabled()||(!expansionFeatOf(v.feat)&&v.houseFeatMode===HOUSE_LIFE_FEAT_MODE_5R))&&featPurpose5R(featId5R(v.feat))==="life";
 }
 function isHouseLifeBoonChoice5R(){
- if(expansionFeatOf(S.boon))return false;
  const boon=BOONS.find(x=>x.n===S.boon);
- return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&(houseP0Enabled()||S.houseBoonLifeNoAsi===true)&&!!boon&&featPurpose5R(boon.id)==="life";
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&(houseP0Enabled()||(!boon?.expansion&&S.houseBoonLifeNoAsi===true))&&!!boon&&featPurpose5R(boon.id)==="life";
 }
 function houseLifeFeatUsesAbility5R(id){
  // Only these life feats need the chosen ability for an effect other than increasing the score.
- return ["inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"].includes(id);
+ return ["frhof-2025/enclave-magic","inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"].includes(id);
 }
 function featNeedsAbilityChoice2024(f,v){
  return f?.ab?.length>1&&(!isHouseLifeFeatChoice5R(v)||houseLifeFeatUsesAbility5R(f.id));
 }
 function houseLifeFeatEffectText5R(text){
  // Strip only the leading ability +1 benefit in the house preview, never canonical rule records.
- return String(text||"").replace(/^[^；;]{1,35}\+1(?:\s*\([^)]*\))?[；;]/,"")
+ return String(text||"").replace(/^(?:智力|感知|魅力)(?:[／、](?:智力|感知|魅力))*\s*\+1[。．]\s*/,"").replace(/^[^；;]{1,35}\+1(?:\s*\([^)]*\))?[；;]/,"")
   .replace(/(?:(?:你(?:用|以|由))?(?:本|此)專長提升的?屬性)/g,"本專長選定的屬性");
 }
 function houseLifeFeatRuleText5R(text){
@@ -8266,7 +8263,7 @@ function renderLevel(){
           if(gf.ab.length===1){
            if(!houseLife)html+=`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[gf.ab[0]]} +1 已計入最終屬性${gf.save?`,並獲得${ABN[gf.ab[0]]}豁免熟練`:""}</div>`;
          }else{
-           html+=`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">${houseLife?["ritual-caster","shadow-touched","telepathic"].includes(gf.id)?"施法屬性":"效果使用的屬性":"該專長提升哪項屬性?"}</span>
+           html+=`<div style="margin-top:6px"><span style="font-size:12.5px;color:var(--gold-dim);margin-right:8px">${houseLife?["frhof-2025/enclave-magic","ritual-caster","shadow-touched","telepathic"].includes(gf.id)?"施法屬性":"效果使用的屬性":"該專長提升哪項屬性?"}</span>
              <select data-role="featAb"><option value="">— 選擇 —</option>${gf.ab.map(k=>`<option value="${k}"${v.featAb===k?" selected":""}>${ABN[k]}${houseLife?"":" +1"}</option>`).join("")}</select>
              ${v.featAb?`<span style="font-size:12.5px;color:var(--ok);margin-left:8px">${houseLife?"✔ 已選定屬性":"✔ 已計入"+(gf.save?`,並獲得${ABN[v.featAb]}豁免熟練`:"")}</span>`:`<span style="font-size:12.5px;color:var(--danger);margin-left:8px">尚未選擇</span>`}</div>`;
          }
@@ -11404,7 +11401,7 @@ function importFeatFromReference(id,category){
 }
 
 function gfeatAbilities5R(f){
- if(S.ruleset==="2024"&&!f?.expansion&&gfeatRefFilter.edition==="house"&&featPurpose5R(f?.id)==="life"&&!houseLifeFeatUsesAbility5R(f.id))return [];
+ if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(f?.id)==="life"&&!houseLifeFeatUsesAbility5R(f.id))return [];
  if(f?.id==="ability-score-improvement")return ["str","dex","con","int","wis","cha"];
  return Array.isArray(f?.ab)?f.ab:[];
 }
@@ -11774,7 +11771,7 @@ function renderRef(){
            :id==="ability-score-improvement"
             ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
             :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
-       const effect=S.ruleset==="2024"&&!f.expansion&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
+       const effect=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
        const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">待核</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取（hold）</span>':""}</div>`:"";
        return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"${f.expansion?' data-expansion-feat="1" data-feat-source-key="'+featRefSourceKey5R(f)+'"':""}><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"&&!f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}${badges}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
      }).join(""));
