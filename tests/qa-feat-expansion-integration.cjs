@@ -14,6 +14,18 @@ assert.equal(X.modeAllowed(byEn('Fisherman'), { house: false }), false);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
 assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
+// 載具訓練：未批准替代提案 hold，房規亦不可選，原因明示
+assert.equal(X.modeAllowed(byEn('Vehicle Training'), { house: true }), false);
+assert.match(X.modeBlockReason(byEn('Vehicle Training'), { house: true }), /未批准替代提案，暫不啟用/);
+let rv = X.eligibility(byEn('Vehicle Training'), { ruleset:'2024', house:true, level:8, score:()=>16, ownedFeatIds:new Set(), canCast:true, proficiencies:new Set() });
+assert.equal(rv.ok, false); assert.match(rv.warnings.join(), /既有存檔保留讀取/);
+// 推定選入 8 項：可選（不硬擋）、警告標示
+for (const en of ['Fishy Mutation','Linguist','Adept Chef','Merchant','Trained Blacksmith','Trained Enchanter','Efficient Enchanting','Graceful']) {
+  assert.equal(X.presumedSelection(byEn(en)), true, en);
+  assert.equal(X.modeAllowed(byEn(en), { house: true }), true, en);
+}
+let rp = X.eligibility(byEn('Fishy Mutation'), { ruleset:'2024', house:true, level:8, score:()=>16, ownedFeatIds:new Set(), canCast:true, proficiencies:new Set() });
+assert.equal(rp.ok, true); assert.match(rp.warnings.join(), /推定選入/);
 assert.equal(X.modeAllowed(byEn('Cold Caster'), { ruleset: '2014', house: true }), false);
 
 const ctx = (over = {}) => ({

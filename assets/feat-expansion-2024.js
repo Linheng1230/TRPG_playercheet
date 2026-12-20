@@ -24,7 +24,7 @@ function modeAllowed(feat,{ruleset="2024",house=false}={}){
 function modeBlockReason(feat,{ruleset="2024",house=false}={}){
  if(!feat)return "未知專長";
  if(ruleset!=="2024")return "擴充專長僅適用 2024（5R）";
- if(feat.hold)return "暫停選取：GM 地圖幾何待驗（hold）";
+ if(feat.hold)return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
  if(feat.source!=="frhof-2025"&&!house)return "第三方（Doki）專長僅限房規模式";
  return "";
 }
@@ -35,6 +35,7 @@ function sourceLabel(feat){
   :"第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
 }
 function pendingCheck(feat){return !!feat&&String(feat.d||"").includes("待核")}
+function presumedSelection(feat){return !!feat&&feat.presumed===true}
 /* ctx: {level, score(k)->number|null, ownedFeatIds:Set, canCast:boolean,
  *       proficiencies:Set<string>}。回傳 {ok, reasons[], warnings[]}。 */
 function evalGuard(node,ctx){
@@ -84,6 +85,8 @@ function eligibility(feat,ctx={}){
  const block=modeBlockReason(feat,ctx);
  if(block)reasons.push(block);
  if(feat){
+  if(feat.presumed)warnings.push("推定選入：待與私人26項名單對齊，不影響選取");
+  if(feat.hold)warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
   const g=evalGuard(feat.guard,{level:ctx.level??1,score:ctx.score,ownedFeatIds:ctx.ownedFeatIds,canCast:ctx.canCast,proficiencies:ctx.proficiencies});
   reasons.push(...g.reasons);warnings.push(...g.warnings);
  }
@@ -135,7 +138,7 @@ function manualResourceNotes(feat){
   .map(r=>r.name+"：次數／回復「"+r.uses+"／"+r.recharge+"」未自動計次，請手動記錄");
 }
 const api=Object.freeze({catalog,byId,byName,isExpansionId,modeAllowed,modeBlockReason,sourceLabel,
- pendingCheck,evalGuard,eligibility,LIFE_SLOT_LEVELS,lifeSlotId,lifeFeatOptions,
+ pendingCheck,presumedSelection,evalGuard,eligibility,LIFE_SLOT_LEVELS,lifeSlotId,lifeFeatOptions,
  validateLifeSelections,lifeSelectionsKnown,resourceCounters,manualResourceNotes,ABILITY_ZH});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.FeatExpansion2024=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

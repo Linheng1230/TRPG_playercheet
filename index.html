@@ -11440,7 +11440,7 @@ function filteredGeneralFeats5R(){
    if(gfeatRefFilter.abilities.size&&![...gfeatRefFilter.abilities].some(a=>a==="none"?!abs.length:abs.includes(a)))return false;
 
    const category=GFEAT_CATEGORY_LABEL_5R[f.category]||"";
-   if(q&&!(`${canonicalFeatName5R(f)} ${f.en||""} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""} ${f.expansion&&window.FeatExpansion2024.pendingCheck(f)?"待核":""}`).toLowerCase().includes(q))return false;
+   if(q&&!(`${canonicalFeatName5R(f)} ${f.en||""} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""} ${f.expansion&&window.FeatExpansion2024.pendingCheck(f)?"待核":""}${f.presumed?" 推定選入":""}${f.hold?" 暫停選取":""}`).toLowerCase().includes(q))return false;
    return true;
  });
 }
@@ -11789,7 +11789,7 @@ function renderRef(){
             ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
             :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
        const effect=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
-       const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">待核</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取（hold）</span>':""}</div>`:"";
+       const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">待核</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取（hold）</span>':""}${f.presumed?' · <span data-expansion-presumed="1">推定選入</span>':""}</div>`:"";
        return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"${f.expansion?' data-expansion-feat="1" data-feat-source-key="'+featRefSourceKey5R(f)+'"':""}><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"&&!f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}${badges}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
      }).join(""));
    if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house")h+=renderHouseThirdPartyFeats5R();

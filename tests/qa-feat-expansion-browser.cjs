@@ -22,6 +22,8 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
         total: rows.length, expansion: expansion.length,
         pending: document.querySelectorAll('[data-expansion-pending]').length,
         hold: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/leomunds-renovation"]')?.textContent || '',
+        vehicleHold: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/vehicle-training"]')?.textContent || '',
+        presumed: document.querySelectorAll('[data-expansion-presumed]').length,
         dokiBlocked: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/fisherman"] [data-expansion-blocked]')?.textContent || '',
         coldSemantic: document.querySelector('[data-gfeat-id="frhof-2025/cold-caster"] .damage-semantic')?.dataset.damageType || '',
         overflow: document.body.scrollWidth - innerWidth,
@@ -41,6 +43,8 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 60);
     assert.equal(ref.pending, 3);
     assert.match(ref.hold, /暫停選取/);
+    assert.match(ref.vehicleHold, /暫停選取/); assert.match(ref.vehicleHold, /未批准替代提案/);
+    assert.equal(ref.presumed, 8, '推定選入標示 8 項');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);

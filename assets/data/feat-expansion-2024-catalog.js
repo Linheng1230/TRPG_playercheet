@@ -2,7 +2,7 @@
    功效為本站自撰精簡摘要（非逐字翻譯）；2026-12-20 已以公開來源逐項核對數字；僅 3 項仍標「待核」（翡翠結社雛鳥免費施展來源衝突、散塔林打手先攻優勢範圍、迷鎖觸碰者效應表）。
    guard AST 節點：all/any/ability/level_at_least/trait/feature/proficiency；前置專長、體型、速度等無法表達者以 trait 標記並註明。
    lifeSlotAllowed 僅 Doki 生活 4 項為 true（房規生活槽、零 ASI）；費倫生活用途 4 項走官方槽並保留官方 ASI。
-   費倫官方與房規皆可選；Doki 僅房規模式。Leomund's Renovation hold:true 不可選（GM 地圖幾何待驗）。
+   費倫官方與房規皆可選；Doki 僅房規模式。Leomund's Renovation、Vehicle Training hold:true 不可選（前者 GM 地圖幾何待驗；後者為未批准替代提案、暫不啟用）。推定選入 8 項標 presumed:true，待與私人 26 項名單對齊。
    本檔由 index.html 載入，執行期併入起源/一般/恩惠選項池（assets/feat-expansion-2024.js）。 */
 window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
 [
@@ -2022,10 +2022,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "你可在水下呼吸長達 4 小時，之後需換氣。在最黑暗混濁的非魔法遮蔽水域中，你仍可清楚看見 20 呎內事物。",
+ "d": "你可在水下呼吸長達 4 小時，之後需換氣。在最黑暗混濁的非魔法遮蔽水域中，你仍可清楚看見 20 呎內事物。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/linguist",
@@ -2048,10 +2049,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "習得兩門自選語言。你可製作書面密碼；他人除非你教授、智力檢定成功（DC＝你的智力值＋熟練加值）或使用魔法，否則無法破解。學習新語言的時間與花費減半。聆聽不懂的語言 1 小時以上，可掌握其大意。",
+ "d": "習得兩門自選語言。你可製作書面密碼；他人除非你教授、智力檢定成功（DC＝你的智力值＋熟練加值）或使用魔法，否則無法破解。學習新語言的時間與花費減半。聆聽不懂的語言 1 小時以上，可掌握其大意。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/vehicle-training",
@@ -2074,10 +2076,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "獲得陸地、海上或空中載具之一的熟練（自選）；操作所選載具時先攻擲骰具優勢。可重複選取本專長，每次須選不同載具類型。",
+ "d": "【hold：未批准替代提案，暫不啟用】獲得陸地、海上或空中載具之一的熟練（自選）；操作所選載具時先攻擲骰具優勢。可重複選取本專長，每次須選不同載具類型。",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "hold": true,
+ "holdReason": "未批准替代提案，暫不啟用"
 },
 {
  "id": "third-party/doki-v9.1/adept-chef",
@@ -2100,10 +2104,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "廚師工具專精；以廚師工具烹飪與備餐的擲骰具優勢，並可用廚師工具如煉金用品或草藥工具般釀製藥水。特殊餐點：1 小時＋1 gp 材料製 8 份不腐壞口糧；8 小時＋50 gp 製 1 份不腐壞魔法食物，食用 6 秒後至下次短休可噴吐火焰箭或冷凍射線戲法；16 小時＋100 gp 製 1 份不腐壞魔法食物，食用 1 分鐘後至下次長休所有豁免具劣勢。",
+ "d": "廚師工具專精；以廚師工具烹飪與備餐的擲骰具優勢，並可用廚師工具如煉金用品或草藥工具般釀製藥水。特殊餐點：1 小時＋1 gp 材料製 8 份不腐壞口糧；8 小時＋50 gp 製 1 份不腐壞魔法食物，食用 6 秒後至下次短休可噴吐火焰箭或冷凍射線戲法；16 小時＋100 gp 製 1 份不腐壞魔法食物，食用 1 分鐘後至下次長休所有豁免具劣勢。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/merchant",
@@ -2141,10 +2146,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "你的事業在經營事業停工活動擲骰 +10（與他人同專長不疊加）。販售商品時的欺瞞、威嚇、說服檢定 +5。與不信任你的生物議價時，可作魅力檢定對抗 GM 設定 DC（不受優勢／劣勢影響）；成功則對方想起你的好名聲而更願信任你。",
+ "d": "你的事業在經營事業停工活動擲骰 +10（與他人同專長不疊加）。販售商品時的欺瞞、威嚇、說服檢定 +5。與不信任你的生物議價時，可作魅力檢定對抗 GM 設定 DC（不受優勢／劣勢影響）；成功則對方想起你的好名聲而更願信任你。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/trained-blacksmith",
@@ -2171,10 +2177,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "1 級即可製作普通稀有度魔法物品。製作單件非魔法武器、盾牌或護甲的總花費減半。製作魔法武器、盾牌或護甲時，每增量進度 +25 gp。",
+ "d": "1 級即可製作普通稀有度魔法物品。製作單件非魔法武器、盾牌或護甲的總花費減半。製作魔法武器、盾牌或護甲時，每增量進度 +25 gp。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/trained-enchanter",
@@ -2205,10 +2212,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "1 級即可製作普通稀有度魔法物品。製作法術卷軸時每增量進度 +25 gp；製作魔法法器或法袍時每增量進度 +25 gp。",
+ "d": "1 級即可製作普通稀有度魔法物品。製作法術卷軸時每增量進度 +25 gp；製作魔法法器或法袍時每增量進度 +25 gp。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/efficient-enchanting",
@@ -2236,10 +2244,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "製作魔法物品或火器時，每增量金幣進度加倍。魔法物品製作表與原始／進階火器表的製作金幣花費降低 10%。",
+ "d": "製作魔法物品或火器時，每增量金幣進度加倍。魔法物品製作表與原始／進階火器表的製作金幣花費降低 10%。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 },
 {
  "id": "third-party/doki-v9.1/graceful",
@@ -2267,9 +2276,10 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "獲得隱匿熟練。落在困難地形時維持站立的豁免具優勢。若你受過該護甲訓練，穿中型或重型護甲不使敏捷（隱匿）檢定具劣勢。",
+ "d": "獲得隱匿熟練。落在困難地形時維持站立的豁免具優勢。若你受過該護甲訓練，穿中型或重型護甲不使敏捷（隱匿）檢定具劣勢。【推定選入：待與私人26項名單對齊】",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "presumed": true
 }
 ]);

@@ -81,8 +81,16 @@ const dokiLife = feats.filter(f => f.source === 'doki-v9.1' && f.purpose === 'li
 assert.equal(dokiLife.length, 4, 'Doki 生活 4 項');
 for (const f of dokiLife) assert.equal(f.asiBonus, 0, `${f.id} Doki 生活零 ASI`);
 
-// hold 標記僅 Leomund's Renovation
+// hold：Leomund's Renovation（地圖幾何）+ Vehicle Training（未批准替代提案，暫不啟用）
 const held = feats.filter(f => f.hold);
-assert.deepEqual(held.map(f => f.en), ["Leomund's Renovation"], 'hold 僅李歐蒙的擴建');
+assert.deepEqual(held.map(f => f.en).sort(), ["Leomund's Renovation", 'Vehicle Training'].sort(), 'hold 兩項');
+const vt = feats.find(f => f.en === 'Vehicle Training');
+assert.match(vt.holdReason, /未批准替代提案/); assert.match(vt.d, /未批准替代提案，暫不啟用/);
+// 推定選入 8 項（待與私人26項名單對齊），不含載具訓練
+const presumed = feats.filter(f => f.presumed);
+assert.deepEqual(presumed.map(f => f.en).sort(),
+  ['Adept Chef','Efficient Enchanting','Fishy Mutation','Graceful','Linguist','Merchant','Trained Blacksmith','Trained Enchanter'].sort(),
+  '推定選入 8 項');
+for (const f of presumed) { assert.match(f.d, /推定選入：待與私人26項名單對齊/, f.en); assert.ok(!f.hold, f.en); }
 
 console.log(`OK feat-expansion catalog: ${feats.length} 筆, life ${life.length}, 待核 ${feats.filter(f => f.d.includes('待核')).length} 筆`);
