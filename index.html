@@ -3006,7 +3006,7 @@ function expansionGrantNotes(feat,v=null){
   if(g.kind==="resistance"){
    if(Array.isArray(g.value))out.push("抗性："+g.value.map(x=>DMG[x]||x).join("、")+"傷害");
    else if(g.value==="all-except-force")out.push("抗性：重傷（生命值半數以下）時除力場外所有傷害（條件觸發，手動判定）");
-   else out.push("抗性："+g.value+"（待核，手動判定）");
+   else out.push("抗性："+g.value+"（手動判定）");
   }
   if(g.kind==="immunity")out.push("免疫："+(Array.isArray(g.value)?g.value:[g.value]).map(x=>({"poison-damage":"毒素傷害","poisoned":"中毒狀態","frightened":"恐慌狀態"}[x]||x)).join("、"));
   if(g.kind==="speed"){
@@ -3020,13 +3020,13 @@ function expansionGrantNotes(feat,v=null){
    if(g.heal)out.push("觸發時回復 "+g.heal+" 點生命值（手動結算）");
    if(g.temporary)out.push("臨時生命值 "+g.temporary+(g.emanationFeet?"（"+g.emanationFeet+" 呎靈光）":"")+"（手動結算）");
   }
-  if(g.kind==="choice"&&g.of==="resistance")out.push("自選傷害抗性："+(v?.featResistance||"尚未選擇")+"（可選類型待核）");
-  if(g.kind==="choice"&&g.of==="telepathy")out.push("心靈感應（距離待核，手動判定）");
-  if(g.kind==="choice"&&g.of==="polymorph")out.push("變形：挑戰等級 "+g.maxCR+" 以下野獸／人形／怪獸（動作、持續、次數待核，手動判定）");
+  if(g.kind==="choice"&&g.of==="resistance")out.push("自選傷害抗性："+(v?.featResistance||"尚未選擇")+"（酸／寒冷／火焰／閃電／毒素擇一）");
+  if(g.kind==="choice"&&g.of==="telepathy")out.push("心靈感應 120 呎（手動判定）");
+  if(g.kind==="choice"&&g.of==="polymorph")out.push("變形：挑戰等級 "+g.maxCR+" 以下野獸／人形／怪獸（魔法動作，1 小時，每長休 1 次，手動判定）");
   if(g.kind==="spell"&&g.spell==="any-1st-level-sorcerer")out.push("每長休一次不耗法術位施展任一 1 環術士法術（施展當下選擇，手動記錄）");
  }
  out.push(...(window.FeatExpansion2024?.manualResourceNotes(feat)||[]));
- if(window.FeatExpansion2024?.pendingCheck(feat))out.push("本專長含待核機制，數字以授權文本核對後為準");
+ if(window.FeatExpansion2024?.pendingCheck(feat))out.push("部分細節以書面規則為準");
  return out;
 }
 function ownedFeatIds2024(excludeLv=null){
@@ -3508,8 +3508,8 @@ function featExtraUI2024(v){
  if(fid==="keen-mind")h+=sel("featUpgrade","技能提升",["奧秘","歷史","調查","自然","宗教"]);
  if(fid==="observant")h+=sel("featUpgrade","技能提升",["洞悉","調查","察覺"]);
  if(fid==="weapon-master")h+=sel("featMasteryWeapon","精通武器",WEAPONS.filter(weaponProf).map(x=>x[1]));
- if(fid==="frhof-2025/dragonscarred")h+=sel("featResistance","傷害抗性（可選類型待核）",CLASS_DAMAGE_TYPES_2024);
- if(fid==="frhof-2025/zhentarim-tactics")h+=sel("featExpertise","專精技能（更換時機待核）",ALL_SKILLS);
+ if(fid==="frhof-2025/dragonscarred")h+=sel("featResistance","傷害抗性（酸／寒冷／火焰／閃電／毒素擇一）",CLASS_DAMAGE_TYPES_2024);
+ if(fid==="frhof-2025/zhentarim-tactics")h+=sel("featExpertise","專精技能（長休後可更換）",ALL_SKILLS);
  if(fid==="third-party/doki-v9.1/adept-repairman"){
   const got=Array.isArray(v.featTools)?v.featTools:[];
   h+='<div style="margin-top:7px"><span style="font-size:12px;color:var(--gold-dim)">工具專精（'+got.length+'/2）</span><div class="skill-grid">'
@@ -5497,7 +5497,7 @@ function featGrantedSpells(options={}){
      if(g.abilityChoice){
       const st=Object.values(S.originFeatChoices||{}).find(x=>x?.feat===feat.n);
       notes.push("施法屬性："+(st?.picks?.[0]||"自智力／感知／魅力擇一（待選）"));
-     }else if(feat.id==="frhof-2025/cold-caster")notes.push("施法屬性："+(v?.featAb?ABN[v.featAb]:"同本專長提升屬性（待選）")+"（待核）");
+     }else if(feat.id==="frhof-2025/cold-caster")notes.push("施法屬性："+(v?.featAb?ABN[v.featAb]:"同本專長提升屬性（待選）"));
      else if(g.note)notes.push(g.note);
      else if(!g.cantrip||feat.source==="doki-v9.1")notes.push("施法屬性依專長說明／DM 確認（摘要未明示）");
      add(sp.n,"專長 · "+feat.n+"（"+source+"）",notes.join("；"));
@@ -5775,7 +5775,7 @@ function languageRuleState(){
     for(const g of feat.grants||[]){
      if(g.kind==="language"&&g.value==="draconic")addFixed("專長 · "+feat.n,["龍語"]);
      if(g.kind==="language"&&g.value==="thieves-cant")addFixed("專長 · "+feat.n,["盜賊黑話"]);
-     if(g.kind==="language"&&g.value==="understand-all")addFixed("專長 · "+feat.n,["理解任何語言（心靈感應距離待核）"]);
+     if(g.kind==="language"&&g.value==="understand-all")addFixed("專長 · "+feat.n,["理解任何語言（心靈感應 120 呎）"]);
      if(g.kind==="choice"&&g.of==="language")slots.push({k:"expansion-lang-"+feat.id,label:feat.n+"額外語言",source:"專長 · "+feat.n,pool:extra});
     }
    }
@@ -11462,8 +11462,8 @@ function renderGeneralFeatQuick5R(){
    <div class="ref-quick-tools"><input id="gfeatRefQ" value="${escFeatureHTML(gfeatRefFilter.q)}" placeholder="搜尋專長、先決條件或效果…"></div>
    <div class="ref-quick-row"><span class="ref-quick-label">來源</span><div class="ref-quick-chips">${sourceButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">用途分類</span><div class="ref-quick-chips">${purposeButtons}</div></div>
-   ${gfeatRefFilter.edition==="house"?`<p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。從房規版選取的《玩家手冊》生活專長不增加屬性值；費倫擴充專長保留官方屬性加值，Doki 專長僅房規可選（生活槽為 4/8/12/16 級既有名額、零屬性加值）；用途分類本身不新增免費專長名額。標「待核」者機制數字尚未核對授權文本。</p>`:
-   `<p class="ref-quick-note">2024 官方版：保留《玩家手冊》2024 與費倫擴充的專長能力與取得規則；Doki 第三方專長僅房規模式可選，此處僅供查閱。標「待核」者機制數字尚未核對授權文本。</p>`}
+   ${gfeatRefFilter.edition==="house"?`<p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。從房規版選取的《玩家手冊》生活專長不增加屬性值；費倫擴充專長保留官方屬性加值，Doki 專長僅房規可選（生活槽為 4/8/12/16 級既有名額、零屬性加值）；用途分類本身不新增免費專長名額。標「待核」者部分細節以書面規則為準，不影響選取。</p>`:
+   `<p class="ref-quick-note">2024 官方版：保留《玩家手冊》2024 與費倫擴充的專長能力與取得規則；Doki 第三方專長僅房規模式可選，此處僅供查閱。標「待核」者部分細節以書面規則為準，不影響選取。</p>`}
    <div class="ref-quick-row"><span class="ref-quick-label">取得類型</span><div class="ref-quick-chips">${categoryButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">相關屬性（可複選）</span><div class="ref-quick-chips">${abilityButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">資格</span><div class="ref-quick-chips"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> 只顯示目前符合資格的通用專長</label></div></div>

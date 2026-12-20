@@ -1,5 +1,5 @@
 /* 擴充專長資料（2024）：費倫《Heroes of Faerûn》34 項 + Doki v9.1 第三方 17 項。
-   功效為本站自撰精簡摘要（非逐字翻譯）；標「待核」者為公開來源未能確認的機制數字，啟用前須核對授權文本。
+   功效為本站自撰精簡摘要（非逐字翻譯）；2026-12-20 已以公開來源逐項核對數字；僅 3 項仍標「待核」（翡翠結社雛鳥免費施展來源衝突、散塔林打手先攻優勢範圍、迷鎖觸碰者效應表）。
    guard AST 節點：all/any/ability/level_at_least/trait/feature/proficiency；前置專長、體型、速度等無法表達者以 trait 標記並註明。
    lifeSlotAllowed 僅 Doki 生活 4 項為 true（房規生活槽、零 ASI）；費倫生活用途 4 項走官方槽並保留官方 ASI。
    費倫官方與房規皆可選；Doki 僅房規模式。Leomund's Renovation hold:true 不可選（GM 地圖幾何待驗）。
@@ -27,7 +27,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "習得龍語。以魔法動作令一名生物作感知豁免（DC 公式待核，推定 8＋熟練加值＋感知調整值），失敗則恐慌至其下一回合結束（距離待核）。你令生物陷入恐慌時可獲得英雄激勵（次數限制待核，公開評測稱每休一次）。",
+  "d": "習得龍語。以魔法動作令 30 呎內可見生物作感知豁免（DC＝8＋熟練加值＋感知調整值），失敗則恐慌至你的下一回合結束，成功或效果結束後 24 小時內免疫。你造成恐慌時若無英雄激勵可獲得之，每短休或長休一次。",
   "grants": [
    {
     "kind": "language",
@@ -38,7 +38,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "heroic-inspiration-on-frighten",
     "name": "恐慌換取英雄激勵",
-    "uses": "待核（疑每休1次）",
+    "uses": "1（短休或長休回復）",
     "recharge": "rest"
    }
   ],
@@ -65,12 +65,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "可施展與動物交談（次數／是否僅儀式待核）。你使用協助動作時，可與 5 呎內一名盟友交換位置（是否需盟友自願待核）。",
+  "d": "與動物交談恆常備妥，以法術位施展（儀式施展持續 8 小時；免費施展有無待核）。協助動作時可與 5 呎內自願盟友交換位置，不引發藉機攻擊，盟友失能時不可。",
   "grants": [
    {
     "kind": "spell",
     "spell": "speak-with-animals",
-    "note": "施展方式待核"
+    "note": "恆常備妥，法術位施展；儀式 8 小時"
    }
   ],
   "resources": [],
@@ -97,7 +97,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "習得盜賊黑話與一項自選樂器熟練。協助動作協助攻擊時，目標盟友可在你 30 呎內（不需貼近敵人，細節待核）。",
+  "d": "習得盜賊黑話與一項自選樂器熟練。協助盟友攻擊時，被干擾的敵人可在你 30 呎內（須能看見或聽見你），不需貼近。",
   "grants": [
    {
     "kind": "language",
@@ -134,14 +134,14 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "你造成重擊時可給予英雄激勵（對象與次數待核）。你 5 呎內盟友被敵人命中後，你對該敵人的下一次攻擊檢定具優勢（時限待核）。",
+  "d": "你造成重擊時每回合一次，可令 30 呎內能看見或聽見你且無英雄激勵的一名盟友獲得英雄激勵。你看見的敵人傷害你 5 呎內盟友後，你在下一回合結束前對該敵人的下一次攻擊檢定具優勢。",
   "grants": [],
   "resources": [
    {
     "id": "heroic-inspiration-on-crit",
     "name": "重擊給予英雄激勵",
-    "uses": "待核",
-    "recharge": "待核"
+    "uses": "每回合1次",
+    "recharge": "turn"
    }
   ],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -167,7 +167,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "自洞悉、表演、說服擇一獲得熟練。擲先攻時可令數名盟友獲得英雄激勵，每次長休一次（人數與距離待核）。",
+  "d": "自洞悉、表演、說服擇一獲得熟練。擲先攻且未失能時，令 30 呎內可見、數量等於熟練加值的生物獲得英雄激勵，每長休一次。",
   "grants": [
    {
     "kind": "choice",
@@ -256,7 +256,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "可用反應阻止 5 呎內盟友被推拉位移（觸發與限制待核）。你維持預備動作期間，對你的攻擊檢定具劣勢（細節待核）。",
+  "d": "可用反應阻止 5 呎內盟友被推拉位移（盟友失能時不可）。你使用預備動作後、下一回合開始前，下一次對你的攻擊檢定具劣勢。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -282,7 +282,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "你的藉機攻擊傷害骰擲兩次取高。擲先攻時可消耗英雄激勵，令你與盟友先攻檢定具優勢（盟友範圍與人數待核）。",
+  "d": "你的藉機攻擊傷害骰擲兩次取任一。擲先攻時可消耗英雄激勵，令你與所有盟友先攻檢定具優勢（範圍待核）。",
   "grants": [],
   "resources": [
    {
@@ -319,7 +319,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。習得冷凍射線戲法（施法屬性同所選屬性，待核）。你造成寒冷傷害的攻擊命中後，目標下一次豁免檢定減 1d4（時限與疊加待核）。",
+  "d": "智力／感知／魅力 +1。習得冷凍射線戲法（已有則改學另一法師戲法），施法屬性同所提升屬性。每回合一次，攻擊命中並造成寒冷傷害時，目標在你的下一回合結束前的下一次豁免檢定減 1d4。",
   "grants": [
    {
     "kind": "spell",
@@ -359,12 +359,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "體質或魅力 +1。獲得一項自選傷害抗性（可選類型待核）。你作攻擊或魔法動作的回合，可將拜龍教入門者的恐慌效應改以附贈動作使用（限制待核）。",
+  "d": "體質或魅力 +1。自酸、寒冷、火焰、閃電、毒素擇一獲得抗性。你的回合以攻擊或魔法動作造成傷害後，可用附贈動作使用拜龍教入門者的恐慌效應。",
   "grants": [
    {
     "kind": "choice",
     "of": "resistance",
-    "options": "待核",
+    "options": ["acid","cold","fire","lightning","poison"],
     "count": 1
    }
   ],
@@ -401,12 +401,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。影響野獸的檢定具優勢。習得野獸感官，且施展時不需專注（次數／法術位方式待核）。",
+  "d": "智力／感知／魅力 +1。影響野獸的檢定具優勢。野獸感官恆常備妥：每長休一次免法術位施展且不需專注，亦可用法術位施展（需專注如常），施法屬性同所提升屬性。",
   "grants": [
    {
     "kind": "spell",
     "spell": "beast-sense",
-    "note": "免專注；施展方式待核"
+    "note": "每長休1次免法術位且免專注；法術位施展需專注"
    }
   ],
   "resources": [],
@@ -436,13 +436,13 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "敏捷或魅力 +1。你撤離（Disengage）時移動忽略困難地形。你的攻擊命中時可令目標下一次豁免檢定具劣勢，每長休可用數次（推定熟練加值次，待核）。",
+  "d": "敏捷或魅力 +1。你撤離時移動忽略困難地形。攻擊命中時可迫使目標作感知豁免（DC＝8＋熟練加值＋所提升屬性調整值），失敗則豁免檢定具劣勢至你的下一回合結束；每長休可用熟練加值次。",
   "grants": [],
   "resources": [
    {
     "id": "flustering-strike",
     "name": "命中令豁免劣勢",
-    "uses": "待核（疑熟練加值）",
+    "uses": "熟練加值",
     "recharge": "long-rest"
    }
   ],
@@ -473,13 +473,13 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。每長休一次，可不耗法術位施展任一 1 環術士法術（施展當下選擇）；等級提升後以 2 環、3 環升環施展（門檻等級待核）。",
+  "d": "智力／感知／魅力 +1。每長休一次，以魔法動作不耗法術位施展任一施法時間 1 動作的 1 環術士法術（施展當下選擇）；11 級起視同 2 環、17 級起視同 3 環法術位。",
   "grants": [
    {
     "kind": "spell",
     "spell": "any-1st-level-sorcerer",
     "freeCasts": 1,
-    "upcast": "待核"
+    "upcast": "11級2環、17級3環"
    }
   ],
   "resources": [
@@ -521,7 +521,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "敏捷或魅力 +1。受你協助的盟友攻擊的目標，其下一次豁免檢定具劣勢。你成功豁免恐慌或麻痺時，可令一名盟友也作該豁免（距離與時機待核）。",
+  "d": "敏捷或魅力 +1。受你協助的盟友攻擊的敵人，在你的下一回合開始前的第一次豁免檢定具劣勢。你以豁免解除自身恐慌或麻痺時，可令 30 呎內可見且具相同狀態的一名盟友該狀態立即結束。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -555,7 +555,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "力量或魅力 +1。每長休一次，以附贈動作展開旗幟效應 1 分鐘：範圍內盟友可用反應自倒地起身，且免疫附身、魅惑與恐慌，已受影響者更易解除（範圍與解除機制待核）。",
+  "d": "力量或魅力 +1。每長休一次，以附贈動作選 60 呎內能看見你的至多 3 名生物，持續 1 分鐘或至你失能：目標可用反應自倒地起身，且不能被附身、不能獲得魅惑或恐慌；已受該狀態影響者對新豁免具優勢（不直接解除）。",
   "grants": [],
   "resources": [
    {
@@ -592,7 +592,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。你被法術命中或對法術豁免失敗時擲 d20 觸發隨機迷鎖效應（完整效應表待核，不在此重製）。觸發次數限制待核。",
+  "d": "智力／感知／魅力 +1。法術攻擊命中你或你對法術豁免失敗時，可用反應擲 d20 觸發隨機迷鎖效應（效應表待核），每長休可用熟練加值次；表內豁免 DC＝8＋熟練加值＋所提升屬性調整值。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -627,7 +627,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "力量／感知／魅力 +1。自倒地起身僅需 5 呎移動。你與貼近盟友的力量豁免檢定具優勢（盟友距離待核）。",
+  "d": "力量／感知／魅力 +1。自倒地起身僅需 5 呎移動。你與 5 呎內一名未失能盟友相鄰時，雙方力量豁免檢定具優勢。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -670,11 +670,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "dex"
   ],
   "asiBonus": 1,
-  "d": "力量或敏捷 +1。以附贈動作令盟友獲得臨時生命值（數值公式待核，公開評測約 10 點），每長休數次（推定熟練加值次，待核）。你處於重傷（生命值半數以下）時攻擊檢定具優勢。",
+  "d": "力量或敏捷 +1。以附贈動作令 30 呎內可見的一名盟友（不能選自己）獲得 2d6＋所提升屬性調整值點臨時生命值，每長休可用熟練加值次。你重傷（生命值半數以下）時攻擊檢定具優勢。",
   "grants": [
    {
     "kind": "hp",
-    "temporary": "待核（約10）",
+    "temporary": "2d6+所提升屬性調整值",
     "target": "ally"
    }
   ],
@@ -682,7 +682,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "encourage-ally",
     "name": "鼓舞盟友臨時生命",
-    "uses": "待核（疑熟練加值）",
+    "uses": "熟練加值",
     "recharge": "long-rest"
    }
   ],
@@ -731,7 +731,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。你施展造成光耀傷害的法術時，可消耗 2 枚生命骰，將其擲骰總和加到該法術一次傷害擲骰。你的法術忽略光耀傷害抗性（是否及於免疫待核）。",
+  "d": "智力／感知／魅力 +1。每回合一次，法術造成光耀傷害時可消耗至多 2 枚生命骰，將其擲骰總和加到該法術一次傷害擲骰。你的光耀傷害忽略抗性，但不忽略免疫。",
   "grants": [],
   "resources": [
    {
@@ -767,7 +767,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "dex"
   ],
   "asiBonus": 1,
-  "d": "力量或敏捷 +1。盟友攻擊被你擒抱的生物具優勢。你綑綁受制目標更為牢固，且威嚇敵對生物的檢定更有利（具體加值／優勢待核）。",
+  "d": "力量或敏捷 +1。盟友攻擊被你擒抱的生物具優勢。你以鎖鏈、手銬或繩索綑綁目標時，掙脫或掙斷 DC 加你的熟練加值。敵對態度不使你影響該生物的魅力（威嚇）檢定具劣勢。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -801,14 +801,14 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "敏捷或魅力 +1。5 呎內生物攻擊你時，你可對其作藉機攻擊（次數限制待核）。你擁有一項可更換的專精（更換時機待核，推定長休後）。",
+  "d": "敏捷或魅力 +1。5 呎內生物以近戰攻擊命中你後，你可立即對其作藉機攻擊。每次長休後選一項已熟練技能獲得專精，持續至下次長休，可更換。",
   "grants": [
    {
     "kind": "choice",
     "of": "skill",
     "expertise": true,
     "changeable": true,
-    "note": "更換時機待核"
+    "note": "長休後可更換"
    }
   ],
   "resources": [],
@@ -842,7 +842,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1（上限 30，待核）。敵人生命值降至 0 時，你下一次攻擊檢定具優勢。你重傷時，每回合一次攻擊命中額外造成等於熟練加值的傷害（傷害類型待核）。",
+  "d": "任一屬性 +1（上限 30）。你看見的敵人生命值降至 0 時，你在下一回合結束前的下一次攻擊檢定具優勢。你重傷時，每回合一次攻擊可額外造成等於熟練加值的傷害，類型同該次攻擊。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -911,7 +911,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。你能理解任何語言並具心靈感應（距離待核）。你影響敵對生物的檢定不因敵對而具劣勢（表演增益細節待核）。",
+  "d": "智力／感知／魅力 +1。你能理解所聞語言、所見手語與文字的字面意義，並具 120 呎心靈感應。你影響敵對生物的檢定不因敵對而具劣勢。",
   "grants": [
    {
     "kind": "language",
@@ -920,7 +920,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "kind": "choice",
     "of": "telepathy",
-    "note": "距離待核"
+    "note": "120 呎"
    }
   ],
   "resources": [],
@@ -989,7 +989,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1。每長休一次，你造成光耀傷害的一次傷害擲骰取最大值。被你殺死的生物不能被喚起為不死生物（細節待核）。",
+  "d": "任一屬性 +1。每長休一次，你造成光耀傷害的一次傷害擲骰每顆取最大值。被你降至 0 生命值的生物不能成為不死生物。",
   "grants": [],
   "resources": [
    {
@@ -1026,7 +1026,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。你可變形為挑戰等級 10 以下的野獸、人形或怪獸，並獲得其生命值作為臨時生命值（動作、持續時間與次數待核）。",
+  "d": "智力／感知／魅力 +1。每長休一次，以魔法動作變形為挑戰等級 10 以下的野獸、人形或怪獸，持續 1 小時，獲得等於該形態生命值加 20 的臨時生命值；臨時生命值耗盡或再用魔法動作可提前結束。",
   "grants": [
    {
     "kind": "choice",
@@ -1037,15 +1037,15 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
      "humanoid",
      "monstrosity"
     ],
-    "note": "動作/持續/次數待核"
+    "note": "魔法動作，持續1小時，每長休1次"
    }
   ],
   "resources": [
    {
     "id": "fluid-forms",
     "name": "變形",
-    "uses": "待核",
-    "recharge": "待核"
+    "uses": "1",
+    "recharge": "long-rest"
    }
   ],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -1078,7 +1078,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1。每輪一次，你豁免檢定失敗時可重擲（是否需反應、須否接受新結果待核）。",
+  "d": "任一屬性 +1。你豁免檢定失敗時可重擲，必須採用新結果；使用後至你的下一回合開始才能再用。",
   "grants": [],
   "resources": [
    {
@@ -1118,7 +1118,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1。你免疫毒素傷害與中毒狀態。每回合一次，你造成毒素傷害的一次傷害擲骰取最大值（範圍待核）。",
+  "d": "任一屬性 +1。你免疫毒素傷害與中毒狀態。每回合一次，你造成毒素傷害時，該次毒素傷害骰每顆取最大值（其他傷害類型不取）。",
   "grants": [
    {
     "kind": "immunity",
@@ -1156,13 +1156,13 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。習得強化版奧圖迷舞（細節待核），每長休可免費施展一次（亦可用法術位施展與否待核）；另有鼓舞舞蹈／解放之歌增益（細節待核）。",
+  "d": "智力／感知／魅力 +1。奧圖迷舞恆常備妥，每長休一次免法術位施展，亦可用法術位施展；施展時不需法術成分，受傷不中斷其專注。被其魅惑的生物不能施展含言語成分的法術。",
   "grants": [
    {
     "kind": "spell",
     "spell": "ottos-irresistible-dance",
     "freeCasts": 1,
-    "note": "強化細節待核"
+    "note": "免成分；受傷不中斷專注"
    }
   ],
   "resources": [
@@ -1198,7 +1198,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "魅力 +1。你免疫恐慌。獲得威嚇熟練與專精。可用反應令已恐慌的生物逃離你（豁免、次數與持續待核）。",
+  "d": "魅力 +1。你免疫恐慌，獲得威嚇熟練與專精。已恐慌的生物在你 60 呎內開始其回合且你能看見時，可用反應迫其作感知豁免（DC＝8＋熟練加值＋魅力調整值），失敗則該回合以最快方式遠離你；每短休或長休一次。",
   "grants": [
    {
     "kind": "immunity",
@@ -1216,8 +1216,8 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "flee-fools",
     "name": "反應驅散恐慌者",
-    "uses": "待核",
-    "recharge": "待核"
+    "uses": "1",
+    "recharge": "short-or-long-rest"
    }
   ],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -1247,13 +1247,13 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "體質／感知／魅力 +1。你可展開 30 呎明亮光照靈光（啟動動作待核）；靈光內你與盟友在你回合開始時獲得 10 點臨時生命值（是否含自身與上限待核）。",
+  "d": "體質／感知／魅力 +1。以附贈動作展開 30 呎明亮光照靈光，無次數與時長上限，至你解除、死亡或失能；與法術黑暗重疊時驅散該法術。你的每回合開始時，你與靈光內可見盟友各獲得 10 點臨時生命值。",
   "grants": [
    {
     "kind": "hp",
     "temporary": 10,
     "emanationFeet": 30,
-    "note": "啟動動作待核"
+    "note": "附贈動作啟動"
    }
   ],
   "resources": [],
@@ -1297,11 +1297,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1。你具閃電或雷鳴抗性（擇一或兩者待核），重傷時該抗性變為免疫。生物對你造成閃電／雷鳴傷害的法術豁免具劣勢。",
+  "d": "智力／感知／魅力 +1。你具閃電與雷鳴抗性，重傷時該抗性變為免疫。生物對你造成閃電／雷鳴傷害的法術豁免具劣勢。",
   "grants": [
    {
     "kind": "resistance",
-    "value": "lightning-or-thunder（待核）",
+    "value": "lightning-and-thunder",
     "condition": "bloodied→immunity"
    }
   ],
@@ -1336,7 +1336,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1。你具寒冷與黯蝕抗性。敵人生命值降至 0 時可用反應回復 50 點生命值，每休一次（短休或長休待核）。",
+  "d": "任一屬性 +1。你具寒冷與黯蝕抗性。120 呎內敵人生命值降至 0 時，可用反應回復 50 點生命值，每短休或長休一次。",
   "grants": [
    {
     "kind": "resistance",
@@ -1355,7 +1355,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
     "id": "siphon-life",
     "name": "汲取生命",
     "uses": "1",
-    "recharge": "rest（待核）"
+    "recharge": "short-or-long-rest"
    }
   ],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"

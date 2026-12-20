@@ -73,8 +73,8 @@ for (const f of feats.filter(x => x.source === 'frhof-2025' && x.category !== 'o
 for (const f of feats) {
   assert.ok(!f.d.includes('英雄啟示') && !f.d.includes('借機攻擊'), `${f.id} 術語`);
 }
-// 待核保留 31 筆
-assert.equal(feats.filter(f => f.d.includes('待核')).length, 31, '待核 31 筆');
+// 待核保留 3 筆（翡翠免費施展衝突、散塔林範圍、迷鎖效應表）
+assert.equal(feats.filter(f => f.d.includes('待核')).length, 3, '待核 3 筆');
 
 // Doki 生活 4 項零 ASI
 const dokiLife = feats.filter(f => f.source === 'doki-v9.1' && f.purpose === 'life');

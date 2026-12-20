@@ -80,6 +80,6 @@ assert.equal(X.resourceCounters(byEn('Spellfire Spark'))[0].max, 'pb');
 assert.equal(X.resourceCounters(byEn('Cult of the Dragon Initiate')).length, 0);
 assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1);
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
-assert.equal(F.filter(f => X.pendingCheck(f)).length, 31);
+assert.equal(F.filter(f => X.pendingCheck(f)).length, 3);
 
 console.log('OK feat-expansion integration (module): 51 筆, 模式/guard/生活槽/資源');

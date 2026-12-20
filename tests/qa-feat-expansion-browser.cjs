@@ -39,13 +39,13 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     });
     assert.equal(ref.total, 116, JSON.stringify(ref));
     assert.equal(ref.expansion, 51);
-    assert.equal(ref.pending, 31);
+    assert.equal(ref.pending, 3);
     assert.match(ref.hold, /暫停選取/);
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);
     assert.equal(ref.doki, 17); assert.equal(ref.frhof, 34);
-    assert.equal(ref.lifeExpansion, 8); assert.equal(ref.pendingSearch, 31);
+    assert.equal(ref.lifeExpansion, 8); assert.equal(ref.pendingSearch, 3);
 
     // 全域搜尋索引含擴充（中英）
     const search = await page.evaluate(() => ({
