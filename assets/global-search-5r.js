@@ -135,6 +135,7 @@ function build(){
   if(catalog.ok){
    for(const r of catalog.recipes)add("recipe",r.name,[r.id,r.sourceLabel,...r.tools,...r.ingredients.map(i=>i.name)],()=>{craftCatalogPending5R={view:"recipes",q:r.name,source:r.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · "+r.hours+" 小時",r.id);
    for(const m of catalog.materials)add("material",m.name,[m.id,m.category,m.sourceLabel],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},m.sourceLabel||"製作素材",m.id);
+   for(const r of api.professionOfficialGearRecipes||[])add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
   }
  }
  if(mode().startsWith("house"))for(const p of window.HouseRulesP0.professionOptions){

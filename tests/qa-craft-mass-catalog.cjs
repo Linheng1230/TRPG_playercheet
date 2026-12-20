@@ -8,6 +8,14 @@ for(const r of api.professionRecipes){byProf[r.profession]=(byProf[r.profession]
 for(const p of ["alchemy","smithing","enchanting","crafting","cooking"])assert(byProf[p]>=10,p+" recipes "+byProf[p]);
 for(const r of ["common","uncommon","rare","veryRare"])assert(byRarity[r]>=3,r+" recipes "+byRarity[r]);
 assert.equal(byMode.official,2);
+// Integrated with #402: 45 reference-only official gear recipes on top of 106 craftable
+assert.equal(api.professionOfficialGearRecipes.length,45);
+assert.equal(api.professionOfficialReferenceRecipes.length,47,"2 craftable + 45 gear, antitoxin once");
+assert.equal(new Set([...api.professionRecipes,...api.professionOfficialGearRecipes].map(r=>r.id)).size,151,"151 distinct recipes");
+assert(api.professionOfficialGearRecipes.every(r=>r.referenceOnly&&r.mode==="official"&&/官方/.test(r.sourceLabel)&&!api.professionRecipes.some(x=>x.id===r.id)),"gear reference-only, not craftable/tracked");
+assert.deepEqual(api.professionOfficialRecipes.find(r=>r.id==="srd52.antitoxin").tools,["草藥工具","釀酒工具"]);
+const plate=api.professionOfficialGearRecipes.find(r=>r.id==="srd52.plate-armor");
+assert.equal(plate.hours,1200);assert.equal(plate.materialSummary,"原料價值 750 GP");
 const mids=new Set(api.professionMaterials.map(m=>m.id));
 assert.equal(mids.size,api.professionMaterials.length,"unique material ids");
 assert.equal(new Set(api.professionRecipes.map(r=>r.id)).size,api.professionRecipes.length,"unique recipe ids");

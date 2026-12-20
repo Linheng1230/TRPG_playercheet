@@ -1966,7 +1966,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=696a62a0af0be73b"></script>
+<script src="assets/house-rules-p0-5r.js?v=e4c3f1e3946afa48"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -11601,10 +11601,10 @@ function renderCraftCatalog5R(host){
  const profOptions=house?data.professionTiers.filter(p=>p.selected):data.professionTiers;
  const roles='<option value="">全部專業</option>'+profOptions.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const sourceOptions='<option value="all">全部來源</option><option value="official">5R 官方</option>'+(house?'<option value="trial">房規</option>':"");
- host.innerHTML='<section id="houseProfessionCatalog5R"><h3>製作配方圖鑑</h3><p>5R 官方配方供所有 2024 角色查閱與製作；'+(house?"房規配方僅限房規角色，須經 DM 核准，兩者材料與工時分開計算。":"房規配方僅在房規模式顯示。")+'素材可獨立查詢，但不顯示未解鎖配方的名稱與用途。</p>'+(house?'<p class="hp-note5r">目前階級：'+esc(rank.rank)+'｜主要：'+esc(rank.main)+'；次要：'+esc(rank.sub)+'</p>':'<p class="hp-note5r">一般 2024 角色：官方製作不需生活技能專業，確認工時即可登記。</p>')+'<div class="method-tabs" aria-label="製作配方圖鑑分類"><button type="button" data-hpc-view="recipes" aria-pressed="true" class="active">配方圖鑑</button><button type="button" data-hpc-view="materials" aria-pressed="false">素材圖鑑</button><button type="button" data-hpc-view="region" aria-pressed="false">地區素材</button><button type="button" data-hpc-view="monster" aria-pressed="false">怪物素材</button><button type="button" data-hpc-view="tracked" aria-pressed="false">追蹤配方</button><button type="button" data-hpc-view="needs" aria-pressed="false">採集需求</button><button type="button" data-hpc-view="bag" aria-pressed="false">採集背包</button><button type="button" data-hpc-view="work" aria-pressed="false">製作工作台</button></div><div class="hp-catalog-controls5r"><label>搜尋<input id="hpcSearch5R" type="search" placeholder="搜尋目前可查閱的內容"></label><label id="hpcProfessionLabel5R">製作專業<select id="hpcProfession5R">'+roles+'</select></label><label id="hpcSourceLabel5R">來源<select id="hpcSource5R">'+sourceOptions+'</select></label><label id="hpcMaterialTierLabel5R" hidden>素材階級<select id="hpcMaterialTier5R"><option value="all">所有階級</option><option value="initial">初階</option><option value="intermediate">中階</option><option value="advanced">高階</option><option value="unknown">未定階級</option></select></label></div><div id="hpcReadyLabel5R"><label><input type="checkbox" id="hpcReadyOnly5R"> 只看材料與工具齊全的配方</label><p>工時'+(house?"與 DM 核准（房規）":"")+'仍須另行確認。</p></div><div class="method-tabs" id="hpcTiers5R" aria-label="配方階級"></div><div id="hpcReturn5R" hidden><button type="button" data-hpc-return>← 返回上一個查閱位置</button></div><div id="hpcResults5R" aria-live="polite"></div></section>';
+ host.innerHTML='<section id="houseProfessionCatalog5R"><h3>製作配方圖鑑</h3><p>'+(house?'共 151 項配方（5R 官方 47 項＋房規 104 項）。':'5R 官方配方共 47 項（可登記製作 2 項＋裝備速查 45 項）。')+'5R 官方配方供所有 2024 角色查閱；可登記製作的官方配方與裝備速查分開列示；'+(house?"房規配方僅限房規角色，須經 DM 核准，兩者材料與工時分開計算。":"房規配方僅在房規模式顯示。")+'素材可獨立查詢，但不顯示未解鎖配方的名稱與用途。</p>'+(house?'<p class="hp-note5r">目前階級：'+esc(rank.rank)+'｜主要：'+esc(rank.main)+'；次要：'+esc(rank.sub)+'</p>':'<p class="hp-note5r">一般 2024 角色：官方製作不需生活技能專業，確認工時即可登記。</p>')+'<div class="method-tabs" aria-label="製作配方圖鑑分類"><button type="button" data-hpc-view="recipes" aria-pressed="true" class="active">配方圖鑑</button><button type="button" data-hpc-view="materials" aria-pressed="false">素材圖鑑</button><button type="button" data-hpc-view="region" aria-pressed="false">地區素材</button><button type="button" data-hpc-view="monster" aria-pressed="false">怪物素材</button><button type="button" data-hpc-view="tracked" aria-pressed="false">追蹤配方</button><button type="button" data-hpc-view="needs" aria-pressed="false">採集需求</button><button type="button" data-hpc-view="bag" aria-pressed="false">採集背包</button><button type="button" data-hpc-view="work" aria-pressed="false">製作工作台</button><button type="button" data-hpc-view="official" aria-pressed="false">官方速查</button></div><div class="hp-catalog-controls5r"><label>搜尋<input id="hpcSearch5R" type="search" placeholder="搜尋目前可查閱的內容"></label><label id="hpcProfessionLabel5R">製作專業<select id="hpcProfession5R">'+roles+'</select></label><label id="hpcSourceLabel5R">來源<select id="hpcSource5R">'+sourceOptions+'</select></label><label id="hpcMaterialTierLabel5R" hidden>素材階級<select id="hpcMaterialTier5R"><option value="all">所有階級</option><option value="initial">初階</option><option value="intermediate">中階</option><option value="advanced">高階</option><option value="unknown">未定階級</option></select></label></div><div id="hpcReadyLabel5R"><label><input type="checkbox" id="hpcReadyOnly5R"> 只看材料與工具齊全的配方</label><p>工時'+(house?"與 DM 核准（房規）":"")+'仍須另行確認。</p></div><div class="method-tabs" id="hpcTiers5R" aria-label="配方階級"></div><div id="hpcReturn5R" hidden><button type="button" data-hpc-return>← 返回上一個查閱位置</button></div><div id="hpcResults5R" aria-live="polite"></div></section>';
  const root=host.querySelector("#houseProfessionCatalog5R"),search=root.querySelector("#hpcSearch5R"),prof=root.querySelector("#hpcProfession5R"),source=root.querySelector("#hpcSource5R"),materialTier=root.querySelector("#hpcMaterialTier5R"),readyOnly=root.querySelector("#hpcReadyOnly5R"),tierHost=root.querySelector("#hpcTiers5R"),results=root.querySelector("#hpcResults5R");
- let view="recipes",tier="initial",returnRecipe=null;
- if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";search.value=craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;craftCatalogPending5R=null}
+ let view="recipes",tier="initial",returnRecipe=null,pendingOfficialQ="";
+ if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
  const canRecord=!!S.cls;
  const staleGuard=()=>house?houseP0CanRoll():!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))||(warnPlaySaveConflict5R(),false);
@@ -11618,7 +11618,7 @@ function renderCraftCatalog5R(host){
   const disabled=ok=>ok&&canRecord?"":" disabled";
   return '<p data-hpc-craft-status>'+esc(hint)+'</p><div class="hpc-work5r"><b>製作進度</b><p data-hpc-hours>'+(started?hours+' / '+r.hours+' 小時':'尚未開始')+'</p><progress value="'+(hours||0)+'" max="'+r.hours+'" aria-label="已登記工時"></progress><p>完成前不保留或扣除材料。</p><div class="hpc-record5r">'+(!started?'<button type="button" data-hpc-work="start" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>開始製作</button>':'<button type="button" data-hpc-work="hour" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready&&hours<r.hours)+'>登記 1 小時</button><button type="button" data-hpc-work="cancel" data-hpc-work-id="'+esc(r.id)+'"'+disabled(true)+'>取消工作</button>')+'</div><button type="button" data-hpc-craft="'+esc(r.id)+'"'+disabled(ready&&hours===r.hours)+'>完成製作並入庫</button></div>';
  };
- const recipeCard=r=>'<article class="hp-card5r" data-hpc-recipe="'+esc(r.id)+'"'+(r.mode==="official"?' data-official-craft-recipe':"")+'><h4>'+esc(r.name)+' · '+esc(r.sourceLabel||"")+'</h4><p>'+esc(houseProfessionRarityLabels5R[r.rarity])+'｜'+esc(r.hours)+' 遊戲內小時｜'+(r.mode==="official"?"官方製作":"房規製作")+'</p><p>'+esc(r.effect)+'</p><p>工具熟練：'+esc(r.tools.join(" 或 "))+'（須持有且熟練）</p><p>'+(r.mode==="official"?'使用並熟練'+esc(r.tools.join("、"))+'，備妥原料並完成 '+esc(r.hours)+' 小時工作；確認工時後扣除原料，成品放入背包。網站不會自行推進時間，也不會自動扣金幣。':'DM 核准房規；完成規定工時後可登記製作，扣除材料並將成品放入原背包。網站不會自行推進時間。')+'</p>'+(r.sourceRef?'<p><small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></p>':"")+'<button type="button" data-hpc-track="'+esc(r.id)+'" '+(!canRecord?"disabled":"")+' aria-pressed="'+tracked(r.id)+'">'+(tracked(r.id)?"取消追蹤":"追蹤配方")+'</button><b>材料需求</b><ul>'+r.ingredients.map(m=>'<li><button type="button" data-hpc-material-link="'+esc(m.id)+'">'+esc(m.name)+'</button> ×'+esc(m.quantity)+' <span class="hpc-stock5r">（持有 '+stock(m.id)+'／缺少 '+Math.max(0,m.quantity-stock(m.id))+'）</span></li>').join("")+'</ul><p data-hpc-missing>'+(api.professionRecipeMissing(S.gear,r).length?"尚缺材料":"材料數量足夠；仍須確認資格"+(r.mode==="trial"?"與 DM 核准":"與工時"))+'</p>'+(r.id==="kcg107.alchemy.potion.potion-of-healing"?'<details class="hp-details5r"><summary>素材替代提示</summary><p>三份普通治癒素材至少須有兩種不同名稱；同分類、同稀有度的替代素材須由 DM 核准，不能全部使用同一種草藥。這裡只列目前房規配方的已知材料，不自動新增替代品。</p></details>':"")+craftControls(r)+'</article>';
+ const recipeCard=r=>'<article class="hp-card5r" data-hpc-recipe="'+esc(r.id)+'"'+(r.mode==="official"?' data-official-craft-recipe':"")+'><h4>'+esc(r.name)+' · '+esc(r.sourceLabel||"")+'</h4><p>'+esc(houseProfessionRarityLabels5R[r.rarity])+'｜'+esc(r.hours)+' 遊戲內小時｜'+(r.mode==="official"?"官方製作":"房規製作")+'</p><p>'+esc(r.effect)+'</p><p>工具熟練：'+esc(r.tools.join("或"))+'（須持有且熟練）</p><p>'+(r.mode==="official"?'使用並熟練'+esc(r.tools.join("或"))+'，備妥原料並完成 '+esc(r.hours)+' 小時工作；確認工時後扣除原料，成品放入背包。網站不會自行推進時間，也不會自動扣金幣。':'DM 核准房規；完成規定工時後可登記製作，扣除材料並將成品放入原背包。網站不會自行推進時間。')+'</p>'+(r.sourceRef?'<p><small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></p>':"")+'<button type="button" data-hpc-track="'+esc(r.id)+'" '+(!canRecord?"disabled":"")+' aria-pressed="'+tracked(r.id)+'">'+(tracked(r.id)?"取消追蹤":"追蹤配方")+'</button><b>材料需求</b><ul>'+r.ingredients.map(m=>'<li><button type="button" data-hpc-material-link="'+esc(m.id)+'">'+esc(m.name)+'</button> ×'+esc(m.quantity)+' <span class="hpc-stock5r">（持有 '+stock(m.id)+'／缺少 '+Math.max(0,m.quantity-stock(m.id))+'）</span></li>').join("")+'</ul><p data-hpc-missing>'+(api.professionRecipeMissing(S.gear,r).length?"尚缺材料":"材料數量足夠；仍須確認資格"+(r.mode==="trial"?"與 DM 核准":"與工時"))+'</p>'+(r.id==="kcg107.alchemy.potion.potion-of-healing"?'<details class="hp-details5r"><summary>素材替代提示</summary><p>三份普通治癒素材至少須有兩種不同名稱；同分類、同稀有度的替代素材須由 DM 核准，不能全部使用同一種草藥。這裡只列目前房規配方的已知材料，不自動新增替代品。</p></details>':"")+craftControls(r)+'</article>';
  const materialCard=m=>'<article class="hp-card5r" data-hpc-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p>'+esc(m.category||"素材")+'｜'+esc(m.rarity==="common"?"初階":m.rarity==="uncommon"?"中階":m.rarity?"高階":"未定階級")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"稀有度由 DM 確認")+'｜'+esc(m.sourceLabel||"")+'</p><p>'+esc(m.acquisition||"取得方式待核，請依 GM 裁定")+'</p><p>地區／怪物來源：'+esc(m.region||m.monster||"待核（無已核准資料，依 GM 裁定）")+'</p><p>背包持有：<strong data-hpc-stock="'+esc(m.id)+'">'+stock(m.id)+'</strong></p><div class="hpc-record5r"><label>數量<input type="number" min="1" max="9999" step="1" value="1" '+(!canRecord?"disabled":"")+' aria-label="'+esc(m.name)+' 登記數量"></label><button type="button" data-hpc-add="'+esc(m.id)+'" '+(!canRecord?"disabled":"")+'>登記取得</button><button type="button" data-hpc-remove="'+esc(m.id)+'" '+(!canRecord||!stock(m.id)?"disabled":"")+'>更正減少</button></div><b>目前可查閱的關聯配方</b>'+(m.recipeIds.length?'<ul>'+m.recipeIds.map(id=>'<li><button type="button" data-hpc-recipe-link="'+esc(id)+'">'+esc(rmap.get(id).name)+'（'+esc(rmap.get(id).sourceLabel||"")+'）</button></li>').join("")+'</ul>':'<p>目前沒有可查閱的配方。</p>')+'</article>';
  const tierUnlocked=id=>{
   if(!house)return true;
@@ -11628,6 +11628,14 @@ function renderCraftCatalog5R(host){
  };
  function render(){
   const isRecipes=view==="recipes",isMaterials=["materials","region","monster","bag"].includes(view),q=search.value.trim().toLowerCase(),matches=text=>!q||text.toLowerCase().includes(q);
+  root.querySelectorAll("[data-hpc-view]").forEach(b=>{const a=b.dataset.hpcView===view;b.classList.toggle("active",a);b.setAttribute("aria-pressed",String(a))});
+  if(view==="official"){
+   root.querySelector(".hp-catalog-controls5r").style.display="none";root.querySelector("#hpcReadyLabel5R").hidden=true;tierHost.hidden=true;tierHost.style.display="none";root.querySelector("#hpcReturn5R").hidden=true;
+   results.innerHTML=officialCraftCatalogEnabled5R()?renderOfficialCraftCatalog5R():"<p>目前模式無法查閱官方速查配方。</p>";
+   if(officialCraftCatalogEnabled5R()){attachOfficialCraftFilter5R(results);if(pendingOfficialQ){const qi=results.querySelector("[data-recipe-query]");qi.value=pendingOfficialQ;pendingOfficialQ="";qi.dispatchEvent(new Event("input",{bubbles:true}))}}
+   return;
+  }
+  root.querySelector(".hp-catalog-controls5r").style.display="";
   const mt=m=>m.rarity==="common"?"initial":m.rarity==="uncommon"?"intermediate":m.rarity?"advanced":"unknown";root.querySelector("#hpcMaterialTierLabel5R").hidden=!isMaterials;root.querySelector("#hpcMaterialTierLabel5R").style.display=isMaterials?"":"none";
   root.querySelector("#hpcProfessionLabel5R").hidden=!isRecipes;root.querySelector("#hpcProfessionLabel5R").style.display=isRecipes?"":"none";
   root.querySelector("#hpcSourceLabel5R").hidden=!(isRecipes||isMaterials||view==="tracked");root.querySelector("#hpcSourceLabel5R").style.display=(isRecipes||isMaterials||view==="tracked")?"":"none";
@@ -11667,6 +11675,43 @@ function renderCraftCatalog5R(host){
   else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
  });
  search.addEventListener("input",render);readyOnly.addEventListener("change",render);materialTier.addEventListener("change",render);source.addEventListener("change",render);prof.addEventListener("change",()=>{tier="initial";render()});render();
+}
+function officialCraftCatalogEnabled5R(){
+ return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionOfficialReferenceRecipes?.length;
+}
+function renderOfficialCraftCatalog5R(){
+ const api=window.HouseRulesP0,esc=escFeatureHTML, recipes=api.professionOfficialGearRecipes||api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly);
+ const materials=new Map(api.professionOfficialMaterials.map(row=>[row.id,row.name]));
+ const category=r=>r.category||"藥水與藥劑";
+ const categories=[...new Set(recipes.map(category))];
+ return '<div data-srd-recipe-list><p>5R 官方裝備配方速查（'+recipes.length+' 項）：原料價值為成品售價一半，原料由主持人確認。僅供查閱，不會扣料或入庫；治療藥水與解毒劑可在「配方圖鑑」登記製作。</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
+  '<input type="search" maxlength="80" aria-label="搜尋製作配方" placeholder="搜尋名稱或工具" data-recipe-query style="max-width:100%">'+
+  '<select aria-label="配方分類" data-recipe-category><option value="">全部分類</option>'+
+   categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")+'</select>'+
+  '<small role="status" data-recipe-count>'+recipes.length+' 項配方</small></div>'+
+  '<p hidden data-recipe-empty>沒有符合的配方。</p>'+
+  '<div class="catalog-reference-grid">'+recipes.map(r=>
+  '<article class="asi-block" data-official-craft-recipe="'+esc(r.id)+'" data-recipe-group="'+esc(category(r))+'" data-recipe-keys="'+esc([r.name,r.english||(r.id==="srd52.potion-of-healing"?"Potion of Healing":""),...r.tools].join(" ").toLowerCase())+'"><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
+  '<p>使用並熟練'+esc(r.tools.join("或"))+' · '+esc(String(r.hours))+' 小時</p>'+
+  '<p>'+esc(r.materialSummary??r.ingredients.map(i=>materials.get(i.id)+(i.quantity>1?" ×"+i.quantity:"")).join("、"))+' → '+esc(r.output.name)+' ×'+esc(String(r.output.quantity))+'</p>'+
+  (r.effect?'<p>'+esc(r.effect)+'</p>':'')+
+  '<small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></article>'
+ ).join("")+'</div></div>';
+}
+function attachOfficialCraftFilter5R(host){
+ const input=host.querySelector("[data-recipe-query]"),picker=host.querySelector("[data-recipe-category]");
+ const cards=[...host.querySelectorAll("[data-official-craft-recipe]")];
+ const filter=()=>{
+  const q=input.value.trim().toLowerCase(), c=picker.value;let n=0;
+  for(const card of cards){
+   const visible=(!c||card.dataset.recipeGroup===c)&&card.dataset.recipeKeys.includes(q);
+   card.style.display=visible?"":"none";if(visible)n++;
+  }
+  host.querySelector("[data-recipe-count]").textContent=n+" 項配方";
+  host.querySelector("[data-recipe-empty]").hidden=n!==0;
+ };
+ input.addEventListener("input",filter);picker.addEventListener("change",filter);
 }
 function renderHouseProfessionCatalog5R(host){renderCraftCatalog5R(host)}
 function renderRef(){
@@ -12515,7 +12560,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=2d214954bf536f96"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=d2c6697dd8aa0781" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=df9a89df99cb5540" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261210-wow-oneclick"></script>
 </body>

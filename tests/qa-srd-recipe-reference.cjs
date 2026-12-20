@@ -30,6 +30,36 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   });
   await page.getByRole("button",{name:"製作配方",exact:true}).click({timeout:3500});
   assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"official healing and antitoxin");
+  // Integrated totals: 47 official (2 craftable + 45 reference-only gear) + 104 house = 151
+  assert.deepEqual(await page.evaluate(()=>{const a=window.HouseRulesP0;return {craftable:a.professionOfficialRecipes.map(r=>r.id),gear:a.professionOfficialGearRecipes.length,reference:a.professionOfficialReferenceRecipes.length,recipes:a.professionRecipes.length,total:new Set([...a.professionRecipes,...a.professionOfficialGearRecipes].map(r=>r.id)).size}}),
+   {craftable:["srd52.potion-of-healing","srd52.antitoxin"],gear:45,reference:47,recipes:106,total:151});
+  const antitoxinCard=page.locator('[data-hpc-recipe="srd52.antitoxin"]');
+  for(const x of ["解毒劑","草藥工具或釀酒工具","熟練","25 GP","40","附贈動作","1 小時","中毒","優勢"])assert((await antitoxinCard.innerText()).includes(x),x);
+  // #402 official gear reference view (reference-only, no craft buttons, no state change)
+  const gearBefore=await page.evaluate(()=>JSON.stringify(S.gear));
+  await page.locator('[data-hpc-view="official"]').click();
+  const refCard=page.locator("[data-official-craft-recipe]");
+  assert.equal(await refCard.count(),45,"bulk official gear reference set");
+  assert.equal(await refCard.getByRole("button").count(),0,"reference-only: no craft buttons");
+  const filter=page.getByRole("searchbox",{name:"搜尋製作配方"});
+  await filter.fill("heavy crossbow");
+  assert.equal(await refCard.filter({visible:true}).count(),1);
+  for(const x of ["重弩","木雕工具","25 GP","40 小時"])assert((await refCard.filter({visible:true}).innerText()).includes(x),x);
+  await filter.fill("板甲");
+  const plate=refCard.filter({visible:true}).filter({has:page.getByRole("heading",{name:"板甲 · 5R 官方配方",exact:true})});
+  for(const x of ["鐵匠工具","750 GP","1200 小時"])assert((await plate.innerText()).includes(x),x);
+  await filter.fill("不可能存在的配方");
+  assert.equal(await refCard.filter({visible:true}).count(),0);
+  assert.equal(await page.getByText("沒有符合的配方。",{exact:true}).isVisible(),true);
+  await filter.fill("");
+  await page.getByLabel("配方分類").selectOption("防具");
+  assert.equal(await refCard.filter({visible:true}).count(),9);
+  await page.getByLabel("配方分類").selectOption("");
+  assert.equal(await refCard.filter({visible:true}).count(),45);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),"page does not overflow");
+  assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),gearBefore,"browsing reference recipes must not mutate gear");
+  await page.locator('[data-hpc-view="recipes"]').click();
+  assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"back to craftable official recipes");
   const card=page.locator('[data-hpc-recipe="srd52.potion-of-healing"]');
   for(const x of ["治療藥水","5R 官方","草藥工具","熟練","25 GP","8","2d4＋2","SRD 5.2.1"])assert((await card.innerText()).includes(x),x);
   assert.match(await card.getByRole("link",{name:"SRD 5.2.1",exact:true}).getAttribute("href"),/^https:\/\/media\.dndbeyond\.com\/.*SRD_CC_v5\.2\.1\.pdf#page=103$/);
