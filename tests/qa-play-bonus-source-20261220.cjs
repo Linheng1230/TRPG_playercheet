@@ -31,6 +31,9 @@ const url=process.env.QA_URL||'http://127.0.0.1:18772/index.html';
  // Passive Perception = 10 + WIS +1 + proficiency +3 (trained, level 5).
  assert(find('被動察覺').includes('14')&&find('被動察覺').includes('10')&&find('被動察覺').includes('感知 +1')&&find('被動察覺').includes('熟練 +3'),JSON.stringify(stats));
  assert(find('護甲等級 AC').includes('敏捷調整值'),JSON.stringify(stats));
+ // Save source at level 5 (not only level-1 help): fighter STR save = mod +3 + proficiency +3.
+ const abilities=(await page.locator('.ps-abilities').textContent()).replace(/\s+/g,' ');
+ assert(abilities.includes('16 → 調整值 +3 · 熟練 +3'),abilities.slice(0,400));
  // Skill source: Athletics +6 = STR +3 + proficiency +3.
  await page.locator('#psSkills > summary').click();
  const athletics=page.locator('[data-ps-skill-key="運動"]');
