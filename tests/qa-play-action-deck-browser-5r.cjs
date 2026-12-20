@@ -89,7 +89,7 @@ async function startServer(){
   }));
   assert.equal(magicValues.visible,true,"spellcasting HUD must always be visible without opening advanced stats");
   assert.deepEqual(magicValues.shown,magicValues.expected,"spell attack and save DC reuse existing character spellcasting calculations");
-  assert.equal(await page.locator('.ps-secondary-stats .ps-stat').count(),3,"no second hidden spell attack/DC copy");
+  assert.equal(await page.locator('.ps-secondary-stats .ps-stat').count(),4,"advanced stats: initiative/proficiency/passive/AC with sources, no second hidden spell attack/DC copy");
   await page.evaluate(()=>go(7));
   const finalLabels=await page.locator("#finalSheet .fs-statrow .stat-box .sl").allInnerTexts();
   assert.equal(finalLabels.length,8,"final sheet projects 8 core facts from existing State");
@@ -503,7 +503,7 @@ async function startServer(){
     const bow=weaponLine("長弓");return {dual,delta:bow.atk-base,archery:bow.archery,text:document.querySelector("[data-ps-action-weapon]").textContent};
    });
    assert(advanced.dual.some(t=>t.includes("刺劍"))&&!advanced.dual.some(t=>t.includes("巨劍")));
-   assert.equal(advanced.delta,2);assert(advanced.archery&&advanced.text.includes("射術：命中 +2"));
+   assert.equal(advanced.delta,2);assert(advanced.archery&&advanced.text.includes("射術 +2"));
    const crossbow=await page.evaluate(()=>{S.asi={4:{t:"feat",feat:"弩術專家"}};S.gear.weapons=["匕首","手弩"];S.style="射術";go(11);return {bonus:[...document.querySelectorAll('[data-ps-action-group="bonus"] [data-ps-action-weapon]')].map(e=>e.textContent),ab:weaponLine("手弩").ab,text:document.querySelector("#psActions").textContent}});
    assert(crossbow.bonus.some(t=>t.includes("手弩")&&t.includes("1d6+"+crossbow.ab)));
    assert(crossbow.text.includes("無視弩的裝填"));

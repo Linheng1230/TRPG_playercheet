@@ -756,6 +756,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
  #psCurrentConditions [data-ps-jump="psConditionEditor"]{display:inline-block;white-space:nowrap;min-height:44px}
 }
 .ps-jump-scroll button:hover,.ps-jump-scroll button:focus-visible{background:#e8d3a9;outline:2px solid #9a6029;outline-offset:1px}
+/* 彩色書籤：沿用站內語意色（硃砂=行動、青金石=檢定、銅綠=休息/生命、紫=法術/特性），文字標籤仍為主要辨識。 */
+.ps-jump-scroll button{border-left:5px solid #b8a083}
+.ps-jump-scroll button[data-ps-jump="psActions"]{border-left-color:var(--gold)}
+.ps-jump-scroll button[data-ps-jump="psSkills"],.ps-jump-scroll button[data-ps-jump="psSavingThrows"],.ps-jump-scroll button[data-ps-jump="psStats"]{border-left-color:var(--lapis)}
+.ps-jump-scroll button[data-ps-jump="psSlots"],.ps-jump-scroll button[data-ps-jump="psFeatures"],.ps-jump-scroll button[data-ps-jump="psSpeciesFeatures"],.ps-jump-scroll button[data-ps-jump="psSelectedFeats"]{border-left-color:#6b4a8a}
+.ps-jump-scroll button[data-ps-jump="psRest"],.ps-jump-scroll button[data-ps-jump="psLife"],.ps-jump-scroll button[data-ps-jump="psResources"]{border-left-color:var(--ok)}
+.ps-jump-scroll button[data-ps-jump="psCurrentConditions"],.ps-jump-scroll button[data-ps-jump="psDeath"]{border-left-color:var(--danger)}
 .ps-jump-target,#psCreatures{scroll-margin-top:calc(var(--ps-jump-top,80px) + var(--ps-jump-height,64px) + 16px)}
 .ps-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:#342722;color:#fff4db;border-radius:10px;margin-bottom:12px}
 .ps-hero h3{margin:0;color:#fff4db;font-size:clamp(19px,4vw,24px);min-width:0;overflow-wrap:anywhere}
@@ -1472,7 +1479,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261126-folio-v5b-font-safe">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
-<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=2547e06d873e0f08">
+<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=20261220-bonus-source">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
@@ -1972,7 +1979,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=1e65a031d6598ec0"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=20261220-bonus-source"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -9547,7 +9554,7 @@ function playStatusSpellcasting(){
   const ability={"智力":"int","感知":"wis","魅力":"cha"}[ci.ability];
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
-  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),abilityMod:mod(score),attack:spellAttackBonus(score)};
+  return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score),abilityLabel:ci.ability,abilityMod:mod(score),attack:spellAttackBonus(score)};
  }).filter(Boolean);const origin=wowOriginCastProfile5R();if(origin)rows.push(origin);return rows;
 }
 function playStatusResourceCanonicalRule(r){
@@ -9857,16 +9864,21 @@ function renderPlayStatusTab(){
  const undoRecord=window.PlayStatusUndo5R?.available(S,maxHP);
  const stat=(name,value,note="",roll=null)=>`<div class="ps-stat"><div class="ps-label">${safe(name)}</div><div class="ps-value">${roll==null?safe(value):creatorDiceD20(roll,name,fmt(roll))}</div>${note?`<div class="ps-caption">${safe(note)}</div>`:""}</div>`;
  const firstLevelPlayHelp=S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)&&S.level===1;
- const initiativeNote=initiative?(firstLevelPlayHelp?[
-  "開戰時擲，總值高的先行動。",
+ const initiativeNote=initiative?[
+  ...(firstLevelPlayHelp?["開戰時擲，總值高的先行動。"]:[]),
   ...initiative.parts.map(({label,amount})=>(label==="敏捷"?"敏捷調整值":label==="警覺"?"警覺（熟練）":label)+" "+fmt(amount)),
   ...(d20Penalty?["力竭 "+fmt(d20Penalty)]:[]),
   ...initiative.notes
- ].join(" "):d20Penalty?`基礎 ${fmt(initiative.total)} · 力竭 ${fmt(d20Penalty)}`:initiative.notes?.length?"擲骰有特殊規則":""):"";
+ ].join(" · "):"";
+ const perceptionInfo=skillCheckDetails(SKILLS.find(x=>x.n==="察覺"));
+ const passiveNote=perceptionInfo?["10",...perceptionInfo.parts.map(x=>x.label+" "+fmt(x.amount)),...(S.ruleset==="2014"&&hasFeatNamed("敏銳觀察")?["敏銳觀察 +5"]:[])].join(" · "):"";
+ const ac=acInfo();
+ const acNote=ac.rows.map(r=>r.l+" "+(r.v>=0?"+"+r.v:r.v)).join(" · ");
  const summary=[
   stat("先攻",initiative?fmt(affectedD20(initiative.total)):"—",initiativeNote,initiative?affectedD20(initiative.total):null),
-  stat("熟練加值",fmt(pb())),
-  stat("被動察覺",passivePerceptionTotal()??"—")
+  stat("熟練加值",fmt(pb()),"等級 "+S.level),
+  stat("被動察覺",passivePerceptionTotal()??"—",passiveNote),
+  stat("護甲等級 AC",ac.total,acNote)
  ].join("");
  const proficientSaves=firstLevelPlayHelp?saveProfSet():null;
  const abilities=ABILITIES.map(a=>{
@@ -9899,18 +9911,24 @@ function renderPlayStatusTab(){
  const speciesFeatureHTML=playStatusSpeciesFeatureCards();
  const selectedFeatHTML=playStatusSelectedFeatCards();
  const hudSpeed=speed?(effectProjection?effectProjection.effectiveSpeed:speed.total):null;
- const hudMagic=spells.map((profile,index)=>`<div class="ps-run-magic-pair" data-ps-caster="${safe(profile.name||"")}">
+ const hudMagic=spells.map((profile,index)=>{
+  const abilityLabel=profile.abilityLabel||profile.ability||"施法屬性";
+  const abilityMod=profile.abilityMod??(profile.attack-pb());
+  const itemBonus=profile.attack-pb()-abilityMod;
+  const attackSource=["熟練 "+fmt(pb()),abilityLabel+"調整值 "+fmt(abilityMod),...(itemBonus?["魔法物品 "+fmt(itemBonus)]:[]),...(d20Penalty?["力竭 "+fmt(d20Penalty)]:[])].join(" · ");
+  const dcSource=["8","熟練 "+fmt(pb()),abilityLabel+"調整值 "+fmt(abilityMod)].join(" · ");
+  return `<div class="ps-run-magic-pair" data-ps-caster="${safe(profile.name||"")}">
    ${spells.length>1?`<span class="ps-run-magic-name">${safe(profile.name||("施法來源 "+(index+1)))}</span>`:""}
-   <div class="ps-run-magic-stat"><span>法術攻擊命中加值</span><strong>${creatorDiceD20(affectedD20(profile.attack),profile.name+"法術攻擊",fmt(affectedD20(profile.attack)))}</strong></div>
-   <div class="ps-run-magic-stat"><span>法術豁免 DC</span><strong>${safe(profile.dc)}</strong></div>
-  </div>`).join("");
+   <div class="ps-run-magic-stat"><span>法術攻擊命中加值</span><strong>${creatorDiceD20(affectedD20(profile.attack),profile.name+"法術攻擊",fmt(affectedD20(profile.attack)))}</strong><small class="ps-run-magic-source">${safe(attackSource)}</small></div>
+   <div class="ps-run-magic-stat"><span>法術豁免 DC</span><strong>${safe(profile.dc)}</strong><small class="ps-run-magic-source">${safe(dcSource)}</small></div>
+  </div>`}).join("");
  const hud=`<section class="ps-run-hud" aria-label="跑團戰鬥速覽">
    <div class="ps-run-hp"><div class="ps-run-kicker">生命值 HP</div>
     <div class="ps-run-hp-row"><strong>${safe(pl.hp)} <small>/ ${safe(maxHP)}</small></strong><span>臨時 HP ${safe(pl.thp||0)}</span></div>
     <div class="ps-run-hp-buttons"><button type="button" data-mrm-action="damage1" data-ps-action="damage1" aria-label="受傷 1 點">−1 受傷</button><button type="button" data-mrm-action="heal1" data-ps-action="heal1" aria-label="治療 1 點">＋1 治療</button></div>
    </div>
    <div class="ps-run-keyvals">
-     <div class="ps-run-metric"><span>AC</span><strong>${safe(acInfo().total)}</strong></div>
+     <div class="ps-run-metric"><span>AC</span><strong>${safe(ac.total)}</strong></div>
      <div class="ps-run-metric"><span>速度</span><strong>${hudSpeed==null?"—":safe(hudSpeed)+" 呎"}</strong>${speed?.fly!==undefined?'<small>飛行 '+safe(hudSpeed)+' 呎</small>':""}</div>
      <div class="ps-run-metric"><span>生命骰 d${safe(S.cls.hd)}</span><strong>${safe(pl.hd)} / ${safe(S.level)}</strong>
        <button type="button" data-mrm-action="hd" data-ps-action="hd" data-ps-delta="-1" aria-label="使用 1 顆生命骰" ${pl.hd<=0?"disabled":""}>使用 −1</button></div>
@@ -9924,7 +9942,7 @@ function renderPlayStatusTab(){
 	  ${hud}
   <nav class="ps-jump-nav" aria-label="跑團狀態快速導覽">
 ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-quick" data-5r-mobile-quick role="group" aria-label="角色速覽">
-<span>AC <b>${safe(acInfo().total)}</b></span><span>HP <b>${safe(pl.hp)}/${safe(maxHP)}</b></span>
+<span>AC <b>${safe(ac.total)}</b></span><span>HP <b>${safe(pl.hp)}/${safe(maxHP)}</b></span>
 <span>先攻 <b>${initiative?safe(fmt(affectedD20(initiative.total))):"—"}</b></span>
 <span>被動察覺 <b>${safe(passivePerceptionTotal()??"—")}</b></span>
 </div>`:""}<div class="ps-jump-scroll"></div></nav>
@@ -9943,7 +9961,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     return `<div class="ps-line" data-ps-skill-key="${safe(sk.n)}"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
    }).join("")}
   </details>
-  <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動）</summary><div class="ps-stats">${summary}</div></details>
+  <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動、AC 與來源）</summary><div class="ps-stats">${summary}</div></details>
 	  ${spells.length>1?`<div class="ps-section"><h3>各職業施法數值</h3>${spells.map(x=>`<div class="ps-line"><b>${safe(x.name)}</b> DC ${x.dc} · 命中 ${fmt(affectedD20(x.attack))}${d20Penalty?`（基礎 ${fmt(x.attack)} · 力竭 ${fmt(d20Penalty)}）`:""}</div>`).join("")}</div>`:""}
 	  <section ${firstLevelPlayHelp?'id="psSavingThrows" ':""}class="ps-section"><h3>屬性調整值／豁免</h3>${firstLevelPlayHelp?'<small data-ps-save-help>用豁免抵抗危險。擲 DM 指定的屬性。</small>':""}<div class="ps-abilities">${abilities}</div></section>
 	  ${DND5RSessionEffects.projectionHTML(pl,S.ruleset,speed?.total||0,COMBAT_CONDITIONS_5R)}
