@@ -16,9 +16,26 @@ const {chromium}=require("playwright");
   });
   await page.getByRole("button",{name:"製作配方",exact:true}).click({timeout:3500});
   const card=page.locator("[data-official-craft-recipe]");
-  assert((await card.count())>=36,"bulk official reference set");
+  assert.equal(await card.count(),61,"47 existing plus 10 scrolls and 4 equipment recipes");
   const all=await card.count();
   const filter=page.getByRole("searchbox",{name:"搜尋製作配方"});
+  const select=page.getByLabel("配方分類");
+  await select.selectOption("法術卷軸");
+  assert.equal(await card.filter({visible:true}).count(),10);
+  const scrolls=await card.filter({visible:true}).allTextContents();
+  for(const [i,[hours,cost]] of [[8,15],[8,25],[24,100],[40,150],[80,1000],[200,1500],[320,10000],[400,12500],[480,15000],[960,50000]].entries()){
+   const row=scrolls.find(text=>text.includes((i===0?"戲法":i+" 環")+"法術卷軸 ·"));
+   for(const part of [hours+" 小時","抄寫費用 "+cost+" GP","熟練奧秘或書法工具","每天","施法材料","卷軸完成時"])assert(row?.includes(part),part);
+   assert(!row.includes("使用並熟練奧秘"));
+  }
+  await filter.fill("spell scroll level 9");assert.equal(await card.filter({visible:true}).count(),1);
+  await select.selectOption("防具");assert.equal(await card.filter({visible:true}).count(),0);
+  await select.selectOption("");await filter.fill("");
+  for(const [english,n,tools,cost] of [["greatclub","巨棒","木匠工具或木雕工具","1 SP"],["quarterstaff","木杖","木匠工具或木雕工具","1 SP"],["ink pen","墨水筆","木雕工具","1 CP"],["jug","陶壺","陶匠工具","1 CP"]]){
+   await filter.fill(english);const one=card.filter({visible:true});
+   assert.equal(await one.count(),1,english);
+   for(const part of [n,tools,cost,"8 小時"])assert((await one.innerText()).includes(part),part);
+  }
   await filter.fill("heavy crossbow");
   assert.equal(await card.filter({visible:true}).count(),1);
   for(const x of ["重弩","木雕工具","25 GP","40 小時"])assert((await card.filter({visible:true}).innerText()).includes(x),x);

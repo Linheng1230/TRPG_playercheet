@@ -1959,7 +1959,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=7a22dec2782d8018"></script>
+<script src="assets/house-rules-p0-5r.js?v=5bb5e00c325d080a"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -11399,11 +11399,11 @@ function renderOfficialCraftCatalog5R(){
   '<p hidden data-recipe-empty>沒有符合的配方。</p>'+
   '<div class="catalog-reference-grid">'+recipes.map(r=>
   '<article class="asi-block" data-official-craft-recipe="'+esc(r.id)+'" data-recipe-group="'+esc(category(r))+'" data-recipe-keys="'+esc([r.name,r.english||(r.id==="srd52.potion-of-healing"?"Potion of Healing":""),...r.tools].join(" ").toLowerCase())+'"><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
-  '<p>使用並熟練'+esc(r.tools.join("或"))+' · '+esc(String(r.hours))+' 小時</p>'+
+  '<p>'+esc(r.requirement||("使用並熟練"+r.tools.join("或")))+' · '+esc(String(r.hours))+' 小時</p>'+
   '<p>'+esc(r.materialSummary??r.ingredients.map(i=>materials.get(i.id)+(i.quantity>1?" ×"+i.quantity:"")).join("、"))+' → '+esc(r.output.name)+' ×'+esc(String(r.output.quantity))+'</p>'+
   (r.effect?'<p>'+esc(r.effect)+'</p>':'')+
   '<small>改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></article>'
- ).join("")+'</div></div>';
+ ).join("")+'</div><details><summary>資料來源與授權</summary><small>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</small></details></div>';
 }
 function attachOfficialCraftFilter5R(host){
  const input=host.querySelector("[data-recipe-query]"),picker=host.querySelector("[data-recipe-category]");
