@@ -171,12 +171,12 @@ body.wcs-inner :is(a,button,input,select,textarea):focus-visible {
   body.wcs-inner main aside.sheet {background:#fff!important;box-shadow:none!important}
 }
 
-/* Fix visual visibility: painted band remains outside opaque reading panels. */
+/* Keep the same painted banner when the optional illustrated skin is unavailable. */
 body.wcs-inner{background-image:url("watercolor-western-background.svg");background-repeat:no-repeat;background-position:center top;background-size:min(1600px,100vw) auto}
-body.wcs-inner .wcs-inner-mural{display:block;height:108px;min-height:108px;width:100%;background-color:#f5efe3;background-image:url("watercolor-western-mobile.svg");background-repeat:no-repeat;background-size:420px 155px;background-position:center 50%;border-bottom:1px solid #dccbb4}
+body.wcs-inner .wcs-inner-mural{display:block;width:100%;height:86px;min-height:86px;background-color:rgba(247,233,211,.5);background-image:url("fantasy-watercolor-scene.webp");background-repeat:no-repeat;background-size:100% auto;background-position:center 8%;border-bottom:1px solid #d6ba8e}
 @media(max-width:700px){
  body.wcs-inner{background-image:radial-gradient(ellipse at 50% 10%,rgba(193,164,119,.11),transparent 70%);background-size:auto}
- body.wcs-inner .wcs-inner-mural{height:108px;min-height:108px;background-size:min(390px,100%) 135px;background-position:center}
+ body.wcs-inner .wcs-inner-mural{height:112px;min-height:112px;background-image:url("fantasy-watercolor-mobile.webp");background-size:cover;background-position:center}
 }
 
 /* Creature dossier consumers: same paper/ink tokens and existing painted atlas
