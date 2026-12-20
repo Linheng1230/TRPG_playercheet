@@ -152,7 +152,7 @@ export function installWowDlcEntry(root = document) {
   const win = root.defaultView;
   if (win && !win.WowDlcPublicMetadata)
     Object.defineProperty(win, "WowDlcPublicMetadata", {
-      value:Object.freeze({classes:WOW_PUBLIC_CLASSES,specializations:WOW_PUBLIC_SPECIALIZATIONS}),
+      value:Object.freeze({classes:WOW_PUBLIC_CLASSES,specializations:WOW_PUBLIC_SPECIALIZATIONS,species:WOW_PUBLIC_SPECIES,branches:WOW_PUBLIC_ORIGIN_BRANCHES}),
       configurable:true, enumerable:false,
     });
   if (win && !win.__wowPrivateProviderReadyListener) {
@@ -171,6 +171,7 @@ export function installWowDlcEntry(root = document) {
       }
     });
   }
+  win?.GlobalSearch5R?.rebuild?.();
   if (!host) return { ok: false, reason: "CHOOSER_NOT_FOUND" };
   if (root.getElementById("wowDlcEntry"))
     return { ok: true, alreadyInstalled: true };
@@ -191,7 +192,7 @@ export function installWowDlcEntry(root = document) {
   const heading = createText("h3", "魔獸世界 DLC｜開始創角", root);
   heading.style.cssText = "font-size:1.15rem;line-height:1.4;margin:0 0 12px";
   dlg.appendChild(heading);
-  dlg.appendChild(createText("p", "活動：2026/12/19《死亡礦坑》／4 名 Lv2 玩家／4 小時／歡樂荒謬風格。", root));
+  dlg.appendChild(createText("p", "模式隔離：WoW DLC 與 D&D 5R（2024）分開計算、不共享權限；公開頁只列名稱，正式能力由 GM 授權戰役載入。", root));
   dlg.appendChild(createText("p", "混搭方式：WoW 官方物種優先，亦可申請 D&D 5R 物種；特殊物種須由 GM 核准。同一角色不可疊加兩套物種特性。", root));
   dlg.appendChild(createText("p", "已提供 WoW Lv1～3 原生創角入口。私人規則不會公開；請由 GM 戰役載入授權 Provider，或從這台電腦選擇私人規則檔案。", root));
   const privateStatus = createText("p", "", root);
@@ -205,18 +206,22 @@ export function installWowDlcEntry(root = document) {
   dlg.appendChild(list);
   // Names are permitted, public-safe metadata from source chapter titles.
   // Do not treat any listed chapter as a currently playable option.
-  const addNames = (title, entries) => {
+  const catalogDetails = {};
+  const addNames = (title, entries, key) => {
     const detail = root.createElement("details");
+    detail.setAttribute("data-wow-catalog", key); catalogDetails[key] = detail;
     detail.style.cssText = "margin:10px 0;padding:8px 10px;border:1px solid #786443;border-radius:8px";
     detail.appendChild(createText("summary", title + "（僅名稱預覽）", root));
     detail.appendChild(createText("p", entries.map(x => x.zh + " " + x.en).join("、"), root));
     dlg.appendChild(detail);
   };
-  addNames("WoW 物種來源章節 16 類", WOW_PUBLIC_SPECIES);
-  addNames("WoW 職業來源章節 13 類", WOW_PUBLIC_CLASSES);
+  addNames("WoW 物種來源章節 16 類", WOW_PUBLIC_SPECIES, "species");
+  addNames("WoW 職業來源章節 13 類", WOW_PUBLIC_CLASSES, "classes");
   const detail=root.createElement("details");
+  detail.setAttribute("data-wow-catalog","specializations"); catalogDetails.specializations=detail;
   detail.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #786443;border-radius:8px";
   detail.appendChild(createText("summary","40 個專精（僅名稱預覽）",root));
+  detail.appendChild(createText("p","專精於 Lv3 才正式選擇；Lv1–2 不會提前給予專精能力。",root));
   for(const cls of WOW_PUBLIC_CLASSES){
     const p=createText("p","",root);
     p.appendChild(createText("b",cls.zh+" "+cls.en+"：",root));
@@ -225,6 +230,7 @@ export function installWowDlcEntry(root = document) {
   }
   dlg.appendChild(detail);
   const branch=root.createElement("details");
+  branch.setAttribute("data-wow-catalog","branches"); catalogDetails.branches=branch;
   branch.style.cssText=detail.style.cssText;
   branch.appendChild(createText("summary","5 個物種分支（僅名稱預覽）",root));
   branch.appendChild(createText("p",WOW_PUBLIC_ORIGIN_BRANCHES.map(x=>x.zh).join("、"),root));
@@ -254,6 +260,15 @@ export function installWowDlcEntry(root = document) {
   inlineAccess.appendChild(authorizedLink);
   inlineAccess.appendChild(createText("p",
     "若所屬戰役已安裝私人規則，系統會驗證後帶你繼續創角；若戰役尚未安裝，下一頁會清楚標示由 GM 一次完成授權設定，不會出現不存在的創角按鈕。", root));
+  const authStatus = createText("p",
+    "授權狀態：尚未載入私人規則（等待 GM 戰役授權）。等待期間可先查公開名稱目錄：13 職業／40 專精／16 物種章節／5 分支僅名稱預覽，不含正式效果；專精於 Lv3 才正式選擇，Lv1–2 不提前給予。可用上方全域搜尋查詢這些名稱。", root);
+  authStatus.id = "wowDlcAuthStatus";
+  inlineAccess.appendChild(authStatus);
+  const catalogButton = createText("button", "瀏覽公開名稱目錄（僅名稱預覽）", root);
+  catalogButton.type = "button";
+  catalogButton.id = "wowDlcCatalogButton";
+  catalogButton.addEventListener("click", () => openWowCatalog());
+  inlineAccess.appendChild(catalogButton);
   const advanced = root.createElement("details");
   const advancedSummary = createText("summary", "離線單機備援（進階選項）", root);
   advanced.appendChild(advancedSummary);
@@ -300,8 +315,16 @@ export function installWowDlcEntry(root = document) {
     entry.classList?.toggle("selected", selected);
     entry.setAttribute("aria-pressed", String(selected));
   }
+  function openWowCatalog(section) {
+    const target = catalogDetails[section] || null;
+    for (const [key, el] of Object.entries(catalogDetails)) el.open = el === target;
+    if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+    else dlg.open = true;
+    target?.scrollIntoView?.({ block: "start" });
+    return true;
+  }
   if (win && !win.WowDlcEntry) Object.defineProperty(win, "WowDlcEntry", {
-    value: Object.freeze({refresh:refreshWowModeAccess}), configurable:true,
+    value: Object.freeze({refresh:refreshWowModeAccess, openCatalog:openWowCatalog}), configurable:true,
   });
 
   // The third rules mode activates the existing 2024 WoW creator state, not a new rules engine.

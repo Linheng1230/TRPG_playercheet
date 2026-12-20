@@ -8226,7 +8226,7 @@ function renderLevel(){
 
  /* 子職業 */
  if(pcLevel>=subLevel()){
-  html+=`<h3 class="group-title">子職業 · ${p.subAtName}(${subLevel()} 級選擇)</h3><div class="card-grid" id="subGrid">`;
+  html+=`<h3 class="group-title">${S.wowClassId?p.subAtName:"子職業 · "+p.subAtName}(${subLevel()} 級選擇)</h3><div class="card-grid" id="subGrid">`;
    p.subs.forEach((s,i)=>{
      const lvls=Object.keys(s.f).join(" / ");
      html+=`<button type="button" class="pick-card${(pendingSubclass??S.sub)===i?" selected":""}" data-sub="${i}" ${S.subConfirmed?"disabled aria-disabled=\"true\"":""}>
@@ -8242,8 +8242,8 @@ function renderLevel(){
      html+=`<div class="class-confirm-controls" id="subclassConfirm"><strong>${chosen==null?"請先選擇子職業":"待確認："+(p.subs[chosen].wowLabel||bilingualProperTitle5R("subclasses",p.subs[chosen].n,S.cls?.n))}</strong><button type="button" id="confirmSubclass" class="btn-next" ${chosen==null?"disabled":""}>確定子職業</button></div>`;
    }
  }else if(S.ruleset==="2024"){
-   html+=`<h3 class="group-title">提前預覽子職業（${subLevel()} 級正式選擇）</h3><p class="step-hint">現在可先閱讀全部子職業的各級能力；預覽不會替你選擇，升至 ${subLevel()} 級後才可確認。</p>`;
-   html+=`<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${bilingualProperTitle5R("subclasses",sub.n,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}</div><div class="desc">${sub.d}</div><div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
+   html+=`<h3 class="group-title">提前預覽${S.wowClassId?p.subAtName:"子職業"}（${subLevel()} 級正式選擇）</h3><p class="step-hint">現在可先閱讀全部${S.wowClassId?p.subAtName:"子職業"}的各級能力；預覽不會替你選擇，也不會提前給予能力，升至 ${subLevel()} 級後才可確認。</p>`;
+   html+=`<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${sub.wowLabel||bilingualProperTitle5R("subclasses",sub.n,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}</div><div class="desc">${sub.d}</div><div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
  }else{
    html+=`<div class="pb-info">升至 <b>${subLevel()} 級</b>後選擇${p.subAtName}。</div>`;
  }
@@ -8516,6 +8516,7 @@ function renderLevel(){
   const confirmSubclass=body.querySelector("#confirmSubclass");
  if(confirmSubclass)confirmSubclass.onclick=()=>{
    if(S.subConfirmed)return;
+   if(pcLevel<subLevel()){toast("升至 "+subLevel()+" 級後才可正式選擇"+(prog()?.subAtName||"子職業")+"；目前僅供預覽，不會提前給予能力");return}
    const choice=pendingSubclass??S.sub,sub=prog()?.subs?.[choice];
    if(choice==null||!sub)return;
    const changed=S.sub!==choice;S.sub=choice;S.wowSpecializationId=S.wowClassId?(sub.wowSpecializationId||null):null;S.subConfirmed=true;pendingSubclass=null;
@@ -10387,6 +10388,7 @@ function deserialize(o){
  S.classChoices14=o.classChoices14&&typeof o.classChoices14==="object"?JSON.parse(JSON.stringify(o.classChoices14)):{};S.classChoices2024=o.classChoices2024&&typeof o.classChoices2024==="object"?JSON.parse(JSON.stringify(o.classChoices2024)):{};if(S.classChoices2024?.["遊俠"]?.hunterDefense==="多重攻擊防禦")S.classChoices2024["遊俠"].hunterDefense="多重防禦";
  /* 子職業按穩定 WoW 專精 ID 優先回找；一般角色仍沿用名稱/index 相容路徑。 */
  pendingSubclass=null;S.sub=null;
+ if(o.wowSpecializationId&&S.level<3)warn.push("WoW 專精於 Lv3 才可正式選擇；此 Lv"+S.level+" 存檔中的提前專精已移除，未給予專精能力");
  const activeProg=prog();
  if((S.wowClassId?S.wowSpecializationId:(o.sub!=null||o.subName))&&S.cls&&activeProg){
    const subs=activeProg.subs||[];
@@ -12585,8 +12587,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=2d214954bf536f96"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=df9a89df99cb5540" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261221-wow-catalog" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
-<script defer src="assets/wow-dlc-entry.js?v=20261210-wow-oneclick"></script>
+<script defer src="assets/wow-dlc-entry.js?v=20261221-wow-catalog"></script>
 </body>
 </html>

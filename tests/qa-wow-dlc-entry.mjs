@@ -86,7 +86,7 @@ const previews=dialog.nodes.filter(x => x.tagName === "DETAILS");
 assert.equal(previews.length, 4);
 assert.equal(WOW_PUBLIC_SPECIALIZATIONS.length,40);
 assert.equal(WOW_PUBLIC_ORIGIN_BRANCHES.length,5);
-assert.equal(previews[2].nodes.length,14);
+assert.equal(previews[2].nodes.length,15); // summary + Lv3 note + 13 class rows
 assert.match(previews[2].nodes[0].textContent,/40 個專精/);
 assert.match(previews[3].nodes[1].textContent,/機械地精.*虛無精靈/);
 assert.equal(new Set(WOW_PUBLIC_SPECIALIZATIONS.map(x=>x.id)).size,40);
@@ -123,6 +123,25 @@ assert.ok(access,"real private provider access panel is present");
 assert.ok(access.nodes.some(x=>x.id==="wowPrivateLoadLocal"),"local private file loader is actionable");
 const inputIds=access.nodes.flatMap(x=>x.nodes).filter(x=>x.tagName==="INPUT").map(x=>x.id);
 assert.deepEqual(inputIds,["wowPrivateManifestFile","wowPrivateBundleFile"]);
+// Public catalogue metadata feeds global search: names only, all four sections.
+assert.equal(win.WowDlcPublicMetadata.classes.length,13);
+assert.equal(win.WowDlcPublicMetadata.specializations.length,40);
+assert.equal(win.WowDlcPublicMetadata.species.length,16);
+assert.equal(win.WowDlcPublicMetadata.branches.length,5);
+assert.equal(typeof win.WowDlcEntry.openCatalog,"function");
+assert.equal(win.WowDlcEntry.openCatalog("specializations"),true);
+assert.equal(dialog.open,true,"catalog opens the public name dialog");
+assert.equal(previews[2].open,true,"specializations section expands");
+assert.equal(previews[0].open,false,"other sections stay closed");
+assert.match(nestedText(previews[2]),/Lv3 才正式選擇.*Lv1–2 不會提前給予/);
+assert.ok(!nestedText(dialog).includes("2026/12/19"),"stale one-shot event copy removed");
+const authStatus=inline.nodes.find(x=>x.id==="wowDlcAuthStatus");
+assert.match(authStatus.textContent,/尚未載入私人規則.*13 職業／40 專精／16 物種章節／5 分支僅名稱預覽.*Lv3 才正式選擇/);
+assert.ok(inline.nodes.some(x=>x.id==="wowDlcCatalogButton"),"waiting state can browse public names");
+// Lv3 specialization gate lives in the confirm handler and save restore, not only rendering.
+assert.match(html,/if\(pcLevel<subLevel\(\)\)\{toast\("升至 "/);
+assert.match(html,/提前專精已移除，未給予專精能力/);
+assert.match(html,/sub\.wowLabel\|\|bilingualProperTitle5R\("subclasses",sub\.n/);
 assert.match(html,/id="houseRulesEntry"/);
 assert.match(html,/function chooseHouseRules5R\(/);
 console.log("PASS wow-dlc-entry: real four-mode choices, signed local private importer and authorized Cloud path");

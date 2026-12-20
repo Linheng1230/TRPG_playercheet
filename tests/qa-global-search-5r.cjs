@@ -130,7 +130,27 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  assert(await saved.evaluate(()=>saveCurrent(true)));
  await saved.reload({waitUntil:'networkidle'});assert.equal(await snapshot(saved),beforeSaved,'saved character changed after reload');
  await saved.close();assert.deepEqual(errors,[]);log.push({savedFixture:'legacy-wizard.json',class:loaded.cls,level:loaded.level,roundTrip:true});
- const w=await browser.newPage({viewport:{width:390,height:844}});await w.goto(url+'?wow-private=1',{waitUntil:'networkidle'});assert.equal(await w.evaluate(()=>GlobalSearch5R.count()),0);await w.close();
+ const w=await browser.newPage({viewport:{width:390,height:844}});await w.goto(url+'?wow-private=1',{waitUntil:'networkidle'});
+ // WoW mode isolation: search indexes ONLY the public name catalogue
+ // (13 classes + 40 specializations + 16 species chapters + 5 branches = 74).
+ assert.equal(await w.evaluate(()=>GlobalSearch5R.count()),74,'wow public catalogue count');
+ const wowRows=await w.evaluate(()=>({cls:GlobalSearch5R.results('死亡騎士'),spec:GlobalSearch5R.results('血魄'),sp:GlobalSearch5R.results('哈拉尼爾'),br:GlobalSearch5R.results('血精靈'),fire:GlobalSearch5R.results('Fireball')}));
+ assert(wowRows.cls.some(x=>x.type==='wowClass'&&x.id==='wow-class:death-knight'),JSON.stringify(wowRows.cls));
+ assert(wowRows.spec.some(x=>x.type==='wowSpec'&&x.id==='wow-spec:death-knight.blood'),JSON.stringify(wowRows.spec));
+ assert(wowRows.sp.some(x=>x.type==='wowSpecies'),JSON.stringify(wowRows.sp));
+ assert(wowRows.br.some(x=>x.type==='wowBranch'),JSON.stringify(wowRows.br));
+ assert.equal(wowRows.fire.length,0,'core 2024 entries must not masquerade as WoW');
+ if(await w.locator('#firstVisitExpert').isVisible())await w.locator('#firstVisitExpert').click();
+ if(await w.locator('#closeRuleset').isVisible())await w.locator('#closeRuleset').click();
+ await w.locator('#globalSearch5RInput').fill('血魄');
+ await w.locator('[data-gs-index]').first().click();
+ assert.equal(await w.evaluate(()=>document.getElementById('wowDlcReadiness').open),true,'wow result opens public catalogue');
+ assert.equal(await w.evaluate(()=>document.querySelector('[data-wow-catalog="specializations"]').open),true,'specializations section expands');
+ await w.close();
+ // ...and WoW names never leak into the D&D 2024 index.
+ const dnd=await browser.newPage({viewport:{width:390,height:844}});await dnd.goto(url,{waitUntil:'networkidle'});
+ assert.equal(await dnd.evaluate(()=>GlobalSearch5R.results('死亡騎士').filter(x=>x.type.startsWith('wow')).length),0,'wow names isolated from 2024 search');
+ await dnd.close();
  for(const width of [320,390,1440]){
   const v=await browser.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});await v.goto(url,{waitUntil:'networkidle'});if(await v.locator('#firstVisitExpert').isVisible())await v.locator('#firstVisitExpert').click();if(await v.locator('#rulesetModal [data-ruleset="2024"]').isVisible())await v.locator('#rulesetModal [data-ruleset="2024"]').click();if(await v.locator('#closeRuleset').isVisible())await v.locator('#closeRuleset').click();
   await v.locator('#globalSearch5RInput').fill('Fireball');await v.locator('[data-gs-index]').first().waitFor();
