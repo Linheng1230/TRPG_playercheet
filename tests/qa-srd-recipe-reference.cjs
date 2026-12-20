@@ -16,9 +16,14 @@ const {chromium}=require("playwright");
   });
   await page.getByRole("button",{name:"製作配方",exact:true}).click({timeout:3500});
   const card=page.locator("[data-official-craft-recipe]");
-  assert.equal(await card.count(),1);
-  for(const x of ["治療藥水","草藥工具","熟練","25 GP","8 小時","2d4＋2","SRD 5.2.1"])assert((await card.innerText()).includes(x),x);
-  assert.match(await card.getByRole("link",{name:"SRD 5.2.1",exact:true}).getAttribute("href"),/^https:\/\/media\.dndbeyond\.com\/.*SRD_CC_v5\.2\.1\.pdf#page=103$/);
+  assert.equal(await card.count(),2,"official healing and antitoxin references");
+  const antitoxin=card.filter({has:page.getByRole("heading",{name:"解毒劑 · 5R 官方配方",exact:true})});
+  for(const x of ["草藥工具","熟練","25 GP","40 小時","附贈動作","1 小時","中毒","優勢"])assert((await antitoxin.innerText()).includes(x),x);
+  assert.equal(await antitoxin.getByRole("button").count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.HouseRulesP0.professionOfficialRecipes.map(r=>r.id)),["srd52.potion-of-healing"]);
+  const healing=card.filter({has:page.getByRole("heading",{name:"治療藥水 · 5R 官方配方",exact:true})});
+  for(const x of ["治療藥水","草藥工具","熟練","25 GP","8 小時","2d4＋2","SRD 5.2.1"])assert((await healing.innerText()).includes(x),x);
+  assert.match(await healing.getByRole("link",{name:"SRD 5.2.1",exact:true}).getAttribute("href"),/^https:\/\/media\.dndbeyond\.com\/.*SRD_CC_v5\.2\.1\.pdf#page=103$/);
   assert.equal(await card.getByRole("button").count(),0);
   assert.equal(await page.evaluate(()=>{const {ts,...saved}=serialize();return JSON.stringify({saved,storage:{...localStorage}})}),state);
   for(const mode of ["house","wow","2014"]){

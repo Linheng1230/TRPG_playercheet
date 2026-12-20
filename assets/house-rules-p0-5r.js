@@ -213,6 +213,11 @@ const professionOfficialMaterials=Object.freeze([
 const professionOfficialRecipes=Object.freeze([
  Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",profession:"alchemy",rarity:"common",status:"ADOPTED",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef})
 ]);
-const api=Object.freeze({PROFILE,enabled,professionOfficialRecipes,professionOfficialMaterials,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+// Compendium coverage can expand without granting a craftable runtime output.
+const professionOfficialReferenceRecipes=Object.freeze([
+ ...professionOfficialRecipes,
+ Object.freeze({id:"srd52.antitoxin",name:"解毒劑",hours:40,tools:Object.freeze(["草藥工具"]),materialSummary:"由主持人確認的原料（價值 25 GP）",output:Object.freeze({name:"解毒劑",quantity:1}),effect:"以附贈動作飲用。接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。",sourceRef:officialCraftRef})
+]);
+const api=Object.freeze({PROFILE,enabled,professionOfficialRecipes,professionOfficialReferenceRecipes,professionOfficialMaterials,professionOptions,professionCreatorOptions,selectProfessionForCreator,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
