@@ -16,7 +16,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port+"/";
  let browser;
  try{
-  browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:process.env.CI?{}:{channel:"chrome"})});
+  browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:process.platform==="win32"?{channel:"chrome"}:{})});
   for(const width of [320,390,768,1440,2560]){
    const context=await browser.newContext({viewport:{width,height:900}});const page=await context.newPage();const errors=[],failed=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base)&&/\.(?:js|css|webp|png|html)(?:\?|$)/i.test(r.url()))failed.push(r.url().split("?")[0]);});

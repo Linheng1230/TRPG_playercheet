@@ -1,14 +1,26 @@
 const {chromium}=require('playwright');
 const assert=require('assert');
 const fs=require('fs');
+const os=require('os');
 const path=require('path');
+const outDir=process.env.QA_OUT_DIR||path.join(os.tmpdir(),'dnd5r-languages');fs.mkdirSync(outDir,{recursive:true});
+// Portable launch (same pattern as qa-player-journey-home): explicit
+// QA_BROWSER wins, Windows uses installed Chrome, elsewhere Playwright's
+// bundled Chromium. First-visit handling matches qa-creator-critical-path:
+// choose the expert entrance, then close the ruleset chooser it opens,
+// instead of stripping the modal class behind the product's back.
+const launchOptions={headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:process.platform==='win32'?{channel:'chrome'}:{})};
+async function dismissFirstVisit(page){
+ if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();
+ if(await page.locator('#rulesetModal.open').isVisible())await page.locator('#closeRuleset').click();
+}
 
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});
+ const browser=await chromium.launch(launchOptions);
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[]; page.on('pageerror',e=>errors.push(String(e)));
  await page.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
- await page.evaluate(()=>document.getElementById('rulesetModal')?.classList.remove('open'));
+ await dismissFirstVisit(page);
 
  const setup=async(name,level=1)=>{
   await page.evaluate(({name,level})=>{
@@ -38,7 +50,7 @@ const path=require('path');
  await page.evaluate(()=>go(7));
  const finalText=await page.locator('#finalSheet').innerText();
  assert(finalText.includes('語言'));assert(finalText.includes('通用語、矮人語、精靈語'));
- const dlPromise=page.waitForEvent('download');await page.evaluate(()=>exportJSON());const dl=await dlPromise;const jsonPath=path.resolve('tmp/qa-language-export.json');fs.mkdirSync(path.dirname(jsonPath),{recursive:true});await dl.saveAs(jsonPath);const exported=JSON.parse(fs.readFileSync(jsonPath,'utf8'));assert.deepEqual(exported.語言,['通用語','矮人語','精靈語']);assert.deepEqual(exported._save.languageChoices,{base1:'矮人語',base2:'精靈語'});
+ const dlPromise=page.waitForEvent('download');await page.evaluate(()=>exportJSON());const dl=await dlPromise;const jsonPath=path.join(outDir,'qa-language-export.json');await dl.saveAs(jsonPath);const exported=JSON.parse(fs.readFileSync(jsonPath,'utf8'));assert.deepEqual(exported.語言,['通用語','矮人語','精靈語']);assert.deepEqual(exported._save.languageChoices,{base1:'矮人語',base2:'精靈語'});
 
  await page.evaluate(()=>{S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(x=>x.n==='遊蕩者');S.level=3;S.classLevels={遊蕩者:1};S.sub=3;S.bg=BACKGROUNDS_2024.find(x=>x.n==='罪犯');S.sp=SPECIES_2024.find(x=>x.n==='人類');S.languageChoices={};S.languageLocks={};document.getElementById('fName').value='等級保護測試';renderLanguages();update()});
  state=await page.evaluate(()=>({level:S.level,classLevels:{...S.classLevels},slots:languageSummary().slots.map(x=>x.k)}));

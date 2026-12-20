@@ -541,7 +541,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  }
  const initiativeRoll=loc('#psStats [data-sd-label="先攻"]');
  const initiativeCard=initiativeRoll.locator("../..");
- assert.match(await initiativeCard.locator(".ps-caption").innerText(),/開戰時擲，總值高的先行動。 敏捷調整值 \+1/);
+ assert.match(await initiativeCard.locator(".ps-caption").innerText(),/開戰時擲，總值高的先行動。 · 敏捷調整值 \+1/);
 
  const initiativeExpr=await p.evaluate(()=>{const n=initiativeDetails().total;return "1d20"+(n===0?"":n>0?"+"+n:n)});
  assert.equal(await initiativeRoll.getAttribute("data-sd-expr"),initiativeExpr);
