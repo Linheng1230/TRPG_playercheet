@@ -28,7 +28,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    if(!saveCurrent(true))throw Error("fixture save failed");
    go(13);
   });
-  await page.getByRole("button",{name:"製作配方",exact:true}).click({timeout:3500});
+  await page.getByRole("button",{name:"製作配方",exact:true}).click(); // default 20s: heavy catalog render can exceed 3.5s on loaded CI runners
   assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"official healing and antitoxin");
   // Integrated totals: 47 official (2 craftable + 45 reference-only gear) + 104 house = 151
   assert.deepEqual(await page.evaluate(()=>{const a=window.HouseRulesP0;return {craftable:a.professionOfficialRecipes.map(r=>r.id),gear:a.professionOfficialGearRecipes.length,reference:a.professionOfficialReferenceRecipes.length,recipes:a.professionRecipes.length,total:new Set([...a.professionRecipes,...a.professionOfficialGearRecipes].map(r=>r.id)).size}}),
@@ -56,7 +56,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   assert.equal(await refCard.filter({visible:true}).count(),9);
   await page.getByLabel("配方分類").selectOption("");
   assert.equal(await refCard.filter({visible:true}).count(),45);
-  assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),"page does not overflow");
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"page does not overflow"); // +2px sub-pixel/font tolerance, as in feat separation QA
   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),gearBefore,"browsing reference recipes must not mutate gear");
   await page.locator('[data-hpc-view="recipes"]').click();
   assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"back to craftable official recipes");
