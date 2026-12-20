@@ -21,6 +21,70 @@ for(let n=1;n<=20;n++){const pb=2+Math.floor((n-1)/4),r=h.projectProfessionRank(
 assert.deepEqual(h.restoreProfessionSelectionFields({}),{});
 for(const invalid of [{primary:"alchemy",secondary:"alchemy"},{secondary:"gathering"},{primary:"mining"},{primary:"alchemy",freeTool:true}])assert.throws(()=>h.restoreProfessionSelectionFields({professionChoices:invalid}));
 
+
+const knowledgeMaterials=[{id:"m",name:"可見素材",status:"ADOPTED"}];
+const knowledgeRecipes=["common","uncommon","rare","veryRare","legendary"].map((rarity,i)=>({id:"secret-"+i,name:"QA密方"+i,profession:"alchemy",rarity,status:"ADOPTED",ingredients:[{id:"m",quantity:1}]})).concat([{id:"candidate",name:"QA候選密方",profession:"alchemy",rarity:"common",status:"REFERENCE_ONLY",ingredients:[{id:"m",quantity:1}]}]);
+for(let n=1;n<=20;n++){
+ for(const slot of ["primary","secondary","none"]){
+  const selection=slot==="primary"?{primary:"alchemy"}:slot==="secondary"?{primary:"gathering",secondary:"alchemy"}:null;
+  const p=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection,totalLevel:n,proficiencyBonus:2+Math.floor((n-1)/4),materials:knowledgeMaterials,recipes:knowledgeRecipes});
+  assert(p.ok);const count=slot==="none"?0:slot==="primary"?1+Math.floor((n-1)/4):Math.min(2,1+Math.floor((n-1)/4));
+  assert.deepEqual(p.recipes.map(x=>x.id),knowledgeRecipes.slice(0,count).map(x=>x.id));
+  assert.deepEqual(p.materials[0].recipeIds,p.recipes.map(x=>x.id));
+  for(const r of knowledgeRecipes.slice(count))assert(!JSON.stringify(p).includes(r.name)&&!JSON.stringify(p).includes(r.id),"locked recipe data leaked");
+ }
+}
+assert(!h.projectProfessionRecipeCatalog({ruleset:"2014",profile:h.PROFILE,recipes:knowledgeRecipes,materials:knowledgeMaterials}).ok);
+console.log("PASS recipe knowledge rank projection 60 cases, reverse index and locked identifiers excluded");
+const m1=h.professionTrialMaterials[0].id,r1=h.professionTrialRecipes[0].id;
+assert.equal(h.adjustProfessionMaterial({},m1,-1),null);assert.equal(h.adjustProfessionMaterial({},"fake",1),null);assert.equal(h.adjustProfessionMaterial({},m1,1.5),null);assert.equal(h.adjustProfessionMaterial({},m1,10000),null);
+const local=h.adjustProfessionMaterial({items:"原裝備",gold:{gp:5}},m1,2);assert.equal(local.professionMaterials24[m1],2);assert.equal(local.items,"原裝備");assert.equal(local.gold.gp,5);assert.equal(h.adjustProfessionMaterial(local,m1,-3),null);assert.deepEqual(h.adjustProfessionMaterial(local,m1,-2).professionMaterials24,{});assert(!h.validateProfessionGear({professionMaterials24:{fake:1}}));assert(!h.validateProfessionGear({professionMaterials24:{[m1]:-1}}));assert(!h.validateProfessionGear({professionTracked24:[r1,r1]}));assert.equal(h.setProfessionRecipeTracking(local,r1,true,[]),null);assert.equal(h.professionRecipeMissing(local,h.professionTrialRecipes[0]).length,2);
+
+const needGear=h.setProfessionRecipeTracking(local,r1,true,h.professionTrialRecipes);
+const snapshot=JSON.stringify(needGear);
+const needRows=h.projectProfessionGatheringNeeds(needGear,[h.professionTrialRecipes[0],h.professionTrialRecipes[0],{id:"unknown"}]);
+assert.equal(needRows.recipeCount,1);assert.equal(needRows.rows.length,3);assert.deepEqual(needRows.rows[0],{id:m1,required:2,recipeCount:1,held:2,missing:0});
+assert.equal(h.projectProfessionGatheringNeeds(needGear,[]).rows.length,0,"locked tracked recipe must not leak into needs");
+assert.equal(h.projectProfessionGatheringNeeds({professionMaterials24:{[m1]:-1}},h.professionTrialRecipes).ok,false);
+assert.equal(JSON.stringify(needGear),snapshot,"needs must be read only");
+const fullStock={professionMaterials24:Object.fromEntries(h.professionTrialRecipes[0].ingredients.map(i=>[i.id,i.quantity]))};
+const eligibility={ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,gear:fullStock,recipeId:r1,toolProficiencies:["鍊金工具"],heldTools:[],gmConfirmed:false,completedHours:0};
+assert.equal(h.planProfessionTrialCraft(eligibility).reason,"tool-required");
+assert.equal(h.planProfessionTrialCraft({...eligibility,heldTools:["草藥工具"]}).reason,"tool-required","must hold the same tool that is proficient");
+assert.equal(h.planProfessionTrialCraft({...eligibility,heldTools:["鍊金工具"]}).reason,"gm-time-confirmation-required");
+console.log("PASS needs deduplication, locked exclusion, read-only and same-tool eligibility");
+// Official 2024 craft: general character, 8 hours, atomic deduction, mode isolation.
+const oMat=h.professionOfficialMaterials[0].id,oRecipe=h.professionOfficialRecipes[0].id;
+assert.notEqual(oRecipe,r1);assert.equal(h.professionOfficialRecipes[0].hours,8);assert.equal(h.professionOfficialRecipes[0].mode,"official");
+const generalCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials});
+assert.deepEqual(generalCatalog.recipes.map(x=>x.id),[oRecipe,"srd52.antitoxin"]);assert.equal(generalCatalog.materials.length,2);
+const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
+assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
+assert.equal(h.projectProfessionRecipeCatalog({ruleset:"2014",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials}).ok,false);
+const oGear={professionMaterials24:{[oMat]:1}};
+const oArgs={ruleset:"2024",profile:null,gear:oGear,recipeId:oRecipe,toolProficiencies:["草藥工具"],heldTools:["草藥工具"],timeConfirmed:false,completedHours:0};
+assert.equal(h.planProfessionCraft({...oArgs,heldTools:[]}).reason,"tool-required");
+assert.equal(h.planProfessionCraft({...oArgs,toolProficiencies:[]}).reason,"tool-required");
+assert.equal(h.planProfessionCraft({...oArgs,gear:{}}).reason,"materials-required");
+assert.equal(h.planProfessionCraft(oArgs).reason,"time-confirmation-required");
+assert.equal(h.planProfessionCraft({...oArgs,gmConfirmed:true,completedHours:8}).reason,"time-confirmation-required","official needs time confirmation, not DM confirmation");
+assert.equal(h.planProfessionTrialCraft({...oArgs,profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2}).reason,"recipe-locked","trial planner rejects official recipe");
+let work=h.updateProfessionWork(oArgs,"start");assert.equal(work.professionWork24[oRecipe],0);
+for(let i=0;i<8;i++)work=h.updateProfessionWork({...oArgs,gear:work},"hour");
+assert.equal(work.professionWork24[oRecipe],8);assert.equal(h.updateProfessionWork({...oArgs,gear:work},"hour"),null);
+const cancelled=h.updateProfessionWork({...oArgs,gear:work},"cancel");assert.deepEqual(cancelled.professionWork24,{});assert.equal(cancelled.professionMaterials24[oMat],1,"cancel keeps materials");
+assert.equal(h.finishProfessionWork({...oArgs,gear:work}).reason,"time-confirmation-required");
+const done=h.finishProfessionWork({...oArgs,gear:work,timeConfirmed:true});
+assert(done.ok);assert.equal(done.outputId,"potion-of-healing|xdmg");assert.deepEqual(done.gear.professionMaterials24,{});assert.deepEqual(done.gear.professionWork24,{});assert.deepEqual(done.gear.professionHistory24,[{recipeId:oRecipe,hours:8,quantity:1}]);
+assert.equal(oGear.professionMaterials24[oMat],1,"plan does not mutate input gear");
+assert(h.professionGearModeOk(done.gear,{ruleset:"2024",profile:null}));
+assert(!h.professionGearModeOk({professionMaterials24:{[m1]:1}},{ruleset:"2024",profile:null}),"trial stock rejected for general character");
+assert(!h.professionGearModeOk({professionTracked24:[r1]},{ruleset:"2024",profile:null}));
+assert(h.professionGearModeOk({professionMaterials24:{[m1]:1}},{ruleset:"2024",profile:h.PROFILE}));
+assert(!h.professionGearModeOk(oGear,{ruleset:"2014",profile:null}));
+const trackedOfficial=h.setProfessionRecipeTracking({},oRecipe,true,generalCatalog.recipes);assert.deepEqual(trackedOfficial.professionTracked24,[oRecipe]);
+assert.equal(h.projectProfessionGatheringNeeds(trackedOfficial,generalCatalog.recipes).rows[0].missing,1);
+console.log("PASS official 8-hour craft, atomic deduction, history and mode isolation");
 // Check the painted source, not just the shape of its containing box.
 async function verifyProfessionArt(card){
  const m=await card.locator(".hp-card-art5r").evaluate(img=>{
@@ -46,7 +110,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
  for(const width of (process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,390,1440])){
   const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
   await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(20000);
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));let cancelNext=false;page.on("dialog",d=>{if(cancelNext){cancelNext=false;return d.dismiss()}return d.accept()});page.setDefaultTimeout(20000);
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
@@ -58,6 +122,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.locator("#houseProfessionChooser").isVisible(),false);
   await page.locator("#enableHouseP0").click();
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
+  await page.locator("#hpCatalogOpen5R").click();
+  assert.equal(await page.locator("[data-hpc-recipe]").count(),2,"official recipes visible before profession choice");assert.equal(await page.locator("[data-official-craft-recipe]").count(),2);assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial locked before profession choice");
+  await page.locator('[data-hpc-view="materials"]').click();assert(await page.locator("[data-hpc-material]").count()>=60,"mass material catalog");await page.locator("#hpcMaterialTier5R").selectOption("initial");assert(await page.locator("[data-hpc-material]").count()>=20);await page.locator("#hpcMaterialTier5R").selectOption("advanced");assert(await page.locator("[data-hpc-material]").count()>=5);await page.locator("#hpcMaterialTier5R").selectOption("unknown");assert.equal(await page.locator("[data-hpc-material]").count(),1);await page.locator("#hpcMaterialTier5R").selectOption("all");assert(await page.locator("[data-hpc-recipe-link]").count()>=2,"official recipes linked before unlock");assert.match(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水原料（價值 25 GP）/);
+  await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
   assert.deepEqual(await page.locator("[data-profession-card] h4").allTextContents(),["採集","煉金","附魔","製作"]);
   const scope=page.locator("[data-profession-web-scope]");
@@ -78,7 +146,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await verifyProfessionCopy(card);
    await card.getByText("工具與資格",{exact:true}).click();
   }
-  const grid=page.locator(".hp-grid5r");
+  const grid=page.locator("#houseProfessionChooser .hp-grid5r");
   const columns=await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length);
   assert(columns>=1&&columns<=3,"profession grid must not squeeze six cards into one row");
   if(width<=390)assert.equal(columns,1);
@@ -127,6 +195,39 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.locator('[data-profession-card="gathering"]').getAttribute("data-role"),"secondary");
   const artRows=await page.locator('[data-profession-card]').evaluateAll(cards=>{const rows=new Map();for(const c of cards){const b=c.getBoundingClientRect(),a=c.querySelector('.hp-card-art5r').getBoundingClientRect(),key=Math.round(b.top);const row=rows.get(key)||[];row.push(a.top-b.top);rows.set(key,row);}return [...rows.values()];});
   for(const row of artRows)assert.ok(Math.max(...row)-Math.min(...row)<=1,`selection badges shift art within a row: ${row}`);
+  const catalogBefore=await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear}));
+  await page.locator("#hpCatalogOpen5R").click();
+  const cat=page.locator("#houseProfessionCatalog5R");
+  assert(await cat.isVisible());
+  assert(await cat.locator('[data-hpc-tier="intermediate"]').isDisabled());
+  assert(await cat.locator('[data-hpc-tier="advanced"]').isDisabled());
+  assert(await cat.locator("[data-hpc-recipe]").count()>=9,"official and house coexist");assert.match(await cat.innerText(),/5R 官方/);assert.match(await cat.innerText(),/房規/);
+  await cat.getByText("素材替代提示",{exact:true}).click();assert.match(await cat.innerText(),/至少須有兩種不同名稱/);
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-recipe]").scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"catalog-viewport-"+width+".png")});}
+  await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
+  assert.equal(await cat.locator("[data-hpc-material]").count(),1);
+  assert.match(await cat.innerText(),/寧神花/);
+  await cat.locator("[data-hpc-return]").click();assert(await cat.locator("[data-hpc-recipe]").count()>=9);assert(!(await cat.locator("[data-hpc-return]").isVisible()));
+  await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
+  await cat.locator("[data-hpc-recipe-link]").click();
+  assert(await cat.locator("[data-hpc-recipe]").count()>=2,"name search shows both modes, labelled");
+  await cat.locator('[data-hpc-view="region"]').click();
+  assert.match(await cat.innerText(),/沒有已核准的固定地區或怪物/);
+  await cat.locator('[data-hpc-view="monster"]').click();
+  assert.match(await cat.innerText(),/沒有已核准的固定地區或怪物/);
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+  await cat.locator('[data-hpc-view="recipes"]').click();await cat.locator("#hpcReadyOnly5R").check();assert.equal(await cat.locator("[data-hpc-recipe]").count(),0);assert.match(await cat.innerText(),/目前沒有材料與工具齊全/);await cat.locator("#hpcReadyOnly5R").uncheck();
+  await cat.locator('[data-hpc-track="kcg107.alchemy.potion.potion-of-healing"]').click();await cat.locator('[data-hpc-view="tracked"]').click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);assert.match(await cat.innerText(),/缺少 2/);
+  const tabs=await cat.locator("[data-hpc-view]").evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(b);const tr=t.getBoundingClientRect();return {w:r.width,h:r.height,lines:t.getClientRects().length,textWidth:tr.width,client:b.clientWidth,scroll:b.scrollWidth}}));
+  assert.equal(tabs.length,9);for(const t of tabs){assert(t.h>=44&&t.w>=44&&t.h<=60,"catalog tab touch target");assert(t.lines===1&&t.textWidth<=t.client&&t.scroll<=t.client+1,"catalog label must stay horizontal and fit")}
+  await cat.locator('[data-hpc-view="needs"]').click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);assert.match(await cat.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 0／缺少 2/);
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-need]").first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"needs-"+width+".png")});}
+  await cat.locator('[data-hpc-need="classic-wow.item.2447"] button').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);
+  await cat.locator('[data-hpc-view="tracked"]').click();
+  await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();await cat.locator("input[type=number]").fill("2");await cat.locator("[data-hpc-add]").click();assert.equal(await cat.locator("[data-hpc-stock]").innerText(),"2");await cat.locator('[data-hpc-view="bag"]').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-recipe-link]").click();assert.match(await cat.innerText(),/持有 2／缺少 0/);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionMaterials24["classic-wow.item.2447"]),2);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionTracked24.length),1);
+  await page.evaluate(()=>go(2));
   const selection={primary:"alchemy",secondary:"gathering"};
   assert.deepEqual(await page.evaluate(()=>serialize().houseP0.professionChoices),selection);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).houseP0.professionChoices),selection);
@@ -170,14 +271,18 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.evaluate(()=>S.level),5);
   assert.match(await page.locator("[data-house-profession-level]").innerText(),/熟練工.*非普通/);
   await page.evaluate(()=>go(2));assert.match(await page.locator("[data-hp-next-rank]").innerText(),/Lv9 專家.*還差 4 級/);
+  await page.locator("#hpCatalogOpen5R").click();assert(!(await page.locator('[data-hpc-tier="intermediate"]').isDisabled()));assert(await page.locator('[data-hpc-tier="advanced"]').isDisabled());await page.locator('[data-hpc-tier="intermediate"]').click();assert(await page.locator("[data-hpc-recipe]").count()>=1,"intermediate house recipes exist");
   await page.evaluate(()=>go(7));
   assert.match(await page.locator("[data-house-profession-sheet]").innerText(),/主要：煉金.*次要：採集/);
   await page.evaluate(()=>go(11));
   assert.match(await page.locator("#psHouseProfessions").innerText(),/熟練工.*煉金.*採集/);
+  await page.locator("#psHouseProfessionCatalog5R").click();assert(await page.locator("#houseProfessionCatalog5R").isVisible());await page.evaluate(()=>go(11));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"profession UI horizontal overflow "+width);
   const jsonPromise=page.waitForEvent("download");await page.evaluate(()=>exportJSON());const json=JSON.parse(fs.readFileSync(await (await jsonPromise).path(),"utf8"));
+  assert.equal(json._save.gear.professionMaterials24["classic-wow.item.2447"],2);assert.equal(json._save.gear.professionTracked24.length,1);
   assert.deepEqual(json._save.houseP0.professionChoices,selection);assert.equal(json.生活技能.rank,"熟練工");assert.deepEqual(json.生活技能.giftTools,["鍊金工具","草藥工具"]);assert.equal(json._save.gear.items,giftAfter.items);for(const tool of after.grants)assert(json.工具熟練.split("、").includes(tool));
   assert.equal(await page.evaluate(()=>{const s=serialize();s.houseP0.professionChoices={primary:"alchemy",secondary:"alchemy"};return deserialize(s).ok}),false);
+  assert.equal(await page.evaluate(()=>{const s=serialize();s.gear.professionMaterials24={"classic-wow.item.2447":-1};return deserialize(s).ok}),false);
   if(width===390){
     await page.evaluate(()=>{if(!saveCurrent(true))throw Error("save failed")});
     const other=await context.newPage();other.on("dialog",d=>d.accept());
@@ -185,6 +290,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
     await other.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
     if(!(await other.locator("#rosterModal").isVisible()))await other.locator("#btnRoster").click();
     await other.locator('[data-load="'+id+'"]').click();await other.evaluate(()=>go(2));
+    await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();await page.locator('[data-hpc-view="materials"]').click();await page.locator('[data-hpc-material="classic-wow.item.2447"] [data-hpc-add]').click();
+    assert.equal(await page.locator('[data-hpc-stock="classic-wow.item.2447"]').innerText(),"3");
+    await other.locator("#hpCatalogOpen5R").click();await other.locator('[data-hpc-view="materials"]').click();await other.locator('[data-hpc-material="classic-wow.item.2447"] [data-hpc-add]').click();
+    assert.equal(await other.locator('[data-hpc-stock="classic-wow.item.2447"]').innerText(),"2","stale material update rolled back");
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionMaterials24["classic-wow.item.2447"]),3);
+    await page.locator('[data-hpc-material="classic-wow.item.2447"] [data-hpc-remove]').click();assert.equal(await page.locator('[data-hpc-stock="classic-wow.item.2447"]').innerText(),"2");
+    await other.evaluate(()=>go(2));
     await page.evaluate(()=>go(2));await page.locator("#houseProfessionPrimary").selectOption("smithing");
     await other.locator('[data-craft-tool]').selectOption("cooking");
     await other.locator('[data-profession-card="craft"] [data-hp-select="primary"]').click();
@@ -202,9 +314,89 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
       assert.match(text,/生活技能/);assert.match(text,/煉金/);assert.match(text,/採集/);assert.match(text,/草藥\s*工具/);const equipmentFields=doc.getForm().getFields().filter(f=>typeof f.getText==="function").map(f=>f.getText()||"").join("\n").replace(/\s/g,"");assert.match(equipmentFields,/鍊金工具（主要生活技能贈送）/);console.log("PASS actual PDF profession fields");
     }
   }
+  // Finish the approved trial using the actual existing backpack importer.
+  await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  assert(await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').isDisabled(),"missing ingredients block craft");
+  const magicBefore=await page.evaluate(()=>({qty:S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,money:moneyCp(),purchases:JSON.stringify(S.gear.purchases),ledger:JSON.stringify(S.gear.shopLedger)}));
+  await page.locator('[data-hpc-view="materials"]').click();
+  await page.locator('[data-hpc-material="classic-wow.item.765"] [data-hpc-add]').click();
+  await page.locator('[data-hpc-material="classic-wow.item.3371"] [data-hpc-add]').click();
+  const expectedStock=[["classic-wow.item.2447",2],["classic-wow.item.765",1],["classic-wow.item.3371",1]];
+  const inventoryProjection=await page.evaluate(()=>{const normal=MagicItemImport5R.normalWeightSummary(S),p=normal.rows.filter(r=>r.professionStock);return {rows:p.map(r=>[r.key.slice("profession:".length),r.qty]),unknown:p.every(r=>r.weightLb===null&&r.canStore===false),totalUnknown:normal.unknownQty,readable:MagicItemImport5R.inventoryReadable(S).負重概算.normal.rows.filter(r=>r.professionStock).length}});
+  assert.deepEqual(inventoryProjection.rows,expectedStock);assert(inventoryProjection.unknown);assert(inventoryProjection.totalUnknown>=4);assert.equal(inventoryProjection.readable,3);
+  assert.equal(await page.evaluate(()=>MagicItemImport5R.setOrdinaryDetails(S,"profession:classic-wow.item.2447",{weightLb:0,bagIndex:null}).ok),false);
+  await page.evaluate(()=>go(7));
+  await page.locator('[data-inventory-carried] summary').filter({hasText:"一般裝備重量明細"}).click();
+  assert.equal(await page.locator("[data-inv-profession-stock]:visible").count(),3);
+  assert.match(await page.locator('[data-inv-profession-stock="profession:classic-wow.item.2447"]').innerText(),/寧神花 ×2.*重量未知/);
+  await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  await page.locator("#hpcReadyOnly5R").check();assert.equal(await page.locator("[data-hpc-recipe]").count(),1);await page.locator("#hpcReadyOnly5R").uncheck();
+  await page.locator('[data-hpc-view="needs"]').click();assert.equal(await page.locator("[data-hpc-need]").count(),3);assert.match(await page.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 2／缺少 0/);await page.locator('[data-hpc-view="recipes"]').click();
+  assert(await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').isDisabled(),"work not complete");
+  await page.locator('[data-hpc-work="start"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  assert.match(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-hours]').innerText(),/0 \/ 2/);
+  await page.locator('[data-hpc-work="cancel"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();assert.match(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-hours]').innerText(),/尚未開始/);await page.locator('[data-hpc-work="start"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  await page.locator('[data-hpc-work="hour"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  assert.match(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-hours]').innerText(),/1 \/ 2/);
+  await page.locator('[data-hpc-work="cancel"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  assert.match(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-hours]').innerText(),/尚未開始/);
+  assert.equal(await page.evaluate(()=>S.gear.professionMaterials24["classic-wow.item.2447"]),2);
+  await page.locator('[data-hpc-work="start"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  await page.locator('[data-hpc-work="hour"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  await page.evaluate(()=>loadChar(S.id));await page.evaluate(()=>go(2));await page.locator("#hpCatalogOpen5R").click();
+  assert.match(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-hours]').innerText(),/1 \/ 2/);
+  await page.locator('[data-hpc-work="hour"][data-hpc-work-id="kcg107.alchemy.potion.potion-of-healing"]').click();
+  assert(!(await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').isDisabled()),"complete stock, tool and work enable trial");
+  if(width===390){
+   const priorMagic=await page.evaluate(()=>{const previous=JSON.parse(JSON.stringify(S.gear.magicItems));S.gear.magicItems=[...previous.filter(x=>x.id!=="potion-of-healing|xdmg"),{id:"potion-of-healing|xdmg",qty:99}];if(!saveCurrent(true))throw Error("capacity fixture");return previous});
+   const beforeFull=await page.evaluate(()=>JSON.stringify(S.gear));await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').click();assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeFull,"full inventory must preserve inputs and work");
+   await page.evaluate(previous=>{S.gear.magicItems=previous;if(!saveCurrent(true))throw Error("capacity fixture restore")},priorMagic);
+  }
+  const beforeCancel=await page.evaluate(()=>JSON.stringify(S.gear));
+  cancelNext=true;await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').click();
+  assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeCancel,"cancel must preserve all gear");
+  let staleCraft=null;
+  if(width===390){
+   staleCraft=await context.newPage();staleCraft.on("dialog",d=>d.accept());
+   await staleCraft.goto(url,{waitUntil:"domcontentloaded"});await staleCraft.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions);
+   await staleCraft.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("firstVisitModal")?.classList.remove("open")});
+   if(!(await staleCraft.locator("#rosterModal").isVisible()))await staleCraft.locator("#btnRoster").click();
+   await staleCraft.locator('[data-load="'+id+'"]').click();await staleCraft.evaluate(()=>go(2));await staleCraft.locator("#hpCatalogOpen5R").click();
+   assert(!(await staleCraft.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').isDisabled()));
+  }
+  if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"craft-ready-"+width+".png")});}
+  await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').click();
+  const crafted=await page.evaluate(()=>{const g=JSON.parse(localStorage.getItem(SK.char(S.id))).gear;return {qty:g.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,stock:g.professionMaterials24,money:moneyCp(),purchases:JSON.stringify(g.purchases),ledger:JSON.stringify(g.shopLedger)}});
+  assert.equal(crafted.qty,magicBefore.qty+1);assert.deepEqual(crafted.stock,{});assert.equal(crafted.money,magicBefore.money);assert.equal(crafted.purchases,magicBefore.purchases);assert.equal(crafted.ledger,magicBefore.ledger);
+  assert(await page.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').isDisabled(),"cannot craft twice without inputs");
+  await page.locator('[data-hpc-view="work"]').click();assert.equal(await page.locator("[data-hpc-history]").count(),1);assert.match(await page.locator("[data-hpc-history]").innerText(),/治療藥水.*2 小時/);
+  assert.equal(await page.evaluate(()=>Object.keys(S.gear.professionWork24).length),0);
+  if(staleCraft){
+   const staleBefore=await staleCraft.evaluate(()=>JSON.stringify(S.gear));
+   await staleCraft.locator('[data-hpc-craft="kcg107.alchemy.potion.potion-of-healing"]').click();
+   assert.equal(await staleCraft.evaluate(()=>JSON.stringify(S.gear)),staleBefore,"stale craft must roll back materials and output");
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg").qty),crafted.qty);
+   await staleCraft.close();
+  }
+  await page.evaluate(()=>loadChar(S.id));await page.evaluate(()=>go(11));
+  assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty),crafted.qty);
+  assert(await page.locator('[data-house-potions] [data-ps-key="potion-of-healing|xdmg"]').count()>0,"crafted potion can use existing potion UI");
+  assert.equal(await page.evaluate(()=>MagicItemImport5R.normalWeightSummary(S).rows.filter(r=>r.professionStock).length),0);
+  await page.evaluate(()=>{S.play.hp=1;if(!saveCurrent(true))throw Error("test HP save");go(11);window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
+  const potion=page.locator("[data-house-potions]"),beforeUse=await page.evaluate(()=>({hp:S.play.hp,max:hpTotal(),qty:S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,money:moneyCp()}));
+  if(!(await potion.evaluate(e=>e.open)))await potion.locator("summary").click();
+  await potion.locator('[data-ps-key="potion-of-healing|xdmg"][data-potion-mode="bonus"]').click();
+  const used=await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem(SK.char(S.id)));return {hp:S.play.hp,savedHp:saved.play.hp,qty:saved.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,stock:saved.gear.professionMaterials24,history:saved.gear.professionHistory24.length,money:moneyCp()}});
+  assert.equal(used.hp,Math.min(beforeUse.max,beforeUse.hp+8));assert.equal(used.savedHp,used.hp);assert.equal(used.qty,beforeUse.qty-1);assert.deepEqual(used.stock,{});assert.equal(used.history,1);assert.equal(used.money,beforeUse.money);
+  await page.evaluate(()=>loadChar(S.id));await page.evaluate(()=>go(11));
+  assert.equal(await page.evaluate(()=>S.play.hp),used.hp);
+  assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0),used.qty);
+  assert.equal(await page.evaluate(()=>S.gear.professionHistory24.length),1);
+  console.log("PASS actual collection -> carried inventory -> craft -> drink -> persisted HP and consumed potion");
   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
   assert(!(await page.locator("#houseProfessionChooser").isVisible()));
   assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
+  await page.evaluate(()=>go(13));await page.getByRole("button",{name:"製作配方",exact:true}).click();assert.equal(await page.locator("[data-official-craft-recipe]").count(),2,"general 2024 sees official recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial hidden for general 2024");assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/寧神花/);
   assert.deepEqual(errors,[],"page JS errors");
   await context.close();console.log("PASS "+width+"px actual selects, local roster reload, rank, final/play, JSON, mode isolation"+(width===390?", stale-tab guard":""));
  }
