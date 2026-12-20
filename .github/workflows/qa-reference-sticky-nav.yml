@@ -9,6 +9,7 @@ on:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - tests/qa-srd-recipe-reference.cjs
       - assets/feat-purpose-5r.js
       - assets/data/feat-house-2024-catalog.js
       - tests/qa-feat-purpose-navigation.js
@@ -29,6 +30,7 @@ on:
       - index.html
       - assets/reference-sticky-nav.js
       - tests/qa-reference-sticky-nav.js
+      - tests/qa-srd-recipe-reference.cjs
       - assets/feat-purpose-5r.js
       - assets/data/feat-house-2024-catalog.js
       - tests/qa-feat-purpose-navigation.js
@@ -69,6 +71,10 @@ jobs:
         env:
           QA_BASE: http://127.0.0.1:18766
         run: node tests/qa-reference-sticky-nav.js
+      - name: Verify official brewing reference does not change character data
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html?view=creator
+        run: node tests/qa-srd-recipe-reference.cjs
       - name: Verify feat navigation, six abilities and unchanged selection 390/1440
         env:
           QA_URL: http://127.0.0.1:18766/index.html
