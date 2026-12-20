@@ -1951,6 +1951,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shop-market-5r.js?v=house-p0-v3"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
+<script src="assets/spell-material-5r.js?v=20261221-material1"></script>
 <script src="assets/player-reference-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
@@ -5568,10 +5569,12 @@ function applyBgGear24(mode="A"){
 const SHOP_GEAR=[
  ["背包",200],["睡袋",100],["毛毯",50],["滾珠袋",100],["鐵蒺藜袋",100],["蠟燭",1],["鐵鍊（10 呎）",500],["攀爬工具",2500],["撬棍",200],["火絨盒",50],["火把",1],["治療者工具包",500],["聖水",2500],["罩燈",500],["牛眼提燈",1000],["油（瓶）",10],["麻繩（50 呎）",100],["口糧（1 日）",50],["水袋",20],["帳篷",200],["箭（20 支）",100],["弩矢（20 支）",100],["投石索彈丸（20 顆）",4],["藥水／治療",5000],["奧術法器",500],["德魯伊法器",100],["聖徽",500],["材料包",2500],["精美服裝",1500],["旅行服裝",200],["法術書",5000]
 ];
+function materialCatalog5R(){return window.SpellMaterial5R?window.SpellMaterial5R.catalog(SPELLS.map(sp=>({...sp,comp:SPELL_META[sp.n]?.comp||""}))):[]}
+function preparedMaterialSpells5R(){const names=new Set([...(S.prepared||[]),...(S.cantrips||[])].map(n=>normalizeSpellName2024(n)));return SPELLS.filter(sp=>names.has(sp.n)).map(sp=>({...sp,comp:SPELL_META[sp.n]?.comp||""}))}
 function shopCatalog(){
  const weapons=WEAPONS.filter(w=>S.ruleset==="2024"||!["火槍","手槍"].includes(w[1])).map(w=>({id:"w:"+w[1],n:w[1],cat:"武器",cp:SHOP_WEAPON_PRICE[w[1]]||0,note:w[2]+" · "+w[3]}));
  const armor=ARMORS.map(a=>({id:"a:"+a.n,n:a.n,cat:"護甲",cp:a.gp*100,note:a.cat+" · AC "+a.ac})).concat({id:"a:盾牌",n:"盾牌",cat:"護甲",cp:1000,note:"盾牌 · AC +2"});
- return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:x[1],note:"工具"})),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:x[1],note:"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[]);
+ return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:x[1],note:"工具"})),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:x[1],note:"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[],S.ruleset==="2024"?materialCatalog5R():[]);
 }
 function moneyCp(){const g=S.gear.gold||{};return (g.pp||0)*1000+(g.gp||0)*100+(g.sp||0)*10+(g.cp||0)}
 function setMoneyCp(cp){cp=Math.max(0,Math.floor(cp));S.gear.gold={pp:0,gp:Math.floor(cp/100),sp:Math.floor(cp%100/10),cp:cp%10}}
@@ -5600,6 +5603,7 @@ function buyShopItem(id){
  // Legacy purchases must be reconciled BEFORE recording the new item: a starting weapon is not a purchased/equipped weapon.
  if(S.ruleset==="2024")window.ShopGearLink5R?.sync(S);
  setMoneyCp(moneyCp()-cp);const bag=shopBought();bag[id]=(bag[id]||0)+1;
+ if(item.materialKey&&!window.SpellMaterial5R?.addMaterial(S.gear,item.materialKey,item.valueCp)){toast("材料入包失敗，請由 DM 核對背包");}
  if(S.ruleset==="2014"){if(item.cat==="武器")S.gear.weapons.push(item.n);else if(item.n==="盾牌")S.gear.shield=true;else if(item.cat==="護甲")S.gear.armor=item.n;}
  else window.ShopGearLink5R?.onPurchase(S,item);
  if(!Array.isArray(S.gear.shopLedger))S.gear.shopLedger=[];
@@ -5617,6 +5621,11 @@ function refundShopItem(id){
  const cp=tx?.cp??item.cp;
  if(!Number.isSafeInteger(cp)||cp<0){toast("缺少原成交金額，請由 DM 處理退款");return}
  if(houseP0Enabled()&&item.marketKind==="magic"&&!confirm("此為更正誤買的原價退款，不是一般出售。DM 已確認這筆交易可以撤銷？"))return;
+ if(item.materialKey){
+  const tiers=S.gear.materials?.[item.materialKey]||{};
+  if(!(tiers[item.valueCp]>0)){toast("此材料已消耗或不在背包，無法退款");return}
+  if(!window.SpellMaterial5R?.removeMaterial(S.gear,item.materialKey,item.valueCp)){toast("找不到已購材料");return}
+ }
  if(item.marketKind==="magic"){
   const held=window.MagicItemImport5R?.rows(S).find(r=>r.id===item.magicId)?.qty||0;
   if(held<1){toast("物品已消耗或移除，無法退款");return}
@@ -9211,10 +9220,11 @@ function renderShop(){
  ${stores?stores.panel(all):""}
  ${market?.drawHTML?.(S,all,shop)||""}
  ${window.ShopTrading5R?.buybackHTML?.(S,all,shop)||""}
+ ${S.ruleset==="2024"?(window.SpellMaterial5R?.shopHTML(S,preparedMaterialSpells5R(),all)||""):""}
  ${S.ruleset==="2024"?(window.ShopTrading5R?.orderHTML(S,all,shop)||""):""}
  ${shop?'<div class="shop-settlement"><label><input type="checkbox" id="shopShowAll" '+(shopFilter.showAll?"checked":"")+'> 顯示店鋪未上架的商品以提出特殊訂貨</label></div>':""}
  ${market&&!shop?'<div class="shop-settlement"><h3>購物地點 · 建議供貨範本</h3><div class="settlement-buttons">'+Object.entries(market.names).map(([k,v])=>'<button type="button" data-shop-tier="'+k+'" class="'+(shopFilter.tier===k?"active":"")+'">'+v+'</button>').join("")+'</div><label><input type="checkbox" id="shopShowAll" '+(shopFilter.showAll?"checked":"")+'> 顯示可能缺貨的商品</label><p>聚落供貨是便利性建議；DM 可決定現貨與價格，魔法物品購買仍需 DM 核准。</p></div>':""}
- <div class="method-tabs shop-tabs" id="shopTabs">${(market?["全部","武器","護甲","工具","冒險用品","坐騎與交通","魔法物品"]:["全部","武器","護甲","工具","冒險用品"]).map(x=>`<button data-shop-cat="${x}" class="${x===shopFilter.cat?"active":""}">${x}</button>`).join("")}</div>
+ <div class="method-tabs shop-tabs" id="shopTabs">${(market?["全部","武器","護甲","工具","冒險用品","施法材料","坐騎與交通","魔法物品"]:["全部","武器","護甲","工具","冒險用品"]).map(x=>`<button data-shop-cat="${x}" class="${x===shopFilter.cat?"active":""}">${x}</button>`).join("")}</div>
  <div class="shop-toolbar"><input id="shopQ" value="${escFeatureHTML(shopFilter.q)}" placeholder="搜尋裝備／魔法物品名稱…"><button data-go="7">回角色卡調整金錢</button></div>
  <p class="shop-result-count">符合 ${matched.length} 件 · 顯示 ${shown.length} 件${matched.length>100?"，請搜尋縮小範圍":""}</p>
  <div class="shop-grid">${shown.map(x=>`<div class="shop-item"><div class="sn">${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n}</div><div class="sm">${x.note}</div><div class="shop-market-price">${shop?(Number.isFinite(offer(x)?.cp)?priceText(offer(x).cp):"請 DM 核價"):(x.priceLabel||(Number.isFinite(x.cp)?priceText(x.cp):"請 DM 核價"))}</div>${shop?`<p class="ss-shop-stock">店內庫存：${offer(x)?.stock??0} 件</p>`:""}${houseBlocked(x)?`<p class="dim" data-house-shop-restriction>${escFeatureHTML(houseBlocked(x))}</p>`:""}<button data-buy="${x.id}"${(houseBlocked(x)|| (shop?(!offer(x)?.available||balance<offer(x).cp):(!Number.isFinite(x.cp)||balance<x.cp||(market&&!market.availability(x,shopFilter.tier).available))))?" disabled":""}>${x.marketKind==="magic"?"DM 核准後購買":"購買"}</button>${!houseBlocked(x)&&S.ruleset==="2024"&&(shop?!offer(x)?.available:!market.availability(x,shopFilter.tier).available||!Number.isFinite(x.cp))?`<button type="button" class="shop-order-btn" data-shop-order="${x.id}">特殊訂貨（不扣款）</button>`:""}${x.marketKind==="magic"?`<button type="button" class="shop-market-detail" data-market-detail="${escFeatureHTML(x.en)}">查閱完整規則</button>`:""}</div>`).join("")||`<div class="shop-item">找不到符合條件的裝備。</div>`}</div>
@@ -10479,6 +10489,7 @@ function deserialize(o){
  S.familiar=window.WarlockFamiliar?.normalize(o.familiar)||null;
  S.creatureLibrary=window.CreatureImport5R?.normalize(o.creatureLibrary)||{wildShape:[],summons:[],mounts:[]};
  if(!o.gear||!Object.prototype.hasOwnProperty.call(o.gear,"shopEquipped"))delete S.gear.shopEquipped;
+ window.SpellMaterial5R?.normalize(S.gear);
  window.ShopGearLink5R?.sync(S);
  S.play=Object.assign({hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:""},o.play||{});
  window.MagicItemImport5R?.reconcileOrdinaryDetails(S);

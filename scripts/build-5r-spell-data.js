@@ -153,6 +153,10 @@ const verifiedCompoundMaterials = Object.freeze({
   "leomunds-secret-chest": "稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
   "legend-lore": "薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗",
   "clone": "鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗",
+  // Source tuples carry no cost for these two; presentation mirrors the
+  // 2024 facts used by assets/spell-material-5r.js OVERRIDES.
+  "chromatic-orb": "一顆鑽石、價值至少 50 金幣",
+  "gentle-repose": "2 枚銅幣、會消耗",
   "astral-projection": "每名目標各需一顆至少 1000 金幣的紅鋯石與一條至少 100 金幣的銀條，兩者皆消耗",
 });
 

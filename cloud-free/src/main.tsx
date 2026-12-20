@@ -15,6 +15,7 @@ import { WOW_PRIVATE_RULE_STAGE_KEY, type WowPrivateRuleProviderRow } from "./wo
 import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA256, WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256, stageWowPrivateRulesForCreator, verifyWowPrivateRuleProvider } from "./wow-private-rules";
 import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
+import {CampaignTable,TableBoundary} from "./campaign-table";
 import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
 import {DmCharacterSheet} from "./dm-character-sheet";
 import {DmNativeSheet,type DmCanonicalStats} from "./dm-native-sheet";
@@ -119,6 +120,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const [selectedCampaign,setSelectedCampaign]=useState("");
   const [selectedCharacter,setSelectedCharacter]=useState("");
   const [dmCampaign,setDmCampaign]=useState(()=>dmCampaignIntent);
+  const [tableCampaign,setTableCampaign]=useState("");
   const closeDmPanel=()=>{
     setDmCampaign("");
     if(dmCampaignIntent){
@@ -133,6 +135,10 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
       window.setTimeout(()=>document.getElementById("dm-campaign-panel")?.scrollIntoView({behavior:"smooth",block:"start"}),0);
     }
   },[campaigns,dmCampaignIntent]);
+  const openTablePanel=(campaignId:string)=>{
+    setTableCampaign(campaignId);
+    window.setTimeout(()=>document.getElementById("campaign-table-panel")?.scrollIntoView({behavior:"smooth",block:"start"}),0);
+  };
   const openSharePanel=(campaignId:string)=>{
     setSelectedCampaign(campaignId);
     window.setTimeout(()=>document.getElementById("campaign-share-panel")?.scrollIntoView({behavior:"smooth",block:"start"}),0);
@@ -371,10 +377,11 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
           {!campaigns?.owned?.length&&<p className="empty">尚未建立戰役。</p>}
         </div>
         <h3>我參加的戰役</h3><div className="items campaign-list">
-          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item campaign-player-card" key={c._id}><div><span className="campaign-role-badge">玩家</span><strong>{c.name}</strong></div><div className="actions"><CampaignShareButton campaignId={c._id} onOpen={()=>openSharePanel(c._id)}/><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出戰役</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
+          {(campaigns?.joined??[]).map((c:AnyDoc)=><article className="item campaign-player-card" key={c._id}><div><span className="campaign-role-badge">玩家</span><strong>{c.name}</strong></div><div className="actions"><CampaignShareButton campaignId={c._id} onOpen={()=>openSharePanel(c._id)}/><button type="button" onClick={()=>openTablePanel(c._id)}>進入跑團桌</button><button className="danger" disabled={pending} onClick={()=>{if(confirm("退出戰役會立刻解除所有角色分享，確定嗎？"))void run(()=>leave({campaignId:c._id}),"已退出，角色分享已撤銷");}}>退出戰役</button></div><WowRulesPanel campaignId={c._id} creatorIntent={wantWowCreator} autoStart={autoOpenOnlyCampaign}/></article>)}
           {!campaigns?.joined?.length&&<p className="empty">尚未加入戰役。</p>}
         </div>
         {selectedCampaign && <SharePanel key={selectedCampaign} campaignId={selectedCampaign} characters={itemList} onClose={()=>setSelectedCampaign("")} />}
+        {tableCampaign && campaigns?.joined?.some((c:AnyDoc)=>String(c._id)===tableCampaign) && <div id="campaign-table-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={()=>setTableCampaign("")}>關閉</button><h4>跑團桌</h4><p>聊天、公開／私密／秘密骰與團隊戰利品都在這裡；角色卡仍在主站跑團狀態操作，不另建一套角色狀態。</p><TableBoundary><CampaignTable campaignId={tableCampaign} isGm={false}/></TableBoundary></div>}
         {myRole==="admin" && dmCampaign && campaigns?.owned?.some((c:AnyDoc)=>String(c._id)===String(dmCampaign)) && <DmPanel key={dmCampaign} campaignId={dmCampaign} initialCharacterId={String(dmCampaign)===dmCampaignIntent?dmCharacterIntent:""} onClose={closeDmPanel}/>}
       </section>
     </main></>;
@@ -605,7 +612,7 @@ function SharePanel({campaignId,characters,onClose}:{campaignId:string;character
       setMsg("已更新分享權限");
     }catch{setMsg("操作失敗");}
   };
-  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className={`item share-row${ids.has(String(c._id))?" is-shared":""}`} key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）</span><button aria-pressed={ids.has(String(c._id))} onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"已分享・點此撤銷":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
+  return <div id="campaign-share-panel" className="inner-panel" tabIndex={-1}><button className="close" onClick={onClose}>關閉</button><h4>分享哪些角色給 DM</h4><p>選擇這個戰役要讓 DM 查看哪些雲端角色。只有你主動分享的角色會出現在主持人端；可隨時撤銷。</p><p className="share-summary" role="status">{shares===undefined?"正在確認分享狀態…":`已分享 ${ids.size} / ${characters.length} 位角色`}</p>{onlyCharacter&&!onlyShared&&<div className="share-one-tap"><div><strong>{onlyCharacter.displayName||"未命名冒險者"}</strong><span>這是你目前唯一的雲端角色，可以直接分享給 DM。</span></div><button className="primary-action" type="button" onClick={()=>void toggleShare(onlyCharacter)}>一鍵分享這位角色給 DM</button></div>}{characters.length===0&&<p className="notice">目前沒有雲端角色。請先回到上方「我的角色」，按「合併本機角色到雲端」或上傳 JSON，再回來選擇分享。</p>}{characters.map(c=><div className={`item share-row${ids.has(String(c._id))?" is-shared":""}`} key={c._id}><span>{c.displayName || "未命名冒險者"}（{c.ruleset}）<br/><small>{ids.has(String(c._id))?"已分享給 DM":"未分享"}・雲端修訂 {c.revision}{c.updatedAt?`・最後更新 ${new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(Number(c.updatedAt)))}`:""}</small></span><button aria-pressed={ids.has(String(c._id))} onClick={()=>void toggleShare(c)}>{ids.has(String(c._id))?"已分享・點此撤銷":"分享給 DM"}</button></div>)}{msg&&<p role="status">{msg}</p>}{characters.filter(c=>ids.has(String(c._id))).map(c=><WowRenownPanel key={c._id} campaignId={campaignId} characterId={c._id} characterName={c.displayName||"角色"}/>)}</div>;
 }
 function DmRosterStatsProbe({campaignId,row,onDone}:{campaignId:string;row:AnyDoc;onDone:(stats:DmCanonicalStats|null)=>void}) {
   const [raw,setRaw]=useState<string|null>(null);
@@ -709,10 +716,12 @@ function DmPanel({campaignId,initialCharacterId="",onClose}:{campaignId:string;i
     {nextProbe&&<DmRosterStatsProbe key={"stats:"+statKey(nextProbe)} campaignId={campaignId} row={nextProbe} onDone={value=>setStats(prev=>Object.prototype.hasOwnProperty.call(prev,statKey(nextProbe))?prev:{...prev,[statKey(nextProbe)]:value})}/>}
     <button type="button" className="close" onClick={()=>{request.current++;setSheet(null);setLoadedForId(null);onClose();}}>關閉</button>
     <div className="dm-roster-head"><div><h4>DM 團員角色（雲端同步・唯讀）</h4><p>直接讀取玩家主動分享到這個戰役的最新雲端角色卡。玩家更新雲端存檔後，角色卡會依修訂版號重新讀取；分享撤銷即停止顯示。不會複製或改寫 GM 的角色資料。</p></div>{roster&&roster.length>1&&<button type="button" onClick={openAllRoleTabs}>全部開新分頁（{roster.length}）</button>}</div>
+    <div className="dm-table-layout">
+    <section className="dm-table-team" id="dm-table-team" aria-label="團隊">
     {roster===undefined?<p role="status">正在確認玩家分享權限…</p>:roster.length===0?
       <p className="empty">目前沒有團員分享角色。</p>:
       roster.map((c:AnyDoc)=>{const canonical=stats[statKey(c)];return <div className="item dm-roster-row" key={c.id}>
-        <span><strong>{c.displayName||"未命名冒險者"}</strong>・{c.className||"未指定職業"} Lv{c.level??1}{c.hp!==null&&c.hp!==undefined?`・HP ${c.hp}${c.hpMax!==null&&c.hpMax!==undefined?"/"+c.hpMax:""}`:""}<br/>{canonical===undefined?"AC／DC／被動察覺計算中…":canonical===null?"AC／DC／被動察覺暫不可用":`AC ${canonical.ac??"—"}・DC ${canonical.spellSaveDc??"—"}・被動察覺 ${canonical.passivePerception??"—"}`}<br/><small>{c.ruleset}・雲端修訂 {c.revision}</small></span>
+        <span><strong>{c.displayName||"未命名冒險者"}</strong>・{c.className||"未指定職業"} Lv{c.level??1}{c.hp!==null&&c.hp!==undefined?`・HP ${c.hp}${c.hpMax!==null&&c.hpMax!==undefined?"/"+c.hpMax:""}`:""}<br/>{canonical===undefined?"AC／DC／被動察覺計算中…":canonical===null?"AC／DC／被動察覺暫不可用":`AC ${canonical.ac??"—"}・DC ${canonical.spellSaveDc??"—"}・被動察覺 ${canonical.passivePerception??"—"}`}<br/><small>{c.ruleset}・雲端修訂 {c.revision}{c.updatedAt?`・最後更新 ${new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(Number(c.updatedAt)))}`:"・更新時間待新版後端"}</small></span>
         <div className="actions"><button type="button" disabled={busyId===String(c.id)} onClick={()=>{
           // Clear the previous character synchronously, even when both saves share a revision number.
           setSheet(null);setOpenedRevision(null);setLoadedForId(null);
@@ -720,14 +729,26 @@ function DmPanel({campaignId,initialCharacterId="",onClose}:{campaignId:string;i
         }}>{busyId===String(c.id)?"正在同步角色卡…":
           openedId===String(c.id)?"重新讀取最新角色卡":"查看同步角色卡"}</button><button type="button" onClick={()=>openRoleTab(String(c.id))}>新分頁</button></div>
       </div>})}
+    </section>
+    <section className="dm-table-sheet" id="dm-table-sheet" aria-label="角色卡">
     {message&&<p role="alert">{message}</p>}
     {busyId&&<p role="status" className="hint">正在從雲端讀回已授權的角色修訂…</p>}
+    {!canShow&&!busyId&&<p className="empty">從左側團隊選擇一位團員查看角色卡。</p>}
     {canShow&&sheet&&<>
-      <p className="hint" role="status">已同步雲端修訂 {openedRevision}；僅供 GM 查看，玩家仍是唯一編輯者。</p>
+      <p className="hint" role="status">已同步至最新雲端修訂 {openedRevision}；玩家更新後會自動重新讀取。僅供 GM 查看，玩家仍是唯一編輯者。</p>
       <DmCharacterSheet sheet={sheet}/>
       <WowRenownPanel key={openedId} campaignId={campaignId} characterId={openedId!}
         characterName={roster?.find(c=>String(c.id)===openedId)?.displayName||"角色"} owner/>
     </>}
+    </section>
+    <section className="dm-table-side" id="dm-table-chat" aria-label="聊天、骰子與戰利品">
+      <TableBoundary><CampaignTable campaignId={campaignId} isGm/></TableBoundary>
+    </section>
+    </div>
+    <nav className="dm-table-mobile-nav" aria-label="跑團桌導覽">
+      {[["dm-table-team","團隊"],["dm-table-sheet","角色卡"],["dm-table-chat","聊天／骰子"]].map(([id,label])=>
+        <button key={id} type="button" onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"})}>{label}</button>)}
+    </nav>
   </div>;
 }
 function ConnectedApp(){

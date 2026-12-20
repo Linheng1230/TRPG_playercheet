@@ -1,0 +1,155 @@
+"use strict";
+/* DND-MATERIAL: confirmed cast deducts atomically once; cancel/failure/
+   shortage deduct nothing; non-consumed materials are checked only;
+   shop materials enter the backpack and cross-check against prepared spells. */
+const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const M = require(path.join(root, "assets/spell-material-5r.js"));
+require(path.join(root, "assets/data/spells-phb-2024.js"));
+const T = globalThis.SPELLS_2024_TUPLES, by = id => T.find(t => t[0] === id);
+const state = (gear = {}) => ({ ruleset: "2024", gear: { gold: { pp: 0, gp: 0, sp: 0, cp: 0 }, purchases: {}, items: "", ...gear } });
+const snap = s => JSON.stringify(s.gear);
+
+// Requirement facts: 2024 examples + priced/focus/compound/none kinds.
+assert.deepEqual(
+  (({ kind, label, costCp, consumed }) => ({ kind, label, costCp, consumed }))(M.requirement(by("chromatic-orb"))),
+  { kind: "priced", label: "鑽石", costCp: 5000, consumed: false });
+assert.deepEqual(
+  (({ kind, costCp, consumed }) => ({ kind, costCp, consumed }))(M.requirement(by("gentle-repose"))),
+  { kind: "coins", costCp: 2, consumed: true });
+assert.equal(M.requirement(by("identify")).consumed, false);
+assert.equal(M.requirement(by("find-familiar")).consumed, true);
+assert.equal(M.requirement(by("fireball")).kind, "focus");
+assert.equal(M.requirement(by("clone")).kind, "compound");
+assert.equal(M.requirement(by("acid-splash")).kind, "none");
+assert.equal(by("chromatic-orb")[11], "聲語、姿勢、材料（一顆鑽石、價值至少 50 金幣）");
+assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、會消耗）");
+
+// Shortage: explicit missing prompt, cast mutates nothing.
+{
+  const s = state(), before = snap(s);
+  const check = M.check(s, by("chromatic-orb"));
+  assert.equal(check.ok, false);
+  assert.match(M.missingText(check), /缺「鑽石」：需要 價值至少 50 gp/);
+  const r = M.cast(s, by("chromatic-orb"), { castId: "c-short", confirmed: true });
+  assert.equal(r.ok, false); assert.match(r.message, /材料不足/);
+  assert.equal(snap(s), before);
+}
+// Cancel: nothing deducted, no log entry.
+{
+  const s = state({ gold: { pp: 0, gp: 1, sp: 0, cp: 0 } }), before = snap(s);
+  const r = M.cast(s, by("gentle-repose"), { castId: "c-cancel", confirmed: false });
+  assert.equal(r.cancelled, true); assert.equal(snap(s), before);
+}
+// Consumed coins: exactly 2 cp deducted; retry with same castId is a no-op;
+// a new castId deducts again.
+{
+  const s = state({ gold: { pp: 0, gp: 0, sp: 1, cp: 0 } }); // 10 cp
+  const r = M.cast(s, by("gentle-repose"), { castId: "c-1", confirmed: true });
+  assert.equal(r.ok, true); assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 8);
+  const retry = M.cast(s, by("gentle-repose"), { castId: "c-1", confirmed: true });
+  assert.equal(retry.duplicate, true); assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 8);
+  assert.equal(M.cast(s, by("gentle-repose"), { castId: "c-2", confirmed: true }).ok, true);
+  assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 6);
+  assert.equal(s.gear.materialLog.length, 2);
+}
+// Failure before commit: atomic, nothing deducted and no log entry.
+{
+  const s = state({ gold: { pp: 0, gp: 1, sp: 0, cp: 0 } }), before = snap(s);
+  const r = M.cast(s, by("gentle-repose"),
+    { castId: "c-fail", confirmed: true, failBeforeCommit: () => { throw Error("save failed"); } });
+  assert.equal(r.ok, false); assert.equal(snap(s), before);
+  // Same castId may be retried after the failure and then deducts once.
+  assert.equal(M.cast(s, by("gentle-repose"), { castId: "c-fail", confirmed: true }).ok, true);
+  assert.equal(s.gear.gold.gp, 0); assert.equal(s.gear.gold.sp, 9); assert.equal(s.gear.gold.cp, 8);
+}
+// Non-consumed priced material: held check only, stock untouched; a larger
+// diamond also satisfies the 50 gp requirement.
+{
+  const s = state(); M.addMaterial(s.gear, "mat:鑽石", 5000);
+  const r = M.cast(s, by("chromatic-orb"), { castId: "c-orb", confirmed: true });
+  assert.equal(r.ok, true); assert.equal(r.deducted, null);
+  assert.equal(s.gear.materials["mat:鑽石"][5000], 1);
+  const s2 = state(); M.addMaterial(s2.gear, "mat:鑽石", 30000);
+  assert.equal(M.check(s2, by("chromatic-orb")).ok, true);
+  const s3 = state(); M.addMaterial(s3.gear, "mat:鑽石", 2500);
+  assert.equal(M.check(s3, by("chromatic-orb")).ok, false);
+}
+// Consumed priced material: smallest sufficient tier is consumed whole.
+{
+  const s = state(); M.addMaterial(s.gear, "mat:薰香", 1000); M.addMaterial(s.gear, "mat:薰香", 100000);
+  const r = M.cast(s, by("find-familiar"), { castId: "c-fam", confirmed: true });
+  assert.equal(r.ok, true); assert.equal(r.deducted.valueCp, 1000);
+  assert.deepEqual(s.gear.materials["mat:薰香"], { 100000: 1 });
+}
+// Ordinary-gear holy water counts and is consumed from purchases.
+{
+  const s = state({ purchases: { "g:聖水": 1 } });
+  const r = M.cast(s, by("protection-from-evil-and-good"), { castId: "c-holy", confirmed: true });
+  assert.equal(r.ok, true); assert.equal(s.gear.purchases["g:聖水"], undefined);
+}
+// Focus materials: pouch/focus required, never deducted.
+{
+  const s = state();
+  assert.equal(M.check(s, by("fireball")).ok, false);
+  assert.match(M.missingText(M.check(s, by("fireball"))), /材料包或施法法器/);
+  s.gear.purchases["g:材料包"] = 1;
+  const r = M.cast(s, by("fireball"), { castId: "c-fire", confirmed: true });
+  assert.equal(r.ok, true); assert.equal(r.deducted, null);
+  assert.equal(s.gear.purchases["g:材料包"], 1);
+}
+// Compound material: manual DM confirmation only, never auto-deducted.
+{
+  const s = state({ gold: { pp: 0, gp: 9999, sp: 0, cp: 0 } }), before = snap(s);
+  const r = M.cast(s, by("clone"), { castId: "c-clone", confirmed: true });
+  assert.equal(r.ok, false); assert.equal(r.manual, true); assert.equal(snap(s), before);
+  const ok = M.cast(s, by("clone"), { castId: "c-clone", confirmed: true, manualConfirmed: true });
+  assert.equal(ok.ok, true); assert.equal(ok.deducted, null);
+  assert.equal(s.gear.gold.gp, 9999);
+}
+// Shop catalog -> backpack -> readiness cross-check.
+{
+  const catalog = M.catalog(T);
+  assert.equal(catalog.length, 62);
+  const diamond = catalog.find(x => x.materialKey === "mat:鑽石" && x.valueCp === 5000);
+  assert.ok(diamond && diamond.cat === "施法材料" && diamond.cp === 5000);
+  assert.match(diamond.note, /繁綵球/);
+  assert.ok(!catalog.some(x => x.materialKey === "mat:銅幣"), "coins are not sold as stock");
+  assert.ok(!catalog.some(x => x.spells.includes("克隆術")), "compound materials are not sold as stock");
+  const s = state();
+  let html = M.shopHTML(s, [by("chromatic-orb"), by("gentle-repose")], catalog);
+  assert.match(html, /缺料/); assert.match(html, new RegExp('data-buy="' + diamond.id.replace(/[|]/g, "\\|") + '"'));
+  // Simulate the shop purchase landing in the backpack (buyShopItem hook).
+  assert.equal(M.addMaterial(s.gear, diamond.materialKey, diamond.valueCp), true);
+  assert.equal(M.check(s, by("chromatic-orb")).ok, true);
+  html = M.shopHTML(s, [by("chromatic-orb")], catalog);
+  assert.match(html, /材料齊備/); assert.match(html, /背包材料：鑽石（50 gp）×1/);
+  // Refund path requires the stock to still be held.
+  assert.equal(M.removeMaterial(s.gear, diamond.materialKey, diamond.valueCp), true);
+  assert.equal(M.removeMaterial(s.gear, diamond.materialKey, diamond.valueCp), false);
+}
+// Normalize drops corrupt stock/log rows, keeps valid ones (old saves load).
+{
+  const gear = { materials: { "mat:鑽石": { 5000: 2, bad: 1, 100: 0 }, junk: [1] },
+    materialLog: [{ castId: "a", spellId: "x" }, { nope: true }] };
+  M.normalize(gear);
+  assert.deepEqual(gear.materials, { "mat:鑽石": { 5000: 2 } });
+  assert.equal(gear.materialLog.length, 1);
+  assert.deepEqual(M.normalize({}).materials, {});
+}
+// Wiring: shop catalog/buy/refund, deck button, load normalize, script tag.
+{
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  for (const needle of ["assets/spell-material-5r.js", "materialCatalog5R()", "addMaterial(S.gear,item.materialKey",
+      "removeMaterial(S.gear,item.materialKey", "shopHTML(S,preparedMaterialSpells5R(),all)",
+      "SpellMaterial5R?.normalize(S.gear)", '"施法材料"'])
+    assert.ok(html.includes(needle), "index wiring missing: " + needle);
+  const adapter = fs.readFileSync(path.join(root, "assets/play-action-deck-adapter-5r.js"), "utf8");
+  assert.ok(adapter.includes("data-material-cast") && adapter.includes("materialCastAttempt"));
+  const deck = fs.readFileSync(path.join(root, "assets/play-action-deck-5r.js"), "utf8");
+  assert.ok(deck.includes("r.materialHtml"));
+}
+console.log(JSON.stringify({ pass: true, catalog: M.catalog(T).length,
+  scenarios: ["shortage", "cancel", "coins-deduct", "retry-idempotent", "atomic-failure",
+    "non-consumed-check", "consumed-tier", "gear-holy-water", "focus", "compound-manual",
+    "shop-to-backpack", "normalize", "wiring"] }));

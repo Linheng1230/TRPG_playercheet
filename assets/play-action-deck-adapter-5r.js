@@ -42,6 +42,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
    freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
+   materialHtml:edition==="2024"&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
    fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit},{conditionCards:false}),
    ruleHtml:(sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||""))+spellConditionCardsHTML(sp)
   };
@@ -574,7 +575,7 @@ function arrangePlayActionWorkspace(root){
  for(const [kind,title,description,label] of [
   ["equipment","裝備","武器、護甲、穿戴與同調","管理裝備"],
   ["items","物品","已持有物品、金錢與背包","管理物品"],
-  ["loot","戰利品","已取得的獎勵可登記入庫；團隊分配尚未接入。","登記已取得戰利品"]
+  ["loot","戰利品","已取得的獎勵可登記入庫；團隊戰利品在雲端戰役的跑團桌由 GM 分配，領到後再登記入庫。","登記已取得戰利品"]
  ]){
   const card=make("div","ps-property-card");
   const heading=make("h4","");heading.textContent=title;decorate(heading,kind);
@@ -841,3 +842,32 @@ function arrangePlayActionWorkspace(root){
   hero.append(toolbar);
  }
 }
+
+/* DND-MATERIAL cast button: confirm first, deduct only on a confirmed cast.
+   One castId per attempt; a failed save restores the prior gear and the same
+   castId is reused on retry so the engine can never deduct twice. */
+let materialCastAttempt=null;
+document.addEventListener("click",e=>{
+ const b=e.target.closest?.("button[data-material-cast]");
+ if(!b||!window.SpellMaterial5R||S.ruleset!=="2024")return;
+ const sp=SPELLS.find(x=>x.identifier===b.dataset.materialCast);
+ if(!sp)return;
+ const spell={...sp,comp:SPELL_META[sp.n]?.comp||""};
+ const api=window.SpellMaterial5R,result=api.check(S,spell),req=result.req;
+ if(req.kind==="none")return;
+ if(!result.ok&&!result.manual){toast("材料不足，未施法也未扣除。"+api.missingText(result));return}
+ const summary="確認施放「"+sp.n+"」？\n施法材料："+req.detail+"\n"+
+  (result.manual?"複合材料：請確認已持有，系統不自動扣除。":
+   req.consumed?"施放成功後將扣除上述材料。":"此材料不消耗，只檢查持有，不會扣除。")+
+  "\n取消則不扣除任何材料。法術位請在原有計數器記錄。";
+ if(!confirm(summary))return;
+ if(!materialCastAttempt||materialCastAttempt.spellId!==sp.identifier)
+  materialCastAttempt={spellId:sp.identifier,castId:"cast-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10)};
+ const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S,true),previous=S.gear;
+ const cast=api.cast(S,spell,{castId:materialCastAttempt.castId,confirmed:true,manualConfirmed:result.manual===true});
+ if(!cast.ok){toast(cast.message);return}
+ if(before&&undo&&!cast.duplicate)undo.record(S,"施放"+sp.n+"（材料）",before,hpTotal());
+ if(!saveCurrent(true)){S.gear=previous;toast("無法保存本次施法，材料未扣除；請重試（同一施法識別，不會重複扣除）");return}
+ materialCastAttempt=null;
+ renderPlayStatusTab();toast(cast.message);
+});

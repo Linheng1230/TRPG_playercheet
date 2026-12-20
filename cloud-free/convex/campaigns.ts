@@ -165,7 +165,7 @@ export const dmRoster = query({
         rows.push({
           id:character._id,ownerId:share.ownerId,characterId:character.characterId,
           displayName:characterDisplayName(character.originalJson),
-          ruleset:character.ruleset,revision:character.revision,
+          ruleset:character.ruleset,revision:character.revision,updatedAt:character.updatedAt,
           ...summary,
         });
       }
