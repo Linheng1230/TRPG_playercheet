@@ -7,17 +7,17 @@ const window = {};
 new Function('window', src)(window);
 const feats = window.ZIZI_EXPANSION_FEATS_2024;
 assert.ok(Array.isArray(feats), '匯出應為陣列');
-assert.equal(feats.length, 51, '應為 51 筆');
+assert.equal(feats.length, 60, '應為 60 筆');
 
 // ID 唯一與前綴
 const ids = feats.map(f => f.id);
-assert.equal(new Set(ids).size, 51, 'ID 應唯一');
+assert.equal(new Set(ids).size, 60, 'ID 應唯一');
 for (const f of feats) {
   if (f.source === 'frhof-2025') assert.match(f.id, /^frhof-2025\/[a-z0-9-]+$/, f.id);
   else assert.match(f.id, /^third-party\/doki-v9\.1\/[a-z0-9-]+$/, f.id);
 }
 assert.equal(feats.filter(f => f.source === 'frhof-2025').length, 34, '費倫 34 項');
-assert.equal(feats.filter(f => f.source === 'doki-v9.1').length, 17, 'Doki 17 項');
+assert.equal(feats.filter(f => f.source === 'doki-v9.1').length, 26, 'Doki 26 項');
 
 // 欄位完整
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -48,7 +48,7 @@ for (const f of feats) {
 // 分類與等級
 const byCat = c => feats.filter(f => f.category === c);
 assert.equal(byCat('origin').length, 8, '起源 8 項');
-assert.equal(byCat('general').length, 30, '通用 30 項（費倫13+Doki17）');
+assert.equal(byCat('general').length, 39, '通用 39 項（費倫13+Doki26）');
 assert.equal(byCat('boon').length, 13, '恩惠 13 項');
 for (const f of byCat('boon')) assert.equal(f.minLevel, 19, `${f.id} 恩惠 minLevel 應為 19`);
 for (const f of byCat('general').filter(f => f.source === 'frhof-2025'))

@@ -1,4 +1,4 @@
-// 擴充專長整合 QA（瀏覽器）：圖鑑 51、搜尋、每種槽、模式隔離、資格、JSON 往返、生活槽。
+// 擴充專長整合 QA（瀏覽器）：圖鑑 60、搜尋、每種槽、模式隔離、資格、JSON 往返、生活槽。
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
@@ -11,7 +11,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     if (await page.locator('#firstVisitModal.open').count()) await page.locator('#firstVisitExpert').click();
     if (await page.locator('#closeRuleset').isVisible()) await page.locator('#closeRuleset').click();
 
-    // 圖鑑：116 = PHB 65 + 擴充 51；來源/用途篩選；待核與 hold 標示；語意色
+    // 圖鑑：125 = PHB 65 + 擴充 60；來源/用途篩選；待核與 hold 標示；語意色
     const ref = await page.evaluate(() => {
       S.ruleset = '2024'; syncRulesetUI(); go(12); refTab = 'gfeat';
       Object.assign(gfeatRefFilter, { q: '', category: 'all', purpose: 'all', source: 'all', edition: 'official' });
@@ -37,14 +37,14 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
       Object.assign(gfeatRefFilter, { q: '', purpose: 'all', source: 'all' }); renderRef();
       return out;
     });
-    assert.equal(ref.total, 116, JSON.stringify(ref));
-    assert.equal(ref.expansion, 51);
+    assert.equal(ref.total, 125, JSON.stringify(ref));
+    assert.equal(ref.expansion, 60);
     assert.equal(ref.pending, 3);
     assert.match(ref.hold, /暫停選取/);
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);
-    assert.equal(ref.doki, 17); assert.equal(ref.frhof, 34);
+    assert.equal(ref.doki, 26); assert.equal(ref.frhof, 34);
     assert.equal(ref.lifeExpansion, 8); assert.equal(ref.pendingSearch, 3);
 
     // 全域搜尋索引含擴充（中英）
@@ -177,6 +177,6 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(unknown.roundtrip['house-life-level-12'], 'unknown/future-feat');
 
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
-    console.log('OK feat-expansion browser: 圖鑑51/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
+    console.log('OK feat-expansion browser: 圖鑑60/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

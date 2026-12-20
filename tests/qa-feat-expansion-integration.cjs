@@ -4,7 +4,7 @@ global.window = globalThis;
 require('../assets/data/feat-expansion-2024-catalog.js');
 const X = require('../assets/feat-expansion-2024.js');
 const F = X.catalog();
-assert.equal(F.length, 51);
+assert.equal(F.length, 60);
 const byEn = en => F.find(f => f.en === en);
 
 // 模式隔離：費倫官方+房規；Doki 僅房規；hold 皆不可
@@ -82,4 +82,4 @@ assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
 assert.equal(F.filter(f => X.pendingCheck(f)).length, 3);
 
-console.log('OK feat-expansion integration (module): 51 筆, 模式/guard/生活槽/資源');
+console.log('OK feat-expansion integration (module): 60 筆, 模式/guard/生活槽/資源');
