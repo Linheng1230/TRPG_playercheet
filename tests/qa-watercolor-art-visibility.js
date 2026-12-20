@@ -76,6 +76,19 @@ async function imageDelta(page,base,hidden,rect){
    assert.ok(result.meanDelta>=5,test.name+" ART_TOO_FAINT mean="+result.meanDelta);
    await page.close();
   }
+  for(const width of [360,390,1440]){
+   const page=await browser.newPage({viewport:{width,height:844}});
+   await page.route("**/illustrated-watercolor-ui.css*",r=>r.abort());
+   await page.goto(url+"/index.html?view=creator",{waitUntil:"domcontentloaded"});
+   const mural=await page.locator(".wcs-inner-mural").evaluate(async el=>{
+    const src=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+    if(src){const img=new Image();img.src=src;await img.decode();}
+    return {src,height:el.getBoundingClientRect().height};
+   });
+   assert(mural.src?.endsWith(width<=700?"fantasy-watercolor-mobile.webp":"fantasy-watercolor-scene.webp"),"fallback banner must show the approved raster art at "+width);
+   assert.equal(mural.height,width<=700?112:86,"fallback banner must not change layout");
+   await page.close();
+  }
   console.log("PASS VISIBLE WESTERN FANTASY ART (PIXEL-BASED) "+OUT);
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error("FAIL PIXEL VISIBILITY",e.stack||e);process.exitCode=1});
