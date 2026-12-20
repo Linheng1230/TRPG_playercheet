@@ -1959,7 +1959,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=9eafe2b2b210280e"></script>
+<script src="assets/house-rules-p0-5r.js?v=41024912128fad32"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -6375,7 +6375,9 @@ function syncRulesetUI(){
    :"2024《玩家手冊》法術表：依 2024 修訂法術列表、職業、環階、施法時間、射程、成分與持續時間瀏覽。";
  if($("bonusMode"))$("bonusMode").hidden=is14;
  const hidden14=new Set(["mastery","tool"]);
- document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=is14&&hidden14.has(b.dataset.r));
+ const hiddenRecipe=!officialCraftCatalogEnabled5R();
+ document.querySelectorAll("#refTabs button").forEach(b=>b.hidden=b.dataset.r==="officialRecipe"?hiddenRecipe:is14&&hidden14.has(b.dataset.r));
+ if(hiddenRecipe&&refTab==="officialRecipe"){refTab="creature";renderRef()}
  if(is14&&hidden14.has(refTab))refTab="weapon";
  document.querySelectorAll("#refTabs button").forEach(b=>b.classList.toggle("active",b.dataset.r===refTab));
  document.querySelectorAll("[data-ruleset]").forEach(b=>{
@@ -11086,14 +11088,14 @@ let refTab="ability";
 const REF_CATALOGS_5R={
  8:[["ability","能力速查"],["tool","工具速查"],["weapon","武器表"],["mastery","武器精通"],["actions","行動教學"],["conditions","狀態"],["resistance","抗性"]],
  12:[["class","職業與子職業"],["species","物種"],["background","背景"],["gfeat","專長"],["style","戰鬥風格"]],
- 13:[["creature","生物圖鑑"],["item","魔法物品"]]
+ 13:[["creature","生物圖鑑"],["item","魔法物品"],["officialRecipe","製作配方"]]
 };
 function activateReferenceCatalog5R(step){
  const host=document.getElementById({8:"referenceHostRules5R",12:"referenceHostCharacter5R",13:"referenceHostAdventure5R"}[step]);
  const tabs=document.getElementById("refTabs"),body=document.getElementById("refBody");
  if(!host||!tabs||!body)return;
  host.append(tabs,body);
- const entries=REF_CATALOGS_5R[step];
+ const entries=REF_CATALOGS_5R[step].filter(([key])=>key!=="officialRecipe"||officialCraftCatalogEnabled5R());
  if(!entries.some(([key])=>key===refTab))refTab=entries[0][0];
  tabs.innerHTML=entries.map(([key,label])=>`<button type="button" data-r="${key}" class="${key===refTab?"active":""}" aria-pressed="${key===refTab}">${label}</button>`).join("");
  renderRef();
@@ -11380,6 +11382,20 @@ function renderCombatConditionsRef5R(){
  const cardList=combatConditionFilter5R==="hazard"?COMBAT_HAZARDS_5R.map(x=>combatRefCard5R(x,"危害／規則註記")).join(""):chosen.map(x=>combatRefCard5R(x,"正式狀態")).join("");
  return '<div class="ref-combat" data-combat-conditions><div class="rc-note"><b>5R 狀態教學：</b>點擊名稱展開完整效果。「燃燒」是正式危害；「流血」沒有統一持續傷害規則；「染血／重傷」只是生命值門檻，不要混成正式狀態。相同狀態通常不疊加，力竭除外。</div><div class="rc-filter">'+buttons+'</div><div class="rc-grid">'+cardList+'</div><p class="rc-source">資料依據：<a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary" target="_blank" rel="noopener">D&D 2024 Free Rules：Rules Glossary</a>。此頁以 2024（5R）為準，2014 版部分條文不同。</p></div>';
 }
+function officialCraftCatalogEnabled5R(){
+ return S.ruleset==="2024"&&!S.houseP0?.profile&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionOfficialRecipes?.length;
+}
+function renderOfficialCraftCatalog5R(){
+ const api=window.HouseRulesP0,esc=escFeatureHTML;
+ const materials=new Map(api.professionOfficialMaterials.map(row=>[row.id,row.name]));
+ return '<div class="catalog-reference-grid">'+api.professionOfficialRecipes.map(r=>
+  '<article class="asi-block" data-official-craft-recipe><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
+  '<p>使用並熟練'+esc(r.tools.join("、"))+' · '+esc(String(r.hours))+' 小時</p>'+
+  '<p>'+esc(r.ingredients.map(i=>materials.get(i.id)+(i.quantity>1?" ×"+i.quantity:"")).join("、"))+' → '+esc(r.output.name)+' ×'+esc(String(r.output.quantity))+'</p>'+
+  '<p>'+esc(r.effect)+'</p>'+
+  '<small>僅供查閱，不會扣料或入庫。改編自 Wizards of the Coast LLC <a href="'+esc(r.sourceRef)+'" target="_blank" rel="noopener noreferrer">SRD 5.2.1</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>；繁中摘要）。</small></article>'
+ ).join("")+'</div>';
+}
 function renderRef(){
  const b=$("refBody");let h="";
  if(refTab==="actions"){b.innerHTML=renderCombatActionsRef5R();return;}
@@ -11388,6 +11404,10 @@ function renderRef(){
  if(refTab==="species"||refTab==="background"){b.innerHTML=renderRoleCatalog5R(refTab);return;}
  if(refTab==="ability"){b.innerHTML=renderAbilityRef();return;}
  if(refTab==="class"){b.innerHTML=renderClassRef5R();return;}
+ if(refTab==="officialRecipe"){
+  if(officialCraftCatalogEnabled5R()){b.innerHTML=renderOfficialCraftCatalog5R();return}
+  refTab="creature";
+ }
  if(refTab==="item"){b.innerHTML=renderMagicItemRef();return;}
  if(refTab==="creature"){b.innerHTML=renderCreatureRef();return;}
  if(refTab==="tool"){b.innerHTML=renderToolRef();return;}
