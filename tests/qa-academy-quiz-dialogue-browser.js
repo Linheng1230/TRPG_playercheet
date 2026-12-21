@@ -31,7 +31,14 @@ const base = (process.env.QA_BASE || "http://127.0.0.1:18766/").replace(/\/?$/, 
         if(width<=480){const b=await page.locator(".academy-choice").first().boundingBox();assert(b&&b.y>=0&&b.y+b.height<=640,"first answer must be fully visible before scroll: "+width+" Q"+(i+1)+" "+JSON.stringify(b));}
         assert(await page.locator(".academy-choice-list").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"choice grid overflow");
         const choices = page.locator(".academy-choice-list .academy-choice");
+        const hint = page.locator("#academyQuizAnswerHint");
+        const next = page.locator(".academy-nav button").last();
         assert.equal(await choices.count(), 4, "exactly four options at Q" + (i + 1));
+        assert.equal(await hint.getAttribute("role"), "status");
+        assert.equal(await hint.getAttribute("aria-live"), "polite");
+        assert.equal(await next.getAttribute("aria-describedby"), "academyQuizAnswerHint");
+        assert.match(await hint.innerText(), /請先選一個答案/);
+        assert.equal(await next.isDisabled(), true);
         for (let j = 0; j < 4; j++) {
           const option = choices.nth(j);
           assert.match(await option.innerText(), new RegExp("^" + "ABCD"[j] + "．"));
@@ -42,9 +49,13 @@ const base = (process.env.QA_BASE || "http://127.0.0.1:18766/").replace(/\/?$/, 
         }
         const pick = i % 4;
         chosen[q.id] = "ABCD"[pick];
-        await choices.nth(pick).click();
+        if (i === 0) {
+          await choices.nth(pick).focus();
+          await choices.nth(pick).press("Enter");
+          assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-pressed")), "true", "keyboard focus remains on chosen answer");
+        } else await choices.nth(pick).click();
         assert.equal(await choices.nth(pick).getAttribute("aria-pressed"), "true");
-        const next = page.locator(".academy-nav button").last();
+        assert.match(await hint.innerText(), new RegExp("已選擇 " + "ABCD"[pick]));
         assert.equal(await next.isEnabled(), true);
         await next.click();
         if (i === 4) {
@@ -53,6 +64,10 @@ const base = (process.env.QA_BASE || "http://127.0.0.1:18766/").replace(/\/?$/, 
         }
       }
       assert.equal(artSeen.size,10);
+      await page.getByRole("button",{name:"返回測驗，修改答案"}).click();
+      assert.match(await page.locator("#academyQuizAnswerHint").innerText(),/已選擇 B.*查看三種職業推薦/);
+      assert.equal(await page.locator(".academy-nav button").last().isEnabled(),true);
+      await page.locator(".academy-nav button").last().click();
       assert.equal(await page.locator(".academy-rank-art").count(),3);
       await page.locator(".academy-rank-art").evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()))});
       const expected = await page.evaluate(answers => ZIZI_CLASS_FIT_5R.evaluate(answers, DND5RAcademyCatalog2024), chosen);
