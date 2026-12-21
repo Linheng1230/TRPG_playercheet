@@ -202,6 +202,53 @@ for(const width of [1440,390,320]){
  assert.equal(await page.locator("#boonAbSel").count(),0);
  assert.equal(await page.locator("#boonSkillSel").count(),1);
  assert.equal(await page.evaluate(()=>boonAbilityMap().str),0,"direct house life boon cannot add ability scores");
+ // Doki DM rulings from #230: permanent scoped choice and corrected swim bonus.
+ const artisanOptions=['treasure-perception','treasure-investigation','value-history'];
+ for(const key of artisanOptions){
+  await page.evaluate(()=>{
+   for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');
+   resetState();chooseHouseRules5R();S.cls=CLASSES.find(x=>x.n==='戰士');S.classConfirmed=true;S.level=8;S.classLevels={'戰士':8};S.method='array';S.bg=BACKGROUNDS.find(x=>x.n==='士兵');S.sp=SPECIES_2024.find(x=>x.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+   S.base={str:16,dex:14,con:13,int:12,wis:12,cha:10};S.asi={4:{t:'feat',feat:'廢墟鑑賞家'},6:{t:'feat',feat:'水行者'}};S.featConfirmed={'戰士|4':'廢墟鑑賞家'};go(5);
+  });
+  const slot=page.locator('.asi-block[data-asilv="4"]').first(),picker=slot.locator('[data-role="featArtisanScope"]'),confirm=slot.locator('[data-confirm-feat]');
+  assert.equal(await picker.count(),1,'the accepted Doki feat has a fixed-choice selector');
+  assert(await picker.isEnabled(),'old missing choice must be completable');
+  assert.equal(await picker.locator('option').count(),4);
+  assert.equal(await page.evaluate(()=>featExtraReady2024(S.asi[4])),false);
+  await confirm.click();assert.equal(await page.evaluate(()=>featIsConfirmed('戰士',4)),false);
+  const before=await page.evaluate(()=>[...allSkills()].sort());
+  await picker.selectOption(key);
+  assert.equal(await page.evaluate(()=>featExtraReady2024(S.asi[4])),true);assert.equal(await page.evaluate(()=>featIsConfirmed('戰士',4)),false);
+  await confirm.click();
+  assert(await picker.isDisabled(),'acquisition choice must be locked by confirmation');
+  const read=await page.evaluate(()=>{
+   const v=serialize(); const restored=deserialize(JSON.parse(JSON.stringify(v)));go(5);
+   const rows=playStatusSelectedFeats(),a=rows.find(x=>x.name==='廢墟鑑賞家'),w=rows.find(x=>x.name==='水行者');
+   return {ok:restored.ok,scope:S.asi[4]?.featArtisanScope,conf:featIsConfirmed('戰士',4),label:artisanScopeChoice5R(S.asi[4]).label,skills:[...allSkills()].sort(),a,w};
+  });
+  assert.equal(read.ok,true);assert.equal(read.scope,key);assert.equal(read.conf,true);assert.deepEqual(read.skills,before);assert.match(read.a.full,/固定選擇一項/);assert.match(read.a.full,/等級一半（向上取整）/);assert.ok(read.a.choices.includes(read.label));assert.match(read.w.choices,/游泳速度 \+10 呎/);assert.doesNotMatch(read.w.choices,/\+20 呎/);
+  assert(await picker.isDisabled(),'readback retains lock');
+  const isolation=await page.evaluate(()=>{const v=S.asi[4],xp=expansionFeatOf(v.feat);S.houseP0=null;const official={options:artisanScopeOptions5R(v).length,allowed:window.FeatExpansion2024.modeAllowed(xp,{ruleset:'2024',house:false})};S.ruleset='2014';return {official,legacy:artisanScopeOptions5R(v).length}});
+  assert.deepEqual(isolation,{official:{options:0,allowed:false},legacy:0});
+  console.log('PASS fixed Doki choice',width,key);
+ }
+ // Reviewed Riot Control narrowed ASI: old locked choices are retained in
+ // the imported data but confer no invalid bonus or automatic confirmation.
+ const oldRiot=await page.evaluate(()=>{
+  resetState();chooseHouseRules5R();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.level=8;S.classLevels={"戰士":8};
+  S.bg=BACKGROUNDS.find(x=>x.n==="士兵");S.sp=SPECIES_2024.find(x=>x.n==="人類");S.base={str:15,dex:14,con:14,int:10,wis:12,cha:13};
+  const f=GFEATS.find(x=>x.id==="third-party/doki-v9.1/riot-control");
+  S.asi={4:{t:"feat",feat:f.n,featAb:"int"}};S.featConfirmed={"戰士|4":f.n};
+  const raw=JSON.parse(JSON.stringify(serialize())),r=deserialize(raw);go(5);
+  return {ok:r.ok,warn:r.warn,preserved:serialize().asi[4].featAb,bonus:featAbilityMap().int,threshold:featPrerequisiteScore2024("int",8),confirmed:featIsConfirmed("戰士",4),summary:featChoiceSummary2024(S.asi[4])};
+ });
+ assert.equal(oldRiot.ok,true);assert.equal(oldRiot.preserved,"int");assert.equal(oldRiot.bonus,0);assert.equal(oldRiot.threshold,10);assert.equal(oldRiot.confirmed,false);assert.match(oldRiot.summary,/未計入加值/);assert(oldRiot.warn.some(x=>x.includes("原選擇不符")));
+ const riotSlot=page.locator('[data-asilv="4"]').first(),riotChoice=riotSlot.locator('[data-role="featAb"]');
+ assert.deepEqual(await riotChoice.locator("option").evaluateAll(els=>els.map(e=>e.value)),["","str","con"]);
+ assert(await riotChoice.isEnabled());await riotSlot.locator('[data-confirm-feat="4"]').click();assert.equal(await page.evaluate(()=>featIsConfirmed("戰士",4)),false);
+ await riotChoice.selectOption("str");assert.equal(await page.evaluate(()=>featIsConfirmed("戰士",4)),false,"correcting an obsolete choice must not re-lock automatically");
+ await riotSlot.locator('[data-confirm-feat="4"]').click();
+ assert.deepEqual(await page.evaluate(()=>{const raw=JSON.parse(JSON.stringify(serialize()));const r=deserialize(raw);return {ok:r.ok,choice:S.asi[4].featAb,bonus:featAbilityMap().str,int:featAbilityMap().int,confirmed:featIsConfirmed("戰士",4)};}),{ok:true,choice:"str",bonus:1,int:0,confirmed:true});
  assert.deepEqual(errors,[],"no browser JS errors");
  assert((await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"no mobile horizontal overflow");
  console.log("PASS",width,"life no ASI / official ASI unchanged / combat ASI / boon no ASI / multiselect / 104 third-party blocked / roundtrip");

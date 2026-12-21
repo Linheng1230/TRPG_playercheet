@@ -12,8 +12,8 @@ GitHub App 無 Workflows 權限，含 `.github/workflows/pages.yml` 的批次上
 
 | 組別 | 掛載點（既有閘門步驟） | 內容 |
 |---|---|---|
-| node | `tests/qa-shop-market.js` 結尾（閘門早期純 Node 步驟） | 材料、跑團桌、圖鑑段落、製作目錄、SRD 配方、專長整合/目錄、WoW 模式隔離（8 支） |
-| browser | `tests/qa-pages-artifact-race.cjs` 結尾（Prepare artifact 之前，Playwright 與 127.0.0.1:18766 伺服器已備妥） | 加值來源、創角關鍵路徑、短手機快速操作、專長瀏覽器流程（4 支） |
+| node | `tests/qa-shop-market.js` 結尾（閘門早期純 Node 步驟） | 材料、跑團桌、圖鑑段落、製作目錄、專長整合/目錄（6 支） |
+| browser | `tests/qa-pages-artifact-race.cjs` 結尾（Prepare artifact 之前，Playwright 與 127.0.0.1:18766 伺服器已備妥） | WoW 模式隔離、SRD 配方端到端、加值來源、創角關鍵路徑、短手機快速操作、專長瀏覽器流程（6 支） |
 
 任一串接 QA 非零退出即 throw，宿主測試失敗、部署被擋。無略過開關。
 

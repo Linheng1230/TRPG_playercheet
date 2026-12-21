@@ -100,7 +100,7 @@ function renderGear(s){
  const goods=Object.entries(s.gear.purchases).filter(([id,n])=>qty(s,id)&&/^(w:|a:)/.test(id));
  if(!goods.length)return "";
  const known=new Map((typeof shopCatalog==="function"?shopCatalog():[]).map(x=>[x.id,x]));
- return '<div class="play-box sgl-owned"><div class="pt">已購武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因購買而立即改變 AC。</p>'+goods.map(([id,n])=>{
+ return '<div class="play-box sgl-owned"><div class="pt">持有武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因取得而立即改變 AC。</p>'+goods.map(([id,n])=>{
   const item=known.get(id),isWeapon=id.startsWith("w:"),gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield:gear.armor===id.slice(2);
   let detail=item?.note||"2024 裝備表";const rawArmor=typeof ARMORS!=="undefined"&&ARMORS.find(a=>a.n===id.slice(2));
   if(rawArmor)detail="護甲 "+rawArmor.cat+" · AC "+rawArmor.ac+(rawArmor.str?" · 力量 "+rawArmor.str:"")+(rawArmor.stealth?" · 隱匿劣勢":"");

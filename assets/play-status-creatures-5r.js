@@ -22,6 +22,7 @@ function hpStatus(s,kind,x,m,spell=""){
  return {key,max,current};
 }
 function adjust(s,kind,id,spell,action,amount){
+ if(kind==="wildShape"&&s?.ruleset==="2024"&&!s.dlcId&&!s.wowClassId)return false;
  if(!["wildShape","companion","familiar","mount","summon","ownedMount"].includes(kind))return false;
  const owned=kind==="ownedMount"?window.ShopGearLink5R?.exportMounts(s).find(r=>r.id===id):null;
  const x=owned?{...find(owned.creatureId),id:owned.id}:find(id);
@@ -80,7 +81,7 @@ function card(kind,x,s,extra={}){
  return '<article class="psc-card" data-psc-kind="'+esc(kind)+'" data-psc-id="'+esc(x.id)+'" data-psc-spell="'+esc(extra.spell||"")+'">'+
   '<div class="psc-head"><div><h4>'+esc(z.nameZh||x.name)+'</h4><small>'+esc(x.name)+' · '+esc(x.source||"")+(x.page?" · p."+esc(x.page):"")+'</small></div>'+
   '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button>'+(kind==="summon"?'<button type="button" class="ci-remove" data-ci-remove="summon" data-ci-id="'+esc(x.id)+'" data-ci-spell="'+esc(extra.spell||"")+'">移除召喚紀錄</button>':"")+'</div>'+
-  (kind==="familiar"?window.CreatureImport5R?.materialHTML?.("Find Familiar")||"":"")+'<div class="psc-shared-stats">'+detail+'</div>'+hpControls(kind,x,s,m,extra.spell||"")+'<p class="psc-note">'+esc(note)+'</p></article>';
+  (kind==="familiar"?window.CreatureImport5R?.materialHTML?.("Find Familiar")||"":"")+'<div class="psc-shared-stats">'+(kind==="wildShape"?window.CreatureImport5R?.wildShapeReference?.(x,s)||"":"")+detail+'</div>'+(kind==="wildShape"&&s.ruleset==="2024"&&!s.dlcId&&!s.wowClassId?"":hpControls(kind,x,s,m,extra.spell||""))+'<p class="psc-note">'+esc(note)+'</p></article>';
 }
 function mountHpControls(s,r,x){return hpControls("ownedMount",{...x,id:r.id},s,null);}
 function group(title,items){return items.length?'<div class="psc-group"><h4>'+esc(title)+' <small>（'+items.length+'）</small></h4>'+items.join("")+'</div>':""}

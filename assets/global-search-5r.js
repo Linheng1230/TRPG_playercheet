@@ -2,7 +2,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材",wowClass:"WoW 職業",wowSpec:"WoW 專精",wowSpecies:"WoW 物種",wowBranch:"WoW 分支"};
 let indexedMode="";
-const wow=()=>new URLSearchParams(location.search).get("wow-private")==="1",
+const wow=()=>S?.ruleset==="2024"&&(new URLSearchParams(location.search).get("wow-private")==="1"||houseP0DlcBlocked(S)),
  ed=()=>S?.ruleset||"2024", mode=()=>wow()?"wow:"+(window.WowDlcPublicMetadata?"ready":"pending"):houseP0Enabled()?"house:"+S.level+":"+(S.houseP0.professionChoices?.primary||"")+"/"+(S.houseP0.professionChoices?.secondary||""):ed(),
  later=f=>requestAnimationFrame(()=>requestAnimationFrame(f)),
  find=(selector,value)=>[...document.querySelectorAll(selector)].find(n=>N(n.textContent)===N(value));
@@ -80,11 +80,11 @@ function build(){
  if(version==="2024"){
   for(const x of window.ZIZI_5R_MAGIC_ITEMS||[]){
    const z=prItemZh(x),n=z.nameZh||x.name;
-   add("item",n,[x.name,...aliases("items",n)],()=>ref(13,"item",()=>Object.assign(itemRefState,{q:x.name,rarity:"all",attune:"all"}),()=>find(".item-card .pr-name",n+"｜"+x.name)?.closest(".item-card")),[x.name,PR_RARITY[x.rarity]].filter(Boolean).join(" · "),x.id);
+   add("item",n,[x.name,...aliases("items",n)],()=>ref(13,"item",()=>Object.assign(itemRefState,{q:x.name,rarity:"all",attune:"all"}),()=>find(".item-card .pr-name",n+"｜"+x.name)?.closest(".item-card")),[x.name,PR_RARITY[x.rarity],window.ShopMarket5R?.quote(x)?.label].filter(Boolean).join(" · "),x.id);
   }
   for(const x of window.ZIZI_5R_CREATURES||[]){
    const z=prCreatureZh(x),n=z.nameZh||x.name;
-   add("creature",n,[x.name,...prTags(x)],()=>ref(13,"creature",()=>{Object.assign(creatureRefState,{q:x.name,cr:"all"});["mode","source","size","type"].forEach(k=>creatureRefState[k]?.clear())},()=>find(".creature-card .pr-name",n+"｜"+x.name)?.closest(".creature-card")),x.name+" · CR "+(x.cr??"—"),x.id);
+   add("creature",n,[x.name,...prTags(x)],()=>ref(13,"creature",()=>{Object.assign(creatureRefState,{q:x.name,cr:"all"});["mode","source","size","type"].forEach(k=>creatureRefState[k]?.clear())},()=>find(".creature-card .pr-name",n+"｜"+x.name)?.closest(".creature-card")),[x.name,"CR "+(x.cr??"—"),prTags(x).find(t=>t.startsWith("參考價 "))].filter(Boolean).join(" · "),x.id);
   }
  }
  const detailedTools=new Set();
@@ -95,7 +95,7 @@ function build(){
    document.querySelector('[data-tool-group="all"]')?.click();
    const q=$("toolRefQ");if(q){q.value=t.en;q.dispatchEvent(new Event("input",{bubbles:true}))}
    later(()=>reveal(()=>find(".tool-ref-card .pr-name",t.zh+" "+t.en)?.closest(".tool-ref-card"),90));
-  },t.en+" · 工具",t.en);
+  },t.en+" · 工具 · "+t.price,t.en);
  }
  for(const x of shopCatalog()){
   if(x.marketKind==="magic"||x.cat==="魔法物品")continue;
@@ -109,7 +109,7 @@ function build(){
     Object.assign(shopFilter,{q:n,cat:x.cat,showAll:true});go(10);
     later(()=>reveal(()=>document.querySelector('[data-buy="'+CSS.escape(x.id)+'"]')?.closest(".shop-item")));
    }
-  },x.cat,x.id);
+  },version==="2024"?[x.cat,x.priceLabel||(Number.isSafeInteger(x.cp)?priceText(x.cp):"DM 核價")].join(" · "):x.cat,x.id);
  }
  if(version==="2024")for(const c of CLASSES){
   const n=displayName5R("classes",c.n);
@@ -146,9 +146,9 @@ function build(){
   const house=houseP0Enabled(),api=window.HouseRulesP0;
   const catalog=api.projectProfessionRecipeCatalog({ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),recipes:api.professionRecipes,materials:api.professionMaterials});
   if(catalog.ok){
-   for(const r of catalog.recipes)add("recipe",r.name,[r.id,r.sourceLabel,...r.tools,...r.ingredients.map(i=>i.name)],()=>{craftCatalogPending5R={view:"recipes",q:r.name,source:r.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · "+r.hours+" 小時",r.id);
+   for(const r of catalog.recipes)add("recipe",r.name,[r.id,r.english,r.sourceLabel,...r.tools,...r.ingredients.map(i=>i.name)],()=>{craftCatalogPending5R={view:"recipes",q:r.name,source:r.mode,tier:r.tier};ref(13,"craft",null,()=>document.querySelector('[data-hpc-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · "+r.hours+" 小時",r.id);
    for(const m of catalog.materials)add("material",m.name,[m.id,m.category,m.sourceLabel],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},m.sourceLabel||"製作素材",m.id);
-   for(const r of api.professionOfficialGearRecipes||[])add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
+   for(const r of (api.professionOfficialReferenceRecipes||[]).filter(x=>x.referenceOnly))add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
   }
  }
  if(mode().startsWith("house"))for(const p of window.HouseRulesP0.professionOptions){

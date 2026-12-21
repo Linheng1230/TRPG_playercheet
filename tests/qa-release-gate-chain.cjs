@@ -29,13 +29,13 @@ const GROUPS = {
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
     "qa-craft-mass-catalog.cjs", // DND-CRAFT：製作配方大量目錄
-    "qa-srd-recipe-reference.cjs", // DND-CRAFT：SRD 配方端到端
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
-    "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
   ],
   // 需要 Playwright + 本機伺服器（QA_BASE/QA_URL 由本檔統一注入）
   browser: [
+    "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
+    "qa-srd-recipe-reference.cjs", // DND-CRAFT：SRD 配方端到端
     "qa-play-bonus-source-20261220.cjs", // DND-CREATOR：加值來源拆解
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑
     "qa-play-5r-mobile-quick.cjs", // DND-CREATOR：短手機跑團快速操作

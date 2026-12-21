@@ -14,11 +14,13 @@ const root=path.resolve(__dirname,"..");
    await page.waitForFunction(()=>typeof go==="function" && window.PlayStatusRest5R);
    await page.waitForTimeout(250);
    if(await page.locator("#rulesetModal.open").count()) await page.locator("#closeRuleset").click();
+   if(await page.locator("#firstVisitModal.open").count()) await page.locator("#firstVisitExpert").click();
+   if(await page.locator("#rulesetModal.open").count()) await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
-    S.ruleset="2024";syncRulesetUI();
+    S.ruleset="2024";syncRulesetUI();S.id=newId();
     S.cls=CLASSES.find(x=>x.n==="戰士");S.level=4;S.classLevels={戰士:4};
     S.base={str:16,dex:12,con:14,int:10,wis:10,cha:10};
-    S.play={hp:8,hpMax:null,thp:3,hd:4,ds:{s:1,f:1},insp:true,res:{sw:2,ai:1},resMax:{},custom:[{n:"藥劑",max:2,used:1,rest:"long"}],notes:"QA筆記"};
+    S.play={hp:8,hpMax:null,thp:3,hd:4,ds:{s:1,f:1},insp:true,res:{sw:2,ai:1},resMax:{},custom:[{n:"藥劑",max:2,used:1,rest:"long"}],notes:"QA筆記",exhaustion2024:3,conditions2024:{poisoned:true}};
     S.slotsUsed={};document.getElementById("fName").value="短休測試";
     go(11);
    });
@@ -39,6 +41,7 @@ const root=path.resolve(__dirname,"..");
    assert.equal(after.hd,2);assert.equal(after.sw,1);assert.equal(after.ai,0);
    assert.equal(after.notes,"QA筆記");
    assert.equal(after.save.play.hp,after.hp);
+   assert.equal(after.save.play.exhaustion2024,3);
    await page.locator("#psRestDialog [data-rest-close]").click();
    await page.locator('#playStatusBody button[data-ps-action="rest-long"]').click();
    await page.waitForFunction(()=>document.querySelector("#psRestDialog")?.textContent?.includes("長休完成"));
@@ -46,6 +49,18 @@ const root=path.resolve(__dirname,"..");
    assert.equal(long.hp,long.save.play.hpMax);
    assert.equal(long.hd,4);assert.equal(long.thp,0);assert.equal(long.sw,0);assert.equal(long.custom,0);
    assert.equal(long.ds.s,0);assert.equal(long.ds.f,0);
+   assert.equal(long.save.play.exhaustion2024,2);
+   assert.equal(await page.evaluate(()=>DND5RSessionEffects.project(S.play,30).d20Penalty),-4);
+   assert.equal(await page.evaluate(()=>DND5RSessionEffects.project(S.play,30).effectiveSpeed),20);
+   assert.match(await page.locator("#psRestDialog").innerText(),/力竭：3 → 2 級/);
+   assert.equal(long.save.play.conditions2024.poisoned,true);
+   await page.locator("#psRestDialog [data-rest-close]").click();
+   await page.locator('#playStatusBody [data-ps-action="undo"]').click();
+   assert.equal(await page.evaluate(()=>S.play.exhaustion2024),3);
+   assert.equal(await page.evaluate(()=>S.play.hp),after.hp);
+   await page.locator('#playStatusBody button[data-ps-action="rest-long"]').click();
+   await page.waitForFunction(()=>document.querySelector("#psRestDialog")?.textContent?.includes("長休完成"));
+   assert.equal(await page.evaluate(()=>S.play.exhaustion2024),2);
    await page.locator("#psRestDialog [data-rest-close]").click();
    const restWithoutDiceBefore=await page.evaluate(()=>S.play.hd);
    await page.locator('#playStatusBody button[data-ps-action="rest-short"]').click();
@@ -59,6 +74,7 @@ const root=path.resolve(__dirname,"..");
    assert.equal(roundtrip.play.hp,long.hp);
    assert.equal(roundtrip.play.hd,4);
    assert.equal(roundtrip.play.res.sw,0);
+   assert.equal(roundtrip.play.exhaustion2024,2);
    const extent=await page.evaluate(()=>({
     overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     action:!!document.querySelector('#playStatusBody [data-ps-action="rest-short"]'),
@@ -82,6 +98,19 @@ const root=path.resolve(__dirname,"..");
     await shortDlg.locator('[data-rest-submit]').click();
     assert.match(await shortDlg.innerText(),/擲出 1\+2.*3/);
     assert.deepEqual(await page.evaluate(()=>[S.play.hp,S.play.hd]),[7,0],"native short rest applies the same CON modifier and consumes one die");
+   }
+   if(width===390||width===1440){
+    if(await page.locator("#psRestDialog").count())await page.locator("#psRestDialog [data-rest-close]").click();
+    await page.evaluate(()=>{S.cls=CLASSES.find(x=>x.n==="遊俠");S.level=10;S.classLevels={遊俠:10};S.play.exhaustion2024=2;go(11)});
+    await page.locator('#playStatusBody button[data-ps-action="rest-short"]').click();
+    assert.match(await page.locator("#psRestDialog").innerText(),/不倦：力竭降低 1 級/);
+    await page.locator("#psRestDialog [data-rest-submit]").click();
+    assert.equal(await page.evaluate(()=>S.play.exhaustion2024),1);
+    await page.locator("#psRestDialog [data-rest-close]").click();
+    await page.evaluate(()=>{S.play.exhaustion2024=6;go(11)});
+    await page.locator('#playStatusBody button[data-ps-action="rest-long"]').click();
+    assert.equal(await page.locator("#psRestDialog").count(),0);
+    assert.equal(await page.evaluate(()=>S.play.exhaustion2024),6);
    }
    await page.close();
   }

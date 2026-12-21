@@ -14,19 +14,26 @@ assert.equal(X.modeAllowed(byEn('Fisherman'), { house: false }), false);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
 assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
-// 載具訓練：未批准替代提案 hold，房規亦不可選，原因明示
-assert.equal(X.modeAllowed(byEn('Vehicle Training'), { house: true }), false);
-assert.match(X.modeBlockReason(byEn('Vehicle Training'), { house: true }), /未批准替代提案，暫不啟用/);
-let rv = X.eligibility(byEn('Vehicle Training'), { ruleset:'2024', house:true, level:8, score:()=>16, ownedFeatIds:new Set(), canCast:true, proficiencies:new Set() });
-assert.equal(rv.ok, false); assert.match(rv.warnings.join(), /既有存檔保留讀取/);
-// 推定選入 8 項：可選（不硬擋）、警告標示
-for (const en of ['Fishy Mutation','Linguist','Adept Chef','Merchant','Trained Blacksmith','Trained Enchanter','Efficient Enchanting','Graceful']) {
-  assert.equal(X.presumedSelection(byEn(en)), true, en);
-  assert.equal(X.modeAllowed(byEn(en), { house: true }), true, en);
+// Exact reviewed options; five unresolved provider/event contracts remain hold.
+for(const en of ["Archaeomancer","Master of Disguise","Minstrel","Euphonious Voice","Hat Trick"]){
+  assert.equal(X.modeAllowed(byEn(en),{house:true}),false,en);
+  assert.match(X.modeBlockReason(byEn(en),{house:true}),/暫停/);
 }
-let rp = X.eligibility(byEn('Fishy Mutation'), { ruleset:'2024', house:true, level:8, score:()=>16, ownedFeatIds:new Set(), canCast:true, proficiencies:new Set() });
-assert.equal(rp.ok, true); assert.match(rp.warnings.join(), /推定選入/);
+for(const en of ["Immovable","Mounted Defense","Fishy Mutation","Graceful"]){
+  assert.equal(X.modeAllowed(byEn(en),{house:true}),true,en);
+  assert.equal(X.modeAllowed(byEn(en),{house:false}),false,en);
+  assert.equal(X.eligibility(byEn(en),{ruleset:"2024",house:true,level:3,score:()=>16}).ok,false,en);
+  assert.equal(X.eligibility(byEn(en),{ruleset:"2024",house:true,level:4,score:()=>16}).ok,true,en);
+}
+for(const en of ["Linguist","Vehicle Training","Adept Chef","Merchant","Trained Blacksmith","Trained Enchanter","Efficient Enchanting"])assert.equal(byEn(en),undefined,en);
 assert.equal(X.modeAllowed(byEn('Cold Caster'), { ruleset: '2014', house: true }), false);
+// WoW uses its own authorized provider. A 2024 base ruleset is not permission
+// to acquire Faerun or Doki additions on a WoW character.
+for(const f of F){
+ assert.equal(X.modeAllowed(f,{ruleset:"2024",house:false,wow:true}),false,f.id);
+ assert.match(X.modeBlockReason(f,{ruleset:"2024",house:false,wow:true}),/WoW/);
+}
+
 
 const ctx = (over = {}) => ({
   ruleset: '2024', house: true, level: 8,
@@ -94,5 +101,13 @@ assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
 assert.equal(F.filter(f => X.pendingCheck(f)).length, 0);
 assert.equal(X.resourceCounters(byEn('Mythal Touched'))[0].max, 'pb');
+const fishy=byEn('Fishy Mutation');
+assert.match(fishy.d,/累計 4 小時/);
+assert.match(fishy.d,/可呼吸環境.*短休或長休/);
+assert.equal(X.resourceCounters(fishy).length,0);
+assert.equal(X.manualResourceNotes(fishy).length,1);
+assert.deepEqual(byEn('Graceful').grants.filter(g=>g.kind==='skill'),
+  [{kind:'skill',skill:'stealth',expertise:false}]);
+
 
 console.log('OK feat-expansion integration (module): 60 筆, 模式/guard/生活槽/資源');

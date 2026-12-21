@@ -124,7 +124,38 @@ const allSlots=[{key:"l1",label:"1 環",max:4},{key:"pact",label:"契約魔法",
  assert.equal(result.hpGained,1,"負體質時每枚至少恢復1HP，仍不超過 HP 上限");
  assert.equal(s.play.hp,30);
 }
-assert(html.includes('<script src="assets/play-status-rest-5r.js?v=9c2f860cc519eb13"></script>'),"rest module must load before main script");
+// Exhaustion is existing canonical 2024 state; normal long rest and level 10 Ranger short rest reduce exactly one.
+{
+ const s=state();s.play.exhaustion2024=3;s.play.conditions2024={poisoned:true};s.play.concentration2024="測試";
+ const short=rest.apply(s,"short",{maxHP:30});assert.equal(s.play.exhaustion2024,3);
+ const long=rest.apply(s,"long",{maxHP:30});assert.equal(s.play.exhaustion2024,2,"完成 2024 長休應降低 1 級力竭");
+ assert.equal(long.exhaustionBefore,3);assert.equal(long.exhaustionAfter,2);
+ assert.equal(s.play.conditions2024.poisoned,true);assert.equal(s.play.concentration2024,"測試");
+}
+{
+ const s=state("遊俠","2024",10);s.play.exhaustion2024=1;
+ const short=rest.apply(s,"short",{maxHP:30});assert.equal(s.play.exhaustion2024,0,"10 級遊俠不倦短休減少一級力竭");
+ assert.equal(short.exhaustionBefore,1);assert.equal(short.exhaustionAfter,0);
+ rest.apply(s,"long",{maxHP:30});assert.equal(s.play.exhaustion2024,0);
+}
+{
+ const s=state("遊俠","2024",12);s.classLevels={遊俠:9,戰士:3};s.play.exhaustion2024=2;
+ rest.apply(s,"short",{maxHP:30});assert.equal(s.play.exhaustion2024,2,"不能用角色總等級提早取得不倦");
+}
+{
+ const s=state("戰士","2024",12);s.classLevels={遊俠:10,戰士:2};s.play.exhaustion2024=2;
+ rest.apply(s,"short",{maxHP:30});assert.equal(s.play.exhaustion2024,1,"多職使用遊俠職業等級而非主職");
+}
+for(const kind of ["short","long"]){
+ const s=state();s.play.exhaustion2024=6;const before=JSON.stringify(s);
+ assert.throws(()=>rest.apply(s,kind,{maxHP:30}),/力竭/);
+ assert.equal(JSON.stringify(s),before,"力竭死亡不能以休息復活");
+}
+for(const mode of [{ruleset:"2014"}, {dlcId:"wow"}, {wowClassId:"wow:warrior"}]){
+ const s=Object.assign(state(),mode);s.play.exhaustion2024=3;
+ rest.apply(s,"long",{maxHP:30});assert.equal(s.play.exhaustion2024,3,"不改 2014 或 WoW 休息行為");
+}
+assert(html.includes('<script src="assets/play-status-rest-5r.js?v=2bb618c8e0dc28ef"></script>'),"rest module must load before main script");
 assert(html.includes('data-ps-action="rest-short"')&&html.includes('data-ps-action="rest-long"'),"rest shortcuts visible");
 assert(html.includes('rest.open(action==="rest-short"?"short":"long"'),"rest actions wired");
 assert(html.includes("renderPlayStatusTab();autoSave()"),"rest changes must persist");

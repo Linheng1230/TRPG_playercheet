@@ -18,6 +18,25 @@ for (const f of feats) {
 }
 assert.equal(feats.filter(f => f.source === 'frhof-2025').length, 34, '費倫 34 項');
 assert.equal(feats.filter(f => f.source === 'doki-v9.1').length, 26, 'Doki 26 項');
+// #230 reviewed adoption list (2026-12-10); counts alone cannot detect replacing
+// adopted feats with deferred ones. Use English source identities, not translations.
+const adoptedDoki = [
+  'Natural Climber', 'Fisherman', 'Streetwise', 'Lucid Dreamer',
+  'Riot Control', 'Immovable', 'Mounted Defense', 'Hemomancy',
+  'Stout & Sturdy', 'Adept Repairman', 'Archaeomancer', 'Master of Disguise',
+  "Leomund's Renovation", 'Lightbringer', 'Messenger', 'Minstrel',
+  'Runic Eyes', 'Storm Chaser', 'Diving Adept', 'Pole Vaulter',
+  'Waterborne', 'Artisan of Ruin', 'Euphonious Voice', 'Fishy Mutation',
+  'Graceful', 'Hat Trick'
+];
+const actualDoki = feats.filter(f => f.source === 'doki-v9.1').map(f => f.en);
+const missingDoki = adoptedDoki.filter(n => !actualDoki.includes(n));
+const unexpectedDoki = actualDoki.filter(n => !adoptedDoki.includes(n));
+assert.deepEqual({ missing: missingDoki, unexpected: unexpectedDoki },
+  { missing: [], unexpected: [] }, '#230 adopted Doki exact source identity drift');
+// This assertion deliberately leaves the reviewed Leomund HOLD to its existing
+// runtime guard. Authorization to review an item is not authorization to enable it.
+
 
 // 欄位完整
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -81,16 +100,41 @@ const dokiLife = feats.filter(f => f.source === 'doki-v9.1' && f.purpose === 'li
 assert.equal(dokiLife.length, 4, 'Doki 生活 4 項');
 for (const f of dokiLife) assert.equal(f.asiBonus, 0, `${f.id} Doki 生活零 ASI`);
 
-// hold：Leomund's Renovation（地圖幾何）+ Vehicle Training（未批准替代提案，暫不啟用）
-const held = feats.filter(f => f.hold);
-assert.deepEqual(held.map(f => f.en).sort(), ["Leomund's Renovation", 'Vehicle Training'].sort(), 'hold 兩項');
-const vt = feats.find(f => f.en === 'Vehicle Training');
-assert.match(vt.holdReason, /未批准替代提案/); assert.match(vt.d, /未批准替代提案，暫不啟用/);
-// 推定選入 8 項（待與私人26項名單對齊），不含載具訓練
-const presumed = feats.filter(f => f.presumed);
-assert.deepEqual(presumed.map(f => f.en).sort(),
-  ['Adept Chef','Efficient Enchanting','Fishy Mutation','Graceful','Linguist','Merchant','Trained Blacksmith','Trained Enchanter'].sort(),
-  '推定選入 8 項');
-for (const f of presumed) { assert.match(f.d, /推定選入：待與私人26項名單對齊/, f.en); assert.ok(!f.hold, f.en); }
+// Owner issue #230: the accepted House ruling is narrower than the original Doki text.
+const water=feats.find(f=>f.id==='third-party/doki-v9.1/waterborne');
+assert.equal(water.grants.find(g=>g.kind==='speed').swimBonusFeet,10);
+assert.match(water.d,/游泳速度 \+10 呎/);
+assert.doesNotMatch(water.d,/\+20 呎/);
+assert.equal(water.guard.children.find(g=>g.type==='ability').min,16);
+assert.equal(water.guard.children.find(g=>g.type==='trait').trait,'swimming-speed');
+const artisan=feats.find(f=>f.id==='third-party/doki-v9.1/artisan-of-ruin');
+const choice=artisan.grants.find(g=>g.of==='scoped-check-advantage');
+assert.equal(choice?.count,1);
+assert.deepEqual(choice.options.map(x=>x.id),['treasure-perception','treasure-investigation','value-history']);
+assert.match(artisan.d,/固定選擇一項/);
+assert.match(artisan.d,/攻擊物件時額外造成等於等級一半（向上取整）的傷害/);
 
+// Restored reviewed identities; unverified runtime/source details remain blocked.
+assert.deepEqual(feats.filter(f=>f.hold).map(f=>f.en).sort(), [
+  "Leomund's Renovation","Archaeomancer","Master of Disguise","Minstrel","Euphonious Voice","Hat Trick"
+].sort());
+assert.deepEqual(feats.filter(f=>f.presumed).map(f=>f.en).sort(),[]);
+assert.deepEqual(feats.find(f=>f.en==="Immovable").ab,["str","con"]);
+assert.deepEqual(feats.find(f=>f.en==="Mounted Defense").ab,["dex","wis"]);
 console.log(`OK feat-expansion catalog: ${feats.length} 筆, life ${life.length}, 待核 ${feats.filter(f => f.d.includes('待核')).length} 筆`);
+// #230 content-owner balance pass, 2026-12-11: not the original unrestricted versions.
+const riot=feats.find(f=>f.en==="Riot Control");
+assert.deepEqual(riot.ab,["str","con"]);
+assert.equal(riot.asiBonus,1);
+assert.match(riot.d,/每回合至多選一名/);
+assert.match(riot.d,/自己回合.*攻擊動作/);
+const pole=feats.find(f=>f.en==="Pole Vaulter");
+assert.match(pole.d,/選一名/);
+assert.match(pole.d,/15 呎/);
+const storm=feats.find(f=>f.en==="Storm Chaser");
+assert.match(storm.d,/8 環/);
+assert.match(storm.d,/10 分鐘/);
+assert.match(storm.d,/戶外/);
+assert.match(storm.d,/5 英里/);
+assert.match(storm.d,/8 小時專注/);
+assert.match(storm.d,/1d4×10 分鐘/);

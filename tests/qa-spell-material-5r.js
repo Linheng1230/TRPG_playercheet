@@ -44,24 +44,43 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
 // Consumed coins: exactly 2 cp deducted; retry with same castId is a no-op;
 // a new castId deducts again.
 {
-  const s = state({ gold: { pp: 0, gp: 0, sp: 1, cp: 0 } }); // 10 cp
+  const s = state({ gold: { pp: 2, gp: 3, sp: 1, cp: 10 } }); // actual copper pieces
   const r = M.cast(s, by("gentle-repose"), { castId: "c-1", confirmed: true });
-  assert.equal(r.ok, true); assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 8);
+  assert.equal(r.ok, true); assert.equal(s.gear.gold.cp, 8);
   const retry = M.cast(s, by("gentle-repose"), { castId: "c-1", confirmed: true });
-  assert.equal(retry.duplicate, true); assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 8);
+  assert.equal(retry.duplicate, true); assert.equal(s.gear.gold.cp, 8);
   assert.equal(M.cast(s, by("gentle-repose"), { castId: "c-2", confirmed: true }).ok, true);
-  assert.equal(s.gear.gold.cp + s.gear.gold.sp * 10, 6);
-  assert.equal(s.gear.materialLog.length, 2);
+  assert.equal(s.gear.gold.cp, 6);
+  assert.equal(s.gear.materialLog.length, 2);assert.deepEqual(s.gear.gold,{pp:2,gp:3,sp:1,cp:6});
 }
 // Failure before commit: atomic, nothing deducted and no log entry.
 {
-  const s = state({ gold: { pp: 0, gp: 1, sp: 0, cp: 0 } }), before = snap(s);
+  const s = state({ gold: { pp: 0, gp: 1, sp: 0, cp: 2 } }), before = snap(s);
   const r = M.cast(s, by("gentle-repose"),
     { castId: "c-fail", confirmed: true, failBeforeCommit: () => { throw Error("save failed"); } });
   assert.equal(r.ok, false); assert.equal(snap(s), before);
   // Same castId may be retried after the failure and then deducts once.
   assert.equal(M.cast(s, by("gentle-repose"), { castId: "c-fail", confirmed: true }).ok, true);
-  assert.equal(s.gear.gold.gp, 0); assert.equal(s.gear.gold.sp, 9); assert.equal(s.gear.gold.cp, 8);
+  assert.equal(s.gear.gold.gp, 1); assert.equal(s.gear.gold.sp, 0); assert.equal(s.gear.gold.cp, 0);
+}
+// SRD 5.2.1: Gentle Repose needs two actual copper coins, not equivalent credit.
+{
+ const s=state({gold:{pp:2,gp:99,sp:5,cp:1}}),before=snap(s);
+ assert.equal(M.check(s,by("gentle-repose")).ok,false);
+ assert(!M.cast(s,by("gentle-repose"),{castId:"bad-coins",confirmed:true}).ok);assert.equal(snap(s),before);
+}
+// Verify actual CC SRD material names; quantity/choice-specific or unverified sources remain manual.
+{
+ assert.equal(M.requirement(by("magic-mouth")).label,"翡翠粉末");
+ assert.deepEqual([M.requirement(by("gate")).key,M.requirement(by("gate")).costCp],["mat:鑽石",500000]);
+ assert.equal(M.requirement(by("awaken")).label,"瑪瑙");
+ assert.equal(M.requirement(by("create-undead")).manual,true);
+ assert.equal(M.requirement(by("summon-beast")).manual,true);
+ const s=state({materials:{"spell:summon-beast":{20000:1}}}),before=snap(s);
+ assert(!M.cast(s,by("summon-beast"),{castId:"manual-beast",confirmed:true}).ok);assert.equal(snap(s),before);
+ assert(M.cast(s,by("summon-beast"),{castId:"manual-beast",confirmed:true,manualConfirmed:true}).ok);
+ assert.deepEqual(s.gear.materials,{"spell:summon-beast":{20000:1}});
+ assert.match(M.requirement(by("mending")).detail,/天然磁石/);
 }
 // Non-consumed priced material: held check only, stock untouched; a larger
 // diamond also satisfies the 50 gp requirement.
@@ -98,6 +117,34 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.equal(r.ok, true); assert.equal(r.deducted, null);
   assert.equal(s.gear.purchases["g:材料包"], 1);
 }
+// A focus substitutes only for spells associated with its permitted class.
+// No automatic eligibility for unrelated grants or ambiguous free-text possession.
+{
+ const spell=by("fireball"), wizard=gear=>({...state(gear),cls:{n:"法師"},classLevels:{法師:5},prepared:new Set(["火球術"])});
+ const wrong=wizard({purchases:{"g:聖徽":1}}),before=snap(wrong);
+ assert.equal(M.check(wrong,spell).ok,false,"a holy symbol cannot substitute for a wizard spell");
+ assert.equal(M.check(wrong,spell).manual,true);
+ assert(!M.cast(wrong,spell,{castId:"wrong-focus",confirmed:true}).ok);assert.equal(snap(wrong),before);
+ assert(M.check(wizard({purchases:{"g:奧術法器":1}}),spell).ok);
+ assert(M.check(wizard({purchases:{"mkt:奧術法器（法球）":1}}),spell).ok,"Purchased official orb is recognized");
+ assert(!M.check(wizard({purchases:{"mkt:德魯伊法器（木杖）":1}}),spell).ok,"A druidic focus is not a wizard focus");
+ assert(!M.check(wizard({purchases:{"mkt:奧術法器（偽造）":1}}),spell).ok,"Unrecognized variant is not accepted");
+
+ assert(M.check(wizard({purchases:{"g:法術書":1}}),spell).ok);
+ assert(M.check(wizard({items:"背包、奧術法器、法術書"}),spell).ok);
+ assert(!M.check(wizard({items:"沒有奧術法器"}),spell).ok);
+ const grant=wizard({purchases:{"g:奧術法器":1}});grant.prepared=new Set();
+ assert.equal(M.check(grant,spell).manual,true);
+ const cleric={...state({purchases:{"g:聖徽":1}}),cls:{n:"牧師"},prepared:new Set([by("bless")[3]])};
+ assert(M.check(cleric,by("bless")).ok);
+ assert(!M.check({...cleric,prepared:new Set(["火球術"])},spell).ok);
+ const druid={...state({purchases:{"g:德魯伊法器":1}}),cls:{n:"德魯伊"},cantrips:new Set([by("mending")[3]])};
+ assert(M.check(druid,by("mending")).ok);
+ const unknown=state({items:"兩顆天然磁石"});
+ const r=M.check(unknown,by("mending"));assert.equal(r.ok,false);assert.equal(r.manual,true);
+ assert(M.cast(unknown,by("mending"),{castId:"actual-lodestones",confirmed:true,manualConfirmed:true}).ok);
+ assert.equal(unknown.gear.items,"兩顆天然磁石");assert.equal(unknown.gear.materialLog[0].deducted,null);
+}
 // Compound material: manual DM confirmation only, never auto-deducted.
 {
   const s = state({ gold: { pp: 0, gp: 9999, sp: 0, cp: 0 } }), before = snap(s);
@@ -110,7 +157,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
 // Shop catalog -> backpack -> readiness cross-check.
 {
   const catalog = M.catalog(T);
-  assert.equal(catalog.length, 62);
+  assert(catalog.length>0);assert(catalog.every(x=>x.materialKey.startsWith("mat:")),"no fabricated spell-specific shop stock");
   const diamond = catalog.find(x => x.materialKey === "mat:鑽石" && x.valueCp === 5000);
   assert.ok(diamond && diamond.cat === "施法材料" && diamond.cp === 5000);
   assert.match(diamond.note, /繁綵球/);

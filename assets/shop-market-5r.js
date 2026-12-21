@@ -19,6 +19,35 @@ const extra=[
  ["香水",500,"冒險用品",3],["普通毒藥",10000,"冒險用品",3],["哨子",5,"冒險用品",1],
  ["鐵鍋",200,"冒險用品",1],["便攜式攻城槌",400,"冒險用品",3],
  ["鐵鏟",200,"冒險用品",1],["望遠鏡",100000,"冒險用品",4],
+ // PHB 2024 equipment table: previously absent goods; list price in CP.
+ ["木桶",200,"冒險用品",1],
+ ["滑輪組",100,"冒險用品",1],
+ ["書籍",2500,"冒險用品",2],
+ ["水桶",5,"冒險用品",1],
+ ["竊賊套組",1600,"冒險用品",2],
+ ["弩矢匣",100,"冒險用品",1],
+ ["地圖或卷軸筒",100,"冒險用品",1],
+ ["箱子",500,"冒險用品",1],
+ ["戲服",500,"冒險用品",1],
+ ["扁瓶",2,"冒險用品",1],
+ ["陶壺",2,"冒險用品",1],
+ ["油燈",50,"冒險用品",1],
+ ["放大鏡",10000,"冒險用品",3],
+ ["手銬",200,"冒險用品",1],
+ ["長桿",5,"冒險用品",1],
+ ["小袋",50,"冒險用品",1],
+ ["箭袋",100,"冒險用品",1],
+ ["長袍",100,"冒險用品",1],
+ ["麻袋",1,"冒險用品",1],
+ ["鐵釘（10 枚）",100,"冒險用品",1],
+ ["細繩",10,"冒險用品",1],
+ ["小玻璃瓶",100,"冒險用品",1],
+ ["吹箭針（50 支）",100,"冒險用品",1],
+ // PHB 2024 lists prices by focus form (not every form at the minimum).
+ ["奧術法器（水晶）",1000,"冒險用品",2],["奧術法器（法球）",2000,"冒險用品",2],
+ ["奧術法器（權杖）",1000,"冒險用品",2],["奧術法器（長棍）",500,"冒險用品",2],["奧術法器（魔杖）",1000,"冒險用品",2],
+ ["德魯伊法器（槲寄生）",100,"冒險用品",1],["德魯伊法器（木杖）",500,"冒險用品",2],["德魯伊法器（紫杉魔杖）",1000,"冒險用品",2],
+ ["聖徽（護符）",500,"冒險用品",2],["聖徽（徽記）",500,"冒險用品",2],["聖徽（聖物匣）",500,"冒險用品",2],
  ["駱駝",5000,"坐騎與交通",3],["大象",20000,"坐騎與交通",4],
  ["役馬",5000,"坐騎與交通",2],["乘用馬",7500,"坐騎與交通",2],
  ["獒犬",2500,"坐騎與交通",2],["騾",800,"坐騎與交通",2],
@@ -26,18 +55,65 @@ const extra=[
  ["馬車",10000,"坐騎與交通",3],["手推車",1500,"坐騎與交通",2],
  ["戰車",25000,"坐騎與交通",4],["每日飼料",5,"坐騎與交通",1],
  ["異種鞍座",6000,"坐騎與交通",4],["軍用鞍座",2000,"坐騎與交通",3],
- ["騎乘鞍座",1000,"坐騎與交通",2],["雪橇",3000,"坐騎與交通",2],
+ ["騎乘鞍座",1000,"坐騎與交通",2],["雪橇",2000,"坐騎與交通",2],
  ["每日馬廄寄養",50,"坐騎與交通",2],["貨車",3500,"坐騎與交通",3]
 ];
 const extraGear=()=>extra.map(([n,cp,cat,minTier])=>({id:"mkt:"+n,n,cp,cat,minTier,marketKind:"regular",note:"2024 裝備參考價"}));
+// DMG 2024 magic item values; PHB equipment tables remain the single source
+// of ordinary base prices. Spell-scroll inscription values are fixed by level.
+const scrollCosts=[15,25,100,150,1000,1500,10000,12500,15000,50000];
+const weaponBases={"battleaxe":"戰斧","greatsword":"巨劍","longsword":"長劍","mace":"釘頭錘","trident":"三叉戟","warhammer":"戰錘","dagger":"匕首","javelin":"標槍","club":"棍棒","quarterstaff":"木杖","scimitar":"彎刀","greatclub":"巨棒"};
+const armorBases={"plate armor":"全身板甲","studded leather armor":"鑲釘皮甲","scale mail":"鱗甲"};
+const fixedEquipmentBases={"candle-of-the-deep":"candle","enduring-spellbook":"spellbook","lock-of-trickery":"lock","rope-of-climbing":"rope","rope-of-mending":"rope"};
+const ordinaryCost=(name)=>typeof SHOP_GEAR!=="undefined"?SHOP_GEAR.find(row=>row[0]===name)?.[1]:null;
+function basePrice(key){
+ if(weaponBases[key])return typeof SHOP_WEAPON_PRICE!=="undefined"?SHOP_WEAPON_PRICE[weaponBases[key]]:null;
+ if(armorBases[key])return typeof ARMORS!=="undefined"?ARMORS.find(a=>a.n===armorBases[key])?.gp*100:null;
+ if(key==="shield")return typeof SHIELD!=="undefined"?SHIELD.gp*100:null;
+ if(key==="spellbook")return ordinaryCost("法術書");
+ if(key==="candle")return ordinaryCost("蠟燭");
+ if(key==="rope")return ordinaryCost("麻繩（50 呎）");
+ if(key==="lock")return extra.find(x=>x[0]==="鎖")?.[1];
+ const tool=window.ZIZI_5R_TOOL_REFERENCE?.tools?.find(t=>t.en.toLowerCase()===key);
+ const m=tool?.price.match(/^([0-9]+) (GP|SP|CP)$/);
+ if(m)return +m[1]*({GP:100,SP:10,CP:1}[m[2]]);
+ return null;
+}
+// Permanently spent magic, not merely rechargeable charges. Named rules
+// reviewed in the existing 2024 item descriptions; ordinary scrolls handled separately.
+const finiteMagic=new Set([
+ "bead-of-nourishment","bead-of-refreshment","mystery-key","perfume-of-bewitching","pot-of-awakening","candle-of-the-deep",
+ "bag-of-beans","bead-of-force","chime-of-opening","necklace-of-fireballs","deck-of-illusions","dust-of-disappearance","dust-of-dryness","dust-of-sneezing-and-choking","gem-of-brightness",
+ "elemental-gem-blue-sapphire","elemental-gem-emerald","elemental-gem-red-corundum","elemental-gem-yellow-diamond",
+ "quaal-s-feather-token-anchor","quaal-s-feather-token-bird","quaal-s-feather-token-fan","quaal-s-feather-token-swan-boat","quaal-s-feather-token-tree","quaal-s-feather-token-whip",
+ "candle-of-invocation","manual-of-clay-golems","manual-of-flesh-golems","manual-of-iron-golems","manual-of-stone-golems","nolzur-s-marvelous-pigments",
+ "efreeti-bottle","rod-of-absorption","helm-of-brilliance","ring-of-three-wishes","scarab-of-protection","talisman-of-pure-good","talisman-of-ultimate-evil","ioun-stone-absorption","ioun-stone-greater-absorption"
+]);
+function formatCp(cp){
+ if(!Number.isSafeInteger(cp)||cp<0)return "DM 核價";
+ if(cp===0)return "0 cp";
+ const g=Math.floor(cp/100),sp=Math.floor(cp%100/10),c=cp%10;
+ return [g?g.toLocaleString("en-US")+" gp":"",sp?sp+" sp":"",c?c+" cp":""].filter(Boolean).join(" ");
+}
 function quote(x){
- if(x.rarity==="artifact")return {cp:null,label:"無價神器",reason:"神器不進入一般交易"};
+ if(x.rarity==="artifact")return {cp:null,label:"無價神器",reason:"神器沒有固定官方售價"};
  const base=gp[x.rarity];
  if(!base)return {cp:null,label:"DM 核價",reason:"無固定稀有度價"};
- if(x.type==="SC")return {cp:null,label:"依法術卷軸等級核價",reason:"卷軸不適用消耗品稀有度半價"};
- const price=base*(x.type==="P"?0.5:1);
- if(x.baseItem)return {cp:null,label:price.toLocaleString("en-US")+" gp＋基底裝備價",reason:"需由 DM 確認基底物品價格"};
- return {cp:price*100,label:price.toLocaleString("en-US")+" gp",reason:"稀有度參考價"+(x.type==="P"?" · 消耗品半價":"")};
+ const id=String(x.id||"").split("|")[0];
+ const scroll=id.match(/^spell-scroll-(cantrip|level-([1-9]))$/);
+ if(scroll){const cp=scrollCosts[scroll[1]==="cantrip"?0:Number(scroll[2])]*200;return {cp,label:formatCp(cp),reason:"抄寫費用 ×2（法術特殊材料另由 DM 核價）"}}
+ if(x.type==="SC"&&!/^scroll-of-/.test(id))return {cp:null,label:"依法術卷軸等級核價",reason:"卷軸種類尚未確認"};
+ const consumable=x.type==="P"||x.type==="SC"||finiteMagic.has(id);
+ const value=base*(consumable?50:100);
+ const key=x.baseItem?String(x.baseItem).split("|")[0].toLowerCase():fixedEquipmentBases[id]||(/^staff-of-|^enspelled-staff-/.test(id)?"quarterstaff":"");
+ const reason="稀有度參考價"+(consumable?" · 消耗品半價":"");
+ if(key){
+  const extra=basePrice(key);
+  if(!Number.isSafeInteger(extra)||extra<0)return {cp:null,label:formatCp(value)+"＋基底裝備價",reason:"基底物品價需由 DM 確認"};
+  const cp=value+extra;return {cp,label:formatCp(cp),reason:reason+" · 含基底裝備 "+formatCp(extra)};
+ }
+ if(x.type==="INS"||["instrument-of-illusions","instrument-of-scribing"].includes(id))return {cp:null,label:formatCp(value)+"＋所選樂器價",reason:"樂器種類／基底價需由 DM 確認"};
+ return {cp:value,label:formatCp(value),reason};
 }
 function magic(){
  return (window.ZIZI_5R_MAGIC_ITEMS||[]).map(x=>{
@@ -127,7 +203,7 @@ function drawHTML(s,catalog,shop){
  (rec?.status==="offered"?'<button type="button" data-house-draw-buy>購買抽中商品</button> <button type="button" data-house-draw-decline>放棄本次資格</button>':'<button type="button" data-house-draw-start>DM 確認本次遭遇並抽選</button>')+
  '<p>現有可抽商品 '+drawPool(catalog,shop).length+' 種；基本補給依店鋪實際庫存購買。新遭遇需 DM 另行確認，不提供自動刷新。</p></section>';
 }
-window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,availability,housePurchaseRestriction,houseActive,isBasic,validDraws,currentDraw,drawPool,draw,closeDraw,drawHTML});
+window.ShopMarket5R=Object.freeze({tiers,names,rarity,extraGear,magic,quote,formatCp,availability,housePurchaseRestriction,houseActive,isBasic,validDraws,currentDraw,drawPool,draw,closeDraw,drawHTML});
 const style=document.createElement("style");
 style.textContent=".shop-settlement{padding:10px 12px;border:1px solid var(--line-soft);margin:10px 0;background:rgba(255,255,255,.13)}.shop-settlement h3{font-size:14px;margin:0 0 8px}.shop-settlement .settlement-buttons{display:flex;flex-wrap:wrap;gap:6px}.shop-settlement button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;min-height:40px;border-radius:4px}.shop-settlement button.active{background:var(--red);color:#fff}.shop-settlement label,.shop-settlement p,.shop-result-count{font:12px/1.65 var(--sans);color:var(--muted)}.shop-market-price{font-weight:700;margin:5px 0}.shop-market-detail{min-height:38px;margin-top:6px}@media(max-width:520px){.shop-settlement .settlement-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.shop-settlement button{min-height:44px}}";
 document.head.appendChild(style);

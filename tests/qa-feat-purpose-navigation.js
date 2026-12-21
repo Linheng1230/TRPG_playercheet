@@ -13,7 +13,17 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.level=4;S.classLevels={"\u6cd5\u5e2b":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});
  const coverage=await page.evaluate(()=>({core:Object.keys(window.ZIZI_5R_FEAT_RULES).length,meta:Object.keys(window.ZIZI_FEAT_PURPOSE_5R).length,match:Object.keys(window.ZIZI_5R_FEAT_RULES).every(k=>k in window.ZIZI_FEAT_PURPOSE_5R),coreCount:GFEATS_2024.length,groups:Object.groupBy(Object.keys(window.ZIZI_FEAT_PURPOSE_5R),featPurpose5R)}));
- assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,82); // 43 PHB + 39 expansion general
+ assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,82); // 43 PHB + 39 adopted expansion general
+ const expansion=await page.evaluate(()=>{const rows=FeatExpansion2024.catalog();return {
+  official:rows.filter(f=>f.source==="frhof-2025").length,doki:rows.filter(f=>f.source==="doki-v9.1").length,
+  life:rows.filter(f=>featPurpose5R(f.id)==="life").length,
+  combat:rows.filter(f=>featPurpose5R(f.id)==="combat").length,
+  general:GFEATS_2024.filter(f=>f.expansion).map(f=>f.id).sort(),
+  expected:rows.filter(f=>f.category==="general").map(f=>f.id).sort(),
+  blocked:rows.filter(f=>f.hold&&FeatExpansion2024.modeAllowed(f,{ruleset:"2024",house:true})).map(f=>f.id)
+ }});
+ assert.deepEqual({official:expansion.official,doki:expansion.doki,life:expansion.life,combat:expansion.combat},{official:34,doki:26,life:8,combat:52});
+ assert.equal(expansion.general.length,39);assert.deepEqual(expansion.general,expansion.expected);assert.deepEqual(expansion.blocked,[]);
  const binary=await page.evaluate(()=>{
   const ids=Object.keys(window.ZIZI_5R_FEAT_RULES),roles=window.ZIZI_FEAT_PURPOSE_5R;
   const counts=ids.reduce((acc,id)=>(acc[roles[id]]=(acc[roles[id]]||0)+1,acc),{});

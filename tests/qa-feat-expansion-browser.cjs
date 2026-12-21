@@ -22,7 +22,8 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
         total: rows.length, expansion: expansion.length,
         pending: document.querySelectorAll('[data-expansion-pending]').length,
         hold: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/leomunds-renovation"]')?.textContent || '',
-        vehicleHold: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/vehicle-training"]')?.textContent || '',
+        wrongVehicle: !!document.querySelector('[data-gfeat-id="third-party/doki-v9.1/vehicle-training"]'),
+        held: document.querySelectorAll('[data-expansion-hold]').length,
         presumed: document.querySelectorAll('[data-expansion-presumed]').length,
         dokiBlocked: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/fisherman"] [data-expansion-blocked]')?.textContent || '',
         coldSemantic: document.querySelector('[data-gfeat-id="frhof-2025/cold-caster"] .damage-semantic')?.dataset.damageType || '',
@@ -43,8 +44,8 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 60);
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
-    assert.match(ref.vehicleHold, /暫停選取/); assert.match(ref.vehicleHold, /未批准替代提案/);
-    assert.equal(ref.presumed, 8, '推定選入標示 8 項');
+    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 6);
+    assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);
@@ -180,6 +181,27 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(unknown.life['house-life-level-12'], 'unknown/future-feat');
     assert.equal(unknown.roundtrip['house-life-level-12'], 'unknown/future-feat');
 
+    // Imported historical selections cannot grant effects outside their authorized mode.
+    {
+const results=await page.evaluate(()=>{
+ function fixture(house){
+ resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;S.level=19;S.classLevels={'戰士':19};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');S.sp=SPECIES_2024.find(x=>x.n==='人類');S.base={str:15,dex:14,con:14,int:10,wis:16,cha:13};S.skills=new Set(['運動','欺瞞']);S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};S.asi={};S.method='array';S.houseP0=house?{profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}}:null;syncRulesetUI();
+ const f=n=>window.FeatExpansion2024.catalog().find(x=>x.en===n).n;
+ S.asi={4:{t:'feat',feat:f('Riot Control'),featAb:'str'},6:{t:'feat',feat:f('Adept Repairman'),featTools:['珠寶工工具','木工工具']},8:{t:'feat',feat:f('Messenger')},12:{t:'feat',feat:f('Cold Caster'),featAb:'int'},16:{t:'feat',feat:f('Storm Chaser')}};
+ S.boon=f('Boon of Terror');S.boonAb='cha';S.featConfirmed={'戰士|4':f('Riot Control')};
+ }
+ const snapshot=()=>({ability:featAbilityMap(),boon:boonAbilityMap(),skills:[...allSkills()],tools:proficiencySummary14().tools,language:languageRuleState().slots.filter(x=>x.k.startsWith('expansion-lang-')).length,spells:featGrantedSpells({keepDistinctSources:true}).filter(x=>x.src.startsWith('專長 ·')).map(x=>({n:x.n,note:x.note})),resources:playStatusFeatResources().map(r=>({label:r.label,rest:r.rest})),owned:expansionOwnedFeats().map(x=>x.feat.en),rows:playStatusSelectedFeats().filter(x=>expansionFeatOf(x.name)).map(x=>({name:x.name,blocked:!!x.blocked,full:x.full})),ids:[...ownedFeatIds2024()],origin:originFeatOptions(),eligibility:featEligibility2024(GFEATS.find(x=>x.id==='third-party/doki-v9.1/riot-control'),4)});
+ fixture(true);const house=snapshot();
+ fixture(false);const officialRaw=JSON.parse(JSON.stringify(serialize()));const rd=deserialize(officialRaw);const official=snapshot(),saved=JSON.parse(JSON.stringify(serialize()));
+ // Public synthetic WoW mode marker, no provider payload or authenticated test-world writes.
+ S.dlcId='wow-2026';const wow=snapshot();S.dlcId=null;const recovered=snapshot();
+ return {house,official,wow,recovered,raw:officialRaw.asi,restored:saved.asi,ok:rd.ok,warn:rd.warn,boon:saved.boon};
+});assert(results.ok);assert.deepEqual(results.raw,results.restored);assert(results.warn.some(x=>x.includes('保留原紀錄')));
+const {house,official,wow,recovered}=results;
+assert.equal(house.ability.str,1);assert.equal(house.ability.int,1);assert.equal(house.boon.cha,1);assert.equal(house.language,1);assert(house.tools.includes('珠寶工工具')&&house.tools.includes('木工工具'));assert(house.spells.some(x=>x.n==='操控天氣'&&x.note.includes('每短休或長休')));assert(house.resources.some(x=>x.label.includes('操控天氣')&&x.rest==='short'));assert(house.owned.includes('Messenger'));
+assert.equal(official.ability.str,0);assert.equal(official.ability.int,1);assert.equal(official.boon.cha,1);assert.equal(official.language,0);assert(!official.tools.includes('珠寶工工具')&&!official.tools.includes('木工工具'));assert.deepEqual(official.spells.map(x=>x.n),["冷凍射線"]);assert(!official.resources.some(x=>x.label.includes('傳訊者')||x.label.includes('操控天氣')));assert.deepEqual(official.owned,["Cold Caster","Boon of Terror"]);assert(!official.ids.includes('third-party/doki-v9.1/riot-control'));assert(official.rows.filter(x=>x.blocked).length===4);assert(official.rows.filter(x=>x.blocked).every(x=>/未授予效果/.test(x.full)));assert.match(official.eligibility,/房規/);
+assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow.boon.cha,0);assert.equal(wow.owned.length,0);assert.equal(wow.spells.length,0);assert.equal(wow.rows.filter(x=>!x.blocked).length,0);assert.equal(wow.resources.filter(x=>/操控天氣|傳訊者|恐懼恩惠/.test(x.label)).length,0);assert(!wow.origin.some(n=>n==='豎琴手特務'));assert.match(wow.eligibility,/WoW/);assert.deepEqual(recovered.ability,official.ability);
+    }
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
     console.log('OK feat-expansion browser: 圖鑑60/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
   } finally { await browser.close(); }

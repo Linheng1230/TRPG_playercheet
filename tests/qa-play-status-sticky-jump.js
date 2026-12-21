@@ -34,6 +34,28 @@ const server=http.createServer((req,res)=>{
     S.play.res={};S.play.resMax={};S.play.custom=[];S.slotsUsed={};S.play.insp=false;
     document.getElementById("fName").value="新版跑團導覽 QA";go(11);
    });
+   if(width===320||width===390){
+    const muralBefore=await page.locator(".wcs-inner-mural").evaluate(el=>getComputedStyle(el).backgroundImage);
+    await page.setViewportSize({width,height:width===320?640:667});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const compact=await page.evaluate(()=>{
+     const mural=document.querySelector(".wcs-inner-mural"),quick=document.querySelector(".ps-mobile-quick");
+     return {art:getComputedStyle(mural).backgroundImage,muralHeight:mural.getBoundingClientRect().height,
+      quickBottom:quick.getBoundingClientRect().bottom,quickTop:quick.getBoundingClientRect().top,viewport:innerHeight,color:getComputedStyle(quick).color,
+      ink:getComputedStyle(document.querySelector("#playStatusBody")).getPropertyValue("--ps-ink").trim(),
+      stats:[...quick.querySelectorAll("span")].map(s=>s.textContent.trim()),overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    assert.equal(compact.art,muralBefore,"original watercolor asset stays identical");
+    assert.equal(compact.muralHeight,32,"short-phone play view reduces decorative mural height");
+    assert(compact.quickTop>=0&&compact.quickBottom<=compact.viewport,"same-character quick stats visible on first screen: "+JSON.stringify(compact));
+    assert.equal(compact.color,"rgb(55, 42, 33)","mobile quick numbers use dark parchment-readable ink");
+    assert.deepEqual(compact.stats.map(t=>t.split(" ")[0]),["AC","HP","先攻","被動察覺"]);
+    assert(compact.overflow<=1);
+    await page.evaluate(()=>go(7));
+    assert.equal(await page.locator(".wcs-inner-mural").evaluate(el=>el.getBoundingClientRect().height),112,"ordinary character view retains full artwork");
+    await page.evaluate(()=>go(11));
+    await page.setViewportSize({width,height:844});
+   }
    if(width===390){
     await page.evaluate(()=>{document.querySelector("#fName").value="QA_LONG_UNBROKEN_CHARACTER_NAME_WITH_MORE_THAN_FIFTY_CHARACTERS_20261120";renderPlayStatusTab()});
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
@@ -53,9 +75,18 @@ const server=http.createServer((req,res)=>{
     const views=await workspace.locator("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.psWorkspaceView));
     assert.deepEqual(views,["all","actions","checks","resources","creatures","status","property","notes"].filter(k=>views.includes(k)));
     assert(["all","actions","checks","resources","status","property","notes"].every(k=>views.includes(k)));
+    const bookmarks=await workspace.locator("button").evaluateAll(buttons=>buttons.map(b=>({key:b.dataset.psWorkspaceView,label:b.textContent.trim(),shadow:getComputedStyle(b).boxShadow,selected:b.getAttribute("aria-pressed")})));
+    assert(bookmarks.every(b=>b.label&&b.shadow!=="none"&&b.shadow.includes("inset")),"visible workspace bookmarks should have color accents: "+JSON.stringify(bookmarks));
+    assert(new Set(bookmarks.map(b=>b.shadow)).size>=6,"distinguishable section colors, not a single accent");
+    assert.equal(bookmarks.filter(b=>b.selected==="true").length,1,"existing active-state indicator retained");
    assert.equal(await page.locator('#psLife [data-ps-action="damage1"],#psLife [data-ps-action="heal1"],#psLife [data-ps-action="hd"][data-ps-delta="-1"]').count(),0,"duplicated detail quick controls removed");
    assert.equal(await page.locator('.ps-run-hud [data-ps-action="damage1"],.ps-run-hud [data-ps-action="heal1"],.ps-run-hud [data-ps-action="hd"][data-ps-delta="-1"]').count(),3,"single primary HUD controls remain");
-   assert.equal(await page.locator(".ps-secondary-stats .ps-stat").count(),4,"advanced stats exclude always-visible spell numbers");
+   assert.deepEqual(await page.locator(".ps-secondary-stats .ps-stat .ps-label").allTextContents(),["先攻","熟練加值","被動察覺","護甲等級 AC"],"advanced stats include AC sources without duplicating always-visible spell attack/DC");
+   const ac=await page.evaluate(()=>acInfo());
+   const advancedAC=page.locator(".ps-secondary-stats .ps-stat").filter({has:page.locator(".ps-label",{hasText:"護甲等級 AC"})});
+   assert.equal((await advancedAC.locator(".ps-value").textContent()).trim(),String(ac.total),"AC detail shares the real character total");
+   assert.equal((await advancedAC.locator(".ps-caption").textContent()).trim(),ac.rows.map(r=>r.l+" "+(r.v>=0?"+"+r.v:r.v)).join(" · "),"AC detail shows canonical source values");
+   assert.deepEqual(await page.locator(".ps-run-magic-stat strong").allTextContents(),await page.evaluate(()=>playStatusSpellcasting().flatMap(p=>[fmt(p.attack),String(p.dc)])),"always-visible spell attack and DC use the actual character totals");
    assert.equal(await page.locator(".ps-run-magic-stat").count(),2,"caster HUD always shows spell attack and DC");
    const missing=await page.evaluate(()=>[...document.querySelectorAll('#playStatusBody .ps-section')].filter(s=>s.querySelector(':scope > h3')&&!document.querySelector('#playStatusBody [data-ps-jump="'+s.id+'"]')).map(s=>s.querySelector('h3').textContent));
    assert.deepEqual(missing,[],"every major heading has a jump");

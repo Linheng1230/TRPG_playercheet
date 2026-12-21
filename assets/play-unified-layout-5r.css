@@ -177,6 +177,15 @@
  flex:0 0 auto;flex-direction:row;gap:5px;min-height:44px;padding:6px 10px;white-space:nowrap;font-size:14px
 }
 #playStatusBody .ps-jump-nav .ps-workspace-view-button[aria-pressed="true"]{background:#486751;border-color:#486751;color:#fff}
+/* Color cues belong on the one visible workspace row, not only guided section links. */
+#playStatusBody .ps-jump-nav .ps-workspace-view-button{box-shadow:inset 0 3px 0 var(--ps-bookmark-accent,#b8a083)}
+#playStatusBody [data-ps-workspace-view="actions"]{--ps-bookmark-accent:var(--gold)}
+#playStatusBody [data-ps-workspace-view="checks"]{--ps-bookmark-accent:var(--lapis)}
+#playStatusBody [data-ps-workspace-view="resources"]{--ps-bookmark-accent:#6b4a8a}
+#playStatusBody [data-ps-workspace-view="creatures"]{--ps-bookmark-accent:var(--ok)}
+#playStatusBody [data-ps-workspace-view="status"]{--ps-bookmark-accent:var(--danger)}
+#playStatusBody [data-ps-workspace-view="property"]{--ps-bookmark-accent:#946e3d}
+#playStatusBody [data-ps-workspace-view="notes"]{--ps-bookmark-accent:#60787a}
 body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .ps-jump-nav:has(> .ps-workspace-views) > .ps-jump-scroll{display:flex}
 body:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed)) #playStatusBody .ps-jump-nav > .ps-workspace-views{display:none}
 @media(max-width:699px){

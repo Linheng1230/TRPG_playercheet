@@ -22,15 +22,30 @@
     "gentle-repose": { label: "銅幣", costCp: 2, consumed: true, coins: true, detail: "2 枚銅幣（會消耗）" }
   });
   const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection"]);
-  const FOCUS_IDS = ["g:材料包", "g:奧術法器", "g:德魯伊法器", "g:聖徽"];
+  // SRD 5.2.1 named, single-material facts checked against the spell entry.
+  // Alternatives, target-specific, and unresolved items stay manual.
+  const VERIFIED_LABELS=Object.freeze({
+    "magic-mouth":"翡翠粉末","divination":"薰香","awaken":"瑪瑙","planar-binding":"寶石",
+    "guards-and-wards":"銀棒","holy-aura":"聖物匣","gate":"鑽石",
+    "mordenkainens-magnificent-mansion":"微型門","sequester":"寶石粉末",
+    "simulacrum":"紅寶石粉末","symbol":"鑽石粉末","shapechange":"翡翠頭環",
+    "programmed-illusion":"翡翠粉末"
+  });
+  // SRD 5.2.1 pp.105–106: pouch is universal for eligible materials;
+// a focus needs a feature that authorizes it for this spell's source.
+const CLASS_FOCUS = Object.freeze({
+ "法師":["W","奧術法器","法術書"],"術士":["S","奧術法器"],"邪術師":["K","奧術法器"],
+ "牧師":["C","聖徽"],"聖武士":["P","聖徽"],"德魯伊":["D","德魯伊法器"],"遊俠":["R","德魯伊法器"],
+ "吟遊詩人":["B","一種樂器","風笛","鼓","揚琴","長笛","魯特琴","里拉琴","號角","排笛","蘆笛","提琴","排簫","蕭姆管","維奧爾琴"]
+});
   const LOG_CAP = 200;
 
   const coinText = cp => cp >= 100 && cp % 100 === 0 ? (cp / 100) + " gp" : cp >= 10 && cp % 10 === 0 ? (cp / 10) + " sp" : cp + " cp";
   const family = label => String(label || "").replace(/^(一顆|一瓶|一撮|燃燒的)/, "").trim();
   // Accept a SPELLS object {identifier,n,signature:{c},comp} or a raw tuple.
   function spellFacts(spell) {
-    if (Array.isArray(spell)) return { id: spell[0], name: spell[3], comp: spell[11] || "", c: spell[14]?.c || [] };
-    return { id: spell?.identifier || spell?.id || "", name: spell?.n || spell?.name || "", comp: spell?.comp || "", c: spell?.signature?.c || [] };
+    if (Array.isArray(spell)) return { id: spell[0], name: spell[3], classes:spell[8]||"", ritual:!!spell[7], comp: spell[11] || "", c: spell[14]?.c || [] };
+    return { id: spell?.identifier || spell?.id || "", name: spell?.n || spell?.name || "", classes:spell?.cls||"", ritual:!!spell?.rit, comp: spell?.comp || "", c: spell?.signature?.c || [] };
   }
   function labelFromComp(comp) {
     const m = String(comp || "").match(/材料（([^）]*)）/);
@@ -49,10 +64,13 @@
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
     const costGp = c[3];
+    if (costGp == null && c[4]) return {kind:"unverified",spellId:id,name,consumed:true,manual:true,detail:labelFromComp(comp)||"消耗型無標價材料，請依原規則手動確認"};
     if (costGp == null) return { kind: "focus", spellId: id, name, consumed: false,
-      detail: "無標價材料：以材料包或施法法器替代" };
-    const label = labelFromComp(comp);
+      detail: id==="mending"?"兩顆天然磁石（無標價，不消耗）；可用合適的法器或材料包替代":"無標價材料：以材料包或適用施法法器替代" };
+    const label = VERIFIED_LABELS[id] || labelFromComp(comp);
     const costCp = Math.round(costGp * 100);
+    if (!label) return {kind:"unverified",spellId:id,name,costCp,consumed:!!c[4],manual:true,
+      detail:"原料至少 "+coinText(costCp)+"；名稱或特殊條件待核，請確認原規則，勿自動扣除"};
     return { kind: "priced", spellId: id, name, label,
       key: label ? "mat:" + family(label) : "spell:" + id,
       costCp, consumed: !!c[4],
@@ -103,32 +121,52 @@
     const values = Object.keys(tiers).map(Number).filter(v => v >= req.costCp && tiers[v] > 0).sort((a, b) => a - b);
     return values.length ? { valueCp: values[0], qty: tiers[values[0]] } : null;
   }
-  const moneyCp = gear => { const g = gear?.gold || {}; return (g.pp || 0) * 1000 + (g.gp || 0) * 100 + (g.sp || 0) * 10 + (g.cp || 0); };
-  function setMoneyCp(gear, cp) {
-    cp = Math.max(0, Math.floor(cp));
-    gear.gold = { pp: 0, gp: Math.floor(cp / 100), sp: Math.floor(cp % 100 / 10), cp: cp % 10 };
+  const copperPieces = gear => Number.isSafeInteger(gear?.gold?.cp)&&gear.gold.cp>=0?gear.gold.cp:0;
+  const FOCUS_FORMS=Object.freeze({
+    "奧術法器":["水晶","法球","權杖","長棍","魔杖"],
+    "德魯伊法器":["槲寄生","木杖","紫杉魔杖"],
+    "聖徽":["護符","徽記","聖物匣"]
+  });
+  function heldFocus(gear,label) {
+    const key=label==="一種樂器"||CLASS_FOCUS["吟遊詩人"].slice(1).includes(label)?"t:":"g:";
+    if (Number.isSafeInteger(gear?.purchases?.[key+label])&&gear.purchases[key+label]>0) return true;
+    const forms=(FOCUS_FORMS[label]||[]).map(form=>label+"（"+form+"）");
+    if(forms.some(n=>Number.isSafeInteger(gear?.purchases?.["mkt:"+n])&&gear.purchases["mkt:"+n]>0))return true;
+    // Do not infer possession from arbitrary notes, negation or an equip wish.
+    return String(gear?.items||"").split(/[、，,；;\n]/).some(x=>x.trim()===label||forms.includes(x.trim()));
   }
-  function hasFocus(state) {
-    const gear = state?.gear || {};
-    if (FOCUS_IDS.some(id => (gear.purchases?.[id] || 0) > 0)) return true;
-    return /材料包|奧術法器|德魯伊法器|聖徽|施法法器/.test(String(gear.items || ""));
+  function usableFocus(state,spell) {
+    const gear=state?.gear||{};
+    if (heldFocus(gear,"材料包"))return "材料包";
+    const cls=state?.cls?.n,rule=CLASS_FOCUS[cls],fact=spellFacts(spell);
+    const classCount=Object.values(state?.classLevels||{}).filter(n=>Number(n)>0).length;
+    const contains=(list,name)=>list instanceof Set?list.has(name):Array.isArray(list)&&list.includes(name);
+    // Only an explicitly selected spell of a single class proves provenance.
+    // Granted spells, subclasses with exceptional foci and ambiguous multiclass
+    // sources remain a DM check, rather than guessing from a list alone.
+    if(!rule||classCount>1||!String(fact.classes).includes(rule[0]))return null;
+    if(!contains(state.prepared,fact.name)&&!contains(state.cantrips,fact.name)&&
+       !(cls==="法師"&&fact.ritual&&contains(state.spellbook,fact.name)))return null;
+    return rule.slice(1).find(label=>heldFocus(gear,label))||null;
   }
   const reqLabel = req => req.label || (req.name + "材料");
 
   function check(state, spell) {
     const req = requirement(spell), gear = state?.gear || {};
     if (req.kind === "none") return { req, ok: true, missing: [], heldText: "不需材料" };
-    if (req.kind === "compound") return { req, ok: false, manual: true, missing: [],
-      heldText: "複合材料，請由 DM 確認持有後手動處理，不自動扣除" };
+    if (req.manual) return { req, ok: false, manual: true, missing: [],
+      heldText: "請依原規則由 DM 確認持有並手動處理，不自動扣除" };
     if (req.kind === "focus") {
-      const ok = hasFocus(state);
-      return { req, ok, heldText: ok ? "已持有材料包／法器" : "未持有材料包或施法法器",
-        missing: ok ? [] : [{ label: "材料包或施法法器", needText: "1 件", haveText: "0 件" }] };
+      const focus=usableFocus(state,spell);
+      if(focus)return {req,ok:true,heldText:"背包持有"+focus+"（施法時仍須符合持用條件）",missing:[]};
+      return {req,ok:false,manual:true,heldText:"未確認合適施法法器／材料包；可由 DM 確認實際材料或此法術來源允許的法器",
+        missing:[{label:"材料包或施法法器",needText:"適用的替代品或實際材料",haveText:"未確認"}]};
+
     }
     if (req.kind === "coins") {
-      const have = moneyCp(gear), ok = have >= req.costCp;
-      return { req, ok, heldText: "持有金錢 " + coinText(have),
-        missing: ok ? [] : [{ label: req.label, needText: coinText(req.costCp), haveText: coinText(have) }] };
+      const have = copperPieces(gear), ok = have >= req.costCp;
+      return { req, ok, heldText: "持有銅幣 " + have + " 枚",
+        missing: ok ? [] : [{ label: req.label, needText: req.costCp+" 枚銅幣", haveText: have+" 枚銅幣" }] };
     }
     const held = findStock(gear, req);
     // Holy water / ink bought as ordinary gear also count as material stock.
@@ -156,17 +194,17 @@
       message: "本次施法已記錄，未重複扣除" };
     if (confirmed !== true) return { ok: false, cancelled: true, message: "已取消施法，未扣除任何材料" };
     const result = check(state, spell), req = result.req;
-    if (req.kind === "compound" && opts.manualConfirmed !== true)
-      return { ok: false, manual: true, req, message: "複合材料須由 DM 確認持有（" + req.detail + "），未自動扣除" };
-    if (!result.ok && req.kind !== "compound")
+    if (result.manual && opts.manualConfirmed !== true)
+      return { ok: false, manual: true, req, message: "材料須由 DM 確認持有（" + req.detail + "），未自動扣除" };
+    if (!result.ok && !result.manual)
       return { ok: false, req, missing: result.missing, message: "材料不足，未施法也未扣除。" + missingText(result) };
     const draft = JSON.parse(JSON.stringify(state.gear));
     normalize(draft);
     let deducted = null;
     try {
       if (req.kind === "coins" && req.consumed) {
-        if (moneyCp(draft) < req.costCp) throw Error("金錢不足");
-        setMoneyCp(draft, moneyCp(draft) - req.costCp);
+        if (copperPieces(draft) < req.costCp) throw Error("銅幣不足");
+        draft.gold.cp -= req.costCp;
         deducted = { kind: "coins", label: req.label, cp: req.costCp };
       } else if (req.kind === "priced" && req.consumed) {
         const held = check({ gear: draft }, spell).held;
@@ -185,7 +223,7 @@
     }
     state.gear = draft;
     return { ok: true, req, deducted,
-      message: deducted ? "已施放「" + req.name + "」，扣除 " + deducted.label +
+      message: result.manual ? "已登記施放「"+req.name+"」；材料由 DM 確認及處理，未自動扣除" : deducted ? "已施放「" + req.name + "」，扣除 " + deducted.label +
           (deducted.kind === "coins" ? " " + coinText(deducted.cp) : "（" + coinText(deducted.valueCp) + "）×1")
         : "已施放「" + req.name + "」，材料不消耗，未扣除" };
   }
@@ -197,7 +235,7 @@
     const byId = new Map();
     for (const spell of spells || []) {
       const req = requirement(spell);
-      if (req.kind !== "priced") continue;
+      if (req.kind !== "priced" || !req.label) continue;
       const id = "mat:" + req.key + "|" + req.costCp;
       const row = byId.get(id) || { id, n: "施法材料：" + reqLabel(req) + "（至少 " + coinText(req.costCp) + "）",
         cat: "施法材料", cp: req.costCp, materialKey: req.key, valueCp: req.costCp,
@@ -236,7 +274,7 @@
         (buy ? '<button type="button" data-buy="' + esc(buy.id) + '">購買 ' + esc(buy.n) + "（" + coinText(buy.cp) + "）</button>" : "") + "</div>";
     };
     return '<section class="shop-trading" data-spell-materials><h3>施法材料對照</h3>' +
-      "<p>依目前已準備／已知的法術檢查背包材料。消耗型施放成功後才扣除；未消耗型只檢查持有。複合材料請由 DM 確認，不自動扣除。</p>" +
+      "<p>依目前已準備／已知的法術檢查背包材料。消耗型施放成功後才扣除；未消耗型只檢查持有。複合或待核材料請由 DM 確認，不自動扣除。</p>" +
       (stock.length ? "<p>背包材料：" + stock.map(s => esc(s.label) + "（" + coinText(s.valueCp) + "）×" + s.qty).join("、") + "</p>" : "<p>背包尚無施法材料庫存。</p>") +
       (rows.length ? '<div class="shop-trading-list">' + rows.map(line).join("") + "</div>" : "") + "</section>";
   }
@@ -244,7 +282,7 @@
   function deckHTML(result, spellId) {
     if (!result || result.req.kind === "none") return "";
     const r = result;
-    const status = r.manual ? "複合材料：DM 確認持有，不自動扣除"
+    const status = r.manual ? r.heldText
       : r.ok ? "材料齊備（" + r.heldText + "）" : "缺料：" + missingText(r);
     return '<div class="ps-ad-usage" data-spell-material><p>施法材料：' + esc(r.req.detail) + " · " + esc(status) + "</p>" +
       '<button type="button" data-material-cast="' + esc(spellId) + '">確認施放並處理材料</button>' +
