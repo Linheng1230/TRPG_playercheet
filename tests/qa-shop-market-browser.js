@@ -40,6 +40,84 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert(overflow<=2,"Unexpected horizontal overflow "+overflow);
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({pass:true,width,purchasedWarhorse:true,magicRefund:true,crossNavigation:true,overflow}));
+   // Every current magic reference card uses the shared shop quote (435/435).
+   await page.evaluate(()=>go(13));await page.locator('[data-r="item"]').click();
+   await page.locator("#itemRefQ").fill("");
+   await page.waitForFunction(()=>document.querySelectorAll("[data-pr-price]").length===435);
+   const parity=await page.evaluate(()=>{const m=new Map(ShopMarket5R.magic().map(x=>[x.magicId,x.priceLabel]));const rows=[...document.querySelectorAll("[data-pr-price]")];return {count:rows.length,wrong:rows.filter(n=>n.textContent!=="參考價 "+m.get(n.dataset.prPrice)).map(n=>n.dataset.prPrice)};});
+   assert.deepEqual(parity,{count:435,wrong:[]});
+   for(const [name,id,expected] of [["Spell Scroll (Level 1)","spell-scroll-level-1|xdmg","50 gp"],["Shield of Expression","shield-of-expression|xdmg","110 gp"],["Dust of Disappearance","dust-of-disappearance|xdmg","200 gp"],["Armor of Invulnerability","armor-of-invulnerability|xdmg","201,500 gp"]]){
+    await page.locator("#itemRefQ").fill(name);
+    const price=page.locator('[data-pr-price="'+id+'"]');await price.waitFor({state:"visible"});
+    assert.equal(await price.innerText(),"參考價 "+expected);
+    await price.locator("xpath=ancestor::div[contains(@class,'pr-magic-card-row')]").locator("[data-market-shop]").click();
+    await page.locator('[data-shop-tier="special"]').click();
+    const item=page.locator('[data-buy="magic:'+id+'"]').locator("..");
+    await item.waitFor({state:"visible"});assert.equal(await item.locator(".shop-market-price").innerText(),expected);
+    await page.evaluate(()=>go(13));await page.locator('[data-r="item"]').click();
+   }
+   await page.evaluate(()=>go(8));await page.locator('[data-r="weapon"]').click();
+   assert.match(await page.locator("#refBody").innerText(),/價格/);
+   assert.match(await page.locator("#refBody tr").filter({hasText:"匕首"}).first().innerText(),/2 gp/);
+   const armorPrice=await page.evaluate(()=>{const rows=[...document.querySelectorAll("[data-pr-armor-price]")];const shop=new Map(shopCatalog().filter(x=>x.cat==="護甲").map(x=>[x.id,priceText(x.cp)]));return {count:rows.length,issues:rows.filter(x=>x.textContent!==shop.get(x.dataset.prArmorPrice)).map(x=>x.dataset.prArmorPrice)};});
+   assert.deepEqual(armorPrice,{count:13,issues:[]});
+
+   await page.evaluate(()=>go(13));await page.locator('[data-r="creature"]').click();await page.locator('button[data-pr-filter="mode"][data-pr-value="mountStandard"]').click();await page.locator("#creatureRefQ").fill("Warhorse");
+   assert.match(await page.locator(".creature-card").filter({has:page.locator(".pr-name").getByText("Warhorse",{exact:false})}).innerText(),/參考價 400 gp/);
+   await page.evaluate(()=>go(10));await page.locator('[data-shop-tier="metropolis"]').click();await page.locator('[data-shop-cat="魔法物品"]').click();await page.locator("#shopQ").fill("Spell Scroll (Level 1)");
+   const scrollBuy=page.locator('[data-buy="magic:spell-scroll-level-1|xdmg"]');await scrollBuy.waitFor({state:"visible"});
+   const moneyBefore=await page.evaluate(()=>moneyCp());page.once("dialog",d=>d.accept());await scrollBuy.click();
+   assert.equal(await page.evaluate(()=>moneyCp()),moneyBefore-5000);
+   assert.equal(await page.evaluate(()=>S.gear.shopLedger.findLast(x=>x.id==="magic:spell-scroll-level-1|xdmg").cp),5000);
+   await page.locator('[data-refund="magic:spell-scroll-level-1|xdmg"]').click();assert.equal(await page.evaluate(()=>moneyCp()),moneyBefore);
+   const unknown=await page.evaluate(()=>{const item=shopCatalog().find(x=>x.id==="magic:shield-of-expression|xdmg");return shopPaidTotal(item.id,1,item);});
+   assert.equal(unknown,null,"no inferred historical magic price");
+   assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="mkt:雪橇").cp),2000);
+   assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:魯特琴").cp),3500);
+   assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:一種樂器").cp),null);
+   assert.deepEqual(errors,[]);
+   // Current global search is the ordinary item lookup: show the same reference values
+   // before navigation and never modify the character merely by looking at a price.
+   const search=page.locator("#globalSearch5RInput");
+   const startSearch=await page.evaluate(()=>JSON.stringify(S.gear));
+   for(const [q,id,expected] of [["Cloak of Protection","cloak-of-protection|xdmg","400 gp"],["Warhorse","warhorse|xmm","400 gp"],["Lute","Lute","35 GP"],["長劍","w:長劍","15 gp"],["木桶","mkt:木桶","2 gp"]]){
+    await search.fill(q);
+    const i=await page.evaluate(({q,id})=>GlobalSearch5R.results(q).findIndex(x=>x.id===id),{q,id});
+    assert(i>=0,q);const result=page.locator('[data-gs-index="'+i+'"]');
+    assert((await result.locator(".gs5r-meta").innerText()).includes(expected),q);
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),startSearch);
+   const barrelIndex=await page.evaluate(()=>GlobalSearch5R.results("木桶").findIndex(x=>x.id==="mkt:木桶"));
+   await page.locator('[data-gs-index="'+barrelIndex+'"]').click();
+   const barrelBuy=page.locator('[data-buy="mkt:木桶"]');
+   await barrelBuy.waitFor({state:"visible"});
+   const barrelGold=await page.evaluate(()=>moneyCp());await barrelBuy.click();
+   assert.equal(await page.evaluate(()=>moneyCp()),barrelGold-200);
+   const weight=await page.evaluate(()=>MagicItemImport5R.normalWeightSummary(S).rows.find(r=>r.key==="buy:mkt:木桶"));
+   assert.equal(weight.weightLb,70);
+   await page.locator('[data-refund="mkt:木桶"]').click();
+   assert.equal(await page.evaluate(()=>moneyCp()),barrelGold);
+   assert.deepEqual(errors,[]);
+   console.log("PASS",width,"five global price previews and native barrel purchase/weight/refund");
+   // Actual specific forms, exact purchase, current character's focus readiness,
+   // refund, and no accidental generic purchase at the cheapest price.
+   await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="法師");S.classLevels={法師:5};S.level=5;S.prepared=new Set(["火球術"]);Object.assign(shopFilter,{q:"奧術法器",cat:"冒險用品",showAll:true});renderShop()});
+   const generic=page.locator('[data-buy="g:奧術法器"]'),orb=page.locator('[data-buy="mkt:奧術法器（法球）"]');
+   assert(await generic.isDisabled());
+   assert.match(await generic.locator("xpath=..").locator(".shop-market-price").innerText(),/5–20 gp/);
+   assert.equal(await orb.locator("xpath=..").locator(".shop-market-price").innerText(),"20 gp");
+   const beforeOrb=await page.evaluate(()=>moneyCp());await page.evaluate(()=>buyShopItem("g:奧術法器"));
+   assert.equal(await page.evaluate(()=>moneyCp()),beforeOrb);
+   await orb.click();
+   const orbState=await page.evaluate(()=>{const sp=SPELLS.find(s=>s.identifier==="fireball");return {gold:moneyCp(),weight:MagicItemImport5R.normalWeightSummary(S).rows.find(r=>r.key==="buy:mkt:奧術法器（法球）")?.weightLb,ok:SpellMaterial5R.check(S,{...sp,comp:SPELL_META[sp.n]?.comp||""}).ok}});
+   assert.deepEqual(orbState,{gold:beforeOrb-2000,weight:3,ok:true});
+   await page.locator('[data-refund="mkt:奧術法器（法球）"]').click();
+   assert.equal(await page.evaluate(()=>moneyCp()),beforeOrb);
+   assert.deepEqual(await page.evaluate(()=>shopCatalog().filter(x=>["t:撲克牌組","t:三龍牌組"].includes(x.id)).map(x=>[x.id,x.cp])),[["t:撲克牌組",50],["t:三龍牌組",100]]);
+   await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:2};S.level=2;S.prepared=new Set();renderShop()});
+   console.log("PASS",width,"focus forms and exact payment, weight, spell prerequisite, refund, and card-set prices");
+
+   console.log("PASS",width,"435 reference prices, scroll purchase/refund, specific items, weapon and mount");
    await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=1;S.classLevels={戰士:1};renderMethod();go(2)});
    await page.locator("#enableHouseP0").click();
    await page.evaluate(()=>{S.gear.gold={pp:0,gp:100000,sp:0,cp:0};go(10)});

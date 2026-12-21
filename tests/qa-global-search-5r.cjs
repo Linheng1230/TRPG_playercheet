@@ -146,6 +146,13 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await w.locator('[data-gs-index]').first().click();
  assert.equal(await w.evaluate(()=>document.getElementById('wowDlcReadiness').open),true,'wow result opens public catalogue');
  assert.equal(await w.evaluate(()=>document.querySelector('[data-wow-catalog="specializations"]').open),true,'specializations section expands');
+ // Loading an ordinary valid save from the roster must exit WoW browsing.
+ const regular=await w.evaluate(()=>{resetState();S.ruleset="2024";S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.level=1;S.classLevels={"戰士":1};S.bg=BACKGROUNDS[0];S.sp=SPECIES.find(x=>x.n==="人類")||SPECIES[0];for(const a of ABILITIES)S.base[a.k]=12;document.getElementById("fName").value="普通測試角色";return serialize()});
+ await w.evaluate(()=>document.getElementById("wowDlcReadiness").close());
+ const after=await w.evaluate(o=>{const r=deserialize(o);return {ok:r.ok,query:new URLSearchParams(location.search).get("wow-private"),fire:GlobalSearch5R.results("Fireball"),wow:GlobalSearch5R.results("血魄")}},regular);
+ assert(after.ok);assert.equal(after.query,null);assert(after.fire.some(x=>x.type==="spell"));assert.equal(after.wow.filter(x=>x.type==="wowSpec").length,0);
+ const stateOnly=await w.evaluate(()=>{S.wowClassId="death-knight";const r={count:GlobalSearch5R.count(),fire:GlobalSearch5R.results("Fireball")};S.wowClassId=null;return r});
+ assert.equal(stateOnly.count,74);assert.equal(stateOnly.fire.length,0);
  await w.close();
  // ...and WoW names never leak into the D&D 2024 index.
  const dnd=await browser.newPage({viewport:{width:390,height:844}});await dnd.goto(url,{waitUntil:'networkidle'});

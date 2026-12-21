@@ -16,22 +16,47 @@
   }
 
   /* Keep action roles legible by their labels as well as by color. */
-  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):not(:disabled) {
+  #playStatusBody [data-ps-action^="damage"]:not(:disabled) {
     background: var(--ps-damage);
     border-color: var(--ps-damage);
     color: #fff9ee;
   }
-  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):not(:disabled) {
+  #playStatusBody [data-ps-action^="heal"]:not(:disabled) {
     background: #e8f2e7;
     border-color: #76917c;
     color: var(--ps-heal);
   }
-  #playStatusBody :is([data-ps-action="damage1"], [data-ps-action="damage"]):hover:not(:disabled) {
+  #playStatusBody [data-ps-action^="damage"]:hover:not(:disabled) {
     background: #702920;
   }
-  #playStatusBody :is([data-ps-action="heal1"], [data-ps-action="heal"]):hover:not(:disabled) {
+  #playStatusBody [data-ps-action^="heal"]:hover:not(:disabled) {
     background: #d2e5d4;
   }
+  #playStatusBody .ps-run-hp-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+    gap: 6px;
+  }
+  #playStatusBody .ps-turn-tracker {
+    margin-top: 9px;
+    padding: 9px;
+    border: 1px solid rgba(121,78,35,.32);
+    border-radius: 8px;
+    background: rgba(255,250,240,.7);
+    display: grid;
+    gap: 7px;
+  }
+  #playStatusBody .ps-turn-head,
+  #playStatusBody .ps-turn-move { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  #playStatusBody .ps-turn-head strong { color: var(--ps-ink); }
+  #playStatusBody .ps-turn-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  #playStatusBody .ps-turn-actions button { min-height:44px; display:grid; gap:2px; align-content:center; }
+  #playStatusBody .ps-turn-actions button b { font-size:12px; color:var(--ps-heal); }
+  #playStatusBody .ps-turn-actions button.ps-turn-used { background:#eee3d5; border-color:#9a7656; }
+  #playStatusBody .ps-turn-actions button.ps-turn-used b { color:var(--ps-damage); }
+  #playStatusBody .ps-turn-move > div { display:flex; gap:6px; }
+  #playStatusBody .ps-turn-move button,#playStatusBody .ps-turn-head button { min-width:44px; min-height:44px; }
+  #playStatusBody .ps-turn-tracker > small { color:var(--ps-muted); line-height:1.45; }
   #playStatusBody :is(button, input, textarea, summary):focus-visible {
     outline: 2px solid var(--ps-focus);
     outline-offset: 2px;
@@ -106,6 +131,14 @@
     min-height: 320px;
     height: clamp(320px, 44vh, 560px);
     padding: 14px 16px;
+  }
+}
+
+@media screen and (max-width: 699px) {
+  #playStatusBody .ps-turn-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #playStatusBody .ps-turn-actions button:last-child { grid-column:1 / -1; }
+  #playStatusBody .ps-run-hp-buttons {
+    grid-template-columns: repeat(2, minmax(44px, 1fr));
   }
 }
 
@@ -188,11 +221,16 @@
     align-items: baseline;
     gap: 4px;
     padding: 4px 5px 2px;
-    color: var(--ink);
-    font-size: .72rem;
+    color: var(--ps-ink);
+    font-size: .75rem;
     line-height: 1.35;
     text-align: center;
   }
   #playStatusBody .ps-mobile-quick > span { flex: 1 0 auto; white-space: nowrap; }
   #playStatusBody .ps-mobile-quick b { font-variant-numeric: tabular-nums; }
+}
+
+/* Preserve the original painting, but make room for the live character readout on short phones. */
+@media screen and (max-width:699px) and (max-height:700px) {
+  body.wcs-inner:has(.step-panel[data-step="11"].active):not(:has(#academyGuidedCoach:not([hidden]):not(.is-collapsed))) .wcs-inner-mural {height:32px;min-height:32px;}
 }

@@ -42,7 +42,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
    freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
-   materialHtml:edition==="2024"&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
+   materialHtml:edition==="2024"&&!houseP0DlcBlocked(S)&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
    fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit},{conditionCards:false}),
    ruleHtml:(sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||""))+spellConditionCardsHTML(sp)
   };
@@ -243,6 +243,8 @@ function arrangePlayActionWorkspace(root){
  search.type="search";
  search.placeholder="搜尋武器、法術、效果…";
  search.setAttribute("aria-label","搜尋目前角色的行動及法術");
+ search.title="桌面快捷鍵：/ 聚焦搜尋，Esc 清空";
+ search.setAttribute("aria-keyshortcuts","/");
  const clear=make("button","ps-action-clear");
  clear.type="button";
  clear.textContent="清除";
@@ -382,8 +384,10 @@ function arrangePlayActionWorkspace(root){
   columns.classList.add("ps-action-columns-single");
  }
  const hud=root.querySelector(".ps-run-hud");
+ const turnTracker=root.querySelector(".ps-turn-tracker");
  const life=root.querySelector("#psLife");
  if(hud)rail.append(hud);
+ if(turnTracker)rail.append(turnTracker);
  rail.append(slots);
  if(life)rail.append(life);
 
@@ -463,9 +467,9 @@ function arrangePlayActionWorkspace(root){
   const input=make("input","ps-resource-search");
   input.type="search";input.placeholder="搜尋內建資源…";input.setAttribute("aria-label","搜尋內建資源");input.maxLength=100;
   input.value=root.dataset.psResourceQuery||"";
-  const all=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
-  all.type=favorites.type="button";all.textContent="全部資源";favorites.textContent="收藏";
-  all.dataset.psResourceView="all";favorites.dataset.psResourceView="favorites";
+  const all=make("button","ps-resource-view"),available=make("button","ps-resource-view"),favorites=make("button","ps-resource-view");
+  all.type=available.type=favorites.type="button";all.textContent="全部資源";available.textContent="可用";favorites.textContent="收藏";
+  all.dataset.psResourceView="all";available.dataset.psResourceView="available";favorites.dataset.psResourceView="favorites";
   const result=make("span","ps-resource-result");result.setAttribute("role","status");
   const rows=resourceRows.map(row=>{
    const id="resource:"+row.dataset.psResource;
@@ -482,20 +486,20 @@ function arrangePlayActionWorkspace(root){
    return {row,id,update,text:normalize(name+" "+row.dataset.psResource)};
   });
   const apply=()=>{
-   const view=root.dataset.psResourceView==="favorites"?"favorites":"all";
+   const view=["available","favorites"].includes(root.dataset.psResourceView)?root.dataset.psResourceView:"all";
    const terms=normalize(input.value).split(/\s+/).filter(Boolean);
    root.dataset.psResourceQuery=input.value;
-   all.setAttribute("aria-pressed",String(view==="all"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
+   all.setAttribute("aria-pressed",String(view==="all"));available.setAttribute("aria-pressed",String(view==="available"));favorites.setAttribute("aria-pressed",String(view==="favorites"));
    let shown=0;
    for(const {row,id,text,update} of rows){
-    update();row.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||!terms.every(term=>text.includes(term));
+    update();const usable=!!row.querySelector('[data-ps-action="res"][data-ps-delta="1"]:not(:disabled)');row.hidden=(view==="favorites"&&!prefs.favorites.includes(id))||(view==="available"&&!usable)||!terms.every(term=>text.includes(term));
     if(!row.hidden)shown++;
    }
-   result.textContent="顯示 "+shown+" / "+rows.length+" 項內建資源"+(shown?"":"；未找到符合的資源")+"。自訂計數器、物品與特性不受此篩選影響。";
+   result.textContent="顯示 "+shown+" / "+rows.length+" 項內建資源"+(shown?view==="available"?"；只顯示目前仍可消耗":"":view==="available"?"；目前沒有可用資源":"；未找到符合的資源")+"。自訂計數器、物品與特性不受此篩選影響。";
   };
-  for(const button of [all,favorites])button.addEventListener("click",()=>{root.dataset.psResourceView=button.dataset.psResourceView;apply();});
+  for(const button of [all,available,favorites])button.addEventListener("click",()=>{root.dataset.psResourceView=button.dataset.psResourceView;apply();});
   input.addEventListener("input",apply);
-  toolbar.append(input,all,favorites,result);
+  toolbar.append(input,all,available,favorites,result);
   resources.querySelector(":scope > h3")?.after(toolbar);apply();
  }
  // Canonical class/subclass feature identity comes from the existing
@@ -761,6 +765,19 @@ function arrangePlayActionWorkspace(root){
  const previousScroll=Number(root.dataset.psWorkspaceScroll);
  if(Number.isFinite(previousScroll)&&previousScroll>0)viewBar.scrollLeft=previousScroll;
  showView(root.dataset.psWorkspaceView||"all");
+  // Desktop-only search shortcut. Rebind on render so the listener always
+  // targets the current action search without accumulating duplicate handlers.
+  if(root._psKeyboardSearchHandler)document.removeEventListener("keydown",root._psKeyboardSearchHandler);
+  root._psKeyboardSearchHandler=event=>{
+   if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.ctrlKey||event.metaKey||event.altKey||document.querySelector("dialog[open],.modal-bg.open,.modal.open,[role=dialog][aria-modal=true]:not([hidden]):not([aria-hidden=true])")||matchMedia("(max-width: 699px)").matches||!root.isConnected||root.offsetParent===null)return;
+   const active=document.activeElement,editing=(active?.isContentEditable||active?.matches?.("input,textarea,select"));
+   if(event.key==="/"&&!editing){
+    event.preventDefault();showView("actions",true);search.focus({preventScroll:true});search.select();
+   }else if(event.key==="Escape"&&active===search&&search.value){
+    event.preventDefault();search.value="";select(root.dataset.psActionView||"all");
+   }
+  };
+  document.addEventListener("keydown",root._psKeyboardSearchHandler);
  // Every existing quick jump remains usable while a focused view is selected.
  // Reveal its original destination before the existing jump handler runs.
  const revealJump=event=>{
@@ -849,7 +866,8 @@ function arrangePlayActionWorkspace(root){
 let materialCastAttempt=null;
 document.addEventListener("click",e=>{
  const b=e.target.closest?.("button[data-material-cast]");
- if(!b||!window.SpellMaterial5R||S.ruleset!=="2024")return;
+ if(!b||!window.SpellMaterial5R||S.ruleset!=="2024"||houseP0DlcBlocked(S))return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
  const sp=SPELLS.find(x=>x.identifier===b.dataset.materialCast);
  if(!sp)return;
  const spell={...sp,comp:SPELL_META[sp.n]?.comp||""};
@@ -857,17 +875,17 @@ document.addEventListener("click",e=>{
  if(req.kind==="none")return;
  if(!result.ok&&!result.manual){toast("材料不足，未施法也未扣除。"+api.missingText(result));return}
  const summary="確認施放「"+sp.n+"」？\n施法材料："+req.detail+"\n"+
-  (result.manual?"複合材料：請確認已持有，系統不自動扣除。":
+  (result.manual?"請依原規則確認實際材料或適用法器及持用條件；系統不自動扣除。":
    req.consumed?"施放成功後將扣除上述材料。":"此材料不消耗，只檢查持有，不會扣除。")+
   "\n取消則不扣除任何材料。法術位請在原有計數器記錄。";
  if(!confirm(summary))return;
- if(!materialCastAttempt||materialCastAttempt.spellId!==sp.identifier)
-  materialCastAttempt={spellId:sp.identifier,castId:"cast-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10)};
- const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S,true),previous=S.gear;
+ if(!materialCastAttempt||materialCastAttempt.spellId!==sp.identifier||materialCastAttempt.characterId!==S.id)
+  materialCastAttempt={characterId:S.id,spellId:sp.identifier,castId:"cast-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10)};
+ const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S,true),previous=S.gear,previousUndo=S.play?.undo;
  const cast=api.cast(S,spell,{castId:materialCastAttempt.castId,confirmed:true,manualConfirmed:result.manual===true});
  if(!cast.ok){toast(cast.message);return}
  if(before&&undo&&!cast.duplicate)undo.record(S,"施放"+sp.n+"（材料）",before,hpTotal());
- if(!saveCurrent(true)){S.gear=previous;toast("無法保存本次施法，材料未扣除；請重試（同一施法識別，不會重複扣除）");return}
+ if(!saveCurrent(true)){S.gear=previous;if(S.play){if(previousUndo===undefined)delete S.play.undo;else S.play.undo=previousUndo;}toast("無法保存本次施法，材料未扣除；請重試（同一施法識別，不會重複扣除）");return}
  materialCastAttempt=null;
  renderPlayStatusTab();toast(cast.message);
 });

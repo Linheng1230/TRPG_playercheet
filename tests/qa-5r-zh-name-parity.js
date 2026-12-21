@@ -1,5 +1,7 @@
 const {chromium}=require("playwright");
 const assert=require("assert");
+// Reuse the exact adopted source identities and HOLD checks, not just counts.
+require("node:child_process").execFileSync(process.execPath,[require("node:path").join(__dirname,"qa-feat-expansion-catalog-data.mjs")],{stdio:"inherit"});
 const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();return JSON.stringify(aa)===JSON.stringify(bb)?null:{have:aa,want:bb}};
 (async()=>{
  let b;try{
@@ -16,7 +18,15 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
    // merge into the same pools at runtime and are counted separately below.
    const featObjs=[...Object.entries(ORIGIN_FEAT_IDENTIFIER_2024||{}).map(([n,id])=>({n,id})),...(GFEATS_2024||[]).filter(x=>!x.expansion),...(FSTYLES||[]),...(BOONS||[]).filter(x=>!x.expansion)];
    const expansionMerged=[...(GFEATS_2024||[]),...(BOONS||[])].filter(x=>x.expansion).length;
-   const expansionCatalog=(globalThis.FeatExpansion2024?.catalog()||[]).length;
+   const rows=globalThis.FeatExpansion2024?.catalog()||[];
+   const expansionCatalog=rows.length;
+   const expansionIds=rows.map(f=>f.id);
+   const expansionPools={
+    general:[GFEATS_2024.filter(f=>f.expansion).map(f=>f.id),rows.filter(f=>f.category==="general").map(f=>f.id)],
+    boon:[BOONS.filter(f=>f.expansion).map(f=>f.id),rows.filter(f=>f.category==="boon").map(f=>f.id)]
+   };
+   const expansionSources={official:rows.filter(f=>f.source==="frhof-2025").length,doki:rows.filter(f=>f.source==="doki-v9.1").length};
+   const missingOrigins=rows.filter(f=>f.category==="origin"&&!(f.n in FEATS)).map(f=>f.id);
    const featIds=[...new Set(featObjs.map(x=>x.id).filter(Boolean))];
    const items=Object.entries(c.items||{}).map(([en,v])=>({en,...v}));
    const itemZh=types=>items.filter(x=>types.includes(x.type)).map(x=>x.zh);
@@ -29,7 +39,7 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
     skills:[SKILLS.map(x=>displayName5R("skills",x.n)),vals(c.skills)],
     classes:[CLASSES.map(x=>displayName5R("classes",x.n)),vals(c.classes)],
     subclasses:[Object.values(PROG_2024).flatMap(x=>(x.subs||[]).map(s=>displayName5R("subclasses",s.n))),vals(c.subclasses)],
-    featIdsCount:featIds.length,featExpectedCount:Object.keys(c.feats||{}).length,expansionMerged,expansionCatalog,
+    featIdsCount:featIds.length,featExpectedCount:Object.keys(c.feats||{}).length,expansionMerged,expansionCatalog,expansionIds,expansionPools,expansionSources,missingOrigins,
     featMismatch:featObjs.filter(x=>x.id&&c.feats?.[x.id]?.zh&&canonicalFeatName5R(x)!==c.feats[x.id].zh).map(x=>({id:x.id,have:canonicalFeatName5R(x),want:c.feats[x.id].zh})),
     metamagic:[METAMAGIC.map(x=>canonicalActiveName5R(x.n)),byType("MM")],
     invocations:[INVOCATIONS.map(x=>canonicalActiveName5R(x.n)),byType("EI")],
@@ -45,6 +55,14 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
   });
   const mismatches={};
   for(const k of ["species","backgrounds","skills","classes","subclasses","metamagic","invocations","maneuvers","masteries","weapons","armors","tools"]){const d=sameSet(out[k][0],out[k][1]);if(d)mismatches[k]=d}
+  assert.equal(new Set(out.expansionIds).size,60,"unique adopted expansion IDs");
+  assert.deepEqual(out.expansionSources,{official:34,doki:26});
+  assert.deepEqual(out.missingOrigins,[]);
+  for(const [key,[actual,want]] of Object.entries(out.expansionPools)){
+   assert.equal(actual.length,key==="general"?39:13);
+   assert.equal(new Set(actual).size,actual.length);
+   assert.equal(sameSet(actual,want),null,"exact runtime pool identity "+key);
+  }
   const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===52&&out.expansionCatalog===60&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===396&&out.featureCoverage.mapped===396&&!out.featureCoverage.missing.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
   console.log(JSON.stringify({errors,out,mismatches,pass},null,2));
   assert(pass,"5R Traditional Chinese name parity failed");

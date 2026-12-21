@@ -2,7 +2,7 @@
    功效為本站自撰精簡摘要（非逐字翻譯）；2026-12-20 已以公開來源逐項核對數字；原 3 項待核已於 2026-12-21 以公開來源（dnd2024.wikidot 對應頁，Pocket DM／Dungeon Mister 交叉一致）補齊解除。
    guard AST 節點：all/any/ability/level_at_least/trait/feature/proficiency；前置專長、體型、速度等無法表達者以 trait 標記並註明。
    lifeSlotAllowed 僅 Doki 生活 4 項為 true（房規生活槽、零 ASI）；費倫生活用途 4 項走官方槽並保留官方 ASI。
-   費倫官方與房規皆可選；Doki 僅房規模式。Leomund's Renovation、Vehicle Training hold:true 不可選（前者 GM 地圖幾何待驗；後者為未批准替代提案、暫不啟用）。推定選入 8 項標 presumed:true，待與私人 26 項名單對齊。
+   費倫官方與房規皆可選；Doki 僅房規模式。原 #230 名單已對齊；李歐蒙小屋與五項消費／施法／選擇接線尚 hold；魚類突變與優雅身姿已對照原採用裁決，保留手動條件及固定技能熟練。
    本檔由 index.html 載入，執行期併入起源/一般/恩惠選項池（assets/feat-expansion-2024.js）。 */
 window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
 [
@@ -1591,8 +1591,19 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "尋找看似貴重物品的感知（察覺）／智力（調查）檢定與鑑定價值的智力（歷史）檢定具優勢。你攻擊物件時額外造成等於等級一半（向上取整）的傷害。",
-  "grants": [],
+  "d": "取得時固定選擇一項：尋找貴重物品的感知（察覺）、尋找貴重物品的智力（調查），或鑑定價值的智力（歷史）。只有所選用途的檢定具優勢。你攻擊物件時額外造成等於等級一半（向上取整）的傷害。",
+  "grants": [
+   {
+    "kind": "choice",
+    "of": "scoped-check-advantage",
+    "count": 1,
+    "options": [
+     {"id": "treasure-perception", "label": "感知（察覺）：尋找貴重物品"},
+     {"id": "treasure-investigation", "label": "智力（調查）：尋找貴重物品"},
+     {"id": "value-history", "label": "智力（歷史）：鑑定價值"}
+    ]
+   }
+  ],
   "resources": [],
   "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
  },
@@ -1665,11 +1676,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "游泳速度 +20 呎。游泳時力量（運動）檢定與體質豁免具優勢；游泳時可用附贈動作疾走，且疾走時可逆瀑布而上。",
+  "d": "游泳速度 +10 呎。游泳時力量（運動）檢定與體質豁免具優勢；游泳時可用附贈動作疾走，且疾走時可逆瀑布而上（由 GM 依環境判定）。",
   "grants": [
    {
     "kind": "speed",
-    "swimBonusFeet": 20
+    "swimBonusFeet": 10
    }
   ],
   "resources": [],
@@ -1711,7 +1722,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "持長柄武器（長戟、斧槍、長槍、長棍、矛、三叉戟）時可用附贈動作令下一次跳躍距離加倍；若跳躍達 15 呎以上且結束移動時在敵人觸及內，該敵人對你的第一次攻擊（至你下回合結束前）具劣勢。",
+  "d": "持長柄武器（長戟、斧槍、長槍、長棍、矛、三叉戟）時可用附贈動作令下一次跳躍距離加倍；若跳躍達 15 呎以上且結束移動時位於敵人觸及內，選一名符合條件的敵人，其在你下回合結束前對你的首次攻擊具劣勢。由 GM 確認實際移動及目標。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
@@ -1741,14 +1752,10 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [
    "str",
-   "dex",
-   "con",
-   "int",
-   "wis",
-   "cha"
+   "con"
   ],
   "asiBonus": 1,
-  "d": "任一屬性 +1（上限 20）。持盾且作僅以一名生物為目標的攻擊時，至你下回合開始前你對該目標視為半掩護；受益期間該目標繳械你具劣勢。",
+  "d": "力量或體質 +1（上限 20）。自己回合持盾採取攻擊動作時，每回合至多選一名本次攻擊的目標；至下回合開始前，你對該目標享有半掩護，且其對你繳械具劣勢。目標及掩護由 GM 判定。",
   "grants": [],
   "resources": [],
   "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
@@ -1953,7 +1960,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "習得德魯伊伎倆戲法與操控天氣；操控天氣可不耗法術位與材料施展一次，短休或長休後回復。",
+  "d": "習得德魯伊伎倆與操控天氣（8 環）。操控天氣可免法術位與材料施展一次，短休或長休回復；仍須戶外施法 10 分鐘，範圍 5 英里，最多 8 小時專注；每次天氣變化需 1d4×10 分鐘，依原法術規則及 GM 判定。",
   "grants": [
    {
     "kind": "spell",
@@ -2029,16 +2036,15 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "你可在水下呼吸長達 4 小時，之後需換氣。在最黑暗混濁的非魔法遮蔽水域中，你仍可清楚看見 20 呎內事物。【推定選入：待與私人26項名單對齊】",
+ "d": "水下呼吸總額為累計 4 小時；須在可呼吸環境完成短休或長休才恢復（手動記錄）。非魔法造成的混濁或黑暗水域，20 呎內仍可看清。",
  "grants": [],
- "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
+ "resources": [{"id":"underwater-breath","name":"水下呼吸","uses":"累計 4 小時","recharge":"可呼吸環境內短休或長休"}],
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
 },
 {
- "id": "third-party/doki-v9.1/linguist",
- "n": "語言學家",
- "en": "Linguist",
+ "id": "third-party/doki-v9.1/immovable",
+ "n": "不動如山",
+ "en": "Immovable",
  "source": "doki-v9.1",
  "category": "general",
  "purpose": "combat",
@@ -2054,18 +2060,20 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    }
   ]
  },
- "ab": [],
- "asiBonus": 0,
- "d": "習得兩門自選語言。你可製作書面密碼；他人除非你教授、智力檢定成功（DC＝你的智力值＋熟練加值）或使用魔法，否則無法破解。學習新語言的時間與花費減半。聆聽不懂的語言 1 小時以上，可掌握其大意。【推定選入：待與私人26項名單對齊】",
+ "ab": [
+  "str",
+  "con"
+ ],
+ "asiBonus": 1,
+ "d": "力量或體質加1（上限20）。抵抗被推移或倒地的力量／體質檢定與豁免有優勢。可見敵人攻擊你時，若其體型至多大你一級，可反應推撞；依2024推撞規則由GM裁定，成功可推離15呎並使其倒地。",
  "grants": [],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
 },
 {
- "id": "third-party/doki-v9.1/vehicle-training",
- "n": "載具訓練",
- "en": "Vehicle Training",
+ "id": "third-party/doki-v9.1/mounted-defense",
+ "n": "騎乘防禦",
+ "en": "Mounted Defense",
  "source": "doki-v9.1",
  "category": "general",
  "purpose": "combat",
@@ -2081,52 +2089,58 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    }
   ]
  },
+ "ab": [
+  "dex",
+  "wis"
+ ],
+ "asiBonus": 1,
+ "d": "敏捷或感知加1（上限20）。騎乘且未失能時，5呎內敵人不使你對其的遠程攻擊因近距離而具劣勢；攻擊正在擒抱或攀爬你坐騎的生物時，重擊範圍擴大2點。由GM確認騎乘及目標條件。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+},
+{
+ "id": "third-party/doki-v9.1/archaeomancer",
+ "n": "考古秘法師",
+ "en": "Archaeomancer",
+ "source": "doki-v9.1",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；歷史熟練",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "proficiency",
+    "proficiency": "skill:history"
+   }
+  ]
+ },
  "ab": [],
  "asiBonus": 0,
- "d": "【hold：未批准替代提案，暫不啟用】獲得陸地、海上或空中載具之一的熟練（自選）；操作所選載具時先攻擲骰具優勢。可重複選取本專長，每次須選不同載具類型。",
+ "d": "調查檢定+1；鑑定術取得、施展次數與材料另按經審核的2024來源，材料仍不可免除。",
  "grants": [],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
  "hold": true,
- "holdReason": "未批准替代提案，暫不啟用"
+ "holdReason": "鑑定術材料、資源及固定檢定加值接線待原審核資料"
 },
 {
- "id": "third-party/doki-v9.1/adept-chef",
- "n": "熟練廚師",
- "en": "Adept Chef",
+ "id": "third-party/doki-v9.1/master-of-disguise",
+ "n": "偽裝大師",
+ "en": "Master of Disguise",
  "source": "doki-v9.1",
  "category": "general",
  "purpose": "combat",
  "lifeSlotAllowed": false,
  "minLevel": 4,
- "p": "4級以上",
- "guard": {
-  "type": "all",
-  "children": [
-   {
-    "type": "level_at_least",
-    "level": 4
-   }
-  ]
- },
- "ab": [],
- "asiBonus": 0,
- "d": "廚師工具專精；以廚師工具烹飪與備餐的擲骰具優勢，並可用廚師工具如煉金用品或草藥工具般釀製藥水。特殊餐點：1 小時＋1 gp 材料製 8 份不腐壞口糧；8 小時＋50 gp 製 1 份不腐壞魔法食物，食用 6 秒後至下次短休可噴吐火焰箭或冷凍射線戲法；16 小時＋100 gp 製 1 份不腐壞魔法食物，食用 1 分鐘後至下次長休所有豁免具劣勢。【推定選入：待與私人26項名單對齊】",
- "grants": [],
- "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
-},
-{
- "id": "third-party/doki-v9.1/merchant",
- "n": "商人",
- "en": "Merchant",
- "source": "doki-v9.1",
- "category": "general",
- "purpose": "combat",
- "lifeSlotAllowed": false,
- "minLevel": 4,
- "p": "4級以上；感知或魅力8以上",
+ "p": "4級以上；智力或魅力8以上",
  "guard": {
   "type": "all",
   "children": [
@@ -2139,7 +2153,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
     "children": [
      {
       "type": "ability",
-      "ability": "wis",
+      "ability": "int",
       "min": 8
      },
      {
@@ -2153,88 +2167,23 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "你的事業在經營事業停工活動擲骰 +10（與他人同專長不疊加）。販售商品時的欺瞞、威嚇、說服檢定 +5。與不信任你的生物議價時，可作魅力檢定對抗 GM 設定 DC（不受優勢／劣勢影響）；成功則對方想起你的好名聲而更願信任你。【推定選入：待與私人26項名單對齊】",
+ "d": "偽裝工具專精；至少準備1小時改變外觀，不改變實際功能。反偵測為1小時的專長施法、每長休一次；必需材料與施展限制沿用2024條件。",
  "grants": [],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
+ "hold": true,
+ "holdReason": "工具專精及反偵測的來源接線待核對"
 },
 {
- "id": "third-party/doki-v9.1/trained-blacksmith",
- "n": "受訓鐵匠",
- "en": "Trained Blacksmith",
+ "id": "third-party/doki-v9.1/minstrel",
+ "n": "吟遊樂師",
+ "en": "Minstrel",
  "source": "doki-v9.1",
  "category": "general",
  "purpose": "combat",
  "lifeSlotAllowed": false,
  "minLevel": 4,
- "p": "4級以上；鐵匠工具熟練",
- "guard": {
-  "type": "all",
-  "children": [
-   {
-    "type": "level_at_least",
-    "level": 4
-   },
-   {
-    "type": "proficiency",
-    "proficiency": "tool:smiths-tools"
-   }
-  ]
- },
- "ab": [],
- "asiBonus": 0,
- "d": "1 級即可製作普通稀有度魔法物品。製作單件非魔法武器、盾牌或護甲的總花費減半。製作魔法武器、盾牌或護甲時，每增量進度 +25 gp。【推定選入：待與私人26項名單對齊】",
- "grants": [],
- "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
-},
-{
- "id": "third-party/doki-v9.1/trained-enchanter",
- "n": "受訓附魔師",
- "en": "Trained Enchanter",
- "source": "doki-v9.1",
- "category": "general",
- "purpose": "combat",
- "lifeSlotAllowed": false,
- "minLevel": 4,
- "p": "4級以上；修補工具熟練；奧術熟練",
- "guard": {
-  "type": "all",
-  "children": [
-   {
-    "type": "level_at_least",
-    "level": 4
-   },
-   {
-    "type": "proficiency",
-    "proficiency": "tool:tinkers-tools"
-   },
-   {
-    "type": "proficiency",
-    "proficiency": "skill:arcana"
-   }
-  ]
- },
- "ab": [],
- "asiBonus": 0,
- "d": "1 級即可製作普通稀有度魔法物品。製作法術卷軸時每增量進度 +25 gp；製作魔法法器或法袍時每增量進度 +25 gp。【推定選入：待與私人26項名單對齊】",
- "grants": [],
- "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
-},
-{
- "id": "third-party/doki-v9.1/efficient-enchanting",
- "n": "高效附魔",
- "en": "Efficient Enchanting",
- "source": "doki-v9.1",
- "category": "general",
- "purpose": "combat",
- "lifeSlotAllowed": false,
- "minLevel": 4,
- "p": "4級以上；受訓鐵匠或受訓附魔師專長",
+ "p": "4級以上；至少一種樂器熟練",
  "guard": {
   "type": "all",
   "children": [
@@ -2244,18 +2193,89 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    },
    {
     "type": "trait",
-    "trait": "feat:trained-blacksmith-or-enchanter",
-    "note": "前置專長以 trait 標記"
+    "trait": "musical-instrument-proficiency",
+    "note": "至少一種樂器熟練"
    }
   ]
  },
  "ab": [],
  "asiBonus": 0,
- "d": "製作魔法物品或火器時，每增量金幣進度加倍。魔法物品製作表與原始／進階火器表的製作金幣花費降低 10%。【推定選入：待與私人26項名單對齊】",
+ "d": "從已熟練樂器選一種專精；已熟練樂器可作施法法器。以動作召出幽體樂器，需專注且最多1小時，提供10呎微光。",
  "grants": [],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
+ "hold": true,
+ "holdReason": "選定樂器、施法法器與專注事件接線待核對"
+},
+{
+ "id": "third-party/doki-v9.1/euphonious-voice",
+ "n": "天籟之聲",
+ "en": "Euphonious Voice",
+ "source": "doki-v9.1",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；魅力10以上並能說話",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "ability",
+    "ability": "cha",
+    "min": 10
+   },
+   {
+    "type": "trait",
+    "trait": "can-speak",
+    "note": "能說話"
+   }
+  ]
+ },
+ "ab": [],
+ "asiBonus": 0,
+ "d": "歌唱檢定有優勢；音量可調至最遠2哩。聆聽至少1分鐘後才可模仿聲音；聽者識破由GM裁定。唱出戲法時可免姿勢成分，其他成分照常。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "hold": true,
+ "holdReason": "戲法成分及洞悉暗骰原審核契約待接入"
+},
+{
+ "id": "third-party/doki-v9.1/hat-trick",
+ "n": "有備無患",
+ "en": "Hat Trick",
+ "source": "doki-v9.1",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；巧手熟練",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "proficiency",
+    "proficiency": "skill:sleight-of-hand"
+   }
+  ]
+ },
+ "ab": [],
+ "asiBonus": 0,
+ "d": "附贈動作從容器取出可容納的普通冒險用品；須實際付款，特殊物品須GM核准。使用額度為熟練加值一半（向下取整），長休重置。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
+ "hold": true,
+ "holdReason": "原背包扣款與資源交易接線待核對"
 },
 {
  "id": "third-party/doki-v9.1/graceful",
@@ -2283,10 +2303,9 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "獲得隱匿熟練。落在困難地形時維持站立的豁免具優勢。若你受過該護甲訓練，穿中型或重型護甲不使敏捷（隱匿）檢定具劣勢。【推定選入：待與私人26項名單對齊】",
- "grants": [],
+ "d": "獲得隱匿熟練。落在困難地形時維持站立的豁免具優勢。若你受過該護甲訓練，穿中型或重型護甲不使敏捷（隱匿）檢定具劣勢。",
+ "grants": [{"kind":"skill","skill":"stealth","expertise":false}],
  "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "presumed": true
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
 }
 ]);

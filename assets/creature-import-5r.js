@@ -370,11 +370,23 @@ function stat(x,s,spell=""){
  const abilities='<div class="ci-abilities">'+Object.entries(TYPES).map(([k,title])=>'<span>'+title+' <b>'+ESC(x[k]??"—")+'</b></span>').join("")+'</div>';
  return (spell?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
 }
+// The known-form card is a preview, never a second character HP pool.
+function wildShapeReference(x,s){
+ if(s?.ruleset!=="2024"||s.dlcId||s.wowClassId||!wildEligible(s,x))return "";
+ if(Object.entries(s.classLevels||{}).some(([name,level])=>name!=="德魯伊"&&Number(level)>0))
+  return '<p class="ci-note">多職角色請依實際德魯伊等級、結社與保留裝備裁定；使用角色原有 HP 與臨時 HP。</p>';
+ const level=druidLevel(s),isMoon=moon(s),base=/^\d+$/.test(String(x.ac))?Number(x.ac):null;
+ const wis=typeof S!=="undefined"&&s===S&&typeof finalScore==="function"?finalScore("wis"):null;
+ const w=wis!=null&&Number.isFinite(wis)?Math.floor((wis-10)/2):null;
+ const ac=base==null||(isMoon&&w==null)?null:isMoon?Math.max(base,13+w):base;
+ const source=ac==null?"依野獸資料及有效結社規則核對":isMoon?"（野獸 "+base+" 與 13＋感知 "+(w>=0?"+":"")+w+" 取高）":"（野獸原始護甲）";
+ return '<div class="ci-note" data-ci-wild-reference="1"><b>獸形 AC：'+ESC(ac==null?"待核":ac)+'</b> '+ESC(source)+'；未含仍可穿戴的裝備／法術加值。<br><b>變形時獲得臨時 HP：'+(level*(isMoon?3:1))+'</b>；原有角色 HP 不變。以角色的 HP／臨時 HP 控制受傷，不另開野獸 HP。'+(isMoon?"<br>月亮結社只可施放結社賦予的法術（18 級野獸施法另依其規則）。":level>=18?"<br>野獸施法：不可施放需標價或消耗材料的法術。":"<br>不能施放新法術，但既有專注法術得以維持。")+'<br><small>以下為原始野獸資料，並非角色的目前 AC／HP。</small></div>';
+}
 function card(kind,x,s,spell){
  const title=label(x),ok=kind==="wildShape"?wildEligible(s,x):kind==="companion"?companionEligible(s,x):true;
  const warning=!ok?'<div class="ci-warning">目前角色不符合此形態使用條件，保留舊紀錄供查閱。</div>':"";
  const dis=kind==="companion"?"":'<button type="button" class="ci-remove" data-ci-remove="'+kind+'" data-ci-id="'+ESC(x.id)+'"'+(spell?' data-ci-spell="'+ESC(spell)+'"':'')+'>移除速查</button>';
- return '<details class="ci-card" data-ci-kind="'+ESC(kind)+'" data-ci-id="'+ESC(x.id)+'" data-ci-spell="'+ESC(spell||"")+'"><summary>'+ESC(title)+(spell?' <small>· '+ESC(typeof prSpellZh==="function"?prSpellZh(spell):spell)+'</small>':"")+'</summary>'+warning+stat(x,s,spell)+dis+'</details>';
+ return '<details class="ci-card" data-ci-kind="'+ESC(kind)+'" data-ci-id="'+ESC(x.id)+'" data-ci-spell="'+ESC(spell||"")+'"><summary>'+ESC(title)+(spell?' <small>· '+ESC(typeof prSpellZh==="function"?prSpellZh(spell):spell)+'</small>':"")+'</summary>'+warning+(kind==="wildShape"?wildShapeReference(x,s):"")+stat(x,s,spell)+dis+'</details>';
 }
 function render(s){
  if(!s?.cls||s.ruleset!=="2024")return "";
@@ -442,5 +454,5 @@ st.textContent+=".ci-summon-config{display:flex;flex-wrap:wrap;align-items:end;g
 st.textContent+=".ci-spell-compendium{display:block;width:100%;margin:8px 0;font-weight:700}";
 st.textContent+=".ci-summon-dice{display:flex;flex-wrap:wrap;gap:8px}.ci-summon-dice button{min-height:42px}";
 document.head.appendChild(st);
-window.CreatureImport5R={primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellMaterialHTML,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
+window.CreatureImport5R={wildShapeReference,primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellMaterialHTML,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
 })();

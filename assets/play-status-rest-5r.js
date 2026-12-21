@@ -18,6 +18,17 @@
     return 0; // 奧術恢復、術法恢復及其他條件型特性由玩家決定，不能擅自恢復。
   }
 
+  // 核心 2024 力竭；不把暫停的 2014 或私人 DLC 規則當作 5R 原版。
+  const coreExhaustion = state => state.ruleset === "2024" && !state.dlcId && !state.wowClassId;
+  const exhaustionLevel = play => clamp(play.exhaustion2024, 0, 6);
+  function canReduceExhaustion(state, kind) {
+    if (!coreExhaustion(state)) return false;
+    if (kind === "long") return true;
+    const rangerLevel = state.classLevels && Object.keys(state.classLevels).length
+      ? Number(state.classLevels["遊俠"] || 0) : state.className === "遊俠" ? Number(state.level) : 0;
+    return rangerLevel >= 10;
+  }
+
   function recovery(state, kind, resources, slots) {
     const play = state.play, result = {kind, changes:[], reminders:[]};
     (resources || []).forEach(r => {
@@ -38,11 +49,19 @@
       const eligible = kind === "long" ? ["short","long"].includes(rest) : rest === "short";
       if (eligible && was) result.changes.push({scope:"custom", key:i, label:counter.n, before:was, after:0, gain:was});
     });
+    if (coreExhaustion(state)) {
+      result.exhaustionBefore = exhaustionLevel(play);
+      result.exhaustionAfter = result.exhaustionBefore;
+      if (result.exhaustionBefore > 0 && result.exhaustionBefore < 6 && canReduceExhaustion(state,kind)) {
+        result.exhaustionAfter--;
+        result.reminders.push("特殊效果若禁止降低力竭，請依 DM 裁定調整。");
+      }
+    }
     if (kind === "short") {
       if (state.className === "法師" && (Number(state.level) || 1) >= 1) result.reminders.push("奧術恢復：可自行選擇恢復法術位（每長休一次），不自動代選。");
       if (state.className === "術士" && state.ruleset === "2024" && state.level >= 5) result.reminders.push("術法恢復：可自行決定是否恢復魔源點（每長休一次），不自動代用。");
     } else {
-      result.reminders.push("力竭減少 1 級、被降低的屬性與生命值上限恢復正常（若有，請依角色實際狀態調整）。");
+      result.reminders.push((coreExhaustion(state)?"":"力竭減少 1 級、")+"被降低的屬性與生命值上限恢復正常（若有，請依角色實際狀態調整）。");
     }
     if ((play.custom || []).some(c => !c.rest || c.rest === "manual")) result.reminders.push("未設定恢復時機的自訂計數器不會自動重置。");
     return result;
@@ -59,6 +78,7 @@
     if (!state || !state.play || !state.slotsUsed) throw Error("缺少角色狀態");
     const play = state.play, maxHP = clamp(options.maxHP, 1, 99999);
     if (clamp(play.hp, 0, maxHP) < 1) throw Error("生命值必須大於 0，才能開始休息");
+    if (coreExhaustion(state) && exhaustionLevel(play) === 6) throw Error("力竭 6 級已死亡，不能以休息復活");
     const totalDice = clamp(state.level, 1, 20);
     const remaining = clamp(play.hd == null ? totalDice : play.hd, 0, totalDice);
     const count = kind === "short" ? Number(options.diceCount || 0) : 0;
@@ -82,6 +102,7 @@
       play.thp = 0; // 暫時生命值持續至長休結束。
       play.ds = {s:0,f:0};
     }
+    if (plan.exhaustionAfter < plan.exhaustionBefore) play.exhaustion2024 = plan.exhaustionAfter;
     plan.changes.forEach(c => {
       if (c.scope === "slot") state.slotsUsed[c.key] = c.after;
       if (c.scope === "resource") play.res[c.key] = c.after;
@@ -104,6 +125,7 @@
     lines.push("<li>生命值：" + result.hpBefore + " → <b>" + result.hpAfter + "</b>" + (result.kind === "short" ? "（實際恢復 " + result.hpGained + "）" : "（已回滿）") + "</li>");
     lines.push("<li>生命骰：" + result.diceBefore + " → <b>" + result.diceAfter + "</b></li>");
     result.changes.forEach(c => lines.push(c.scope === "inspiration" ? "<li>" + safe(c.label) + "：已獲得</li>" : "<li>" + safe(c.label) + "：恢復 " + c.gain + " 次</li>"));
+    if (result.exhaustionAfter < result.exhaustionBefore) lines.push("<li>力竭："+result.exhaustionBefore+" → <b>"+result.exhaustionAfter+" 級</b></li>");
     if (result.kind === "long") lines.push("<li>暫時 HP 已清除；死亡豁免計數歸零。</li>");
     if (!result.changes.length && result.kind === "short") lines.push("<li>本次沒有需要自動恢復的其他資源。</li>");
     const rolls = result.rolls.length ? '<p class="ps-rest-rolls">生命骰：' + result.rolls.map(x => "d" + x.die + " 擲出 " + x.rolled + (x.con>=0?"+":"") + x.con + (x.originBonus?" ＋ "+x.originBonus+"（物種）":"") + " → " + x.gain).join("；") + "</p>" : "";
@@ -128,8 +150,10 @@
     const state=data.state,play=state.play,remain=clamp(play.hd == null ? state.level : play.hd,0,state.level);
     const mix=mixed2014(state,data.diceTypes);
     if ((Number(play.hp)||0)<=0) {data.notify("生命值必須大於 0，才能開始短休或長休");return;}
+    if (coreExhaustion(state) && exhaustionLevel(play) === 6) {data.notify("力竭 6 級已死亡，不能以休息復活");return;}
     const preview=recovery(state,kind,data.resources,data.slots);
     const labels=preview.changes.map(x=>safe(x.label)+"（+"+x.gain+"）");
+    if(preview.exhaustionAfter < preview.exhaustionBefore) labels.push("不倦：力竭降低 1 級");
     const applicable=labels.length ? labels.join("、") : "目前沒有已消耗且可自動恢復的資源";
     const notes=preview.reminders.length?'<p class="ps-rest-notes">'+preview.reminders.map(safe).join("<br>")+"</p>":"";
     const perform=(count,setupDialog,choice)=>{

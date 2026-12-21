@@ -16,16 +16,18 @@ const TRAIT_ZH={
  "size:small":"小型種族","can-cast:leomunds-tiny-hut":"能施展李歐蒙小屋"
 };
 const PROF_ZH={"martial-weapons":"軍用武器熟練","shield-training":"盾牌訓練","skill:deception":"欺瞞熟練"};
-function modeAllowed(feat,{ruleset="2024",house=false}={}){
- if(!feat||ruleset!=="2024")return false;
- if(feat.hold)return false;
+function modeAllowed(feat,{ruleset="2024",house=false,wow=false}={}){
+ if(!feat||ruleset!=="2024"||wow)return false;
+ if(feat.hold||feat.presumed)return false;
  return feat.source==="frhof-2025"||house===true;
 }
-function modeBlockReason(feat,{ruleset="2024",house=false}={}){
+function modeBlockReason(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat)return "未知專長";
  if(ruleset!=="2024")return "擴充專長僅適用 2024（5R）";
+ if(wow)return "WoW 使用獨立規則來源；此擴充專長不授予效果";
  if(feat.hold)return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
  if(feat.source!=="frhof-2025"&&!house)return "第三方（Doki）專長僅限房規模式";
+ if(feat.presumed)return "名單待確認：暫停新選取";
  return "";
 }
 function sourceLabel(feat){
@@ -85,7 +87,7 @@ function eligibility(feat,ctx={}){
  const block=modeBlockReason(feat,ctx);
  if(block)reasons.push(block);
  if(feat){
-  if(feat.presumed)warnings.push("推定選入：待與私人26項名單對齊，不影響選取");
+  if(feat.presumed)warnings.push("名單待確認：暫停新選取；既有存檔保留讀取，待原審查名單對齊");
   if(feat.hold)warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
   const g=evalGuard(feat.guard,{level:ctx.level??1,score:ctx.score,ownedFeatIds:ctx.ownedFeatIds,canCast:ctx.canCast,proficiencies:ctx.proficiencies});
   reasons.push(...g.reasons);warnings.push(...g.warnings);

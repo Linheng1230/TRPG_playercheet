@@ -2,8 +2,11 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.resolve(__dirname,".."),src=p=>fs.readFileSync(path.join(root,p),"utf8");
 const html=src("index.html"),marketSource=src("assets/shop-market-5r.js");
-const cx={window:{},document:{createElement(){return {textContent:""}},head:{appendChild(){}}}};
-vm.createContext(cx);vm.runInContext(src("assets/data/magic-items-5r.js"),cx);vm.runInContext(marketSource,cx);
+const cx={window:{},document:{createElement(){return {textContent:""}},head:{appendChild(){}},addEventListener(){}}};
+vm.createContext(cx);vm.runInContext(src("assets/data/magic-items-5r.js"),cx);for(const key of ["SHOP_WEAPON_PRICE","ARMORS","SHIELD","SHOP_GEAR","SHOP_TOOLS"]){
+ const m=html.match(new RegExp("const "+key+"=([\\s\\S]*?);"));assert(m,key);vm.runInContext("const "+key+"="+m[1]+";",cx);
+}
+vm.runInContext(src("assets/tool-reference-5r.js"),cx);vm.runInContext(marketSource,cx);
 const m=cx.window.ShopMarket5R,all=cx.window.ZIZI_5R_MAGIC_ITEMS;
 assert.equal(all.length,435);assert.equal(new Set(all.map(x=>x.id)).size,435);
 assert.equal(Object.keys(m.names).length,5);
@@ -13,12 +16,33 @@ assert.equal(m.quote({rarity:"uncommon",type:"M"}).cp,40000);
 assert.equal(m.quote({rarity:"rare",type:"M"}).cp,400000);
 assert.equal(m.quote({rarity:"artifact",type:"wondrous"}).cp,null);
 assert.equal(m.quote({rarity:"uncommon",type:"SC"}).cp,null);
-assert.equal(m.quote({rarity:"uncommon",type:"M",baseItem:"battleaxe|xphb"}).cp,null);
+assert.equal(m.quote({rarity:"uncommon",type:"M",baseItem:"battleaxe|xphb"}).cp,41000);
+const byId=id=>all.find(x=>x.id===id+"|xdmg");
+for(const [level,cost] of [30,50,200,300,2000,3000,20000,25000,30000,100000].entries())
+ assert.equal(m.quote(byId(level?"spell-scroll-level-"+level:"spell-scroll-cantrip")).cp,cost*100,"Spell scroll level "+level);
+for(const [id,cp] of [["shield-of-expression",11000],["armor-of-invulnerability",20150000],["sentinel-shield",41000],["horn-of-silent-alarm",10300],["instrument-of-the-bards-doss-lute",43500],["scroll-of-protection-beasts",200000],["scroll-of-titan-summoning-kraken",10000000],["bead-of-nourishment",5000],["candle-of-the-deep",5001],["efreeti-bottle",2000000],["rod-of-absorption",2000000],["helm-of-brilliance",2000000],["dust-of-disappearance",20000],["necklace-of-fireballs",200000],["ring-of-three-wishes",10000000],["wand-of-magic-missiles",40000],["enduring-spellbook",15000],["staff-of-adornment",10020]])
+ assert.equal(m.quote(byId(id)).cp,cp,id);
+assert.equal(m.quote(byId("instrument-of-illusions")).cp,null,"unselected musical instrument");
+assert.equal(m.quote({rarity:"uncommon",type:"M",baseItem:"unknown|xphb"}).cp,null);
+assert.equal(m.quote(byId("blackrazor")).cp,null);
 assert.equal(m.extraGear().find(x=>x.n==="戰馬").cp,40000);
 assert.equal(m.extraGear().find(x=>x.n==="騾").cp,800);
+assert.equal(m.extraGear().find(x=>x.n==="雪橇").cp,2000);
+// Official equipment table: previously omitted ordinary adventuring goods.
+for(const [name,cp] of [["木桶",200],["滑輪組",100],["書籍",2500],["水桶",5],["竊賊套組",1600],["弩矢匣",100],["地圖或卷軸筒",100],["箱子",500],["戲服",500],["扁瓶",2],["陶壺",2],["油燈",50],["放大鏡",10000],["手銬",200],["長桿",5],["小袋",50],["箭袋",100],["長袍",100],["麻袋",1],["鐵釘（10 枚）",100],["細繩",10],["小玻璃瓶",100],["吹箭針（50 支）",100]]){
+ assert.equal(m.extraGear().find(x=>x.n===name)?.cp,cp,name+" missing or wrong SRD price");
+}
+
 assert.equal(m.extraGear().find(x=>x.n==="鍊金火").cp,5000);
+// 2024 focus variants are distinct items, not a single cheapest generic price.
+for(const [name,cp] of [["奧術法器（水晶）",1000],["奧術法器（法球）",2000],["奧術法器（權杖）",1000],["奧術法器（長棍）",500],["奧術法器（魔杖）",1000],["德魯伊法器（槲寄生）",100],["德魯伊法器（木杖）",500],["德魯伊法器（紫杉魔杖）",1000],["聖徽（護符）",500],["聖徽（徽記）",500],["聖徽（聖物匣）",500]]){
+ const row=m.extraGear().find(x=>x.n===name);assert.equal(row?.cp,cp,name+" exact 2024 price");
+}
+
 const magic=m.magic();
 assert.equal(magic.length,435);
+for(const item of magic){const source=all.find(x=>x.id===item.magicId),p=m.quote(source);assert.equal(item.cp,p.cp);assert.equal(item.priceLabel,p.label);assert(p.label,"No missing reference price "+item.magicId);}
+assert(src("assets/player-reference-5r.js").includes("data-pr-price"),"compendium must show shared price");
 assert.equal(new Set(magic.map(x=>x.id)).size,435);
 const potion=magic.find(x=>x.en==="Potion of Healing");
 assert(potion);assert.equal(potion.cp,5000);

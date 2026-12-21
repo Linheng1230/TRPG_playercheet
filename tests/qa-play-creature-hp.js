@@ -32,6 +32,13 @@ assert.equal(hp("companion","land"),20);
 assert.equal(api.adjust(state,"familiar","cat","","set",0),true);
 assert.equal(hp("familiar","cat"),0);
 assert.equal(hp("wildShape","cat"),2);
+// 2024 Wild Shape preserves the player's existing HP and separately granted THP.
+state.play.creatureHp["wildShape|cat"]={current:1};
+const beforeWild=JSON.stringify(state),wildHtml=api.render(state).match(/<article[^>]*data-psc-kind="wildShape"[\s\S]*?<\/article>/)?.[0];
+assert(wildHtml,"wild shape remains a reference");
+assert.doesNotMatch(wildHtml,/data-psc-op=/);
+assert.equal(api.adjust(state,"wildShape","cat","","damage",1),false);
+assert.equal(JSON.stringify(state),beforeWild,"old wild-shape HP record must be preserved without further writes");
 assert.equal(api.adjust(state,"summon","spirit","Summon Beast","damage",2),false);
 assert.equal(api.adjust(state,"summon","spirit","Summon Beast","max",30),true);
 assert.equal(api.adjust(state,"summon","spirit","Summon Beast","damage",7),true);

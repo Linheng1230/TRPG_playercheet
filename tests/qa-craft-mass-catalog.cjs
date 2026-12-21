@@ -1,21 +1,119 @@
 "use strict";
 const assert=require("node:assert/strict");
 const api=require("../assets/house-rules-p0-5r.js");
+// Exact PHB 2024 adventuring gear: ordinary shop identity, tool, time,
+ // and half the listed coin price rounded down. No duplicate inventory item.
+const nativeGearRows=[
+ ["chest","mkt:箱子","木匠工具",5,2,8],
+ ["fine-clothes","g:精美服裝","織布工具",15,7,16],
+ ["costume","mkt:戲服","易容工具",5,2,8],
+ ["hooded-lantern","g:罩燈","修補工具",5,2,8],
+ ["mirror","mkt:鏡子","修補工具",5,2,8],
+ ["bucket","mkt:水桶","鐵匠工具",.05,.02,8],
+ ["lamp","mkt:油燈","陶匠工具",.5,.2,8],
+ ["blanket","g:毛毯","織布工具",.5,.2,8],
+ ["pouch","mkt:小袋","皮匠工具",.5,.2,8],
+ ["component-pouch","g:材料包","鍊金工具",25,12,24],
+ ["healers-kit","g:治療者工具包","草藥工具",5,2,8],
+ ["rations","g:口糧（1 日）","炊具",.5,.2,8],
+ ["ball-bearings","g:滾珠袋","鐵匠工具",1,.5,8],
+ ["caltrops","g:鐵蒺藜袋","鐵匠工具",1,.5,8],
+ ["chain","g:鐵鍊（10 呎）","鐵匠工具",5,2,8],
+ ["climbers-kit","g:攀爬工具","修鞋工具",25,12,24],
+ ["bedroll","g:睡袋","織布工具",1,.5,8],
+ ["bell","mkt:鈴鐺","修補工具",1,.5,8],
+ ["rope","g:麻繩（50 呎）","織布工具",1,.5,8],
+ ["hunting-trap","mkt:狩獵陷阱","修補工具",5,2,8],
+ ["crossbow-bolt-case","mkt:弩矢匣","皮匠工具",1,.5,8],
+ ["map-scroll-case","mkt:地圖或卷軸筒","皮匠工具",1,.5,8],
+ ["quiver","mkt:箭袋","皮匠工具",1,.5,8],
+ ["robe","mkt:長袍","織布工具",1,.5,8]
+];
+for(const [slug,itemId,tool,price,raw,hours] of nativeGearRows){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(r,"Missing approved ordinary recipe "+id);
+ const material=api.professionOfficialMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(material.gpValue,raw,id);assert.equal(r.hours,hours,id);assert.deepEqual(r.tools,[tool],id);
+ assert.equal(r.output.kind,"equipment",id);assert.equal(r.output.id,itemId,id);
+ const args={ruleset:"2024",profile:null,gear:{professionMaterials24:{[material.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:r.hours,totalLevel:1,proficiencyBonus:2};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required",id);
+ assert.equal(api.planProfessionCraft({...args,completedHours:hours-1}).reason,"time-confirmation-required",id);
+ const done=api.planProfessionCraft(args);assert(done.ok,id);assert.equal(done.outputId,itemId);assert.deepEqual(done.gear.professionMaterials24,{});
+ assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1);
+}
+
+// Fill the remaining three standard wearable armor recipes, using round down on the listed GP value.
+for(const [slug,name,tool,gp,hours] of [["padded-armor","襯墊甲","織布工具",5,8],["studded-leather-armor","鑲釘皮甲","皮匠工具",45,40],["chain-mail","鍊甲","鐵匠工具",75,64]]){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(r,"Missing official wearable armor recipe "+id);
+ assert.equal(r.output.kind,"equipment");assert.equal(r.output.id,"a:"+name);
+ assert.deepEqual(r.tools,[tool]);assert.equal(r.hours,hours);
+ const material=api.professionMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(material.gpValue,Math.floor(gp/2));
+ const args={ruleset:"2024",gear:{professionMaterials24:{[material.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:r.hours,totalLevel:1,proficiencyBonus:2};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ assert.equal(api.planProfessionCraft({...args,completedHours:hours-1}).reason,"time-confirmation-required");
+ const done=api.planProfessionCraft(args);assert(done.ok);assert.equal(done.outputId,"a:"+name);assert.deepEqual(done.gear.professionMaterials24,{});
+ assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1);
+}
+// SRD 5.2.1 pp.92–94,100,103: barding uses 4× cost and 2× ordinary armor weight.
+// A crafted barding is a custom inventory item; it cannot equip as humanoid armor.
+const bardingRows=[
+ ["padded-armor","襯墊甲","織布工具",20,16],["leather-armor","皮甲","皮匠工具",40,20],
+ ["studded-leather-armor","鑲釘皮甲","皮匠工具",180,26],["hide-armor","獸皮甲","皮匠工具",40,24],
+ ["chain-shirt","鍊甲衫","鐵匠工具",200,40],["scale-mail","鱗甲","鐵匠工具",200,90],
+ ["breastplate","胸甲","鐵匠工具",1600,40],["half-plate","半身板甲","鐵匠工具",3000,80],
+ ["ring-mail","環甲","鐵匠工具",120,80],["chain-mail","鍊甲","鐵匠工具",300,110],
+ ["splint-armor","板條甲","鐵匠工具",800,120],["plate-armor","全身板甲","鐵匠工具",6000,130]
+];
+for(const [slug,armor,tool,price,weight] of bardingRows){
+ const id="srd52.barding-"+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(r,"Missing official barding recipe "+id);
+ assert.equal(r.name,"獸甲（"+armor+"）");assert.equal(r.category,"防具");
+ assert.equal(r.output.kind,"custom");assert.equal(r.output.weightLb,weight);assert.equal(r.output.quantity,1);
+ assert.equal(r.hours,8*Math.ceil(price/10));assert.deepEqual(r.tools,[tool]);
+ assert.match(r.effect,new RegExp("售價 "+price+" GP"));assert.match(r.effect,/不自動裝備/);
+ assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1);
+ const mat=api.professionMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(mat.gpValue,price/2);assert.equal(r.ingredients[0].quantity,1);
+ const args={ruleset:"2024",profile:null,gear:{professionMaterials24:{[mat.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:r.hours,totalLevel:1,proficiencyBonus:2};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ assert.equal(api.planProfessionCraft({...args,completedHours:r.hours-1}).reason,"time-confirmation-required");
+ const job=api.updateProfessionWork(args,"start");assert(job);
+ const completed=api.updateProfessionWork({...args,gear:job,loggedHours:r.hours},"hours");assert(completed);
+ const done=api.finishProfessionWork({...args,gear:completed});assert(done.ok);
+ assert.equal(done.output.kind,"custom");assert.equal(done.output.weightLb,weight);
+ assert.deepEqual(done.gear.professionMaterials24,{});
+ assert.deepEqual(done.gear.professionHistory24,[{recipeId:id,hours:r.hours,quantity:1}]);
+ assert(!api.projectProfessionRecipeCatalog({ruleset:"2014",profile:null,recipes:api.professionRecipes,materials:api.professionMaterials}).ok);
+}
+
 assert(api.professionRecipes.length>=100,"mass recipes: "+api.professionRecipes.length);
 assert(api.professionMaterials.length>=60,"mass materials: "+api.professionMaterials.length);
 const byProf={},byRarity={},byMode={};
 for(const r of api.professionRecipes){byProf[r.profession]=(byProf[r.profession]||0)+1;byRarity[r.rarity]=(byRarity[r.rarity]||0)+1;byMode[r.mode]=(byMode[r.mode]||0)+1}
 for(const p of ["alchemy","smithing","enchanting","crafting","cooking"])assert(byProf[p]>=10,p+" recipes "+byProf[p]);
 for(const r of ["common","uncommon","rare","veryRare"])assert(byRarity[r]>=3,r+" recipes "+byRarity[r]);
-assert.equal(byMode.official,2);
-// Integrated with #402: 45 reference-only official gear recipes on top of 106 craftable
-assert.equal(api.professionOfficialGearRecipes.length,45);
-assert.equal(api.professionOfficialReferenceRecipes.length,47,"2 craftable + 45 gear, antitoxin once");
-assert.equal(new Set([...api.professionRecipes,...api.professionOfficialGearRecipes].map(r=>r.id)).size,151,"151 distinct recipes");
+assert.equal(byMode.official,103);
+// Integrated with #402: 115 official recipes, 103 native and 12 reference-only
+assert.equal(api.professionOfficialGearRecipes.length,1);
+assert.equal(api.professionOfficialReferenceRecipes.length,115,"103 craftable + 12 reference rows, antitoxin once");
+const added=api.professionOfficialReferenceRecipes.filter(r=>r.category==="法術卷軸");
+assert.equal(added.length,10);
+for(const [i,[hours,price]] of [[8,15],[8,25],[24,100],[40,150],[80,1000],[200,1500],[320,10000],[400,12500],[480,15000],[960,50000]].entries()){
+ const row=added.find(x=>x.id==="srd52.spell-scroll-"+i);
+ assert.equal(row.hours,hours);assert.equal(row.materialSummary,"抄寫費用 "+price+" GP");assert.equal(row.referenceOnly,true);
+}
+const potions=api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&r.category==="藥水與藥劑");
+assert.equal(potions.length,1);
+assert(potions.every(r=>r.mode==="official"&&r.sourceLabel.includes("官方")&&!api.professionRecipes.some(x=>x.id===r.id)));
+assert.deepEqual(api.professionOfficialRecipes.map(r=>r.id).sort(),["srd52.antitoxin","srd52.backpack","srd52.ball-bearings","srd52.barding-breastplate","srd52.barding-chain-mail","srd52.barding-chain-shirt","srd52.barding-half-plate","srd52.barding-hide-armor","srd52.barding-leather-armor","srd52.barding-padded-armor","srd52.barding-plate-armor","srd52.barding-ring-mail","srd52.barding-scale-mail","srd52.barding-splint-armor","srd52.barding-studded-leather-armor","srd52.barrel","srd52.basket","srd52.battleaxe","srd52.bedroll","srd52.bell","srd52.blanket","srd52.blowgun","srd52.breastplate","srd52.bucket","srd52.bullseye-lantern","srd52.caltrops","srd52.chain","srd52.chain-mail","srd52.chain-shirt","srd52.chest","srd52.climbers-kit","srd52.component-pouch","srd52.costume","srd52.crossbow-bolt-case","srd52.crowbar","srd52.dagger","srd52.fine-clothes","srd52.flail","srd52.flask","srd52.glaive","srd52.glass-bottle","srd52.grappling-hook","srd52.greataxe","srd52.greatclub","srd52.greatsword","srd52.halberd","srd52.half-plate","srd52.healers-kit","srd52.heavy-crossbow","srd52.hide-armor","srd52.hooded-lantern","srd52.hunting-trap","srd52.ink","srd52.ink-pen","srd52.iron-pot","srd52.jug","srd52.lamp","srd52.lance","srd52.leather-armor","srd52.light-hammer","srd52.lock","srd52.longbow","srd52.magnifying-glass","srd52.manacles","srd52.map-scroll-case","srd52.maul","srd52.mirror","srd52.padded-armor","srd52.paper","srd52.plate-armor","srd52.portable-ram","srd52.potion-of-clairvoyance","srd52.potion-of-climbing","srd52.potion-of-diminution","srd52.potion-of-flying","srd52.potion-of-gaseous-form","srd52.potion-of-growth","srd52.potion-of-healing","srd52.potion-of-heroism","srd52.potion-of-invisibility","srd52.potion-of-invulnerability","srd52.potion-of-longevity","srd52.potion-of-mind-reading","srd52.potion-of-speed","srd52.potion-of-vitality","srd52.potion-of-water-breathing","srd52.pouch","srd52.quarterstaff","srd52.quiver","srd52.rations","srd52.ring-mail","srd52.robe","srd52.rope","srd52.scale-mail","srd52.shortsword","srd52.shovel","srd52.splint-armor","srd52.spyglass","srd52.studded-leather-armor","srd52.tent","srd52.travelers-clothes","srd52.waterskin","srd52.whip"]);
+assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly).length,12);
+assert.equal(new Set([...api.professionRecipes,...api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly)].map(r=>r.id)).size,219,"219 distinct recipes");
 assert(api.professionOfficialGearRecipes.every(r=>r.referenceOnly&&r.mode==="official"&&/官方/.test(r.sourceLabel)&&!api.professionRecipes.some(x=>x.id===r.id)),"gear reference-only, not craftable/tracked");
 assert.deepEqual(api.professionOfficialRecipes.find(r=>r.id==="srd52.antitoxin").tools,["草藥工具","釀酒工具"]);
-const plate=api.professionOfficialGearRecipes.find(r=>r.id==="srd52.plate-armor");
-assert.equal(plate.hours,1200);assert.equal(plate.materialSummary,"原料價值 750 GP");
+const plate=api.professionOfficialRecipes.find(r=>r.id==="srd52.plate-armor");
+assert.equal(plate.hours,1200);assert.equal(api.professionMaterials.find(m=>m.id===plate.ingredients[0].id).gpValue,750);
 const mids=new Set(api.professionMaterials.map(m=>m.id));
 assert.equal(mids.size,api.professionMaterials.length,"unique material ids");
 assert.equal(new Set(api.professionRecipes.map(r=>r.id)).size,api.professionRecipes.length,"unique recipe ids");
@@ -32,8 +130,9 @@ assert(house.recipes.every(r=>r.mode==="official"||["alchemy","cooking"].include
 assert(house.materials.length>=60);
 // General 2024 sees official only
 const general=api.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,recipes:api.professionRecipes,materials:api.professionMaterials});
-assert.deepEqual(general.recipes.map(r=>r.id).sort(),["srd52.antitoxin","srd52.potion-of-healing"]);
-assert.equal(general.materials.length,2);
+assert.deepEqual(general.recipes.map(r=>r.id).sort(),["srd52.antitoxin","srd52.backpack","srd52.ball-bearings","srd52.barding-breastplate","srd52.barding-chain-mail","srd52.barding-chain-shirt","srd52.barding-half-plate","srd52.barding-hide-armor","srd52.barding-leather-armor","srd52.barding-padded-armor","srd52.barding-plate-armor","srd52.barding-ring-mail","srd52.barding-scale-mail","srd52.barding-splint-armor","srd52.barding-studded-leather-armor","srd52.barrel","srd52.basket","srd52.battleaxe","srd52.bedroll","srd52.bell","srd52.blanket","srd52.blowgun","srd52.breastplate","srd52.bucket","srd52.bullseye-lantern","srd52.caltrops","srd52.chain","srd52.chain-mail","srd52.chain-shirt","srd52.chest","srd52.climbers-kit","srd52.component-pouch","srd52.costume","srd52.crossbow-bolt-case","srd52.crowbar","srd52.dagger","srd52.fine-clothes","srd52.flail","srd52.flask","srd52.glaive","srd52.glass-bottle","srd52.grappling-hook","srd52.greataxe","srd52.greatclub","srd52.greatsword","srd52.halberd","srd52.half-plate","srd52.healers-kit","srd52.heavy-crossbow","srd52.hide-armor","srd52.hooded-lantern","srd52.hunting-trap","srd52.ink","srd52.ink-pen","srd52.iron-pot","srd52.jug","srd52.lamp","srd52.lance","srd52.leather-armor","srd52.light-hammer","srd52.lock","srd52.longbow","srd52.magnifying-glass","srd52.manacles","srd52.map-scroll-case","srd52.maul","srd52.mirror","srd52.padded-armor","srd52.paper","srd52.plate-armor","srd52.portable-ram","srd52.potion-of-clairvoyance","srd52.potion-of-climbing","srd52.potion-of-diminution","srd52.potion-of-flying","srd52.potion-of-gaseous-form","srd52.potion-of-growth","srd52.potion-of-healing","srd52.potion-of-heroism","srd52.potion-of-invisibility","srd52.potion-of-invulnerability","srd52.potion-of-longevity","srd52.potion-of-mind-reading","srd52.potion-of-speed","srd52.potion-of-vitality","srd52.potion-of-water-breathing","srd52.pouch","srd52.quarterstaff","srd52.quiver","srd52.rations","srd52.ring-mail","srd52.robe","srd52.rope","srd52.scale-mail","srd52.shortsword","srd52.shovel","srd52.splint-armor","srd52.spyglass","srd52.studded-leather-armor","srd52.tent","srd52.travelers-clothes","srd52.waterskin","srd52.whip"]);
+assert.equal(general.materials.length,103);
+assert.equal(general.recipes.find(r=>r.id==="srd52.iron-pot").english,"Iron Pot");
 // Custom-output craft plan (cooking) deducts atomically
 const stew=api.professionRecipes.find(r=>r.id==="house.recipe.game-stew");
 const gear={professionMaterials24:Object.fromEntries(stew.ingredients.map(i=>[i.id,i.quantity]))};
@@ -43,4 +142,75 @@ assert(plan.ok,JSON.stringify(plan));assert.equal(plan.output.kind,"custom");ass
 const anti=api.professionRecipes.find(r=>r.id==="srd52.antitoxin");
 const plan2=api.planProfessionCraft({ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:{"srd52.raw-materials.antitoxin":1}},recipeId:anti.id,toolProficiencies:["草藥工具"],heldTools:["草藥工具"],timeConfirmed:true,completedHours:40});
 assert(plan2.ok&&plan2.output.name==="解毒劑",JSON.stringify(plan2));
+// Promote three already indexed SRD equipment recipes; one canonical ID each.
+for(const [slug,tool,weight] of [["backpack","皮匠工具",5],["barrel","木匠工具",70],["iron-pot","鐵匠工具",10],["glass-bottle","玻璃工具",2],["crowbar","鐵匠工具",5],["grappling-hook","鐵匠工具",4],["manacles","修補工具",6],["shovel","修補工具",5],["travelers-clothes","織布工具",4],["tent","織布工具",20]]){
+ const id="srd52."+slug,r=api.professionRecipes.find(x=>x.id===id);
+ assert(r&&!r.referenceOnly,id);assert.equal(r.hours,8);assert.deepEqual(r.tools,[tool]);
+ assert.equal(r.output.weightLb,weight);assert.equal(r.output.kind,"custom");
+ const mid=r.ingredients[0].id;
+ assert.equal(api.professionMaterials.find(x=>x.id===mid).gpValue,1);
+ assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1);
+ const args={ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:{[mid]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:8};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ assert.equal(api.planProfessionCraft({...args,completedHours:7}).reason,"time-confirmation-required");
+ const done=api.planProfessionCraft(args);assert(done.ok);assert.equal(done.output.weightLb,weight);assert.deepEqual(done.gear.professionMaterials24,{});
+}
+// SRD pp.95–103: variable price, hours, weight. Multi-hour logging preserves exact work and material guards.
+for(const [slug,tool,weight,gp,hours] of [["ink","書法工具",0,5,8],["lock","修補工具",1,5,8],["bullseye-lantern","修補工具",2,5,8],["magnifying-glass","玻璃工具",0,50,80],["spyglass","玻璃工具",1,500,800]]){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(r&&r.hours===hours,id);assert.deepEqual(r.tools,[tool]);assert.equal(r.output.weightLb,weight);
+ const mid=r.ingredients[0].id,m=api.professionMaterials.find(x=>x.id===mid);
+ assert.equal(m.gpValue,gp);assert(m.name.includes(String(gp)+" GP"));
+ assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1);
+ const args={ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:{[mid]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:hours};
+ assert.equal(api.planProfessionCraft({...args,completedHours:hours-1}).reason,"time-confirmation-required");
+ const job=api.updateProfessionWork(args,"start");assert.equal(job.professionWork24[id],0);
+ const work={...args,gear:job};
+ for(const invalid of [0,-1,1.5,hours+1,"8",NaN])assert.equal(api.updateProfessionWork({...work,loggedHours:invalid},"hours"),null);
+ assert.equal(api.updateProfessionWork({...work,heldTools:[],loggedHours:hours},"hours"),null);
+ const partial=api.updateProfessionWork({...work,loggedHours:hours-1},"hours");assert(partial);assert.equal(partial.professionWork24[id],hours-1);assert.equal(partial.professionMaterials24[mid],1);
+ assert.equal(api.updateProfessionWork({...work,gear:partial,loggedHours:2},"hours"),null);
+ assert.equal(api.finishProfessionWork({...work,gear:partial}).reason,"work-incomplete");
+ const full=api.updateProfessionWork({...work,gear:partial,loggedHours:1},"hours");assert.equal(full.professionWork24[id],hours);
+ const done=api.finishProfessionWork({...work,gear:full});assert(done.ok);assert.deepEqual(done.gear.professionMaterials24,{});assert.deepEqual(done.gear.professionHistory24,[{recipeId:id,hours,quantity:1}]);
+}
+// SRD 206–207,235–236: these grant effects, not casting a spell.
+for(const [slug,hours,gp,rarity] of [["climbing",20,25,"common"],["growth",40,100,"uncommon"],["water-breathing",40,100,"uncommon"],["clairvoyance",200,1000,"rare"],["diminution",200,1000,"rare"],["gaseous-form",200,1000,"rare"],["heroism",200,1000,"rare"],["invisibility",200,1000,"rare"],["invulnerability",200,1000,"rare"],["mind-reading",200,1000,"rare"],["flying",500,10000,"veryRare"],["longevity",500,10000,"veryRare"],["speed",500,10000,"veryRare"],["vitality",500,10000,"veryRare"]]){
+ const id="srd52.potion-of-"+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(r);assert.equal(r.hours,hours);assert.equal(r.rarity,rarity);assert.deepEqual(r.skills,["奧秘"]);assert.equal(r.output.id,"potion-of-"+slug+"|xdmg");assert.equal(r.output.kind,"magic");
+ const mid=r.ingredients[0].id;assert.equal(api.professionMaterials.find(x=>x.id===mid).gpValue,gp);
+ const args={ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:{[mid]:1}},recipeId:id,skillProficiencies:["奧秘"],toolProficiencies:["草藥工具"],heldTools:["草藥工具"],timeConfirmed:true,completedHours:hours};
+ assert.equal(api.planProfessionCraft({...args,skillProficiencies:[]}).reason,"skill-required");
+ assert.equal(api.updateProfessionWork({...args,skillProficiencies:[]},"start"),null);
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ assert.equal(api.planProfessionCraft({...args,completedHours:hours-1}).reason,"time-confirmation-required");
+ const done=api.planProfessionCraft(args);assert(done.ok);assert.equal(done.outputId,r.output.id);assert.deepEqual(done.gear.professionMaterials24,{});
+ const houseArgs={...args,profile:api.PROFILE,selection:{primary:"cooking",secondary:"gathering"}};assert(api.planProfessionCraft(houseArgs).ok,"official magic item has no house rank prerequisite");
+}
+// SRD pp.92–94,103: normal armor uses native equip ids, no fake shop payment.
+for(const [slug,canonical,tool,gp] of [["leather-armor","皮甲","皮匠工具",10],["hide-armor","獸皮甲","皮匠工具",10],["chain-shirt","鍊甲衫","鐵匠工具",50],["scale-mail","鱗甲","鐵匠工具",50],["breastplate","胸甲","鐵匠工具",400],["half-plate","半身板甲","鐵匠工具",750],["ring-mail","環甲","鐵匠工具",30],["splint-armor","板條甲","鐵匠工具",200],["plate-armor","全身板甲","鐵匠工具",1500]]){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id),material=api.professionMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(r.output.kind,"equipment");assert.equal(r.output.id,"a:"+canonical);assert.deepEqual(r.tools,[tool]);assert.equal(r.hours,Math.ceil(gp/10)*8);assert.equal(material.gpValue,gp/2);
+ const args={ruleset:"2024",gear:{professionMaterials24:{[material.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:r.hours,totalLevel:1,proficiencyBonus:2};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ const done=api.planProfessionCraft(args);assert(done.ok);assert.equal(done.outputId,"a:"+canonical);assert.deepEqual(done.gear.professionMaterials24,{});
+}
+for(const [slug,name,english,tools,price,coin] of [["dagger", "匕首", "Dagger", ["鐵匠工具"], 2, "GP"], ["light-hammer", "輕錘", "Light Hammer", ["鐵匠工具"], 2, "GP"], ["battleaxe", "戰斧", "Battleaxe", ["鐵匠工具"], 10, "GP"], ["flail", "連枷", "Flail", ["鐵匠工具"], 10, "GP"], ["glaive", "長柄斧", "Glaive", ["鐵匠工具"], 20, "GP"], ["greataxe", "巨斧", "Greataxe", ["鐵匠工具"], 30, "GP"], ["greatsword", "巨劍", "Greatsword", ["鐵匠工具"], 50, "GP"], ["halberd", "戟", "Halberd", ["鐵匠工具"], 20, "GP"], ["lance", "騎槍", "Lance", ["鐵匠工具"], 10, "GP"], ["maul", "巨錘", "Maul", ["鐵匠工具"], 10, "GP"], ["shortsword", "短劍", "Shortsword", ["鐵匠工具"], 10, "GP"], ["heavy-crossbow", "重弩", "Heavy Crossbow", ["木雕工具"], 50, "GP"], ["longbow", "長弓", "Longbow", ["木雕工具"], 50, "GP"], ["blowgun", "吹箭筒", "Blowgun", ["木雕工具"], 10, "GP"], ["whip", "鞭", "Whip", ["皮匠工具"], 2, "GP"], ["greatclub", "巨棒", "Greatclub", ["木匠工具", "木雕工具"], 2, "SP"], ["quarterstaff", "木杖", "Quarterstaff", ["木匠工具", "木雕工具"], 2, "SP"]]){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id),m=api.professionMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(r.output.id,"w:"+name);assert.equal(r.output.kind,"equipment");assert.deepEqual(r.tools,tools);assert.equal(r.hours,Math.ceil(price/(coin==="SP"?100:10))*8);assert.equal(m.gpValue,price/(coin==="SP"?20:2));assert(m.name.includes(price/2+" "+coin));
+ for(const tool of tools){
+  const args={ruleset:"2024",gear:{professionMaterials24:{[m.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:r.hours,totalLevel:1,proficiencyBonus:2};
+  assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+  assert.equal(api.planProfessionCraft({...args,completedHours:r.hours-1}).reason,"time-confirmation-required");
+  const done=api.planProfessionCraft(args);assert(done.ok);assert.equal(done.outputId,"w:"+name);assert.deepEqual(done.gear.professionMaterials24,{});
+ }
+}
+for(const [slug,name,english,profession,tool,weight,effect,price,coin] of [["paper", "紙", "Paper", "crafting", "鍊金工具", 0, "一張約可手寫250字；由GM裁定。", 2, "SP"], ["portable-ram", "便攜式攻城槌", "Portable Ram", "crafting", "木匠工具", 35, "遊戲內破門的力量檢定有專屬加值，可由另一名角色協助；由GM裁定，不自動改變角色數值。", 4, "GP"], ["waterskin", "水袋", "Waterskin", "crafting", "皮匠工具", 5, "容量4品脫；資料列重量為裝滿時5磅。製作不會登記水量，實際負重可由玩家調整。", 2, "SP"], ["flask", "扁瓶", "Flask", "crafting", "修補工具", 1, "容量1品脫；由GM裁定。", 2, "CP"], ["basket", "籃子", "Basket", "crafting", "織布工具", 2, "容量40磅且不超過2立方呎；由GM裁定。", 4, "SP"], ["ink-pen", "墨水筆", "Ink Pen", "crafting", "木雕工具", 0, "配合墨水書寫或繪畫。", 2, "CP"], ["jug", "陶壺", "Jug", "crafting", "陶匠工具", 4, "容量1加侖；由GM裁定。", 2, "CP"]]){
+ const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id),m=api.professionMaterials.find(x=>x.id===r.ingredients[0].id);
+ assert.equal(r.output.name,name);assert.equal(r.output.kind,"custom");assert.equal(r.output.weightLb,weight);assert.deepEqual(r.tools,[tool]);assert.equal(r.hours,8);assert.equal(m.gpValue,price/({GP:2,SP:20,CP:200}[coin]));assert(m.name.includes(price/2+" "+coin));
+ const args={ruleset:"2024",gear:{professionMaterials24:{[m.id]:1}},recipeId:id,toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:8,totalLevel:1,proficiencyBonus:2};
+ assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
+ assert.equal(api.planProfessionCraft({...args,completedHours:7}).reason,"time-confirmation-required");
+ const done=api.planProfessionCraft(args);assert(done.ok);assert.deepEqual(done.gear.professionMaterials24,{});
+}
 console.log("PASS craft mass catalog",api.professionRecipes.length,"recipes",api.professionMaterials.length,"materials",byProf,byRarity,byMode);

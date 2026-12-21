@@ -130,6 +130,51 @@ async function checkSteedPlayerPath(browser,width){
   console.log("PASS visible Find Steed import, sheet parity, HP, navigation and reload "+width+"px");
  }finally{await page.close();}
 }
+async function checkWildShapePlayerPath(browser,width){
+ const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+ page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+ try{
+  await page.goto(process.env.QA_URL||pathToFileURL(path.join(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.CreatureImport5R&&typeof go==="function");
+  await require("./enter-expert-creator.cjs")(page);
+  const wolf="wolf|xmm";
+  await page.evaluate(()=>{
+   S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="德魯伊");S.level=3;S.classLevels={德魯伊:3};
+   S.sub=PROG_2024["德魯伊"].subs.findIndex(x=>x.n==="月亮結社");S.classSubs={};
+   S.base={str:10,dex:12,con:14,int:10,wis:16,cha:10};S.bg=null;S.sp=null;S.asi={};S.asiByClass={};S.creatureLibrary={wildShape:[],mounts:[],summons:[]};S.familiar=null;
+   document.getElementById("fName").value="QA Moon Druid";go(11);
+  });
+  await page.locator('#psCreatures [data-ps-action="creatureImport"]').click();
+  const add=page.locator('[data-ci-import="wildShape"][data-ci-id="'+wolf+'"]').first();
+  await add.click();
+  const sheet=page.locator('#ciSheet .ci-card[data-ci-kind="wildShape"][data-ci-id="'+wolf+'"]');
+  if(!(await sheet.evaluate(el=>el.open)))await sheet.locator(":scope > summary").click();
+  const summary=sheet.locator("[data-ci-wild-reference]");
+  const actual=await page.evaluate(()=>({wis:finalScore("wis"),id:S.id}));
+  assert.equal(actual.wis,16);assert(actual.id);
+  assert.match(await summary.innerText(),/獸形 AC：16/);
+  assert.match(await summary.innerText(),/臨時 HP：9/);
+  await page.locator("#stepNav .nav-primary button").filter({hasText:"跑團狀態"}).click();
+  const card=page.locator('#psCreatures .psc-card[data-psc-kind="wildShape"][data-psc-id="'+wolf+'"]');
+  assert.equal(await card.locator("[data-ci-wild-reference]").textContent(),await summary.textContent());
+  assert.equal(await card.locator("[data-psc-op]").count(),0);
+  const identity=await page.evaluate(()=>({id:S.id,ref:serialize().creatureLibrary.wildShape,oldHP:S.play.hp,oldTHP:S.play.thp}));
+  assert.equal(identity.id,actual.id);assert(identity.ref.includes(wolf));
+  assert.match(await page.evaluate(()=>classResources().find(x=>x.k==="ws").effect),/三倍德魯伊等級/);
+  const health=await page.evaluate(()=>{S.play.thp=9;go(11);return {hp:S.play.hp,thp:S.play.thp,old:JSON.stringify(S.play.creatureHp||{})};});
+  await page.locator('#playStatusBody [data-ps-action="damage1"]').click();
+  const after=await page.evaluate(()=>({hp:S.play.hp,thp:S.play.thp,old:JSON.stringify(S.play.creatureHp||{})}));
+  assert.deepEqual(after,{...health,thp:8},"original damage action consumes real player THP, without a second pool");
+  await page.evaluate(()=>{S.sub=null;S.level=4;S.classLevels={德魯伊:4};go(11);});
+  assert.doesNotMatch(await page.evaluate(()=>classResources().find(x=>x.k==="ws").effect),/三倍/);
+  assert.match(await card.locator("[data-ci-wild-reference]").innerText(),/獸形 AC：12/);
+  assert.match(await card.locator("[data-ci-wild-reference]").innerText(),/臨時 HP：4/);
+  assert.equal(await card.locator("[data-psc-op]").count(),0);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  assert.deepEqual(errors,[]);
+  console.log("PASS actual Moon/normal wolf import and card AC/THP, no duplicate pool "+width+"px");
+ }finally{await page.close();}
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
  try{
@@ -144,7 +189,7 @@ async function checkSteedPlayerPath(browser,width){
    await page.goto(target.href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.ShopGearLink5R&&typeof go==="function");
    const loaded=await page.evaluate(()=>[...document.scripts].map(x=>x.src).filter(Boolean));
-   for(const [asset,version] of [["creature-import-5r.js","20261208-condition-cards"],["play-status-creatures-5r.js","20261207-summon-ref-v4"],["shop-gear-link-5r.js","20261205-creature-sheet-parity-v1"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
+   for(const [asset,version] of [["creature-import-5r.js","20261221-wildshape-ref-v1"],["play-status-creatures-5r.js","20261221-wildshape-ref-v1"],["shop-gear-link-5r.js","20261221-crafted-armor"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});
@@ -159,6 +204,7 @@ async function checkSteedPlayerPath(browser,width){
     S.classLevels={"遊俠":3};S.sub=PROG_2024["遊俠"].subs.findIndex(x=>x.n==="獸王");S.base={str:10,dex:14,con:14,int:10,wis:18,cha:10};
     S.classChoices2024={"遊俠":{primalBeast:(window.ZIZI_5R_CREATURES_ZH[land.id].nameZh)}};
     S.creatureLibrary={wildShape:[wild.id],mounts:[wild.id],summons:[{creatureId:summons.id,spell:"Summon Beast"}]};
+    S.play.creatureHp={["wildShape|"+wild.id]:{current:1}}; // historical erroneous reference HP; preserve, do not edit
     S.familiar={creatureId:wild.id,spirit:"fey",status:"present"};
     S.gear=S.gear||{};S.gear.purchases={"mkt:乘用馬":2};
     S.gear.shopMounts=[];
@@ -194,9 +240,8 @@ async function checkSteedPlayerPath(browser,width){
    await familiar.locator('[data-psc-op="set"]').click();
    assert.match(await familiar.locator(".psc-hp-label").innerText(),/0 \/ 2/);
    const wildShape=page.locator('.psc-card[data-psc-kind="wildShape"]');
-   await wildShape.locator("[data-psc-amount]").fill("1");
-   await wildShape.locator('[data-psc-op="damage"]').click();
-   assert.match(await wildShape.locator(".psc-hp-label").innerText(),/1 \/ 2/);
+   assert.equal(await wildShape.locator("[data-psc-op]").count(),0,"2024 wild shape is not a separate creature HP pool");
+   assert(await page.evaluate(id=>{const before=JSON.stringify(S.play);return !PlayStatusCreatures5R.adjust(S,"wildShape",id,"","damage",1)&&JSON.stringify(S.play)===before;},ids.wild),"direct legacy action must not mutate saved HP");
    const ordinaryMount=page.locator('.psc-card[data-psc-kind="mount"]');
    await ordinaryMount.locator("[data-psc-current]").fill("0");
    await ordinaryMount.locator('[data-psc-op="set"]').click();
@@ -241,7 +286,7 @@ async function checkSteedPlayerPath(browser,width){
    assert.deepEqual(errors,[]);
    console.log("PASS browser "+width+"px: actions, same-shape independent mounts, save roundtrip");
    await page.close();
-   if(width!==480)await checkSteedPlayerPath(browser,width);
+   if(width!==480){await checkSteedPlayerPath(browser,width);await checkWildShapePlayerPath(browser,width);}
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
