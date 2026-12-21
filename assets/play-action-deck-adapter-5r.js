@@ -835,7 +835,15 @@ function arrangePlayActionWorkspace(root){
  queueMicrotask(()=>{
   if(!root.isConnected||root.querySelector(".ps-unified-workspace")!==layout)return;
   const conditions=root.querySelector(".session-current");
-  if(conditions){if(slots.parentNode===rail)rail.insertBefore(conditions,slots);else rail.prepend(conditions);}
+  // Active conditions belong directly under the HUD so they stay on the
+  // first mobile screen; the turn tracker (266-320px tall on phones) must
+  // not push them below the fold.
+  if(conditions){
+   const hudNode=rail.querySelector(".ps-run-hud");
+   if(hudNode)hudNode.insertAdjacentElement("afterend",conditions);
+   else if(slots.parentNode===rail)rail.insertBefore(conditions,slots);
+   else rail.prepend(conditions);
+  }
   for(const selector of ["#psRest",".ps-undo-row"]){
    const item=root.querySelector(selector);
    if(item)rail.append(item);

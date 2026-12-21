@@ -1998,7 +1998,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=73a9e620024faabd"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=3d71cd2071d80bd3"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -10102,9 +10102,14 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
  arrangePlayActionWorkspace(root);
- // Keep active conditions, rest and Undo visible before potentially long spell/action decks.
+ // Keep active conditions directly under the HUD so they stay on the first
+ // mobile screen (the turn tracker must not push them below the fold), and
+ // rest/Undo visible before potentially long spell/action decks.
+ const conditionsNode=root.querySelector(".session-current");
+ const hudNode=root.querySelector(".ps-run-hud");
+ if(conditionsNode&&hudNode)hudNode.insertAdjacentElement("afterend",conditionsNode);
  let primaryAnchor=root.querySelector(".ps-jump-nav");
- for(const selector of [".session-current",".ps-rest-shortcuts",".ps-undo-row"]){
+ for(const selector of [".ps-rest-shortcuts",".ps-undo-row"]){
   const section=root.querySelector(selector);
   if(primaryAnchor&&section){primaryAnchor.insertAdjacentElement("afterend",section);primaryAnchor=section;}
  }

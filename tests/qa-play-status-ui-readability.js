@@ -11,10 +11,10 @@ assert(indexSource.includes("assets/play-action-deck-adapter-5r.js?v="+fingerpri
 assert(indexSource.includes("assets/play-status-ui-polish.css?v="+fingerprint("assets/play-status-ui-polish.css")),"play status polish cache fingerprint matches source");
 assert(indexSource.includes("assets/play-status-undo-5r.js?v="+fingerprint("assets/play-status-undo-5r.js")),"play status Undo cache fingerprint matches source");
 const url=pathToFileURL(path.join(root,"index.html")).href;
-const output="D:\\Tools\\zizi-ai-runtime\\trpg-playercheet-qa\\play-status-ui-20261215";
+const output=process.env.PLAY_STATUS_UI_QA_DIR||path.join(root,"tmp","qa-artifacts","play-status-ui-20261215");
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM,headless:true});
  try{
   for(const width of [320,390,480,1440]){
    const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1});
@@ -417,7 +417,11 @@ fs.mkdirSync(output,{recursive:true});
    await page.waitForTimeout(20);
    assert(!errors.some(message=>message.includes("contains")&&message.includes("Node")),"missing legacy jump target must fail closed");
    if(width>=1280){
-    await page.evaluate(()=>window.scrollTo(0,document.querySelector("#psRunNotes").offsetTop/2));
+    // Scroll into the middle of the workspace so the rail is pinned under
+    // the sticky nav (near the workspace end it legitimately scrolls away
+    // with its parent, which is not the pinned state under test).
+    await page.evaluate(()=>{const ws=document.querySelector(".ps-unified-workspace");window.scrollTo({top:scrollY+ws.getBoundingClientRect().top+400,behavior:"instant"})});
+    await page.waitForTimeout(150);
     const pinned=await rail.evaluate(el=>{
      const nav=document.querySelector(".ps-jump-nav");
      return {position:getComputedStyle(el).position,top:el.getBoundingClientRect().top,navBottom:nav.getBoundingClientRect().bottom,bottom:el.getBoundingClientRect().bottom,height:innerHeight};

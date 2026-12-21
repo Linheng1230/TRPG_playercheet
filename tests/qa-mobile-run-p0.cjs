@@ -147,7 +147,7 @@ async function actions(browser) {
 }
 
 (async()=>{
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM,headless:true});
  let status="FAIL",message="";
  try{
    await responsive(browser);
