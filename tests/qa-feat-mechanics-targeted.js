@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),{chromium}=require('playwright');
 (async()=>{
- const b=await chromium.launch({headless:true,channel:'chrome'});
+ const b=await chromium.launch({headless:true,...(process.env.CI?{channel:'chrome'}:{})});
  try{const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.QA_URL||'http://127.0.0.1:18773/index.html',{waitUntil:'networkidle'});
  const out=await p.evaluate(()=>{
   S.ruleset='2024';syncRulesetUI();
@@ -21,7 +21,7 @@ const assert=require('assert'),{chromium}=require('playwright');
  assert.equal(out.before.str,1);
  assert.equal(out.after.str,1);
  assert.equal(out.base,out.score);
- assert.equal(out.legacyCount,52);assert.equal(out.reference,116); // 65 PHB + 51 expansion
+ assert.equal(out.legacyCount,52);assert.equal(out.reference,125); // 65 PHB + 60 expansion
  assert.deepStrictEqual(errors,[]);
  console.log(JSON.stringify({pass:true,originChoices:out.originDefs.length,extraChoiceGates:out.featChoiceCases.length,featStrengthBonus:out.before.str,jsonRoundtrip:true,legacyAliases:out.legacyCount,referenceEntries:out.reference}));
  }finally{await b.close()}

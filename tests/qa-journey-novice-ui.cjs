@@ -448,7 +448,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  assert.equal(await stealth.getAttribute("data-sd-expr"),"1d20+1","DEX 13 (+1), without Stealth proficiency");
  if(width<700){
   const source=loc('#psSkills details.skill-source:has(summary[aria-label="運動加值來源"])');
-  assert.equal(await source.evaluate(el=>el.open),false,"skill breakdown starts collapsed");
+  assert.equal(await source.evaluate(el=>el.open),false,"play skill breakdown starts collapsed (short-phone reachability); final sheet is resident");
   const sourceToggle=source.locator("summary");
   assert(await sourceToggle.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),"skill source has a phone-size target");
   await sourceToggle.click();

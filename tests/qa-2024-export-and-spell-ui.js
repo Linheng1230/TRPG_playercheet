@@ -34,7 +34,7 @@ const output = path.resolve("tmp/qa-2024-export.pdf");
     document.getElementById("fName").value = "QA-2024";
     update();
   });
-  const downloadPromise = page.waitForEvent("download");
+  const downloadPromise = page.waitForEvent("download",{timeout:90000});
   await page.evaluate(() => exportOfficialCharacterSheet());
   const download = await downloadPromise; await download.saveAs(output);
   await browser.close();

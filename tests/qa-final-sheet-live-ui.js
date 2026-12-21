@@ -96,8 +96,7 @@ async function runCase(browser,{ruleset,width,height}){
  assert.deepEqual(glanceLabels.slice(6),["法術豁免 DC","法術攻擊命中"],"two new casting values projected into existing sheet");
  const mods=await sheet.locator(".fs-abrow .am").allInnerTexts();
  assert(mods.every(v=>v!=="—"),"ability modifiers should not be blank");
- await sheet.locator(".fs-abrow .ab-source").first().locator("summary").click();
- assert(await sheet.locator(".fs-abrow .ab-source").first().evaluate(el=>el.open),"source breakdown opens via click");
+ assert(await sheet.locator(".fs-abrow .ab-source").first().evaluate(el=>el.open),"source breakdown is resident (default open)");
  await page.locator('#finalJumpNav [data-sheet-jump="equipment"]').click();
  assert.equal(await page.locator("#finalJumpNav [aria-current='location']").getAttribute("data-sheet-jump"),"equipment");
  const acBefore=Number((await sheet.locator(".fs-statrow .stat-box").nth(1).locator(".sv").innerText()).trim());

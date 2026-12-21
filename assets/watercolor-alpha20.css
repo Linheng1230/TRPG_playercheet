@@ -561,7 +561,7 @@ body.wcs-inner .step-panel:is(
     width:24px;height:24px;flex-basis:24px;
   }
   body.wcs-inner #finalJumpNav button[aria-current="location"] {
-    color:#fff4df;border:1px solid #e1c28b;border-bottom:3px solid #d7ac6f;
+    color:#fff4df;border:1px solid #e1c28b;border-left-width:5px;border-bottom:3px solid #d7ac6f;
     background:linear-gradient(160deg,#965b4c,#733e36)!important;
     border-radius:5px 5px 14px 14px;
     box-shadow:inset 0 0 0 2px #be946a,0 2px 5px #3e2d20a0;

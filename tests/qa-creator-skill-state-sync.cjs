@@ -102,7 +102,7 @@ async function values(page){
    assert(await skill("奧秘").isDisabled());assert(await skill("察覺").isDisabled());
    await page.locator("#stepNav .nav-primary").getByText("角色卡",{exact:true}).click();
    const source=page.locator('#finalSheet summary[aria-label="奧秘加值來源"]');
-   await source.click();assert(await source.locator("..").evaluate(el=>el.open));
+   assert(await source.locator("..").evaluate(el=>el.open),"skill source resident by default");
    const breakdown=await source.locator("..").innerText();assert(breakdown.includes("智力 +1")&&breakdown.includes("熟練 +2"));
    if(edition==="2024")assert(breakdown.includes("原初職能：術師 +5"));
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));

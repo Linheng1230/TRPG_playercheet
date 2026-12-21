@@ -88,6 +88,8 @@ async function makeCharacter(page,ruleset,cls){
      inputs,
      printRootDisplay:getComputedStyle(root).display,
      navKeys:[...nav.querySelectorAll("[data-sheet-jump]")].map(x=>x.dataset.sheetJump),
+     navColors:[...nav.querySelectorAll("[data-sheet-jump]")].map(x=>getComputedStyle(x).borderLeftColor),
+     navBorderWidths:[...nav.querySelectorAll("[data-sheet-jump]")].map(x=>getComputedStyle(x).borderLeftWidth),
      topOverflow:document.documentElement.scrollWidth-innerWidth,
      cardWidth:root.getBoundingClientRect().width,
      navCount:document.querySelectorAll("#finalJumpNav").length
@@ -104,7 +106,7 @@ async function makeCharacter(page,ruleset,cls){
     assert(el.score.includes(String(v.score??"—")),"score must remain visible");
     assert(el.save.includes(v.save),"saving throw must remain visible");
     assert(el.detail.includes(v.breakdown),"all modifier source rules must remain accessible");
-    assert(!el.detailOpen,"do not expand all six breakdowns by default");
+    assert(el.detailOpen,"bonus source breakdown resident by default");
     assert(el.modPx>=28,"modifier must be prominent "+width+": "+JSON.stringify(el));
    }
    assert(ui.firstSectionPx>=15.5,"character features main text >=15.5px");
@@ -119,9 +121,10 @@ async function makeCharacter(page,ruleset,cls){
    assert.deepEqual(ui.buttons.filter(x=>x.step).map(x=>x.step),["11","5"]);
    assert(ui.navKeys.includes("spells")&&ui.navKeys.includes("equipment")&&ui.navKeys.includes("skills"),"existing section nav retained");
    assert.equal(ui.navCount,1,"no second section nav created");
+   assert(new Set(ui.navColors).size>=3,"chapter nav color bookmarks render: "+JSON.stringify(ui.navColors));
+   assert(ui.navBorderWidths.every(w=>parseFloat(w)>=5),"bookmark color edge width "+JSON.stringify(ui.navBorderWidths));
    assert(ui.topOverflow<=2,"no page overflow "+width+" "+JSON.stringify(ui));
-   await page.locator("#finalSheet .ab-source").first().locator("summary").click();
-   assert(await page.locator("#finalSheet .ab-source").first().evaluate(el=>el.open),"touch/keyboard ability source accessible");
+   assert(await page.locator("#finalSheet .ab-source").first().evaluate(el=>el.open),"ability source breakdown resident by default");
    const exportMenu=page.locator(".step-panel[data-step='7'] .fs-export-options");
    await exportMenu.locator("summary").click();
    assert(await exportMenu.evaluate(el=>el.open),"other export menu opens");

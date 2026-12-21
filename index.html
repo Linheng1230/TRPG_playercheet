@@ -539,6 +539,13 @@ textarea.fs-ta.tall{min-height:156px}
 .final-jump-nav button:hover,.final-jump-nav button:focus-visible{
  background:#50382e;border-color:#a98567;color:#fff3df}
 .final-jump-nav button[aria-current="location"]{background:#78443b;border-color:#bc846b;color:#fff5e5}
+/* 彩色書籤（章節導覽）：與跑團快速導覽同一語意色，文字標籤仍為主要辨識。 */
+.final-jump-nav button{border-left:5px solid #b8a083}
+.final-jump-nav button[data-sheet-jump="overview"],.final-jump-nav button[data-sheet-jump="attributes"],.final-jump-nav button[data-sheet-jump="skills"]{border-left-color:var(--lapis)}
+.final-jump-nav button[data-sheet-jump="class"],.final-jump-nav button[data-sheet-jump="species"],.final-jump-nav button[data-sheet-jump="spells"]{border-left-color:#6b4a8a}
+.final-jump-nav button[data-sheet-jump="equipment"]{border-left-color:var(--gold)}
+.final-jump-nav button[data-sheet-jump="notes"]{border-left-color:var(--ok)}
+.final-jump-nav button[data-sheet-jump="familiar"],.final-jump-nav button[data-sheet-jump="creatures"]{border-left-color:var(--danger)}
 .final-jump-nav button:focus-visible{outline:2px solid #fff5e5;outline-offset:-3px}
 @media(max-width:620px){
  .final-jump-nav{margin-left:0;margin-right:0;padding:4px 5px;gap:2px}
@@ -757,12 +764,12 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 }
 .ps-jump-scroll button:hover,.ps-jump-scroll button:focus-visible{background:#e8d3a9;outline:2px solid #9a6029;outline-offset:1px}
 /* 彩色書籤：沿用站內語意色（硃砂=行動、青金石=檢定、銅綠=休息/生命、紫=法術/特性），文字標籤仍為主要辨識。 */
-.ps-jump-scroll button{border-left:5px solid #b8a083}
-.ps-jump-scroll button[data-ps-jump="psActions"]{border-left-color:var(--gold)}
-.ps-jump-scroll button[data-ps-jump="psSkills"],.ps-jump-scroll button[data-ps-jump="psSavingThrows"],.ps-jump-scroll button[data-ps-jump="psStats"]{border-left-color:var(--lapis)}
-.ps-jump-scroll button[data-ps-jump="psSlots"],.ps-jump-scroll button[data-ps-jump="psFeatures"],.ps-jump-scroll button[data-ps-jump="psSpeciesFeatures"],.ps-jump-scroll button[data-ps-jump="psSelectedFeats"]{border-left-color:#6b4a8a}
-.ps-jump-scroll button[data-ps-jump="psRest"],.ps-jump-scroll button[data-ps-jump="psLife"],.ps-jump-scroll button[data-ps-jump="psResources"]{border-left-color:var(--ok)}
-.ps-jump-scroll button[data-ps-jump="psCurrentConditions"],.ps-jump-scroll button[data-ps-jump="psDeath"]{border-left-color:var(--danger)}
+.ps-root .ps-jump-scroll button{border-left:5px solid #b8a083}
+.ps-root .ps-jump-scroll button[data-ps-jump="psActions"]{border-left-color:var(--gold)}
+.ps-root .ps-jump-scroll button[data-ps-jump="psSkills"],.ps-root .ps-jump-scroll button[data-ps-jump="psSavingThrows"],.ps-root .ps-jump-scroll button[data-ps-jump="psStats"]{border-left-color:var(--lapis)}
+.ps-root .ps-jump-scroll button[data-ps-jump="psSlots"],.ps-root .ps-jump-scroll button[data-ps-jump="psFeatures"],.ps-root .ps-jump-scroll button[data-ps-jump="psSpeciesFeatures"],.ps-root .ps-jump-scroll button[data-ps-jump="psSelectedFeats"]{border-left-color:#6b4a8a}
+.ps-root .ps-jump-scroll button[data-ps-jump="psRest"],.ps-root .ps-jump-scroll button[data-ps-jump="psLife"],.ps-root .ps-jump-scroll button[data-ps-jump="psResources"]{border-left-color:var(--ok)}
+.ps-root .ps-jump-scroll button[data-ps-jump="psCurrentConditions"],.ps-root .ps-jump-scroll button[data-ps-jump="psDeath"]{border-left-color:var(--danger)}
 .ps-jump-target,#psCreatures{scroll-margin-top:calc(var(--ps-jump-top,80px) + var(--ps-jump-height,64px) + 16px)}
 .ps-hero{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:#342722;color:#fff4db;border-radius:10px;margin-bottom:12px}
 .ps-hero h3{margin:0;color:#fff4db;font-size:clamp(19px,4vw,24px);min-width:0;overflow-wrap:anywhere}
@@ -1482,10 +1489,10 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/final-sheet-ux-5r.css?v=20261114-sheet-c1">
 <link rel="stylesheet" href="assets/watercolor-inner-unification.css?v=1af8d029d0f650f7">
 <link rel="stylesheet" href="assets/illustrated-watercolor-ui.css?v=20261117-pr50-tag13">
-<link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261126-folio-v5b-font-safe">
+<link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261221-bookmark">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
-<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=20261220-bonus-source">
+<link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=7e334a49945cc837">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
@@ -1986,7 +1993,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=20261220-bonus-source"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=ee21186814b12e6d"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -6726,8 +6733,8 @@ function skillCheckDetails(sk){
  return {total:parts.reduce((a,b)=>a+b.amount,0),parts,trained,expert};
 }
 function skillCheckTotal(sk){return skillCheckDetails(sk)?.total??null}
-function skillSourceDetailsHTML(label,breakdown){
- return breakdown?`<details class="skill-source"><summary aria-label="${escFeatureHTML(label)}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:"";
+function skillSourceDetailsHTML(label,breakdown,resident=true){
+ return breakdown?`<details class="skill-source"${resident?" open":""}><summary aria-label="${escFeatureHTML(label)}加值來源">來源</summary><div>${escFeatureHTML(breakdown)}</div></details>`:"";
 }
 function initiativeDetails(){
  const v=finalScore("dex");if(v==null)return null;
@@ -9975,7 +9982,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     const label=S.ruleset==="2024"?displayName5R("skills",sk.n):sk.n;
     const parts=info?.parts.map(x=>x.label+" "+fmt(x.amount))||[];
     if(info&&value!==info.total)parts.push("力竭 "+fmt(value-info.total));
-    return `<div class="ps-line" data-ps-skill-key="${safe(sk.n)}"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "))}</div>`;
+    return `<div class="ps-line" data-ps-skill-key="${safe(sk.n)}"><span>${safe(label)}（${safe(ABN[sk.a])}）</span>${value==null?"—":creatorDiceD20(value,label+"檢定",fmt(value))}${skillSourceDetailsHTML(label,parts.join(" · "),false)}</div>`;
    }).join("")}
   </details>
   <details id="psStats" class="ps-secondary-stats"><summary>進階數值速查（先攻、熟練、被動、AC 與來源）</summary><div class="ps-stats">${summary}</div></details>
@@ -12047,7 +12054,7 @@ function renderFinal(){
      <div class="am" aria-label="${a.n}調整值 ${f!=null?fmt(mod(f)):"尚未設定"}">${creatorDiceD20(f!=null?mod(f):null,a.n+"檢定",f!=null?fmt(mod(f)):"—")}</div>
      <div class="as as-score">屬性值 ${f??"—"}</div>
      <div class="as as-save">豁免 ${creatorDiceD20(saveTotal(a.k),a.n+"豁免",sv)}${saveProf?" · 熟練":""}</div>
-     <details class="ab-source"><summary>加值來源</summary><div class="ab-breakdown">${escFeatureHTML(abilityScoreBreakdown(a.k))}</div></details>
+     <details class="ab-source" open><summary>加值來源</summary><div class="ab-breakdown">${escFeatureHTML(abilityScoreBreakdown(a.k))}</div></details>
     </div>`;
  }).join("")}</div>`;
  html+=`<div class="fs-cols"><div>`;

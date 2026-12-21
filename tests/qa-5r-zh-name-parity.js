@@ -3,7 +3,7 @@ const assert=require("assert");
 const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();return JSON.stringify(aa)===JSON.stringify(bb)?null:{have:aa,want:bb}};
 (async()=>{
  let b;try{
-  b=await chromium.launch({headless:true,channel:"chrome"});
+  b=await chromium.launch({headless:true,...(process.env.CI?{channel:"chrome"}:{})});
   const p=await b.newPage({viewport:{width:1440,height:900}});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html")+"?zh-name-parity=1",{waitUntil:"networkidle"});
@@ -12,7 +12,7 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
    const c=globalThis.ZIZI_5R_CANONICAL_NAMES||{},m=globalThis.ZIZI_5R_NAME_MIGRATIONS||{};
    const vals=o=>Object.values(o||{});
    const byType=t=>Object.entries(c.optionalFeatures||{}).filter(([,v])=>(v.featureType||[]).includes(t)).map(([,v])=>v.zh);
-   // Canonical snapshot is PHB2024 only (75); expansion feats (Faerun/Doki, 51)
+   // Canonical snapshot is PHB2024 only (75); expansion feats (Faerun/Doki, 60)
    // merge into the same pools at runtime and are counted separately below.
    const featObjs=[...Object.entries(ORIGIN_FEAT_IDENTIFIER_2024||{}).map(([n,id])=>({n,id})),...(GFEATS_2024||[]).filter(x=>!x.expansion),...(FSTYLES||[]),...(BOONS||[]).filter(x=>!x.expansion)];
    const expansionMerged=[...(GFEATS_2024||[]),...(BOONS||[])].filter(x=>x.expansion).length;
@@ -45,7 +45,7 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
   });
   const mismatches={};
   for(const k of ["species","backgrounds","skills","classes","subclasses","metamagic","invocations","maneuvers","masteries","weapons","armors","tools"]){const d=sameSet(out[k][0],out[k][1]);if(d)mismatches[k]=d}
-  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===43&&out.expansionCatalog===51&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===396&&out.featureCoverage.mapped===396&&!out.featureCoverage.missing.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
+  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===52&&out.expansionCatalog===60&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===396&&out.featureCoverage.mapped===396&&!out.featureCoverage.missing.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
   console.log(JSON.stringify({errors,out,mismatches,pass},null,2));
   assert(pass,"5R Traditional Chinese name parity failed");
  }finally{if(b)await b.close()}
