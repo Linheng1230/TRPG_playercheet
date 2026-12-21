@@ -72,6 +72,11 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.locator('[data-refund="magic:spell-scroll-level-1|xdmg"]').click();assert.equal(await page.evaluate(()=>moneyCp()),moneyBefore);
    const unknown=await page.evaluate(()=>{const item=shopCatalog().find(x=>x.id==="magic:shield-of-expression|xdmg");return shopPaidTotal(item.id,1,item);});
    assert.equal(unknown,null,"no inferred historical magic price");
+   assert.deepEqual(await page.evaluate(()=>({shop:shopCatalog().find(x=>x.id==="t:木匠工具").cp,ref:window.ZIZI_5R_TOOL_REFERENCE.tools.find(t=>t.zh==="木匠工具").price})),{shop:800,ref:"8 GP"},"2024 carpenter shop matches official tool reference");
+   const oldCarpenter=await page.evaluate(()=>{const i=shopCatalog().find(x=>x.id==="t:木匠工具");const old=S.gear.shopLedger;S.gear.shopLedger=[...old,{id:i.id,cp:1500}];const recorded=shopPaidTotal(i.id,1,i);S.gear.shopLedger=old;const unknown=shopPaidTotal(i.id,1,i);S.ruleset="2014";const legacy=shopCatalog().find(x=>x.id===i.id).cp;S.ruleset="2024";return {recorded,unknown,legacy}});assert.deepEqual(oldCarpenter,{recorded:1500,unknown:null,legacy:1500});
+   await page.evaluate(()=>go(10));await page.locator('[data-shop-cat="工具"]').click();await page.locator("#shopQ").fill("木匠工具");
+   const carpenter=page.locator('[data-buy="t:木匠工具"]');await carpenter.waitFor({state:"visible"});await page.locator("#shopQ").fill("木工工具");await carpenter.waitFor({state:"visible"});const cash=await page.evaluate(()=>moneyCp());await carpenter.click();assert.equal(await page.evaluate(()=>moneyCp()),cash-800);await page.locator('[data-refund="t:木匠工具"]').click();assert.equal(await page.evaluate(()=>moneyCp()),cash);
+
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="mkt:雪橇").cp),2000);
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:魯特琴").cp),3500);
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:一種樂器").cp),null);

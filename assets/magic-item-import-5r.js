@@ -194,13 +194,14 @@ function normalWeightSummary(s){
   if(Array.isArray(g.shopMounts)&&g.shopMounts.some(x=>x.itemId===id))continue; // mounts aren't carried items.
   const qty=Number(n),name=id.replace(/^(?:w|a|t|g|mkt):/,"");
   if(!Number.isSafeInteger(qty)||qty<1){review.push("購買數量待核對："+id);continue}
-  const linkedWeapon=id.startsWith("w:")&&((Number(g.shopEquipped?.[id])||0)>0||held[name]>0);
+  const weapon=window.ShopGearLink5R?.weaponName(s,id)||(id.startsWith("w:")?name:null);
+  const linkedWeapon=!!weapon&&((Number(g.shopEquipped?.[id])||0)>0||id.startsWith("w:")&&held[weapon]>0);
   const equippedArmor=id.startsWith("a:")&&(name===g.armor||name==="盾牌"&&g.shield);
   add(name,qty,"購買","buy:"+id,!linkedWeapon&&!equippedArmor);
-  if(id.startsWith("w:")&&held[name]){
-   const linked=Math.max(0,Math.min(qty,held[name],Number(g.shopEquipped?.[id])||0));
-   held[name]-=linked;
-   if(!g.shopEquipped)review.push("舊武器購買／配置關聯待核對："+name);
+  if(weapon&&held[weapon]){
+   const linked=Math.max(0,Math.min(qty,held[weapon],Number(g.shopEquipped?.[id])||0));
+   held[weapon]-=linked;
+   if(!g.shopEquipped&&id.startsWith("w:"))review.push("舊武器購買／配置關聯待核對："+name);
   }
  }
  const items=split(g.items),grant=g.classGearGrant24;

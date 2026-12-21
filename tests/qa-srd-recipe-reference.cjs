@@ -29,34 +29,26 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    go(13);
   });
   // Every newly craftable ordinary item is the actual priced shop identity.
-  const newGear=[["g:滾珠袋",100,2],["g:鐵蒺藜袋",100,2],["g:鐵鍊（10 呎）",500,10],["g:攀爬工具",2500,12],["g:睡袋",100,7],["mkt:鈴鐺",100,0],["g:麻繩（50 呎）",100,5],["mkt:狩獵陷阱",500,25],["mkt:弩矢匣",100,1],["mkt:地圖或卷軸筒",100,1],["mkt:箭袋",100,1],["mkt:長袍",100,4]];
+  const newGear=[["g:滾珠袋",100,2],["g:鐵蒺藜袋",100,2],["g:鐵鍊（10 呎）",500,10],["g:攀爬工具",2500,12],["g:睡袋",100,7],["mkt:鈴鐺",100,0],["g:麻繩（50 呎）",100,5],["mkt:狩獵陷阱",500,25],["mkt:弩矢匣",100,1],["mkt:地圖或卷軸筒",100,1],["mkt:箭袋",100,1],["mkt:長袍",100,4],["mkt:滑輪組",100],["mkt:鐵釘（10 枚）",100],["mkt:小玻璃瓶",100],["mkt:羊皮紙",10],["mkt:哨子",5],["g:火絨盒",50],["mkt:地圖",100],["mkt:網",100],["mkt:梯子",10],["mkt:長桿",5],["mkt:細繩",10],["mkt:奧術法器（水晶）", 1000, 1],["mkt:奧術法器（法球）", 2000, 3],["mkt:奧術法器（權杖）", 1000, 2],["mkt:奧術法器（魔杖）", 1000, 1],["mkt:德魯伊法器（槲寄生）", 100, 0],["mkt:德魯伊法器（紫杉魔杖）", 1000, 1],["mkt:聖徽（護符）", 500, 1],["mkt:聖徽（徽記）", 500, 0],["mkt:聖徽（聖物匣）", 500, 2],["mkt:奧術法器（長棍）",500,4],["mkt:德魯伊法器（木杖）",500,4]];
   const actualGear=await page.evaluate(rows=>rows.map(([id])=>{const item=shopCatalog().find(i=>i.id===id);return [id,item?.cp,item?.cat]}),newGear);
   assert.deepEqual(actualGear,newGear.map(([id,cp])=>[id,cp,"冒險用品"]));
   await page.getByRole("button",{name:"製作配方",exact:true}).click(); // default 20s: heavy catalog render can exceed 3.5s on loaded CI runners
-  assert.equal(await page.locator("[data-official-craft-recipe]").count(),90,"ninety initial-tier official executable recipes");
-  // Integrated totals: 115 official (103 craftable + 12 reference-only) + 104 house = 219
+  assert.equal(await page.locator("[data-official-craft-recipe]").count(),112,"112 initial-tier official executable recipes");
+  // Integrated totals: 137 official (126 craftable + 11 reference-only) + 104 house = 241
   assert.deepEqual(await page.evaluate(()=>{const a=window.HouseRulesP0;return {craftable:a.professionOfficialRecipes.map(r=>r.id),gear:a.professionOfficialGearRecipes.length,reference:a.professionOfficialReferenceRecipes.length,recipes:a.professionRecipes.length,total:new Set([...a.professionRecipes,...a.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly)].map(r=>r.id)).size}}),
-   {craftable:["srd52.potion-of-healing","srd52.antitoxin","srd52.backpack","srd52.barrel","srd52.iron-pot","srd52.glass-bottle","srd52.crowbar","srd52.grappling-hook","srd52.manacles","srd52.shovel","srd52.travelers-clothes","srd52.tent","srd52.ink","srd52.lock","srd52.bullseye-lantern","srd52.magnifying-glass","srd52.spyglass","srd52.paper","srd52.portable-ram","srd52.waterskin","srd52.flask","srd52.basket","srd52.ink-pen","srd52.jug","srd52.barding-padded-armor","srd52.barding-leather-armor","srd52.barding-studded-leather-armor","srd52.barding-hide-armor","srd52.barding-chain-shirt","srd52.barding-scale-mail","srd52.barding-breastplate","srd52.barding-half-plate","srd52.barding-ring-mail","srd52.barding-chain-mail","srd52.barding-splint-armor","srd52.barding-plate-armor","srd52.chest","srd52.fine-clothes","srd52.costume","srd52.hooded-lantern","srd52.mirror","srd52.bucket","srd52.lamp","srd52.blanket","srd52.pouch","srd52.component-pouch","srd52.healers-kit","srd52.rations","srd52.ball-bearings","srd52.caltrops","srd52.chain","srd52.climbers-kit","srd52.bedroll","srd52.bell","srd52.rope","srd52.hunting-trap","srd52.crossbow-bolt-case","srd52.map-scroll-case","srd52.quiver","srd52.robe","srd52.padded-armor","srd52.studded-leather-armor","srd52.chain-mail","srd52.leather-armor","srd52.hide-armor","srd52.chain-shirt","srd52.scale-mail","srd52.breastplate","srd52.half-plate","srd52.ring-mail","srd52.splint-armor","srd52.plate-armor","srd52.dagger","srd52.light-hammer","srd52.battleaxe","srd52.flail","srd52.glaive","srd52.greataxe","srd52.greatsword","srd52.halberd","srd52.lance","srd52.maul","srd52.shortsword","srd52.heavy-crossbow","srd52.longbow","srd52.blowgun","srd52.whip","srd52.greatclub","srd52.quarterstaff","srd52.potion-of-climbing","srd52.potion-of-growth","srd52.potion-of-water-breathing","srd52.potion-of-clairvoyance","srd52.potion-of-diminution","srd52.potion-of-gaseous-form","srd52.potion-of-heroism","srd52.potion-of-invisibility","srd52.potion-of-invulnerability","srd52.potion-of-mind-reading","srd52.potion-of-flying","srd52.potion-of-longevity","srd52.potion-of-speed","srd52.potion-of-vitality"],gear:1,reference:115,recipes:207,total:219});
+   {craftable:["srd52.potion-of-healing","srd52.antitoxin","srd52.backpack","srd52.barrel","srd52.iron-pot","srd52.glass-bottle","srd52.crowbar","srd52.grappling-hook","srd52.manacles","srd52.shovel","srd52.travelers-clothes","srd52.tent","srd52.ink","srd52.lock","srd52.bullseye-lantern","srd52.magnifying-glass","srd52.spyglass","srd52.paper","srd52.portable-ram","srd52.waterskin","srd52.flask","srd52.basket","srd52.ink-pen","srd52.jug","srd52.barding-padded-armor","srd52.barding-leather-armor","srd52.barding-studded-leather-armor","srd52.barding-hide-armor","srd52.barding-chain-shirt","srd52.barding-scale-mail","srd52.barding-breastplate","srd52.barding-half-plate","srd52.barding-ring-mail","srd52.barding-chain-mail","srd52.barding-splint-armor","srd52.barding-plate-armor","srd52.chest","srd52.fine-clothes","srd52.costume","srd52.hooded-lantern","srd52.mirror","srd52.bucket","srd52.lamp","srd52.blanket","srd52.pouch","srd52.component-pouch","srd52.healers-kit","srd52.rations","srd52.ball-bearings","srd52.caltrops","srd52.chain","srd52.climbers-kit","srd52.bedroll","srd52.bell","srd52.rope","srd52.hunting-trap","srd52.crossbow-bolt-case","srd52.map-scroll-case","srd52.quiver","srd52.robe","srd52.block-and-tackle","srd52.iron-spikes","srd52.vial","srd52.parchment","srd52.signal-whistle","srd52.tinderbox","srd52.map","srd52.net","srd52.ladder","srd52.pole","srd52.string","srd52.arcane-focus-crystal","srd52.arcane-focus-orb","srd52.arcane-focus-rod","srd52.arcane-focus-wand","srd52.druidic-focus-mistletoe","srd52.druidic-focus-yew-wand","srd52.holy-symbol-amulet","srd52.holy-symbol-emblem","srd52.holy-symbol-reliquary","srd52.arcane-focus-staff","srd52.druidic-focus-staff","srd52.padded-armor","srd52.studded-leather-armor","srd52.chain-mail","srd52.leather-armor","srd52.hide-armor","srd52.chain-shirt","srd52.scale-mail","srd52.breastplate","srd52.half-plate","srd52.ring-mail","srd52.splint-armor","srd52.plate-armor","srd52.dagger","srd52.light-hammer","srd52.battleaxe","srd52.flail","srd52.glaive","srd52.greataxe","srd52.greatsword","srd52.halberd","srd52.lance","srd52.maul","srd52.shortsword","srd52.heavy-crossbow","srd52.longbow","srd52.blowgun","srd52.whip","srd52.greatclub","srd52.quarterstaff","srd52.potion-of-climbing","srd52.potion-of-animal-friendship","srd52.potion-of-growth","srd52.potion-of-water-breathing","srd52.potion-of-clairvoyance","srd52.potion-of-diminution","srd52.potion-of-gaseous-form","srd52.potion-of-heroism","srd52.potion-of-invisibility","srd52.potion-of-invulnerability","srd52.potion-of-mind-reading","srd52.potion-of-flying","srd52.potion-of-longevity","srd52.potion-of-speed","srd52.potion-of-vitality"],gear:1,reference:137,recipes:230,total:241});
   const antitoxinCard=page.locator('[data-hpc-recipe="srd52.antitoxin"]');
   for(const x of ["解毒劑","草藥工具或釀酒工具","熟練","25 GP","40","附贈動作","1 小時","中毒","優勢"])assert((await antitoxinCard.innerText()).includes(x),x);
   // #402 official gear reference view (reference-only, no craft buttons, no state change)
   const gearBefore=await page.evaluate(()=>JSON.stringify(S.gear));
   await page.locator('[data-hpc-view="official"]').click();
   const refCard=page.locator("[data-official-craft-recipe]");
-  assert.equal(await refCard.count(),12,"bulk official equipment, scroll and potion reference set");
+  assert.equal(await refCard.count(),11,"bulk official equipment, scroll and potion reference set");
   assert.equal(await refCard.getByRole("button").count(),0,"reference-only: no craft buttons");
   const filter=page.getByRole("searchbox",{name:"搜尋製作配方"});
-  await page.getByLabel("配方分類").selectOption("藥水與藥劑");
-  assert.equal(await refCard.filter({visible:true}).count(),1);
-  const potionRefs=[["animal-friendship",40,100]];
-  for(const [slug,hours,cost] of potionRefs){
-   const r=page.locator('[data-official-craft-recipe="srd52.potion-of-'+slug+'"]');assert.equal(await r.isVisible(),true,slug);
-   const body=await r.innerText();
-   for(const x of [hours+" 小時","原料價值 "+cost+" GP","熟練奧秘，並使用且熟練鍊金工具或草藥工具"])assert(body.includes(x),slug+" "+x);
-   assert.equal(body.includes("每天準備「化獸為友」"),slug==="animal-friendship",slug);
-   assert.match(await r.getByRole("link",{name:"SRD 5.2.1",exact:true}).getAttribute("href"),/#page=207$/);
-  }
-  await filter.fill("potion of animal friendship");assert.equal(await refCard.filter({visible:true}).count(),1);
+  assert.equal(await page.getByLabel("配方分類").locator("option[value=藥水與藥劑]").count(),0);
+  await filter.fill("potion of animal friendship");assert.equal(await refCard.filter({visible:true}).count(),0,"no duplicate read-only potion");
+  assert(await page.evaluate(()=>window.GlobalSearch5R.results("Potion of Animal Friendship").some(x=>x.type==="recipe"&&x.id==="srd52.potion-of-animal-friendship")));
   assert(await page.evaluate(()=>window.GlobalSearch5R.results("Potion of Climbing").some(x=>x.type==="recipe"&&x.id==="srd52.potion-of-climbing")));
   await filter.fill("");
   await page.getByLabel("配方分類").selectOption("法術卷軸");
@@ -77,11 +69,11 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await filter.fill("");
   assert.equal(await page.getByLabel("配方分類").locator("option[value=武器]").count(),0);
   await page.getByLabel("配方分類").selectOption("");
-  assert.equal(await refCard.filter({visible:true}).count(),12);
+  assert.equal(await refCard.filter({visible:true}).count(),11);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"page does not overflow"); // +2px sub-pixel/font tolerance, as in feat separation QA
   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),gearBefore,"browsing reference recipes must not mutate gear");
   await page.locator('[data-hpc-view="recipes"]').click();
-  assert.equal(await page.locator("[data-official-craft-recipe]").count(),90,"back to craftable official recipes");
+  assert.equal(await page.locator("[data-official-craft-recipe]").count(),112,"back to craftable official recipes");
   await page.locator('#hpcSearch5R').fill("Iron Pot");
   assert.equal(await page.locator('[data-hpc-recipe="srd52.iron-pot"]').count(),1);
   assert(await page.evaluate(()=>window.GlobalSearch5R.results("Iron Pot").some(x=>x.type==="recipe"&&x.id==="srd52.iron-pot")));
@@ -101,7 +93,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   assert.equal(await page.locator("[data-hpc-need]").count(),1);
   assert.match(await page.locator('[data-hpc-need="srd52.raw-materials.healing-potion"]').innerText(),/總需求 1／持有 0／缺少 1/);
   await page.locator('[data-hpc-view="materials"]').click();
-  assert.equal(await page.locator("[data-hpc-material]").count(),103);
+  assert.equal(await page.locator("[data-hpc-material]").count(),126);
   await page.locator('[data-hpc-material="srd52.raw-materials.healing-potion"] [data-hpc-add]').click();
   assert.equal(await page.locator('[data-hpc-stock="srd52.raw-materials.healing-potion"]').innerText(),"1");
   await page.locator('[data-hpc-view="bag"]').click();
@@ -194,7 +186,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
 
   // Three different rules/tool paths: the existing shop ID receives the crafted
   // item, raw materials are spent, no gold is debited, weight/save are correct.
-  for(const [slug,name,gearId,tool,hours,weight] of [["bucket","水桶","mkt:水桶","鐵匠工具",8,2],["component-pouch","材料包","g:材料包","鍊金工具",24,2],["rations","口糧（1 日）","g:口糧（1 日）","炊具",8,2],["bedroll","睡袋","g:睡袋","織布工具",8,7],["quiver","箭袋","mkt:箭袋","皮匠工具",8,1],["chain","鐵鍊（10 呎）","g:鐵鍊（10 呎）","鐵匠工具",8,10]]){
+  for(const [slug,name,gearId,tool,hours,weight] of [["bucket","水桶","mkt:水桶","鐵匠工具",8,2],["component-pouch","材料包","g:材料包","鍊金工具",24,2],["rations","口糧（1 日）","g:口糧（1 日）","炊具",8,2],["bedroll","睡袋","g:睡袋","織布工具",8,7],["quiver","箭袋","mkt:箭袋","皮匠工具",8,1],["chain","鐵鍊（10 呎）","g:鐵鍊（10 呎）","鐵匠工具",8,10],["map","地圖","mkt:地圖","製圖工具",8,0],["ladder","梯子","mkt:梯子","木匠工具",8,25],["block-and-tackle","滑輪組","mkt:滑輪組","石匠工具",8,5],["arcane-focus-orb","奧術法器（法球）","mkt:奧術法器（法球）","珠寶工具",16,3],["druidic-focus-yew-wand","德魯伊法器（紫杉魔杖）","mkt:德魯伊法器（紫杉魔杖）","木雕工具",8,1],["holy-symbol-reliquary","聖徽（聖物匣）","mkt:聖徽（聖物匣）","繪畫工具",8,2],["arcane-focus-staff","奧術法器（長棍）","mkt:奧術法器（長棍）","木雕工具",8,4],["druidic-focus-staff","德魯伊法器（木杖）","mkt:德魯伊法器（木杖）","繪畫工具",8,4]]){
    const id="srd52."+slug,mid="srd52.raw-materials."+slug;
    const before=await page.evaluate(tool=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool};S.gear.items=tool;if(!saveCurrent(true))throw Error("gear fixture");go(13);return {money:moneyCp(),hp:S.play.hp,armor:S.gear.armor};},tool);
    await page.getByRole("button",{name:"製作配方",exact:true}).click();
@@ -213,12 +205,56 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    if(slug==="component-pouch"){
     assert.equal(await page.evaluate(()=>SpellMaterial5R.check(S,SPELLS.find(x=>x.identifier==="fireball")).ok),true,"crafted component pouch counts for unpriced material");
    }
+   if(slug.includes("-focus-")||slug.startsWith("holy-symbol-")){
+    const focus=await page.evaluate(({slug,gearId})=>{
+     const [cls,spellId]=slug.startsWith("arcane")?["法師","fireball"]:slug.startsWith("druidic")?["德魯伊","goodberry"]:["牧師","bless"];
+     const sp=SPELLS.find(x=>x.identifier===spellId),spell={...sp,comp:SPELL_META[sp.n]?.comp||""};
+     const state={...S,cls:CLASSES.find(x=>x.n===cls),classLevels:{[cls]:1},prepared:new Set([sp.n])};
+     const used=SpellMaterial5R.check(state,spell),wrong=SpellMaterial5R.check({...state,cls:{n:"戰士"},classLevels:{"戰士":1}},spell);
+     return {kind:used.req.kind,ok:used.ok,wrong:wrong.ok};
+    },{slug,gearId});
+    assert.deepEqual(focus,{kind:"focus",ok:true,wrong:false},"crafted focus applies only to eligible spell source");
+   }
+   const staffWeaponBefore=await page.evaluate(()=>S.gear.weapons.filter(x=>x==="木杖").length);
+   if(slug.endsWith("-focus-staff")){
+    await page.evaluate(()=>go(7));await page.locator('#finalSheet [data-sgl-equip="'+gearId+'"]').click();
+    assert.deepEqual(await page.evaluate(id=>({n:S.gear.weapons.filter(x=>x==="木杖").length,linked:S.gear.shopEquipped[id],weight:MagicItemImport5R.normalWeightSummary(S).rows.filter(r=>r.key==="buy:"+id).map(r=>r.weightLb)}),gearId),{n:staffWeaponBefore+1,linked:1,weight:[4]});
+   }
    await page.evaluate(()=>go(10));
    await page.locator('[data-refund="'+gearId+'"]').click();
    assert.equal(await page.evaluate(gearId=>S.gear.purchases[gearId]||0,gearId),0);
    assert.equal(await page.evaluate(()=>moneyCp()),before.money,"crafted item removal never refunds gold");
+   if(slug.endsWith("-focus-staff"))assert.equal(await page.evaluate(()=>S.gear.weapons.filter(x=>x==="木杖").length),staffWeaponBefore,"crafted staff removal clears equipped weapon");
   }
-  console.log("PASS",width,"24 new ordinary recipes, six native craft / weight / reload / removal paths");
+  console.log("PASS",width,"46 new ordinary recipes, fourteen native craft / weight / reload / removal paths");
+  // Only the real prepared spell satisfies the five-day potion recipe.
+  const animalId="srd52.potion-of-animal-friendship",animalMid="srd52.raw-materials.potion-of-animal-friendship",animalName="potion-of-animal-friendship|xdmg";
+  const animalBefore=await page.evaluate(()=>{
+   S.cls=CLASSES.find(c=>c.n==="德魯伊");S.classLevels={"德魯伊":3};S.level=3;S.sub=null;S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"草藥工具"};S.skills=new Set(["奧秘"]);S.gear.items="草藥工具";S.prepared=new Set();
+   if(!saveCurrent(true))throw Error("animal fixture");go(13);return {money:moneyCp(),hp:S.play.hp,gold:JSON.stringify(S.gear.gold)};
+  });
+  const openAnimal=async()=>{await page.getByRole("button",{name:"製作配方",exact:true}).click();await page.locator('[data-hpc-tier="intermediate"]').click();await page.locator("#hpcSearch5R").fill("Potion of Animal Friendship");};
+  await openAnimal();
+  const animal=page.locator('[data-hpc-recipe="'+animalId+'"]');
+  assert((await animal.innerText()).includes("100 GP"));assert((await animal.innerText()).includes("3 環"));assert((await animal.innerText()).includes("每個製作日"));
+  await animal.locator('[data-hpc-material-link="'+animalMid+'"]').click();await page.locator('[data-hpc-material="'+animalMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
+  assert(await animal.locator('[data-hpc-work="start"]').isDisabled(),"unprepared cannot start");
+  assert.match(await animal.locator("[data-hpc-craft-status]").innerText(),/需先準備/);
+  await page.evaluate(()=>{S.prepared.add(SPELLS.find(s=>s.identifier==="animal-friendship").n);if(!saveCurrent(true))throw Error("prepare save");go(13);});
+  await openAnimal();await animal.locator('[data-hpc-work="start"]').click();
+  cancelNext=true;await animal.locator("[data-hpc-log-hours]").fill("16");await animal.locator('[data-hpc-work="hours"]').click();
+  assert.equal(await page.evaluate(id=>S.gear.professionWork24[id],animalId),0);
+  await animal.locator("[data-hpc-log-hours]").fill("16");await animal.locator('[data-hpc-work="hours"]').click();
+  assert.equal(await page.evaluate(id=>S.gear.professionWork24[id],animalId),16);
+  await page.evaluate(()=>{const id=S.id;loadChar(id);S.prepared.clear();if(!saveCurrent(true))throw Error("unprepare save");go(13);});
+  await openAnimal();assert(await animal.locator('[data-hpc-work="hours"]').isDisabled(),"unprepared cannot log");
+  await page.evaluate(()=>{S.prepared.add(SPELLS.find(s=>s.identifier==="animal-friendship").n);if(!saveCurrent(true))throw Error("reprepare save");go(13);});
+  await openAnimal();await animal.locator("[data-hpc-log-hours]").fill("24");await animal.locator('[data-hpc-work="hours"]').click();
+  await animal.locator('[data-hpc-craft="'+animalId+'"]').click();
+  const animalDone=await page.evaluate(({animalId,animalMid,animalName})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,gold:JSON.stringify(S.gear.gold),qty:S.gear.magicItems.find(x=>x.id===animalName)?.qty,stock:S.gear.professionMaterials24[animalMid]||0,work:S.gear.professionWork24[animalId]??null,history:S.gear.professionHistory24.at(-1)};},{animalId,animalMid,animalName});
+  assert.deepEqual(animalDone,{...animalBefore,qty:1,stock:0,work:null,history:{recipeId:animalId,hours:40,quantity:1}});
+  console.log("PASS",width,"Animal Friendship prepared spell, declined work, pause when unprepared, save, 40h, native magic item");
+  await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={"戰士":1};S.level=1;S.sub=null;S.skills=new Set();S.prepared.clear();});
   await page.evaluate(()=>{S.bg=BACKGROUNDS[0];S.bgChoice2024={tool:"草藥工具"};S.gear.items="草藥工具";if(!saveCurrent(true))throw Error("restore fixture");});
   await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem(SK.char(S.id)));saved.gear.professionMaterials24={"srd52.raw-materials.healing-potion":5};localStorage.setItem(SK.char(S.id),JSON.stringify(saved));go(13)});
   await page.getByRole("button",{name:"製作配方",exact:true}).click();
@@ -230,7 +266,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   assert(await page.locator("[data-hpc-recipe]").count()>=9,"house character sees official and house recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),1);
   await page.locator('[data-hpc-tier="intermediate"]').click();
   assert.equal(await page.locator('[data-hpc-recipe="srd52.potion-of-growth"]').count(),1,"official magic item not rank-gated in House");
-  assert.equal(await page.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),2);
+  assert.equal(await page.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),3);
   for(const mode of ["wow","2014"]){
    await page.evaluate(mode=>{S.ruleset=mode==="2014"?"2014":"2024";S.houseP0=null;S.dlcId=mode==="wow"?"wow-2026":null;syncRulesetUI();activateReferenceCatalog5R(13)},mode);
    assert.equal(await page.getByRole("button",{name:"製作配方",exact:true}).count(),0,mode);

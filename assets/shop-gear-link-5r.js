@@ -2,6 +2,9 @@
 (function(){
 "use strict";
 const mountNames={"mkt:駱駝":"Camel","mkt:大象":"Elephant","mkt:役馬":"Draft Horse","mkt:乘用馬":"Riding Horse","mkt:獒犬":"Mastiff","mkt:騾":"Mule","mkt:矮種馬":"Pony","mkt:戰馬":"Warhorse"};
+// Specific nonmagical 2024 focus staves double as a Quarterstaff.
+const focusStaves=new Set(["mkt:奧術法器（長棍）","mkt:德魯伊法器（木杖）"]);
+const weaponName=(s,id)=>typeof id==="string"?(id.startsWith("w:")?id.slice(2):s?.ruleset==="2024"&&focusStaves.has(id)?"木杖":null):null;
 const saddles=["mkt:騎乘鞍座","mkt:軍用鞍座","mkt:異種鞍座"];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const qty=(s,id)=>Math.max(0,Math.min(500,Math.trunc(Number(s?.gear?.purchases?.[id])||0)));
@@ -37,9 +40,11 @@ function sync(s){
  for(const r of newRows)if(r.riding){if(riding)r.riding=false;else riding=true}
  for(const saddle of saddles){let assigned=0;for(const r of newRows)if(r.saddle===saddle&&assigned++>=qty(s,saddle))r.saddle=""}
  g.shopMounts=newRows;
+ const available=Object.create(null);
+ for(const n of g.weapons||[])available[n]=(available[n]||0)+1;
  for(const [id,n] of Object.entries(g.shopEquipped)){
-  const actual=Math.min(qty(s,id),Math.max(0,Math.trunc(Number(n)||0)),(g.weapons||[]).filter(x=>x===id.slice(2)).length);
-  if(!id.startsWith("w:")||!actual)delete g.shopEquipped[id];else g.shopEquipped[id]=actual;
+  const name=weaponName(s,id),actual=name?Math.min(qty(s,id),Math.max(0,Math.trunc(Number(n)||0)),available[name]||0):0;
+  if(!actual)delete g.shopEquipped[id];else {g.shopEquipped[id]=actual;available[name]-=actual;}
  }
  if(g.shopWorn&&!qty(s,g.shopWorn))g.shopWorn="";
  return newRows;
@@ -48,9 +53,10 @@ function onPurchase(s){if(s?.ruleset==="2024")sync(s)}
 function onRefund(s,item){
  if(s?.ruleset!=="2024")return;
  const g=s.gear,id=item?.id||"",owned=qty(s,id);
- if(item?.cat==="武器"){
+ const weapon=weaponName(s,id);
+ if(weapon){
   const prev=Number(g.shopEquipped?.[id]||0);
-  for(let i=owned;i<prev;i++){const at=(g.weapons||[]).lastIndexOf(item.n);if(at>=0)g.weapons.splice(at,1)}
+  for(let i=owned;i<prev;i++){const at=(g.weapons||[]).lastIndexOf(weapon);if(at>=0)g.weapons.splice(at,1)}
   if(g.shopEquipped)g.shopEquipped[id]=Math.min(owned,prev);
  }
  if(g.shopWorn===id&&owned===0){
@@ -74,9 +80,10 @@ function saddle(s,id,value){
 function equip(s,id){
  if(!s?.gear||qty(s,id)<1)return false;
  const g=s.gear;sync(s);
- if(id.startsWith("w:")){
+ const weapon=weaponName(s,id);
+ if(weapon){
   const count=Number(g.shopEquipped[id]||0);if(count>=qty(s,id))return false;
-  g.weapons.push(id.slice(2));g.shopEquipped[id]=count+1;return true;
+  g.weapons.push(weapon);g.shopEquipped[id]=count+1;return true;
  }
  if(id==="a:盾牌"){g.shield=true;g.shopWorn=id;return true}
  if(id.startsWith("a:")){g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
@@ -85,9 +92,10 @@ function equip(s,id){
 function unequip(s,id){
  if(!s?.gear)return false;
  const g=s.gear;sync(s);
- if(id.startsWith("w:")){
+ const weapon=weaponName(s,id);
+ if(weapon){
   if(!g.shopEquipped[id])return false;
-  const pos=g.weapons.lastIndexOf(id.slice(2));if(pos<0)return false;
+  const pos=g.weapons.lastIndexOf(weapon);if(pos<0)return false;
   g.weapons.splice(pos,1);g.shopEquipped[id]--;return true;
  }
  if(id==="a:盾牌"&&g.shield){g.shield=false;g.shopWorn="";return true}
@@ -97,16 +105,16 @@ function unequip(s,id){
 function renderGear(s){
  if(s?.ruleset!=="2024")return "";
  sync(s);
- const goods=Object.entries(s.gear.purchases).filter(([id,n])=>qty(s,id)&&/^(w:|a:)/.test(id));
+ const goods=Object.entries(s.gear.purchases).filter(([id,n])=>qty(s,id)&&(weaponName(s,id)||id.startsWith("a:")));
  if(!goods.length)return "";
  const known=new Map((typeof shopCatalog==="function"?shopCatalog():[]).map(x=>[x.id,x]));
  return '<div class="play-box sgl-owned"><div class="pt">持有武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因取得而立即改變 AC。</p>'+goods.map(([id,n])=>{
-  const item=known.get(id),isWeapon=id.startsWith("w:"),gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield:gear.armor===id.slice(2);
+  const item=known.get(id),weapon=weaponName(s,id),isWeapon=!!weapon,gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield:gear.armor===id.slice(2);
   let detail=item?.note||"2024 裝備表";const rawArmor=typeof ARMORS!=="undefined"&&ARMORS.find(a=>a.n===id.slice(2));
   if(rawArmor)detail="護甲 "+rawArmor.cat+" · AC "+rawArmor.ac+(rawArmor.str?" · 力量 "+rawArmor.str:"")+(rawArmor.stealth?" · 隱匿劣勢":"");
-  const rawWeapon=typeof WEAPONS!=="undefined"&&WEAPONS.find(w=>w[1]===id.slice(2));
+  const rawWeapon=typeof WEAPONS!=="undefined"&&WEAPONS.find(w=>w[1]===weapon);
   if(rawWeapon)detail=rawWeapon[0]+" · "+rawWeapon[2]+" · "+rawWeapon[3]+" · "+(rawWeapon[4]||"");
-  const name=typeof displayName5R==="function"?displayName5R(isWeapon?"weapons":"armors",item?.n||id.slice(2)):id.slice(2);
+  const name=focusStaves.has(id)?id.slice(4)+"（亦為木杖）":typeof displayName5R==="function"?displayName5R(isWeapon?"weapons":"armors",item?.n||id.slice(2)):id.slice(2);
   return '<div class="sgl-row"><div><b>'+esc(name)+'</b><small>持有 '+number+' · '+esc(detail)+'</small></div><div class="sgl-actions"><span>'+(isWeapon?"武器欄 "+equipped+" / "+number:equipped?"目前已裝備":"目前未裝備")+'</span><button data-sgl-equip="'+esc(id)+'"'+(isWeapon&&equipped>=number?" disabled":"")+'>'+(isWeapon?"加入武器欄":id==="a:盾牌"?"持盾":"穿戴")+'</button><button data-sgl-unequip="'+esc(id)+'"'+(!equipped?" disabled":"")+'>'+(isWeapon?"移出武器欄":"卸下")+'</button></div></div>';
  }).join("")+'</div>';
 }
@@ -144,5 +152,5 @@ document.addEventListener("change",e=>{
 const st=document.createElement("style");
 st.textContent=".sgl-owned,.sgl-mounts,.sgl-play{min-width:0}.sgl-info,.sgl-row small{font:14px/1.7 'PingFang TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;color:#413329}.sgl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line-soft);padding:11px 0}.sgl-row>div:first-child{flex:1;min-width:0}.sgl-row small{display:block}.sgl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sgl-owned button,.sgl-controls button{padding:8px 12px;min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--red);color:#fff;cursor:pointer}.sgl-owned button:disabled{opacity:.45;cursor:default}.sgl-card{border:1px solid var(--line-soft);padding:10px 12px;margin:10px 0;min-width:0}.sgl-card summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer}.sgl-card summary small{font-size:13px}.sgl-body{font:15.5px/1.8 'PingFang TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;max-width:74ch;overflow-wrap:anywhere}.sgl-stats{display:flex;gap:8px;flex-wrap:wrap}.sgl-stats span{border:1px solid var(--line-soft);padding:4px 8px}.sgl-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.sgl-controls label{flex:1 1 160px;font-size:14px}.sgl-controls input,.sgl-controls select{display:block;width:100%;max-width:100%;min-height:42px;box-sizing:border-box;padding:7px;font:15px/1.5 'PingFang TC','Microsoft JhengHei',sans-serif}.sgl-play{margin-top:15px}.sgl-play h4,.sgl-mounts h4{font-size:16px}@media(max-width:520px){.sgl-row{display:block}.sgl-actions{margin-top:8px}.sgl-owned button,.sgl-controls button{min-height:44px}.sgl-card summary{display:block}.sgl-card summary small{display:block}}";
 document.head.appendChild(st);
-window.ShopGearLink5R=Object.freeze({mountNames,getCreature,sync,onPurchase,onRefund,ride,rename,saddle,equip,unequip,renderGear,renderMounts,exportMounts});
+window.ShopGearLink5R=Object.freeze({mountNames,getCreature,weaponName,sync,onPurchase,onRefund,ride,rename,saddle,equip,unequip,renderGear,renderMounts,exportMounts});
 })();
