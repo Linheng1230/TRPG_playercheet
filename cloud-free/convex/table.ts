@@ -52,12 +52,28 @@ export const listMessages = query({
   args: { campaignId: v.id("campaigns") },
   handler: async (ctx, { campaignId }) => {
     const { uid, campaign } = await requireCampaignAccess(ctx, campaignId);
-    const rows = await ctx.db.query("campaignMessages").withIndex("by_campaign", (q: any) => q.eq("campaignId", campaignId))
-      .order("desc").take(200);
-    return rows
+    // Fetch each visibility stream separately: taking the newest 200 rows
+    // first and filtering afterwards would let other members' secret/gm
+    // messages silently push visible history out of the window.
+    const stream = (index: "by_campaign_visibility" | "by_campaign_author", build: (q: any) => any) =>
+      ctx.db.query("campaignMessages").withIndex(index, build).order("desc").take(200);
+    const streams = await Promise.all([
+      stream("by_campaign_visibility", (q: any) => q.eq("campaignId", campaignId).eq("visibility", "public")),
+      stream("by_campaign_author", (q: any) => q.eq("campaignId", campaignId).eq("authorId", uid)),
+      ...(campaign.ownerId === uid
+        ? [stream("by_campaign_visibility", (q: any) => q.eq("campaignId", campaignId).eq("visibility", "gm"))]
+        : []),
+    ]);
+    const byId = new Map<string, any>();
+    for (const rows of streams) for (const m of rows) byId.set(String(m._id), m);
+    return [...byId.values()]
+      // Defense in depth: re-apply the visibility rule even though the
+      // streams above are already scoped.
       .filter((m: any) => m.visibility === "public" || m.authorId === uid
         || (m.visibility === "gm" && campaign.ownerId === uid))
-      .reverse()
+      .sort((a: any, b: any) => (a.createdAt - b.createdAt)
+        || ((a._creationTime ?? 0) - (b._creationTime ?? 0)))
+      .slice(-200)
       .map((m: any) => ({
         id: m._id, kind: m.kind, visibility: m.visibility,
         authorId: m.authorId, authorLabel: m.authorLabel,

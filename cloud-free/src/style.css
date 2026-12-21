@@ -165,6 +165,7 @@
 .campaign-loot-list li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #d8caac;background:#f7f0e2;border-radius:8px;padding:10px;min-width:0}
 .campaign-loot-list li>div:first-child{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 .campaign-loot-list select{min-height:44px;max-width:160px}
+.campaign-table-offline{border:1px solid #b6a17a;border-radius:9px;padding:10px 12px;background:#fbf0d8;color:#5b4626;margin:0}
 .campaign-table-pending{border:1px dashed #b6a17a;border-radius:9px;padding:14px;background:#fbf7ea}
 @media(max-width:1100px){.dm-table-layout{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}.dm-table-side{grid-column:1/-1}}
 @media(max-width:760px){

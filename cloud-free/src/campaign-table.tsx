@@ -29,7 +29,7 @@ export class TableBoundary extends React.Component<{ children: React.ReactNode }
     if (!this.state.failed) return this.props.children;
     return <div className="campaign-table-pending" role="status">
       <strong>跑團桌尚未啟用</strong>
-      <p>聊天、骰子與戰利品分配需要新版後端先部署；角色分享與 DM 團員角色不受影響。</p>
+      <p>聊天、骰子與戰利品分配需要新版後端先部署；角色分享與 DM 團員角色不受影響。若後端剛部署完成，稍等片刻再重新檢查。</p>
       <button type="button" onClick={() => this.setState({ failed: false })}>重新檢查</button>
     </div>;
   }
@@ -49,6 +49,14 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
   const [expr, setExpr] = useState("1d20");
   const [label, setLabel] = useState("");
   const [lootName, setLootName] = useState("");
+  const [lootNote, setLootNote] = useState("");
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => { window.removeEventListener("online", sync); window.removeEventListener("offline", sync); };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [diceOpen, setDiceOpen] = useState(false);
@@ -58,11 +66,13 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
 
   const run = async (fn: () => Promise<unknown>) => {
     if (busy) return;
+    if (!online) { setError("目前離線，尚未送出；草稿保留在本頁，恢復連線後再送出。"); return; }
     setBusy(true); setError("");
     try { await fn(); }
-    catch { setError("送出失敗，請確認連線後再試一次。"); }
+    catch { setError("送出失敗，請確認連線後再試一次；輸入內容保留在本頁，不會遺失。"); }
     finally { setBusy(false); }
   };
+  const sendDisabled = busy || !online;
   const sendChat = () => run(async () => {
     if (!text.trim()) return;
     await postMessage({ campaignId, text: text.trim(), visibility: vis });
@@ -76,19 +86,20 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
   });
 
   return <div className="campaign-table">
+    {!online && <p role="status" className="campaign-table-offline">目前離線：可以繼續閱讀已載入的紀錄並編輯草稿，送出與擲骰會在恢復連線後才可使用。</p>}
     <section className="campaign-table-chat" aria-label="跑團聊天與擲骰紀錄">
       <h5>聊天與擲骰</h5>
       <div className="campaign-table-log" ref={logRef} aria-live="polite">
         {messages === undefined ? <p role="status">讀取跑團桌…</p>
           : messages.length === 0 ? <p className="empty">還沒有訊息。公開骰全團可見；私密只有你和 GM；秘密只有你自己。</p>
-          : messages.map((m) => <article key={String(m.id)} className={`campaign-table-msg vis-${m.visibility}${m.mine ? " mine" : ""}`}>
+          : <>{messages.length >= 200 && <p className="empty">最多顯示最近 200 則你可見的訊息；更早的紀錄不在此視窗。</p>}{messages.map((m) => <article key={String(m.id)} className={`campaign-table-msg vis-${m.visibility}${m.mine ? " mine" : ""}`}>
               <header><strong>{m.authorLabel}</strong>
                 <span className={`vis-badge vis-${m.visibility}`}>{visLabel(m.visibility)}</span>
                 <time>{fmtTime(Number(m.createdAt))}</time></header>
               {m.kind === "dice"
                 ? <p className="campaign-table-dice">{m.label ? `${m.label}・` : ""}{m.expr}（{m.detail}）＝ <strong>{m.total}</strong></p>
                 : <p>{m.text}</p>}
-            </article>)}
+            </article>)}</>}
       </div>
       <div className="campaign-table-vis" role="group" aria-label="送出範圍">
         {VIS.map((x) => <button key={x.key} type="button" aria-pressed={vis === x.key}
@@ -99,7 +110,7 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
       <form className="campaign-table-send" onSubmit={(e) => { e.preventDefault(); void sendChat(); }}>
         <input value={text} maxLength={1000} onChange={(e) => setText(e.target.value)}
           placeholder="輸入訊息…" aria-label="聊天訊息" autoComplete="off" />
-        <button type="submit" disabled={busy || !text.trim()}>送出</button>
+        <button type="submit" disabled={sendDisabled || !text.trim()}>送出</button>
       </form>
       <button type="button" className="campaign-table-dice-toggle" aria-expanded={diceOpen}
         aria-controls="campaign-table-dice" onClick={() => setDiceOpen((v) => !v)}>
@@ -107,17 +118,17 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
       </button>
       <div id="campaign-table-dice" className="campaign-table-dice-drawer" hidden={!diceOpen}>
         <div className="campaign-table-quick" role="group" aria-label="快速擲骰">
-          {[4, 6, 8, 10, 12, 20, 100].map((n) => <button key={n} type="button" disabled={busy}
+          {[4, 6, 8, 10, 12, 20, 100].map((n) => <button key={n} type="button" disabled={sendDisabled}
             onClick={() => void sendDice(`1d${n}`)}>D{n}</button>)}
-          <button type="button" disabled={busy} onClick={() => void sendDice("2d20kh1")}>優勢</button>
-          <button type="button" disabled={busy} onClick={() => void sendDice("2d20kl1")}>劣勢</button>
+          <button type="button" disabled={sendDisabled} onClick={() => void sendDice("2d20kh1")}>優勢</button>
+          <button type="button" disabled={sendDisabled} onClick={() => void sendDice("2d20kl1")}>劣勢</button>
         </div>
         <form className="campaign-table-send" onSubmit={(e) => { e.preventDefault(); void sendDice(expr); }}>
           <input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)}
             placeholder="檢定名稱（可空）" aria-label="擲骰名稱" autoComplete="off" />
           <input value={expr} maxLength={20} onChange={(e) => setExpr(e.target.value)}
             placeholder="1d20+5" aria-label="骰式" autoComplete="off" />
-          <button type="submit" disabled={busy}>擲</button>
+          <button type="submit" disabled={sendDisabled}>擲</button>
         </form>
         <small>骰子在你的裝置產生，伺服器會核對骰面與總和一致才記錄。</small>
       </div>
@@ -132,22 +143,25 @@ export function CampaignTable({ campaignId, isGm }: { campaignId: string; isGm: 
               <small>{item.assigneeId ? `已分配給 ${item.assigneeLabel}` : "未分配"}</small></div>
             {isGm && <div className="actions">
               <select aria-label={`分配 ${item.name}`} value={item.assigneeId ? String(item.assigneeId) : ""}
-                disabled={busy || members === undefined}
+                disabled={sendDisabled || members === undefined}
                 onChange={(e) => void run(() => assignLoot({ campaignId, lootId: item.id, assigneeId: e.target.value || null }))}>
                 <option value="">未分配</option>
                 {(members ?? []).map((m) => <option key={String(m.userId)} value={String(m.userId)}>{m.label}{m.isGm ? "（GM）" : ""}</option>)}
               </select>
-              <button type="button" className="danger" disabled={busy}
+              <button type="button" className="danger" disabled={sendDisabled}
                 onClick={() => { if (confirm(`移除戰利品「${item.name}」？`)) void run(() => removeLoot({ campaignId, lootId: item.id })); }}>移除</button>
             </div>}
           </li>)}</ul>}
+      {isGm && members === undefined && loot !== undefined && <p role="status" className="empty">讀取團員名單中，名單載入後才能分配戰利品。</p>}
       {isGm && <form className="campaign-table-send" onSubmit={(e) => {
           e.preventDefault();
-          void run(async () => { if (!lootName.trim()) return; await addLoot({ campaignId, name: lootName.trim() }); setLootName(""); });
+          void run(async () => { if (!lootName.trim()) return; await addLoot({ campaignId, name: lootName.trim(), note: lootNote.trim() }); setLootName(""); setLootNote(""); });
         }}>
         <input value={lootName} maxLength={120} onChange={(e) => setLootName(e.target.value)}
           placeholder="新增戰利品名稱" aria-label="戰利品名稱" autoComplete="off" />
-        <button type="submit" disabled={busy || !lootName.trim()}>新增</button>
+        <input value={lootNote} maxLength={300} onChange={(e) => setLootNote(e.target.value)}
+          placeholder="備註（可空）" aria-label="戰利品備註" autoComplete="off" />
+        <button type="submit" disabled={sendDisabled || !lootName.trim()}>新增</button>
       </form>}
       <small>分配只記錄歸屬，不會自動改寫角色背包；領到的玩家請自行登記入庫。</small>
     </section>

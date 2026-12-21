@@ -78,7 +78,11 @@ export default defineSchema({
     detail: v.optional(v.string()),
     total: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_campaign", ["campaignId"]),
+  }).index("by_campaign", ["campaignId"])
+    // Visibility-scoped streams so other members' secret/gm rows can never
+    // consume the visible-history window (see table.listMessages).
+    .index("by_campaign_visibility", ["campaignId", "visibility"])
+    .index("by_campaign_author", ["campaignId", "authorId"]),
   campaignLoot: defineTable({
     campaignId: v.id("campaigns"),
     name: v.string(),

@@ -121,7 +121,12 @@ async function makeCharacter(page,ruleset,cls){
    assert.deepEqual(ui.buttons.filter(x=>x.step).map(x=>x.step),["11","5"]);
    assert(ui.navKeys.includes("spells")&&ui.navKeys.includes("equipment")&&ui.navKeys.includes("skills"),"existing section nav retained");
    assert.equal(ui.navCount,1,"no second section nav created");
-   assert(new Set(ui.navColors).size>=3,"chapter nav color bookmarks render: "+JSON.stringify(ui.navColors));
+   assert(new Set(ui.navColors).size>=4,"chapter nav color bookmarks render: "+JSON.stringify(ui.navColors));
+   const navColorByKey=Object.fromEntries(ui.navKeys.map((k,i)=>[k,ui.navColors[i]]));
+   assert.equal(navColorByKey.attributes,"rgb(47, 74, 118)","attributes bookmark lapis, not theme brown: "+JSON.stringify(navColorByKey));
+   assert.equal(navColorByKey.skills,"rgb(47, 74, 118)","skills bookmark lapis");
+   assert.equal(navColorByKey.notes,"rgb(63, 103, 73)","notes bookmark verdigris, not theme brown");
+   assert.equal(navColorByKey.equipment,"rgb(163, 52, 42)","equipment bookmark cinnabar");
    assert(ui.navBorderWidths.every(w=>parseFloat(w)>=5),"bookmark color edge width "+JSON.stringify(ui.navBorderWidths));
    assert(ui.topOverflow<=2,"no page overflow "+width+" "+JSON.stringify(ui));
    assert(await page.locator("#finalSheet .ab-source").first().evaluate(el=>el.open),"ability source breakdown resident by default");

@@ -75,6 +75,27 @@ describe("campaign table visibility", () => {
     expect(p1View.map((m: any) => m.total)).toEqual([17, 3, 20]); // GM secret 7 absent
     expect(p1View[0].authorLabel).toBe("阿衡");
   });
+  it("other members' secret flood cannot push visible history out of the window", async () => {
+    const { ctx, tables } = makeCtx();
+    as("p1");
+    for (let i = 0; i < 5; i++)
+      await (postMessage as any)._handler(ctx, { campaignId: "camp", text: `公開${i}`, visibility: "public" });
+    // Seed 250 secret rows from p2 directly (newer than every public row).
+    for (let i = 0; i < 250; i++)
+      tables.campaignMessages.push({ _id: `secret_${i}`, _creationTime: 1000 + i, campaignId: "camp",
+        authorId: "p2", authorLabel: "團員", kind: "chat", visibility: "secret",
+        text: `秘密${i}`, createdAt: Date.now() + 1000 + i });
+    as("p1");
+    const view = await (listMessages as any)._handler(ctx, { campaignId: "camp" });
+    expect(view.map((m: any) => m.text)).toEqual(["公開0", "公開1", "公開2", "公開3", "公開4"]);
+    as("gm");
+    const gmView = await (listMessages as any)._handler(ctx, { campaignId: "camp" });
+    expect(gmView).toHaveLength(5); // p2 secret rows never reach GM either
+    as("p2");
+    const ownView = await (listMessages as any)._handler(ctx, { campaignId: "camp" });
+    expect(ownView).toHaveLength(200); // capped at newest 200 visible rows
+    expect(ownView.at(-1).text).toBe("秘密249");
+  });
   it("non-members cannot read or post", async () => {
     const { ctx } = makeCtx();
     as("outsider");
@@ -97,12 +118,12 @@ describe("campaign loot assignment", () => {
     as("p1");
     await expect((addLoot as any)._handler(ctx, { campaignId: "camp", name: "治療藥水" })).rejects.toThrow("GM_ONLY");
     as("gm");
-    const lootId = await (addLoot as any)._handler(ctx, { campaignId: "camp", name: "治療藥水" });
+    const lootId = await (addLoot as any)._handler(ctx, { campaignId: "camp", name: "治療藥水", note: "  2d4+2  " });
     await expect((assignLoot as any)._handler(ctx, { campaignId: "camp", lootId, assigneeId: "outsider" })).rejects.toThrow("NOT_MEMBER");
     await (assignLoot as any)._handler(ctx, { campaignId: "camp", lootId, assigneeId: "p1" });
     as("p2");
     const view = await (listLoot as any)._handler(ctx, { campaignId: "camp" });
-    expect(view).toMatchObject([{ name: "治療藥水", assigneeId: "p1", assigneeLabel: "阿衡" }]);
+    expect(view).toMatchObject([{ name: "治療藥水", note: "2d4+2", assigneeId: "p1", assigneeLabel: "阿衡" }]);
     as("gm");
     await (assignLoot as any)._handler(ctx, { campaignId: "camp", lootId, assigneeId: null });
     expect((await (listLoot as any)._handler(ctx, { campaignId: "camp" }))[0].assigneeId).toBeNull();

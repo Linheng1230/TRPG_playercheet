@@ -15,9 +15,14 @@ assert(backend.includes("NOT_MEMBER"), "non-members must be rejected");
 
 const schema = read("cloud-free/convex/schema.ts");
 assert(schema.includes("campaignMessages") && schema.includes("campaignLoot"), "table schema tables missing");
+assert(schema.includes("by_campaign_visibility") && schema.includes("by_campaign_author"),
+  "visibility/author stream indexes missing (secret flood would eat the history window)");
+assert(backend.includes('stream("by_campaign_visibility"') && backend.includes('stream("by_campaign_author"'),
+  "listMessages must fetch visibility streams separately, not filter after take(200)");
 
 const ui = read("cloud-free/src/campaign-table.tsx");
-for (const label of ["公開", "私密", "秘密", "團隊戰利品", "跑團桌尚未啟用"])
+for (const label of ["公開", "私密", "秘密", "團隊戰利品", "跑團桌尚未啟用",
+  "目前離線", "草稿保留在本頁", "戰利品備註", "最多顯示最近 200 則你可見的訊息"])
   assert(ui.includes(label), `table UI missing: ${label}`);
 
 const main = read("cloud-free/src/main.tsx");
@@ -27,7 +32,7 @@ for (const label of ["進入跑團桌", "dm-table-layout", "dm-table-mobile-nav"
 const bundleDir = path.join(root, "cloud-vault", "assets");
 const bundle = fs.readdirSync(bundleDir).filter((f) => f.endsWith(".js"))
   .map((f) => fs.readFileSync(path.join(bundleDir, f), "utf8")).join("\n");
-for (const label of ["進入跑團桌", "團隊戰利品", "只有你自己（暗骰）"])
+for (const label of ["進入跑團桌", "團隊戰利品", "只有你自己（暗骰）", "目前離線", "戰利品備註"])
   assert(bundle.includes(label), `shipped cloud-vault bundle missing table UI: ${label} (rebuild cloud-vault)`);
 
 console.log("PASS qa-campaign-table-5r: server-filtered visibility, GM loot, shipped table UI");
