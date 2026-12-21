@@ -10936,7 +10936,7 @@ function restoreImportedFeatAbilities2024(save,readable){
  }
  for(const [lv,v] of choices){
    const f=GFEATS.find(x=>x.n===v.feat);
-   if(!f?.ab.includes(v.featAb)){if(v.featAb){warnings.push(`${lv} 級「${v.feat}」原選擇不符現行專長規則；保留原值、不計加值，請於升級頁重選。`);continue;}delete v.featAb;warnings.push(`${lv} 級「${v.feat}」缺少專長屬性選擇（${f.ab.map(k=>ABN[k]).join("／")} +1）；原始檔未記錄，請在升級頁選擇後確認。`);}
+   if(!f?.ab.includes(v.featAb)){if(v.featAb&&f?.id==="third-party/doki-v9.1/riot-control"){warnings.push(`${lv} 級「${v.feat}」原選擇不符現行專長規則；保留原值、不計加值，請於升級頁重選。`);continue;}delete v.featAb;warnings.push(`${lv} 級「${v.feat}」缺少專長屬性選擇（${f.ab.map(k=>ABN[k]).join("／")} +1）；原始檔未記錄，請在升級頁選擇後確認。`);}
  }
  return warnings;
 }
@@ -11584,7 +11584,7 @@ function renderGeneralFeatQuick5R(){
    <div class="ref-quick-tools"><input id="gfeatRefQ" value="${escFeatureHTML(gfeatRefFilter.q)}" placeholder="搜尋專長、先決條件或效果…"></div>
    <div class="ref-quick-row"><span class="ref-quick-label">來源</span><div class="ref-quick-chips">${sourceButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">用途分類</span><div class="ref-quick-chips">${purposeButtons}</div></div>
-   ${gfeatRefFilter.edition==="house"?`<p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。從房規版選取的《玩家手冊》生活專長不增加屬性值；費倫擴充專長保留官方屬性加值，Doki 專長僅房規可選（生活槽為 4/8/12/16 級既有名額、零屬性加值）；用途分類本身不新增免費專長名額。標「待核」者部分細節以書面規則為準，不影響選取。</p>`:
+   ${gfeatRefFilter.edition==="house"?`<p class="ref-quick-note">2024 房規版：生活、探索、社交全部歸入<strong>生活專長</strong>。房規版所有生活專長（含費倫及恩賜）不增加屬性值；效果需要的施法屬性選擇仍保留。Doki 專長僅房規可選（生活槽為 4/8/12/16 級既有名額、零屬性加值）；用途分類本身不新增免費專長名額。標「待核」者部分細節以書面規則為準，不影響選取。</p>`:
    `<p class="ref-quick-note">2024 官方版：保留《玩家手冊》2024 與費倫擴充的專長能力與取得規則；Doki 第三方專長僅房規模式可選，此處僅供查閱。標「待核」者部分細節以書面規則為準，不影響選取。</p>`}
    <div class="ref-quick-row"><span class="ref-quick-label">取得類型</span><div class="ref-quick-chips">${categoryButtons}</div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">相關屬性（可複選）</span><div class="ref-quick-chips">${abilityButtons}</div></div>
