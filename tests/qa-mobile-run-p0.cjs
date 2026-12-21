@@ -63,7 +63,7 @@ async function responsive(browser) {
     assert(first.hudTop>=-1 && first.hudBottom<first.viewport-90,"HUD not fully on first screen at "+width+": "+JSON.stringify(first));
     if(width<=480){
       assert(first.statusBottom<first.viewport,"conditions invisible on first screen at "+width+": "+JSON.stringify(first));
-      assert(first.navHeight<=62,"nav too tall at "+width);
+      assert(first.navHeight<=80,"nav too tall at "+width+" "+first.navHeight); // sticky bar now includes AC/HP quick row + workspace row
       assert(first.statusHeight<=100,"status bar too tall at "+width);
     }
     assert(first.buttons.every(v=>v>=43.5),"quick action height below 44px at "+width);

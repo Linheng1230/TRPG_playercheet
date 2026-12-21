@@ -35,8 +35,8 @@ const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{rec
  const result={errors,runtime,state,fit,bake,fields:{...fields,species:fields.species.slice(0,900),bg:fields.bg.slice(0,900)},pass,pdf:out};
  const reportPath=path.join(pdfDir,"qa-pdf-export-fixes.json");
  fs.writeFileSync(reportPath,JSON.stringify(result,null,2),"utf8");
- const v=spawnSync(process.env.PYTHON||"python",["tests/qa-new-player-academy-pdf-visibility.py"],{cwd:path.resolve(__dirname,".."),env:{...process.env,QA_PDF_FILE:out,QA_PDF_FIT_REPORT:reportPath},encoding:"utf8",timeout:20000});
- result.speciesVisibility={exitCode:v.status,stdout:(v.stdout||"").slice(-3000),stderr:(v.stderr||"").slice(-600)};
+ const v=spawnSync(process.env.PYTHON||(process.platform==="win32"?"python":"python3"),["tests/qa-new-player-academy-pdf-visibility.py"],{cwd:path.resolve(__dirname,".."),env:{...process.env,QA_PDF_FILE:out,QA_PDF_FIT_REPORT:reportPath},encoding:"utf8",timeout:20000});
+ result.speciesVisibility={exitCode:v.status,error:v.error?String(v.error):"",stdout:(v.stdout||"").slice(-3000),stderr:(v.stderr||"").slice(-600)};
  result.pass=pass&&v.status===0;
  fs.writeFileSync(reportPath,JSON.stringify(result,null,2),"utf8");
  console.log(JSON.stringify(result,null,2));process.exit(result.pass?0:1);

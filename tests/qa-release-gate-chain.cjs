@@ -20,10 +20,14 @@
  * browser 組需要先起伺服器（預設 http://127.0.0.1:18766，可用 QA_BASE 覆寫）。
  */
 const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const GROUPS = {
   // 純 Node、無瀏覽器/伺服器需求（2026-12-20/21 各批新增 QA）
+  // 注意：宿主 qa-shop-market 在 pages.yml 位於 Playwright 安裝步驟之前，
+  // 本組任何一支 require("playwright") 都會讓 CI 部署在安裝前就失敗
+  // （2026-12-21 run 50812374592）。需瀏覽器者一律放 browser 組。
   node: [
     "qa-spell-material-5r.js", // DND-MATERIAL：施法材料扣料/商店/背包連動
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
@@ -52,6 +56,15 @@ function runGroup(group) {
     QA_BASE: `${base}/`,
     QA_URL: `${base}/index.html`,
   };
+  if (group === "node") {
+    // 宿主在 Playwright 安裝前執行：node 組混入瀏覽器依賴會擋下部署。
+    for (const file of files) {
+      const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+      if (/require\(["']playwright["']\)/.test(src)) {
+        throw new Error(`[gate-chain:node] ${file} requires playwright; move it to the browser group`);
+      }
+    }
+  }
   for (const file of files) {
     console.log(`[gate-chain:${group}] node tests/${file}`);
     const result = spawnSync(process.execPath, [path.join(__dirname, file)], {

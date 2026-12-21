@@ -6,7 +6,7 @@ async function run(width,height,name){
  page.setDefaultTimeout(7000);
  const errors=[];page.on("pageerror",e=>errors.push("page:"+e.message));page.on("console",m=>{if(m.type()==="error")errors.push("console:"+m.text())});
  await page.goto(URL,{waitUntil:"networkidle"});
- if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+ await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>go(8));
  await page.waitForTimeout(100);
  const tabs=page.locator("[data-r]");

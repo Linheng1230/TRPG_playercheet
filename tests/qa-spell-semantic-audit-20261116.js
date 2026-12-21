@@ -75,19 +75,19 @@ const golden={'Produce Flame':4,'Find Familiar':8,'Mage Hand':4,'Compelled Duel'
        tipParity:normalize(body?.textContent)===normalize(s.d)});
     }
     const cantrip=SPELLS.find(x=>x.lv===0),next=SPELLS.filter(x=>x.lv===2);
-    const secondUntouched=next.every(x=>!formatSpellRuleHTML(x.d).includes('sr-readable'));
+    const secondReadable=next.every(x=>formatSpellRuleHTML(x.d).includes('sr-readable')); // #350 all 2024 levels
     S.ruleset='2014';syncRulesetUI();
     const old=SPELLS14.filter(x=>x.lv===0||x.lv===1);
     const legacyUntouched=old.every(x=>!formatSpellRuleHTML(x.d).includes('sr-readable'));
     S.ruleset='2024';syncRulesetUI();
-    if(!secondUntouched)problems.push({type:'level2-cross-contamination'});
+    if(!secondReadable)problems.push({type:'level2-not-readable'});
     if(!legacyUntouched)problems.push({type:'2014-cross-contamination'});
-    return{total:rows.length,plans:planKeys.length,problems,rows,secondUntouched,legacyUntouched,
+    return{total:rows.length,plans:planKeys.length,problems,rows,secondReadable,legacyUntouched,
      documentOverflow:document.documentElement.scrollWidth-innerWidth};
    },golden);
    result.issues.push(...audit.problems.map(p=>({...p,viewport:label})));
    result.viewports.push({label,width,height,total:audit.total,plans:audit.plans,issues:audit.problems.length,
-    secondUntouched:audit.secondUntouched,legacyUntouched:audit.legacyUntouched,pageOverflow:audit.documentOverflow,errors});
+    secondReadable:audit.secondReadable,legacyUntouched:audit.legacyUntouched,pageOverflow:audit.documentOverflow,errors});
    if(label==='desktop')result.spellRows=audit.rows;
    for(const name of ['燃火術','法師之手','強令對決','尋獲魔寵','無聲幻影']){
      await page.evaluate(name=>{

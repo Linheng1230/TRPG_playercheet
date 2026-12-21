@@ -44,7 +44,7 @@ const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile'],[320,70
     spellTipHTML(cantrip.n);
     const cantripIsolated=spellTip.classList.contains('cantrip-compact')&&!spellTip.classList.contains('spell-level1-readable');
     spellTipHTML(second.n);
-    const secondUntouched=SPELLS.filter(sp=>sp.lv===2).every(sp=>!formatSpellRuleHTML(sp.d).includes('sr-readable'))&&!spellTip.classList.contains('spell-level1-readable');
+    const secondReadable=SPELLS.filter(sp=>sp.lv===2).every(sp=>formatSpellRuleHTML(sp.d).includes('sr-readable'))&&!spellTip.classList.contains('spell-level1-readable'); // #350 all 2024 levels
     S.ruleset='2014';syncRulesetUI();
     const old=SPELLS14.find(sp=>sp.lv===1);
     spellTipHTML(old.n);
@@ -70,7 +70,7 @@ const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile'],[320,70
      closeRulePopover('spell',true);holder.remove();
     }
     return {count:first.length,metaCount:globalThis.spellReadableRules2024?.count,
-      issues,summary,cantripIsolated,secondUntouched,legacyUnchanged,visual,
+      issues,summary,cantripIsolated,secondReadable,legacyUnchanged,visual,
       fullDocumentOverflow:document.documentElement.scrollWidth-innerWidth};
    });
    await page.evaluate(()=>{const sp=SPELLS.find(x=>x.lv===1&&x.n==='燃燒之手');const el=document.createElement('span');el.dataset.sref=sp.n;el.textContent=sp.n;document.body.appendChild(el);showSpellTip(el,true);spellTip.style.top='8px';spellTip.style.left='8px'});
@@ -91,11 +91,11 @@ const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile'],[320,70
        overflow:content?(content.scrollWidth-content.clientWidth):999,
        bodyOverflow:document.documentElement.scrollWidth-innerWidth};
    });
-   await page.locator('.sref-entry[data-sref="燃燒之手"]').scrollIntoViewIfNeeded();
+   await page.evaluate(()=>document.querySelector('.sref-entry[data-sref="燃燒之手"]')?.scrollIntoView({block:'center',behavior:'instant'})); // gallery re-renders on search; Playwright stability wait races detachment
    await page.waitForTimeout(450);
    await page.screenshot({path:dir+'/spell-level1-gallery-'+label+'.png'});
    const pass=!errors.length&&facts.count===64&&facts.metaCount===64&&facts.issues.length===0&&
-    facts.cantripIsolated&&facts.secondUntouched&&facts.legacyUnchanged&&
+    facts.cantripIsolated&&facts.secondReadable&&facts.legacyUnchanged&&
     facts.summary.damage>=12&&facts.summary.save>=15&&facts.summary.dice>=12&&
     facts.summary.long>=10&&facts.summary.higher>=20&&facts.summary.noncanonical===0&&
     facts.visual.length>=2&&facts.visual.every(x=>x.parity&&x.font>=14&&x.line/x.font>=1.65&&x.z>100&&x.bodyOverflow<=2)&&facts.fullDocumentOverflow<=2&&

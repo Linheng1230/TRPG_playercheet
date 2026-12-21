@@ -37,7 +37,7 @@ const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","�
    const errors=[];
    page.on("pageerror",e=>errors.push(String(e)));
    await page.goto(SITE+"?resource-hints-qa="+Date.now()+"-"+width,{waitUntil:"networkidle"});
-   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    for(const [ruleset,name,key,checks] of cases){
     for(const [level,want] of checks){
      const r=await page.evaluate(({ruleset,name,level})=>{
@@ -72,11 +72,11 @@ const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","�
      S.classLevels={"德魯伊":4};
      S.play.res={};S.play.resMax={};S.play.custom=[];
      S.base={str:12,dex:12,con:14,int:10,wis:16,cha:10};
-     renderFinal();go(7);
+     renderFinal();go(11); // resources render in play-status step
      return {keys:classResources().map(x=>x.k)};
     },rs);
     assert(state.keys.includes("ws"),rs+" druid shape resource");
-    const row=page.locator('[data-res-help="ws"]');
+    const row=page.locator('[data-ps-res-help="ws"]');
     assert.strictEqual(await row.count(),1,rs+" resource help in DOM");
     assert((await row.innerText()).includes("效果："));
     assert((await row.innerText()).includes("恢復："));
@@ -86,22 +86,23 @@ const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","�
      visible:el.getBoundingClientRect().width>0
     }));
     assert(hintMetrics.size>=14&&hintMetrics.visible,rs+" legibility "+JSON.stringify(hintMetrics));
-    await page.locator('[data-res="ws"][data-d="1"]').click();
-    assert.strictEqual((await page.locator('[data-res-help="ws"]').count()),1,"hint persists after decrement");
-    assert.strictEqual((await page.locator('[data-res="ws"]').first().locator("xpath=..").locator(".rv").innerText()).trim(),"1");
-    await page.locator('[data-rmax="ws"]').fill("5");
-    await page.locator('[data-rmax="ws"]').press("Tab");
+    await page.locator('[data-ps-action="res"][data-ps-key="ws"][data-ps-delta="1"]').click();
+    assert.strictEqual((await page.locator('[data-ps-res-help="ws"]').count()),1,"hint persists after decrement");
+    assert.strictEqual((await page.locator('[data-ps-resource="ws"] .ps-count').innerText()).trim(),"剩餘 1");
+    // Custom max is state-only now (no inline editor); set it and re-render.
+    await page.evaluate(()=>{S.play.resMax.ws=5;renderPlayStatusTab();});
+    assert((await page.locator('[data-ps-resource="ws"] .ps-counter-info').innerText()).includes("已使用 1 / 5"),rs+" custom max rendered");
     const save=await page.evaluate(()=>serialize());
     assert.strictEqual(save.play.res.ws,1,rs+" used preserved");
     assert.strictEqual(save.play.resMax.ws,5,rs+" max preserved");
     const rt=await page.evaluate(save=>{
-      const ok=deserialize(save).ok;renderFinal();return {ok,used:S.play.res.ws,max:S.play.resMax.ws,help:document.querySelector('[data-res-help="ws"]')?.innerText||""};
+      const ok=deserialize(save).ok;renderPlayStatusTab();return {ok,used:S.play.res.ws,max:S.play.resMax.ws,help:document.querySelector('[data-ps-res-help="ws"]')?.innerText||""};
     },save);
     assert(rt.ok&&rt.used===1&&rt.max===5&&rt.help.includes("恢復："),rs+" roundtrip");
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
     assert(overflow<=3,rs+" "+width+" horizontal overflow "+overflow);
     const out=path.join("tmp/qa-artifacts","trpg-resource-hints-"+rs+"-"+width+".png");
-    await page.locator("#finalSheet").screenshot({path:out,timeout:30000});
+    await page.locator("#psResources").screenshot({path:out,timeout:30000});
    }
    assert.deepStrictEqual(errors,[],"JS page errors");
    console.log("PASS "+width+"px: 2014/2024 12 class coverage, count thresholds, hints, click +/- max, JSON roundtrip, no overflow");

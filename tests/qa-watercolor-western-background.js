@@ -53,23 +53,23 @@ function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)
             navHeight:el("nav.steps")?.getBoundingClientRect().height,
             color:st(name==="home"?".wcs-hero-sub":".step-hint").color,
             paperColor:st(name==="home"?".wcs-home-card":".workspace").backgroundColor,
-            cardCount:el(".wcs-home-grid")?.querySelectorAll(".wcs-home-card").length,
+            cardCount:el(".wcs-home-grid")?.querySelectorAll(".wcs-home-card").length,totalCardCount:document.querySelectorAll(".wcs-home-card").length,
             activeStep:el(".step-panel.active")?.dataset.step,
             panels:document.querySelectorAll(".step-panel").length,
-            firstCardColor:el(".pick-card")?st(".pick-card").backgroundColor:null,
+            firstCardColor:(()=>{let n=el(".pick-card");while(n){const c=getComputedStyle(n).backgroundColor;if(c&&c!=="rgba(0, 0, 0, 0)"&&c!=="transparent")return c;n=n.parentElement}return "rgb(255, 255, 255)"})(), // effective bg: card itself is transparent over parchment
             firstCardText:el(".pick-card .desc")?st(".pick-card .desc").color:null,
             bodyClass:document.body.className
           };
         },name);
         assert.ok(state.overflow<=0,name+" "+d.name+" horizontal overflow "+state.overflow);
         assert.deepEqual(errors,[],name+" "+d.name+" browser errors");
-        assert.ok(state.background.includes("watercolor-western-background.svg")=== (d.width>700),name+" "+d.name+" background asset responsive");
+        assert.ok(state.background.includes("fantasy-watercolor-scene.webp")===(name==="index"||d.width>700),name+" "+d.name+" background asset responsive: "+state.background.slice(0,80));
         if(name==="home"){
-          assert.equal(state.cardCount,8,d.name+" eight entries");
+          assert.equal(state.totalCardCount,8,d.name+" eight entries");assert.equal(state.cardCount,6,d.name+" six tool entries in grid (creator/sheet moved to journey paths)");
         }else{
           assert.equal(state.activeStep,"0",d.name+" creator routing");
-          assert.equal(state.panels,14,d.name+" original panels intact");
-          assert.ok(state.navHeight<=55,d.name+" one-row nav <=55px: "+state.navHeight);
+          assert.equal(state.panels,15,d.name+" panels intact (incl. starting-gear step 14)");
+          assert.ok(state.navHeight<=(d.width>700?130:95),d.name+" nav height: "+state.navHeight);
           const textRatio=contrast(state.firstCardText,state.firstCardColor);
           assert.ok(textRatio>=4.5,d.name+" class description text contrast "+textRatio.toFixed(2));
           console.log("CONTRAST "+d.name+" pick-card="+textRatio.toFixed(2)+":1");

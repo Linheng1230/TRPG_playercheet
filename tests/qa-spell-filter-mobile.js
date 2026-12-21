@@ -4,7 +4,7 @@ const {chromium}=require("playwright");
  const page=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
  await page.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html"),{waitUntil:"networkidle"});
- if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+ await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>go(9));await page.waitForTimeout(100);
  for(const [g,v] of [["tag","con"],["tag","rit"],["lv","0"],["lv","1"],["cls","W"],["cls","C"],["comp","v"],["comp","m"]]){
    await page.locator(`.spell-filter-chip[data-sf-group="${g}"][data-sf-value="${v}"]`).click();

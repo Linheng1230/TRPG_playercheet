@@ -11,7 +11,7 @@ try{
  const errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto(base,{waitUntil:'networkidle',timeout:35000});
  await page.waitForFunction(()=>window.cantripReadableRules2024?.count===34&&window.spellReadableRules2024?.count===64,{timeout:15000});
- if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
+ await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
  const facts=await page.evaluate(()=>{
   S.ruleset='2024'; const spell=SPELLS.find(s=>s.eng==='Produce Flame'); const norm=s=>String(s||'').replace(/\s+/gu,'');
   const wrapper=document.createElement('div');wrapper.innerHTML=formatSpellRuleHTML(spell.d);
@@ -22,7 +22,7 @@ try{
   const twoFirst=SPELLS.filter(s=>s.lv===0||s.lv===1);
   const mismatches=[];
   for(const x of twoFirst){const div=document.createElement('div');div.innerHTML=formatSpellRuleHTML(x.d);if(norm(div.textContent)!==norm(x.d))mismatches.push(x.n)}
-  const levels2=SPELLS.filter(s=>s.lv===2).every(s=>!formatSpellRuleHTML(s.d).includes('sr-readable'));
+  const levels2=SPELLS.filter(s=>s.lv===2).every(s=>formatSpellRuleHTML(s.d).includes('sr-readable')); // #350 unified readable layout across all 2024 levels
   S.ruleset='2014';syncRulesetUI();
   const legacy=SPELLS14.filter(s=>s.lv===0||s.lv===1).every(s=>!formatSpellRuleHTML(s.d).includes('sr-readable'));
   S.ruleset='2024';syncRulesetUI();

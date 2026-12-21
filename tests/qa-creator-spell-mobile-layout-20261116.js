@@ -27,6 +27,7 @@ async function toCreatorSpellStep(page,cls){
  if(!await confirm.isEnabled())for(let i=0;i<await skills.count()&&!await confirm.isEnabled();i++)await skills.nth(i).click();
  await confirm.click();await page.locator('#next3').click();
  await page.locator('#fName').fill('QA 法術手機內容與浮窗');
+ const optionalDetails=page.locator('#creatorOptionalDetails:not([open]) summary');if(await optionalDetails.count())await optionalDetails.click(); // compact guided details are collapsed by design
  await page.locator('#fPlayer').fill('Layout regression');
  const lang=page.locator('#languageChoices select');
  for(let i=0;i<await lang.count();i++)await lang.nth(i).selectOption({index:i+1});

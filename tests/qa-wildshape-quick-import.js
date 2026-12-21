@@ -8,6 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
  page.on("pageerror",e=>errors.push(e.message));
  try{
   await page.goto(URL+"?qa=wildshape-quick",{waitUntil:"networkidle"});
+  await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>{
    document.getElementById("rulesetModal")?.classList.remove("open");
    window.alert=msg=>{window.__lastAlert=msg;};
@@ -37,7 +38,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
   assert(await bear.isVisible(),"import action must be visible without expanding details");
   assert(await bear.isDisabled(),"without a character, import should show disabled with reason");
   assert((await bear.locator("xpath=..").textContent()).includes("請先建立或讀取德魯伊角色"));
-  assert(!(await page.locator('.pr-quick-wrap:has(button[data-ci-id="'+bearId+'"]) details').evaluate(x=>x.open)),"creature details remain collapsed");
+  assert(!(await bear.locator("xpath=../preceding-sibling::details").evaluate(x=>x.open)),"creature details remain collapsed"); // condition cards add nested details; scope to creature details
   const moonCss=await moon.evaluate(e=>({box:e.getBoundingClientRect().toJSON(),background:getComputedStyle(e).backgroundColor,fontWeight:getComputedStyle(e).fontWeight}));
   assert(+moonCss.fontWeight>=700,"moon button bold enough");
   await page.locator(".pr-moon-picker").screenshot({path:"tmp/qa-artifacts/trpg-wildshape-moon-filter-390.png"});

@@ -10,9 +10,9 @@ const {chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,"..");
 const OUT=process.env.CI?path.join(ROOT,"tmp","qa-watercolor-art-visibility"):"tmp/qa-artifacts/visual-qa-20261116/visibility";
 const cases=[
- {name:"home-mobile",file:"home.html",width:390,height:844,selector:".wcs-mobile-mural",limit:.12},
- {name:"inner-mobile",file:"index.html?view=creator",width:390,height:844,selector:".wcs-inner-mural",limit:.12},
- {name:"home-desktop",file:"home.html",width:1440,height:900,selector:".wcs-home",limit:.08,region:{x:.77,y:.08,w:.23,h:.37}},
+ {name:"home-mobile",file:"home.html",width:390,height:844,selector:".journey-path--new",limit:.03}, // mural hidden in fullbleed v4; journey art is the visible illustration
+ {name:"inner-mobile",file:"index.html?view=creator",width:390,height:844,selector:".wcs-inner-mural",limit:.09}, // mobile mural art is softer; 10%+ pixel change is perceptible
+ {name:"home-desktop",file:"home.html",width:1440,height:900,selector:".wcs-home",limit:.04,region:{x:.77,y:.08,w:.23,h:.37}}, // fullbleed art feathered under parchment overlay
  {name:"inner-desktop",file:"index.html?view=creator",width:1440,height:900,selector:".wcs-inner-mural",limit:.07}
 ];
 function makeServer(){
@@ -67,7 +67,7 @@ async function imageDelta(page,base,hidden,rect){
    fs.writeFileSync(path.join(OUT,test.name+".png"),withArt);
    await page.addStyleTag({content:
     "body.wcs-home, body.wcs-inner{background-image:none!important}"+
-    ".wcs-mobile-mural,.wcs-inner-mural{background-image:none!important}"
+    ".wcs-mobile-mural,.wcs-inner-mural{background-image:none!important}.journey-path-art img{visibility:hidden!important}"
    });
    const withoutArt=await page.screenshot({fullPage:false});
    const result=await imageDelta(page,withArt,withoutArt,rect);

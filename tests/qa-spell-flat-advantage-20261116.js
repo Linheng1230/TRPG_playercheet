@@ -37,7 +37,7 @@ fs.mkdirSync(dir,{recursive:true});
      metrics.damage+=holder.querySelectorAll('.sr-damage.damage-semantic').length;
      metrics.save+=holder.querySelectorAll('.sr-save').length;
     }
-    const untouched2=SPELLS.filter(x=>x.lv===2).every(x=>!formatSpellRuleHTML(x.d).includes('sr-readable'));
+    const secondReadable=SPELLS.filter(x=>x.lv===2).every(x=>formatSpellRuleHTML(x.d).includes('sr-readable')); // #350 all 2024 levels
     S.ruleset='2014';syncRulesetUI();
     const untouched14=SPELLS14.filter(x=>x.lv===0||x.lv===1).every(x=>!formatSpellRuleHTML(x.d).includes('sr-readable'));
     S.ruleset='2024';syncRulesetUI();
@@ -59,7 +59,7 @@ fs.mkdirSync(dir,{recursive:true});
        disadvantage:[...body.querySelectorAll('.sr-disadvantage')].map(x=>getComputedStyle(x).color)});
      closeRulePopover('spell',true);trigger.remove();
     }
-    return{count:all.length,issues,metrics,untouched2,untouched14,detail,samples:samples.slice(0,18),
+    return{count:all.length,issues,metrics,secondReadable,untouched14,detail,samples:samples.slice(0,18),
       pageOverflow:document.documentElement.scrollWidth-innerWidth};
    });
    const samples=await page.evaluate(()=>{
@@ -77,7 +77,7 @@ fs.mkdirSync(dir,{recursive:true});
    }
    await page.evaluate(()=>go(9));
    await page.locator('#srefQ').fill('燃燒之手');
-   await page.locator('.sref-entry[data-sref="燃燒之手"]').scrollIntoViewIfNeeded();
+   await page.evaluate(()=>document.querySelector('.sref-entry[data-sref="燃燒之手"]')?.scrollIntoView({block:'center',behavior:'instant'})); // gallery re-renders on search; Playwright stability wait races detachment
    const gallery=await page.evaluate(()=>{
      const sp=SPELLS.find(x=>x.n==='燃燒之手');
      const entry=document.querySelector('.sref-entry[data-sref="燃燒之手"]');
@@ -96,7 +96,7 @@ fs.mkdirSync(dir,{recursive:true});
    const galleryDisadv=await page.locator('.sref-entry[data-sref="強令對決"] .sr-disadvantage').first().evaluate(el=>getComputedStyle(el).color);
    const pass=!errors.length&&facts.count===98&&facts.metrics.count0===34&&facts.metrics.count1===64&&
      facts.issues.length===0&&facts.metrics.adv>0&&facts.metrics.disadv>0&&
-     facts.untouched2&&facts.untouched14&&facts.metrics.boxesChecked>0&&
+     facts.secondReadable&&facts.untouched14&&facts.metrics.boxesChecked>0&&
      facts.detail.every(x=>x.parity&&x.blocks>0&&x.innerBoxes===0&&x.fontsize>=13&&x.lineHeight/x.fontsize>=1.6&&x.scrollWidth<=2)&&
      facts.detail.flatMap(x=>x.advantage).every(color=>color==='rgb(168, 242, 199)')&&
      facts.detail.flatMap(x=>x.disadvantage).every(color=>color==='rgb(255, 179, 171)')&&

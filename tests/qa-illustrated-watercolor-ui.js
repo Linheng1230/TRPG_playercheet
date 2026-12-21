@@ -26,15 +26,15 @@ const server=http.createServer((req,res)=>{
     page.on("pageerror",e=>errors.push(e.message));
     page.on("response",r=>{if(r.status()>=400)errors.push(r.status()+" "+r.url());if(r.url().endsWith(".webp"))images.push({name:r.url().split("/").pop(),status:r.status()})});
     await page.goto(base+"/"+pageName+".html"+(pageName==="index"?"?view=creator":""),{waitUntil:"networkidle"});
-    if(pageName==="index"&&await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+    if(pageName==="index"){await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();}
     const st=await page.evaluate(pageName=>{
       const st=x=>getComputedStyle(document.querySelector(x));
       return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,bodyImg:st("body").backgroundImage,
       nav:pageName==="home"?document.querySelector(".wcs-home-topbar").getBoundingClientRect().height:document.querySelector("nav.steps").getBoundingClientRect().height,
       cardCount:pageName==="home"?document.querySelectorAll(".wcs-home-card").length:document.querySelectorAll("#classGrid .pick-card").length,
-      navCount:document.querySelectorAll(".wcs-hero-nav a").length,
-      navIcons:document.querySelectorAll(".wcs-hero-nav a img.dossier-nav-art").length,
-      navArtwork:[...document.querySelectorAll(".wcs-hero-nav a img.dossier-nav-art")].map(el=>({src:el.getAttribute("src"),decoded:el.complete&&el.naturalWidth>0})),
+      navCount:document.querySelectorAll(".wcs-home-topbar a").length,
+      navIcons:document.querySelectorAll(".wcs-home-topbar img").length,
+      navArtwork:[...document.querySelectorAll(".wcs-home-topbar img")].map(el=>({src:el.getAttribute("src"),decoded:el.complete&&el.naturalWidth>0})),journeyArt:[...document.querySelectorAll(".journey-path-art img")].map(el=>el.complete&&el.naturalWidth>0),
       mural:st(pageName==="home"?".wcs-mobile-mural":".wcs-inner-mural").backgroundImage,
       columns:getComputedStyle(document.querySelector(pageName==="home"?".wcs-home-grid":"#classGrid")).gridTemplateColumns.split(" ").filter(Boolean).length,
       art:[...document.querySelectorAll(pageName==="home"?".wcs-home-card img.wcs-alpha-icon":"#classGrid img.wcs-alpha-class-icon")].map(el=>({src:el.getAttribute("src"),decoded:el.complete&&el.naturalWidth>0})),
@@ -52,14 +52,14 @@ const server=http.createServer((req,res)=>{
     assert.ok(st.art.every(x=>x.decoded&&x.src.includes(".png?v=original-watercolor-v3")),"current versioned transparent watercolor PNG failed to load");
     assert.equal(st.oldSpriteDisplay,"none","opaque sprite pseudo-element still shown");
     if(pageName==="home"){
-      assert.equal(st.navCount,10);assert.equal(st.navIcons,10,"existing hand-painted PNG navigation art, including Cloud Vault");
-      assert.ok(st.navArtwork.every(el=>el.decoded&&el.src.includes("/watercolor-icons-alpha/")&&el.src.endsWith(".png")),"All nav icons must reuse existing transparent watercolor PNGs, not SVG placeholders");
-      assert.equal(st.columns,w<700?2:4);
-      assert.deepEqual(st.homeCardOrder,["creator","sheet","play","spells","shop","characters","adventures","rules"],"home portal order must keep action and its icon/route together");
+      assert.equal(st.navCount,2,"journey home topbar: brand + account");assert.equal(st.navIcons,1,"brand watercolor PNG");
+      assert.ok(st.navArtwork.every(el=>el.decoded&&el.src.includes("/watercolor-icons-alpha/")&&el.src.endsWith(".png")),"Brand icon must reuse existing transparent watercolor PNG, not SVG placeholder");assert.deepEqual(st.journeyArt,[true,true,true],"three journey path artworks decoded");
+      assert.equal(st.columns,w===320?1:w<700?2:3,"journey home tool grid columns");
+      assert.deepEqual(st.homeCardOrder,["play","spells","shop","characters","adventures","rules"],"tool grid order (creator/sheet are journey paths above)");
       if(w>=701)assert(st.homeBackgroundPosition.includes("155px"),"desktop background watercolor must shift down and feather");
-      if(w<700)assert.ok(st.mural.includes("fantasy-watercolor-mobile.webp"),"mobile homepage needs real illustration");
+      if(w<700)assert.ok(st.journeyArt.every(Boolean),"mobile homepage journey illustration decoded (mural intentionally hidden in fullbleed v4)");
     }
-    else {assert.equal(st.currentStep,"0");assert.equal(st.columns,w<700?2:4);if(w===1440)assert.equal(st.rail,"none");if(w<700)assert.ok(st.mural.includes("fantasy-watercolor-mobile.webp"),"mobile creator needs real illustration");}
+    else {assert.equal(st.currentStep,"0");assert.equal(st.columns,w<700?2:4,"class grid columns");if(w===1440)assert.equal(st.rail,"none");if(w<700)assert.ok(st.mural.includes("fantasy-watercolor-mobile.webp"),"mobile creator needs real illustration");}
     if(pageName==="index"){
       const icons=()=>page.locator("#classGrid .pick-card").evaluateAll(els=>els.map(e=>e.querySelector("img.wcs-alpha-class-icon")?.getAttribute("src")||""));
       const before=await icons();

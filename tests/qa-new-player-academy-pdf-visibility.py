@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-BASE = Path(r"D:\Tools\zizi-ai-runtime\trpg-playercheet-qa\new-player-90")
+BASE = Path(__file__).resolve().parents[1] / "tmp" / "qa-artifacts"
 PDF = Path(os.environ.get("QA_PDF_FILE", str(BASE / "pdf-export-fix-smoke.pdf")))
 REPORT = Path(os.environ.get("QA_PDF_FIT_REPORT", str(BASE / "qa-pdf-export-fixes.json")))
 normalize = lambda s: re.sub(r"\s+", "", str(s))
