@@ -38,7 +38,14 @@ assert.equal(api.sync(saved).length,3,"JSON roundtrip must keep individual mount
 assert.equal(saved.gear.shopMounts.find(x=>x.id===rows[0].id).nickname,"閃電");
 assert(api.renderMounts(saved).includes("原始 XMM 規則全文"),"Shared canonical stat-block must render");
 assert(api.renderMounts(saved,true).includes("warhorse|xmm"));
-assert(api.renderGear(saved).includes("已購武器與護甲"));
+assert(api.renderGear(saved).includes("持有武器與護甲"),"ownership applies to purchases and crafting");
+const crafted=JSON.parse(JSON.stringify(saved));
+crafted.gear.shopLedger=[{id:"w:匕首",cp:0,shopId:null,source:"craft"}];
+assert(api.renderGear(crafted).includes("持有武器與護甲"));
+assert(api.renderGear(crafted).includes('data-sgl-equip="w:匕首"'));
+assert(api.equip(crafted,"w:匕首"),"crafted weapon can equip through the same owned gear path");
+assert.equal(crafted.gear.weapons.length,1);
+assert.equal(saved.gear.weapons.length,0,"isolated fixture preserved");
 assert.equal(api.exportMounts(saved).filter(x=>x.creatureId==="warhorse|xmm").length,2);
 saved.gear.purchases["mkt:戰馬"]=1;
 api.onRefund(saved,{id:"mkt:戰馬",n:"戰馬",cat:"坐騎與交通"});
