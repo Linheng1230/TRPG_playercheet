@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright");
-const root=path.resolve(__dirname,".."),out="D:/Tools/zizi-ai-runtime/qa-illustrated-watercolor-20261116";
+const root=path.resolve(__dirname,".."),out="tmp/qa-artifacts/qa-illustrated-watercolor-20261116";
 const map={".avif":"image/avif",".webp":"image/webp",".svg":"image/svg+xml",".html":"text/html",".js":"application/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{
  const file=path.resolve(root,decodeURIComponent((req.url||"/").split("?")[0]).replace(/^\/+/,"")||"home.html");

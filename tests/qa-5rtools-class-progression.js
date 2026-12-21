@@ -1,8 +1,10 @@
 "use strict";
 const fs=require("fs");
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-class-progression.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const path=require("path");
 const {chromium}=require("playwright");
-const ROOT=process.env.FIVERTOOLS_ROOT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024";
+const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 const defs=[
  ["barbarian","Barbarian","野蠻人"],["bard","Bard","吟遊詩人"],["cleric","Cleric","牧師"],["druid","Druid","德魯伊"],

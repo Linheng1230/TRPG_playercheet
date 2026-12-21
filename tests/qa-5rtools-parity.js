@@ -1,8 +1,10 @@
 "use strict";
 const fs=require("fs");
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-parity.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
 
-const ROOT=process.env.FIVERTOOLS_ROOT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024";
+const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 const sourceSpells=JSON.parse(fs.readFileSync(ROOT+"/data__spells__spells-phb2024.json","utf8").replace(/^\uFEFF/,"")).spell;
 const sourceFeats=JSON.parse(fs.readFileSync(ROOT+"/data__feats.json","utf8").replace(/^\uFEFF/,"")).feat.filter(x=>x.source==="PHB2024");

@@ -29,7 +29,7 @@ const {chromium}=require("playwright");
       fontSize:parseFloat(getComputedStyle(body).fontSize)
     };
   });
-  await page.screenshot({path:`D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/spell-tooltip-${label}.png`,fullPage:false});
+  await page.screenshot({path:`tmp/qa-artifacts/spell-tooltip-${label}.png`,fullPage:false});
   await b.close();
   const pass=!errors.length&&metrics.blocks>=3&&metrics.labels.length>=3&&metrics.hasLastRule&&metrics.tipOverflowX<=1&&metrics.bodyOverflowX<=1&&metrics.rect.left>=0&&metrics.rect.right<=w+1&&metrics.pointer==="auto"&&metrics.scrollWorked&&metrics.lineHeight/metrics.fontSize>=1.6;
   out.push({label,w,h,errors,metrics,pass});

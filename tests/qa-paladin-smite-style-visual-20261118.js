@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
 const url=process.env.QA_URL||"http://127.0.0.1:18876/index.html";
-const dest="D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/screenshots";
+const dest="tmp/qa-artifacts/screenshots";
 (async()=>{
  fs.mkdirSync(dest,{recursive:true});
  const b=await chromium.launch({channel:"chrome",headless:true});
@@ -12,7 +12,7 @@ const dest="D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/screenshots";
   for(const width of [390,1440]){
    const page=await b.newPage({viewport:{width,height:width===390?844:900}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(url,{waitUntil:"networkidle"});
+   await page.goto(url,{waitUntil:"networkidle"});await page.waitForSelector("#firstVisitModal.open",{timeout:3000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
      resetAll();S.ruleset="2024";syncRulesetUI();

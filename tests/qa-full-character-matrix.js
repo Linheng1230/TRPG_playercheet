@@ -1,9 +1,11 @@
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-full-character-matrix.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
-const ROOT=process.env.FIVERTOOLS_ROOT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024";
+const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
-const REPORT=process.env.MATRIX_REPORT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/full-character-matrix-report.json";
+const REPORT=process.env.MATRIX_REPORT||"tmp/qa-artifacts/full-character-matrix-report.json";
 const defs=[
  ["barbarian","Barbarian","野蠻人"],["bard","Bard","吟遊詩人"],["cleric","Cleric","牧師"],["druid","Druid","德魯伊"],
  ["fighter","Fighter","戰士"],["monk","Monk","武僧"],["paladin","Paladin","聖武士"],["ranger","Ranger","遊俠"],
@@ -135,7 +137,7 @@ function spellClassParity(runtime){
    return {seed:"0x5A17C0DE",cases,baseCases,subCases,featureChecks,spellChecks,failures,samples,coverage:{classes:[...classSeen],subclasses:[...subSeen],species:[...speciesSeen],backgrounds:[...bgSeen]},runtime:{classes:CLASSES.length,subclasses:Object.values(PROG_2024).reduce((n,p)=>n+(p.subs||[]).length,0),spells:SPELLS.length,featRules:Object.keys(window.ZIZI_5R_FEAT_RULES||{}).length,activeOptionRules:Object.keys(window.ZIZI_5R_ACTIVE_OPTION_RULES||{}).length}};
   },{sourceExpectJson});
   const report={timestamp:new Date().toISOString(),url:URL,spellClassParity:spellParity,pageErrors,result};
-  fs.writeFileSync(REPORT,JSON.stringify(report,null,2),"utf8");
+  fs.mkdirSync(path.dirname(REPORT),{recursive:true});fs.mkdirSync(path.dirname(REPORT),{recursive:true});fs.writeFileSync(REPORT,JSON.stringify(report,null,2),"utf8");
   const failures=[...spellParity.bad,...pageErrors.map(x=>({kind:"page-error",error:x})),...result.failures];
   console.log(JSON.stringify({cases:result.cases,baseCases:result.baseCases,subCases:result.subCases,featureChecks:result.featureChecks,spellChecks:result.spellChecks,coverage:Object.fromEntries(Object.entries(result.coverage).map(([k,v])=>[k,v.length])),runtime:result.runtime,spellClassParity:{source:spellParity.source,runtime:spellParity.runtime,bad:spellParity.bad.length},failures:failures.slice(0,30),failureCount:failures.length,report:REPORT},null,2));
   assert.equal(failures.length,0,"full character matrix failures="+failures.length);

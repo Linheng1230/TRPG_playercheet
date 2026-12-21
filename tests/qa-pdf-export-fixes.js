@@ -1,5 +1,5 @@
 const {chromium}=require("playwright");const fs=require("fs"),path=require("path"),{spawnSync}=require("child_process");
-const pdfDir=process.env.QA_PDF_DIR||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa";fs.mkdirSync(pdfDir,{recursive:true});
+const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{recursive:true});
 (async()=>{
  const b=await chromium.launch({headless:true,channel:"chrome",acceptDownloads:true});
  const p=await b.newPage({viewport:{width:1440,height:900}});

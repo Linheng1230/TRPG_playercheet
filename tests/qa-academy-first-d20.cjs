@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
 const base=(process.env.QA_BASE||"http://127.0.0.1:18521/").replace(/\/?$/,"/");
-const out=process.env.QA_OUT_DIR||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/academy-first-d20-20261205";
+const out=process.env.QA_OUT_DIR||"tmp/qa-artifacts/academy-first-d20-20261205";
 
 const contrast=(front,back)=>{
  const lum=s=>{const rgb=(s.match(/\d+(?:\.\d+)?/g)||[]).slice(0,3).map(Number);assert.equal(rgb.length,3,"expected CSS rgb color");return rgb.reduce((n,v,i)=>n+([.2126,.7152,.0722][i])*(v/255<=.04045?v/255/12.92:Math.pow((v/255+.055)/1.055,2.4)),0)};

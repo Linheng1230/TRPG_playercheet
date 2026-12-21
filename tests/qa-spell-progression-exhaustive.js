@@ -1,7 +1,9 @@
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-spell-progression-exhaustive.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
-const ROOT=process.env.FIVERTOOLS_ROOT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024";
+const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 const defs=[["barbarian","野蠻人"],["bard","吟遊詩人"],["cleric","牧師"],["druid","德魯伊"],["fighter","戰士"],["monk","武僧"],["paladin","聖武士"],["ranger","遊俠"],["rogue","遊蕩者"],["sorcerer","術士"],["warlock","邪術師"],["wizard","法師"]];
 const read=f=>JSON.parse(fs.readFileSync(f,"utf8").replace(/^\uFEFF/,""));

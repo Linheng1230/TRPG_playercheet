@@ -9,7 +9,7 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const out=process.env.WCS_B_QA_OUT||'D:/Tools/zizi-ai-runtime/visual-qa-20261115';
+const out=process.env.WCS_B_QA_OUT||'tmp/qa-artifacts/visual-qa-20261115';
 const routes={creator:0,sheet:7,rules:8,spells:9,shop:10,play:11,characters:12,adventures:13,origin:1,abilities:2};
 const sizes=[{id:'mobile',w:390,h:844,cols:2,mini:3},{id:'narrow',w:480,h:800,cols:2,mini:3},{id:'desktop',w:1440,h:900,cols:4,mini:6}];
 function serve(){

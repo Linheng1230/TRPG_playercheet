@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:19959/index.html";
-const OUT=process.env.QA_CLASS_OUT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/class-limited-use-matrix-20261118";
+const OUT=process.env.QA_CLASS_OUT||"tmp/qa-artifacts/class-limited-use-matrix-20261118";
 const mandatory=[
  ["野蠻人","眾神戰士",3,"狂熱者之道"],["野蠻人","狂熱威儀",10,"狂熱者之道"],["野蠻人","超越死亡之怒",14,"狂熱者之道"],
  ["聖武士","聖光揮擊",2],["聖武士","忠誠坐騎",5],["牧師","神聖介入",10],

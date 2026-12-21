@@ -48,7 +48,7 @@ const cases=[
     assert(data.docWidth<=width+1,key+' page overflow '+width);
     if(width===390 && key==='德魯伊|星辰結社|星辰形態|3'){
      await page.locator('#featureTip .ft-rule-key').filter({hasText:'射手座'}).scrollIntoViewIfNeeded();
-     await page.locator('#featureTip').screenshot({path:'D:/Tools/zizi-ai-runtime/starry-archer-mobile-qa-20261124.png'});
+     await page.locator('#featureTip').screenshot({path:'tmp/qa-artifacts/starry-archer-mobile-qa-20261124.png'});
     }
     if(width===390 && key==='術士||魔源之泉|2'){
      fs.mkdirSync(path.resolve('tmp'),{recursive:true});

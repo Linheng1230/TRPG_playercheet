@@ -8,7 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:19497/index.html";
    const page=await browser.newPage({viewport});
    const errors=[];page.on("pageerror",e=>errors.push(String(e)));
    await page.goto(URL+"?class-starter-test="+viewport.width,{waitUntil:"networkidle"});
-   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+   await page.waitForSelector("#firstVisitModal.open",{timeout:3000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    const initial=await page.evaluate(()=>{
     resetAll(); S.ruleset="2024";syncRulesetUI();
@@ -56,7 +56,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:19497/index.html";
    assert.deepStrictEqual(afterChange,{gp:200,mode:"B"});
    const overflow=await page.evaluate(()=>({body:document.documentElement.scrollWidth,viewport:window.innerWidth}));
    assert(overflow.body<=overflow.viewport+3,"horizontal overflow "+JSON.stringify(overflow));
-   const out=path.join(process.env.QA_SCREENSHOT_DIR||"D:/Tools/zizi-ai-runtime","trpg-class-startgear-"+viewport.width+".png");
+   const out=path.join(process.env.QA_SCREENSHOT_DIR||"tmp/qa-artifacts","trpg-class-startgear-"+viewport.width+".png");
    await page.locator('section.step-panel[data-step="14"]').screenshot({path:out,timeout:30000});
    assert.deepStrictEqual(errors,[],"JS page errors");
    console.log("PASS UI "+viewport.width+"px class+background, final-confirm/hide/reopen/edit, roundtrip, no overflow, screenshot "+out);

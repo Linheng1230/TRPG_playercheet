@@ -31,3 +31,8 @@ const bad=[
 ];
 bad.forEach((variant,i)=>assert.equal(verdict(variant),false,"negative preflight control "+i));
 console.log("PASS Pages artifact producer: exact-run visibility & bounded fail-closed 1+5 negative");
+
+// 部署閘門串接（browser 組）：此步驟在 Prepare artifact 之前、Playwright 與
+// 127.0.0.1:18766 伺服器已備妥；新瀏覽器 QA 由此串接，清單見
+// tests/qa-release-gate-chain.cjs。本機執行需先起 18766 伺服器（或設 QA_BASE）。
+require("./qa-release-gate-chain.cjs").runGroup("browser");

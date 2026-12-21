@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright');
 const fs=require('fs');
-const qa='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa';
+const qa='tmp/qa-artifacts';
 const url=process.env.QA_URL||'http://127.0.0.1:18771/index.html';
 const viewports=[[1440,900,'desktop'],[390,844,'mobile']];
 const golden={'Produce Flame':4,'Find Familiar':8,'Mage Hand':4,'Compelled Duel':3,'Chromatic Orb':4,'Silent Image':5,'Command':6,'Sleep':4,'Witch Bolt':4};

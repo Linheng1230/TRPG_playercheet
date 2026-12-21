@@ -73,8 +73,8 @@ for (const f of feats.filter(x => x.source === 'frhof-2025' && x.category !== 'o
 for (const f of feats) {
   assert.ok(!f.d.includes('英雄啟示') && !f.d.includes('借機攻擊'), `${f.id} 術語`);
 }
-// 待核保留 3 筆（翡翠免費施展衝突、散塔林範圍、迷鎖效應表）
-assert.equal(feats.filter(f => f.d.includes('待核')).length, 3, '待核 3 筆');
+// 待核已全數解除（2026-12-21 公開來源補齊翡翠/散塔林/迷鎖 3 筆）
+assert.equal(feats.filter(f => f.d.includes('待核')).length, 0, '待核 0 筆');
 
 // Doki 生活 4 項零 ASI
 const dokiLife = feats.filter(f => f.source === 'doki-v9.1' && f.purpose === 'life');

@@ -6,7 +6,7 @@ const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 const root = path.resolve(__dirname, "..");
 const url = pathToFileURL(path.join(root, "index.html")).href;
-const out = process.env.MOBILE_P0_QA_DIR || "D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/mobile-run-p0-20261119";
+const out = process.env.MOBILE_P0_QA_DIR || "tmp/qa-artifacts/mobile-run-p0-20261119";
 fs.mkdirSync(out, {recursive:true});
 const evidence = [];
 

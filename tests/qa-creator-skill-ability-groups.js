@@ -72,8 +72,8 @@ function skill(page,name){return page.locator('#skillGrid button[data-skill="'+n
     const state=await page.evaluate(()=>({confirmed:S.skillsConfirmed,skills:[...S.skills],valid:classSkillSelectionValid()}));
     assert(state.confirmed&&state.valid&&state.skills.length===2,"canonical skill state unchanged");
     assert.deepEqual(errors,[],"no browser JS error");
-    if(width===390&&edition==="2024")await page.screenshot({path:"D:/Tools/zizi-ai-runtime/skill-ui-creator-20261119-390px.png",fullPage:true});
-    if(width===1440&&edition==="2024")await page.screenshot({path:"D:/Tools/zizi-ai-runtime/skill-ui-creator-20261119-1440px.png",fullPage:true});
+    if(width===390&&edition==="2024")await page.screenshot({path:"tmp/qa-artifacts/skill-ui-creator-20261119-390px.png",fullPage:true});
+    if(width===1440&&edition==="2024")await page.screenshot({path:"tmp/qa-artifacts/skill-ui-creator-20261119-1440px.png",fullPage:true});
     console.log("QA_PASS "+width+"px "+edition+" partition=1/3/0/5/5/4, 18 descriptions, selection, ownership, lock, overflow="+initial.overflow);
     await page.close();
    }

@@ -6,7 +6,16 @@ const out=process.env.QA_ART_OUT||path.join(__dirname,"..","tmp","qa-folio-value
 fs.mkdirSync(out,{recursive:true});
 const cases=[["2024",320],["2024",390],["2024",480],["2024",768],["2024",1100],["2024",1440],["2024",1648],["2024",2560],["2014",1440]];
 const fixture=path.join(__dirname,"..","assets","species-watercolor","halfling.webp");
+// 量測前等 CJK 字型載入完成並完成兩幀排版，避免以備援字型字寬量測造成
+// 本機（無 Noto CJK 時）flaky；斷言本身不放寬。
+async function settle(page){
+ await page.evaluate(async()=>{
+  await document.fonts.ready;
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ });
+}
 async function scan(page){
+ await settle(page);
  return page.evaluate(()=>{
   const sheet=document.querySelector("#finalSheet");
   const list=[...sheet.querySelectorAll(".fs-statrow .sv,.fs-abrow .am,.wcs-equipment-ac")];
@@ -155,7 +164,7 @@ async function scan(page){
     await page.locator(".sgl-owned").scrollIntoViewIfNeeded();await page.waitForTimeout(300);
     await page.screenshot({path:path.join(out,edition+"-"+width+"-owned-gear.png")});
   }
-  await page.emulateMedia({media:"print"});await page.waitForTimeout(100);assert.equal(await page.locator("#finalSheet .sheet-head .portrait-col").count(),1);assert(!(await page.locator(".wcs-equipment-ac").isVisible()));
+  await page.emulateMedia({media:"print"});await page.waitForFunction(()=>document.querySelectorAll("#finalSheet .sheet-head .portrait-col").length===1);assert.equal(await page.locator("#finalSheet .sheet-head .portrait-col").count(),1);assert(!(await page.locator(".wcs-equipment-ac").isVisible()));
   await page.emulateMedia({media:"screen"});await page.waitForTimeout(100);
   assert.deepEqual(errors,[]);
   reports.push({edition,width,baseline,portrait,fallbackFonts,stress,gear,hierarchy});

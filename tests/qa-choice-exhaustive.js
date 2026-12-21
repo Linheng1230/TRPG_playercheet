@@ -27,5 +27,5 @@ const out=await p.evaluate(()=>{
  for(const w of WEAPONS.map(x=>x[1])){fresh("戰士",20,"冠軍");S.mastery=new Set([w]);counts.mastery++;rt("mastery "+w,()=>S.mastery.has(w))}
  return {counts,failures};
 });
-const result={pageErrors:errs,...out,failureCount:errs.length+out.failures.length};console.log(JSON.stringify(result,null,2));assert.equal(result.failureCount,0);fs.writeFileSync("D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/choice-exhaustive-report.json",JSON.stringify(result,null,2),"utf8");
+const result={pageErrors:errs,...out,failureCount:errs.length+out.failures.length};console.log(JSON.stringify(result,null,2));assert.equal(result.failureCount,0);fs.mkdirSync("tmp/qa-artifacts",{recursive:true});fs.writeFileSync("tmp/qa-artifacts/choice-exhaustive-report.json",JSON.stringify(result,null,2),"utf8");
 }finally{if(browser)await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

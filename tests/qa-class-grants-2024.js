@@ -119,5 +119,5 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18767/index.html";
  });
  const result={pageErrors,...out,failureCount:pageErrors.length+out.failures.length};
  console.log(JSON.stringify(result,null,2));assert.equal(result.failureCount,0);
- fs.writeFileSync("D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/class-grants-2024-report.json",JSON.stringify(result,null,2),"utf8");
+ fs.mkdirSync("tmp/qa-artifacts",{recursive:true});fs.writeFileSync("tmp/qa-artifacts/class-grants-2024-report.json",JSON.stringify(result,null,2),"utf8");
 }finally{if(browser)await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

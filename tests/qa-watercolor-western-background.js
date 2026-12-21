@@ -9,7 +9,7 @@ const path=require("node:path");
 const http=require("node:http");
 const {chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,"..");
-const OUT="D:/Tools/zizi-ai-runtime/visual-qa-20261116";
+const OUT="tmp/qa-artifacts/visual-qa-20261116";
 const profiles=[{name:"mobile",width:390,height:844},{name:"narrow",width:480,height:800},{name:"desktop",width:1440,height:900}];
 const server=http.createServer((req,res)=>{
   const p=path.resolve(ROOT,decodeURIComponent((req.url||"/").split("?")[0]).replace(/^\/+/,"")||"home.html");

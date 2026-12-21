@@ -3,7 +3,7 @@
 const {chromium}=require("playwright");
 const fs=require("fs"),path=require("path");
 const BASE=(process.env.QA_URL||"http://127.0.0.1:18766/index.html").replace(/index\.html(?:\?.*)?$/,"");
-const ROOT=process.env.QA_ACADEMY_EVIDENCE_DIR||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/new-player-90";fs.mkdirSync(ROOT,{recursive:true});
+const ROOT=process.env.QA_ACADEMY_EVIDENCE_DIR||"tmp/qa-artifacts/new-player-90";fs.mkdirSync(ROOT,{recursive:true});
 const assert=(v,m)=>{if(!v)throw new Error(m)};
 const results=[];let browser;
 async function run(id,fn) {

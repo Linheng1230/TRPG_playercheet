@@ -4,7 +4,7 @@
 const {chromium}=require("playwright");
 const fs=require("fs");
 const BASE=(process.env.QA_URL||"http://127.0.0.1:18766/index.html").replace(/index\.html(?:\?.*)?$/,"");
-const OUT=process.env.QA_ACADEMY_CRITICAL_REPORT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/new-player-90/a-critical-qa.json";
+const OUT=process.env.QA_ACADEMY_CRITICAL_REPORT||"tmp/qa-artifacts/new-player-90/a-critical-qa.json";
 const results=[],details=[];
 async function mark(id,fn){
  try{const d=await fn();results.push({id,status:"PASS",detail:d});return true}
@@ -139,7 +139,7 @@ async function seed(page,ruleset,confirmed){
   });
  }finally{await browser.close();}
  const total=results.length,failures=results.filter(r=>r.status!=="PASS");
- fs.writeFileSync(OUT,JSON.stringify({source:"origin/main isolated candidate",url:BASE,at:new Date().toISOString(),
+ fs.mkdirSync(require("path").dirname(OUT),{recursive:true});fs.mkdirSync(require("path").dirname(OUT),{recursive:true});fs.writeFileSync(OUT,JSON.stringify({source:"origin/main isolated candidate",url:BASE,at:new Date().toISOString(),
     total,pass:total-failures.length,fail:failures.length,results,extraPageErrors:errors},null,2),"utf8");
  console.log(JSON.stringify({total,pass:total-failures.length,fail:failures.length,
   failures:failures.map(x=>({id:x.id,error:x.error.slice(0,600)}))}));

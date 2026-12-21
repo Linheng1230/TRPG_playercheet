@@ -1,6 +1,8 @@
 "use strict";
 const fs=require("fs"),assert=require("assert"),{chromium}=require("playwright");
-const src=JSON.parse(fs.readFileSync("D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024/data__items-base.json","utf8").replace(/^\uFEFF/,""));
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-tools.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
+const src=JSON.parse(fs.readFileSync(FIVERTOOLS_ROOT+"/data__items-base.json","utf8").replace(/^\uFEFF/,""));
 (async()=>{
  const b=await chromium.launch({headless:true,channel:"chrome"}),p=await b.newPage();
  await p.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"networkidle"});

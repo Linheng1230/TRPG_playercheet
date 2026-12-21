@@ -41,7 +41,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     });
     assert.equal(ref.total, 125, JSON.stringify(ref));
     assert.equal(ref.expansion, 60);
-    assert.equal(ref.pending, 3);
+    assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
     assert.match(ref.vehicleHold, /暫停選取/); assert.match(ref.vehicleHold, /未批准替代提案/);
     assert.equal(ref.presumed, 8, '推定選入標示 8 項');
@@ -49,7 +49,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);
     assert.equal(ref.doki, 26); assert.equal(ref.frhof, 34);
-    assert.equal(ref.lifeExpansion, 8); assert.equal(ref.pendingSearch, 3);
+    assert.equal(ref.lifeExpansion, 8); assert.equal(ref.pendingSearch, 0);
 
     // 全域搜尋索引含擴充（中英）
     const search = await page.evaluate(() => ({

@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),fs=require('fs');
-const qa='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa';
-const root=process.env.QA_LIVE_ROOT||'http://127.0.0.1:18774/';
+const qa='tmp/qa-artifacts';
+const root=process.env.QA_LIVE_ROOT||process.env.QA_BASE||'http://127.0.0.1:18766/';
 const cases=[
  {width:320,height:700,cls:'德魯伊',name:'德魯伊伎倆'},
  {width:390,height:844,cls:'德魯伊',name:'四象法門'},
@@ -85,7 +85,7 @@ async function inspectPopup(page,spell){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(root+'index.html?spell-mobile-layout-uat=20261116',{waitUntil:'networkidle',timeout:38000});
   await page.waitForFunction(()=>window.spellSemanticAudit2024?.total===98,{timeout:15000});
-  if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
+  await page.waitForSelector('#firstVisitModal.open',{timeout:3000}).catch(()=>{});if(await page.locator('#firstVisitModal.open').count())await page.locator('#firstVisitExpert').click();if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
   await toCreatorSpellStep(page,c.cls);
   const cards=await page.evaluate(()=>{
    const all=[...document.querySelectorAll('.step-panel.active .spell-grid .creator-spell-card')]

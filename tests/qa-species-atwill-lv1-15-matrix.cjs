@@ -6,7 +6,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:19992/index.html";
-const OUT=process.env.QA_MATRIX_OUT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/species-atwill-lv1-15-20261117";
+const OUT=process.env.QA_MATRIX_OUT||"tmp/qa-artifacts/species-atwill-lv1-15-20261117";
 const levels=Array.from({length:15},(_,i)=>i+1);
 const boundaries=[1,2,3,4,5,8,9,12,13,15];
 const profiles=[

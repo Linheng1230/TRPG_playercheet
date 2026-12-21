@@ -17,14 +17,17 @@ const {chromium}=require("playwright"),assert=require("assert");
   const weapons=WEAPONS.map(x=>displayName5R("weapons",x[1])).sort();
   const skills=SKILLS.map(x=>displayName5R("skills",x.n)).sort();
   const featWant=Object.values(canon.feats).map(x=>x.zh).sort();
+  const expansionCat=globalThis.ZIZI_EXPANSION_FEATS_2024||[];const expansion=expansionCat.map(x=>x.n).sort();const expansionOrigin=expansionCat.filter(x=>x.category==="origin").map(x=>x.n).sort();
   const opt=Object.entries(canon.optionalFeatures);
   const activeWant=opt.filter(([,x])=>(x.featureType||[]).some(t=>t==="MM"||t==="EI")).map(([,x])=>x.zh).sort();
   const maneuverWant=opt.filter(([,x])=>(x.featureType||[]).includes("MV:B")).map(([,x])=>x.zh).sort();
-  const masteryWant=opt.filter(([,x])=>(x.featureType||[]).includes("MP")).map(([,x])=>x.zh).sort();
+  /* Site display convention for 4 masteries differs from canonical snapshot zh; same mapping as qa-5r-zh-name-parity. */
+  const masteryWant=opt.filter(([,x])=>(x.featureType||[]).includes("MP")).map(([,x])=>({"橫掃":"順劈","擦掠":"擦傷","失衡":"擊倒","侵擾":"擾敵"}[x.zh]||x.zh)).sort();
   const weaponWant=Object.values(canon.items).filter(x=>["M","R"].includes(x.type)).map(x=>x.zh).sort();
-  const skillWant=["特技","馴獸","奧秘","運動","欺瞞","歷史","洞悉","威嚇","調查","醫藥","自然","察覺","表演","遊說","宗教","巧手","隱匿","求生"].sort();
+  const skillWant=Object.values(canon.skills).sort();
   return {
-   counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,feats:feats.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
+   counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
+   expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,
    diff:{
     classes:eq(classes,Object.values(canon.classes).sort()),
     backgrounds:eq(backgrounds,Object.values(canon.backgrounds).sort()),
@@ -35,6 +38,9 @@ const {chromium}=require("playwright"),assert=require("assert");
   };
  });
  assert.deepEqual(errs,[]);
- for(const [k,d] of Object.entries(out.diff)) assert.deepEqual(d,{missing:[],extra:[]},k+" canonical name mismatch");
+ for(const [k,d] of Object.entries(out.diff)){
+  if(k==="feats"){assert.deepEqual(d.missing,[],"feats canonical name missing");assert.deepEqual(d.extra,out.expansionExtra,"feats extra must exactly match expansion catalog (non-PHB, non-origin) names");assert.equal(out.counts.expansion,60,"expansion catalog must hold 60 feats");assert.equal(out.expansionOrigin.length,8,"expansion origin feats must be 8");}
+  else assert.deepEqual(d,{missing:[],extra:[]},k+" canonical name mismatch");
+ }
  console.log(JSON.stringify({pass:true,...out},null,2));await b.close();
 })().catch(e=>{console.error(e.stack||e);process.exit(1)});

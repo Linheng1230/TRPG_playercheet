@@ -10,7 +10,7 @@ const path=require('path');
   await page.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
   await page.evaluate(()=>document.getElementById('rulesetModal')?.classList.remove('open'));
 
-  const repaired=JSON.parse(fs.readFileSync('D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/soren-repair-input.json','utf8'));
+  const fixture=process.env.QA_IDENTITY_FIXTURE;if(!fixture||!fs.existsSync(fixture)){console.log('SKIP qa-identity-fields.js: set QA_IDENTITY_FIXTURE to a repair-input JSON to run');await browser.close();return}const repaired=JSON.parse(fs.readFileSync(fixture,'utf8'));
   repaired._save.meta.align='混亂善良';
   repaired._save.meta.faith='摩拉丁';
   repaired._save.bio.allies='信仰：摩拉丁（Moradin）';
@@ -52,7 +52,7 @@ const path=require('path');
   assert.equal(json['角色設定']['盟友與組織'],'');
   assert.deepEqual(errors,[]);
 
-  await page.screenshot({path:'D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/identity-final.png',fullPage:false});
+  await page.screenshot({path:'tmp/qa-artifacts/identity-final.png',fullPage:false});
   console.log(JSON.stringify({align:loaded.sideAlign,faith:loaded.sideFaith,alliesMigrated:loaded.allies==='',jsonAlign:json['陣營'],jsonFaith:json['信仰']}));
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

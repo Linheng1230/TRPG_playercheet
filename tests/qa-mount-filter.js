@@ -8,6 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(URL+"?qa=mount-filter",{waitUntil:"networkidle"});
+  await page.waitForSelector("#firstVisitModal.open",{timeout:3000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>{
    go(8);refTab="creature";renderRef();
@@ -37,7 +38,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
   assert.equal(meta.filter(t=>t.includes("中型")).length,3,"three equipment-table Medium mounts for Small riders");
   const note=await page.locator(".pr-note").allTextContents();
   assert(note.some(s=>s.includes("體型至少大一級")&&s.includes("DM")),"mount rule + DM anatomy gate explained");
-  await page.screenshot({path:"D:/Tools/zizi-ai-runtime/trpg-mount-filter-20261113-mobile.png",fullPage:false});
+  await page.screenshot({path:"tmp/qa-artifacts/trpg-mount-filter-20261113-mobile.png",fullPage:false});
   await button("mount").click();
   assert.deepEqual(await page.evaluate(()=>[...creatureRefState.mode]),["player"],"toggle off restores player preset, not all monsters");
   await button("mount").click();

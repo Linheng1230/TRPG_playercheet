@@ -18,7 +18,7 @@ const {chromium}=require("playwright");
    dualTextNodes:document.querySelectorAll(".sr-d,.sr-full,.sr-full-body").length,
    compText:[...document.querySelectorAll(".sr-meta")].slice(0,3).map(x=>x.innerText)
  }));
- await page.screenshot({path:"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/spell-filter-mobile.png",fullPage:true});
+ await page.screenshot({path:"tmp/qa-artifacts/spell-filter-mobile.png",fullPage:true});
  await b.close();console.log(JSON.stringify({errors,out},null,2));
  if(errors.length||out.bodyW>out.viewport+2||out.bad.length||out.active!==8||out.dualTextNodes)process.exit(1);
 })().catch(e=>{console.error(e);process.exit(2)});

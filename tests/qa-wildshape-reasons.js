@@ -85,7 +85,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    S.sub=null;creatureRefState.druidLevel=8;creatureRefState.moon=false;renderRef();
   });
   const shot=page.locator('.ci-quick-action:has(button[data-ci-id="'+await id("Giant Fly")+'"])');
-  await shot.screenshot({path:"D:/Tools/zizi-ai-runtime/wildshape-shortreason-giantfly-390.png"});
+  await shot.screenshot({path:"tmp/qa-artifacts/wildshape-shortreason-giantfly-390.png"});
   assert.deepEqual(errors,[],"no page errors");
   console.log(JSON.stringify({result:"PASS",bat,fly,bear,boar,boarMoon,moonBat,noFeature,missing,legacy,overflows}));
  }finally{await browser.close();}

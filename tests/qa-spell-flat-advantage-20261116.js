@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const site=process.env.QA_URL||'http://127.0.0.1:18769/index.html';
-const dir='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa';
+const dir='tmp/qa-artifacts';
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:'chrome'});

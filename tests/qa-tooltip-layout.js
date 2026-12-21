@@ -42,13 +42,13 @@ async function run(width,height,name){
      await page.evaluate(()=>{document.querySelector("#featureTip").style.display="none"});
    }
  }
- await page.screenshot({path:`D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/tooltips-${name}.png`,fullPage:true});
+ await page.screenshot({path:`tmp/qa-artifacts/tooltips-${name}.png`,fullPage:true});
  await browser.close();
  return{name,width,height,errors,results,failed:results.filter(x=>!x.ok)};
 }
 (async()=>{
  const all=[];for(const c of [[1440,900,"desktop"],[484,360,"screenshot-size"],[390,844,"mobile"]])all.push(await run(...c));
- fs.writeFileSync("D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/qa-tooltips-live.json",JSON.stringify(all,null,2));
+ fs.mkdirSync("tmp/qa-artifacts",{recursive:true});fs.writeFileSync("tmp/qa-artifacts/qa-tooltips-live.json",JSON.stringify(all,null,2));
  console.log(JSON.stringify(all.map(x=>({name:x.name,errors:x.errors,tested:x.results.length,failed:x.failed.slice(0,12)})),null,2));
  process.exit(all.some(x=>x.errors.length||x.failed.length)?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

@@ -100,7 +100,7 @@ const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","�
     assert(rt.ok&&rt.used===1&&rt.max===5&&rt.help.includes("恢復："),rs+" roundtrip");
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
     assert(overflow<=3,rs+" "+width+" horizontal overflow "+overflow);
-    const out=path.join("D:/Tools/zizi-ai-runtime","trpg-resource-hints-"+rs+"-"+width+".png");
+    const out=path.join("tmp/qa-artifacts","trpg-resource-hints-"+rs+"-"+width+".png");
     await page.locator("#finalSheet").screenshot({path:out,timeout:30000});
    }
    assert.deepStrictEqual(errors,[],"JS page errors");

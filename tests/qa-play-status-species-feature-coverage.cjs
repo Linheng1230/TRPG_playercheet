@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:19974/index.html";
-const OUT=process.env.QA_OUTPUT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/species-feature-matrix-20261118";
+const OUT=process.env.QA_OUTPUT||"tmp/qa-artifacts/species-feature-matrix-20261118";
 const widths=[320,390,480,1440],levels=[1,2,3,4,5,9,13,15];
 const counterRules={
  "2024|矮人|石知覺":["pb","long"],

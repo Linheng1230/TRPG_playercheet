@@ -1,5 +1,7 @@
 const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
-const src=JSON.parse(fs.readFileSync('D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024/data__backgrounds.json','utf8').replace(/^\uFEFF/,''));
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-backgrounds.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
+const src=JSON.parse(fs.readFileSync(FIVERTOOLS_ROOT+"/data__backgrounds.json",'utf8').replace(/^\uFEFF/,''));
 const nameMap={Acolyte:'侍僧',Artisan:'工匠',Charlatan:'江湖騙子',Criminal:'罪犯',Entertainer:'藝人',Farmer:'農夫',Guard:'衛士',Guide:'嚮導',Hermit:'隱士',Merchant:'商人',Noble:'貴族',Sage:'賢者',Sailor:'水手',Scribe:'抄寫員',Soldier:'士兵',Wayfarer:'流浪兒'};
 const abMap={力量:'str',敏捷:'dex',体质:'con',智力:'int',感知:'wis',魅力:'cha'};
 const skillMap={洞悉:'洞悉',宗教:'宗教',调查:'調查',游说:'說服',欺瞒:'欺瞞',巧手:'巧手',特技:'雜技',表演:'表演',驯兽:'動物馴養',自然:'自然',运动:'運動',察觉:'察覺',隐匿:'隱匿',求生:'求生',医药:'醫藥',历史:'歷史',奥秘:'奧秘',威吓:'威嚇'};

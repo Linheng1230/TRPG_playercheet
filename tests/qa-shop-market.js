@@ -75,3 +75,7 @@ for(const malformed of [[null], [{...rec,face:99}], [{...rec}, {...rec}], [{...r
 console.log("PASS malformed merchant save fails closed without clearing history");
 console.log("PASS house merchant: nine ability-setting IDs, all magic gated, basic stock, two distinct draw outcomes, price drift, purchase/decline and no repeated encounter");
 console.log("PASS settlement shop: 5 tiers; 435 magic items; prices and DM gates; mount/equipment; save-friendly import and refund; JS syntax");
+
+// 部署閘門串接（node 組）：新 QA 無法直接進 pages.yml（無 Workflows 權限），
+// 由本既有閘門測試串接執行，清單見 tests/qa-release-gate-chain.cjs。
+require("./qa-release-gate-chain.cjs").runGroup("node");

@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),fs=require('fs');
 const base=process.env.QA_URL||'http://127.0.0.1:18772/index.html';
-const output='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/';
+const output='tmp/qa-artifacts/';
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:'chrome'});const runs=[];
  try{

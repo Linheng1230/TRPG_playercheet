@@ -7,6 +7,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
   const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   await p.goto(URL+"?qa=mount-tiers",{waitUntil:"networkidle"});
+  await p.waitForSelector("#firstVisitModal.open",{timeout:3000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
   if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
   await p.evaluate(()=>{
    window.alert=()=>{};window.confirm=()=>true;
@@ -44,7 +45,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert(tags.includes("限小型以下騎乘者"),"medium mount rider limit "+v);
   }
   assert.equal(await p.locator(".pr-standard-mount").count(),8,"distinguish standard mounts visually");
-  await p.locator(".pr-list").screenshot({path:"D:/Tools/zizi-ai-runtime/trpg-mount-tiers-standard-mobile.png"});
+  await p.locator(".pr-list").screenshot({path:"tmp/qa-artifacts/trpg-mount-tiers-standard-mobile.png"});
   await button("mountSpell").click();
   assert.deepEqual([...(await names())].sort(),[...ST,"Otherworldly Steed"].sort(),"standard + spell are a true multi-select union");
   assert.deepEqual((await p.evaluate(()=>[...creatureRefState.mode])).sort(),["mountSpell","mountStandard"],"tier multi selection");

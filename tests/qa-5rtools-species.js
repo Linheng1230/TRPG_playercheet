@@ -1,5 +1,7 @@
 const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
-const src=JSON.parse(fs.readFileSync('D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024/data__races.json','utf8').replace(/^\uFEFF/,''));
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-species.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
+const src=JSON.parse(fs.readFileSync(FIVERTOOLS_ROOT+"/data__races.json",'utf8').replace(/^\uFEFF/,''));
 const nameMap={Human:'人類',Elf:'精靈',Dwarf:'矮人',Halfling:'半身人',Aasimar:'阿斯莫',Dragonborn:'龍裔',Gnome:'侏儒',Goliath:'歌利亞',Orc:'獸人',Tiefling:'提夫林'};
 function textOf(x){return JSON.stringify(x.entries||[])}
 (async()=>{

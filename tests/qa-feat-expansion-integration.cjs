@@ -92,6 +92,7 @@ assert.equal(X.resourceCounters(byEn('Spellfire Spark'))[0].max, 'pb');
 assert.equal(X.resourceCounters(byEn('Cult of the Dragon Initiate')).length, 0);
 assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1);
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
-assert.equal(F.filter(f => X.pendingCheck(f)).length, 3);
+assert.equal(F.filter(f => X.pendingCheck(f)).length, 0);
+assert.equal(X.resourceCounters(byEn('Mythal Touched'))[0].max, 'pb');
 
 console.log('OK feat-expansion integration (module): 60 筆, 模式/guard/生活槽/資源');

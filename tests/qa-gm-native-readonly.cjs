@@ -1,7 +1,7 @@
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const {chromium}=require("D:/Repositories/trpg-playercheet-private/node_modules/playwright");
-const ROOT="D:/Tools/zizi-ai-runtime/dnd-platform-release-20261216";
-const SAVE=fs.readFileSync("D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/mobile-run-p0-20261119/mobile-run-p0-demo-2024.json","utf8");
+const {chromium}=require("playwright");
+const ROOT=process.env.QA_GM_NATIVE_ROOT||path.resolve(__dirname,"..");
+const savePath=process.env.QA_GM_NATIVE_SAVE;if(!savePath||!fs.existsSync(savePath)){console.log("SKIP qa-gm-native-readonly.cjs: set QA_GM_NATIVE_SAVE to a demo save JSON to run");process.exit(0)}const SAVE=fs.readFileSync(savePath,"utf8");
 JSON.parse(SAVE);
 const nonce="0123456789abcdef0123456789abcdef",types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webp":"image/webp",".png":"image/png"};
 const server=http.createServer((req,res)=>{

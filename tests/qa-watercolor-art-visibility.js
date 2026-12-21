@@ -8,7 +8,7 @@ const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,"..");
-const OUT=process.env.CI?path.join(ROOT,"tmp","qa-watercolor-art-visibility"):"D:/Tools/zizi-ai-runtime/visual-qa-20261116/visibility";
+const OUT=process.env.CI?path.join(ROOT,"tmp","qa-watercolor-art-visibility"):"tmp/qa-artifacts/visual-qa-20261116/visibility";
 const cases=[
  {name:"home-mobile",file:"home.html",width:390,height:844,selector:".wcs-mobile-mural",limit:.12},
  {name:"inner-mobile",file:"index.html?view=creator",width:390,height:844,selector:".wcs-inner-mural",limit:.12},

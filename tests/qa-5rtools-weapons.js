@@ -1,5 +1,7 @@
 const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
-const SRC_ROOT='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024';
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-weapons.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
+const SRC_ROOT=FIVERTOOLS_ROOT;
 const itemData=JSON.parse(fs.readFileSync(path.join(SRC_ROOT,'data__items-base.json'),'utf8').replace(/^\uFEFF/,''));
 const optData=JSON.parse(fs.readFileSync(path.join(SRC_ROOT,'data__optionalfeatures.json'),'utf8').replace(/^\uFEFF/,''));
 const nameMap={"Club":"棍棒","Dagger":"匕首","Greatclub":"巨棒","Handaxe":"手斧","Javelin":"標槍","Light Hammer":"輕錘","Mace":"釘頭錘","Quarterstaff":"木杖","Sickle":"鐮刀","Spear":"矛","Dart":"飛鏢","Light Crossbow":"輕弩","Shortbow":"短弓","Sling":"投石索","Battleaxe":"戰斧","Flail":"連枷","Glaive":"長柄斧","Greataxe":"巨斧","Greatsword":"巨劍","Halberd":"戟","Lance":"騎槍","Longsword":"長劍","Maul":"巨錘","Morningstar":"晨星","Pike":"長槍","Rapier":"刺劍","Scimitar":"彎刀","Shortsword":"短劍","Trident":"三叉戟","Warpick":"戰鎬","Warhammer":"戰錘","Whip":"鞭","Blowgun":"吹箭筒","Hand Crossbow":"手弩","Heavy Crossbow":"重弩","Longbow":"長弓","Musket":"火槍","Pistol":"手槍"};

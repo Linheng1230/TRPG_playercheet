@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
-const out="D:/Tools/zizi-ai-runtime/qa-watercolor-steps-icons-20261116";
+const out="tmp/qa-artifacts/qa-watercolor-steps-icons-20261116";
 const types={".html":"text/html",".css":"text/css",".js":"application/javascript",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".json":"application/json",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{
  const f=path.resolve(root,decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/,"")||"home.html");
@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
    const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400)errors.push(r.status()+" "+r.url())});
    await page.goto(base+"/index.html?view=creator",{waitUntil:"networkidle"});
-   if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
+   await page.waitForSelector("#firstVisitModal.open",{timeout:3000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").isVisible())await page.locator("#closeRuleset").click();
    const nav=await page.evaluate(()=>{
      const strip=document.querySelector("#stepNav .nav-ux-strip");
      const secondary=strip.querySelector(".nav-secondary");

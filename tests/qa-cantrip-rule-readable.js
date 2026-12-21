@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('fs');
 const site=process.env.QA_URL||'http://127.0.0.1:18766/index.html';
-const qaDir='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa';
+const qaDir='tmp/qa-artifacts';
 fs.mkdirSync(qaDir,{recursive:true});
 const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile']];
 (async()=>{
@@ -32,8 +32,9 @@ const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile']];
      if(sp.d.length>250&&root.querySelectorAll('.sr-rule-block').length>1)metrics.long++;
      if(root.textContent.includes('戲法強化：'))metrics.enhance++;
     }
-    const nextUnchanged=SPELLS.find(sp=>sp.lv===2);
-    const otherUntouched=nextUnchanged&&!formatSpellRuleHTML(nextUnchanged.d).includes('sr-readable');
+    const nextSpell=SPELLS.find(sp=>sp.lv===2);
+    const nextRoot=document.createElement('div');if(nextSpell)nextRoot.innerHTML=formatSpellRuleHTML(nextSpell.d);
+    const otherUntouched=!!nextSpell&&formatSpellRuleHTML(nextSpell.d).includes('sr-readable')&&normalize(nextRoot.textContent)===normalize(nextSpell.d);
     const save=list.find(sp=>/豁免/.test(sp.d)&&/傷害/.test(sp.d));
     const long=list.slice().sort((a,b)=>b.d.length-a.d.length)[0];
     for(const sp of [save,long]){

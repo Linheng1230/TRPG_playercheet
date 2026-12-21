@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = process.env.WCS_QA_OUT || 'D:/Tools/zizi-ai-runtime/visual-qa-20261114';
+const OUT = process.env.WCS_QA_OUT || 'tmp/qa-artifacts/visual-qa-20261114';
 const SIZES = [
   {name:'desktop',width:1440,height:900,large:3,index:6},
   {name:'narrow',width:480,height:800,large:2,index:3},

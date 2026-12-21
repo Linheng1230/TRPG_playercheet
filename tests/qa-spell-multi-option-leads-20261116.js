@@ -1,6 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),fs=require('fs');
-const qa='D:/Tools/zizi-ai-runtime/trpg-playercheet-qa';
+const qa='tmp/qa-artifacts';
 const url=process.env.QA_URL||'http://127.0.0.1:18773/index.html';
 const expected={
   "Druidcraft":["感知天氣","盛放","感官效應","玩火"],

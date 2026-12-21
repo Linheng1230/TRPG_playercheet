@@ -1,5 +1,6 @@
 /* Regression: PHB2024 class packages, separate background claim, no double issue, save compatibility. */
 const fs=require("fs"),path=require("path"),vm=require("vm"),assert=require("assert");
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
 const repo=path.resolve(__dirname,".."),source=fs.readFileSync(path.join(repo,"assets/class-starting-gear-2024.js"),"utf8");
 const context={INSTRUMENTS_2014:["長笛","魯特琴"],ARTISAN_TOOLS_2014:["木匠工具"],
  S:null, WEAPONS:[], BG_GEAR_2024:{隱士:{items:"草藥工具、睡袋",gp:16}},
@@ -78,7 +79,7 @@ reopen();assert(!isFinal(),"reopen clears final marker while preserving grants")
 finish();assert(isFinal());
 assert(rollback("class"));assert(!isFinal(),"class rollback invalidates confirmation");assert.strictEqual(context.moneyCp(),5000,"class withdrawal preserves background");
 assert(rollback("bg"));assert.strictEqual(context.moneyCp(),0,"background withdrawal safe");
-const canonical=process.env.FIVERTOOLS_ROOT||"D:/Tools/zizi-ai-runtime/trpg-playercheet-qa/5rtools-2024";
+const canonical=FIVERTOOLS_ROOT;
 const eng={野蠻人:"Barbarian",吟遊詩人:"Bard",牧師:"Cleric",德魯伊:"Druid",戰士:"Fighter",武僧:"Monk",聖武士:"Paladin",遊俠:"Ranger",遊蕩者:"Rogue",術士:"Sorcerer",邪術師:"Warlock",法師:"Wizard"};
 if(fs.existsSync(canonical)){
  for(const [name,en] of Object.entries(eng)){

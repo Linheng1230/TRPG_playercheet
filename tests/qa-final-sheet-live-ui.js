@@ -128,6 +128,8 @@ async function runCase(browser,{ruleset,width,height}){
    assert((await sheet.locator(".fs-name").textContent()).includes(uniqueName),"real saved character restored");
    assert.equal(await portrait.getAttribute("src"),current,"uploaded portrait survives fresh reload");
    await page.locator('#finalJumpNav [data-sheet-jump="equipment"]').click();
+   // 量測前等 CJK 字型就緒，避免備援字寬造成 overflow flaky（斷言不放寬）。
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
    const g=await sheet.evaluate(el=>{
      const p=el.querySelector(".portrait-col"),gear=el.querySelector("#final-jump-equipment"),r=p.getBoundingClientRect(),q=gear.getBoundingClientRect();
      return {rail:p.parentElement===el,fit:getComputedStyle(p.querySelector("img")).objectFit,sticky:getComputedStyle(p).position,right:r.x>q.right,overflow:document.documentElement.scrollWidth-innerWidth};
@@ -164,6 +166,8 @@ async function runCase(browser,{ruleset,width,height}){
  await page.emulateMedia({media:"print"});
  assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).display),"none","print hides action toolbar");
  await page.emulateMedia({media:"screen"});
+ // 量測前等 CJK 字型就緒，避免備援字寬造成 overflow flaky（斷言不放寬）。
+ await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
  const metrics=await page.locator("#finalSheet").evaluate(el=>({sheetWidth:Math.round(el.getBoundingClientRect().width),viewport:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth}));
  assert(metrics.overflow<=2,"no horizontal scroll in real user flow "+JSON.stringify(metrics));
  assert.deepEqual(errors,[],"no runtime exceptions");
