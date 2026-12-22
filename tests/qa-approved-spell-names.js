@@ -42,9 +42,9 @@ const countUser=23;
     S.ruleset="2024";syncRulesetUI();
     const rows=globalThis.SPELLS_2024_TUPLES;
     const issues=[],seen=new Set();
-    if(rows.length!==391||SPELLS.length!==391)issues.push("canonical spell count");
+    if(rows.length!==391||CORE_SPELLS_2024_RUNTIME.length!==391||SPELLS.length!==443)issues.push("canonical spell count");
     if(Object.keys(SPELL_DISPLAY_OVERRIDES_2024).length!==24)issues.push("unexpected label override count");
-    for(const spell of SPELLS){
+    for(const spell of CORE_SPELLS_2024_RUNTIME){
      const original=rows.find(x=>x[0]===spell.identifier);
      if(!original||original[2]!==spell.eng||original[3]!==spell.n)issues.push("canonical identity changed: "+spell.eng);
      const zh=expected[spell.eng]||spell.n;
@@ -69,7 +69,7 @@ const countUser=23;
       if(spellNameText(spell)!==spell.n)issues.push("2014 changed: "+spell.n);
     }
     S.ruleset="2024";syncRulesetUI();
-    return {issues,canonicalCount:SPELLS.length,legacyCount:SPELLS14.length,approvedCount:seen.size-1,featureText:example};
+    return {issues,canonicalCount:CORE_SPELLS_2024_RUNTIME.length,legacyCount:SPELLS14.length,approvedCount:seen.size-1,featureText:example};
    },approved);
    assert.deepStrictEqual(out.issues,[],"mapping: "+JSON.stringify(out));
    assert.strictEqual(out.approvedCount,countUser,"23 user approvals + 1 Guiding Bolt");

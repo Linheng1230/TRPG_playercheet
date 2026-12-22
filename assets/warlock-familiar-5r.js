@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const SPECIAL=new Set(["Imp","Pseudodragon","Quasit","Skeleton","Slaad Tadpole","Sphinx of Wonder","Sprite","Venomous Snake"]);
+const AU_ELEMENT=["酸蝕","寒冷","火焰","閃電","雷鳴"],AU_OTHER=["黯蝕","毒素","心靈","光耀","雷鳴"];
 const TYPES={celestial:"天界生物",fey:"妖精",fiend:"邪魔"};
 const STAT={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 function invocationRule(name){const iv=typeof INVOCATIONS!=="undefined"?INVOCATIONS.find(x=>x.n===name):null;return iv&&typeof activeOptionText5R==="function"?activeOptionText5R("invocations",iv.n,iv.d):"";}
@@ -14,10 +15,15 @@ function candidates(chain){return creatures().filter(x=>eligible(x,chain)).sort(
 function normalize(raw){if(!raw||typeof raw!=="object")return null;
  const id=String(raw.creatureId||"").slice(0,100),x=byId(id);
  if(!x)return null;
- return {creatureId:id,spirit:TYPES[raw.spirit]?raw.spirit:"fey",notes:String(raw.notes||"").slice(0,400),status:["present","dismissed","gone"].includes(raw.status)?raw.status:"present"};
+ const out={creatureId:id,spirit:TYPES[raw.spirit]?raw.spirit:"fey",notes:String(raw.notes||"").slice(0,400),status:["present","dismissed","gone"].includes(raw.status)?raw.status:"present"};
+ const castLevel=Number(raw.auCastLevel),hp=Number(raw.auHp);if(Number.isInteger(castLevel)&&castLevel>=1&&castLevel<=20&&Number.isFinite(x.hp)&&Number.isInteger(hp)&&hp>=0&&hp<=x.hp+2*castLevel){out.auCastLevel=castLevel;out.auHp=hp;if(AU_ELEMENT.includes(raw.auElement))out.auElement=raw.auElement;if(AU_OTHER.includes(raw.auOther))out.auOther=raw.auOther;}return out;
 }
 function permission(s){return s.ruleset==="2024"&&s.cls?.n==="邪術師"&&typeof validInvocationsSet2024==="function"&&validInvocationsSet2024().has("鎖鏈之契");}
+function auFamiliarFeat(s,id){return typeof S!=="undefined"&&s===S&&s.ruleset==="2024"&&typeof expansionOwnedFeats==="function"&&expansionOwnedFeats().some(x=>x.feat.id==="au-2026/"+id);}
+function auFamiliarFriend(s){return auFamiliarFeat(s,"familiar-friend");}
+function auFamiliarMax(s,stored,x){return auFamiliarFriend(s)&&stored?.auCastLevel&&Number.isFinite(x?.hp)?x.hp+2*stored.auCastLevel:null;}
 function hasInvestment(s){return permission(s)&&validInvocationsSet2024().has("鎖鏈大師之資");}
+const auPicker=(id,opts,selected)=>'<select id="'+id+'"><option value="">— 選擇傷害抗性 —</option>'+opts.map(o=>'<option value="'+escape(o)+'"'+(o===selected?" selected":"")+'>'+escape(o)+'</option>').join("")+'</select>';
 const detail=(label,value)=>'<div class="wf-item"><small>'+escape(label)+'</small><strong>'+escape(value)+'</strong></div>';
 function selectedStats(s){
  if(s?.ruleset!=="2024")return "";
@@ -25,8 +31,18 @@ function selectedStats(s){
  if(!x||!eligible(x,chain))return "";
  const z=zh(x),speed=Object.entries(x.speed||{}).map(([k,v])=>(typeof PR_SPEED!=="undefined"?PR_SPEED[k]:k||k)+" "+v+" 呎").join("、");
  let out="";
- out+='<div class="wf-stats">'+detail("護甲等級",z.acZh||x.ac)+detail("生命值",z.hpZh||x.hpSpecial||x.hp||"—")+detail("速度",speed||"—")+detail("被動察覺",x.passive??"—")+detail("挑戰等級",x.cr)+detail("生物來源",x.source)+'</div>';
+ const hpMax=auFamiliarMax(s,stored,x);
+ out+='<div class="wf-stats">'+detail("護甲等級",z.acZh||x.ac)+detail("生命值",hpMax===null?(z.hpZh||x.hpSpecial||x.hp||"—"):stored.auHp+" / "+hpMax+"（魔寵之友）")+detail("速度",speed||"—")+detail("被動察覺",x.passive??"—")+detail("挑戰等級",x.cr)+detail("生物來源",x.source)+'</div>';
  out+='<div class="wf-attributes">'+Object.entries(STAT).map(([k,v])=>detail(v,(x[k]??"—")+(x[k]!=null?"（"+(Math.floor((x[k]-10)/2)>=0?"+":"")+Math.floor((x[k]-10)/2)+"）":""))).join("")+'</div>';
+ if(auFamiliarFriend(s)&&stored.auCastLevel){
+  if(auFamiliarFeat(s,"elemental-familiar")&&AU_ELEMENT.includes(stored.auElement)){
+   const cast=Object.values(s.originFeatChoices||{}).find(o=>o?.feat==="魔寵之友")?.picks?.[0],key={智力:"int",感知:"wis",魅力:"cha"}[cast],score=key?finalScore(key):null,dc=score==null?"待核":8+pb()+Math.floor((score-10)/2);
+   out+='<div class="wf-rule"><b>元素魔寵（AU）</b><p>抗性：'+escape(stored.auElement)+'。附贈動作＋魔寵反應（120呎內）；5呎光環敏捷豁免 DC '+escape(dc)+'，失敗2d4 '+escape(stored.auElement)+'，中型或更小倒地；目標及傷害手動判定。</p></div>';
+  }
+  if(auFamiliarFeat(s,"otherworldly-familiar")&&AU_OTHER.includes(stored.auOther))out+='<div class="wf-rule"><b>異界魔寵（AU）</b><p>抗性：'+escape(stored.auOther)+'。可穿越生物及物體如困難地形；回合末不得留在物體內。</p></div>';
+  if(auFamiliarFeat(s,"soothing-familiar"))out+='<div class="wf-rule"><b>療癒魔寵（AU）</b><p>120呎內在場魔寵，周圍5呎盟友的治療骰1或2視為3。由玩家確認距離與結算。</p></div>';
+  if(auFamiliarFeat(s,"warlike-familiar"))out+='<div class="wf-rule"><b>戰爭魔寵（AU）</b><p>魔寵5呎內的生物被攻擊檢定命中時，魔寵可消耗反應讓目標對該次攻擊的AC增加主人熟練加值 +'+escape(pb())+'，可能使攻擊落空；反應與命中結果手動結算。戰鬥魔寵法術若召出專屬形態，須查其原始資料卡，不套用普通魔寵數值。</p></div>';
+ }
  out+='<p class="wf-note">使用原始生物數據，但須套用《尋找魔寵》及「鎖鏈之契」限制。靈體類型依施法選擇，不可直接把所有特殊生物的原始類型視為已改變。</p>';
  const sections=[["特性",z.traitsZh],["動作（需符合魔寵攻擊例外）",z.actionsZh],["附贈動作",z.bonusZh],["反應",z.reactionsZh]];
  out+=sections.map(([title,rows])=>Array.isArray(rows)&&rows.length?'<details class="wf-rule"><summary>'+title+'</summary>'+rows.map(r=>'<div><b>'+escape(r.h||"")+'</b><p>'+escape(r.t||"")+'</p></div>').join("")+'</details>':"").join("");
@@ -37,7 +53,7 @@ function selectedStats(s){
  return out;
 }
 function render(s){
- if(s.ruleset!=="2024"||(!s.familiar&&s.cls?.n!=="邪術師"))return "";
+ if(s.ruleset!=="2024"||(!s.familiar&&s.cls?.n!=="邪術師"&&!auFamiliarFriend(s)))return "";
  const chain=permission(s),stored=normalize(s.familiar),x=stored&&byId(stored.creatureId);
  const active=!!(x&&eligible(x,chain));
  const q=String(window.__wfQuery||"").toLowerCase();
@@ -54,6 +70,7 @@ function render(s){
  out+='<div class="wf-selected"><h4>'+escape(z.nameZh||x.name)+' <small>'+escape(x.name)+'</small></h4>';
  out+='<div class="wf-edit"><label>靈體選擇偏好<div class="wf-picks">'+Object.entries(TYPES).map(([k,v])=>'<button type="button" data-wf-spirit="'+k+'" aria-pressed="'+(stored.spirit===k)+'">'+v+'</button>').join("")+'</div></label></div>';
  out+=selectedStats(s);
+ if(auFamiliarFriend(s)&&Number.isFinite(x.hp)){const hpMax=auFamiliarMax(s,stored,x);out+='<div class="wf-edit"><b>魔寵之友（AU）</b><small>先扣免費次數或法術位；實際施法完成後按下更新魔寵生命。升級不會自動重施。</small>'+ (auFamiliarFeat(s,"elemental-familiar")?'<label>本次召喚的元素抗性'+auPicker("wfAuElement",AU_ELEMENT,stored.auElement)+'</label>':"")+(auFamiliarFeat(s,"otherworldly-familiar")?'<label>本次召喚的異界抗性'+auPicker("wfAuOther",AU_OTHER,stored.auOther)+'</label>':"")+'<button type="button" data-wf-au-cast="1">完成尋獲魔寵施法 · 更新生命值</button>'+(hpMax===null?"":'<label>目前生命（上限 '+hpMax+'）<input data-wf-au-hp="1" type="number" min="0" max="'+hpMax+'" value="'+stored.auHp+'"></label>')+'</div>';}
  out+='<div class="wf-edit"><label>紀錄狀態（非自動戰鬥結算）<div class="wf-picks">'+[["present","在場"],["dismissed","暫時遣返"],["gone","已消失"]].map(([k,v])=>'<button type="button" data-wf-status="'+k+'" aria-pressed="'+(stored.status===k)+'">'+v+'</button>').join("")+'</div></label><label>備註<textarea data-wf-edit="notes" rows="2" maxlength="400">'+escape(stored.notes)+'</textarea></label></div>';
  out+='<button type="button" class="wf-remove" data-wf-remove="1">移除魔寵紀錄</button></div>';
  }
@@ -66,6 +83,7 @@ function onClick(e){
   const x=byId(btn.dataset.wfChoose);if(!eligible(x,permission(S)))return;
   S.familiar={creatureId:x.id,spirit:S.familiar?.spirit||"fey",notes:S.familiar?.notes||"",status:"present"};window.__wfQuery="";renderFinal();autoSave();return;
  }
+ if(btn.dataset.wfAuCast){const stored=normalize(S.familiar),x=stored&&byId(stored.creatureId);if(!auFamiliarFriend(S)||!x||!Number.isFinite(x.hp)||!eligible(x,permission(S)))return;const element=document.getElementById("wfAuElement"),other=document.getElementById("wfAuOther");if(element&&!AU_ELEMENT.includes(element.value)||other&&!AU_OTHER.includes(other.value)){if(typeof toast==="function")toast("先完成本次召喚的傷害抗性選擇");return;}S.familiar={...stored,auCastLevel:S.level,auHp:x.hp+2*S.level,status:"present"};if(element)S.familiar.auElement=element.value;else delete S.familiar.auElement;if(other)S.familiar.auOther=other.value;else delete S.familiar.auOther;renderFinal();autoSave();return;}
  if(btn.dataset.wfSpirit){if(!S.familiar)return;S.familiar.spirit=btn.dataset.wfSpirit;renderFinal();autoSave();return;}
  if(btn.dataset.wfStatus){if(!S.familiar)return;S.familiar.status=btn.dataset.wfStatus;renderFinal();autoSave();return;}
  if(btn.dataset.wfRemove){if(!confirm("移除目前角色的魔寵紀錄？"))return;S.familiar=null;renderFinal();autoSave();}
@@ -78,6 +96,7 @@ function onInput(e){
 }
 document.addEventListener("click",onClick);
 document.addEventListener("input",onInput);
+document.addEventListener("change",e=>{if(!e.target.matches("#warlockFamiliar [data-wf-au-hp]")||typeof S==="undefined")return;const st=normalize(S.familiar),x=st&&byId(st.creatureId),max=auFamiliarMax(S,st,x);if(max===null||!st)return;const hp=Number(e.target.value);if(!Number.isInteger(hp)||hp<0||hp>max){e.target.value=st.auHp;return;}S.familiar={...st,auHp:hp,...(hp===0?{status:"gone"}:{})};renderFinal();autoSave();});
 const css=document.createElement("style");
 css.textContent=`.wf-panel{line-height:1.75}.wf-note{font-size:14px;line-height:1.7}.wf-warn{color:#8f2e22;border:1px solid #b45c40;padding:8px}.wf-tools input,.wf-edit textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #a58d63;background:#fffdf8;color:#32291e}.wf-tools label,.wf-edit label{display:block;min-width:0;flex:1}.wf-choices,.wf-picks{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}.wf-choice,.wf-picks button,.wf-remove{font:inherit;font-size:14px;min-height:44px;cursor:pointer;background:#fffdf8;border:1px solid #a58d63;color:#43352b;padding:8px 12px;border-radius:6px;white-space:normal;text-align:left}.wf-choice small{display:block}.wf-choice em{display:block;font-size:12px;color:#9b3c2d}.wf-choice[aria-pressed=true],.wf-picks button[aria-pressed=true]{background:#873a33;color:white}.wf-choice[aria-pressed=true] em{color:white}.wf-selected{margin-top:15px;border-top:1px solid #c5a87c;padding-top:10px}.wf-selected h4{font-size:18px;margin:8px 0}.wf-selected h4 small{font-size:13px;font-weight:400}.wf-edit{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.wf-stats,.wf-attributes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.wf-item{border:1px solid #d6c5ab;border-radius:5px;padding:7px;min-width:0;overflow-wrap:anywhere}.wf-item small{display:block;color:#6b5544;font-size:12px}.wf-item strong{font-size:15px}.wf-rule{margin:8px 0;border:1px solid #d6c5ab;padding:8px}.wf-rule summary{cursor:pointer;font-weight:700}.wf-rule p,.wf-ruletext p{font-size:15px;line-height:1.8;margin:5px 0 10px}.wf-ruletext{border:1px solid #d6c5ab;padding:10px}.wf-remove{margin-top:8px}@media(max-width:420px){.wf-stats,.wf-attributes{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-choices{max-height:280px;overflow-y:auto}.wf-edit{display:block}}`;
 document.head.appendChild(css);

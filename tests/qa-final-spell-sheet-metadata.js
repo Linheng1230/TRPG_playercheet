@@ -84,9 +84,9 @@ async function main(){
     S.ruleset="2024";syncRulesetUI();
     const allText=root.textContent;
     const overflow=document.documentElement.scrollWidth>innerWidth+1;
-    return {total:SPELLS.length,entries:entries.length,entryNames:entriesData,flags:{con:!!conEntry?.querySelector(".ss-flag.con"),rit:!!ritEntry?.querySelector(".ss-flag.rit")},cost,sourceCost:priced.meta.comp,longBodyCount,fullRule:priced.sp.d,headings,shortHeight:short?Math.round(short.getBoundingClientRect().height):0,overflow,legacyHTML,grantHTML:noCasterHTML,containsLongRule:allText.includes(priced.sp.d.slice(0,25)),fullSheetText:allText.length};
+    return {total:CORE_SPELLS_2024_RUNTIME.length,runtimeTotal:SPELLS.length,entries:entries.length,entryNames:entriesData,flags:{con:!!conEntry?.querySelector(".ss-flag.con"),rit:!!ritEntry?.querySelector(".ss-flag.rit")},cost,sourceCost:priced.meta.comp,longBodyCount,fullRule:priced.sp.d,headings,shortHeight:short?Math.round(short.getBoundingClientRect().height):0,overflow,legacyHTML,grantHTML:noCasterHTML,containsLongRule:allText.includes(priced.sp.d.slice(0,25)),fullSheetText:allText.length};
    });
-   assert.equal(meta.total,391);
+   assert.equal(meta.total,391);assert.equal(meta.runtimeTotal,443);
    assert(meta.entries>=4,"Final sheet should render all chosen spells");
    assert(meta.flags.con&&meta.flags.rit,"Concentration and ritual flags must be separate");
    assert(meta.cost.includes("價值")&&meta.cost.includes("會消耗"),"Material prices and consumption must survive");

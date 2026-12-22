@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+try{for(const width of [390,1440]){
+ const p=await b.newPage({viewport:{width,height:844}}),errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await p.goto(process.env.QA_URL||'http://127.0.0.1:18769/index.html',{waitUntil:'networkidle'});
+ if(await p.locator('#firstVisitModal.open').count())await p.locator('#firstVisitExpert').click();
+ if(await p.locator('#closeRuleset').isVisible())await p.locator('#closeRuleset').click();
+ await p.evaluate(()=>{S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n==='戰士');S.level=1;S.classLevels={'戰士':1};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');S.bgConfirmed=true;S.sp=null;S.spConfirmed=false;S.skillsConfirmed=false;S.speciesChoicesConfirmed=false;S.spChoices={};S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};S.bonus={b2:'str',b1:'con',c1:'',c2:'',c3:''};go(1);renderOrigin();});
+ await p.locator('#spGrid .pick-card').filter({hasText:'人類'}).first().click();await p.locator('[data-spch="sizeChoice"]').selectOption('中型');await p.locator('[data-spch="hSkill"]').selectOption('察覺');
+ assert.equal(await p.locator('[data-spch="hFeat"] option[value="魔寵之友"]').count(),1);
+ await p.locator('[data-spch="hFeat"]').selectOption('魔寵之友');await p.locator('[data-originpick="human"][data-value="感知"]').click();await p.locator('[data-confirm-species-choices]').click();await p.locator('.confirm-sp button.btn-next').click();
+ const grant=await p.evaluate(()=>({spell:grantedSpells2024().find(x=>x.src.includes('魔寵之友')),resources:playStatusFeatResources().filter(x=>x.label.includes('魔寵之友')).map(x=>x.max).sort()}));assert.ok(grant.spell);assert.equal(grant.spell.mode,'prepared');assert.match(grant.spell.note,/感知/);assert.deepEqual(grant.resources,[1,2]);
+ await p.evaluate(()=>{go(7);renderFinal()});
+ await p.locator('#warlockFamiliar #wfSearch').fill('cat');
+ await p.locator('[data-wf-choose="cat|xmm"]').click();
+ await p.locator('[data-wf-au-cast]').click();
+ const a=await p.evaluate(()=>({stored:S.familiar,stat:WarlockFamiliar.selectedStats(S),base:window.ZIZI_5R_CREATURES.find(x=>x.id==='cat|xmm').hp}));assert.equal(a.stored.auCastLevel,1);assert.equal(a.stored.auHp,a.base+2);assert.match(a.stat,/魔寵之友/);
+ await p.locator('[data-wf-au-hp]').fill('1');await p.locator('[data-wf-au-hp]').dispatchEvent('change');
+ const r=await p.evaluate(()=>{S.level=4;S.classLevels={'戰士':4};const saved=JSON.parse(JSON.stringify(serialize()));const rest=deserialize(saved);return {ok:rest.ok,stored:S.familiar,stats:WarlockFamiliar.selectedStats(S)}});assert.equal(r.ok,true);assert.equal(r.stored.auHp,1);assert.equal(r.stored.auCastLevel,1);
+ assert.deepEqual(errs,[]);console.log('PASS',width,'Familiar Friend choice, spell+resource, existing familiar panel cast-level snapshot HP / JSON');await p.close();
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

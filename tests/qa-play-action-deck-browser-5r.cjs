@@ -65,10 +65,10 @@ async function startServer(){
 
     if(bucket==="other")otherTimes.add(time);
    }
-   return {total:SPELLS.length,counts,missing:missing.slice(0,15),otherTimes:[...otherTimes].slice(0,40)};
+   return {coreTotal:CORE_SPELLS_2024_RUNTIME.length,total:SPELLS.length,counts,missing:missing.slice(0,15),otherTimes:[...otherTimes].slice(0,40)};
   });
   console.log("ALL_2024_CASTING_TIME_COVERAGE",JSON.stringify(coverage));
-  assert.equal(coverage.total,391,"391 PHB2024 canonical spells");
+  assert.equal(coverage.coreTotal,391,"391 PHB2024 canonical spells");assert.equal(coverage.total,443,"52 expansion spells additionally rendered");
   assert.deepEqual(coverage.missing,[],"all spell previews must use the canonical casting time without an action label");
   for(const k of ["Shield","Misty Step","Counterspell","Healing Word","Cure Wounds","Alarm"])assert(basics.names[k],"missing canonical 2024 spell: "+k);
   const layout=await page.evaluate(()=>{
@@ -476,7 +476,7 @@ async function startServer(){
   });
   await auditPage.close();
   console.log("ALL_CASTING_TIME_SURFACES",JSON.stringify(parity));
-  assert.deepEqual(parity.map(x=>[x.ed,x.total,x.refs,x.oneMinute]),[["2024",391,391,28],["2014",361,361,32]],"complete spell inventory");
+  assert.deepEqual(parity.map(x=>[x.ed,x.total,x.refs,x.oneMinute]),[["2024",443,443,28],["2014",361,361,32]],"complete spell inventory");
   assert.deepEqual(parity.flatMap(x=>x.failures),[],"every web renderer uses the same casting time; duration unchanged");
   assert.deepEqual(auditErrors,[],"no cross-surface client errors");
 

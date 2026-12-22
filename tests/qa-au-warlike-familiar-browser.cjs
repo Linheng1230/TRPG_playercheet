@@ -1,0 +1,22 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
+try{for(const width of [390,1440]){
+ const p=await b.newPage({viewport:{width,height:844}}),errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await p.goto(process.env.QA_URL||'http://127.0.0.1:18769/index.html',{waitUntil:'networkidle'});
+ if(await p.locator('#firstVisitModal.open').count())await p.locator('#firstVisitExpert').click();
+ if(await p.locator('#closeRuleset').isVisible())await p.locator('#closeRuleset').click();
+ const loaded=await p.evaluate(()=>SPELLS.find(x=>x.identifier==='exp-au-battle-familiar'));
+ assert.ok(loaded&&loaded.n==='戰鬥魔寵'&&loaded.lv===2&&loaded.source==='AU','requires real native AU spell union');
+ await p.evaluate(()=>{S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n==='戰士');S.level=4;S.classLevels={'戰士':4};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'魔寵之友',hSkill:'察覺',sizeChoice:'中型'};S.originFeatChoices={human:{feat:'魔寵之友',picks:['感知']}};S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};S.bonus={b2:'str',b1:'con',c1:'',c2:'',c3:''};S.asi={};S.sub=0;go(5)});
+ await p.locator('[data-feat-browse="4"]').click();await p.locator('[data-gf-source="au"]').click();
+ const entry=p.locator('[data-gfeat-id="au-2026/warlike-familiar"] [data-feat-import]');assert.equal(await entry.count(),1);await entry.click();await p.locator('[data-asilv="4"] [data-role="featAb"]').selectOption('int');
+ const r=await p.evaluate(()=>{const grant=grantedSpells2024().find(x=>x.n==='戰鬥魔寵');const res=playStatusFeatResources().find(x=>x.label.includes('戰鬥魔寵免費'));const snap=JSON.parse(JSON.stringify(serialize()));const rest=deserialize(snap);return {grant,res,rest:rest.ok,asi:featAbilityMap().int};});
+ assert.equal(r.grant.mode,'prepared');assert.match(r.grant.note,/感知/);assert.equal(r.res.max,1);assert.equal(r.rest,true);assert.equal(r.asi,1);
+ await p.evaluate(()=>{go(7);renderFinal()});await p.locator('#warlockFamiliar #wfSearch').fill('cat');await p.locator('[data-wf-choose="cat|xmm"]').click();await p.locator('[data-wf-au-cast]').click();
+ const info=await p.locator('#warlockFamiliar').innerText();assert.match(info,/戰爭魔寵/);assert.match(info,/手動/);assert.match(info,/不套用普通魔寵數值/);
+ await p.locator('[data-bf-profile]').selectOption('feat');await p.locator('[data-bf-level]').selectOption('2');await p.locator('[data-bf-form]').selectOption('brute');await p.locator('[data-bf-start]').click();
+ const battle=await p.evaluate(()=>({ordinary:S.familiar.creatureId,battle:S.familiar.battle,attack:spellAttackBonus(finalScore('wis'))}));assert.equal(battle.ordinary,'cat|xmm');assert.equal(battle.battle.level,2);assert.equal(battle.battle.attack,battle.attack);
+ const restore=await p.evaluate(()=>deserialize(JSON.parse(JSON.stringify(serialize()))).ok);assert(restore);await p.evaluate(()=>renderFinal());await p.locator('[data-bf-end]').click();assert.equal(await p.evaluate(()=>S.familiar.creatureId),'cat|xmm');
+ const bad=await p.evaluate(()=>{S.spChoices.hFeat='警覺';S.originFeatChoices={};return {grant:grantedSpells2024().some(x=>x.n==='戰鬥魔寵'),resource:playStatusFeatResources().some(x=>x.label.includes('戰鬥魔寵免費'))}});assert.deepEqual(bad,{grant:false,resource:false});
+ assert.deepEqual(errs,[]);console.log('PASS',width,'real native AU Battle Familiar, valid origin, 2nd-level prepared, source Wis, one LR, manual interception, JSON and revoked feat');await p.close();
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

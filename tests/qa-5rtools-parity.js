@@ -32,7 +32,7 @@ const missing13=["hail-of-thorns","nystuls-magic-aura","melfs-acid-arrow","cordo
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));
   await page.goto(URL,{waitUntil:"networkidle"});
   const data=await page.evaluate(()=>({
-    spells:SPELLS.map(s=>({eng:s.eng,identifier:s.identifier,lv:s.lv,school:s.school,con:s.con,rit:s.rit,signature:s.signature})),
+    spells:CORE_SPELLS_2024_RUNTIME.map(s=>({eng:s.eng,identifier:s.identifier,lv:s.lv,school:s.school,con:s.con,rit:s.rit,signature:s.signature})),
     origin:Object.entries(ORIGIN_FEAT_IDENTIFIER_2024).map(([n,id])=>({n,id,d:FEATS[n]})),
     general:GFEATS_2024.map(f=>({n:f.n,id:f.id,p:f.p,d:f.d,ab:f.ab||[]})),
     styles:FSTYLES.map(f=>({n:f.n,id:f.id,d:f.d})),

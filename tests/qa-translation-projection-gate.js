@@ -75,8 +75,20 @@ function leak(text,legacy){
       const mode=await surface.innerText();
       assert(mode.includes("2024 房規版")&&mode.includes("生活專長")&&mode.includes("戰鬥專長"),label+": house-feat variant must be included in canonical translation gate");
       assert.equal(await surface.locator('[data-house-thirdparty] [data-feat-import]').count(),0,label+": unapproved third-party options must stay read-only");
-      // 55 = PHB general 42 (43-ASI) + Faerun official general 13; Doki 26 stay house-only/read-only here.
-      assert.equal(await surface.locator('tr[data-gfeat-id] [data-feat-import]').count(),55,label+": official feat import stays available in house mode");
+      // Preserve every previously available official import, not only the total.
+      const expectedImports={
+       phb:"actor athlete charger chef crossbow-expert crusher defensive-duelist dual-wielder durable elemental-adept fey-touched grappler great-weapon-master heavily-armored heavy-armor-master inspiring-leader keen-mind lightly-armored mage-slayer martial-weapon-training medium-armor-master moderately-armored mounted-combatant observant piercer poisoner polearm-master resilient ritual-caster sentinel shadow-touched sharpshooter shield-master skill-expert skulker slasher speedy spell-sniper telekinetic telepathic war-caster weapon-master".split(" "),
+       frhof:"cold-caster dragonscarred enclave-magic fairy-trickster genie-magic harper-teamwork lordly-resolve mythal-touched orders-resilience purple-dragon-commandant spellfire-adept street-justice zhentarim-tactics".split(" ").map(x=>"frhof-2025/"+x),
+       au:"abjuration-adept conjuration-adept divination-adept enchantment-adept evocation-adept illusion-adept necromancy-adept transmutation-adept elemental-familiar otherworldly-familiar soothing-familiar warlike-familiar magic-connoisseur spell-resistant spell-subterfuge".split(" ").map(x=>"au-2026/"+x)
+      };
+      const imports=await surface.locator('tr[data-gfeat-id] [data-feat-import]').evaluateAll(buttons=>buttons.map(b=>{
+       const row=b.closest("tr");return {id:b.dataset.featImport,rowId:row.dataset.gfeatId,source:row.dataset.featSourceKey||"phb",category:row.dataset.featCategory};
+      }));
+      assert.equal(imports.length,70,label+": 42 PHB + 13 FRHoF + 15 AU official general feat imports");
+      assert(imports.every(x=>x.id===x.rowId&&x.category==="general"&&Object.hasOwn(expectedImports,x.source)),label+": no mismatched rows, origin/boon or third-party imports");
+      for(const [source,ids] of Object.entries(expectedImports)){
+       assert.deepEqual(imports.filter(x=>x.source===source).map(x=>x.id).sort(),ids.sort(),label+": exact official import identities for "+source);
+      }
       // 104 = 130 third-party source rows - 26 approved Doki moved into the main catalog.
       assert.equal(await surface.locator('tr[data-house-feat-id]').count(),104,label+": house source catalog provenance count");
       const ancient=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));

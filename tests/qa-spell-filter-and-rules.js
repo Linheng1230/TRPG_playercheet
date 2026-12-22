@@ -9,7 +9,7 @@ const {chromium}=require("playwright");
  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>go(9));await page.waitForTimeout(100);
  const base=await page.evaluate(()=>({
-   spells:SPELLS.length,
+   spells:SPELLS.length,coreSpells:CORE_SPELLS_2024_RUNTIME.length,
    ruleCount:Object.keys(globalThis.SPELLS_2024_FULL_RULES||{}).length,
    hasDigestGlobal:typeof globalThis.SPELLS_2024_DIGESTS!=="undefined",
    empty:SPELLS.filter(x=>!x.d).length,
@@ -40,5 +40,5 @@ const {chromium}=require("playwright");
  if(!rule.includes("\u7a7f\u523a\u50b7\u5bb3")||!/\u50b7\u5bb3\s*[:\uff1a]\s*1d8/.test(rule)||!rule.includes("\u7121\u9700\u6d88\u8017\u4f60\u7684\u52d5\u4f5c\u6216\u9644\u8d08\u52d5\u4f5c")||/\u547d\u4e2d\uff1a1d8/.test(rule))errors.push("Summon Beast visible rules: hit/damage/action wording");
  await b.close();
  const out={errors,base,filtered,cleared};console.log(JSON.stringify(out,null,2));
- if(errors.length||base.spells!==391||base.ruleCount!==391||base.hasDigestGlobal||base.empty||base.dualTextNodes||base.bodyOverflow||filtered.invalid.length||filtered.overflow||cleared.active||cleared.q)process.exit(1);
+ if(errors.length||base.spells!==443||base.coreSpells!==391||base.ruleCount!==391||base.hasDigestGlobal||base.empty||base.dualTextNodes||base.bodyOverflow||filtered.invalid.length||filtered.overflow||cleared.active||cleared.q)process.exit(1);
 })().catch(e=>{console.error(e);process.exit(2)});
