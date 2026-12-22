@@ -1,5 +1,5 @@
 "use strict";
-const assert=require("node:assert/strict"),{chromium}=require("playwright"),path=require("node:path"),fs=require("node:fs"),{pathToFileURL}=require("node:url");
+const assert=require("node:assert/strict"),{chromium}=require("playwright"),path=require("node:path"),fs=require("node:fs"),{createHash}=require("node:crypto"),{pathToFileURL}=require("node:url");
 // Exhaustive eligible-reference parity gate: part of existing PR / Pages / published QA.
 // Compare independently rendered sheet and play DOM, not just the shared function output.
 async function checkAllCreatureProjections(page){
@@ -189,7 +189,7 @@ async function checkWildShapePlayerPath(browser,width){
    await page.goto(target.href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.ShopGearLink5R&&typeof go==="function");
    const loaded=await page.evaluate(()=>[...document.scripts].map(x=>x.src).filter(Boolean));
-   for(const [asset,version] of [["creature-import-5r.js","20261221-wildshape-ref-v1"],["play-status-creatures-5r.js","20261221-wildshape-ref-v1"],["shop-gear-link-5r.js","20261222-focus-staff-equip"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
+   for(const [asset,version] of [["creature-import-5r.js","20261221-wildshape-ref-v1"],["play-status-creatures-5r.js","20261221-wildshape-ref-v1"],["shop-gear-link-5r.js","20261222-focus-staff-equip"],["warlock-familiar-5r.js",createHash("sha256").update(fs.readFileSync(path.join(__dirname,"../assets/warlock-familiar-5r.js"))).digest("hex").slice(0,16)]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});
