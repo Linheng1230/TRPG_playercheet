@@ -1,6 +1,6 @@
 const {chromium}=require("playwright"),assert=require("assert");
 (async()=>{
- const b=await chromium.launch({headless:true,channel:"chrome"}),p=await b.newPage();
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();
  const errs=[];p.on("pageerror",e=>errs.push(String(e)));
  await p.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"networkidle"});
  const out=await p.evaluate(()=>{

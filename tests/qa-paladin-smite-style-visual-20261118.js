@@ -6,7 +6,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18876/index.html";
 const dest="tmp/qa-artifacts/screenshots";
 (async()=>{
  fs.mkdirSync(dest,{recursive:true});
- const b=await chromium.launch({channel:"chrome",headless:true});
+ const b=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
  const rows=[];
  try{
   for(const width of [390,1440]){

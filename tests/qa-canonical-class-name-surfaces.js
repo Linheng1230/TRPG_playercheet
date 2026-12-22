@@ -1,7 +1,7 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("assert");
 const url=process.env.QA_URL||"http://127.0.0.1:18963/index.html";
-(async()=>{const browser=await chromium.launch({headless:true,channel:"chrome"});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{
 for(const rule of ["2014","2024"])for(const width of [390,1440]){
 const p=await browser.newPage({viewport:{width,height:844}});const errors=[];p.on("pageerror",e=>errors.push(e.message));
 await p.goto(url,{waitUntil:"networkidle"});await p.evaluate(r=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetState();S.ruleset=r;syncRulesetUI();go(0)},rule);

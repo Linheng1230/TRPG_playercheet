@@ -10,7 +10,7 @@ const core=o=>({
   play:o.play,slotsUsed:o.slotsUsed,meta:o.meta
 });
 (async()=>{let browser;try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const ctx=await browser.newContext({viewport:{width:1440,height:900}});
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(URL+"?stage0-runtime=1",{waitUntil:"networkidle"});

@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("assert"),{chromium}=require("playwright");
 (async()=>{
-const b=await chromium.launch({headless:true,channel:"chrome"});const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.on("pageerror",e=>errors.push(e.message));
+const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.on("pageerror",e=>errors.push(e.message));
 try{
 await p.goto(process.env.QA_URL||"http://127.0.0.1:18948/index.html",{waitUntil:"networkidle"});
 if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();

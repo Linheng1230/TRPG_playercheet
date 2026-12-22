@@ -1,7 +1,7 @@
 const {chromium}=require("playwright");const fs=require("fs");
 const URL=(process.env.QA_URL||"http://127.0.0.1:18766/index.html");
 async function run(width,height,name){
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const page=await browser.newPage({viewport:{width,height}});
  page.setDefaultTimeout(7000);
  const errors=[];page.on("pageerror",e=>errors.push("page:"+e.message));page.on("console",m=>{if(m.type()==="error")errors.push("console:"+m.text())});

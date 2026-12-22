@@ -2,7 +2,7 @@
 const fs=require("fs"),path=require("path"),assert=require("assert"),{chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{let b;try{
- b=await chromium.launch({headless:true,channel:"chrome"});
+ b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on("pageerror",e=>errors.push(String(e)));
  await p.goto(URL+"?zh-ref-qa=20261027-zh-v4",{waitUntil:"networkidle"});

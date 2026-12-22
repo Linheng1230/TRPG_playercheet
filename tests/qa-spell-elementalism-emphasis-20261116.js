@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),fs=require('fs');
 const base=process.env.QA_URL||'http://127.0.0.1:18772/index.html';
 const output='tmp/qa-artifacts/';
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});const runs=[];
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const runs=[];
  try{
   for(const [width,height,label] of [[1440,900,'desktop'],[390,844,'mobile'],[320,700,'smallmobile']]){
    const page=await browser.newPage({viewport:{width,height}});

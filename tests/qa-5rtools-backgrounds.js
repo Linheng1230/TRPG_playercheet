@@ -1,7 +1,7 @@
-const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-backgrounds.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
-const src=JSON.parse(fs.readFileSync(FIVERTOOLS_ROOT+"/data__backgrounds.json",'utf8').replace(/^\uFEFF/,''));
+const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
+const src=JSON.parse(fs.readFileSync(path.join(FIVERTOOLS_ROOT,"data__backgrounds.json"),'utf8').replace(/^\uFEFF/,''));
 const nameMap={Acolyte:'侍僧',Artisan:'工匠',Charlatan:'江湖騙子',Criminal:'罪犯',Entertainer:'藝人',Farmer:'農夫',Guard:'衛士',Guide:'嚮導',Hermit:'隱士',Merchant:'商人',Noble:'貴族',Sage:'賢者',Sailor:'水手',Scribe:'抄寫員',Soldier:'士兵',Wayfarer:'流浪兒'};
 const abMap={力量:'str',敏捷:'dex',体质:'con',智力:'int',感知:'wis',魅力:'cha'};
 const skillMap={洞悉:'洞悉',宗教:'宗教',调查:'調查',游说:'說服',欺瞒:'欺瞞',巧手:'巧手',特技:'雜技',表演:'表演',驯兽:'動物馴養',自然:'自然',运动:'運動',察觉:'察覺',隐匿:'隱匿',求生:'求生',医药:'醫藥',历史:'歷史',奥秘:'奧秘',威吓:'威嚇'};
@@ -13,7 +13,7 @@ function featOf(s){let t=tags(s,'feat')[0]||'';const par=String(s).match(/（([^
 function toolOf(s){for(const [a,b,v] of toolRules)if(String(s).includes(a)&&(!b||String(s).includes(b)))return v;return null}
 function sourceWeapons(eq){const out=[];if(eq.includes('匕首（2把）'))out.push('匕首','匕首');else if(eq.includes('匕首'))out.push('匕首');if(eq.includes('镰刀'))out.push('鐮刀');if(eq.includes('矛'))out.push('矛');if(eq.includes('轻弩'))out.push('輕弩');if(eq.includes('短弓'))out.push('短弓');if(eq.includes('长棍'))out.push('木杖');return out}
 (async()=>{
- const b=await chromium.launch({headless:true,channel:'chrome'}),p=await b.newPage();await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
  const rt=await p.evaluate(()=>({bg:BACKGROUNDS_2024,gear:BG_GEAR_2024,toolChoiceNames:Object.keys(BG_TOOL_CHOICES_2024)}));
  const by=Object.fromEntries(rt.bg.map(x=>[x.n,x]));const rows=src.background.filter(x=>x.source==='PHB2024');assert.equal(rows.length,16);assert.equal(rt.bg.length,16);
  for(const x of rows){const n=nameMap[x.ENG_name],g=by[n];assert(g,`missing ${x.ENG_name}`);const it=listItems(x);

@@ -6,7 +6,7 @@ const url=process.env.QA_URL||'http://127.0.0.1:18771/index.html';
 const viewports=[[1440,900,'desktop'],[390,844,'mobile']];
 const golden={'Produce Flame':4,'Find Familiar':8,'Mage Hand':4,'Compelled Duel':3,'Chromatic Orb':4,'Silent Image':5,'Command':6,'Sleep':4,'Witch Bolt':4};
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const result={scope:'2024 zero + level1',timestamp:new Date().toISOString(),viewports:[],issues:[],spellRows:[]};
  try{
   for(const [width,height,label] of viewports){

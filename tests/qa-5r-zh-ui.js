@@ -3,7 +3,7 @@ const assert=require("assert");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:process.env.QA_BROWSER_CHANNEL||"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER_CHANNEL?{channel:process.env.QA_BROWSER_CHANNEL}:(process.platform==="win32"?{channel:"chrome"}:{}))});
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await page.goto(URL,{waitUntil:"networkidle"});

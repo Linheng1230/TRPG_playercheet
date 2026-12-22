@@ -25,7 +25,7 @@ async function visibleState(page,selector){
 }
 
 (async()=>{
- const browser=await chromium.launch(process.env.CI?{headless:true}:{headless:true,channel:"chrome"}),results=[];
+ const browser=await chromium.launch(process.env.CI?{headless:true}:{headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),results=[];
  try{
   for(const [width,height] of [[390,844],[360,800]]){
    const {context,page,errors}=await setupPage(browser,width,height);

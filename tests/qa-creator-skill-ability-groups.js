@@ -29,7 +29,7 @@ async function setup(page,edition){
 }
 function skill(page,name){return page.locator('#skillGrid button[data-skill="'+name+'"]')}
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   for(const width of [320,390,480,1440]){
    for(const edition of ["2024","2014"]){

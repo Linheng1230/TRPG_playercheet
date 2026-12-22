@@ -251,7 +251,7 @@ async function verifyStructure(original,output,portrait,page){
     const summary=p.locator("details.fs-export-options > summary:visible");if(await summary.count()&&!await p.locator('button[onclick="exportCharacterWorkbook()"]:visible').count())await summary.click();
     const [download]=await Promise.all([p.waitForEvent("download",{timeout:50000}),p.locator('button[onclick="exportCharacterWorkbook()"]:visible').first().click()]);
     const outputPath=await download.path(),bytes=fs.readFileSync(outputPath);
-    assert(download.suggestedFilename().includes("-\u539f\u7248\u89d2\u8272\u5361.xlsx"));
+    assert(download.suggestedFilename().includes("-\u539f\u7248\u89d2\u8272\u5361.xlsx"),"unexpected workbook filename: "+download.suggestedFilename());
     const out=await JSZip.loadAsync(bytes);await verifyStructure(src,out,expected.portrait,p);
     const main=await out.file("xl/worksheets/sheet1.xml").async("string");
     assert.equal(valueAt(main,"C7"),expected.name,"Character name wrong");

@@ -2,7 +2,7 @@
 const assert=require("assert"),{chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{
- const b=await chromium.launch({channel:"chrome",headless:true});
+ const b=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
  try{
   const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
   async function clickImport(btn){

@@ -1,7 +1,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("assert");
 const index=fs.readFileSync("index.html","utf8"),player=fs.readFileSync("assets/player-reference-5r.js","utf8");
 const required=[
- ["abilityRefQ",index],["gfeatRefQ",index],["itemRefQ",player],["creatureRefQ",player],["shopQ",index],["srefQ",index]
+ ["abilityRefQ",index],["gfeatRefQ",index],["itemRefQ",player],["creatureRefQ",player],["shopQ",index],["srefQ",index],["hpcSearch5R",index]
 ];
 for(const [id,src] of required)assert(src.includes(id),id+" search input/handler missing");
 const covered=new Set(required.map(x=>x[0]));
@@ -18,6 +18,14 @@ for(const id of ["itemRefQ","creatureRefQ"]){
 }
 assert(index.includes('document.addEventListener("compositionstart"'),"compositionstart guard missing");
 assert(index.includes('document.addEventListener("compositionend"'),"compositionend guard missing");
+// Craft catalog search: the input node is built once and render() only
+// rewrites the results host, so focus/caret/IME composition are never
+// interrupted by a rerender (no composition guard needed for this input).
+assert(index.includes('search.addEventListener("input",render)'),"craft catalog search handler missing");
+const catalog=index.slice(index.indexOf('id="houseProfessionCatalog5R"'),index.indexOf('search.addEventListener("input",render)'));
+assert(catalog.includes('id="hpcSearch5R"'),"craft catalog search input missing");
+assert.equal((catalog.match(/host\.innerHTML=/g)||[]).length,0,"craft catalog render must not rebuild the search input host");
+assert(catalog.includes("results.innerHTML="),"craft catalog render must update results only");
 assert(index.includes('srefQ.addEventListener("input"'),"spell search input handler missing");
 assert(index.includes("renderSpellRefList()"),"spell search result updater missing");
 const fnSrc=(index.match(/function rerenderSearchInput\(id,renderFn\)\{[^\n]+\}/)||[])[0];

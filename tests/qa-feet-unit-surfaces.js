@@ -15,7 +15,7 @@ for(const name of files){
  assert(content.includes("尺寸"),"dimensional size must remain natural Chinese");
 }
 (async()=>{
- const b=await chromium.launch({channel:"chrome",headless:true});
+ const b=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
  let count=0;
  try{
   const host=process.env.QA_URL||"http://127.0.0.1:19988/index.html";

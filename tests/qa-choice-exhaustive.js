@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("assert"),fs=require("fs");const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
-(async()=>{let browser;try{browser=await chromium.launch({headless:true,channel:"chrome"});const p=await browser.newPage({viewport:{width:1440,height:900}});const errs=[];p.on("pageerror",e=>errs.push(String(e)));p.on("console",m=>{if(m.type()==="error")errs.push("console:"+m.text())});
+(async()=>{let browser;try{browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await browser.newPage({viewport:{width:1440,height:900}});const errs=[];p.on("pageerror",e=>errs.push(String(e)));p.on("console",m=>{if(m.type()==="error")errs.push("console:"+m.text())});
 await p.goto(URL+"?qa-choice-exhaustive=1",{waitUntil:"networkidle"});if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
 const out=await p.evaluate(()=>{
  const failures=[],counts={species:0,originFeat:0,generalFeat:0,style:0,boon:0,maneuver:0,metamagic:0,invocation:0,classChoice:0,mastery:0};

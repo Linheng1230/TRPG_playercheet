@@ -4,7 +4,7 @@ const fs=require("fs");
 const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18767/index.html";
 (async()=>{let browser;try{
- browser=await chromium.launch({headless:true,channel:"chrome"});
+ browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));
  await page.goto(URL+"?qa-class-grants-2024=1",{waitUntil:"networkidle"});

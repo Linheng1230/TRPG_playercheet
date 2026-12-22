@@ -5,7 +5,7 @@ const assert=(ok,msg)=>{if(!ok)throw new Error(msg)};
 (async()=>{
  let browser;
  try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page=await browser.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(URL,{waitUntil:"networkidle"});
   const d=await page.evaluate(()=>{

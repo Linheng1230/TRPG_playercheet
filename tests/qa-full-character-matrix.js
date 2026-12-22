@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-full-character-matrix.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
 const ROOT=FIVERTOOLS_ROOT;
@@ -50,7 +50,7 @@ function spellClassParity(runtime){
  let browser;
  try{
   const srcExpect=sourceClassExpectations();
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));page.on("console",m=>{if(m.type()==="error")pageErrors.push("console:"+m.text())});
   await page.goto(URL+"?full-matrix=20261026",{waitUntil:"networkidle"});

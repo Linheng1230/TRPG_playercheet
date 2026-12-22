@@ -91,7 +91,7 @@ async function testAt(browser,url,width,ruleset){
 (async()=>{await listen(server);const url=process.env.QA_URL||"http://127.0.0.1:"+server.address().port+"/index.html";
  let browser;
  try{
-   try{browser=await chromium.launch({headless:true})}catch(e){browser=await chromium.launch({headless:true,channel:"chrome"})}
+   try{browser=await chromium.launch({headless:true})}catch(e){browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})})}
    for(const ruleset of ["2024","2014"])for(const width of [390,1440])await testAt(browser,url,width,ruleset);
    console.log("PASS one-time-roll UAT");
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

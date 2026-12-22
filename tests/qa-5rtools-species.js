@@ -1,11 +1,11 @@
-const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-species.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
-const src=JSON.parse(fs.readFileSync(FIVERTOOLS_ROOT+"/data__races.json",'utf8').replace(/^\uFEFF/,''));
+const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
+const src=JSON.parse(fs.readFileSync(require("path").join(FIVERTOOLS_ROOT,"data__races.json"),'utf8').replace(/^\uFEFF/,''));
 const nameMap={Human:'人類',Elf:'精靈',Dwarf:'矮人',Halfling:'半身人',Aasimar:'阿斯莫',Dragonborn:'龍裔',Gnome:'侏儒',Goliath:'歌利亞',Orc:'獸人',Tiefling:'提夫林'};
 function textOf(x){return JSON.stringify(x.entries||[])}
 (async()=>{
- const b=await chromium.launch({headless:true,channel:'chrome'}),p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
  await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.getElementById('rulesetModal')?.classList.remove('open'));
  const rt=await p.evaluate(()=>({sp:SPECIES_2024,opts:SP_OPTS}));
  const rows=src.race.filter(x=>x.source==='PHB2024');assert.equal(rows.length,10);assert.equal(rt.sp.length,10);

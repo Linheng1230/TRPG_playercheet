@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'); const assert=require('node:assert/strict');
-(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});let all=[];
+(async()=>{const b=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});let all=[];
 for(const width of [1280,390,320]){
 const p=await b.newPage({viewport:{width,height:780},isMobile:width<700,hasTouch:width<700});
 const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.QA_URL||'http://127.0.0.1:18919/index.html',{waitUntil:'networkidle'});

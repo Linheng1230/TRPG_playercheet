@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("fs");
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-class-progression.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const path=require("path");
 const {chromium}=require("playwright");
@@ -17,7 +17,7 @@ const norm=a=>[...a].sort();
 (async()=>{
  let browser;
  try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page=await browser.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(URL,{waitUntil:"networkidle"});
   const site=await page.evaluate(()=>({

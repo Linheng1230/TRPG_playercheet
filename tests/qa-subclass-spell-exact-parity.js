@@ -7,7 +7,7 @@ const same=(a,b)=>JSON.stringify((a||[]).slice().sort())===JSON.stringify((b||[]
 const sameMap=(a,b)=>{const ks=[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].sort((x,y)=>+x-+y);return ks.every(k=>same(a?.[k],b?.[k]))};
 (async()=>{let browser;try{
  assert.equal((fx.unresolved||[]).length,0,"fixture has unresolved upstream spell tokens");
- browser=await chromium.launch({headless:true,channel:"chrome"});const p=await browser.newPage();
+ browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await browser.newPage();
  await p.goto(URL+"?qa-subclass-spells=3",{waitUntil:"networkidle"});if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
  const runtime=await p.evaluate(()=>({subSpells:SUB_SPELLS,land:LAND_SPELLS,spellEng:Object.fromEntries(SPELLS.map(x=>[x.n,x.eng]))}));
  const toEng=m=>{const o={};for(const [lv,a] of Object.entries(m||{}))o[lv]=[...new Set((a||[]).map(n=>runtime.spellEng[n]).filter(Boolean))].sort();return o};

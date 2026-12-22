@@ -153,7 +153,7 @@ async function check2014(browser,width){
  await page.close();
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{for(const width of [1440,390]){await check2024(browser,width);await check2014(browser,width)}}
  finally{await browser.close()}
 })().catch(e=>{console.error("QA_FAIL",e.stack||e);process.exit(1)});

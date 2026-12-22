@@ -8,7 +8,7 @@ const outputDir = path.resolve(process.env.QA_PDF_DIR || "tmp/pdfs");
 
 (async () => {
   fs.mkdirSync(outputDir, { recursive: true });
-  const browser = await chromium.launch({ headless: true, channel: "chrome" });
+  const browser = await chromium.launch({ headless: true,...(process.platform==="win32"?{channel:"chrome"}:{}) });
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   for (const level of [1, 20]) {
