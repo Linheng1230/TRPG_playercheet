@@ -106,9 +106,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
      for(const k of ["features","options","tables","spellCount","maneuverCount"])coverage[k]+=parity[k];
     }
    }
-   assert.equal(coverage.features,294,label+" all subclass progression entries");
+   assert.equal(coverage.features,340,label+" all subclass progression entries");
    assert.equal(coverage.options,9,label+" Wild Heart options");
-   assert.equal(coverage.tables,30,label+" subclass spell tables including four land terrains");
+   assert.equal(coverage.tables,33,label+" subclass spell tables including four land terrains");
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
    await clickInView(page.locator('[data-cr5r-class="野蠻人"]'));
