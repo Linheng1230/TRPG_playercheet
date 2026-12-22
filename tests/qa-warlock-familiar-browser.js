@@ -1,5 +1,6 @@
 const {chromium}=require("playwright"),assert=require("assert");(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await browser.newPage({viewport:{width:390,height:844}});const errors=[];p.on("pageerror",e=>errors.push(e.message));try{
 await p.goto(process.env.QA_URL||"http://127.0.0.1:18767/index.html",{waitUntil:"networkidle"});
+await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
 await p.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="邪術師");S.level=5;S.classLevels={"邪術師":5};S.invocations=new Set(["巨冊之契"]);S.familiar=null;document.getElementById("rulesetModal").classList.remove("open");go(7);renderFinal()});
 assert(await p.locator("#warlockFamiliar").count(),"warlock panel present");
 assert.equal(await p.locator('[data-wf-choose*="imp"]').count(),0,"tome cannot see imp");

@@ -5,7 +5,7 @@ const path=require("node:path");
 const {pathToFileURL}=require("node:url");
 const {chromium}=require("playwright");
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const results=[];
  try {
   for(const width of [390,1440]){

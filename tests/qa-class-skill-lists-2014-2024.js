@@ -33,6 +33,7 @@ async function go(page,step){
 async function open(page,edition){
  if(edition==="2014")await enableArchivedCreatorFixture(page.context());
  await page.goto(URL+"?class-skill-qa="+edition+"-"+Date.now(),{waitUntil:"networkidle"});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+edition+'"]').click();

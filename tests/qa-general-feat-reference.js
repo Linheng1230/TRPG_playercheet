@@ -23,7 +23,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   }));
   const sourceTotal=sourceMeta.total;
   assert.equal(sourceMeta.total,sourceMeta.general+sourceMeta.origin+sourceMeta.boon,"unified feat source count mismatch");
-  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[73,18,25],"feat category counts = PHB2024 (43/10/12) + expansion (30/8/13)");
+  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[82,18,25],"feat category counts = PHB2024 (43/10/12) + expansion (39/8/13)");
   assert.deepEqual(sourceMeta.categoryLabels,["全部","通用專長","起源專長","史詩恩賜"],"feat category quick filters are incomplete");
   assert.equal(sourceMeta.uniqueIds,sourceMeta.total,"unified feat rows must have unique stable identifiers");
   assert.equal(total,sourceTotal,"default feat filter must show general, origin, and epic feats together");

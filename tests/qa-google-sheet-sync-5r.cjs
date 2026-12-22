@@ -50,7 +50,7 @@ console.log("PASS core preview: 34 canonical cells, typed values, missing/diverg
 async function verifyActualCollector(){
  const {chromium}=require("playwright"),fs=require("node:fs"),path=require("node:path"),{pathToFileURL}=require("node:url");
  const root=path.resolve(__dirname,"..");
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   await page.goto(pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});

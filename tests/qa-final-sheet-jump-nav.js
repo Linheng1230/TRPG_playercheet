@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
 const listen=()=>new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("http://127.0.0.1:"+server.address().port+"/index.html")));
 (async()=>{
  const url=await listen();
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const report=[];
  try{
   for(const width of [1440,480,390]){

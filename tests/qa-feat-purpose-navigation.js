@@ -9,6 +9,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  const page=await browser.newPage({viewport:{width,height:900}});
  page.setDefaultTimeout(9000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(QA_URL,{waitUntil:"networkidle",timeout:30000});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.level=4;S.classLevels={"\u6cd5\u5e2b":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});

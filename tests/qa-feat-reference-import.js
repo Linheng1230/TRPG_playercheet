@@ -8,6 +8,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18948/index.html";
   const p=await b.newPage({viewport:{width,height:844}}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   await p.goto(url,{waitUntil:"networkidle"});
+  await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
   if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
   await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="法師");S.level=4;S.classLevels={"法師":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});
   assert(await p.locator('[data-feat-browse="4"]').count(),"reverse shortcut");

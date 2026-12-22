@@ -41,7 +41,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   assert.strictEqual(report.finalClassEnglish,1,"class English repeated in final identity");
   assert.strictEqual(report.finalBGEnglish,1,"background English repeated in final identity");
   assert(report.subName.includes("Path of the Berserker"));
-  assert(!report.oldTitle.includes("Barbarian"),"2014 regression");
+  assert.strictEqual(report.oldTitle,"野蠻人 Barbarian","2014 class titles stay bilingual (classes exception)");
   assert(report.scrollWidth<=report.innerWidth+2,"horizontal overflow "+JSON.stringify(report));
   assert.deepStrictEqual(errors,[]);
   console.log("PASS",width,JSON.stringify({class:report.proper.class,sub:report.proper.sub,feat:report.proper.feat,identity:report.finalId.slice(0,210)}));

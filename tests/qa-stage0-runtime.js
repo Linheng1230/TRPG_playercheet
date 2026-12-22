@@ -14,6 +14,7 @@ const core=o=>({
   const ctx=await browser.newContext({viewport:{width:1440,height:900}});
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(URL+"?stage0-runtime=1",{waitUntil:"networkidle"});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   const seeded=await page.evaluate(save=>{
     const r=deserialize(save);if(!r.ok)throw new Error("fixture deserialize failed");
@@ -58,6 +59,7 @@ const core=o=>({
   const ctx2=await browser.newContext({viewport:{width:390,height:844}});
   const mobile=await ctx2.newPage();mobile.on("pageerror",e=>errors.push("mobile:"+String(e)));
   await mobile.goto(URL+"?stage0-recovery=1",{waitUntil:"networkidle"});
+  await mobile.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await mobile.locator("#firstVisitModal.open").count())await mobile.locator("#firstVisitExpert").click();if(await mobile.locator("#rulesetModal.open").count())await mobile.locator("#closeRuleset").click();
   if(await mobile.locator("#closeRuleset").isVisible())await mobile.locator("#closeRuleset").click();
   await mobile.locator("#fileInput").setInputFiles(exportedPath);
   // Import is asynchronous: a fixed 250ms sleep caused spurious release failures under load.

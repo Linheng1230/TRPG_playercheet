@@ -5,7 +5,7 @@ const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{rec
  const p=await b.newPage({viewport:{width:1440,height:900}});
  const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
  await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html"),{waitUntil:"networkidle"});
- if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
+ await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
  const runtime=await p.evaluate(()=>({script:[...document.scripts].map(s=>s.src).find(x=>x.includes("character-sheet-export.js"))||"",exporterHasBake:String(window.exportOfficialCharacterSheet||"").includes("bakeCritical2024")}));
  const state=await p.evaluate(()=>{
    resetAll();S.ruleset="2024";syncRulesetUI();
@@ -35,7 +35,8 @@ const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{rec
  const result={errors,runtime,state,fit,bake,fields:{...fields,species:fields.species.slice(0,900),bg:fields.bg.slice(0,900)},pass,pdf:out};
  const reportPath=path.join(pdfDir,"qa-pdf-export-fixes.json");
  fs.writeFileSync(reportPath,JSON.stringify(result,null,2),"utf8");
- const v=spawnSync(process.env.PYTHON||(process.platform==="win32"?"python":"python3"),["tests/qa-new-player-academy-pdf-visibility.py"],{cwd:path.resolve(__dirname,".."),env:{...process.env,QA_PDF_FILE:out,QA_PDF_FIT_REPORT:reportPath},encoding:"utf8",timeout:20000});
+ const ciPython=process.env.RUNNER_TEMP?path.join(process.env.RUNNER_TEMP,"pdf-skill-venv","bin","python"):null;
+ const v=spawnSync(process.env.PYTHON||(ciPython&&fs.existsSync(ciPython)?ciPython:(process.platform==="win32"?"python":"python3")),["tests/qa-new-player-academy-pdf-visibility.py"],{cwd:path.resolve(__dirname,".."),env:{...process.env,QA_PDF_FILE:out,QA_PDF_FIT_REPORT:reportPath},encoding:"utf8",timeout:20000});
  result.speciesVisibility={exitCode:v.status,error:v.error?String(v.error):"",stdout:(v.stdout||"").slice(-3000),stderr:(v.stderr||"").slice(-600)};
  result.pass=pass&&v.status===0;
  fs.writeFileSync(reportPath,JSON.stringify(result,null,2),"utf8");

@@ -8,6 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18777/index.html",out=process.en
    const p=await b.newPage({viewport:{width,height}});
    p.on("pageerror",e=>errors.push(label+": "+String(e)));
    await p.goto(URL+"?tools-qa="+label,{waitUntil:"domcontentloaded"});
+   await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
    await p.waitForTimeout(250);const close=p.locator("#closeRuleset");if(await p.locator("#rulesetModal").getAttribute("class").then(x=>x.includes("open")))await close.click();
    await p.evaluate(()=>go(8));
    await p.locator('#refTabs [data-r="tool"]').click();

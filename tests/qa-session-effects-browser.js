@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright");
-const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
-(async()=>{const browser=await chromium.launch({channel:"chrome",headless:true});try{
+const url=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
+(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{
 for(const width of [390,1440]){
 const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
 await page.goto(url,{waitUntil:"domcontentloaded"});await page.waitForFunction(()=>window.DND5RSessionEffects&&typeof go==="function");

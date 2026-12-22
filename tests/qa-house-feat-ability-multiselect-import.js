@@ -150,7 +150,7 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>serialize().v),10,"official epic boon retains v10 save compatibility");
  // Actual 2024 House profile, not the optional reference edition. Start at the ruleset selector.
  await page.evaluate(()=>{resetState();chooseHouseRules5R();S.cls=CLASSES.find(x=>x.n==="邪術師");S.classConfirmed=true;S.level=4;S.classLevels={"邪術師":4};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.asi={};go(5)});
- const slot=page.locator('[data-asilv="4"]');
+ const slot=page.locator('.asi-block[data-asilv="4"]');
  await slot.locator('[data-role="t"]').selectOption("feat");
  await slot.locator('[data-role="feat"]').selectOption(await page.evaluate(()=>GFEATS.find(x=>x.id==="keen-mind").n));
  assert.doesNotMatch(await slot.innerText(),/智力\s*\+1|已計入最終屬性|屬性上限 20/);

@@ -6,13 +6,14 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
  try{
   const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
   async function clickImport(btn){
-   const card=btn.locator("xpath=ancestor::details");
-   if(!(await card.evaluate(e=>e.open)))await card.locator("summary").click();
+   const card=btn.locator("xpath=ancestor::details[1]");
+   if(!(await card.evaluate(e=>e.open)))await card.locator("summary").first().click();
    await btn.click();
   }
 
   p.on("pageerror",e=>errors.push(e.message));
   await p.goto(URL+"?qa=creature-import",{waitUntil:"networkidle"});
+  await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
   if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
   await p.evaluate(()=>{
    window.confirm=()=>true;window.alert=()=>{};

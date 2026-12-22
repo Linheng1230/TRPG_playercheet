@@ -30,6 +30,7 @@ async function lockOnce(page,selector){
 }
 async function begin(page,rs){
  await page.goto(URL+"?uat="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(!await page.locator("#rulesetModal").isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+rs+'"]').click();

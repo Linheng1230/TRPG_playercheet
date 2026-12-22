@@ -15,6 +15,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.goto(URL,{waitUntil:"networkidle"});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   await page.evaluate(setup);
   const q=page.locator("#"+id);
@@ -41,6 +42,7 @@ const {chromium}=require("playwright"),assert=require("assert");
  for(const id of ["abilityRefQ","gfeatRefQ","itemRefQ","creatureRefQ","shopQ"]){
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.goto(URL,{waitUntil:"networkidle"});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
   const setup=cases.find(x=>x[0]===id)[1];await page.evaluate(setup);
   const during=await page.evaluate(id=>{

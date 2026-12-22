@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const URL=process.env.QA_URL||"http://127.0.0.1:19761/index.html";
 async function nav(page,i){
  const toggle=page.locator("#stepNav .nav-ux-steps-toggle");
@@ -10,8 +11,10 @@ async function nav(page,i){
 function value(page,key){return page.locator('#abilityGrid .ability-cell').filter({has:page.locator('[data-abn="'+key+'"]')}).locator(".mod-value")}
 async function check(browser,version,width){
  const page=await browser.newPage({viewport:{width,height:width===390?844:900}});
+ if(version==="2014")await enableArchivedCreatorFixture(page.context());
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(URL+"?ability-modifier-qa="+Date.now()+"-"+Math.random(),{waitUntil:"networkidle"});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  const modal=page.locator("#rulesetModal");
  if(!await modal.isVisible())await page.locator("#btnRuleset").click();
  await page.locator('[data-ruleset="'+version+'"]').click();

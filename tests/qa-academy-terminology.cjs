@@ -55,7 +55,7 @@ async function verifyAcademyTerminology(browser,base,width,height){
 }
 module.exports=verifyAcademyTerminology;
 if(require.main===module)(async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{for(const width of [390,1440])console.log("PASS academy terminology",await verifyAcademyTerminology(browser,process.env.QA_BASE||"http://127.0.0.1:18766",width,900));}
  finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

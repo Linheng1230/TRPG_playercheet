@@ -29,6 +29,7 @@ async function run(url){
    const p=await b.newPage({viewport:{width,height:900}});
    const errors=[];p.on("pageerror",e=>errors.push(e.message));
    await p.goto(url+"?ia=5-"+width,{waitUntil:"networkidle"});
+   await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
    const modal=p.locator("#closeRuleset");if(await modal.isVisible())await modal.click();
    const pages=[[8,"規則速查","ability"],[9,"法術圖鑑"],[10,"商店購物"],[12,"角色百科","class"],[13,"冒險圖鑑","creature"],[11,"跑團狀態"]];
    for(const [i,title,tab] of pages){

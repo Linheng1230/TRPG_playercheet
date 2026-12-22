@@ -6,6 +6,7 @@ const {chromium}=require('playwright');
   const page=await browser.newPage({viewport:{width:w,height:770},hasTouch:w<700,isMobile:w<700});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.QA_URL||'http://127.0.0.1:18899/index.html',{waitUntil:'networkidle'});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   if(await page.locator('#closeRuleset').isVisible())await page.locator('#closeRuleset').click();
   await page.evaluate(()=>{
     S.ruleset='2024';syncRulesetUI();

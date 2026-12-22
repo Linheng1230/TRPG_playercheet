@@ -51,7 +51,7 @@ async function imageDelta(page,base,hidden,rect){
  const server=makeServer();let browser;
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  try{
-  browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   fs.mkdirSync(OUT,{recursive:true});
   const url="http://127.0.0.1:"+server.address().port;
   for(const test of cases){

@@ -8,6 +8,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
    const context=await browser.newContext({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});
    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
    const response=await page.goto(url,{waitUntil:"networkidle"});assert.equal(response.status(),200);
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    assert(await page.evaluate(()=>!!window.ShopTrading5R&&!!window.ShopStores5R&&!!window.MagicItemImport5R));
    await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:1};S.level=1;S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
    await page.locator("[data-ss-toggle]").click();

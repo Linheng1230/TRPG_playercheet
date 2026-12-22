@@ -4,7 +4,7 @@ const {chromium}=require("playwright");
 const {pathToFileURL}=require("node:url");
 const path=require("node:path");
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));
