@@ -158,6 +158,7 @@ const verifiedCompoundMaterials = Object.freeze({
   // PHB 2024 alternatives and weapon requirements, kept manual in the character engine.
   "augury": "刻有記號的占卜木籤、骨片、紙牌或其他占卜物，價值至少 25 金幣，不消耗",
   "clairvoyance": "聆聽用鑲寶石角笛或觀察用玻璃眼，價值至少 100 金幣，不消耗",
+  "true-strike": "一把你具有熟練資格的武器，價值至少 1 銅幣，不消耗，不可用法器或材料包替代",
   "conjure-barrage": "一件近戰或遠程武器，價值至少 1 銅幣，不消耗",
 
   "warding-bond": "兩枚白金戒指，各至少 50 金幣，不消耗；施法者與目標各戴一枚",

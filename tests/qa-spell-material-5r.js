@@ -25,6 +25,22 @@ assert.equal(M.requirement(by("acid-splash")).kind, "none");
 assert.equal(by("chromatic-orb")[11], "聲語、姿勢、材料（一顆鑽石、價值至少 50 金幣）");
 assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、會消耗）");
 
+// True Strike requires the actual proficient weapon; never convert copper
+// value into a coin payment or treat a pouch/focus as the weapon.
+{
+ const row=by("true-strike"), r=M.requirement(row);
+ assert.equal(r.kind,"compound");
+ assert.equal(r.manual,true);assert.equal(r.consumed,false);
+ assert.match(r.detail,/熟練.*至少 1 銅幣.*不消耗.*不可.*替代/);
+ const s=state({items:"材料包",gold:{pp:0,gp:2,sp:0,cp:5}}), before=snap(s);
+ assert.equal(M.check(s,row).ok,false);
+ assert.equal(M.cast(s,row,{castId:"true-strike-no-weapon",confirmed:true}).ok,false);
+ assert.equal(snap(s),before);
+ assert(!M.catalog(T).some(x=>x.spells.includes(row[3])));
+ assert.equal(M.cast(s,row,{castId:"true-strike-confirmed",confirmed:true,manualConfirmed:true}).ok,true);
+ assert.deepEqual(s.gear.gold,{pp:0,gp:2,sp:0,cp:5});
+}
+
 // Complete 2024 PHB level 1–3 non-substitutable material facts.
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));

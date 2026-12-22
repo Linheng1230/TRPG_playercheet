@@ -16,6 +16,8 @@ for s in cantrips:
     if not key or key in data: raise SystemExit("Missing/duplicate English cantrip identity: "+key)
     comps=s["components"]
     m=comps.get("m")
+    # Official 2024 True Strike: a proficient weapon worth at least 1 CP.
+    if key=="true strike": m="一把你具有熟練資格的武器，價值至少 1 銅幣，不消耗，不可用法器或材料包替代"
     data[key]={"material":m if isinstance(m,(str,dict)) else None,
                "save":s.get("savingThrow") or [],
                "range":s.get("range") or {}}
