@@ -222,6 +222,24 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    }
    assert.equal(await page.evaluate(()=>moneyCp()),summonBefore);
    await page.locator("#shopQ").fill("");
+   // Level 4–9 reusable assembled or named components (exact price tier).
+   const highSummons=await page.evaluate(()=>["summon-aberration","summon-construct","summon-elemental","summon-celestial","circle-of-death","summon-fiend","tashas-bubbling-cauldron","mordenkainens-sword"].map(id=>{
+    const sp=SPELLS.find(x=>x.identifier===id),rec=SpellMaterial5R.requirement({...sp,comp:SPELL_META[sp.n]?.comp||""});
+    const item=shopCatalog().find(x=>x.materialKey===rec.key&&x.valueCp===rec.costCp);
+    return {id,cp:rec.costCp,materialKey:rec.key,label:rec.label,shopId:item?.id};
+   }));
+   assert.deepEqual(highSummons.map(x=>x.cp),[40000,40000,40000,50000,50000,60000,50000,25000]);
+   const highBefore=await page.evaluate(()=>moneyCp());
+   for(const x of highSummons){
+    await page.locator('[data-shop-cat="施法材料"]').click();await page.locator("#shopQ").fill(x.label);
+    const buy=page.locator('[data-buy="'+x.shopId+'"]');await buy.waitFor({state:"visible"});
+    assert.equal(await buy.locator("xpath=..").locator(".shop-market-price").innerText(),(x.cp/100)+" gp");
+    await buy.click();assert.equal(await page.evaluate(({materialKey,cp})=>S.gear.materials[materialKey][cp],x),1);
+    const ready=await page.evaluate(({id})=>{const sp=SPELLS.find(z=>z.identifier===id);return SpellMaterial5R.check(S,{...sp,comp:SPELL_META[sp.n]?.comp||""}).ok},x);
+    assert(ready);await page.locator('[data-refund="'+x.shopId+'"]').click();
+   }
+   assert.equal(await page.evaluate(()=>moneyCp()),highBefore);
+   await page.locator("#shopQ").fill("");
    // Current global search is the ordinary item lookup: show the same reference values
    // before navigation and never modify the character merely by looking at a price.
    const search=page.locator("#globalSearch5RInput");
