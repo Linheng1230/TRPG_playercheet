@@ -3681,7 +3681,7 @@ function wizardFreeSpellbookSpells2024(){
 function wizardBookNames2024(){
  if(S.ruleset!=="2024"||S.cls?.n!=="法師")return [...S.spellbook];
  const max=castInfo()?.max||0,manual=[...S.spellbook].map(normalizeSpellName2024).filter(n=>{const sp=spells2024ForMode().find(x=>x.n===n);return !!sp&&sp.lv>=1&&sp.lv<=max&&sp.cls.includes("W")});
- return [...new Set([...manual,...wizardFreeSpellbookSpells2024().map(x=>x.n)])];
+ return [...new Set([...manual,...wizardFreeSpellbookSpells2024().map(x=>x.n),...(S.level>=3&&activeCoreSubclass2024()?.n==="死靈系"?spells2024ForMode().filter(x=>x.eng==="Find Familiar").map(x=>x.n):[])])];
 }
 function spellRangeFeet2024(n){
  const r=spellMetaDb()[normalizeSpellName2024(n)]?.range||"";
@@ -3837,6 +3837,14 @@ function knowKey(){return frKey("牧師","知識領域","foreknowledge")}
 function spellfireKey(){return frKey("術士","魔焰術法","crown")}
 function spellfireCrown(){return spellfireActive(18)&&Number(S.play?.spellfireCrown2024?.rounds)>0}
 function knowForeknowledge(){return knowledgeActive(17)&&Number(S.play?.knowledgeForeknowledge2024?.rounds)>0}
+const AU_SHOTS=Object.freeze(["放逐箭","迷惑箭","爆裂箭","衰弱箭","束縛箭","穿透箭","追尋箭","暗影箭"]);
+function auShotCount(lv){return 2+[7,10,15,18].filter(n=>lv>=n).length}
+function auSkillChoices(sub){return sub==="奧秘領域"?["奧秘"]:sub==="奧術射手"?["奧秘","自然"]:[]}
+function auSkillGrant2024(sub,st){
+ const names=auSkillChoices(sub),owned=names.filter(skillOwnedOutsideClassChoice2024),replacement=Array.isArray(st.auSkillReplacement)?st.auSkillReplacement:[];
+ const opts=classSkillChoiceOptions2024([],classSkillPool(S.cls)).filter(n=>!names.includes(n));
+ return [...names.filter(n=>!owned.includes(n)),...(replacement.length===owned.length&&new Set(replacement).size===owned.length&&replacement.every(n=>opts.includes(n))?replacement:[])];
+}
 function renderClassChoices2024(name,lv){
  if(S.ruleset!=="2024")return "";
  const st=classChoiceStore2024(name),sub=(name===S.cls?.n&&S.sub!=null)?activeCoreSubclass2024(name)?.n:null;
@@ -3845,12 +3853,20 @@ function renderClassChoices2024(name,lv){
  const spellSelect=(key,label,opts,invName="")=>"<div class=\"asi-block\"><div class=\"t\">"+label+"</div><select data-c24=\""+name+"\" data-c24key=\""+key+"\"><option value=\"\">— 選擇法術 —</option>"+opts.map(x=>"<option value=\""+escFeatureHTML(x)+"\""+(st[key]===x?" selected":"")+">"+spellNameText(x)+"</option>").join("")+"</select>"+(invName?invocationRuleNote2024(invName):"")+classSpellOptionPreview2024(opts,[st[key]],label)+"</div>";
  let h="";
  if(name==="遊蕩者"&&sub==="鬼魅"&&lv>=3)h+=sel("phantomWhisper","亡者低語 · 休息後更換熟練（可不選）",phantomWhisperOptions2024());
+ if(lv>=3&&auSkillChoices(sub).length){
+ const base=auSkillChoices(sub),count=base.filter(skillOwnedOutsideClassChoice2024).length;
+ if(count)h+=multi("auSkillReplacement","擴充技能熟練 · 重複時選替代",classSkillChoiceOptions2024([],classSkillPool(S.cls)).filter(n=>!base.includes(n)),count,"skill");
+ }
+ if(sub==="惑控系"&&name==="法師"&&lv>=3)h+=sel("auEnchanterSkill","迷人魅力 · 技能",["欺瞞","威嚇","說服"]);
+ if(sub==="奧術射手"&&name==="戰士"&&lv>=3)h+=multi("auShots","奧術射擊 · 選擇箭術",AU_SHOTS,auShotCount(lv));
  if(sub==="奧秘領域"&&name==="牧師"&&lv>=3){
   h+=multi("auArcanaCantrips","奧秘入門 · 兩道法師戲法",classChoiceSpellOptions2024("W",0),2,"spell");
   if(lv>=17)for(const sl of [6,7,8,9])h+=spellSelect("auArcana"+sl,"奧秘精通 · "+sl+"環",classChoiceSpellOptions2024("W",sl,{level:sl}));
  }
  if(sub==="奧術射手"&&name==="戰士"&&lv>=3)h+=spellSelect("auArcherCantrip","奧術射手知識 · 戲法（智力）",spells2024ForMode().filter(x=>["Druidcraft","Prestidigitation"].includes(x.eng)).map(x=>x.n));
- if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3)h+=sel("auVestigeDomain","殘影領域（法術表待核）",["生命領域","光明領域","詭術領域","戰爭領域"]);
+ if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3)h+=sel("auVestigeDomain","殘影領域 · 固定準備法術（待核）",["生命領域","光明領域","詭術領域","戰爭領域"]);
+ if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3)h+=sel("auVestigeType","殘影夥伴 · 類型",["天界","邪魔","不死"]);
+
  if(knowledgeActive()){
  h+=sel("knowledgeTool","知識祝福 · 工匠工具",ARTISAN_TOOLS_2014);
  h+=multi("knowledgeSkills","知識祝福 · 任選兩項技能與專精",FR_KNOW_SKILLS,2,"skill");
@@ -3967,6 +3983,12 @@ function classChoiceSummary2024(name,rich=false){
  const st=classChoiceStore2024(name),out=[],current=name===S.cls?.n;
  const add=(label,value)=>{if(value)out.push(label+"："+value)};
  if(current){
+   const auSub=activeCoreSubclass2024()?.n;
+   if(S.level>=3&&auSkillChoices(auSub).length)add("擴充技能熟練",auSkillGrant2024(auSub,st).join("、"));
+   if(auSub==="奧秘領域"&&S.level>=3){add("奧秘入門戲法",(st.auArcanaCantrips||[]).map(spellNameText).join("、"));if(S.level>=17)add("奧秘精通",[6,7,8,9].map(sl=>st["auArcana"+sl]).filter(Boolean).map(spellNameText).join("、"));}
+   if(auSub==="奧術射手"&&S.level>=3){add("奧術射擊",(st.auShots||[]).filter(x=>AU_SHOTS.includes(x)).join("、"));add("奧術射手戲法",st.auArcherCantrip&&spellNameText(st.auArcherCantrip));}
+   if(auSub==="惑控系"&&S.level>=3)add("迷人魅力技能",st.auEnchanterSkill);
+   if(auSub==="殘影宗主"&&S.level>=3){add("殘影領域",st.auVestigeDomain);add("殘影夥伴",st.auVestigeType);}
    if(knowledgeActive()){add("知識祝福",knowSkills().join("、"));if(st.knowledgeTool)add("工匠工具",st.knowledgeTool);if(knowledgeActive(6)&&knowSaveChoice())add("無礙心智豁免",ABN[knowSaveChoice()]);}
    if(bladeSkill())add("戰歌訓練",bladeSkill());
    if(scionDeity())add("恐怖信誓",scionDeity()+" · "+FR_SCION[scionDeity()].res+"抗性");
@@ -4090,6 +4112,11 @@ function classChoicesReady2024(){
  if(styleExtra&&S.level>=styleLv&&!validList(S.styleCantrips2024||[],spellsFor(styleExtra.code,0).map(x=>x.n),styleExtra.count))return false;
  if(S.level>=3&&!selected)return false;
  if(S.cls.n==="遊蕩者"&&sub==="鬼魅"&&S.level>=3&&st.phantomWhisper&&!phantomWhisperOptions2024().includes(st.phantomWhisper))return false;
+ if(S.level>=3&&auSkillChoices(sub).length&&auSkillGrant2024(sub,st).length!==auSkillChoices(sub).length)return false;
+ if(sub==="奧秘領域"&&S.level>=3&&(!validList(st.auArcanaCantrips,classChoiceSpellOptions2024("W",0),2)||S.level>=17&&[6,7,8,9].some(sl=>!classChoiceSpellOptions2024("W",sl,{level:sl}).includes(st["auArcana"+sl]))))return false;
+ if(sub==="奧術射手"&&S.level>=3&&(!validList(st.auShots,AU_SHOTS,auShotCount(S.level))||!spells2024ForMode().some(x=>x.n===st.auArcherCantrip&&["Druidcraft","Prestidigitation"].includes(x.eng))))return false;
+ if(sub==="惑控系"&&S.level>=3&&!["欺瞞","威嚇","說服"].includes(st.auEnchanterSkill))return false;
+ if(sub==="殘影宗主"&&S.level>=3&&(!["生命領域","光明領域","詭術領域","戰爭領域"].includes(st.auVestigeDomain)||!["天界","邪魔","不死"].includes(st.auVestigeType)))return false;
  if(knowledgeActive()&&(!ARTISAN_TOOLS_2014.includes(st.knowledgeTool)||knowSkills().length!==2||knowledgeActive(6)&&!knowSaveChoice()))return false;
  if(bladeActive()&&!bladeSkill()||scionActive()&&!scionDeity())return false;
  if(S.cls.n==="戰士"&&sub==="戰鬥大師"){
@@ -5233,6 +5260,8 @@ function alwaysPrepared(){
  if(!p||S.sub==null)return out;
  const subN=p.subs[S.sub]?.n;if(!subN)return out;
  let table=SUB_SPELLS[subN];
+ if(S.ruleset==="2024"&&subN==="殘影宗主"&&["生命領域","光明領域","詭術領域","戰爭領域"].includes(S.classChoices2024?.["邪術師"]?.auVestigeDomain))table=SUB_SPELLS[S.classChoices2024["邪術師"].auVestigeDomain];
+
  if(subN==="大地結社")table=LAND_SPELLS[S.spChoices.land||"溫帶"];
  if(!table)return out;
  const src=subN+(subN==="大地結社"?`(${S.spChoices.land||"溫帶"})`:"");
@@ -5300,7 +5329,7 @@ function classFeatureGrantedSpells2024(){
  if(S.level>=17)for(const sl of [6,7,8,9]){const n=st["auArcana"+sl];if(classChoiceSpellOptions2024("W",sl,{level:sl}).includes(n))add(spells2024ForMode().find(x=>x.n===n),{src:"奧秘領域 · 奧秘精通",at:17,mode:"prepared"});}
  }
  if(sub==="奧術射手"&&S.level>=3){const sp=spells2024ForMode().find(x=>x.n===st.auArcherCantrip&&["Druidcraft","Prestidigitation"].includes(x.eng));add(sp,{src:"奧術射手 · 奧術射手知識（智力）",at:3,mode:"learned"});}
- if(sub==="死靈系"&&S.level>=3)add(spells2024ForMode().find(x=>x.eng==="Find Familiar"),{src:"死靈系 · 死靈法術",at:3,mode:"feature-cast"});
+
 
  if(S.cls?.n==="吟遊詩人"&&sub==="靈魂學院"&&S.level>=3)add(SPELLS.find(x=>x.eng==="Guidance"),{src:"靈魂學院 · 靈魂引導者",at:3,mode:"learned",note:"角色施放神導術射程60呎，待原文核實。"});
  if(S.cls?.n==="遊蕩者"&&sub==="鬼魅"&&S.level>=9){add(SPELLS.find(x=>x.eng==="Augury"),{src:"鬼魅 · 逝者信物（消耗信物，體質）",at:9,mode:"feature-cast"});add(SPELLS.find(x=>x.eng==="Speak with Dead"),{src:"鬼魅 · 死亡之聲（免費使用，敏捷）",at:9,mode:"feature-cast"});}
@@ -5380,7 +5409,7 @@ function grantedSpells2024(){
 function castInfo(){
  if(!S.cls)return null;
  const p=prog();
- const sub=(S.sub!=null&&p)?p.subs[S.sub].n:null;
+ const sub=(S.sub!=null&&p)?p.subs[S.sub]?.n:null;
  if(THIRD_SUBS.includes(sub)&&S.level>=3){
    const slots=SLOTS_THIRD[S.level];
    return {code:sub==="神秘武者"?"S":"W",type:"third",name:S.cls.n+"("+sub+")",
@@ -6883,6 +6912,9 @@ function featSkillState2024(includeBoon=true){
  if(S.cls){
    const cs=classChoiceStore2024(S.cls.n),sub=S.sub!=null?activeCoreSubclass2024()?.n:"";
    knowSkills().forEach(n=>{skills.add(n);expertise.add(n)});
+   if(S.level>=3&&auSkillChoices(sub).length)auSkillGrant2024(sub,cs).forEach(n=>skills.add(n));
+   if(S.level>=3&&sub==="惑控系"&&["欺瞞","威嚇","說服"].includes(cs.auEnchanterSkill))skills.add(cs.auEnchanterSkill);
+
    if(bladeSkill())skills.add(bladeSkill());
    if(S.cls.n==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&FIGHTER_STUDENT_SKILLS_2024.includes(cs.studentSkill)&&!skillOwnedOutsideClassChoice2024(cs.studentSkill))skills.add(cs.studentSkill);
    if(S.cls.n==="遊蕩者"&&sub==="鬼魅"&&S.level>=3&&ALL_SKILLS.includes(cs.phantomWhisper)&&!skillOwnedOutsideClassChoice2024(cs.phantomWhisper))skills.add(cs.phantomWhisper);
@@ -6957,6 +6989,7 @@ function skillCheckDetails(sk){
  const parts=[{label:ABN[sk.a],amount:mod(v)}];
  if(trained)parts.push({label:expert?"專精":"熟練",amount:pb()*(expert?2:1)});
  const half=halfSkillBonus(sk,trained);if(half.amount)parts.push(half);
+ if(S.ruleset==="2024"&&S.level>=3&&activeCoreSubclass2024()?.n==="惑控系"&&S.classChoices2024?.["法師"]?.auEnchanterSkill===sk.n)parts.push({label:"迷人魅力",amount:Math.max(1,mod(finalScore("int")??10))});
  const order=classSkillCheckBonus2024(sk);
  if(order)parts.push({label:S.cls.n==="德魯伊"?"原初職能：術師":"神聖秩序：奇術師",amount:order});
  if(S.ruleset==="2024"&&modifierClassLevel("遊俠")>=3&&modifierSubclass("遊俠")==="精類浪遊者"&&sk.a==="cha"){
@@ -9637,7 +9670,7 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["法師","變化系","強化變化",6,"au-trans-boost","int","long","強化變化（待核）","DM確認法術。"],
  ["法師","變化系","精進變化石",10,"au-trans-poly","one","long","變形術免費（待核）","DM確認特例。"],
  ["邪術師","殘影宗主","神力恩賜",3,"au-vestige-power","one","long","神力恩賜（待核）","6級起短休、長休或魔法巧技恢復，DM確認。"],
- ["邪術師","殘影宗主","神力歸還",10,"au-vestige-recover","one","long","神力歸還（待核）","DM確認契約位與移動。"],
+ ["邪術師","殘影宗主","神力歸還",10,"au-vestige-recover","one","long","神力歸還（待核）","夥伴降至0HP時耗一個契約位並回復夥伴HP；DM確認移動。"],
  ["邪術師","殘影宗主","殘影化身",14,"au-vestige-avatar","one","long","殘影化身（待核）","DM追蹤臨時生命值。"],
  ["牧師","知識領域","神聖預知",17,"foreknowledge","one","long","神聖預知","附贈動作，1小時D20檢定優勢。長休或6環+法術位回復。"],
  ["術士","魔焰術法","魔焰之冠",18,"crown","one","long","魔焰之冠","改變天生魔源；長休或花費5魔源點回復。"],
@@ -9744,7 +9777,7 @@ function playStatusClassLimitedUseGrants2024(){
  return PLAY_CLASS_LIMITED_USE_META_2024.filter(m=>m[0]===n&&owns(m)).map(m=>{
   const [,subName,feat,at,id,kind,rest,label,effect]=m;
   const rule=window.resolveFeatureRule2024?.(n,subName,feat,at)||"";
-  const effectiveRest=n==="遊蕩者"&&subName==="三神後裔"&&L>=17?"short-one":n==="牧師"&&subName==="光明領域"&&id==="warding-flare"&&L>=6?"short":rest;
+  const effectiveRest=n==="遊蕩者"&&subName==="三神後裔"&&L>=17?"short-one":n==="牧師"&&subName==="光明領域"&&id==="warding-flare"&&L>=6?"short":id==="au-vestige-power"&&L>=6?"short":rest;
   const key="class-use:2024:"+[n,subName,id].map(encodeURIComponent).join("|"),max=cap(kind);
   const recovery=effectiveRest==="long-floor-two"?"長休若少於2枚補至2枚；不補至上限。":effectiveRest==="short"?"短休或長休全回。":effectiveRest==="short-one"?"短休恢復一枚；長休全回。":"長休恢復全部；短休不恢復。";
   if(kind==="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){
