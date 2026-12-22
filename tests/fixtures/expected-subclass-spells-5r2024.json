@@ -546,6 +546,79 @@
       "source_subclass": "Oath of the Ancients",
       "source": "subclassFeature tables",
       "has_spells": true
+    },
+    "不死宗主": {
+      "spells": {
+        "3": [
+          "Bane",
+          "Blindness/Deafness",
+          "Phantasmal Force",
+          "Ray of Sickness"
+        ],
+        "5": [
+          "Speak with Dead",
+          "Summon Undead"
+        ],
+        "7": [
+          "Greater Invisibility",
+          "Phantasmal Killer"
+        ],
+        "9": [
+          "Antilife Shell",
+          "Cloudkill"
+        ]
+      },
+      "source_subclass": "Undead Patron",
+      "source": "RTHW candidate reference, exact original pending"
+    },
+    "幽影術法": {
+      "spells": {
+        "3": [
+          "Bane",
+          "Darkness",
+          "Inflict Wounds",
+          "Pass without Trace"
+        ],
+        "5": [
+          "Hunger of Hadar",
+          "Nondetection"
+        ],
+        "7": [
+          "Greater Invisibility",
+          "Phantasmal Killer"
+        ],
+        "9": [
+          "Contagion",
+          "Creation"
+        ]
+      },
+      "source_subclass": "Shadow Sorcery",
+      "source": "RTHW candidate reference, exact original pending"
+    },
+    "墳墓領域": {
+      "spells": {
+        "3": [
+          "Detect Evil and Good",
+          "False Life",
+          "Gentle Repose",
+          "Ray of Enfeeblement",
+          "Spare the Dying"
+        ],
+        "5": [
+          "Revivify",
+          "Vampiric Touch"
+        ],
+        "7": [
+          "Blight",
+          "Death Ward"
+        ],
+        "9": [
+          "Dispel Evil and Good",
+          "Raise Dead"
+        ]
+      },
+      "source_subclass": "Grave Domain",
+      "source": "RTHW candidate reference, exact original pending"
     }
   },
   "unresolved": []

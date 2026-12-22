@@ -29,8 +29,9 @@ if(classes.length!==12||species.length!==10||backgrounds.length!==16)
 const names=new Set(classes.map(c=>c.n));
 const subs=Object.fromEntries(classes.map(c=>{
   const entry=progression[c.n];
-  if(!entry||!Array.isArray(entry.subs)||entry.subs.length!==4)throw Error("Missing 2024 subclasses: "+c.n);
-  return [c.n,{subs:entry.subs.map(s=>({n:s.n}))}];
+  const core=entry?.subs?.filter(s=>!s.expansion2024)||[];
+  if(core.length!==4||entry.subs.slice(0,4).some(s=>s.expansion2024))throw Error("Missing or shifted 2024 core subclasses: "+c.n);
+  return [c.n,{subs:core.map(s=>({n:s.n}))}];
 }));
 if(Object.keys(subs).length!==12||Object.values(subs).reduce((n,v)=>n+v.subs.length,0)!==48)
   throw Error("Expected 48 official subclasses");
