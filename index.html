@@ -1966,7 +1966,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=20261221-focus-form-prices"></script>
+<script src="assets/shop-market-5r.js?v=20261222-bundle-contents"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=20261221-focus-form-safety"></script>
@@ -1992,13 +1992,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=20261222-spell-potion-craft"></script>
+<script src="assets/house-rules-p0-5r.js?v=20261222-perfume-use-notes"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=73a9e620024faabd"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=3d71cd2071d80bd3"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261127-ancients-v1"></script>
@@ -5619,9 +5619,10 @@ const SHOP_GEAR=[
 function materialCatalog5R(){return window.SpellMaterial5R?window.SpellMaterial5R.catalog(SPELLS.map(sp=>({...sp,comp:SPELL_META[sp.n]?.comp||""}))):[]}
 function preparedMaterialSpells5R(){const names=new Set([...(S.prepared||[]),...(S.cantrips||[])].map(n=>normalizeSpellName2024(n)));return SPELLS.filter(sp=>names.has(sp.n)).map(sp=>({...sp,comp:SPELL_META[sp.n]?.comp||""}))}
 function shopCatalog(){
+ const officialUseNotes=new Map(S.ruleset==="2024"?(window.HouseRulesP0?.professionOfficialRecipes||[]).filter(r=>r.showUseInShop).map(r=>[r.output.id,r.effect]):[]);
  const weapons=WEAPONS.filter(w=>S.ruleset==="2024"||!["火槍","手槍"].includes(w[1])).map(w=>({id:"w:"+w[1],n:w[1],cat:"武器",cp:SHOP_WEAPON_PRICE[w[1]]||0,note:w[2]+" · "+w[3]}));
  const armor=ARMORS.map(a=>({id:"a:"+a.n,n:a.n,cat:"護甲",cp:a.gp*100,note:a.cat+" · AC "+a.ac})).concat({id:"a:盾牌",n:"盾牌",cat:"護甲",cp:1000,note:"盾牌 · AC +2"});
- return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:S.ruleset==="2024"?(x[0]==="一種樂器"?null:x[0]==="木匠工具"?800:x[1]):x[1],priceLabel:S.ruleset==="2024"&&x[0]==="一種樂器"?"2–35 gp（選擇個別樂器）":undefined,note:"工具"})).concat(S.ruleset==="2024"?(window.ZIZI_5R_TOOL_REFERENCE?.tools||[]).filter(t=>t.category==="music"||t.category==="game"&&["撲克牌組","三龍牌組"].includes(t.zh)).map(t=>({id:"t:"+t.zh,n:t.zh,cat:"工具",cp:Number(t.price.split(" ")[0])*(t.price.endsWith("SP")?10:100),note:"2024 裝備表"})):[]),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0])?null:x[1],variantOnly:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0]),priceLabel:S.ruleset==="2024"?({"奧術法器":"5–20 gp（選擇型式）","德魯伊法器":"1–10 gp（選擇型式）","聖徽":"5 gp（選擇型式）"})[x[0]]:undefined,note:S.ruleset==="2024"&&x[0]==="奧術法器"?"杖型 5 GP；水晶、權杖、魔杖 10 GP；寶珠 20 GP（其他型式請 DM 核價）":S.ruleset==="2024"&&x[0]==="德魯伊法器"?"槲寄生 1 GP；木杖 5 GP；紫杉魔杖 10 GP（其他型式請 DM 核價）":"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[],S.ruleset==="2024"?materialCatalog5R():[]);
+ return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:S.ruleset==="2024"?(x[0]==="一種樂器"?null:x[0]==="木匠工具"?800:x[1]):x[1],priceLabel:S.ruleset==="2024"&&x[0]==="一種樂器"?"2–35 gp（選擇個別樂器）":undefined,note:"工具"})).concat(S.ruleset==="2024"?(window.ZIZI_5R_TOOL_REFERENCE?.tools||[]).filter(t=>t.category==="music"||t.category==="game"&&["撲克牌組","三龍牌組"].includes(t.zh)).map(t=>({id:"t:"+t.zh,n:t.zh,cat:"工具",cp:Number(t.price.split(" ")[0])*(t.price.endsWith("SP")?10:100),note:"2024 裝備表"})):[]),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0])?null:x[1],variantOnly:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0]),priceLabel:S.ruleset==="2024"?({"奧術法器":"5–20 gp（選擇型式）","德魯伊法器":"1–10 gp（選擇型式）","聖徽":"5 gp（選擇型式）"})[x[0]]:undefined,note:S.ruleset==="2024"&&x[0]==="奧術法器"?"杖型 5 GP；水晶、權杖、魔杖 10 GP；寶珠 20 GP（其他型式請 DM 核價）":S.ruleset==="2024"&&x[0]==="德魯伊法器"?"槲寄生 1 GP；木杖 5 GP；紫杉魔杖 10 GP（其他型式請 DM 核價）":"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[],S.ruleset==="2024"?materialCatalog5R():[]).map(item=>officialUseNotes.has(item.id)?{...item,note:officialUseNotes.get(item.id)}:item);
 }
 function moneyCp(){const g=S.gear.gold||{};return (g.pp||0)*1000+(g.gp||0)*100+(g.sp||0)*10+(g.cp||0)}
 function setMoneyCp(cp){cp=Math.max(0,Math.floor(cp));S.gear.gold={pp:0,gp:Math.floor(cp/100),sp:Math.floor(cp%100/10),cp:cp%10}}
@@ -10102,9 +10103,14 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   ${DND5RSessionEffects.html(pl,S.ruleset,COMBAT_CONDITIONS_5R)}
   <section class="ps-section"><h3>跑團筆記</h3><textarea id="psNotes" rows="3" placeholder="簡短記錄本場重要資訊">${safe(pl.notes||"")}</textarea></section>`;
  arrangePlayActionWorkspace(root);
- // Keep active conditions, rest and Undo visible before potentially long spell/action decks.
+ // Keep active conditions directly under the HUD so they stay on the first
+ // mobile screen (the turn tracker must not push them below the fold), and
+ // rest/Undo visible before potentially long spell/action decks.
+ const conditionsNode=root.querySelector(".session-current");
+ const hudNode=root.querySelector(".ps-run-hud");
+ if(conditionsNode&&hudNode)hudNode.insertAdjacentElement("afterend",conditionsNode);
  let primaryAnchor=root.querySelector(".ps-jump-nav");
- for(const selector of [".session-current",".ps-rest-shortcuts",".ps-undo-row"]){
+ for(const selector of [".ps-rest-shortcuts",".ps-undo-row"]){
   const section=root.querySelector(selector);
   if(primaryAnchor&&section){primaryAnchor.insertAdjacentElement("afterend",section);primaryAnchor=section;}
  }

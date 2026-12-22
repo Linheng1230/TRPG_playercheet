@@ -9,7 +9,7 @@ const {chromium}=require("playwright");
 
 const root=path.resolve(__dirname,"..");
 const url=pathToFileURL(path.join(root,"index.html")).href;
-const output=process.env.PLAY_STATUS_V2_QA_DIR||"D:\\Tools\\zizi-ai-runtime\\trpg-playercheet-qa\\play-status-v2-20261118";
+const output=process.env.PLAY_STATUS_V2_QA_DIR||path.join(root,"tmp","qa-artifacts","play-status-v2-20261118");
 fs.mkdirSync(output,{recursive:true});
 
 function loadModule(){
@@ -170,16 +170,29 @@ async function responsiveQA(browser){
   const page=await browser.newPage({viewport:{width,height:width===1440?900:844},hasTouch:width<600});
   const errors=[];page.on("pageerror",error=>errors.push(String(error)));
   await prepare(page,{conditions:{blinded:true,charmed:true,deafened:true,frightened:true,grappled:true,invisible:true,poisoned:true,prone:true,restrained:true},exhaustion:5,concentration:"祝福術"});
-  await page.evaluate(()=>window.scrollTo(0,Math.max(700,document.querySelector("#psLife")?.offsetTop||0)));
+  await page.evaluate(w=>{
+   if(w>=1280){const ws=document.querySelector(".ps-unified-workspace");window.scrollTo({top:scrollY+ws.getBoundingClientRect().top+400,behavior:"instant"})}
+   else window.scrollTo({top:Math.max(700,document.querySelector("#psLife")?.offsetTop||0),behavior:"instant"});
+  },width);
   await page.waitForTimeout(120);
   const geometry=await page.evaluate(()=>{
    const jump=document.querySelector(".ps-jump-nav"),current=document.querySelector(".session-current"),jr=jump.getBoundingClientRect(),cr=current.getBoundingClientRect();
    const controls=[...document.querySelectorAll("#playStatusBody [data-session-condition],#playStatusBody [data-session-chip],#playStatusBody .session-condition-details summary,#playStatusBody #sessionExhaustion")].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height});
-   return {documentOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,currentOverflow:current.scrollWidth-current.clientWidth,summaryHeight:cr.height,chipHeight:current.querySelector(".session-current-chips").getBoundingClientRect().height,jumpBottom:jr.bottom,currentTop:cr.top,currentRight:cr.right,currentLeft:cr.left,position:getComputedStyle(current).position,minControl:Math.min(...controls.map(el=>el.getBoundingClientRect().height))};
+   const rail=document.querySelector(".ps-unified-rail");
+   return {documentOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,currentOverflow:current.scrollWidth-current.clientWidth,summaryHeight:cr.height,chipHeight:current.querySelector(".session-current-chips").getBoundingClientRect().height,jumpBottom:jr.bottom,currentTop:cr.top,currentBottom:cr.bottom,currentRight:cr.right,currentLeft:cr.left,position:getComputedStyle(current).position,railPosition:rail?getComputedStyle(rail).position:null,viewportHeight:innerHeight,minControl:Math.min(...controls.map(el=>el.getBoundingClientRect().height))};
   });
   assert(geometry.documentOverflow<=1,`document overflow ${width}: ${geometry.documentOverflow}`);
   assert(geometry.currentOverflow<=1,`summary overflow ${width}: ${geometry.currentOverflow}`);
-  assert.equal(geometry.position,"sticky",`summary sticky ${width}`);
+  if(width>=1280){
+   // Wide desktop: the summary is static inside the sticky, independently
+   // scrolling combat rail (play-unified-layout-5r.css); the rail provides
+   // the persistence, so assert the summary stays visible in the viewport.
+   assert.equal(geometry.position,"static",`summary static in rail ${width}`);
+   assert.equal(geometry.railPosition,"sticky",`combat rail sticky ${width}`);
+   assert(geometry.currentTop>=0&&geometry.currentBottom<=geometry.viewportHeight,`summary visible in rail ${width}: ${JSON.stringify(geometry)}`);
+  }else{
+   assert.equal(geometry.position,"sticky",`summary sticky ${width}`);
+  }
   assert(geometry.currentTop>=geometry.jumpBottom+5,`sticky bars overlap ${width}: ${JSON.stringify(geometry)}`);
   assert(geometry.currentLeft>=-1&&geometry.currentRight<=width+1,`summary outside viewport ${width}`);
   if(width<=480){assert(geometry.minControl>=43.5,`mobile target under 44px ${width}: ${geometry.minControl}`);assert(geometry.summaryHeight<=100,`compact mobile sticky summary too tall ${width}: ${geometry.summaryHeight}`);}
@@ -193,7 +206,7 @@ async function responsiveQA(browser){
 
 (async()=>{
  unitProjection();
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM,headless:true});
  try{
   await interactionQA(browser);
   const captures=await responsiveQA(browser);

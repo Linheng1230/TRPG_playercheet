@@ -44,6 +44,7 @@ const GROUPS = {
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑
     "qa-play-5r-mobile-quick.cjs", // DND-CREATOR：短手機跑團快速操作
     "qa-feat-expansion-browser.cjs", // DND-FEATS：專長瀏覽器流程
+    "qa-mobile-run-p0.cjs", // 跑團手機首屏：HUD/狀態列可見、sticky、44px 觸控
   ],
 };
 

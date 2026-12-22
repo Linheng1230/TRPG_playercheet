@@ -6,9 +6,12 @@
 
 ## 部署前（本機，零正式寫入）
 
-- [ ] `cd cloud-free && npm ci && npm test` 全綠（含 campaign-table 可見性矩陣、
+- [x] `cd cloud-free && npm ci && npm test` 全綠（含 campaign-table 可見性矩陣、
       秘密訊息洪流不吃公開歷史視窗回歸、戰利品 GM-only）。
-- [ ] `npm run typecheck` 全綠；`npx convex codegen` 後 `convex/_generated` 無未提交差異。
+      （2026-12-22 本機驗證：18 檔 172 測全綠。）
+- [ ] `npm run typecheck` 全綠（2026-12-22 本機驗證通過）；`npx convex codegen`
+      需 `CONVEX_DEPLOYMENT` 設定（使用者登入）才能跑，尚未驗證
+      `convex/_generated` 無未提交差異。
 - [ ] schema 變更僅為新增索引 `by_campaign_visibility`、`by_campaign_author`
       （additive，不改既有欄位、不需資料遷移）；確認無刪除/改名欄位混入同一批。
 - [ ] 確認 Convex 專案仍為 Free 方案；達用量上限只停止服務，**不得自動升級/付費**。
