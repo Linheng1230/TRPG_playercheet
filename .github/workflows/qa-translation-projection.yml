@@ -7,6 +7,7 @@ on:
       - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-5rtools-name-parity.js
       - tests/qa-global-search-5r.cjs
       - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
@@ -25,6 +26,7 @@ on:
       - academy.html
       - assets/**
       - tests/qa-translation-projection-gate.js
+      - tests/qa-5rtools-name-parity.js
       - tests/qa-global-search-5r.cjs
       - tests/qa-academy-terminology.cjs
       - tests/qa-feature-structural-parity-2024.js
@@ -68,6 +70,7 @@ jobs:
           QA_BASE: http://127.0.0.1:18766
         run: |
           node tests/qa-translation-projection-gate.js
+          QA_URL=http://127.0.0.1:18766/index.html node tests/qa-5rtools-name-parity.js
           node tests/qa-global-search-5r.cjs
       - name: Verify canonical Feature nested labels and tables
         run: node tests/qa-feature-structural-parity-2024.js
