@@ -333,7 +333,30 @@ const nativeWondrous52=Object.freeze([
  ["gauntlets-of-ogre-power","食人魔力量護手","Gauntlets of Ogre Power","uncommon",80,200,"魔法手套"],
  ["goggles-of-night","夜視鏡","Goggles of Night","uncommon",80,200,"魔法飾品"],
  ["headband-of-intellect","智力頭帶","Headband of Intellect","uncommon",80,200,"魔法飾品"],
- ["rope-of-climbing","攀爬繩","Rope of Climbing","uncommon",80,200,"魔法工具"]
+ ["rope-of-climbing","攀爬繩","Rope of Climbing","uncommon",80,200,"魔法工具"],
+ // SRD 5.2.1 pp.212–253: fixed reusable wondrous items; item pages noted on each row.
+ ["bag-of-devouring","吞噬袋","Bag of Devouring","veryRare",1000,20000,"魔法容器"] /* p.212 */,
+ ["bracers-of-archery","射手護腕","Bracers of Archery","uncommon",80,200,"魔法護腕"] /* p.214 */,
+ ["broom-of-flying","飛天掃帚","Broom of Flying","uncommon",80,200,"魔法工具"] /* p.214 */,
+ ["cloak-of-invisibility","隱形斗篷","Cloak of Invisibility","legendary",2000,100000,"魔法斗篷"] /* p.215 */,
+ ["dimensional-shackles","次元鐐銬","Dimensional Shackles","rare",400,2000,"魔法工具"] /* p.218 */,
+ ["folding-boat","摺疊船","Folding Boat","rare",400,2000,"魔法工具"] /* p.223 */,
+ ["gem-of-brightness","光彩奪目寶石","Gem of Brightness","uncommon",80,200,"魔法飾品"] /* p.223 */,
+ ["lantern-of-revealing","顯像提燈","Lantern of Revealing","uncommon",80,200,"魔法工具"] /* p.228 */,
+ ["mantle-of-spell-resistance","法術抗性斗篷","Mantle of Spell Resistance","rare",400,2000,"魔法斗篷"] /* p.229 */,
+ ["mirror-of-life-trapping","攝心鏡","Mirror of Life Trapping","veryRare",1000,20000,"魔法工具"] /* p.230 */,
+ ["pearl-of-power","法力再生珍珠","Pearl of Power","uncommon",80,200,"魔法飾品"] /* p.234 */,
+ ["pipes-of-haunting","顫慄樂笙","Pipes of Haunting","uncommon",80,200,"魔法工具"] /* p.234 */,
+ ["pipes-of-the-sewers","喚鼠樂笙","Pipes of the Sewers","uncommon",80,200,"魔法工具"] /* p.234 */,
+ ["portable-hole","次元洞","Portable Hole","rare",400,2000,"魔法容器"] /* p.234 */,
+ ["robe-of-eyes","百眼法袍","Robe of Eyes","rare",400,2000,"魔法衣物"] /* p.240 */,
+ ["robe-of-scintillating-colors","虹光法袍","Robe of Scintillating Colors","veryRare",1000,20000,"魔法衣物"] /* p.240 */,
+ ["rope-of-entanglement","糾纏繩","Rope of Entanglement","rare",400,2000,"魔法工具"] /* p.242 */,
+ ["slippers-of-spider-climbing","蛛行便鞋","Slippers of Spider Climbing","uncommon",80,200,"魔法靴"] /* p.244 */,
+ ["stone-of-good-luck","吉運之石","Stone of Good Luck (Luckstone)","uncommon",80,200,"魔法飾品"] /* p.248 */,
+ ["wings-of-flying","飛翼斗篷","Wings of Flying","rare",400,2000,"魔法斗篷"] /* p.253 */,
+ ["talisman-of-the-sphere","法球護符","Talisman of the Sphere","legendary",2000,100000,"魔法飾品"] /* p.249 */,
+ ["gem-of-seeing","真視寶石","Gem of Seeing","rare",400,2000,"魔法飾品"] /* p.223 */
 ]);
 const utilityMaterialId52=slug=>"srd52.raw-materials."+slug;
 // SRD 5.2.1 pp.92–94,103; native armor ids remain the existing shop/equip keys.
