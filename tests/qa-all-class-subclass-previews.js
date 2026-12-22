@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
    for(const cls of CLASSES){
     seen.classes++;
     const prog=PROG_2024[cls.n];
-    if(!prog||prog.subs.length!==4){failures.push(cls.n+" missing 4 subclasses");continue;}
+    if(!prog||prog.subs.filter(s=>!s.expansion2024).length!==4){failures.push(cls.n+" missing 4 subclasses");continue;}
     for(const [level,names] of Object.entries(prog.f||{})){
      for(const feat of featureNames(names)){
       seen.classFeatures++;
@@ -157,11 +157,11 @@ const server=http.createServer((req,res)=>{
   console.log("CLASS_SUBCLASS_AUDIT",JSON.stringify({width,...coverage.seen,failures:coverage.failures.slice(0,12),failureCount:coverage.failures.length,debug:coverage.debug}));
   if(coverage.failures.length)console.log("CLASS_BASE_UNRESOLVED",JSON.stringify(coverage.failures));
   assert.equal(coverage.seen.classes,12);
-  assert.equal(coverage.seen.subclasses,48);
+  assert.equal(coverage.seen.subclasses,54);
   assert(coverage.seen.classFeatures>=80);
   assert.equal(coverage.seen.classFallback,0,"All class progression features need canonical full rules");
   assert(coverage.seen.subFeatures>=200);
-  assert.equal(coverage.seen.levelRenders,288);
+  assert.equal(coverage.seen.levelRenders,324);
   assert(coverage.seen.variants>=8);
   assert((coverage.seen.optionsBeforeSelection||0)>=20,"Advanced class options must have readable previews");
   assert.deepEqual(coverage.failures,[]);

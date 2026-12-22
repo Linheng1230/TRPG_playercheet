@@ -83,6 +83,7 @@ function cr5rNestedHTML(nested){
   nested.options.map(o=>'<div data-cr5r-option="'+cr5rEsc(o.eng)+'"><h4 class="cr5r-rule-heading">'+cr5rEsc(o.name)+' '+cr5rEsc(o.eng)+'</h4>'+cr5rRuleHTML(o.text)+'</div>').join("")+'</section>';
 }
 function cr5rSpellTables(sub,key,lv){
+ if(typeof expansionSubclassSpellAnchor5R==="function"&&expansionSubclassSpellAnchor5R(sub,key,lv)){const table=window.ZIZI_5R_SUBCLASS_SPELLS_ENG?.[sub];return table?[[sub,table]]:[];}
  if(lv!==3)return [];
  if(sub==="大地結社"&&key==="結社法術")return Object.entries(window.ZIZI_5R_LAND_SPELLS_ENG||{});
  if(!["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key))return [];
@@ -90,7 +91,7 @@ function cr5rSpellTables(sub,key,lv){
  return table?[[sub,table]]:[];
 }
 function cr5rSpellTableHTML(tables){
- return tables.map(([title,rows])=>'<section data-cr5r-spell-table="'+cr5rEsc(title)+'"><h4 class="cr5r-rule-heading">'+cr5rEsc(title)+'｜固定準備法術</h4><ul class="cr5r-rule-list">'+Object.entries(rows).sort((a,b)=>+a[0]-+b[0]).map(([lv,names])=>'<li data-cr5r-spell-level="'+cr5rEsc(lv)+'"><strong>'+cr5rEsc(lv)+' 級：</strong>'+names.map(en=>'<span data-cr5r-spell="'+cr5rEsc(en)+'">'+cr5rEsc(spellNameFromEng2024(en)||en)+'</span>').join('、')+'</li>').join("")+'</ul></section>').join("");
+ return tables.map(([title,rows])=>'<section data-cr5r-spell-table="'+cr5rEsc(title)+'"><h4 class="cr5r-rule-heading">'+cr5rEsc(title)+'｜固定準備法術</h4><ul class="cr5r-rule-list">'+Object.entries(rows).sort((a,b)=>+a[0]-+b[0]).map(([lv,names])=>'<li data-cr5r-spell-level="'+cr5rEsc(lv)+'"><strong>'+cr5rEsc(lv)+' 級：</strong>'+names.map(en=>'<button type="button" class="sref inline-link" data-cr5r-spell="'+cr5rEsc(en)+'" data-sref="'+cr5rEsc(spellNameFromEng2024(en)||en)+'">'+cr5rEsc(spellNameFromEng2024(en)||en)+'</button>').join('、')+'</li>').join("")+'</ul></section>').join("");
 }
 function cr5rFeatureBody(rule,sub,key,lv){
  const tables=cr5rSpellTables(sub,key,lv);

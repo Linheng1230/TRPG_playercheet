@@ -31,8 +31,8 @@ const server=http.createServer((req,res)=>{
     S.cls=cls;S.sub=null;pendingSubclass=null;S.subConfirmed=false;
     renderLevel();
     const buttons=[...document.querySelectorAll("#subPreviewGrid [data-sub-preview]")];
-    if(buttons.length!==4)broken.push(cls.n+"|buttons="+buttons.length);
-    for(let i=0;i<4;i++){
+    if(buttons.length!==PROG_2024[cls.n].subs.length)broken.push(cls.n+"|buttons="+buttons.length);
+    for(let i=0;i<PROG_2024[cls.n].subs.length;i++){
      const sub=PROG_2024[cls.n].subs[i];
      if(!sub||!buttons[i]){broken.push(cls.n+"|"+i+"|missing button");continue}
      const before=JSON.stringify({sub:S.sub,pending:pendingSubclass,confirmed:S.subConfirmed,level:S.level,choices:S.classChoices2024});
@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{
    return {actual,features,classes:new Set(facts.map(x=>x[0])).size,broken,missing};
   });
   console.log("SUBCLASS_PREVIEW_AUDIT",JSON.stringify({width,...audit,missing:audit.missing.slice(0,20)}));
-  assert.equal(audit.actual,48,"all 48 subclasses must be clickable at level one");
+  assert.equal(audit.actual,54,"all 54 subclasses must be clickable at level one");
   assert.equal(audit.classes,12);
   assert.deepEqual(audit.broken,[],"visible previews must render without mutating selection");
   const clsName="德魯伊";

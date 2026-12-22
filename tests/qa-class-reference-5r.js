@@ -27,7 +27,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     classes:CLASSES.map(c=>c.n),
     subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0)
    }));
-   assert.equal(matrix.subclassCount,48,label+" subclass count");
+   assert.equal(matrix.subclassCount,54,label+" subclass count");
    const coverage={features:0,options:0,tables:0,spellCount:0,maneuverCount:0};
    // html{scroll-behavior:smooth} makes Playwright's scroll-into-view +
    // stability wait burn ~1.5s per click on this long page (measured
@@ -74,7 +74,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
          if(!node||!norm(node.textContent).includes(norm(o.text)))failures.push(id+" missing option "+o.eng);
         }
        }
-       if(+lv===3&&["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key)){
+       if(expansionSubclassSpellAnchor5R(sub,key,+lv)||+lv===3&&["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key)){
         const source=sub==="大地結社"?window.ZIZI_5R_LAND_SPELLS_ENG:{[sub]:window.ZIZI_5R_SUBCLASS_SPELLS_ENG?.[sub]};
         for(const [title,rows] of Object.entries(source)){
          if(!rows){failures.push(id+" missing spell source");continue;}
@@ -105,9 +105,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
      for(const k of ["features","options","tables","spellCount","maneuverCount"])coverage[k]+=parity[k];
     }
    }
-   assert.equal(coverage.features,243,label+" all subclass progression entries");
+   assert.equal(coverage.features,274,label+" all subclass progression entries");
    assert.equal(coverage.options,9,label+" Wild Heart options");
-   assert.equal(coverage.tables,23,label+" subclass spell tables including four land terrains");
+   assert.equal(coverage.tables,28,label+" subclass spell tables including four land terrains");
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
    await clickInView(page.locator('[data-cr5r-class="野蠻人"]'));
@@ -176,7 +176,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert(await page.locator(".cr5r-warning").count()===0,label+" warning requires rerender");
    await page.locator('#refTabs [data-r="class"]').click();
    assert((await page.locator(".cr5r-warning").innerText()).includes("2014"),label+" edition warning");
-   reports.push({label,classes:12,subclasses:48,levels:20,coverage,metrics});
+   reports.push({label,classes:12,subclasses:54,levels:20,coverage,metrics});
    await page.close();
   }
   assert.equal(errors.length,0,"page errors: "+errors.join(" | "));

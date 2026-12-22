@@ -619,6 +619,36 @@
       },
       "source_subclass": "Grave Domain",
       "source": "RTHW candidate reference, exact original pending"
+    },
+    "靈魂學院": {
+      "spells": {
+        "6": [
+          "Spirit Guardians"
+        ]
+      },
+      "source_subclass": "College of Spirits",
+      "source": "RTHW candidate reference, exact original pending"
+    },
+    "空洞守衛": {
+      "spells": {
+        "3": [
+          "Wrathful Smite"
+        ],
+        "5": [
+          "Alter Self"
+        ],
+        "9": [
+          "Phantom Steed"
+        ],
+        "13": [
+          "Dominate Beast"
+        ],
+        "17": [
+          "Steel Wind Strike"
+        ]
+      },
+      "source_subclass": "Hollow Warden",
+      "source": "RTHW candidate reference, exact original pending"
     }
   },
   "unresolved": []
