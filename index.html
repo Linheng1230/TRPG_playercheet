@@ -1938,7 +1938,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 
 <script src="assets/data/canonical-5r-zh-names.js"></script>
 <script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
-<script src="assets/data/spells-phb-2024.js"></script>
+<script src="assets/data/spells-phb-2024.js?v=3f3c10f5e622b40c"></script>
 <script src="assets/data/spell-rules-2024.js"></script>
 <script src="assets/spell-quick-facts-2024.js"></script>
 <script src="assets/creator-spell-preview-2024.js?v=sem391-3c3a3428819f"></script>
@@ -1966,10 +1966,10 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=20261222-bundle-contents"></script>
+<script src="assets/shop-market-5r.js?v=d4078f8c0991dddf"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
-<script src="assets/spell-material-5r.js?v=20261221-focus-form-safety"></script>
+<script src="assets/spell-material-5r.js?v=6dd53e80ab78bc77"></script>
 <script src="assets/player-reference-5r.js?v=20261221-price-parity"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
@@ -5620,7 +5620,7 @@ function materialCatalog5R(){return window.SpellMaterial5R?window.SpellMaterial5
 function preparedMaterialSpells5R(){const names=new Set([...(S.prepared||[]),...(S.cantrips||[])].map(n=>normalizeSpellName2024(n)));return SPELLS.filter(sp=>names.has(sp.n)).map(sp=>({...sp,comp:SPELL_META[sp.n]?.comp||""}))}
 function shopCatalog(){
  const officialUseNotes=new Map(S.ruleset==="2024"?(window.HouseRulesP0?.professionOfficialRecipes||[]).filter(r=>r.showUseInShop).map(r=>[r.output.id,r.effect]):[]);
- const weapons=WEAPONS.filter(w=>S.ruleset==="2024"||!["火槍","手槍"].includes(w[1])).map(w=>({id:"w:"+w[1],n:w[1],cat:"武器",cp:SHOP_WEAPON_PRICE[w[1]]||0,note:w[2]+" · "+w[3]}));
+ const weapons=WEAPONS.filter(w=>S.ruleset==="2024"||!["火槍","手槍"].includes(w[1])).map(w=>({id:"w:"+w[1],n:w[1],cat:"武器",cp:SHOP_WEAPON_PRICE[w[1]]||0,note:w[2]+" · "+w[3]+(S.ruleset==="2024"&&w[1]==="木杖"?" · 普通木杖不自動成為法器":"")}));
  const armor=ARMORS.map(a=>({id:"a:"+a.n,n:a.n,cat:"護甲",cp:a.gp*100,note:a.cat+" · AC "+a.ac})).concat({id:"a:盾牌",n:"盾牌",cat:"護甲",cp:1000,note:"盾牌 · AC +2"});
  return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:S.ruleset==="2024"?(x[0]==="一種樂器"?null:x[0]==="木匠工具"?800:x[1]):x[1],priceLabel:S.ruleset==="2024"&&x[0]==="一種樂器"?"2–35 gp（選擇個別樂器）":undefined,note:"工具"})).concat(S.ruleset==="2024"?(window.ZIZI_5R_TOOL_REFERENCE?.tools||[]).filter(t=>t.category==="music"||t.category==="game"&&["撲克牌組","三龍牌組"].includes(t.zh)).map(t=>({id:"t:"+t.zh,n:t.zh,cat:"工具",cp:Number(t.price.split(" ")[0])*(t.price.endsWith("SP")?10:100),note:"2024 裝備表"})):[]),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0])?null:x[1],variantOnly:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0]),priceLabel:S.ruleset==="2024"?({"奧術法器":"5–20 gp（選擇型式）","德魯伊法器":"1–10 gp（選擇型式）","聖徽":"5 gp（選擇型式）"})[x[0]]:undefined,note:S.ruleset==="2024"&&x[0]==="奧術法器"?"杖型 5 GP；水晶、權杖、魔杖 10 GP；寶珠 20 GP（其他型式請 DM 核價）":S.ruleset==="2024"&&x[0]==="德魯伊法器"?"槲寄生 1 GP；木杖 5 GP；紫杉魔杖 10 GP（其他型式請 DM 核價）":"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[],S.ruleset==="2024"?materialCatalog5R():[]).map(item=>officialUseNotes.has(item.id)?{...item,note:officialUseNotes.get(item.id)}:item);
 }
@@ -5653,7 +5653,7 @@ function buyShopItem(id){
  const houseMagic=item.marketKind==="magic"&&market?.houseActive?.(S);
  const drawPurchase=houseMagic&&!market.isBasic(item);
  if(houseMagic&&!houseP0CanRoll())return;
- const previous=houseMagic?JSON.parse(JSON.stringify(S.gear)):null;
+ const previous=(houseMagic||item.materialKey)?JSON.parse(JSON.stringify(S.gear)):null;
  const offer=shop?window.ShopStores5R.offer(item,shop):null;
  if(shop&&(!offer?.listed||!offer.available)){toast(offer?.reason||"這間店沒有販售此商品");return}
  if(!shop&&S.ruleset==="2024"&&window.ShopMarket5R&&!window.ShopMarket5R.availability(item,shopFilter.tier).available){toast("目前聚落沒有一般供貨");return}
@@ -5661,7 +5661,12 @@ function buyShopItem(id){
  if(!Number.isSafeInteger(cp)||cp<0){toast("請先由 DM 核定商品售價，不會扣款");return}
  if(moneyCp()<cp){toast("持有金錢不足");return}
  if(item.marketKind==="magic"&&!confirm("DM 已核准購買「"+item.n+"」？\n實際成交價："+priceText(cp)+"\n確認後扣款並加入角色物品欄。"))return;
+ const materialDraft=item.materialKey?{...S.gear}:null;
+ if(materialDraft&&!window.SpellMaterial5R?.addMaterial(materialDraft,item.materialKey,item.valueCp)){
+  toast("材料無法入包，未扣款；請確認背包容量");return
+ }
  if(shop&&!window.ShopStores5R.stockChange(shop.id,item.id,-1)){toast("商店庫存已改變，請重新整理再購買");return}
+ if(materialDraft){S.gear.materials=materialDraft.materials;S.gear.materialLog=materialDraft.materialLog}
  if(item.marketKind==="magic"){
   const result=window.MagicItemImport5R?.add(S,item.magicId);
   if(!result?.ok){if(shop)window.ShopStores5R.stockChange(shop.id,item.id,1);toast(result?.message||"導入失敗，未扣款");return}
@@ -5669,14 +5674,14 @@ function buyShopItem(id){
  // Legacy purchases must be reconciled BEFORE recording the new item: a starting weapon is not a purchased/equipped weapon.
  if(S.ruleset==="2024")window.ShopGearLink5R?.sync(S);
  setMoneyCp(moneyCp()-cp);const bag=shopBought();bag[id]=(bag[id]||0)+1;
- if(item.materialKey&&!window.SpellMaterial5R?.addMaterial(S.gear,item.materialKey,item.valueCp)){toast("材料入包失敗，請由 DM 核對背包");}
+
  if(S.ruleset==="2014"){if(item.cat==="武器")S.gear.weapons.push(item.n);else if(item.n==="盾牌")S.gear.shield=true;else if(item.cat==="護甲")S.gear.armor=item.n;}
  else window.ShopGearLink5R?.onPurchase(S,item);
  if(!Array.isArray(S.gear.shopLedger))S.gear.shopLedger=[];
  S.gear.shopLedger.push({id,cp,shopId:shop?.id||null});if(S.gear.shopLedger.length>5000)S.gear.shopLedger=trimShopLedger5R(S.gear.shopLedger);
  window.ShopTrading5R?.record(S,"buy",{itemId:id,cp,shopId:shop?.id||null,label:item.n});
  window.ShopTrading5R?.fulfil(S,id,shop?.id||null);
- if(houseMagic&&((drawPurchase&&!market.closeDraw(S,shop,"purchased",id))||!saveCurrent(true))){
+ if((houseMagic||item.materialKey)&&((drawPurchase&&!market.closeDraw(S,shop,"purchased",id))||!saveCurrent(true))){
   S.gear=previous;if(shop)window.ShopStores5R.stockChange(shop.id,id,1);toast("無法保存本次成交，已取消扣款；請由 DM 確認庫存");return
  }
  renderShop();if(S.step===7)renderFinal();update();autoSave();

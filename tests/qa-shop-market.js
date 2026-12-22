@@ -57,6 +57,15 @@ for(const [name,cp] of [["奧術法器（水晶）",1000],["奧術法器（法�
  const row=m.extraGear().find(x=>x.n===name);assert.equal(row?.cp,cp,name+" exact 2024 price");
 }
 
+const focusNotes=m.extraGear().filter(x=>/^(奧術法器|德魯伊法器|聖徽)（/.test(x.n));
+assert.equal(focusNotes.length,11);
+for(const row of focusNotes){
+ assert.match(row.note,/無標價且不消耗/);
+ if(row.n==="聖徽（護符）")assert.match(row.note,/佩戴或手持/);
+ else if(row.n==="聖徽（徽記）")assert.match(row.note,/衣料或盾牌/);
+ else assert.match(row.note,/施法時須手持/);
+}
+for(const id of ["奧術法器（長棍）","德魯伊法器（木杖）"])assert.match(focusNotes.find(x=>x.n===id).note,/木杖.*1d6.*1d8/);
 const magic=m.magic();
 assert.equal(magic.length,435);
 for(const item of magic){const source=all.find(x=>x.id===item.magicId),p=m.quote(source);assert.equal(item.cp,p.cp);assert.equal(item.priceLabel,p.label);assert(p.label,"No missing reference price "+item.magicId);}

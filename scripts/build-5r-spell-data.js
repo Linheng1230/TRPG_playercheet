@@ -122,6 +122,12 @@ function formatCost(cost) {
 // Concise Traditional Chinese material names checked against the SRD 5.2.1.
 // https://www.dndbeyond.com/srd — names below are localized, not imported prose.
 const verifiedMaterialLabels = Object.freeze({
+  // PHB 2024 official material names (Mouth and summon foci).
+  "magic-mouth": "翡翠粉末",
+  "summon-beast": "裝有羽毛、獸毛與魚尾的鍍金橡實",
+  "summon-fey": "鍍金花朵",
+  "summon-undead": "鍍金頭骨",
+
   "forcecage": "紅寶石粉末",
   "glyph-of-warding": "鑽石粉末",
   "hallow": "薰香",
@@ -149,6 +155,11 @@ const verifiedMaterialLabels = Object.freeze({
 // SRD 5.2.1: compound material descriptions cannot be faithfully reduced to one
 // combined price and one consumed flag. Override presentation only, not signature.c.
 const verifiedCompoundMaterials = Object.freeze({
+  // PHB 2024 alternatives and weapon requirements, kept manual in the character engine.
+  "augury": "刻有記號的占卜木籤、骨片、紙牌或其他占卜物，價值至少 25 金幣，不消耗",
+  "clairvoyance": "聆聽用鑲寶石角笛或觀察用玻璃眼，價值至少 100 金幣，不消耗",
+  "conjure-barrage": "一件近戰或遠程武器，價值至少 1 銅幣，不消耗",
+
   "warding-bond": "兩枚白金戒指，各至少 50 金幣，不消耗；施法者與目標各戴一枚",
   "leomunds-secret-chest": "稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
   "legend-lore": "薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗",
@@ -307,6 +318,11 @@ const checked = (identifier, pattern) => {
 // Only verified historical mismatches belong here. Never use remembered 2014
 // quantities to construct a 2024 spell summary.
 const canonicalCorrections = new Map([
+  ["conjure-barrage", () => {
+    checked("conjure-barrage", /揮舞作為施法材料的武器/);
+    checked("conjure-barrage", /5d8點力場傷害/);
+    return "揮動施法用武器，召出相似靈體武器或適用彈藥；60 呎錐形區域內所選生物敏捷豁免，失敗受 5d8 力場傷害，成功減半";
+  }],
   ["giant-insect", () => {
     checked("giant-insect", /召喚一隻巨化的蜈蚣、蜘蛛或黃蜂/);
     return "召喚巨化蜈蚣、蜘蛛或黃蜂（施法時選一種）；不需要現成的昆蟲";
