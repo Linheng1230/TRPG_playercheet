@@ -705,6 +705,63 @@
       },
       "source_subclass": "Spellfire Sorcery",
       "source": "FRHoF source-audited native expansion"
+    },
+    "極境行者": {
+      "spells": {
+        "3": [
+          "Ice Knife"
+        ],
+        "5": [
+          "Hold Person"
+        ],
+        "9": [
+          "Remove Curse"
+        ],
+        "13": [
+          "Ice Storm"
+        ],
+        "17": [
+          "Cone of Cold"
+        ]
+      },
+      "source_subclass": "Winter Walker",
+      "source": "FRHoF factual summary and grant tables"
+    },
+    "月亮學院": {
+      "spells": {
+        "6": [
+          "Moonbeam"
+        ]
+      },
+      "source_subclass": "College of the Moon",
+      "source": "FRHoF factual summary and grant tables"
+    },
+    "巨靈之誓": {
+      "spells": {
+        "3": [
+          "Chromatic Orb",
+          "Elementalism",
+          "Thunderous Smite"
+        ],
+        "5": [
+          "Mirror Image",
+          "Phantasmal Force"
+        ],
+        "9": [
+          "Fly",
+          "Gaseous Form"
+        ],
+        "13": [
+          "Conjure Minor Elementals",
+          "Summon Elemental"
+        ],
+        "17": [
+          "Banishing Smite",
+          "Contact Other Plane"
+        ]
+      },
+      "source_subclass": "Oath of the Noble Genies",
+      "source": "FRHoF factual summary and grant tables"
     }
   },
   "unresolved": []

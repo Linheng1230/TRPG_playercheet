@@ -1,0 +1,19 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),http=require("node:http"),path=require("node:path"),{chromium}=require("playwright");
+const root=path.resolve(__dirname,".."),srv=http.createServer((req,res)=>{const f=path.resolve(root,decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"")||"index.html");if(!f.startsWith(root+"/"))return res.writeHead(403).end();fs.readFile(f,(e,d)=>e?res.writeHead(404).end():res.writeHead(200,{"Content-Type":f.endsWith(".js")?"text/javascript":f.endsWith(".html")?"text/html; charset=utf-8":f.endsWith(".css")?"text/css":f.endsWith(".json")?"application/json":"application/octet-stream"}).end(d))});
+(async()=>{await new Promise(ok=>srv.listen(0,"127.0.0.1",ok));const b=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500});p.on("dialog",d=>d.accept());await p.goto("http://127.0.0.1:"+srv.address().port+"/index.html",{waitUntil:"networkidle"});
+if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
+for(const [cls,sub,key] of [["戰士","旗手","banneretSkill"],["吟遊詩人","月亮學院","moonBardSkill"],["遊俠","極境行者",null],["聖武士","巨靈之誓","genieSkill"]]){
+await p.evaluate(cls=>{resetAll();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n===cls);S.level=20;S.classLevels={[cls]:20};S.classConfirmed=true;S.sub=null;S.base={str:10,dex:14,con:14,int:12,wis:18,cha:16};S.bg=BACKGROUNDS_2024[0];S.sp=SPECIES_2024[0];go(5)},cls);
+const subIndex=await p.evaluate(({cls,sub})=>PROG_2024[cls].subs.findIndex(x=>x.n===sub),{cls,sub});assert(subIndex>=4);await p.locator('#subGrid [data-sub="'+subIndex+'"]').click();await p.locator('#confirmSubclass').click();
+if(key)await p.locator('[data-c24key="'+key+'"]').selectOption({index:1});
+if(cls==="吟遊詩人")await p.locator('[data-c24key="moonBardCantrip"]').selectOption({index:1});
+if(cls==="聖武士")await p.locator('[data-c24key="genieAura"]').selectOption({index:1});
+const a=await p.evaluate(({cls,sub,key})=>{const r=classResources().filter(x=>x.k.includes(encodeURIComponent(sub)));const lang=languageRuleState();const slot=lang.slots.find(x=>x.k==="banneret1");let ac=null;if(genieActive()){S.gear.armor="";S.gear.shield=true;S.gear.unarmored="auto";ac=acInfo().total}return {sub:activeCoreSubclass2024()?.n,skill:key?frNewSkill(key):null,skills:[...allSkills()],prepared:alwaysPrepared().map(x=>x.n),grants:classFeatureGrantedSpells2024().filter(x=>String(x.src).includes(sub)),resources:r.map(x=>({key:x.k,max:x.max,rest:x.rest})),language:slot?.pool?.length,regional:slot&&FR_BANNERET_LANGUAGES.every(n=>slot.pool.includes(n)&&!lang.slots.find(s=>s.k==="base1").pool.includes(n)),druidic:lang.fixed.includes("德魯伊語"),ac,legacy:PROG_2014[cls].subs.some(x=>x.n===sub),state:JSON.parse(JSON.stringify(S.classChoices2024))}}, {cls,sub,key});
+assert.equal(a.sub,sub);assert(!a.legacy);if(key){assert(a.skill);assert(a.skills.includes(a.skill));assert.equal(a.state[cls][key],a.skill)}
+if(cls==="戰士"){assert.equal(a.language,35);assert(a.regional);assert.equal(a.grants.length,1);assert.equal(a.resources[0].rest,"short")}
+if(cls==="吟遊詩人"){assert(a.druidic);assert.equal(a.prepared.length,1);assert.equal(a.grants.length,1)}
+if(cls==="遊俠"){assert.equal(a.prepared.length,5);assert.equal(a.resources.length,3);assert(a.resources.some(x=>x.max===4))}
+if(cls==="聖武士"){assert.equal(a.prepared.length,11);assert.equal(a.resources.length,2);assert.equal(a.ac,17)}
+console.log("PASS",width,cls,JSON.stringify(a));
+}await p.close()}}finally{await b.close();srv.close()}})().catch(e=>{console.error(e);srv.close();process.exitCode=1});

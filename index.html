@@ -2439,6 +2439,10 @@ const PROG_2024={
   {n:"幻術師",d:"以假亂真的幻象大師。",f:{3:"幻術學派專家、精進幻象",6:"幻影造物",10:"幻影自身",14:"亦真亦幻"}},
   {"n":"劍詠者","id":"frhof-2025/bladesinger","source":"frhof-2025","en":"Bladesinger","expansion2024":true,"sourceStatus":"factual-verified","sourceLabel":"費倫擴充","d":"結合劍歌、武技與施法。","f":{"3":"劍歌、戰歌訓練","6":"額外攻擊","10":"防禦之歌","14":"勝利之歌"}}]}
 };
+PROG_2024["戰士"].subs.push({"n":"旗手","id":"frhof-2025/banneret","source":"frhof-2025","en":"Banneret","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"鼓舞同伴並以戰術帶領隊伍。","f":{"3":"騎士使者、團體恢復","7":"團隊戰術","10":"召集激增","15":"共享韌性","18":"鼓舞指揮官"}});
+PROG_2024["遊俠"].subs.push({"n":"極境行者","id":"frhof-2025/winter-walker","source":"frhof-2025","en":"Winter Walker","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"藉冰霜魔法守護獵手與同伴。","f":{"3":"極境行者法術、極境探勘者、獵人之霜","7":"堅韌魂意","11":"凜冬報復","15":"凍寒幽魂"}});
+PROG_2024["吟遊詩人"].subs.push({"n":"月亮學院","id":"frhof-2025/college-of-the-moon","source":"frhof-2025","en":"College of the Moon","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"以月光、原始傳說與激勵守護同伴。","f":{"3":"月之激勵、原始傳說","6":"月光祝福","14":"暮色絢爛"}});
+PROG_2024["聖武士"].subs.push({"n":"巨靈之誓","id":"frhof-2025/oath-of-the-noble-genies","source":"frhof-2025","en":"Oath of the Noble Genies","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"以四類元素之力守護盟友。","f":{"3":"巨靈法術、元素懲擊、巨靈絢爛","7":"元素護盾光環","15":"元素反擊","20":"高貴後裔"}});
 const PHB14_FEATURES={
  "野蠻人":["狂暴、無甲防禦","險境感知、魯莽攻擊","原初道途","屬性值提升","額外攻擊、快速移動","道途能力","野性直覺","屬性值提升","凶蠻重擊（1 顆骰）","道途能力","頑強狂暴","屬性值提升","凶蠻重擊（2 顆骰）","道途能力","持久狂暴","屬性值提升","凶蠻重擊（3 顆骰）","不屈勇武","屬性值提升","原初勇士"],
  "吟遊詩人":["吟遊激勵、施法","全能高手、紓壓曲","吟遊學院、專精","屬性值提升","吟遊激勵 d8、激勵湧泉","反制迷惑、學院能力","","屬性值提升","紓壓曲 d8","吟遊激勵 d10、專精、魔法秘密","","屬性值提升","紓壓曲 d10","魔法秘密、學院能力","吟遊激勵 d12","屬性值提升","紓壓曲 d12","魔法秘密","屬性值提升","卓越激勵"],
@@ -3802,6 +3806,14 @@ function classChoiceVariantPreview2024(name,sub,key,options=[]){
 const FR_BLADE_SKILLS=Object.freeze(["雜技","運動","表演","說服"]);
 const FR_SCION=Object.freeze({"班恩":{res:"心靈",en:"Minor Illusion"},"巴爾":{res:"毒素",en:"Blade Ward"},"米爾寇":{res:"黯蝕",en:"Chill Touch"}});
 function frSubclass(cls,sub,at=3){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&S.cls?.n===cls&&S.level>=at&&activeCoreSubclass2024(cls)?.n===sub}
+const FR_BANNERET_LANGUAGES=Object.freeze(["阿格拉隆語（Aglarondan）","阿爾澤多語（Alzhedo）","博希語（Bothii）","切森塔語（Chessentan）","瓊達斯語（Chondathan）","達馬拉語（Damaran）","伊路斯坎語（Illuskan）","蘭坦語（Lantanese）","米達尼語（Midani）","穆爾霍蘭德語（Mulhorandi）","耐色瑞爾語（Netherese）","拉希曼語（Rashemi）","瑞格德語（Reghedjic）","塞斯佩克語（Sespech）","塞爾語（Thayan）","圖米什語（Turmic）","恩瑟語（Untheric）"]);
+function banneretActive(at=3){return frSubclass("戰士","旗手",at)}
+function moonBardActive(at=3){return frSubclass("吟遊詩人","月亮學院",at)}
+function winterActive(at=3){return frSubclass("遊俠","極境行者",at)}
+function genieActive(at=3){return frSubclass("聖武士","巨靈之誓",at)}
+const FR_EXTRA_SKILLS={banneretSkill:["洞悉","威嚇","說服","表演"],moonBardSkill:["馴獸","洞悉","醫藥","自然","察覺","求生"],genieSkill:["雜技","威嚇","表演","說服"]};
+function frNewSkill(key){const x=S.classChoices2024?.[S.cls?.n]?.[key];return FR_EXTRA_SKILLS[key]?.includes(x)&&!skillOwnedOutsideClassChoice2024(x)?x:null}
+function moonBardCantrip(){if(!moonBardActive())return null;return spellsFor("D",0).find(x=>x.n===S.classChoices2024?.["吟遊詩人"]?.moonBardCantrip)||null}
 function bladeActive(at=3){return frSubclass("法師","劍詠者",at)}
 function scionActive(at=3){return frSubclass("遊蕩者","三神後裔",at)}
 function bladeSkill(){const x=S.classChoices2024?.["法師"]?.bladesingerSkill;return bladeActive()&&FR_BLADE_SKILLS.includes(x)&&!skillOwnedOutsideClassChoice2024(x)?x:null}
@@ -3842,6 +3854,10 @@ function renderClassChoices2024(name,lv){
  h+=multi("knowledgeSkills","知識祝福 · 任選兩項技能與專精",FR_KNOW_SKILLS,2,"skill");
  if(knowledgeActive(6)&&knowSaveBase().has("int"))h+=sel("knowledgeSave","無礙心智 · 額外豁免熟練",Object.keys(ABN).filter(k=>!knowSaveBase().has(k)).map(k=>ABN[k]));
  }
+ if(banneretActive())h+=sel("banneretSkill","騎士使者 · 額外技能",classSkillChoiceOptions2024(st.banneretSkill,FR_EXTRA_SKILLS.banneretSkill));
+ if(moonBardActive()){h+=sel("moonBardSkill","原始傳說 · 額外技能",classSkillChoiceOptions2024(st.moonBardSkill,FR_EXTRA_SKILLS.moonBardSkill));h+=spellSelect("moonBardCantrip","原始傳說 · 德魯伊戲法（升級可更換）",spellsFor("D",0).map(x=>x.n));}
+ if(genieActive())h+=sel("genieSkill","巨靈絢爛 · 額外技能",classSkillChoiceOptions2024(st.genieSkill,FR_EXTRA_SKILLS.genieSkill));
+ if(genieActive(7))h+=sel("genieAura","元素護盾光環 · 每回合開始可更換",["酸蝕","寒冷","火焰","雷電","雷鳴"]);
  if(bladeActive())h+=sel("bladesingerSkill","戰歌訓練 · 額外技能",classSkillChoiceOptions2024(st.bladesingerSkill,FR_BLADE_SKILLS));
  if(scionActive())h+=sel("scionDeity","恐怖信誓 · 選擇神祇（長休可更換）",Object.keys(FR_SCION))+(scionDeity()?'<p>抗性：'+FR_SCION[scionDeity()].res+'；戲法：'+spellNameText(scionSpell()?.n||"")+'（智力）</p>':"");
  if(name==="吟遊詩人")h+=multi("classInstruments","初始樂器熟練（任選三種）",INSTRUMENTS_2014,3);
@@ -3954,6 +3970,10 @@ function classChoiceSummary2024(name,rich=false){
  const add=(label,value)=>{if(value)out.push(label+"："+value)};
  if(current){
    if(knowledgeActive()){add("知識祝福",knowSkills().join("、"));if(st.knowledgeTool)add("工匠工具",st.knowledgeTool);if(knowledgeActive(6)&&knowSaveChoice())add("無礙心智豁免",ABN[knowSaveChoice()]);}
+   if(banneretActive())add("騎士使者",frNewSkill("banneretSkill"));
+   if(moonBardActive())add("原始傳說",[frNewSkill("moonBardSkill"),moonBardCantrip()?.n].filter(Boolean).join("、"));
+   if(genieActive())add("巨靈絢爛",frNewSkill("genieSkill"));
+   if(genieActive(7))add("元素護盾光環",st.genieAura);
    if(bladeSkill())add("戰歌訓練",bladeSkill());
    if(scionDeity())add("恐怖信誓",scionDeity()+" · "+FR_SCION[scionDeity()].res+"抗性");
    const style=validClassStyle2024(),masters=validMasterySet2024(),exp=validClassExpertiseSet2024(),inv=validInvocationsSet2024(),mm=validMetamagicSet2024();
@@ -4077,6 +4097,8 @@ function classChoicesReady2024(){
  if(S.level>=3&&!selected)return false;
  if(S.cls.n==="遊蕩者"&&sub==="鬼魅"&&S.level>=3&&st.phantomWhisper&&!phantomWhisperOptions2024().includes(st.phantomWhisper))return false;
  if(knowledgeActive()&&(!ARTISAN_TOOLS_2014.includes(st.knowledgeTool)||knowSkills().length!==2||knowledgeActive(6)&&!knowSaveChoice()))return false;
+ if(banneretActive()&&!frNewSkill("banneretSkill")||moonBardActive()&&(!frNewSkill("moonBardSkill")||!moonBardCantrip())||genieActive()&&!frNewSkill("genieSkill"))return false;
+ if(genieActive(7)&&!["酸蝕","寒冷","火焰","雷電","雷鳴"].includes(st.genieAura))return false;
  if(bladeActive()&&!bladeSkill()||scionActive()&&!scionDeity())return false;
  if(S.cls.n==="戰士"&&sub==="戰鬥大師"){
    if(!validList(st.maneuvers||[],MANEUVERS_2024,maneuverCount2024(S.level))||!ARTISAN_TOOLS_2014.includes(st.studentTool)||!FIGHTER_STUDENT_SKILLS_2024.includes(st.studentSkill)||skillOwnedOutsideClassChoice2024(st.studentSkill))return false;
@@ -5263,7 +5285,7 @@ function classFeatureGrantedSpells2024(){
    seen.set(sp.n,item);out.push(item);
  };
  activeClassFeatureRecords2024().forEach(rec=>{
-   if(["施法","戰鬥風格","魔法奧秘","天眼","天眼通"].includes(rec.key)||rec.sub==="知識領域"||rec.sub==="魔焰術法"||rec.sub==="三神後裔"&&rec.key==="恐怖信誓")return;
+   if(["施法","戰鬥風格","魔法奧秘","天眼","天眼通"].includes(rec.key)||["旗手","月亮學院","極境行者","巨靈之誓"].includes(rec.sub)||rec.sub==="知識領域"||rec.sub==="魔焰術法"||rec.sub==="三神後裔"&&rec.key==="恐怖信誓")return;
    grantSpellEntriesFromRuleText2024(rec.rule).forEach(g=>add(g.sp,{
      src:(rec.sub?displayName5R("subclasses",rec.sub)+" · ":"")+displayFeatureName5R(rec.cls,rec.sub,rec.key,rec.lv),
      at:rec.lv,mode:g.mode
@@ -5277,6 +5299,8 @@ function classFeatureGrantedSpells2024(){
  if(styleSpec&&(S.styleCantrips2024||[]).length&&(styleSpec.code!=="K"||(S.styleCantrips2024.length===2&&new Set(S.styleCantrips2024).size===2&&S.styleCantrips2024.every(n=>spellsFor("K",0).some(sp=>sp.n===normalizeSpellName2024(n)))))){
    S.styleCantrips2024.forEach(n=>add(spells2024ForMode().find(x=>x.n===normalizeSpellName2024(n)),{src:"戰鬥風格 · "+(styleSpec.label||styleSpec.n),at:STYLE_AT[S.cls?.n]||0,mode:"learned"}));
  }
+ if(banneretActive())add(spells2024ForMode().find(x=>x.eng==="Comprehend Languages"),{src:"旗手 · 騎士使者",at:3,mode:"feature-cast",note:"僅儀式施放；魅力施法。"});
+ if(moonBardActive())add(moonBardCantrip(),{src:"月亮學院 · 原始傳說",at:3,mode:"learned"});
  if(scionActive())add(scionSpell(),{src:"三神後裔 · 恐怖信誓",at:3,mode:"feature-cast"});
  const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=S.cls&&S.sub!=null?activeCoreSubclass2024()?.n:"";
  if(S.cls?.n==="吟遊詩人"&&sub==="靈魂學院"&&S.level>=3)add(SPELLS.find(x=>x.eng==="Guidance"),{src:"靈魂學院 · 靈魂引導者",at:3,mode:"learned",note:"角色施放神導術射程60呎，待原文核實。"});
@@ -5978,6 +6002,8 @@ function languageRuleState(){
    if(qualified&&faction!=="alliance"&&faction!=="horde")slots.push({k:"base3",label:"角色語言三",source:"角色建立",pool:base});
    const extra=wow?wow.extra:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024];
    const lv=S.level||1;
+   if(moonBardActive())addFixed("原始傳說",["德魯伊語"]);
+   if(banneretActive())slots.push({k:"banneret1",label:"騎士使者額外語言",source:"騎士使者",pool:[...STANDARD_LANGUAGES_2024,...RARE_LANGUAGES_2024,...FR_BANNERET_LANGUAGES]});
    if(S.cls?.n==="德魯伊"&&lv>=1)addFixed("職業 · 德魯伊 1級",["德魯伊語"]);
    if(S.cls?.n==="遊蕩者"&&lv>=1){addFixed("職業 · 遊蕩者 1級",["盜賊黑話"]);slots.push({k:"rogue1",label:"遊蕩者額外語言",source:"盜賊黑話",pool:extra})}
    if(S.cls?.n==="遊俠"&&lv>=2){
@@ -6149,6 +6175,7 @@ function unarmoredOptions(){
  if(hasClass("野蠻人"))out.push({k:"barb",label:"無甲防禦 · 野蠻人(10 + 敏捷 + 體質)",base:10,extra:"con",auto:true});
  if(hasClass("武僧"))out.push({k:"monk",label:"無甲防禦 · 武僧(10 + 敏捷 + 感知)",base:10,extra:"wis",noShield:true,auto:!hasClass("野蠻人")});
  if(subN==="龍族血脈"||S.ruleset==="2014"&&subclassNameFor("術士")==="龍族血脈")out.push({k:"drac",label:"龍族堅韌(13 + 敏捷)",base:13,extra:null,auto:!hasClass("野蠻人")&&!hasClass("武僧")});
+ if(genieActive())out.push({k:"genie",label:"巨靈絢爛(10 + 敏捷 + 魅力)",base:10,extra:"cha",auto:true});
  out.push({k:"none",label:"不著甲(10 + 敏捷)",base:10,extra:null});
  if(S.cantrips.has("法師護甲")||S.prepared.has("法師護甲"))
    out.push({k:"mage",label:"法師護甲(13 + 敏捷)",base:13,extra:null});
@@ -6860,6 +6887,9 @@ function featSkillState2024(includeBoon=true){
  if(S.cls){
    const cs=classChoiceStore2024(S.cls.n),sub=S.sub!=null?activeCoreSubclass2024()?.n:"";
    knowSkills().forEach(n=>{skills.add(n);expertise.add(n)});
+   if(banneretActive()&&frNewSkill("banneretSkill"))skills.add(frNewSkill("banneretSkill"));
+   if(moonBardActive()&&frNewSkill("moonBardSkill"))skills.add(frNewSkill("moonBardSkill"));
+   if(genieActive()&&frNewSkill("genieSkill"))skills.add(frNewSkill("genieSkill"));
    if(bladeSkill())skills.add(bladeSkill());
    if(S.cls.n==="戰士"&&sub==="戰鬥大師"&&S.level>=3&&FIGHTER_STUDENT_SKILLS_2024.includes(cs.studentSkill)&&!skillOwnedOutsideClassChoice2024(cs.studentSkill))skills.add(cs.studentSkill);
    if(S.cls.n==="遊蕩者"&&sub==="鬼魅"&&S.level>=3&&ALL_SKILLS.includes(cs.phantomWhisper)&&!skillOwnedOutsideClassChoice2024(cs.phantomWhisper))skills.add(cs.phantomWhisper);
@@ -8236,7 +8266,7 @@ function subclassPreparedSpellPreview5R(subName){
  return `<section data-subclass-prepared-preview="${escFeatureHTML(subName)}"><div class="t">固定準備法術・依職業等級</div><p class="subclass-preview-help">此為子職業預覽；確認子職業並達到對應等級後，依特性取得固定法術，不占一般準備名額。並非一律免費施法。</p>${land?tables.map(([terrain,table],i)=>`<details data-subclass-prepared-terrain="${escFeatureHTML(terrain)}"${terrain===activeLand||(!tables.some(([k])=>k===activeLand)&&i===0)?" open":""}><summary>${escFeatureHTML(terrain)}・地形法術預覽</summary>${renderTable(table)}</details>`).join(""):renderTable(tables[0][1])}</section>`;
 }
 function expansionSubclassSpellAnchor5R(sub,key,lv){
- const anchors={"知識領域":["知識領域法術",3],"魔焰術法":["魔焰法術",3],"不死宗主":["不死法術",3],"幽影術法":["幽影法術",3],"墳墓領域":["墳墓領域法術",3],"靈魂學院":["強化引導",6],"空洞守衛":["空洞守衛法術",3]};
+ const anchors={"月亮學院":["月光祝福",6],"極境行者":["極境行者法術",3],"巨靈之誓":["巨靈法術",3],"知識領域":["知識領域法術",3],"魔焰術法":["魔焰法術",3],"不死宗主":["不死法術",3],"幽影術法":["幽影法術",3],"墳墓領域":["墳墓領域法術",3],"靈魂學院":["強化引導",6],"空洞守衛":["空洞守衛法術",3]};
  const a=anchors[sub];return !!a&&a[0]===key&&a[1]===+lv;
 }
 function subclassPreview5R(p,index){
@@ -8748,7 +8778,7 @@ function renderLevel(){
    const choice=pendingSubclass??S.sub,sub=prog()?.subs?.[choice];
    if(choice==null||!sub)return;
    const changed=S.sub!==choice;S.sub=choice;S.wowSpecializationId=S.wowClassId?(sub.wowSpecializationId||null):null;S.subConfirmed=true;pendingSubclass=null;
-   if(changed){const st=S.ruleset==="2024"?classChoiceStore2024(S.cls.n):classChoiceStore14(S.cls.n);const keys=S.ruleset==="2024"?["maneuvers","studentTool","studentSkill","championStyle","zealotDamage","wildAspect","loreSkills","magicalDiscoveries","hunterPrey","hunterDefense","feySkill","primalBeast","ironMindSave","draconicDamage","fiendResistance","thirdEye","knowledgeTool","knowledgeSkills","knowledgeSave","bladesingerSkill","scionDeity","savantInitial","savant3","savant4","savant5","savant6","savant7","savant8","savant9"]:["totem3","totem6","totem14","hunter3","hunter7","hunter11","hunter15","maneuvers","artisanTool","championStyle","loreSkills","knowledgeExpertise","languages","natureCantrip","landCantrip","disciplines","beastCompanion","dragonAncestry"];for(const k of keys)delete st[k];delete S.spChoices.land;delete S.spChoices.land14;}
+   if(changed){const st=S.ruleset==="2024"?classChoiceStore2024(S.cls.n):classChoiceStore14(S.cls.n);const keys=S.ruleset==="2024"?["maneuvers","studentTool","studentSkill","championStyle","zealotDamage","wildAspect","loreSkills","magicalDiscoveries","hunterPrey","hunterDefense","feySkill","primalBeast","ironMindSave","draconicDamage","fiendResistance","thirdEye","knowledgeTool","knowledgeSkills","knowledgeSave","bladesingerSkill","scionDeity","banneretSkill","moonBardSkill","moonBardCantrip","genieSkill","genieAura","savantInitial","savant3","savant4","savant5","savant6","savant7","savant8","savant9"]:["totem3","totem6","totem14","hunter3","hunter7","hunter11","hunter15","maneuvers","artisanTool","championStyle","loreSkills","knowledgeExpertise","languages","natureCantrip","landCantrip","disciplines","beastCompanion","dragonAncestry"];for(const k of keys)delete st[k];delete S.spChoices.land;delete S.spChoices.land14;}
    renderLevel();update();autoSave();
  };
  body.querySelectorAll("[data-msub]").forEach(s=>s.onchange=()=>{if(s.value==="")delete S.classSubs[s.dataset.msub];else S.classSubs[s.dataset.msub]=+s.value;renderLevel();update()});
@@ -9601,6 +9631,13 @@ function gearPanel(){
  * 此處僅記載原規則有獨立次數的資源 metadata，不複製規則全文。
  * 消耗既有法術位、引導神力、荒野變身等能力不重複建立計數器。 */
 const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
+ ["戰士","旗手","團體恢復",3,"group-recovery","one","short","團體恢復","回氣時恢復盟友；短或長休重置。"],
+ ["吟遊詩人","月亮學院","月光祝福",6,"moonlight","one","long","月光祝福","修改月華之光；長休重置。"],
+ ["遊俠","極境行者","堅韌魂意",7,"fortifying-soul","one","long","堅韌魂意","魔法動作治療；長休重置。"],
+ ["遊俠","極境行者","凜冬報復",11,"chilling-retribution","wis","long","凜冬報復","反應震懾；長休重置。"],
+ ["遊俠","極境行者","凍寒幽魂",15,"frozen-haunt","one","long","凍寒幽魂","獵人印記時變形；長休或消耗4環以上法術位回復。"],
+ ["聖武士","巨靈之誓","元素反擊",15,"elemental-rebuke","cha","long","元素反擊","反應減傷並反擊；長休重置。"],
+ ["聖武士","巨靈之誓","高貴後裔",20,"noble-scion","one","long","高貴後裔","附贈動作啟動；長休或消耗5環法術位回復。"],
  ["牧師","知識領域","神聖預知",17,"foreknowledge","one","long","神聖預知","附贈動作，1小時D20檢定優勢。長休或6環+法術位回復。"],
  ["術士","魔焰術法","魔焰之冠",18,"crown","one","long","魔焰之冠","改變天生魔源；長休或花費5魔源點回復。"],
  ["法師","劍詠者","劍歌",3,"bladesong","int","long","劍歌","長休全回；奧術恢復回一次。"],
