@@ -40,14 +40,56 @@ function setup(p){
  const name="QA_"+p.id+"_Lv"+p.level;document.getElementById("fName").value=name;
  renderFinal();go(11);renderPlayStatusTab();
  const grants=playStatusSpeciesSpellGrants().map(g=>({n:g.name,max:g.max,k:g.k}));
- const all=featGrantedSpells({keepDistinctSources:true}).map(g=>({n:g.n,lv:g.lv,src:g.src}));
- return {grants,all,classKeys:classResources().map(x=>x.k),
-  preview:document.querySelector("#psResources")?.innerText.slice(0,150),
-  serialized:serialize()};
+ const cantripCount=featGrantedSpells({keepDistinctSources:true}).filter(x=>x.lv===0).length;
+ // Batch the read-only DOM checks that used to be per-combo locator round-trips
+ // (at-will count, heading count, per-grant card count/innerText/buttons,
+ // overflow, slot usage, modal state) into this one evaluate. Node still
+ // asserts every value separately under the profile/level/width label.
+ const resourcesEl=document.querySelector("#psResources");
+ const cards=[...document.querySelectorAll("#psResources [data-ps-resource]")];
+ const grantCards=grants.map(g=>{
+  const matches=cards.filter(el=>el.dataset.psResource===g.k);
+  return {count:matches.length,
+   text:matches.length===1?matches[0].innerText:"",
+   buttons:matches.length===1?matches[0].querySelectorAll('button[data-ps-action="res"]').length:0};
+ });
+ // Equivalent of locator("#psResources").getByText(heading).count(): count the
+ // innermost elements whose normalized text contains the heading.
+ const headingNeedle="物種／種族免費施法";
+ const normText=s=>s.replace(/\s+/g," ").trim().toLowerCase();
+ const headingCount=resourcesEl&&normText(resourcesEl.textContent).includes(headingNeedle)?[...resourcesEl.querySelectorAll("*")].filter(el=>
+  !["SCRIPT","STYLE","NOSCRIPT"].includes(el.tagName)&&
+  normText(el.textContent).includes(headingNeedle)&&
+  ![...el.children].some(child=>normText(child.textContent).includes(headingNeedle))
+ ).length:0;
+ return {grants,cantripCount,grantCards,headingCount,
+  atWillCount:document.querySelectorAll("#psResources .ps-species-unlimited").length,
+  overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+  slotL1:S.slotsUsed.l1||0,
+  modal:{firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),
+   rulesetOpen:!!document.querySelector("#rulesetModal.open")},
+  // Full-character serialize() only for combos whose sample file is written.
+  ...(p.saveSample?{serialized:serialize()}:{})};
+}
+// Dismiss boot/overlay modals through their real buttons, only when open,
+// then wait for them to disappear. No-op (and no waiting) when none is open.
+async function dismissOpenModals(page,modal){
+ if(!modal.firstVisitOpen&&!modal.rulesetOpen)return;
+ if(modal.firstVisitOpen)await page.locator("#firstVisitExpert").click();
+ if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+ await page.waitForFunction(()=>!document.querySelector("#firstVisitModal.open,#rulesetModal.open"));
+}
+// Boot opens the first-visit/ruleset modal asynchronously (DOMContentLoaded
+// handler), so keep a guard for its appearance: wait conditionally until it
+// shows (bounded by the former fixed sleep, so worst case is no slower than
+// before), then dismiss it. Returns as soon as the modal appears.
+async function dismissBootModals(page,appearTimeoutMs){
+ await page.waitForFunction(()=>document.querySelector("#firstVisitModal.open,#rulesetModal.open"),null,{timeout:appearTimeoutMs}).catch(()=>{});
+ await dismissOpenModals(page,await page.evaluate(()=>({firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),rulesetOpen:!!document.querySelector("#rulesetModal.open")})));
 }
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
- const browser=await chromium.launch({headless:true,channel:process.env.CI?undefined:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const result={source:URL,profiles:profiles.map(x=>x.id),date:new Date().toISOString(),checked:[],samples:[],status:"RUNNING"};
  try{
   for(const width of [320,390,480,1440]){
@@ -58,36 +100,41 @@ function setup(p){
    await page.goto(URL+"?qa-atwill="+width+"-"+Date.now(),{waitUntil:"domcontentloaded",timeout:45000});
    // These runtime functions are loaded by defer scripts after DOMContentLoaded; wait for actual dependencies.
    await page.waitForFunction(()=>typeof isStartingGear24Final==="function"&&typeof spellLinkedTextHTML2024==="function",null,{timeout:20000});
-   await page.waitForTimeout(350); // Boot may open first-visit choice after its deferred start handler.
-   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
-   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+   await dismissBootModals(page,350); // Former fixed 350ms sleep, now appearance-conditional.
    for(const template of profiles){
     for(const level of ([320,480].includes(width)?boundaries:levels)){
-     const p={...template,level},label=p.id+" LV"+level+" "+width+"px";
+     const saveSample=width===390&&[1,3,5,9,13,15].includes(level);
+     const p={...template,level,saveSample},label=p.id+" LV"+level+" "+width+"px";
      const state=await page.evaluate(setup,p);
-     if(level===1){await page.waitForTimeout(250);if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();}
+     // No fixed sleep here: the boot guard above already waited for the async
+     // modal to appear and dismissed it, and setup/resetAll schedule no
+     // reopen. If a modal is nevertheless open, dismiss it and re-measure
+     // overflow after it disappears (setup measured under the overlay).
+     let overflow=state.overflow;
+     if(state.modal.firstVisitOpen||state.modal.rulesetOpen){
+      await dismissOpenModals(page,state.modal);
+      overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+     }
      const expected=wanted(p);
      assert.equal(state.grants.length,expected,label+" limited count "+JSON.stringify(state.grants));
      assert(state.grants.every(x=>x.max>0),label+" species resources must all be finite");
-     assert.equal(await page.locator("#psResources .ps-species-unlimited").count(),0,label+" at-will card present");
-     assert.equal(await page.locator("#psResources").getByText("物種／種族免費施法").count(),expected?1:0,label+" heading without limited grants");
-     const spellCantrips=state.all.filter(x=>x.lv===0);
-     assert(spellCantrips.length>=p.cantrips,label+" original cantrips were deleted");
+     assert.equal(state.atWillCount,0,label+" at-will card present");
+     assert.equal(state.headingCount,expected?1:0,label+" heading without limited grants");
+     assert(state.cantripCount>=p.cantrips,label+" original cantrips were deleted");
      if(p.expected)for(const [i,name] of p.expected.entries()){
       if(p.kind==="two" && level<(i===0?3:5))continue;
       assert(state.grants.some(g=>g.n===name),label+" expected innate spell "+name+" not present "+JSON.stringify(state.grants));
      }
-     for(const grant of state.grants){
+     for(const [i,grant] of state.grants.entries()){
       assert(grant.k.startsWith("species-cast:"),label+" bad namespaced key");
       assert.equal(grant.max,p.kind==="pb"?pb(level):1,label+" proficiency scaling");
-      const card=page.locator('#psResources [data-ps-resource="'+grant.k+'"]');
-      assert.equal(await card.count(),1,label+" missing counter "+grant.n);
-      assert((await card.innerText()).includes("已使用 0 / "+grant.max),label+" counter maximum incorrect");
-      assert.equal(await card.locator('button[data-ps-action="res"]').count(),2,label+" action buttons missing");
+      const card=state.grantCards[i];
+      assert.equal(card.count,1,label+" missing counter "+grant.n);
+      assert(card.text.includes("已使用 0 / "+grant.max),label+" counter maximum incorrect");
+      assert.equal(card.buttons,2,label+" action buttons missing");
      }
-     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
      assert(overflow<=2,label+" horizontal overflow="+overflow);
-     if(width===390&&[1,3,5,9,13,15].includes(level)){
+     if(saveSample){
       const sample=path.join(OUT,p.id+"-lv"+level+".json");
       fs.writeFileSync(sample,JSON.stringify(state.serialized,null,2),"utf8");
       result.samples.push({id:p.id,level,file:path.basename(sample)});
@@ -96,18 +143,19 @@ function setup(p){
      // at proficiency and spell unlock boundaries for distinct class/lineage combinations.
      if(expected>0&&[3,5,9,13,15].includes(level)&&width!==320){
       const g=state.grants[0],card=page.locator('#psResources [data-ps-resource="'+g.k+'"]');
-      const beforeSlot=await page.evaluate(()=>S.slotsUsed.l1||0);
+      const beforeSlot=state.slotL1;
       await card.locator('button[data-ps-action="res"][data-ps-delta="1"]').click();
-      assert((await card.innerText()).includes("已使用 1 / "+g.max),label+" spend failed");
-      assert.equal(await page.evaluate(()=>S.slotsUsed.l1||0),beforeSlot,label+" spell slot altered");
+      const spent=await page.evaluate(k=>({text:document.querySelector('#psResources [data-ps-resource="'+k+'"]')?.innerText||"",slotL1:S.slotsUsed.l1||0}),g.k);
+      assert(spent.text.includes("已使用 1 / "+g.max),label+" spend failed");
+      assert.equal(spent.slotL1,beforeSlot,label+" spell slot altered");
       await page.locator('#playStatusBody [data-ps-action="undo"]').click();
       assert((await card.innerText()).includes("已使用 0 / "+g.max),label+" undo failed");
       await card.locator('button[data-ps-action="res"][data-ps-delta="1"]').click();
       const saved=await page.evaluate(()=>serialize());
       assert.equal(saved.play.res[g.k],1,label+" save lost usage");
-      const restore=await page.evaluate(obj=>{const o=deserialize(obj);renderFinal();go(11);renderPlayStatusTab();return {ok:o.ok,used:S.play.res}},saved);
+      const restore=await page.evaluate(obj=>{const o=deserialize(obj);renderFinal();go(11);renderPlayStatusTab();return {ok:o.ok,used:S.play.res,modal:{firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),rulesetOpen:!!document.querySelector("#rulesetModal.open")}}},saved);
       assert(restore.ok&&restore.used[g.k]===1,label+" JSON round-trip failed");
-      if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+      await dismissOpenModals(page,restore.modal);
       await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();
       await page.locator('#psRestDialog [data-rest-submit]').click();
       assert((await card.innerText()).includes("已使用 1 / "+g.max),label+" short rest restored incorrectly");
@@ -116,7 +164,7 @@ function setup(p){
       assert((await card.innerText()).includes("已使用 0 / "+g.max),label+" long rest failed");
       await page.locator('#psRestDialog [data-rest-close]').click();
      }
-     result.checked.push({profile:p.id,edition:p.ruleset,cls:p.cls,species:p.species,level,width,finite:state.grants.map(x=>({name:x.n,max:x.max})),atWillResources:0,canonicalCantrips:spellCantrips.length,overflow,pass:true});
+     result.checked.push({profile:p.id,edition:p.ruleset,cls:p.cls,species:p.species,level,width,finite:state.grants.map(x=>({name:x.n,max:x.max})),atWillResources:0,canonicalCantrips:state.cantripCount,overflow,pass:true});
     }
    }
    assert.deepEqual(errors,[],"runtime errors at "+width+"px");

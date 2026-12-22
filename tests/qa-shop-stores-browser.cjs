@@ -1,8 +1,8 @@
 "use strict";
-const {chromium}=require("playwright"),assert=require("node:assert/strict");
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
  try{
   for(const width of [1440,480,390]){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});
@@ -63,9 +63,30 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert.equal(await page.locator('[data-buy="mkt:戰馬"]').count(),0,"Second store must have separate inventory");
    await page.locator("#ssSelect").selectOption(first.id);
    assert.equal(await page.locator('[data-buy="mkt:戰馬"]').count(),1);
+   // Headless shell reports suggestedFilename() as the literal "download"
+   // for non-ASCII a.download names, so capture the DOM attribute (the
+   // product clicks a programmatic anchor) as the exact filename guard.
+   await page.evaluate(()=>{if(window.__qaDownloadCapture)return;window.__qaDownloadCapture=true;document.addEventListener("click",e=>{const a=e.target.closest?.("a[download]");if(a)window.__qaDownloads=(window.__qaDownloads||[]).concat(a.getAttribute("download"));},true);});
    const downloadPromise=page.waitForEvent("download");
    await page.locator("[data-ss-export]").click();
-   const download=await downloadPromise;assert(download.suggestedFilename().endsWith(".json"));
+   const download=await downloadPromise;
+   const domFilename=await page.evaluate(()=>(window.__qaDownloads||[]).at(-1));
+   assert.equal(domFilename,"DND5R_自訂城鎮商店.json","unexpected shop export DOM download filename");
+   const suggested=download.suggestedFilename();
+   if(suggested!=="download")assert.equal(suggested,"DND5R_自訂城鎮商店.json","unexpected shop export filename");
+   const exported=JSON.parse(fs.readFileSync(await download.path(),"utf8"));
+   assert(exported&&typeof exported==="object"&&!Array.isArray(exported),"Shop export must be a JSON object");
+   assert.equal(exported.v,1,"Shop export version wrong");
+   assert(Array.isArray(exported.shops),"Shop export shops must be an array");
+   assert.equal(exported.shops.length,2,"Shop export must contain both created shops");
+   assert.equal(exported.selected,first.id,"Shop export selected shop wrong");
+   const exportedFirst=exported.shops.find(s=>s.id===first.id);
+   assert(exportedFirst,"Shop export missing first shop");
+   assert.equal(exportedFirst.town,"霜港");assert.equal(exportedFirst.name,"晨星補給行");
+   assert.equal(exportedFirst.tier,"metropolis");
+   assert(exportedFirst.items&&typeof exportedFirst.items==="object"&&!Array.isArray(exportedFirst.items),"Shop export items must be an object");
+   assert(Object.hasOwn(exportedFirst.items,"mkt:戰馬"),"Shop export missing warhorse item");
+   assert(Object.hasOwn(exportedFirst.items,"magic:potion-of-healing|xdmg"),"Shop export missing potion item");
    await page.locator("#ssSelect").selectOption("");
    assert.equal(await page.locator("[data-shop-tier]").count(),5,"Legacy settlement browsing must remain available");
    assert.equal(await page.locator(".ss-panel").count(),1);

@@ -1,6 +1,11 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR||path.join(require("node:os").tmpdir(),"dnd5r-novice-ui"); fs.mkdirSync(out,{recursive:true});
+const base=process.env.QA_BASE||"http://127.0.0.1:18766/",out=process.env.QA_OUT_DIR;
+// Screenshots are debugging artifacts, not assertions; encoding 14 PNGs per
+// run cost seconds in the gate. Opt in with QA_OUT_DIR (same pattern as
+// qa-journey-choices.cjs).
+if(out)fs.mkdirSync(out,{recursive:true});
+const shot=async(p,name)=>{if(out)await p.screenshot({path:path.join(out,name)})};
 async function checkMonkPreview(p,width,mode){
  const view=p.locator("#classDetail"),rules=view.locator("[data-native-class-rules]");
  await p.locator('#classGrid [data-class-name="武僧"]').click();
@@ -21,7 +26,7 @@ async function checkMonkPreview(p,width,mode){
   return r.top>=0&&r.bottom<=innerHeight&&el.contains(hit);
  });
  assert(visible,"one confirmation is visible and tappable after reaching the summary");
- await p.screenshot({path:path.join(out, `monk-choice-${mode}-${width}.png`)});
+ await shot(p,`monk-choice-${mode}-${width}.png`);
  await summary.click();
  const skill=view.locator('[data-class-trait-help="skill"]'),armor=view.locator('[data-class-trait-help="armor"]');
  assert.match(await skill.innerText(),/運動.*檢定.*熟練加值/);
@@ -117,7 +122,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
   if(width<700){
    await p.waitForFunction(()=>document.querySelector(".class-confirm-controls button.btn-next")?.textContent==="選擇野蠻人，繼續");
    assert(await loc("#academyMobileClassRules [data-class-skill-list]").isHidden());
-   await p.screenshot({path:path.join(out,"novice-inline-class-"+width+".png")});
+   await shot(p,"novice-inline-class-"+width+".png");
   }
  }else{
  await click("#journeyTryDice");
@@ -304,7 +309,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  await check("運動"," ＋ 力量 3 ＋ 熟練 2",5,true);
  assert.equal(await p.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,gear:S.gear,storage:{...localStorage}})),beforePractice,"practice must not mutate gameplay/saves");
  await practice.locator("summary").click();
- await p.screenshot({path:path.join(out,"novice-sheet-"+pathway+"-"+width+".png")});
+ await shot(p,"novice-sheet-"+pathway+"-"+width+".png");
  if(width<=400){
   const priorViewport=p.viewportSize();
   await p.setViewportSize({width,height:520});
@@ -607,7 +612,7 @@ for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390
  }else{
   assert.equal(await savingJump.innerText(),"屬性調整值／豁免");
  }
- await p.screenshot({path:path.join(out,"novice-play-"+pathway+"-"+width+".png")});
+ await shot(p,"novice-play-"+pathway+"-"+width+".png");
  const namesAsset=u=>u.pathname.endsWith("/name-migrations-5r.js");
  let namesLoads=0;
  if(width===390)await p.route(namesAsset,r=>namesLoads++===0?r.abort():r.continue());

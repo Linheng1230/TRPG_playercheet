@@ -13,7 +13,7 @@ GitHub App 無 Workflows 權限，含 `.github/workflows/pages.yml` 的批次上
 | 組別 | 掛載點（既有閘門步驟） | 內容 |
 |---|---|---|
 | node | `tests/qa-shop-market.js` 結尾（閘門早期純 Node 步驟） | 材料、跑團桌、圖鑑段落、製作目錄、專長整合/目錄，及 2026-12-22 納入的既有純 Node QA（共 57 支） |
-| browser | `tests/qa-pages-artifact-race.cjs` 結尾（Prepare artifact 之前，Playwright 與 127.0.0.1:18766 伺服器已備妥） | WoW 模式隔離、SRD 配方端到端、加值來源、創角關鍵路徑、短手機快速操作、專長瀏覽器流程、手機首屏、新手學院真實流程與 HTTP 回歸，及 2026-12-22 擴充二/三納入的既有 browser QA（共 197 支） |
+| browser | `tests/qa-pages-artifact-race.cjs` 結尾（Prepare artifact 之前，Playwright 與 127.0.0.1:18766 伺服器已備妥） | WoW 模式隔離、SRD 配方端到端、加值來源、創角關鍵路徑、短手機快速操作、專長瀏覽器流程、手機首屏、新手學院真實流程與 HTTP 回歸，及 2026-12-22 擴充二/三/四/五納入的既有 browser QA（共 202 支） |
 
 任一串接 QA 非零退出即 throw，宿主測試失敗、部署被擋。無略過開關。
 
@@ -106,3 +106,108 @@ live 站依賴 1 支（shared-dice-native-parity 連 5rtool-tw.pages.dev）；
 下載檔名環境差 3 支（xlsx 2、shop-stores，headless shell）；
 盤點工具/需參數/串接器本身 3 支。qa-pdf-export-fixes 納入：
 pymupdf 改用 CI 既有 $RUNNER_TEMP/pdf-skill-venv（本機以 venv 驗證）。
+
+## 2026-12-22 擴充四（browser 組 197→200；PDF 匯出提速）
+
+擴充三未納入 47 支逐支串行複跑（18766 伺服器、Playwright Chromium）：
+原「不穩」3 支與 download canceled 2 支串行全綠，根因是擴充三併發 3
+在 1.5 CPU 本機的負載假紅，非產品 bug；但串行時間仍高（house-feat
+100 秒、exclusive-pdf 153 秒、species-pdf 115 秒、journey-choices
+59 秒、journey-novice 88 秒）。
+
+追慢根因找到產品真問題：`exportOfficialCharacterSheet` 單次 12.5 秒、
+產出 30.5MB。分段計時（`window.__lastPdfTimings`）顯示 fill 佔
+8.4–9.4 秒——`wrapPdfLine` 對成長中的候選字串逐字呼叫
+`font.widthOfTextAtSize`，fontkit 每次全字串重排版，長特性文字在每個
+試探字級都是 O(n²)。修法：字寬改為逐字 advance＋相鄰 pair kerning
+修正的快取（與全字串量測逐項比對精確一致，含 Latin kerning/連字
+樣本），模板（16MB）與字型（16MB）位元組跨匯出快取，嵌入字型改
+subset（產出 30.5MB→16.7MB，ToUnicode 與表單欄位文字完整）。
+單次匯出 12.5 秒→首次 2.5 秒、後續 1.4 秒。
+
+修復後串行全綠且 ≤50 秒納入 3 支：qa-exclusive-class-choice-pdf
+21 秒、qa-species-choice-branch-pdf 14 秒、
+qa-house-feat-ability-multiselect-import 46 秒。browser 組 200 支。
+journey-choices（59 秒，9 組合矩陣）與 journey-novice（86 秒，
+截圖改 QA_OUT_DIR opt-in 後）串行全綠但仍 >50 秒，單一操作無慢點、
+是數百次 Playwright 操作在本機 CPU 的總和，不放寬斷言、不砍矩陣，
+維持未納入，併入下方慢支清單等裁決。
+
+慢 21 支串行量測（修復後重測含 PDF 者；academy-guided 為 canonical
+別名 26 秒不重複計）：≤50 秒 13 支合計 358 秒（wow-private-pdf 8、
+global-nav/play-action-deck/species-watercolor 各 23、wow-matrix 24、
+academy-inline-creator 25、creator-skill-state-sync/creator-unlock
+各 28、one-time-ability-roll 31、creator-spell-mobile 32、
+final-spell-metadata 33、damage-colors/journey-legacy 各 40）；
+>50 秒 7 支合計 564 秒（first-visit 53、player-journey-home 61、
+magic-trading 74、site-wide 75、house-profession 82、
+play-status-readability 84、academy-inline-real-flow 135）。
+全納入（20 支）本機串行約 +922 秒（15.4 分鐘）；只納 ≤50 秒 13 支
+約 +358 秒（6 分鐘）。CI CPU 較快但比例相近，未直接納入，等使用者
+裁決部署時間代價。慢支固定等待皆 ≤2.6 秒，慢因是多寬度×完整流程
+的操作總和，無單一可修等待。
+
+其餘分類理由複核仍成立：SKIP 10 支（5RTools 快照 6＋
+full-character-matrix＋spell-progression-exhaustive＋GM 存檔＋
+identity fixture，CI 無 fixture 無守護價值）；矩陣 timeout 4 支
+（class-limited-uses、class-reference、play-status-species-coverage、
+species-atwill-matrix）；live 依賴 1 支（shared-dice-native-parity
+連 5rtool-tw.pages.dev）；下載檔名環境差 3 支（xlsx 別名＋canonical
+的 suggestedFilename、shop-stores-browser，headless shell）；
+工具 3 支（academy-intake 盤點、pages-artifact-portable 需參數、
+串接器本身）。閘門外剩 44 支。
+
+## 2026-12-22 擴充五（browser 組 200→202；下載檔名根因修復＋矩陣/journey 提速）
+
+下載檔名環境差 3 支根因查明：非空字串，本機與 CI 的 Chromium
+headless shell 對含非 ASCII（中文）的 `a.download` 檔名，
+`download.suggestedFilename()` 一律回字面 `"download"`（CDP
+`downloadWillBegin` 同值，遺失在 shell 本身；產品 DOM `download`
+屬性正確）。修法不放寬反更嚴：點擊前 capture listener 捕捉 DOM
+檔名精確斷言（xlsx `測試冒險者-原版角色卡.xlsx`，原僅 includes
+後段；shop `DND5R_自訂城鎮商店.json`，原僅 endsWith 副檔名），
+suggested 改哨兵條件 `!=="download"` 才精確比對（Windows Chrome
+仍端到端驗），shop 補下載內容 JSON 驗證（v/shops/selected/店家/
+items 鍵）。串行全綠：shop-stores-browser 28 秒、xlsx-exact-template
+29 秒，納入 browser 組 202 支；qa-xlsx-character-export 為別名
+不重複納入。部署時間約 +57 秒（本機串行，CI 較快）。
+
+矩陣 timeout 4 支中先修 2 支（不放寬斷言、不砍組合）：
+species-atwill-lv1-15-matrix 固定等待 14.4 秒改條件式 modal 守衛、
+serialize 僅存檔組合、唯讀往返併入 setup evaluate、channel 改
+win32 條件式，串行 242 秒全綠（原 >300 秒 timeout）；但 242 秒
+納入閘門等同慢支部署時間裁決，未擅自納入。
+play-status-species-feature-coverage 砍死運算（spellCantrips/
+allTraits/未用全文 payload）、布林旗標瀏覽器內計算、channel
+win32 條件式；矩陣 1,408 組合四寬度全 PASS，click 情景段仍逾
+300 秒上限（goto domcontentloaded 未完成，分類：既有 timeout
+未解、非本次回歸證據），未納入。兩支下一步為分片（串接器需
+支援 {file,env} 條目）或支內平行，皆增加部署總時間，等裁決。
+class-limited-uses、class-reference 本批未動，維持 timeout 分類。
+
+journey-choices 安全微優化（goto/reload domcontentloaded、手機
+mark 與 order 唯讀批次化，斷言等價）串行 59→57 秒全綠，仍
+>50 秒，維持未納入併慢支清單；journey-novice 隱性固定等待
+約 9.7 秒（autosave debounce 900ms×8＋遮罩 1.8 秒，等待本身
+即斷言）複核成立，無不砍覆蓋進閘門的修法。
+
+閘門外剩 41 支：SKIP 10、慢支 20（≤50 秒 13 支合計約 358 秒
+待裁決＋>50 秒 7 支）＋academy 別名 1、journey 2（choices 57、
+novice 86 秒）、矩陣 4（atwill 242 秒全綠、species-coverage
+矩陣全過 click 段 timeout、limited-uses、class-reference）、
+live 依賴 1、工具 3。慢支 ≤50 秒 13 支若裁決納入，只需改
+tests/qa-release-gate-chain.cjs（加 13 條目）＋本文件 2 檔，
+可與待上傳批併同一次上傳、只按一次允許。
+
+## 2026-12-22 擴充六（browser 組 202→215；慢支裁決納入）
+
+使用者 2026-12-22 裁決納入慢支 ≤50 秒 13 支（串行量測合計約
+358 秒、部署約 +6 分鐘，知情裁決）：wow-private-pdf、
+global-nav-roundtrip、play-action-deck-browser-5r、
+species-watercolor-cards、wow-private-creator-matrix、
+academy-inline-creator-browser、creator-skill-state-sync、
+creator-unlock、one-time-ability-roll、
+creator-spell-mobile-layout、final-spell-sheet-metadata、
+damage-semantic-colors、journey-legacy-guide。browser 組 215 支。
+閘門外剩 28 支：SKIP 10、慢支 >50 秒 7＋academy 別名 1、
+journey 2、矩陣 4、live 依賴 1、工具 3。

@@ -289,6 +289,39 @@ const GROUPS = {
     "qa-wildshape-quick-import.js",
     "qa-wildshape-reasons.js",
     "qa-wow-oneclick-browser.cjs",
+    // 2026-12-22 擴充四：PDF 匯出提速（字寬快取＋字型子集＋模板/字型位元組快取，
+    // 單次匯出 12.5 秒→1.4 秒）後，原 download canceled/慢/不穩 3 支串行實跑
+    // 全綠且 ≤50 秒納入（exclusive 21 秒、species 14 秒、house-feat 46 秒）
+    "qa-exclusive-class-choice-pdf.js",
+    "qa-species-choice-branch-pdf.js",
+    "qa-house-feat-ability-multiselect-import.js",
+    // 2026-12-22 擴充五：下載檔名環境差根因是 headless shell 對含中文
+    // a.download 檔名 suggestedFilename 回字面 "download"（CI 同為 shell）；
+    // 改 DOM capture 精確檔名斷言（比原 includes/endsWith 更嚴）＋suggested
+    // 哨兵條件＋shop 內容驗證，串行全綠（shop 28 秒、xlsx 29 秒）納入。
+    // qa-xlsx-character-export 為 exact-template 別名，不重複納入。
+    "qa-shop-stores-browser.cjs",
+    "qa-xlsx-exact-template.js",
+    // 2026-12-22 擴充六：使用者裁決納入慢支 ≤50 秒 13 支（串行量測合計
+    // 約 358 秒、部署約 +6 分鐘，知情裁決）。量測：wow-private-pdf 8、
+    // global-nav/play-action-deck-browser/species-watercolor-cards 各 23、
+    // wow-private-creator-matrix 24、academy-inline-creator 25、
+    // creator-skill-state-sync/creator-unlock 各 28、one-time-ability-roll 31、
+    // creator-spell-mobile 32、final-spell-sheet-metadata 33、
+    // damage-semantic-colors/journey-legacy-guide 各 40 秒。
+    "qa-wow-private-pdf.cjs",
+    "qa-global-nav-roundtrip.js",
+    "qa-play-action-deck-browser-5r.cjs",
+    "qa-species-watercolor-cards.js",
+    "qa-wow-private-creator-matrix.cjs",
+    "qa-academy-inline-creator-browser.js",
+    "qa-creator-skill-state-sync.cjs",
+    "qa-creator-unlock.cjs",
+    "qa-one-time-ability-roll.js",
+    "qa-creator-spell-mobile-layout-20261116.js",
+    "qa-final-spell-sheet-metadata.js",
+    "qa-damage-semantic-colors.cjs",
+    "qa-journey-legacy-guide.cjs",
   ],
 };
 

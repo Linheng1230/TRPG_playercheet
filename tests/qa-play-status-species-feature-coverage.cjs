@@ -41,31 +41,53 @@ function setup(o){
  const subrace=S.sp.ch?.find(c=>c.k==="subrace")?.opts.includes(S.spChoices.subrace)?S.spChoices.subrace:"";
  if(o.ruleset==="2014"&&subrace&&SUBRACE14[subrace])originals.push(...SUBRACE14[subrace].traits.map(m));
  const expected=originals.filter(x=>x.unlock<=o.lv);
- const visible=[...document.querySelectorAll("#psSpeciesFeatures [data-ps-species-feature]")].map(el=>({
-  name:el.dataset.psSpeciesFeature,text:el.textContent,
-  full:el.querySelector(".ps-feature-chip.ft")?.dataset.tip||"",
-  selected:el.querySelectorAll(".ps-feature-chip.ft").length>1
- }));
- const resources=[...document.querySelectorAll('#psResources [data-ps-resource^="species-feature:"]')].map(el=>({
-  key:el.dataset.psResource,text:el.innerText,
-  buttons:el.querySelectorAll('button[data-ps-action="res"]').length
- }));
  const meta=expected.flatMap(x=>{
   const conf=({
    "2024|矮人|石知覺":["pb","long"],"2024|阿斯莫|治癒之手":["once","long"],"2024|阿斯莫|天界啟示(3級起)":["once","long"],
    "2024|龍裔|吐息武器":["pb","long"],"2024|龍裔|龍族飛翔(5級起)":["once","long"],"2024|歌利亞|巨人血統":["pb","long"],"2024|歌利亞|巨大形態(5級起)":["once","long"],
    "2024|獸人|腎上腺衝刺":["pb","long"],"2024|獸人|不屈堅韌":["once","long"],"2014|龍裔|吐息武器":["once","short"],"2014|半獸人|不屈耐力":["once","long"]
   })[o.ruleset+"|"+o.species+"|"+x.name];
-  return conf?[{name:x.name,max:conf[0]==="pb"?pb():1,rest:conf[1]}]:[];
+  return conf?[{name:x.name,max:conf[0]==="pb"?pb():1}]:[];
  });
- return {expected,visible,meta,resources,allTraits:S.sp.traits.length,
+ // Payload slimming: Node only ever checked these exact substrings, so run the
+ // same includes() checks here (trait label on textContent, counters on
+ // innerText, string constants unchanged) and return booleans, not full text.
+ const visible=[...document.querySelectorAll("#psSpeciesFeatures [data-ps-species-feature]")].map(el=>({
+  name:el.dataset.psSpeciesFeature,
+  stonecunningLabel:el.textContent.includes("石中精妙"),
+  selected:el.querySelectorAll(".ps-feature-chip.ft").length>1
+ }));
+ const resources=[...document.querySelectorAll('#psResources [data-ps-resource^="species-feature:"]')].map(el=>{
+  const text=el.innerText,key=el.dataset.psResource;
+  const counter=meta.find(x=>key.includes(encodeURIComponent(x.name)));
+  return {key,
+   remainingOk:counter?text.includes("剩餘 "+counter.max):false,
+   stonecunningLabel:text.includes("石中精妙"),
+   buttons:el.querySelectorAll('button[data-ps-action="res"]').length};
+ });
+ return {expectedNames:expected.map(x=>x.name),visible,meta,resources,
   canonicalMissing:o.ruleset==="2024"?expected.filter(x=>!window.ZIZI_5R_SPECIES_RULES?.[S.sp.n+"|"+x.name]).map(x=>x.name):expected.filter(x=>!RACE_TRAIT_DESC14?.[x.name]).map(x=>x.name),
-  speciesName:S.sp.n,level:S.level,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
-  spellCantrips:featGrantedSpells({keepDistinctSources:true}).filter(x=>x.lv===0).map(x=>x.n)};
+  speciesName:S.sp.n,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+}
+// Dismiss boot/overlay modals through their real buttons, only when open,
+// then wait for them to disappear. No-op (and no waiting) when none is open.
+async function dismissOpenModals(page,modal){
+ if(!modal.firstVisitOpen&&!modal.rulesetOpen)return;
+ if(modal.firstVisitOpen)await page.locator("#firstVisitExpert").click();
+ if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+ await page.waitForFunction(()=>!document.querySelector("#firstVisitModal.open,#rulesetModal.open"));
+}
+// Boot opens the first-visit/ruleset modal asynchronously (DOMContentLoaded
+// handler), so keep a guard for its appearance: wait conditionally until it
+// shows (bounded by the former fixed sleep, so worst case is no slower than
+// before), then dismiss it. Returns as soon as the modal appears.
+async function dismissBootModals(page,appearTimeoutMs){
+ await page.waitForFunction(()=>document.querySelector("#firstVisitModal.open,#rulesetModal.open"),null,{timeout:appearTimeoutMs}).catch(()=>{});
+ await dismissOpenModals(page,await page.evaluate(()=>({firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),rulesetOpen:!!document.querySelector("#rulesetModal.open")})));
 }
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
- const browser=await chromium.launch({headless:true,channel:process.env.CI?undefined:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const report={source:URL,started:new Date().toISOString(),profiles:[],checks:[],samples:[],result:"RUNNING",missing2014:[]};
  try{
   const seed=await browser.newPage();
@@ -97,8 +119,8 @@ function setup(o){
      const o={...p,lv},id=[width,p.ruleset,p.species,p.value||"base",lv].join("|");
      const state=await page.evaluate(setup,o);
      assert.equal(state.speciesName,p.species,id+" wrong species");
-     assert.equal(state.visible.length,state.expected.length,id+" trait count "+JSON.stringify(state));
-     assert.deepEqual(state.visible.map(x=>x.name),state.expected.map(x=>x.name),id+" trait identities");
+     assert.equal(state.visible.length,state.expectedNames.length,id+" trait count "+JSON.stringify(state));
+     assert.deepEqual(state.visible.map(x=>x.name),state.expectedNames,id+" trait identities");
      if(p.ruleset==="2024"){
       assert.deepEqual(state.canonicalMissing,[],id+" missing 5RTools rule");
       if(p.key)assert(state.visible.some(x=>x.selected),id+" chosen branch not visible");
@@ -108,13 +130,13 @@ function setup(o){
      for(const expected of state.meta){
       const row=state.resources.find(x=>x.key.includes(encodeURIComponent(expected.name)));
       assert(row,id+" counter missing "+expected.name);
-      assert(row.text.includes("剩餘 "+expected.max),id+" counter wrong max "+expected.name);
+      assert(row.remainingOk,id+" counter wrong max "+expected.name);
       assert.equal(row.buttons,2,id+" counter buttons");
      }
      if(p.ruleset==="2024"&&p.species==="矮人"){
-      assert.equal(state.visible.some(x=>x.name==="石知覺"&&x.text.includes("石中精妙")),true,id+" Stonecunning label");
+      assert.equal(state.visible.some(x=>x.name==="石知覺"&&x.stonecunningLabel),true,id+" Stonecunning label");
       const row=state.resources.find(x=>x.key.includes(encodeURIComponent("石知覺")));
-      assert(row&&row.text.includes("石中精妙"),id+" Stonecunning counter");
+      assert(row&&row.stonecunningLabel,id+" Stonecunning counter");
      }
      if(p.ruleset==="2024"&&p.species==="阿斯莫"&&lv<3)assert(!state.visible.some(x=>x.name.includes("天界啟示")),id+" Aasimar premature");
      if(p.ruleset==="2024"&&p.species==="龍裔"&&lv<5)assert(!state.visible.some(x=>x.name.includes("龍族飛翔")),id+" dragon flight premature");
@@ -143,15 +165,14 @@ function setup(o){
    await page.waitForFunction(()=>typeof window.spellLinkedTextHTML2024==="function",null,{timeout:20000});
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
    await page.evaluate(setup,{ruleset,species,cls,lv});
-   // Page startup can schedule the ruleset modal 150 ms later (index.html boot); dismiss it via UI after startup settles.
-   await page.waitForTimeout(280);
-   if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
-   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+   // Boot opens the first-visit/ruleset modal asynchronously; wait for it to
+   // appear conditionally (former fixed 280ms sleep is now the bound), then
+   // dismiss via UI and wait for it to disappear.
+   await dismissBootModals(page,280);
    await page.locator("#rulesetModal").waitFor({state:"hidden",timeout:5000});
    const row=page.locator('#psResources [data-ps-resource^="species-feature:"]').first();
    assert(await row.count(),ruleset+" "+species+" resource missing for click");
    const buttons=row.locator('button[data-ps-action="res"]');
-   const before=await row.innerText();
    await buttons.filter({hasText:"消耗"}).click();
    assert((await row.innerText()).includes("已使用 1 /"),ruleset+" "+species+" click failed");
    await page.locator('#playStatusBody [data-ps-action="undo"]').click();

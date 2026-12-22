@@ -24,11 +24,31 @@ function ensurePdfRuntime(){
   loadPdfVendor("fontkit.umd.min.js",()=>!!window.fontkit)
  ]);
 }
+// Template (16MB) and font (16MB) bytes are immutable per URL; refetching
+// them on every export wasted ~0.5s and bandwidth. Cache the promise, but
+// drop it on failure so a later export can retry.
+const pdfAssetCache=new Map();
+function pdfAssetBytes(url,errorMessage){
+ if(!pdfAssetCache.has(url)){
+  const pending=fetch(url).then(r=>{if(!r.ok)throw Error(errorMessage||"無法讀取 PDF 資源");return r.arrayBuffer()});
+  pending.catch(()=>pdfAssetCache.delete(url));
+  pdfAssetCache.set(url,pending);
+ }
+ return pdfAssetCache.get(url);
+}
 const A={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 const el=id=>document.getElementById(id), val=id=>(el(id)?.value||"").trim(), signed=n=>n>=0?`+${n}`:`${n}`;
 const text=(form,name,value,size=8)=>{try{const f=form.getTextField(name);const v=value==null?"":String(value);if(v.includes("\n"))try{f.enableMultiline()}catch(_){}f.setText(v);try{f.setFontSize(size)}catch(_){f.acroField.setDefaultAppearance(`/Helvetica ${size} Tf`);f.setFontSize(size)}return true}catch(_){return false}};
 const fieldInfo=(form,name)=>{try{const field=form.getTextField(name),widget=field.acroField.getWidgets()?.[0],rect=widget?.getRectangle();return field&&rect?{field,rect}:null}catch(_){return null}};
-const pdfTextWidth=(font,value,size)=>{try{return font.widthOfTextAtSize(String(value||""),size)}catch(_){return [...String(value||"")].reduce((n,ch)=>n+(/[\\x00-\\xff]/.test(ch)?.55:1)*size,0)}};
+// widthOfTextAtSize re-layouts the whole string on every call; wrapPdfLine
+// measures a growing candidate per character, so long feature text cost
+// O(n^2) fontkit layouts per tried font size (measured ~8.5s of a 12.5s
+// export). Glyph advances plus adjacent-pair kerning corrections reproduce
+// the whole-string width exactly (verified against fontkit), so cache those
+// per character/pair at size 100 and scale linearly.
+const pdfGlyphWidthCache=new Map();
+const pdfGlyphWidth=(font,key)=>{let w=pdfGlyphWidthCache.get(key);if(w===undefined){try{w=font.widthOfTextAtSize(key,100)}catch(_){w=[...key].reduce((n,ch)=>n+(/[\x00-\xff]/.test(ch)?55:100),0)}pdfGlyphWidthCache.set(key,w)}return w};
+const pdfTextWidth=(font,value,size)=>{const chars=[...String(value||"")];let w=0;for(let i=0;i<chars.length;i++){w+=pdfGlyphWidth(font,chars[i]);if(i+1<chars.length)w+=pdfGlyphWidth(font,chars[i]+chars[i+1])-pdfGlyphWidth(font,chars[i])-pdfGlyphWidth(font,chars[i+1])}return w*size/100};
 const wrapPdfLine=(font,line,size,maxWidth)=>{if(!line)return[""];const units=String(line).match(/[A-Za-z0-9@#%&+.,:/_()\-]+|\s+|./gu)||[],rows=[];let row="";const push=()=>{rows.push(row.trimEnd());row=""};for(const unit of units){const candidate=row+unit;if(!row||pdfTextWidth(font,candidate,size)<=maxWidth){row=candidate;continue}if(row)push();if(pdfTextWidth(font,unit,size)<=maxWidth){row=unit.trimStart();continue}let chunk="";for(const ch of [...unit]){if(chunk&&pdfTextWidth(font,chunk+ch,size)>maxWidth){rows.push(chunk);chunk=ch}else chunk+=ch}row=chunk}if(row||!rows.length)push();return rows};
 const wrapPdfText=(font,value,size,maxWidth)=>String(value||"").replace(/\r/g,"").split("\n").flatMap(line=>wrapPdfLine(font,line,size,maxWidth));
 const fitTextField=(form,name,value,font,{max=8,min=4,lineHeight=1.18,pad=3}={})=>{lineHeight=Math.max(lineHeight,font.heightAtSize(1)*1.2);const info=fieldInfo(form,name);if(!info)return{text:"",size:max,overflow:false};const {rect}=info,maxWidth=Math.max(10,rect.width-pad*2),maxHeight=Math.max(10,rect.height-pad*2);let last=[];for(let size=max;size>=min;size-=.25){const lines=wrapPdfText(font,value,size,maxWidth);last=lines;if(lines.length*size*lineHeight<=maxHeight){text(form,name,lines.join("\n"),size);return{text:lines.join("\n"),size,overflow:false}}}const maxLines=Math.max(1,Math.floor(maxHeight/(min*lineHeight))),lines=last.slice(0,maxLines);if(last.length>maxLines&&lines.length)lines[lines.length-1]=lines[lines.length-1].replace(/\s*$/,"")+"…";text(form,name,lines.join("\n"),min);return{text:lines.join("\n"),size:min,overflow:last.length>maxLines}};
@@ -238,5 +258,5 @@ function appendWizardBook2024(doc,form,font){
   }
  }
 }
-window.exportOfficialCharacterSheet=async function(){if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=is14?"assets/character-sheets/DnD5E-中文角色卡-2014.pdf":"assets/character-sheets/dnd-2024-中文角色紙.pdf";try{toast("正在產生正式角色卡…");const [pdfBytes,fontBytes]=await Promise.all([fetch(base+'?v=20261127-pdf-skill-parity-v1').then(r=>{if(!r.ok)throw Error("無法讀取角色卡模板");return r.arrayBuffer()}),fetch("assets/fonts/NotoSansCJKtc-Regular.otf").then(r=>r.arrayBuffer()),ensurePdfRuntime()]);const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:false});const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);if(!is14)appendWizardBook2024(doc,form,font);form.updateFieldAppearances(font);applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);toast("正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
+window.exportOfficialCharacterSheet=async function(){if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=is14?"assets/character-sheets/DnD5E-中文角色卡-2014.pdf":"assets/character-sheets/dnd-2024-中文角色紙.pdf";try{toast("正在產生正式角色卡…");const __t={};let __n=performance.now();const __m=k=>{__t[k]=Math.round(performance.now()-__n);__n=performance.now()};const [pdfBytes,fontBytes]=await Promise.all([pdfAssetBytes(base+'?v=20261127-pdf-skill-parity-v1',"無法讀取角色卡模板"),pdfAssetBytes("assets/fonts/NotoSansCJKtc-Regular.otf"),ensurePdfRuntime()]);__m("fetch");const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:true});__m("loadEmbed");const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);__m("fill");if(!is14)appendWizardBook2024(doc,form,font);__m("appendix");form.updateFieldAppearances(font);__m("appearances");applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);__m("bake");if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});__m("save");window.__lastPdfTimings=__t;download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);toast("正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
 })();

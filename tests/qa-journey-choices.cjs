@@ -14,11 +14,31 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  async function mark(selector,label="等待選擇"){
   console.log(width,selector,label);
   if(mobile){
-   await l(selector).waitFor();
-   assert(await l("#dnd5rGuidePointer").isHidden());
-   if(!["#confirmAbilities",".confirm-skills button.btn-next","#confirmLanguages","[data-startgear-final]"].includes(selector)){
-    assert(await l("#journeyShade").isHidden(),"reading and selecting are never dimmed");
-   }
+   const checkShade=!["#confirmAbilities",".confirm-skills button.btn-next","#confirmLanguages","[data-startgear-final]"].includes(selector);
+   // One round trip: wait in-page until the target is visible (same condition
+   // locator.waitFor() used), then snapshot pointer/shade hidden state in the
+   // same frame; Node asserts each item, so nothing is waited-into passing.
+   const state=await p.evaluate(({selector,checkShade})=>new Promise((resolve,reject)=>{
+    const visible=el=>{
+     if(!el)return false;
+     const style=getComputedStyle(el);
+     if(style.display==="none"||style.visibility==="hidden"||style.visibility==="collapse")return false;
+     const rect=el.getBoundingClientRect();
+     return rect.width>0&&rect.height>0;
+    };
+    const deadline=Date.now()+15000;
+    const check=()=>{
+     try{
+      if(visible(document.querySelector(selector))){
+       resolve({pointerHidden:!visible(document.querySelector("#dnd5rGuidePointer")),shadeHidden:checkShade?!visible(document.querySelector("#journeyShade")):null});
+      }else if(Date.now()>=deadline)reject(new Error("mark timeout waiting for visible "+selector));
+      else requestAnimationFrame(check);
+     }catch(e){reject(e)}
+    };
+    check();
+   }),{selector,checkShade});
+   assert(state.pointerHidden,selector+" guide pointer stays hidden on mobile");
+   if(checkShade)assert(state.shadeHidden,"reading and selecting are never dimmed: "+selector);
    return;
   }
   await p.waitForFunction(({selector,label})=>{
@@ -31,7 +51,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  }
  async function advance(sel){await mark(sel,"前往下一階段");await click(mobile?sel:"#journeyNext")}
  try{
- await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator");
+ await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator",{waitUntil:"domcontentloaded"});
  await click("#firstVisitBeginner");await click('#rulesetModal.open [data-ruleset="2024"]');await click("#firstVisitStartGuide");
  await click('#classGrid [data-class-name="'+profession+'"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");if(!mobile)await advance("#next0");else await p.waitForFunction(()=>S.step===1);
  await p.locator("#bgGrid .pick-card").filter({hasText:"工匠"}).first().click();
@@ -45,7 +65,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await mark('[data-language="base1"]');await pick('[data-language="base1"]',"龍語");
  await mark('[data-language="base2"]');
  if(width===390&&profession==="吟遊詩人"){
-  await p.reload();await p.waitForFunction(()=>typeof S!=="undefined"&&S.cls);
+  await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&S.cls);
   // Reload restores the saved role, not creator routing; use real page buttons.
   await p.waitForFunction(()=>S.step===0);
   for(const id of ["#next0","#next1","#next2","#next3"])await click(id);
@@ -61,10 +81,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   const order="#lvlBody [data-order]";
   await mark(order);
   await mark(order+":last-child");
-  assert.equal(await p.locator(order+".active").count(),0);
-  for(const option of await p.locator(order).all()){
-   const description=await option.getAttribute("data-choice-description");
-   assert(description&&(mobile||(await l("#dnd5rGuidePointer").innerText()).includes(description)));
+  const orderState=await p.evaluate(order=>({
+   active:document.querySelectorAll(order+".active").length,
+   descriptions:[...document.querySelectorAll(order)].map(el=>el.getAttribute("data-choice-description")),
+   pointer:document.querySelector("#dnd5rGuidePointer")?.innerText??""
+  }),order);
+  assert.equal(orderState.active,0);
+  for(const description of orderState.descriptions){
+   assert(description&&(mobile||orderState.pointer.includes(description)),"order choice description in guide pointer: "+description);
   }
   await shot("order-"+profession);
   await click(width===390?order+":last-child":order);
@@ -112,7 +136,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await click("#academyCoachToggle");assert(!await l("#dnd5rGuidePointer").isVisible());
  await click("#academyCoachToggle");await l(mobile?"#academyInlineHint":"#journeyNext").waitFor();
  await p.keyboard.press("Escape");await l("#academyGuidedCoach").waitFor({state:"hidden"});
- await p.reload();await p.waitForFunction(()=>S.cls&&S.bg);
+ await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>S.cls&&S.bg);
  assert.deepEqual(JSON.parse(await snapshot()),JSON.parse(before));assert(!await l("#academyGuidedCoach").isVisible());
  assert.deepEqual(errors,[]);console.log("BARD_PASS",width);
  }catch(e){console.log(await p.evaluate(()=>[window.S?.step,document.querySelector("#academyCoachHint")?.innerText,document.querySelector(".dnd5r-guide-focus")?.outerHTML.slice(0,120)]),errors);throw e}finally{await p.close()}
