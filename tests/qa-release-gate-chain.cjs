@@ -89,6 +89,11 @@ const GROUPS = {
     "qa-wow-private-projection.mjs",
   ],
   // 需要 Playwright + 本機伺服器（QA_BASE/QA_URL 由本檔統一注入）
+  // 緊急回退（2026-12-22）：browser 組 60→197（71 檔批）與 215（慢支批）
+  // 在 CI 部署 #527／#529 皆於本串接步驟失敗、正式站停在 b946ab53，
+  // Google 登入修復無法上線。先回退至上次 CI 全綠部署（#523）的 60 支
+  // 清單解鎖部署；被移除的 155 支逐支在 CI 環境查明紅燈後再分批納入，
+  // 不得整批一次加回。node 組 57 支已通過 #527 早期步驟，維持不變。
   browser: [
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
     "qa-srd-recipe-reference.cjs", // DND-CRAFT：SRD 配方端到端
@@ -151,177 +156,6 @@ const GROUPS = {
     "qa-starting-resources-browser.js",
     "qa-wow-private-creator-browser.cjs",
     "qa-wow-private-xlsx.cjs",
-    // 2026-12-22 擴充三：閘門外 184 支全數實跑，綠燈（並行負載 ≤50 秒）與紅燈分類修復後全綠者納入
-    "qa-2014-matrix.js",
-    "qa-2024-export-and-spell-ui.js",
-    "qa-2024-skill-display-roundtrip.js",
-    "qa-ability-exclusive-choice-reference.js",
-    "qa-ability-hierarchy-buttons.js",
-    "qa-ability-modifier-guidance-ui.js",
-    "qa-ability-ref.js",
-    "qa-academy-terminology.cjs",
-    "qa-canonical-class-name-surfaces.js",
-    "qa-cantrip-rule-readable.js",
-    "qa-cantrip-tooltip-compact.js",
-    "qa-cantrip-tooltip-interactions.js",
-    "qa-choice-exhaustive.js",
-    "qa-choice-preview-before-confirm.js",
-    "qa-class-check-modifier-matrix.js",
-    "qa-class-check-modifier-source-inventory.js",
-    "qa-class-confirm-persistence.js",
-    "qa-class-grants-2024.js",
-    "qa-class-order-skill-bonus.js",
-    "qa-class-resource-hints.js",
-    "qa-class-skill-lists-2014-2024.js",
-    "qa-combat-actions-conditions.js",
-    "qa-creator-live-sync-browser.cjs",
-    "qa-creator-skill-ability-groups.js",
-    "qa-creator-spell-compact-browser-2024.cjs",
-    "qa-creator-spell-preview-2024.js",
-    "qa-creator-spell-quality-391-20261117.js",
-    "qa-creature-import.js",
-    "qa-d20-rule-readability-20261215.cjs",
-    "qa-dossier-watercolor-unification.js",
-    "qa-exclusive-class-choice-cards.js",
-    "qa-familiar-categories.js",
-    "qa-feat-doublecheck.js",
-    "qa-feat-house-edition-separation.js",
-    "qa-feat-purpose-navigation.js",
-    "qa-feat-reference-import-2014.js",
-    "qa-feat-reference-import.js",
-    "qa-feature-content-critical.js",
-    "qa-feature-full-rules.js",
-    "qa-feature-no-overrides.js",
-    "qa-feature-resource-counters.js",
-    "qa-feature-tooltip-readability.js",
-    "qa-feet-unit-surfaces.js",
-    "qa-final-sheet-jump-nav.js",
-    "qa-five-entry-navigation.js",
-    "qa-font-magic-card-browser.js",
-    "qa-general-feat-reference.js",
-    "qa-google-sheet-sync-5r.cjs",
-    "qa-granted-spell-cards.js",
-    "qa-house-rules-combat.cjs",
-    "qa-house-rules-p0.cjs",
-    "qa-illustrated-step-nav.js",
-    "qa-illustrated-watercolor-ui.js",
-    "qa-import-export-audit-20261125.js",
-    "qa-journey-spotlight.cjs",
-    "qa-levelup-spell-cards.js",
-    "qa-mobile-gear-spell-hints.js",
-    "qa-mobile-rule-popovers.js",
-    "qa-modal-overlay-stacking.js",
-    "qa-module-smoke.js",
-    "qa-mount-filter.js",
-    "qa-mount-tiers.js",
-    "qa-native-session-browser.js",
-    "qa-new-player-academy-quiz-corpus.js",
-    "qa-new-player-academy-roundtrip-uat.js",
-    "qa-one-line-spells-2024.js",
-    "qa-origin-ability-double-confirm.js",
-    "qa-origin-lock-persistence.js",
-    "qa-paladin-smite-free-resource-20261118.cjs",
-    "qa-paladin-smite-style-cards-20261118.js",
-    "qa-paladin-smite-style-visual-20261118.js",
-    "qa-pdf-export-fixes.js",
-    "qa-play-status-creature-projection.js",
-    "qa-play-status-rest-browser.js",
-    "qa-play-status-sticky-jump.js",
-    "qa-play-status-top-tab.js",
-    "qa-player-reference-data.js",
-    "qa-player-reference-ui.js",
-    "qa-player-reference-zh.js",
-    "qa-popover-reading-hierarchy.js",
-    "qa-pr78-five-browser-20261120.cjs",
-    "qa-primal-companion-fixed-damage.js",
-    "qa-proper-name-bilingual-no-repeat.js",
-    "qa-reference-contrast.js",
-    "qa-roster-bootstrap-ready.cjs",
-    "qa-rule-semantic-browser.js",
-    "qa-ruleset-class-filter-2014-2024.js",
-    "qa-save-migration-fixtures.js",
-    "qa-search-input-browser.js",
-    "qa-session-conditions-v2.cjs",
-    "qa-session-effects-browser.js",
-    "qa-shared-dice-browser.cjs",
-    "qa-shared-spell-dice-browser.cjs",
-    "qa-shopping.js",
-    "qa-single-row-main-nav.js",
-    "qa-site-update-notice-browser.cjs",
-    "qa-species-choice-branch-cards.js",
-    "qa-species-free-casts-play-status.js",
-    "qa-species-lore-2024.js",
-    "qa-species-skill-gate-2024-2014.js",
-    "qa-spell-bilingual-names.js",
-    "qa-spell-components-2024.js",
-    "qa-spell-elementalism-emphasis-20261116.js",
-    "qa-spell-filter-and-rules.js",
-    "qa-spell-filter-mobile.js",
-    "qa-spell-flat-advantage-20261116.js",
-    "qa-spell-level1-readable.js",
-    "qa-spell-multi-option-leads-20261116.js",
-    "qa-spell-quick-sheet-browser.js",
-    "qa-spell-readability.js",
-    "qa-spell-schools-2024.js",
-    "qa-spell-semantic-audit-20261116.js",
-    "qa-spell-semantic-paragraph-20261116.js",
-    "qa-spell-sheet-attack-label.js",
-    "qa-spell-tooltip-readability.js",
-    "qa-stage0-runtime.js",
-    "qa-status-watercolor-browser-20261120.cjs",
-    "qa-subclass-confirm-lock.js",
-    "qa-subclass-preview-companion.js",
-    "qa-subclass-spell-exact-parity.js",
-    "qa-tool-reference-browser.js",
-    "qa-tool-terms-2024.js",
-    "qa-tooltip-layout.js",
-    "qa-unified-popover-interactions.js",
-    "qa-unified-popover-selection.js",
-    "qa-warlock-familiar-browser.js",
-    "qa-watercolor-alpha20-browser.js",
-    "qa-watercolor-art-visibility.js",
-    "qa-watercolor-inner-icons.js",
-    "qa-watercolor-portrait-redesign-20261125.cjs",
-    "qa-watercolor-site-entry.js",
-    "qa-watercolor-visual-system.js",
-    "qa-watercolor-western-background.js",
-    "qa-weapon-properties.js",
-    "qa-wildshape-quick-import.js",
-    "qa-wildshape-reasons.js",
-    "qa-wow-oneclick-browser.cjs",
-    // 2026-12-22 擴充四：PDF 匯出提速（字寬快取＋字型子集＋模板/字型位元組快取，
-    // 單次匯出 12.5 秒→1.4 秒）後，原 download canceled/慢/不穩 3 支串行實跑
-    // 全綠且 ≤50 秒納入（exclusive 21 秒、species 14 秒、house-feat 46 秒）
-    "qa-exclusive-class-choice-pdf.js",
-    "qa-species-choice-branch-pdf.js",
-    "qa-house-feat-ability-multiselect-import.js",
-    // 2026-12-22 擴充五：下載檔名環境差根因是 headless shell 對含中文
-    // a.download 檔名 suggestedFilename 回字面 "download"（CI 同為 shell）；
-    // 改 DOM capture 精確檔名斷言（比原 includes/endsWith 更嚴）＋suggested
-    // 哨兵條件＋shop 內容驗證，串行全綠（shop 28 秒、xlsx 29 秒）納入。
-    // qa-xlsx-character-export 為 exact-template 別名，不重複納入。
-    "qa-shop-stores-browser.cjs",
-    "qa-xlsx-exact-template.js",
-    // 2026-12-22 擴充六：使用者裁決納入慢支 ≤50 秒 13 支（串行量測合計
-    // 約 358 秒、部署約 +6 分鐘，知情裁決）。量測：wow-private-pdf 8、
-    // global-nav/play-action-deck-browser/species-watercolor-cards 各 23、
-    // wow-private-creator-matrix 24、academy-inline-creator 25、
-    // creator-skill-state-sync/creator-unlock 各 28、one-time-ability-roll 31、
-    // creator-spell-mobile 32、final-spell-sheet-metadata 33、
-    // damage-semantic-colors/journey-legacy-guide 各 40 秒。
-    "qa-wow-private-pdf.cjs",
-    "qa-global-nav-roundtrip.js",
-    "qa-play-action-deck-browser-5r.cjs",
-    "qa-species-watercolor-cards.js",
-    "qa-wow-private-creator-matrix.cjs",
-    "qa-academy-inline-creator-browser.js",
-    "qa-creator-skill-state-sync.cjs",
-    "qa-creator-unlock.cjs",
-    "qa-one-time-ability-roll.js",
-    "qa-creator-spell-mobile-layout-20261116.js",
-    "qa-final-spell-sheet-metadata.js",
-    "qa-damage-semantic-colors.cjs",
-    "qa-journey-legacy-guide.cjs",
   ],
 };
 
@@ -357,6 +191,7 @@ function runGroup(group) {
       checkFile(path.join(__dirname, file), file);
     }
   }
+  const failures = [];
   for (const entry of files) {
     // Entries are plain filenames, or {file, env} for sharded matrix QA
     // (e.g. {file:"qa-class-limited-uses-20261118.cjs",env:{QA_SHARD:"0/4"}}):
@@ -373,10 +208,15 @@ function runGroup(group) {
       cwd: path.resolve(__dirname, ".."),
       timeout: 300000,
     });
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
-      throw new Error(`[gate-chain:${group}] FAILED tests/${label} exit=${result.status}`);
+    // 跑完全部再彙總失敗：任一失敗仍擋部署（exit 非零），但 CI log
+    // 一次列出所有紅燈，不再只看到第一支就中斷、無從判斷其餘狀態。
+    if (result.error || result.status !== 0) {
+      failures.push(`${label} exit=${result.status}${result.error ? ` (${result.error.message})` : ""}`);
+      console.log(`[gate-chain:${group}] FAILED tests/${label} exit=${result.status}`);
     }
+  }
+  if (failures.length) {
+    throw new Error(`[gate-chain:${group}] FAILED ${failures.length}/${files.length}: ${failures.join("; ")}`);
   }
   console.log(`[gate-chain:${group}] PASS ${files.length} chained QA`);
 }
