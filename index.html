@@ -469,6 +469,10 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 #featureTip .ft-rule-key{display:block;color:#f0c76a;font-weight:800;max-width:100%;margin-bottom:3px;overflow-wrap:anywhere;word-break:break-word}
 #featureTip .ft-rule-val{display:block;color:#fff7e8;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 #featureTip .ft-rule-strong{color:#fff4d4;font-weight:700}
+#featureTip[data-magic-item-popup] .ft-tip-head{padding-right:36px;overflow-wrap:anywhere}
+#featureTip[data-magic-item-popup] .pr-kv{color:#e3d5b5;font-size:12.5px;overflow-wrap:anywhere}
+#featureTip[data-magic-item-popup] .pr-rule{border-top:1px solid rgba(201,187,151,.22);padding-top:6px;overflow-wrap:anywhere}
+#featureTip[data-magic-item-popup] .pr-rule>b{color:#f0c76a}
 #featureTip .ft-rule:only-child{border-left-color:rgba(201,187,151,.22)}
 .timeline .tl-row,.detail-box{overflow:visible}
 
@@ -1970,7 +1974,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=20261223-material49"></script>
-<script src="assets/player-reference-5r.js?v=20261221-price-parity"></script>
+<script src="assets/player-reference-5r.js?v=20261223-shop-rule-card"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=20261114-v1"></script>
 <script src="assets/class-reference-5r.js?v=20261208-condition-cards"></script>
@@ -1992,7 +1996,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=d0cf780"></script>
-<script src="assets/house-rules-p0-5r.js?v=20261222-perfume-use-notes"></script>
+<script src="assets/house-rules-p0-5r.js?v=20261223-native-wearables"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -9309,7 +9313,7 @@ function spellSheet(){
 }
 let shopFilter={q:"",cat:"全部",tier:"town",showAll:false};
 function renderShop(){
- const root=$("shopBody");if(!root)return;const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x,shop)||"";
+ const root=$("shopBody");if(!root)return;if($("featureTip")?.hasAttribute("data-magic-item-popup"))closeRulePopover("feature",true);const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x,shop)||"";
  const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||(label+" "+x.n+" "+x.note).toLowerCase().includes(q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
  const balance=moneyCp(),owned=Object.entries(shopBought()),lookup=new Map(all.map(x=>[x.id,x]));
  root.innerHTML=`<div class="shop-balance">目前持有：${priceText(balance)}（${balance} cp）</div>
@@ -9324,11 +9328,11 @@ function renderShop(){
  <div class="method-tabs shop-tabs" id="shopTabs">${(market?["全部","武器","護甲","工具","冒險用品","施法材料","坐騎與交通","魔法物品"]:["全部","武器","護甲","工具","冒險用品"]).map(x=>`<button data-shop-cat="${x}" class="${x===shopFilter.cat?"active":""}">${x}</button>`).join("")}</div>
  <div class="shop-toolbar"><input id="shopQ" value="${escFeatureHTML(shopFilter.q)}" placeholder="搜尋裝備／魔法物品名稱…"><button data-go="7">回角色卡調整金錢</button></div>
  <p class="shop-result-count">符合 ${matched.length} 件 · 顯示 ${shown.length} 件${matched.length>100?"，請搜尋縮小範圍":""}</p>
- <div class="shop-grid">${shown.map(x=>`<div class="shop-item"><div class="sn">${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n}</div><div class="sm">${x.note}</div><div class="shop-market-price">${shop?(Number.isFinite(offer(x)?.cp)?priceText(offer(x).cp):"請 DM 核價"):(x.priceLabel||(Number.isFinite(x.cp)?priceText(x.cp):"請 DM 核價"))}</div>${shop?`<p class="ss-shop-stock">店內庫存：${offer(x)?.stock??0} 件</p>`:""}${houseBlocked(x)?`<p class="dim" data-house-shop-restriction>${escFeatureHTML(houseBlocked(x))}</p>`:""}<button data-buy="${x.id}"${(x.variantOnly||houseBlocked(x)|| (shop?(!offer(x)?.available||balance<offer(x).cp):(!Number.isFinite(x.cp)||balance<x.cp||(market&&!market.availability(x,shopFilter.tier).available))))?" disabled":""}>${x.marketKind==="magic"?"DM 核准後購買":"購買"}</button>${!x.variantOnly&&!houseBlocked(x)&&S.ruleset==="2024"&&(shop?!offer(x)?.available:!market.availability(x,shopFilter.tier).available||!Number.isFinite(x.cp))?`<button type="button" class="shop-order-btn" data-shop-order="${x.id}">特殊訂貨（不扣款）</button>`:""}${x.marketKind==="magic"?`<button type="button" class="shop-market-detail" data-market-detail="${escFeatureHTML(x.en)}">查閱完整規則</button>`:""}</div>`).join("")||`<div class="shop-item">找不到符合條件的裝備。</div>`}</div>
+ <div class="shop-grid">${shown.map(x=>`<div class="shop-item"><div class="sn">${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n}</div><div class="sm">${x.note}</div><div class="shop-market-price">${shop?(Number.isFinite(offer(x)?.cp)?priceText(offer(x).cp):"請 DM 核價"):(x.priceLabel||(Number.isFinite(x.cp)?priceText(x.cp):"請 DM 核價"))}</div>${shop?`<p class="ss-shop-stock">店內庫存：${offer(x)?.stock??0} 件</p>`:""}${houseBlocked(x)?`<p class="dim" data-house-shop-restriction>${escFeatureHTML(houseBlocked(x))}</p>`:""}<button data-buy="${x.id}"${(x.variantOnly||houseBlocked(x)|| (shop?(!offer(x)?.available||balance<offer(x).cp):(!Number.isFinite(x.cp)||balance<x.cp||(market&&!market.availability(x,shopFilter.tier).available))))?" disabled":""}>${x.marketKind==="magic"?"DM 核准後購買":"購買"}</button>${!x.variantOnly&&!houseBlocked(x)&&S.ruleset==="2024"&&(shop?!offer(x)?.available:!market.availability(x,shopFilter.tier).available||!Number.isFinite(x.cp))?`<button type="button" class="shop-order-btn" data-shop-order="${x.id}">特殊訂貨（不扣款）</button>`:""}${x.marketKind==="magic"?`<button type="button" class="shop-market-detail" data-market-detail="${escFeatureHTML(x.en)}" data-market-item-id="${escFeatureHTML(x.magicId)}" aria-haspopup="dialog" aria-expanded="false">查閱完整規則</button>`:""}</div>`).join("")||`<div class="shop-item">找不到符合條件的裝備。</div>`}</div>
  <p class="dim" style="margin-top:14px">一般裝備參考 2024 玩家手冊；魔法物品參考 2024 地下城主指南。魔法物品顯示官方參考價，成交及可否購買仍由 DM 核准；未選基底與特殊材料另核。</p>`;
  $("shopQ").oninput=e=>{shopFilter.q=e.target.value;if(liveSearchIsComposing("shopQ",e))return;scheduleSearchRender("shopQ",renderShop)};root.querySelectorAll("[data-shop-cat]").forEach(b=>b.onclick=()=>{shopFilter.cat=b.dataset.shopCat;renderShop()});
  root.querySelectorAll("[data-shop-tier]").forEach(b=>b.onclick=()=>{shopFilter.tier=b.dataset.shopTier;renderShop()});const check=$("shopShowAll");if(check)check.onchange=e=>{shopFilter.showAll=e.target.checked;renderShop()};
- root.querySelectorAll("[data-market-detail]").forEach(b=>b.onclick=()=>{if(typeof itemRefState==="undefined")return;itemRefState.q=b.dataset.marketDetail;itemRefState.rarity="all";itemRefState.attune="all";refTab="item";go(13);renderRef()});
+
  root.querySelectorAll("[data-house-sell]").forEach(b=>b.onclick=()=>{
   if(!houseP0Enabled()||!houseP0CanRoll())return;
   const item=all.find(x=>x.id===b.dataset.houseSell),trading=window.ShopTrading5R;
@@ -11158,6 +11162,9 @@ function positionRulePopover(tip,target){
 function closeRulePopover(type,force=false){
  if(!force&&rulePopoverState.pinnedType===type)return;
  const tip=document.getElementById(type==="spell"?"spellTip":"featureTip");if(!tip)return;
+ if(type==="feature"&&tip.hasAttribute("data-magic-item-popup")){
+   rulePopoverState.trigger?.setAttribute("aria-expanded","false");tip.removeAttribute("data-magic-item-popup");
+ }
  tip.style.display="none";tip.classList.remove("rule-popover-pinned");tip.setAttribute("aria-hidden","true");
  if(rulePopoverState.pinnedType===type){rulePopoverState.pinnedType="";rulePopoverState.trigger=null}
 }
@@ -11280,6 +11287,22 @@ function placeFeatureTip(target,pin=false){
  if(pin){rulePopoverState.pinnedType="feature";rulePopoverState.trigger=target}else if(!rulePopoverState.pinnedType)rulePopoverState.trigger=target;
  return true;
 }
+function placeMagicItemTip(target){
+ const id=target?.dataset?.marketItemId,html=typeof prMagicItemPopoverHTML==="function"?prMagicItemPopoverHTML(id):"";
+ if(!html){toast("暫無此物品完整規則");return false}
+ closeAllRulePopovers();
+ featureTip.innerHTML=rulePopoverCloseButtonHTML()+html;
+ featureTip.setAttribute("data-magic-item-popup",id);featureTip.style.display="block";
+ featureTip.classList.add("rule-popover-pinned");featureTip.setAttribute("aria-hidden","false");
+ featureTip.setAttribute("aria-label",(target.dataset.marketDetail||"魔法物品")+" 完整規則");
+ target.setAttribute("aria-expanded","true");featureTip.scrollTop=0;positionRulePopover(featureTip,target);
+ rulePopoverState.pinnedType="feature";rulePopoverState.trigger=target;
+ return true;
+}
+function closeRulePopoverAndRestoreTrigger(){
+ const trigger=featureTip.hasAttribute("data-magic-item-popup")?rulePopoverState.trigger:null;
+ closeAllRulePopovers();if(trigger?.isConnected)trigger.focus({preventScroll:true});
+}
 function ruleTriggerInteractiveOwner(el){
  if(!el)return null;
  return el.closest("button,a[href],input,select,textarea,summary,[role='button']");
@@ -11328,7 +11351,13 @@ document.addEventListener("pointerup",e=>{
 },true);
 document.addEventListener("click",e=>{
  const close=e.target.closest?.("[data-rule-popover-close]");
- if(close){e.preventDefault();e.stopPropagation();closeAllRulePopovers();return}
+ if(close){e.preventDefault();e.stopPropagation();closeRulePopoverAndRestoreTrigger();return}
+ const item=e.target.closest?.("button[data-market-item-id]");
+ if(item){
+   e.preventDefault();e.stopPropagation();
+   if(rulePopoverState.pinnedType==="feature"&&rulePopoverState.trigger===item)closeRulePopoverAndRestoreTrigger();else placeMagicItemTip(item);
+   return;
+ }
  const s=e.target.closest?.(".sref[data-sref]"),f=e.target.closest?.(".ft[data-tip]");
  // Touch pointerup owns the toggle; ignore its synthetic mouse click.
  if(s&&Date.now()<rulePopoverState.suppressSpellClickUntil){
@@ -11384,7 +11413,7 @@ document.addEventListener("focusout",e=>{
  if(e.target.closest?.(".ft[data-tip]"))closeRulePopover("feature",true);
 });
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"){if(rulePopoverState.pinnedType||spellTip.style.display==="block"||featureTip.style.display==="block"){e.preventDefault();closeAllRulePopovers()}return}
+ if(e.key==="Escape"){if(rulePopoverState.pinnedType||spellTip.style.display==="block"||featureTip.style.display==="block"){e.preventDefault();closeRulePopoverAndRestoreTrigger()}return}
  if(e.key!=="Enter"&&e.key!==" ")return;
  const s=e.target.closest?.(".sref[data-sref]"),f=e.target.closest?.(".ft[data-tip]");
  if(s&&!ruleTriggerKeyboardOwnsAction(s)){e.preventDefault();rulePopoverState.pinnedType==="spell"&&rulePopoverState.trigger===s?closeAllRulePopovers():showSpellTip(s,true);return}
