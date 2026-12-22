@@ -253,9 +253,10 @@ const officialUtilityGear52=Object.freeze([
  ["jug","陶壺","Jug","crafting","陶匠工具",4,"容量1加侖；由GM裁定。",2,"CP"],
  ...officialBarding52
 ]);
-// SRD pp.206–207,235–236: effects conferred directly, no spell preparation prerequisite.
+// SRD pp.206–207,235–236: direct effects, or explicit daily preparation for spell-casting items.
 const nativePotions52=Object.freeze([
  ["climbing","攀爬藥水","Climbing","common",20,25,"飲用後1小時攀爬速度等於速度，攀爬力量（運動）檢定具優勢；由GM裁定。"],
+ ["animal-friendship","化獸為友藥水","Animal Friendship","uncommon",40,100,"飲用後可施放 3 環版本的化獸為友（豁免 DC 13）；依原法術處理。","animal-friendship"],
  ["growth","成長藥水","Growth","uncommon",40,100,"飲用後獲得變巨效果10分鐘，無需專注；由GM裁定。"],
  ["water-breathing","水下呼吸藥水","Water Breathing","uncommon",40,100,"飲用後24小時可在水下呼吸；由GM裁定。"],
  ["clairvoyance","鷹眼術藥水","Clairvoyance","rare",200,1000,"飲用後獲得鷹眼術效果，依原法術持續時間，無需專注；由GM裁定。"],
@@ -305,7 +306,21 @@ const nativeWeapon52=Object.freeze([
  ["blowgun","吹箭筒","Blowgun",["木雕工具"],10,"GP"],
  ["whip","鞭","Whip",["皮匠工具"],2,"GP"],
  ["greatclub","巨棒","Greatclub",["木匠工具","木雕工具"],2,"SP"],
- ["quarterstaff","木杖","Quarterstaff",["木匠工具","木雕工具"],2,"SP"]
+ ["quarterstaff","木杖","Quarterstaff",["木匠工具","木雕工具"],2,"SP"],
+ ["handaxe","手斧","Handaxe",["鐵匠工具"],5,"GP"],
+ ["javelin","標槍","Javelin",["鐵匠工具"],5,"SP"],
+ ["mace","釘頭錘","Mace",["鐵匠工具"],5,"GP"],
+ ["light-crossbow","輕弩","Light Crossbow",["木雕工具"],25,"GP"],
+ ["shortbow","短弓","Shortbow",["木雕工具"],25,"GP"],
+ ["longsword","長劍","Longsword",["鐵匠工具"],15,"GP"],
+ ["morningstar","晨星","Morningstar",["鐵匠工具"],15,"GP"],
+ ["pike","長槍","Pike",["鐵匠工具"],5,"GP"],
+ ["rapier","刺劍","Rapier",["鐵匠工具"],25,"GP"],
+ ["scimitar","彎刀","Scimitar",["鐵匠工具"],25,"GP"],
+ ["trident","三叉戟","Trident",["鐵匠工具"],5,"GP"],
+ ["warhammer","戰錘","Warhammer",["鐵匠工具"],15,"GP"],
+ ["war-pick","戰鎬","War Pick",["鐵匠工具"],5,"GP"],
+ ["hand-crossbow","手弩","Hand Crossbow",["木雕工具"],75,"GP"]
 ]);
 // Existing ordinary shop IDs; no second inventory record for the same item.
 // SRD 5.2.1 equipment/tool tables and PHB 2024 Crafting Equipment.
@@ -314,26 +329,50 @@ const nativeShopGear52=Object.freeze([
  ["fine-clothes","精美服裝","Fine Clothes","g:精美服裝","織布工具",15,"GP","crafting","適合需要正式服飾的場合。"],
  ["costume","戲服","Costume","mkt:戲服","易容工具",5,"GP","crafting","假扮特定人物或類型的檢定具優勢；由 GM 裁定。"],
  ["hooded-lantern","罩燈","Hooded Lantern","g:罩燈","修補工具",5,"GP","crafting","燃料另備，照明依裝備規則。"],
- ["mirror","鏡子","Mirror","mkt:鏡子","修補工具",5,"GP","crafting","手持鏡子；用途由 GM 裁定。"],
+ ["mirror","鏡子","Mirror","mkt:鏡子","修補工具",5,"GP","crafting","手持鏡子可整理儀容、查看轉角或利用反光傳遞訊號。",true],
  ["bucket","水桶","Bucket","mkt:水桶","鐵匠工具",5,"CP","smithing","容器；由 GM 裁定容量與使用。"],
  ["lamp","油燈","Lamp","mkt:油燈","陶匠工具",5,"SP","crafting","燃料另備，照明依裝備規則。"],
- ["blanket","毛毯","Blanket","g:毛毯","織布工具",5,"SP","crafting","保暖用；不自動授予抗性。"],
- ["pouch","小袋","Pouch","mkt:小袋","皮匠工具",5,"SP","crafting","小型收納袋；容量由 GM 裁定。"],
+ ["blanket","毛毯","Blanket","g:毛毯","織布工具",5,"SP","crafting","裹著毛毯時，對抗極寒的豁免具優勢。",true],
+ ["pouch","小袋","Pouch","mkt:小袋","皮匠工具",5,"SP","crafting","最多容納 6 磅且體積不超過 1/5 立方呎。",true],
  ["component-pouch","材料包","Component Pouch","g:材料包","鍊金工具",25,"GP","alchemy","提供無標價且不消耗的施法材料；有標價或會消耗的材料另行確認。"],
- ["healers-kit","治療者工具包","Healer’s Kit","g:治療者工具包","草藥工具",5,"GP","alchemy","原規則10次用途；使用時依既有角色工具及 GM 裁定。"],
+ ["healers-kit","治療者工具包","Healer’s Kit","g:治療者工具包","草藥工具",5,"GP","alchemy","共 10 次；用物品動作消耗一次，可讓 0 HP 的昏迷生物穩定，無須感知（醫療）檢定。",true],
  ["rations","口糧（1 日）","Rations","g:口糧（1 日）","炊具",5,"SP","cooking","一日路糧，成品入包；不自動消耗。"],
  ["ball-bearings","滾珠袋","Ball Bearings","g:滾珠袋","鐵匠工具",10,"SP","smithing","散布後形成易滑區域；由 GM 依裝備規則判定。"],
  ["caltrops","鐵蒺藜袋","Caltrops","g:鐵蒺藜袋","鐵匠工具",10,"SP","smithing","散布後阻礙通行；由 GM 判定範圍與效果。"],
  ["chain","鐵鍊（10 呎）","Chain","g:鐵鍊（10 呎）","鐵匠工具",5,"GP","smithing","束縛或固定物品，依裝備規則與 GM 裁定。"],
- ["climbers-kit","攀爬工具","Climber’s Kit","g:攀爬工具","修鞋工具",25,"GP","crafting","攀登安全裝備，固定後依原規則限制移動與跌落。"],
- ["bedroll","睡袋","Bedroll","g:睡袋","織布工具",10,"SP","crafting","休息用寢具，不額外改變休息規則。"],
- ["bell","鈴鐺","Bell","mkt:鈴鐺","修補工具",10,"SP","crafting","可用於發出聲響。"],
+ ["climbers-kit","攀爬工具","Climber’s Kit","g:攀爬工具","修鞋工具",25,"GP","crafting","用物品動作固定自身；距固定點最大移動及墜落距離均為 25 呎。以附贈動作解除。",true],
+ ["bedroll","睡袋","Bedroll","g:睡袋","織布工具",10,"SP","crafting","容納一名小型或中型生物；在睡袋裡對抗極寒的豁免自動成功。",true],
+ ["bell","鈴鐺","Bell","mkt:鈴鐺","修補工具",10,"SP","crafting","以使用物品動作搖響，最遠 60 呎可聽見。",true],
  ["rope","麻繩（50 呎）","Rope","g:麻繩（50 呎）","織布工具",10,"SP","crafting","50 呎繩索；綁縛與攀爬依原裝備規則。"],
  ["hunting-trap","狩獵陷阱","Hunting Trap","mkt:狩獵陷阱","修補工具",5,"GP","crafting","架設與觸發依原裝備規則，由 GM 裁定。"],
- ["crossbow-bolt-case","弩矢匣","Crossbow Bolt Case","mkt:弩矢匣","皮匠工具",10,"SP","crafting","可收納弩矢；不附贈彈藥。"],
- ["map-scroll-case","地圖或卷軸筒","Map or Scroll Case","mkt:地圖或卷軸筒","皮匠工具",10,"SP","crafting","保護紙張及卷軸；不附贈卷軸。"],
- ["quiver","箭袋","Quiver","mkt:箭袋","皮匠工具",10,"SP","crafting","收納箭矢；不附贈彈藥。"],
- ["robe","長袍","Robe","mkt:長袍","織布工具",10,"SP","crafting","一般服飾，不提供護甲 AC。"]
+ ["crossbow-bolt-case","弩矢匣","Crossbow Bolt Case","mkt:弩矢匣","皮匠工具",10,"SP","crafting","最多收納 20 支弩矢；不附弩矢。",true],
+ ["map-scroll-case","地圖或卷軸筒","Map or Scroll Case","mkt:地圖或卷軸筒","皮匠工具",10,"SP","crafting","可收納最多 10 張紙或 5 張羊皮紙；不附紙張。",true],
+ ["quiver","箭袋","Quiver","mkt:箭袋","皮匠工具",10,"SP","crafting","最多收納 20 支箭；不附箭。",true],
+ ["robe","長袍","Robe","mkt:長袍","織布工具",10,"SP","crafting","一般服飾，不提供護甲 AC。"],
+ ["block-and-tackle","滑輪組","Block and Tackle","mkt:滑輪組","石匠工具",10,"SP","crafting","使用滑輪組可吊起平時舉重上限的 4 倍重量。",true],
+ ["iron-spikes","鐵釘（10 枚）","Iron Spikes","mkt:鐵釘（10 枚）","鐵匠工具",10,"SP","smithing","十枚為一組；作為冒險裝備使用。"],
+ ["vial","小玻璃瓶","Vial","mkt:小玻璃瓶","玻璃工工具",10,"SP","crafting","小型玻璃容器，不附贈任何藥劑。"],
+ ["parchment","羊皮紙","Parchment","mkt:羊皮紙","皮匠工具",10,"CP","crafting","每張可手寫約 250 字；不附墨水。",true],
+ ["signal-whistle","哨子","Signal Whistle","mkt:哨子","修補工具",5,"CP","crafting","以使用物品動作吹響，最遠 600 呎可聽見。",true],
+ ["tinderbox","火絨盒","Tinderbox","g:火絨盒","修補工具",5,"SP","crafting","遊戲內生火道具，依裝備規則使用。"],
+ ["map","地圖","Map","mkt:地圖","製圖工具",10,"SP","crafting","參照準確地圖，在該地區辨認方向的感知（求生）檢定 +5。",true],
+ ["net","網","Net","mkt:網","織布工具",10,"SP","crafting","遊戲內網具，依原裝備規則及 GM 裁定。"],
+ ["ladder","梯子","Ladder","mkt:梯子","木匠工具",10,"CP","crafting","高 10 呎；上下移動須攀爬，不會自動授予攀爬速度。",true],
+ ["pole","長桿","Pole","mkt:長桿","木匠工具",5,"CP","crafting","長 10 呎，可觸及 10 呎外物品；跳高或跳遠所需的力量（運動）檢定可藉長桿取得優勢。",true],
+ ["string","細繩","String","mkt:細繩","織布工具",10,"CP","crafting","一般探索用細繩，不具額外魔法效果。"],
+ // Nonmagical focus forms; staff variants retain the same native equipment ID and can enter the existing Quarterstaff weapon row.
+ ["arcane-focus-crystal","奧術法器（水晶）","Arcane Focus (Crystal)","mkt:奧術法器（水晶）",["珠寶工具","木雕工具"],10,"GP","crafting","術士、邪術師、法師可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["arcane-focus-orb","奧術法器（法球）","Arcane Focus (Orb)","mkt:奧術法器（法球）",["珠寶工具","木雕工具"],20,"GP","crafting","術士、邪術師、法師可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["arcane-focus-rod","奧術法器（權杖）","Arcane Focus (Rod)","mkt:奧術法器（權杖）",["珠寶工具","木雕工具"],10,"GP","crafting","術士、邪術師、法師可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["arcane-focus-wand","奧術法器（魔杖）","Arcane Focus (Wand)","mkt:奧術法器（魔杖）",["珠寶工具","木雕工具"],10,"GP","crafting","術士、邪術師、法師可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["druidic-focus-mistletoe","德魯伊法器（槲寄生）","Druidic Focus (Sprig of Mistletoe)","mkt:德魯伊法器（槲寄生）",["繪畫工具","木雕工具"],10,"SP","crafting","德魯伊、遊俠可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["druidic-focus-yew-wand","德魯伊法器（紫杉魔杖）","Druidic Focus (Yew Wand)","mkt:德魯伊法器（紫杉魔杖）",["繪畫工具","木雕工具"],10,"GP","crafting","德魯伊、遊俠可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["holy-symbol-amulet","聖徽（護符）","Holy Symbol (Amulet)","mkt:聖徽（護符）",["珠寶工具","繪畫工具"],5,"GP","crafting","牧師、聖武士可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["holy-symbol-emblem","聖徽（徽記）","Holy Symbol (Emblem)","mkt:聖徽（徽記）",["珠寶工具","繪畫工具"],5,"GP","crafting","牧師、聖武士可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["holy-symbol-reliquary","聖徽（聖物匣）","Holy Symbol (Reliquary)","mkt:聖徽（聖物匣）",["珠寶工具","繪畫工具"],5,"GP","crafting","牧師、聖武士可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
+ ["arcane-focus-staff","奧術法器（長棍）","Arcane Focus (Staff)","mkt:奧術法器（長棍）",["珠寶工具","木雕工具"],5,"GP","crafting","術士、邪術師、法師可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
+ ["druidic-focus-staff","德魯伊法器（木杖）","Druidic Focus (Wooden Staff)","mkt:德魯伊法器（木杖）",["繪畫工具","木雕工具"],5,"GP","crafting","德魯伊、遊俠可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
+ ["perfume","香水","Perfume","mkt:香水","鍊金工具",5,"GP","alchemy","一瓶 4 盎司。塗抹自身後 1 小時內，影響 5 呎內冷漠類人生物的魅力（說服）檢定具優勢；由 GM 裁定。",true]
 ]);
 const coinToGp52=Object.freeze({GP:1,SP:10,CP:100});
 const professionOfficialMaterials=Object.freeze([
@@ -342,17 +381,17 @@ const professionOfficialMaterials=Object.freeze([
  ...officialUtilityGear52.map(([slug,name,,,,,,price=2,coin="GP"])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+price/2+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:price/({GP:2,SP:20,CP:200}[coin]),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeShopGear52.map(([slug,name,,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,,,,price])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
- ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+price/2+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:price/(coin==="SP"?20:2),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
+ ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativePotions52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52("potion-of-"+slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52}))
 ]);
 const professionOfficialRecipes=Object.freeze([
  Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",english:"Potion of Healing",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"以附贈動作飲用，恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef}),
  Object.freeze({id:"srd52.antitoxin",name:"解毒劑",english:"Antitoxin",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:40,output:Object.freeze({kind:"custom",name:"解毒劑",quantity:1,weightLb:0,notes:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。"}),effect:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢",tools:Object.freeze(["草藥工具","釀酒工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[1].id,quantity:1})]),sourceRef:officialCraftRef}),
  ...officialUtilityGear52.map(([slug,name,english,profession,tool,weightLb,effect,price=2,coin="GP"])=>Object.freeze({id:"srd52."+slug,name,english,category:slug.startsWith("barding-")?"防具":"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/({GP:10,SP:100,CP:1000}[coin])),output:Object.freeze({kind:"custom",name,quantity:1,weightLb,notes:effect}),effect,tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialEquipmentCraftRef52(slug)})),
- ...nativeShopGear52.map(([slug,name,english,itemId,tool,price,coin,profession,effect])=>Object.freeze({id:"srd52."+slug,name,english,category:"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/coinToGp52[coin]/10),output:Object.freeze({kind:"equipment",id:itemId,name,quantity:1}),effect,tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
+ ...nativeShopGear52.map(([slug,name,english,itemId,tool,price,coin,profession,effect,showUseInShop])=>Object.freeze({id:"srd52."+slug,name,english,category:"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/coinToGp52[coin]/10),output:Object.freeze({kind:"equipment",id:itemId,name,quantity:1}),effect,...(showUseInShop?{showUseInShop:true}:{}),tools:Object.freeze([tool].flat()),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,english,canonical,tool,price])=>Object.freeze({id:"srd52."+slug,name,english,category:"防具",profession:"smithing",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/10),output:Object.freeze({kind:"equipment",id:"a:"+canonical,name,quantity:1}),effect:"成品加入原有裝備欄；穿戴後依角色原護甲計算規則更新 AC。",tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativeWeapon52.map(([slug,name,english,tools,price,coin])=>Object.freeze({id:"srd52."+slug,name,english,category:"武器",profession:tools.includes("鐵匠工具")?"smithing":"crafting",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/(coin==="SP"?100:10)),output:Object.freeze({kind:"equipment",id:"w:"+name,name,quantity:1}),effect:"成品加入原有裝備欄；裝備後沿用角色原本的武器數值及擲骰規則。",tools:Object.freeze(tools),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
- ...nativePotions52.map(([slug,name,english,rarity,hours,cost,effect])=>Object.freeze({id:"srd52.potion-of-"+slug,name,english:"Potion of "+english,category:"藥水與藥劑",profession:"alchemy",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"potion-of-"+slug+"|xdmg",name,quantity:1}),effect,tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("potion-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52}))
+ ...nativePotions52.map(([slug,name,english,rarity,hours,cost,effect,requiredPreparedSpell])=>Object.freeze({id:"srd52.potion-of-"+slug,name,english:"Potion of "+english,category:"藥水與藥劑",profession:"alchemy",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"potion-of-"+slug+"|xdmg",name,quantity:1}),effect,...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("potion-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52}))
 ]);
 // Compendium coverage can expand without granting a craftable runtime output.
  // SRD 5.2.1 pp. 91–95: even listed prices only; avoid ambiguous precision for rounded odd amounts.
@@ -460,7 +499,7 @@ const professionHouseRecipes=Object.freeze([
  houseRecipe("potion-cold-resistance","抗寒藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["frostgrass",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有寒冷傷害抗性","potion-of-cold-resistance|xdmg"),
  houseRecipe("potion-lightning-resistance","抗電藥水","alchemy","uncommon",24,ALC,[["quartz",3],["quicksilver",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有閃電傷害抗性","potion-of-lightning-resistance|xdmg"),
  houseRecipe("potion-poison-resistance","抗毒藥水","alchemy","uncommon",24,ALC,[["wormwood",3],["marigold",2],["classic-wow.item.3371",1]],"飲用後 1 小時具有毒素傷害抗性","potion-of-poison-resistance|xdmg"),
- houseRecipe("potion-animal-friendship","動物友誼藥水","alchemy","uncommon",24,ALC,[["wildberry",4],["honey",1],["classic-wow.item.3371",1]],"飲用後 1 小時可對 30 呎內一隻野獸施放動物友誼（豁免 DC 13）","potion-of-animal-friendship|xdmg"),
+ houseRecipe("potion-animal-friendship","動物友誼藥水","alchemy","uncommon",24,ALC,[["wildberry",4],["honey",1],["classic-wow.item.3371",1]],"飲用後可施放 3 環版本的化獸為友（豁免 DC 13）；依原法術處理","potion-of-animal-friendship|xdmg"),
  houseRecipe("philter-of-love","愛情靈藥","alchemy","uncommon",40,ALC,[["starflower",2],["honey",2],["classic-wow.item.3371",1]],"飲用者 1 小時內魅惑於飲用後第一眼看到的生物（若該生物屬於其可能受吸引的物種與性別）","philter-of-love|xdmg"),
  houseRecipe("oil-of-slipperiness","滑溜油","alchemy","uncommon",24,ALC,[["oil",3],["shadowshroom",2],["classic-wow.item.3371",1]],"塗抹需 10 分鐘；8 小時內等同對自己施放行動自如，或塗在 10 呎見方地面形成油膩術效果 8 小時","oil-of-slipperiness|xdmg"),
  houseRecipe("dust-of-disappearance","消失之塵","alchemy","uncommon",40,ALC,[["shadowshroom",3],["arcanedust",2]],"以動作撒出，自己與 10 呎內生物隱形 2d4 分鐘（攻擊或施法結束）","dust-of-disappearance|xdmg"),
@@ -646,7 +685,7 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
   if(x.mode==="official")return true;
   if(x.mode==="trial"&&!house)return false;
   return !!capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession));
- }).map(x=>({id:x.id,name:x.name,english:x.english||null,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,mode:x.mode||null,sourceLabel:x.sourceLabel||null,sourceRef:x.sourceRef||null,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],skills:Array.isArray(x.skills)?[...x.skills]:[],output:x.output?{...x.output}:null,ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
+ }).map(x=>({id:x.id,name:x.name,english:x.english||null,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,mode:x.mode||null,sourceLabel:x.sourceLabel||null,sourceRef:x.sourceRef||null,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],skills:Array.isArray(x.skills)?[...x.skills]:[],...(x.requiredPreparedSpell?{requiredPreparedSpell:x.requiredPreparedSpell}:{}),output:x.output?{...x.output}:null,ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
  const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
  return {ok:true,recipes:visible,materials:projected,professionTiers};
 }
@@ -656,7 +695,7 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
  * Official: the player confirms the completed work hours only. Materials are
  * deducted atomically in the returned gear; the caller adds the output to
  * gear.magicItems and must discard this plan if that cannot be stored. */
-function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,skillProficiencies,toolProficiencies,heldTools,gmConfirmed,timeConfirmed,completedHours}={}){
+function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,skillProficiencies,toolProficiencies,heldTools,gmConfirmed,timeConfirmed,completedHours,preparedSpellIds,preparedDaysConfirmed}={}){
  const fail=reason=>({ok:false,reason});
  if(!validateProfessionGear(gear)||!gear)return fail("invalid-gear");
  const catalog=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionRecipes,materials:professionMaterials});
@@ -667,8 +706,10 @@ function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBo
  if(recipe.skills.length&&(!Array.isArray(skillProficiencies)||!recipe.skills.every(x=>skillProficiencies.includes(x))))return fail("skill-required");
  if(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t)))return fail("tool-required");
  if(professionRecipeMissing(gear,recipe).length)return fail("materials-required");
+ if(recipe.requiredPreparedSpell&&(!Array.isArray(preparedSpellIds)||!preparedSpellIds.includes(recipe.requiredPreparedSpell)))return fail("prepared-spell-required");
  const confirmed=recipe.mode==="trial"?gmConfirmed===true:timeConfirmed===true;
  if(!confirmed||!Number.isFinite(completedHours)||completedHours<recipe.hours)return fail(recipe.mode==="trial"?"gm-time-confirmation-required":"time-confirmation-required");
+ if(recipe.requiredPreparedSpell&&preparedDaysConfirmed!==true)return fail("prepared-days-confirmation-required");
  let next=gear;
  for(const input of recipe.ingredients){next=adjustProfessionMaterial(next,input.id,-input.quantity);if(!next)return fail("materials-required")}
  return {ok:true,gear:next,outputId:output.id||null,quantity:output.quantity,output:{...output},mode:recipe.mode};
@@ -691,7 +732,7 @@ function updateProfessionWork(args,action){
  const plan=planProfessionCraft({...args,gmConfirmed:false,timeConfirmed:false,completedHours:0});
  if(!["gm-time-confirmation-required","time-confirmation-required"].includes(plan.reason))return null;
  if(action==="start"){if(old!==undefined)return null;jobs[recipeId]=0}
- else if(action==="hour"||action==="hours"){const n=action==="hour"?1:args.loggedHours;if(old===undefined||!Number.isSafeInteger(n)||n<1||n>recipe.hours-old)return null;jobs[recipeId]=old+n}
+ else if(action==="hour"||action==="hours"){const n=action==="hour"?1:args.loggedHours;if(old===undefined||!Number.isSafeInteger(n)||n<1||n>recipe.hours-old||recipe.requiredPreparedSpell&&args.preparedDaysConfirmed!==true)return null;jobs[recipeId]=old+n}
  else return null;
  return {...gear,professionWork24:jobs};
 }

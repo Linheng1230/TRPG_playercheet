@@ -28,6 +28,24 @@ assert.equal(m.quote(byId("blackrazor")).cp,null);
 assert.equal(m.extraGear().find(x=>x.n==="戰馬").cp,40000);
 assert.equal(m.extraGear().find(x=>x.n==="騾").cp,800);
 assert.equal(m.extraGear().find(x=>x.n==="雪橇").cp,2000);
+// PHB 2024 bundles are a single shop ID; contents are for preview, not independently granted.
+const bundles=[
+ ["外交官套組",3900,["箱子","精美服裝","墨水","墨水筆×5","油燈","卷軸筒×2","油×4","紙×5","羊皮紙×5","香水","火絨盒"]],
+ ["地城探索者套組",1200,["背包","鐵蒺藜袋","撬棍","油×2","口糧10日","麻繩","火絨盒","火把×10","水袋"]],
+ ["藝人套組",4000,["背包","睡袋","鈴鐺","牛眼提燈","戲服×3","鏡子","油×8","口糧9日","火絨盒","水袋"]],
+ ["探索套組",1000,["背包","睡袋","油×2","口糧10日","麻繩","火絨盒","火把×10","水袋"]],
+ ["學者套組",4000,["背包","書籍","墨水","墨水筆","油燈","油×10","羊皮紙×10","火絨盒"]],
+ ["牧師套組",3300,["背包","毛毯","聖水","油燈","口糧7日","長袍","火絨盒"]],
+ ["竊賊套組",1600,["背包","滾珠袋","鈴鐺","蠟燭×10","撬棍","罩燈","油×7","口糧5日","麻繩","火絨盒","水袋"]]
+];
+for(const [name,cp,items] of bundles){
+ const row=m.extraGear().find(x=>x.n===name);
+ assert.equal(row.cp,cp);assert.equal(row.id,"mkt:"+name);
+ assert.equal(row.note,"內含："+items.join("、")+"。以整組入包，未拆成個別物品。");
+}
+assert.match(m.extraGear().find(x=>x.n==="書籍").note,/正確.*\+5.*奧秘.*歷史.*自然.*宗教/);
+assert.match(m.extraGear().find(x=>x.n==="麻袋").note,/30 磅.*1 立方呎/);
+
 // Official equipment table: previously omitted ordinary adventuring goods.
 for(const [name,cp] of [["木桶",200],["滑輪組",100],["書籍",2500],["水桶",5],["竊賊套組",1600],["弩矢匣",100],["地圖或卷軸筒",100],["箱子",500],["戲服",500],["扁瓶",2],["陶壺",2],["油燈",50],["放大鏡",10000],["手銬",200],["長桿",5],["小袋",50],["箭袋",100],["長袍",100],["麻袋",1],["鐵釘（10 枚）",100],["細繩",10],["小玻璃瓶",100],["吹箭針（50 支）",100]]){
  assert.equal(m.extraGear().find(x=>x.n===name)?.cp,cp,name+" missing or wrong SRD price");

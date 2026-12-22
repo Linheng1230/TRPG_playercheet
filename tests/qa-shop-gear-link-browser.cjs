@@ -49,6 +49,33 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    actual=await page.evaluate(()=>ShopGearLink5R.exportMounts(S));
    assert.equal(actual.length,1,"Refund must remove one mount instance");
    assert.equal(actual[0].nickname,"雷霆","Refund should retain the mounted named horse");
+   // A purchased 2024 arcane or druidic staff is simultaneously a normal
+   // Quarterstaff and a focus, but never two objects in the backpack.
+   await page.locator('[data-shop-cat="冒險用品"]').click();
+   const staffIds=["mkt:奧術法器（長棍）","mkt:德魯伊法器（木杖）"];
+   await page.evaluate(()=>{shopFilter.q="法器";shopFilter.showAll=true;renderShop()});
+   const beforeStaff=await page.evaluate(()=>({money:moneyCp(),lb:MagicItemImport5R.normalWeightSummary(S).knownLb,weapon:S.gear.weapons.length}));
+   for(const id of staffIds)await page.locator('[data-buy="'+id+'"]').click();
+   await page.evaluate(()=>go(7));
+   for(const id of staffIds)await page.locator('#finalSheet [data-sgl-equip="'+id+'"]').click();
+   const staff=await page.evaluate(ids=>{
+    const bag=MagicItemImport5R.normalWeightSummary(S);
+    return {money:moneyCp(),lb:bag.knownLb,weapon:S.gear.weapons.length,linked:ids.map(id=>S.gear.shopEquipped[id]),weights:ids.map(id=>bag.rows.find(r=>r.key==="buy:"+id)?.weightLb),held:bag.rows.filter(r=>r.key==="held:木杖").length,attack:weaponLine("木杖").w[2],vers:weaponLine("木杖").vers,staffProf:weaponLine("木杖").prof};
+   },staffIds);
+   // Coins also weigh 1/50 pound each; compare against the actual coin delta,
+   // not total weight before/after purchase (number of denominations changes).
+   assert.equal(staff.money,beforeStaff.money-1000);
+   assert.equal(staff.weapon,beforeStaff.weapon+2);assert.deepEqual(staff.linked,[1,1]);assert.deepEqual(staff.weights,[4,4]);assert.equal(staff.held,0);
+   assert.equal(staff.attack,"1d6 鈍擊");assert.match(staff.vers,/1d8/);assert.equal(staff.staffProf,true);
+   const staffSave=await page.evaluate(()=>serialize());await page.evaluate(v=>deserialize(v),staffSave);
+   assert.deepEqual(await page.evaluate(ids=>ids.map(id=>S.gear.shopEquipped[id]),staffIds),[1,1]);
+   await page.evaluate(()=>go(10));
+   await page.locator('[data-refund="'+staffIds[0]+'"]').click();
+   assert.deepEqual(await page.evaluate(ids=>({owned:ids.map(id=>S.gear.purchases[id]||0),linked:ids.map(id=>S.gear.shopEquipped[id]||0),weapon:S.gear.weapons.length}),staffIds),{owned:[0,1],linked:[0,1],weapon:beforeStaff.weapon+1});
+   await page.evaluate(()=>go(7));await page.locator('#finalSheet [data-sgl-unequip="'+staffIds[1]+'"]').click();
+   assert.equal(await page.evaluate(()=>S.gear.weapons.length),beforeStaff.weapon);
+   assert.equal(await page.evaluate(id=>S.gear.purchases[id],staffIds[1]),1);
+   console.log("PASS",width,"focus staff weapon equip, 4lb each once, save, independent refund/unequip");
    await page.evaluate(()=>go(7));
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
    assert(overflow<=2,"Viewport overflow "+width+": "+overflow);

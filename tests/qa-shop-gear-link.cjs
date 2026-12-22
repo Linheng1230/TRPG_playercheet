@@ -56,6 +56,28 @@ assert.equal(api.sync(saved).filter(x=>x.saddle).length,0,"Refunding saddle must
 const old={ruleset:"2024",gear:{purchases:{"mkt:戰馬":1,"w:匕首":1},weapons:["匕首"],armor:""}};
 api.sync(old);assert.equal(old.gear.shopEquipped["w:匕首"],1,"Legacy weapon purchase must migrate");
 old.gear.purchases["w:匕首"]=0;api.onRefund(old,{id:"w:匕首",n:"匕首",cat:"武器"});assert.equal(old.gear.weapons.length,0);
+// 2024 focus staves are also Quarterstaffs; do not duplicate purchases or
+// consume a different staff's link when a particular copy is removed.
+const arc="mkt:奧術法器（長棍）",dru="mkt:德魯伊法器（木杖）",ordinary="w:木杖";
+const staves={ruleset:"2024",gear:{purchases:{[arc]:1,[dru]:1,[ordinary]:1},weapons:["木杖"],shopEquipped:{}}};
+assert(api.renderGear(staves).includes('data-sgl-equip="'+arc+'"'),"Arcane staff weapon action absent");
+assert(api.renderGear(staves).includes('data-sgl-equip="'+dru+'"'),"Druidic staff weapon action absent");
+for(const id of [arc,dru,ordinary]){
+ assert(api.equip(staves,id),id);assert.equal(api.equip(staves,id),false,id);
+}
+assert.equal(staves.gear.weapons.length,4);
+const roundtrip=JSON.parse(JSON.stringify(staves));api.sync(roundtrip);
+assert.equal(roundtrip.gear.shopEquipped[arc],1);assert.equal(roundtrip.gear.shopEquipped[dru],1);assert.equal(roundtrip.gear.shopEquipped[ordinary],1);
+delete roundtrip.gear.purchases[arc];api.onRefund(roundtrip,{id:arc,n:arc.slice(4),cat:"冒險用品"});
+assert.equal(roundtrip.gear.weapons.length,3);assert.equal(roundtrip.gear.shopEquipped[arc],undefined);
+assert.equal(roundtrip.gear.shopEquipped[dru],1);assert.equal(roundtrip.gear.shopEquipped[ordinary],1);
+assert(api.unequip(roundtrip,dru));assert.equal(roundtrip.gear.weapons.length,2);
+assert.equal(roundtrip.gear.purchases[dru],1);assert.equal(roundtrip.gear.shopEquipped[ordinary],1);
+api.sync(roundtrip);assert.equal(roundtrip.gear.shopEquipped[dru],undefined);
+const noLegacyLink={ruleset:"2024",gear:{purchases:{[arc]:1},weapons:["木杖"]}};api.sync(noLegacyLink);
+assert.equal(noLegacyLink.gear.shopEquipped[arc],undefined,"do not infer old staff was a purchased focus");
+const inconsistent={ruleset:"2024",gear:{purchases:{[arc]:1,[dru]:1,[ordinary]:1},shopEquipped:{[arc]:1,[dru]:1,[ordinary]:1},weapons:["木杖"]}};
+api.sync(inconsistent);assert.equal(Object.values(inconsistent.gear.shopEquipped).reduce((a,b)=>a+b,0),1,"one weapon row cannot represent three purchases");
 const s14={ruleset:"2014",gear:{purchases:{"mkt:戰馬":1},weapons:[],armor:""}};
 assert.equal(api.renderMounts(s14),"","2014 rules must remain separate");
 const html=src("index.html"),creature=src("assets/creature-import-5r.js"),play=src("assets/play-status-creatures-5r.js"),pdf=src("assets/character-sheet-export.js"),xlsx=src("assets/character-sheet-xlsx-export.js");

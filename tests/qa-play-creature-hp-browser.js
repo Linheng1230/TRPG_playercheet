@@ -189,7 +189,7 @@ async function checkWildShapePlayerPath(browser,width){
    await page.goto(target.href,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>window.PlayStatusCreatures5R&&window.ShopGearLink5R&&typeof go==="function");
    const loaded=await page.evaluate(()=>[...document.scripts].map(x=>x.src).filter(Boolean));
-   for(const [asset,version] of [["creature-import-5r.js","20261221-wildshape-ref-v1"],["play-status-creatures-5r.js","20261221-wildshape-ref-v1"],["shop-gear-link-5r.js","20261221-crafted-armor"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
+   for(const [asset,version] of [["creature-import-5r.js","20261221-wildshape-ref-v1"],["play-status-creatures-5r.js","20261221-wildshape-ref-v1"],["shop-gear-link-5r.js","20261222-focus-staff-equip"],["warlock-familiar-5r.js","20261205-creature-sheet-parity-v1"]]){
     assert(loaded.some(src=>src.includes("/assets/"+asset+"?v="+version)),"Expected versioned creature asset: "+asset);
    }
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible"});

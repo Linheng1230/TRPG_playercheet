@@ -10,6 +10,34 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.goto(URL,{waitUntil:"networkidle"});
    await require("./enter-expert-creator.cjs")(page);
    await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=2;S.classLevels={戰士:2};S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
+   // The reviewed 2024 use note is identical in the recipe and actual shop UI.
+   const useRows=await page.evaluate(()=>{
+    const rows=HouseRulesP0.professionOfficialRecipes.filter(r=>r.showUseInShop);
+    return rows.map(r=>({id:r.output.id,recipe:r.effect,shop:shopCatalog().find(x=>x.id===r.output.id)?.note}));
+   });
+   assert.equal(useRows.length,17);assert(useRows.every(r=>r.recipe===r.shop));
+   await page.locator('[data-shop-tier="metropolis"]').click();
+   await page.locator('[data-shop-cat="冒險用品"]').click();
+   for(const [q,id,pattern] of [["地圖","mkt:地圖",/求生.*\+5/],["睡袋","g:睡袋",/極寒.*自動成功/],["毛毯","g:毛毯",/極寒.*優勢/],["滑輪組","mkt:滑輪組",/4 倍/],["香水","mkt:香水",/1 小時.*5 呎.*冷漠.*說服.*優勢/],["梯子","mkt:梯子",/10 呎.*攀爬/]]){
+    await page.locator("#shopQ").fill(q);
+    const row=page.locator('[data-buy="'+id+'"]').locator("xpath=ancestor::div[contains(@class,'shop-item')]");
+    await row.waitFor({state:"visible"});assert.match(await row.locator(".sm").innerText(),pattern);
+   }
+   assert.equal(await page.evaluate(()=>{const old=S.ruleset;S.ruleset="2014";try{return shopCatalog().find(x=>x.id==="g:睡袋").note}finally{S.ruleset=old}}),"一般裝備");
+   await page.locator("#shopQ").fill("外交官套組");
+   const pack=page.locator('[data-buy="mkt:外交官套組"]');
+   const packRow=pack.locator("xpath=ancestor::div[contains(@class,'shop-item')]");
+   await pack.waitFor({state:"visible"});
+   assert.match(await packRow.locator(".sm").innerText(),/墨水筆×5.*油×4.*羊皮紙×5.*整組入包/);
+   const packBefore=await page.evaluate(()=>({money:moneyCp(),stock:JSON.stringify(S.gear.purchases)}));
+   await pack.click();
+   assert.deepEqual(await page.evaluate(()=>({money:moneyCp(),qty:S.gear.purchases["mkt:外交官套組"],receipt:S.gear.shopLedger.at(-1)?.cp,weight:MagicItemImport5R.normalWeightSummary(S).rows.find(r=>r.key==="buy:mkt:外交官套組")?.weightLb})),{money:packBefore.money-3900,qty:1,receipt:3900,weight:39});
+   await page.locator('[data-refund="mkt:外交官套組"]').click();
+   assert.equal(await page.evaluate(()=>moneyCp()),packBefore.money);
+   assert.equal(await page.evaluate(()=>S.gear.purchases["mkt:外交官套組"]||0),0);
+   await page.locator("#shopQ").fill("書籍");
+   assert.match(await page.locator('[data-buy="mkt:書籍"]').locator("xpath=ancestor::div[contains(@class,'shop-item')]").locator(".sm").innerText(),/\+5.*奧秘.*歷史.*自然.*宗教/);
+   await page.locator("#shopQ").fill("");
    assert.equal(await page.locator("[data-shop-tier]").count(),5);
    await page.locator('[data-shop-tier="village"]').click();
    await page.locator('[data-shop-cat="坐騎與交通"]').click();
@@ -72,6 +100,11 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.locator('[data-refund="magic:spell-scroll-level-1|xdmg"]').click();assert.equal(await page.evaluate(()=>moneyCp()),moneyBefore);
    const unknown=await page.evaluate(()=>{const item=shopCatalog().find(x=>x.id==="magic:shield-of-expression|xdmg");return shopPaidTotal(item.id,1,item);});
    assert.equal(unknown,null,"no inferred historical magic price");
+   assert.deepEqual(await page.evaluate(()=>({shop:shopCatalog().find(x=>x.id==="t:木匠工具").cp,ref:window.ZIZI_5R_TOOL_REFERENCE.tools.find(t=>t.zh==="木匠工具").price})),{shop:800,ref:"8 GP"},"2024 carpenter shop matches official tool reference");
+   const oldCarpenter=await page.evaluate(()=>{const i=shopCatalog().find(x=>x.id==="t:木匠工具");const old=S.gear.shopLedger;S.gear.shopLedger=[...old,{id:i.id,cp:1500}];const recorded=shopPaidTotal(i.id,1,i);S.gear.shopLedger=old;const unknown=shopPaidTotal(i.id,1,i);S.ruleset="2014";const legacy=shopCatalog().find(x=>x.id===i.id).cp;S.ruleset="2024";return {recorded,unknown,legacy}});assert.deepEqual(oldCarpenter,{recorded:1500,unknown:null,legacy:1500});
+   await page.evaluate(()=>go(10));await page.locator('[data-shop-cat="工具"]').click();await page.locator("#shopQ").fill("木匠工具");
+   const carpenter=page.locator('[data-buy="t:木匠工具"]');await carpenter.waitFor({state:"visible"});await page.locator("#shopQ").fill("木工工具");await carpenter.waitFor({state:"visible"});const cash=await page.evaluate(()=>moneyCp());await carpenter.click();assert.equal(await page.evaluate(()=>moneyCp()),cash-800);await page.locator('[data-refund="t:木匠工具"]').click();assert.equal(await page.evaluate(()=>moneyCp()),cash);
+
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="mkt:雪橇").cp),2000);
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:魯特琴").cp),3500);
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:一種樂器").cp),null);
