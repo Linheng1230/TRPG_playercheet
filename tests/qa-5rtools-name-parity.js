@@ -17,7 +17,15 @@ const {chromium}=require("playwright"),assert=require("assert");
   const weapons=WEAPONS.map(x=>displayName5R("weapons",x[1])).sort();
   const skills=SKILLS.map(x=>displayName5R("skills",x.n)).sort();
   const featWant=Object.values(canon.feats).map(x=>x.zh).sort();
-  const expansionCat=globalThis.ZIZI_EXPANSION_FEATS_2024||[];const expansion=expansionCat.map(x=>x.n).sort();const expansionOrigin=expansionCat.filter(x=>x.category==="origin").map(x=>x.n).sort();
+  // The original 60-row catalog is immutable. New source packs are integrated
+  // by the shared catalog API, not by mutating the prior snapshot.
+  const originalExpansion=globalThis.ZIZI_EXPANSION_FEATS_2024||[];
+  const expansionCat=globalThis.FeatExpansion2024.catalog();
+  const expansion=expansionCat.map(x=>x.n).sort();
+  const expansionOrigin=expansionCat.filter(x=>x.category==="origin").map(x=>x.n).sort();
+  const nativeOriginExtra=Object.keys(FEATS).filter(n=>!Object.hasOwn(ORIGIN_FEAT_IDENTIFIER_2024,n)).sort();
+  const nativeGenerals=GFEATS_2024.filter(x=>expansionCat.some(f=>f.id===x.id)).map(x=>[x.id,canonicalFeatName5R(x)]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const nativeBoons=BOONS.filter(x=>expansionCat.some(f=>f.id===x.id)).map(x=>[x.id,canonicalFeatName5R(x)]).sort((a,b)=>a[0].localeCompare(b[0]));
   const opt=Object.entries(canon.optionalFeatures);
   const activeWant=opt.filter(([,x])=>(x.featureType||[]).some(t=>t==="MM"||t==="EI")).map(([,x])=>x.zh).sort();
   const maneuverWant=opt.filter(([,x])=>(x.featureType||[]).includes("MV:B")).map(([,x])=>x.zh).sort();
@@ -27,7 +35,9 @@ const {chromium}=require("playwright"),assert=require("assert");
   const skillWant=Object.values(canon.skills).sort();
   return {
    counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
-   expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,
+   expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
+   originalExpansion:originalExpansion.map(f=>[f.id,f.n,f.category,f.source]),combinedExpansion:expansionCat.map(f=>[f.id,f.n,f.category,f.source]),
+   nativeGenerals,nativeBoons,
    diff:{
     classes:eq(classes,Object.values(canon.classes).sort()),
     backgrounds:eq(backgrounds,Object.values(canon.backgrounds).sort()),
@@ -39,7 +49,32 @@ const {chromium}=require("playwright"),assert=require("assert");
  });
  assert.deepEqual(errs,[]);
  for(const [k,d] of Object.entries(out.diff)){
-  if(k==="feats"){assert.deepEqual(d.missing,[],"feats canonical name missing");assert.deepEqual(d.extra,out.expansionExtra,"feats extra must exactly match expansion catalog (non-PHB, non-origin) names");assert.equal(out.counts.expansion,60,"expansion catalog must hold 60 feats");assert.equal(out.expansionOrigin.length,8,"expansion origin feats must be 8");}
+  if(k==="feats"){
+   assert.deepEqual(d.missing,[],"feats canonical name missing");
+   assert.deepEqual(d.extra,out.expansionExtra,"feats extra must exactly match all source catalog names (non-PHB, non-origin)");
+   assert.equal(out.counts.feats,142,"75 PHB names + 67 expansion general/boon names");
+   assert.equal(out.counts.expansion,87,"60 original + 27 newly reviewed expansions");
+   assert.equal(out.expansionOrigin.length,20,"8 prior + 12 additional expansion origin feats");
+   assert.deepEqual(out.nativeOriginExtra,out.expansionOrigin,"origin cards match all approved source identities");
+   const original=out.originalExpansion,combined=out.combinedExpansion;
+   assert.equal(original.length,60);
+   assert.equal(original.filter(x=>x[3]==="frhof-2025").length,34);
+   assert.equal(original.filter(x=>x[3]==="doki-v9.1").length,26);
+   assert.equal(original.filter(x=>x[2]==="origin").length,8);
+   assert.equal(new Set(combined.map(x=>x[0])).size,87,"duplicate expansion identity");
+   assert.deepEqual(combined.filter(x=>original.some(f=>f[0]===x[0])),original,"original 60 identities, names and categories preserved");
+   const extra=combined.filter(x=>!original.some(f=>f[0]===x[0]));
+   const reviewed=[
+    ["au-2026/arcane-artist","奧術藝術家","origin"],["au-2026/arcane-eloquence","奧術雄辯家","origin"],["au-2026/arcane-infiltrator","奧術滲透者","origin"],["au-2026/arcane-omens","奧術預兆","origin"],["au-2026/arcane-overload","奧術超載","origin"],["au-2026/arcane-safeguard","奧法庇護","origin"],["au-2026/arcane-undertaker","奧術送葬者","origin"],["au-2026/familiar-friend","魔寵之友","origin"],["au-2026/portal-jumper","傳送門躍遷者","origin"],["au-2026/transmuted-anatomy","變形者解剖學","origin"],
+    ["rthw-2026/survivor","生存者","origin"],["rthw-2026/sharp-eye","銳眼","origin"],
+    ["au-2026/abjuration-adept","防護專家","general"],["au-2026/conjuration-adept","咒法專家","general"],["au-2026/divination-adept","預言專家","general"],["au-2026/enchantment-adept","惑控專家","general"],["au-2026/evocation-adept","塑能專家","general"],["au-2026/illusion-adept","幻術專家","general"],["au-2026/necromancy-adept","死靈專家","general"],["au-2026/transmutation-adept","變化專家","general"],
+    ["au-2026/elemental-familiar","元素魔寵","general"],["au-2026/otherworldly-familiar","異界魔寵","general"],["au-2026/soothing-familiar","療癒魔寵","general"],["au-2026/warlike-familiar","戰爭魔寵","general"],["au-2026/magic-connoisseur","魔法行家","general"],["au-2026/spell-resistant","法術抗性","general"],["au-2026/spell-subterfuge","法術詭計","general"]
+   ];
+   const byId=(a,b)=>a[0].localeCompare(b[0]);
+   assert.deepEqual(extra.slice().sort(byId),reviewed.map(x=>[...x,x[0].split("/")[0]]).sort(byId),"exact approved AU/RTHW identities, translations, categories and source tags");
+   assert.deepEqual(out.nativeGenerals,combined.filter(f=>f[2]==="general").map(f=>f.slice(0,2)).sort(byId),"native general feat records");
+   assert.deepEqual(out.nativeBoons,combined.filter(f=>f[2]==="boon").map(f=>f.slice(0,2)).sort(byId),"native epic boon records");
+  }
   else assert.deepEqual(d,{missing:[],extra:[]},k+" canonical name mismatch");
  }
  console.log(JSON.stringify({pass:true,...out},null,2));await b.close();
