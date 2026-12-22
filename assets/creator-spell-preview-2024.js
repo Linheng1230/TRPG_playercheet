@@ -1,7 +1,7 @@
 /* 2024 Creator-only presentation. Canonical spell data and full tooltip stay untouched. */
 (function(g) {
 "use strict";
-const rows=new Map((g.SPELLS_2024_TUPLES||[]).map(r=>[r[0],r]));
+const rows=new Map((g.SPELLS_2024_RUNTIME_TUPLES||g.SPELLS_2024_TUPLES||[]).map(r=>[r[0],r]));
 function normalize(s){return String(s||"").replace(/\s+/g,"").replace(/＋/g,"+");}
 function action(time){
  const t=String(time||"").trim();

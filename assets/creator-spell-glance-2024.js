@@ -28,7 +28,7 @@
   // Readable selection snippets must not be sliced at an arbitrary character.
   // The full mechanical preview and canonical rule detail are never modified.
   const abilityNames = "(?:力量|敏捷|體質|智力|感知|魅力)";
-  const spellShorts = new Map((g.SPELLS_2024_TUPLES || []).map(row => [row[0], String(row[13] || "")]));
+  const spellShorts = new Map((g.SPELLS_2024_RUNTIME_TUPLES || g.SPELLS_2024_TUPLES || []).map(row => [row[0], String(row[13] || "")]));
   const comparable = value => String(value || "").replace(/[\s,，;；:.：。()（）]/gu, "");
   // The generic first-clause compressor can conceal essential conditions.
   // For five audited PHB2024 spells, prefer existing source-checked row[13]

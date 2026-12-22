@@ -4,7 +4,7 @@
  */
 (function(){
 "use strict";
-const rows=new Map((globalThis.SPELLS_2024_TUPLES||[]).map(r=>[r[0],r]));
+const rows=new Map((globalThis.SPELLS_2024_RUNTIME_TUPLES||globalThis.SPELLS_2024_TUPLES||[]).map(r=>[r[0],r]));
 const cache=new Map();
 const DICE=/\b\d+d\d+(?:\s*[+＋]\s*\d+)?\b/g;
 const SAVE=/(\u529b\u91cf|\u654f\u6377|\u9ad4\u8cea|\u667a\u529b|\u611f\u77e5|\u9b45\u529b)\s*\u8c41\u514d/g;

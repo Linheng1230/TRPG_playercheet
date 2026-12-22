@@ -9,6 +9,8 @@ const MAGIC_LISTS=Object.freeze(["牧師","德魯伊","法師"]);
 const normalize=x=>typeof x==="string"?x.normalize("NFKC").trim().replace(/\s+/g,""):"";
 function identity(name){
  const s=normalize(name);
+ const expansion=root.FeatExpansion2024?.byName(name);
+ if(expansion?.category==="origin"&&root.FeatExpansion2024.modeAllowed(expansion,{ruleset:"2024",house:true}))return {ok:true,id:expansion.id,key:expansion.id,repeatable:false};
  if(ONE_TIME.includes(s))return {ok:true,id:s,key:s,repeatable:false};
  if(s==="多才多藝")return {ok:true,id:s,key:s,repeatable:true};
  const m=/^法術新手\((牧師|德魯伊|法師)\)$/.exec(s);

@@ -21,7 +21,7 @@ const assert=require('assert'),{chromium}=require('playwright');
  assert.equal(out.before.str,1);
  assert.equal(out.after.str,1);
  assert.equal(out.base,out.score);
- assert.equal(out.legacyCount,52);assert.equal(out.reference,125); // 65 PHB + 60 expansion
+ assert.equal(out.legacyCount,52);assert.equal(out.reference,152); // 65 PHB + 60 expansion + 27 AU/RHW
  assert.deepStrictEqual(errors,[]);
  console.log(JSON.stringify({pass:true,originChoices:out.originDefs.length,extraChoiceGates:out.featChoiceCases.length,featStrengthBonus:out.before.str,jsonRoundtrip:true,legacyAliases:out.legacyCount,referenceEntries:out.reference}));
  }finally{await b.close()}
