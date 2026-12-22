@@ -32,8 +32,8 @@ for(const m of meta){
  const k=key4(m);
  const rule=rules[k];
  assert(typeof rule==="string" && rule.length>30,"Missing canonical 5RTools source "+k);
- assert(["one","wis","cha","con","pb2","superiority","level-plus-one","zealot-healing-dice"].includes(m[5]),"Unrecognized quantity "+k);
- assert(["short","short-one","long"].includes(m[6]),"Unrecognized recovery "+k);
+ assert(["one","wis","cha","con","pb2","superiority","level-plus-one","zealot-healing-dice","int","dex","phantom-trinkets"].includes(m[5]),"Unrecognized quantity "+k);
+ assert(["short","short-one","long","long-floor-two"].includes(m[6]),"Unrecognized recovery "+k);
  const prev=metadataSource.get(k)||[];
  assert(!prev.some(x=>x[4]===m[4]),"Duplicate tracker stable ID "+k+" "+m[4]);
  metadataSource.set(k,[...prev,m]);
@@ -42,7 +42,16 @@ for(const m of meta){
 const verifiedResourceContracts=[
  ["野蠻人","狂熱者之道","眾神戰士",3,"warrior-of-the-gods","zealot-healing-dice","long"],
  ["野蠻人","狂熱者之道","狂熱威儀",10,"zealous-presence","one","long"],
- ["野蠻人","狂熱者之道","超越死亡之怒",14,"rage-of-the-gods","one","long"]
+ ["野蠻人","狂熱者之道","超越死亡之怒",14,"rage-of-the-gods","one","long"],
+ // Expansion contracts independently audited against their reference rules.
+ ["戰士","奧術射手","奧術射擊",3,"au-archer-shot","int","short"],
+ ["法師","咒法系","善意傳送",3,"au-conjurer-transpose","int","long"],
+ ["法師","惑控系","催眠凝視",3,"au-enchanter-gaze","int","long"],
+ ["法師","變化系","強化變化",6,"au-trans-boost","int","long"],
+ ["法師","劍詠者","劍歌",3,"bladesong","int","long"],
+ ["遊蕩者","三神後裔","嗜血渴望",3,"bloodthirst","int","long"],
+ ["遊蕩者","鬼魅","墓園哀嚎",3,"rthw-phantom-wails","dex","long"],
+ ["遊蕩者","鬼魅","逝者信物",9,"rthw-phantom-soul-trinkets","phantom-trinkets","long-floor-two"]
 ];
 for(const m of verifiedResourceContracts){
  const k=key4(m), rows=metadataSource.get(k)||[];
