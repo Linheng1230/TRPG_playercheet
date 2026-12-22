@@ -9920,6 +9920,7 @@ function buildPlayStatusJumpNav(root){
  if(window.matchMedia("(max-width: 699px)").matches){
   add(root.querySelector("#psStats"),"先攻");
   add(saves,"豁免");
+  add(root.querySelector("#psCurrentConditions"),compact?"狀態":"目前狀態");
  }
  let next=0;
  // Build from currently rendered sections, so editions and character types never leave dead shortcuts.
