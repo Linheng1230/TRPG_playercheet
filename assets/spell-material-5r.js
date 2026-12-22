@@ -21,7 +21,7 @@
     "chromatic-orb": { label: "鑽石", costCp: 5000, consumed: false, detail: "一顆鑽石、價值至少 50 金幣（不消耗）" },
     "gentle-repose": { label: "銅幣", costCp: 2, consumed: true, coins: true, detail: "2 枚銅幣（會消耗）" }
   });
-  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection", "augury", "clairvoyance", "conjure-barrage", "true-strike"]);
+  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection", "augury", "clairvoyance", "conjure-barrage", "true-strike", "conjure-volley", "steel-wind-strike", "swift-quiver", "scrying", "contingency", "create-undead", "drawmijs-instant-summons", "find-the-path", "forbiddance", "magic-jar", "plane-shift", "project-image", "imprisonment"]);
   // SRD 5.2.1 named, single-material facts checked against the spell entry.
   // Alternatives, target-specific, and unresolved items stay manual.
   const VERIFIED_LABELS=Object.freeze({
