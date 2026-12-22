@@ -102,6 +102,38 @@ const stop=()=>new Promise(resolve=>server.close(resolve));
   assert(await page.evaluate(()=>Boolean(S.featSpells?.oghu?.c1)),"Feat cantrip not saved");
   report.feat=feat;
 
+  // Actual Magic Initiate (Wizard) upgrade selector: keep storage identity
+  // but present the same approved label as the rule card for every option.
+  const labels=await page.evaluate(()=>{
+   S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=3;
+   S.bg=BACKGROUNDS_2024.find(b=>b.feat==="法術新手(法師)");
+   S.spChoices.hFeat="法術新手(法師)";S.featSpells={};go(5);
+   const selects=[...document.querySelectorAll("#lvlBody select[data-fsk]")];
+   const opts=selects.flatMap(s=>[...s.options]).filter(o=>SPELLS.some(sp=>sp.n===o.value));
+   return {count:opts.length,wrong:opts.filter(o=>o.textContent!==spellDisplayZh2024(o.value)).map(o=>o.value),trueStrike:opts.find(o=>o.value==="克敵先擊")?.textContent};
+  });
+  assert(labels.count>20,"Wizard feat options missing");
+  assert.equal(labels.trueStrike,"克敵機先");
+  assert.deepStrictEqual(labels.wrong,[],"Upgrade spell options bypass canonical display");
+  const wizardChoice=page.locator("#lvlBody [data-fsp='oghu'] select[data-fsk='c1']");
+  await wizardChoice.selectOption("克敵先擊");
+  assert.equal(await page.evaluate(()=>S.featSpells.oghu.c1),"克敵先擊","Stored spell identity changed");
+  assert.equal(await wizardChoice.locator("option:checked").textContent(),"克敵機先");
+  assert.match(await page.locator("#lvlBody [data-fsp='oghu'] [data-upgrade-spell-selected]").first().innerText(),/克敵機先 True Strike/);
+  const allClasses=await page.evaluate(()=>{
+   const result=[];
+   for(const cls of ["牧師","德魯伊","法師"]){
+    S.spChoices.hFeat="法術新手("+cls+")";S.featSpells={};go(5);
+    const opts=[...document.querySelectorAll("#lvlBody [data-fsp='oghu'] select[data-fsk] option")].filter(o=>SPELLS.some(sp=>sp.n===o.value));
+    result.push({cls,count:opts.length,wrong:opts.filter(o=>o.textContent!==spellDisplayZh2024(o.value)).map(o=>o.value)});
+   }
+   return result;
+  });
+  assert(allClasses.every(x=>x.count>10&&!x.wrong.length),"Origin feats' cantrip and leveled spell labels");
+  report.canonicalLabels=labels.count;
+  report.labelPools=allClasses;
+
+
   const fixed=await page.evaluate(()=>{
    S.spChoices.hFeat="妖精之觸";S.featSpells={};go(5);
    const scope=document.querySelector("#lvlBody [data-fsp='oghu']");

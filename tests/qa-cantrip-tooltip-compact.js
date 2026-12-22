@@ -38,6 +38,11 @@ for(const [width,height] of [[1280,850],[390,844],[320,700]]){
     if(fullNode && (!fullNode.offsetParent || fullNode.closest("[hidden]")))
       failures.push(sp.n+": full rules not immediately visible");
   }
+  const trueStrike=SPELLS.find(sp=>sp.identifier==="true-strike");
+  const trueHTML=spellTipHTML(trueStrike.n);
+  if(!trueHTML.includes("武器攻擊（使用施法屬性）")||trueHTML.includes('class="ct-value">法術攻擊檢定'))failures.push("True Strike attack incorrectly classified");
+  if(!trueHTML.includes("熟練")||!trueHTML.includes("至少 1 銅幣")||!trueHTML.includes("不消耗")||!trueHTML.includes("不可用法器或材料包替代"))failures.push("True Strike material not clarified");
+  if(!/角色總等級.*2.*不重複計算/.test(featDesc("健壯")))failures.push("Tough total bonus ambiguous");
   spellTip.style.display="none";
   const testOther=SPELLS.find(x=>x.lv===1);
   const other=spellTipHTML(testOther.n);
