@@ -254,6 +254,7 @@ const officialUtilityGear52=Object.freeze([
  ...officialBarding52
 ]);
 // SRD pp.206–207,235–236: direct effects, or explicit daily preparation for spell-casting items.
+const nativePotionId52=slug=>/^(elixir-of-|oil-of-|philter-of-)/.test(slug)?slug:"potion-of-"+slug;
 const nativePotions52=Object.freeze([
  ["climbing","攀爬藥水","Climbing","common",20,25,"飲用後1小時攀爬速度等於速度，攀爬力量（運動）檢定具優勢；由GM裁定。"],
  ["animal-friendship","化獸為友藥水","Animal Friendship","uncommon",40,100,"飲用後可施放 3 環版本的化獸為友（豁免 DC 13）；依原法術處理。","animal-friendship"],
@@ -269,7 +270,33 @@ const nativePotions52=Object.freeze([
  ["flying","飛行藥水","Flying","veryRare",500,10000,"飲用後1小時獲得等同速度的飛行速度，可懸浮；效果結束時若仍在空中且無其他支撐則墜落。"],
  ["longevity","延壽藥水","Longevity","veryRare",500,10000,"飲用後生理年齡減少1d6+6年，最低13歲；之後每次飲用累積10%機率反而增加1d6+6年，由GM記錄裁定。"],
  ["speed","加速藥水","Speed","veryRare",500,10000,"飲用後獲得加速術效果1分鐘，無需專注，結束時無通常的倦怠效果。"],
- ["vitality","活力藥水","Vitality","veryRare",500,10000,"飲用後移除全部力竭及中毒狀態，24小時內花費生命骰恢復的生命值取最大；由GM裁定。"]
+ ["vitality","活力藥水","Vitality","veryRare",500,10000,"飲用後移除全部力竭及中毒狀態，24小時內花費生命骰恢復的生命值取最大；由GM裁定。"],
+ // SRD 5.2.1 pp.220,233–236: direct-effect consumables, fixed variant chosen by GM.
+ ["acid-resistance","強酸抗性藥水","Acid Resistance","uncommon",40,100,"飲用後對強酸傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["cold-resistance","寒冷抗性藥水","Cold Resistance","uncommon",40,100,"飲用後對寒冷傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["fire-resistance","火焰抗性藥水","Fire Resistance","uncommon",40,100,"飲用後對火焰傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["force-resistance","力場抗性藥水","Force Resistance","uncommon",40,100,"飲用後對力場傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["lightning-resistance","閃電抗性藥水","Lightning Resistance","uncommon",40,100,"飲用後對閃電傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["necrotic-resistance","暗蝕抗性藥水","Necrotic Resistance","uncommon",40,100,"飲用後對暗蝕傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["poison-resistance","毒素抗性藥水","Poison Resistance","uncommon",40,100,"飲用後對毒素傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["psychic-resistance","心靈抗性藥水","Psychic Resistance","uncommon",40,100,"飲用後對心靈傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["radiant-resistance","光耀抗性藥水","Radiant Resistance","uncommon",40,100,"飲用後對光耀傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["thunder-resistance","雷鳴抗性藥水","Thunder Resistance","uncommon",40,100,"飲用後對雷鳴傷害具抗性1小時；GM確認抗性種類。"] /* p.236 */,
+ ["hill-giant-strength","山丘巨人之力藥水","Hill Giant Strength","uncommon",40,100,"飲用後力量變為21，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["frost-giant-strength","霜巨人之力藥水","Frost Giant Strength","rare",200,1000,"飲用後力量變為23，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["stone-giant-strength","石巨人之力藥水","Stone Giant Strength","rare",200,1000,"飲用後力量變為23，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["fire-giant-strength","火巨人之力藥水","Fire Giant Strength","rare",200,1000,"飲用後力量變為25，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["cloud-giant-strength","雲巨人之力藥水","Cloud Giant Strength","veryRare",500,10000,"飲用後力量變為27，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["storm-giant-strength","風暴巨人之力藥水","Storm Giant Strength","legendary",1000,50000,"飲用後力量變為29，持續1小時；原力量等於或高於此值則無效果。"] /* p.235 */,
+ ["greater-healing","高等治療藥水","Greater Healing","uncommon",40,100,"飲用後恢復4d4＋4點生命值。"] /* p.236 */,
+ ["superior-healing","強效治療藥水","Superior Healing","rare",200,1000,"飲用後恢復8d4＋8點生命值。"] /* p.236 */,
+ ["supreme-healing","極效治療藥水","Supreme Healing","veryRare",500,10000,"飲用後恢復10d4＋20點生命值。"] /* p.236 */,
+ ["poison","劇毒藥水","Poison","uncommon",40,100,"飲下後4d6毒素傷害，體質豁免DC13失敗則中毒1小時；鑑定術可辨明真相，由GM裁定。"] /* p.236 */,
+ ["elixir-of-health","健康靈藥","Elixir of Health","rare",200,1000,"飲用後解除魔法疫病、目盲、耳聾、麻痺與中毒；由GM裁定。"] /* p.220 */,
+ ["oil-of-etherealness","以太化之油","Oil of Etherealness","rare",200,1000,"塗抹10分鐘後獲得以太化術效果1小時；一瓶適用中型或更小生物，體型每增一級多用一瓶。"] /* p.233 */,
+ ["oil-of-sharpness","銳鋒之油","Oil of Sharpness","veryRare",500,10000,"塗抹1分鐘，將一件造成揮砍或穿刺的非魔法近戰武器或20件非魔法彈藥轉為＋3武器／彈藥；由GM裁定。"] /* p.233 */,
+ ["oil-of-slipperiness","滑溜之油","Oil of Slipperiness","uncommon",40,100,"塗抹10分鐘後獲得行動自如術效果8小時；一瓶適用中型或更小生物，體型每增一級多用一瓶；或以魔法動作灑在10呎方形地面，產生油膩術效果8小時。"] /* p.233 */,
+ ["philter-of-love","迷情媚藥","Philter of Love","uncommon",40,100,"飲下後10分鐘內初次看到的生物使飲用者受魅惑1小時；由GM裁定。"] /* p.234 */
 ]);
 const potionCraftRef52=officialCraftRef.replace("#page=103","#page=207");
 // SRD 5.2.1 pp.207,238–239: nonconsumable fixed rings; spell-casting rings require daily preparation.
@@ -333,7 +360,30 @@ const nativeWondrous52=Object.freeze([
  ["gauntlets-of-ogre-power","食人魔力量護手","Gauntlets of Ogre Power","uncommon",80,200,"魔法手套"],
  ["goggles-of-night","夜視鏡","Goggles of Night","uncommon",80,200,"魔法飾品"],
  ["headband-of-intellect","智力頭帶","Headband of Intellect","uncommon",80,200,"魔法飾品"],
- ["rope-of-climbing","攀爬繩","Rope of Climbing","uncommon",80,200,"魔法工具"]
+ ["rope-of-climbing","攀爬繩","Rope of Climbing","uncommon",80,200,"魔法工具"],
+ // SRD 5.2.1 pp.212–253: fixed reusable wondrous items; item pages noted on each row.
+ ["bag-of-devouring","吞噬袋","Bag of Devouring","veryRare",1000,20000,"魔法容器"] /* p.212 */,
+ ["bracers-of-archery","射手護腕","Bracers of Archery","uncommon",80,200,"魔法護腕"] /* p.214 */,
+ ["broom-of-flying","飛天掃帚","Broom of Flying","uncommon",80,200,"魔法工具"] /* p.214 */,
+ ["cloak-of-invisibility","隱形斗篷","Cloak of Invisibility","legendary",2000,100000,"魔法斗篷"] /* p.215 */,
+ ["dimensional-shackles","次元鐐銬","Dimensional Shackles","rare",400,2000,"魔法工具"] /* p.218 */,
+ ["folding-boat","摺疊船","Folding Boat","rare",400,2000,"魔法工具"] /* p.223 */,
+ ["gem-of-brightness","光彩奪目寶石","Gem of Brightness","uncommon",80,200,"魔法飾品"] /* p.223 */,
+ ["lantern-of-revealing","顯像提燈","Lantern of Revealing","uncommon",80,200,"魔法工具"] /* p.228 */,
+ ["mantle-of-spell-resistance","法術抗性斗篷","Mantle of Spell Resistance","rare",400,2000,"魔法斗篷"] /* p.229 */,
+ ["mirror-of-life-trapping","攝心鏡","Mirror of Life Trapping","veryRare",1000,20000,"魔法工具"] /* p.230 */,
+ ["pearl-of-power","法力再生珍珠","Pearl of Power","uncommon",80,200,"魔法飾品"] /* p.234 */,
+ ["pipes-of-haunting","顫慄樂笙","Pipes of Haunting","uncommon",80,200,"魔法工具"] /* p.234 */,
+ ["pipes-of-the-sewers","喚鼠樂笙","Pipes of the Sewers","uncommon",80,200,"魔法工具"] /* p.234 */,
+ ["portable-hole","次元洞","Portable Hole","rare",400,2000,"魔法容器"] /* p.234 */,
+ ["robe-of-eyes","百眼法袍","Robe of Eyes","rare",400,2000,"魔法衣物"] /* p.240 */,
+ ["robe-of-scintillating-colors","虹光法袍","Robe of Scintillating Colors","veryRare",1000,20000,"魔法衣物"] /* p.240 */,
+ ["rope-of-entanglement","糾纏繩","Rope of Entanglement","rare",400,2000,"魔法工具"] /* p.242 */,
+ ["slippers-of-spider-climbing","蛛行便鞋","Slippers of Spider Climbing","uncommon",80,200,"魔法靴"] /* p.244 */,
+ ["stone-of-good-luck","吉運之石","Stone of Good Luck (Luckstone)","uncommon",80,200,"魔法飾品"] /* p.248 */,
+ ["wings-of-flying","飛翼斗篷","Wings of Flying","rare",400,2000,"魔法斗篷"] /* p.253 */,
+ ["talisman-of-the-sphere","法球護符","Talisman of the Sphere","legendary",2000,100000,"魔法飾品"] /* p.249 */,
+ ["gem-of-seeing","真視寶石","Gem of Seeing","rare",400,2000,"魔法飾品"] /* p.223 */
 ]);
 const utilityMaterialId52=slug=>"srd52.raw-materials."+slug;
 // SRD 5.2.1 pp.92–94,103; native armor ids remain the existing shop/equip keys.
@@ -445,7 +495,7 @@ const professionOfficialMaterials=Object.freeze([
  ...nativeShopGear52.map(([slug,name,,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,,,,price])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
- ...nativePotions52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52("potion-of-"+slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
+ ...nativePotions52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(nativePotionId52(slug)),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
  ...nativeRings52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52("ring-of-"+slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"，由 GM 確認類型；原料總價已包含，不額外扣款。":""),sourceRef:nativeResistanceRingGem52[slug]?officialCraftRef.replace("#page=103","#page=238"):potionCraftRef52})),
  ...nativeWondrous52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52}))
 ]);
@@ -456,7 +506,7 @@ const professionOfficialRecipes=Object.freeze([
  ...nativeShopGear52.map(([slug,name,english,itemId,tool,price,coin,profession,effect,showUseInShop])=>Object.freeze({id:"srd52."+slug,name,english,category:"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/coinToGp52[coin]/10),output:Object.freeze({kind:"equipment",id:itemId,name,quantity:1}),effect,...(showUseInShop?{showUseInShop:true}:{}),tools:Object.freeze([tool].flat()),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,english,canonical,tool,price])=>Object.freeze({id:"srd52."+slug,name,english,category:"防具",profession:"smithing",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/10),output:Object.freeze({kind:"equipment",id:"a:"+canonical,name,quantity:1}),effect:"成品加入原有裝備欄；穿戴後依角色原護甲計算規則更新 AC。",tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativeWeapon52.map(([slug,name,english,tools,price,coin])=>Object.freeze({id:"srd52."+slug,name,english,category:"武器",profession:tools.includes("鐵匠工具")?"smithing":"crafting",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/(coin==="SP"?100:10)),output:Object.freeze({kind:"equipment",id:"w:"+name,name,quantity:1}),effect:"成品加入原有裝備欄；裝備後沿用角色原本的武器數值及擲骰規則。",tools:Object.freeze(tools),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
- ...nativePotions52.map(([slug,name,english,rarity,hours,cost,effect,requiredPreparedSpell])=>Object.freeze({id:"srd52.potion-of-"+slug,name,english:"Potion of "+english,category:"藥水與藥劑",profession:"alchemy",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"potion-of-"+slug+"|xdmg",name,quantity:1}),effect,...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("potion-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52})),
+ ...nativePotions52.map(([slug,name,english,rarity,hours,cost,effect,requiredPreparedSpell])=>Object.freeze({id:"srd52."+nativePotionId52(slug),name,english:nativePotionId52(slug)===slug?english:"Potion of "+english,category:"藥水與藥劑",profession:"alchemy",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:nativePotionId52(slug)+"|xdmg",name,quantity:1}),effect,...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(nativePotionId52(slug)),quantity:1})]),sourceRef:potionCraftRef52})),
  ...nativeRings52.map(([slug,name,english,rarity,hours,cost,requiredPreparedSpell])=>Object.freeze({id:"srd52.ring-of-"+slug,name,english:"Ring of "+english,category:"魔法戒指",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"ring-of-"+slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"；由 GM 確認成品抗性種類。":"")+(requiredPreparedSpell?"每個製作日須準備此戒指可施放的法術。":""),...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["珠寶工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("ring-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52})),
  ...nativeWondrous52.map(([slug,name,english,rarity,hours,cost,category="魔法飾品"])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。",tools:Object.freeze(["修補工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52}))
 ]);
