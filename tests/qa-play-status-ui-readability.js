@@ -10,19 +10,22 @@ assert(indexSource.includes("assets/play-unified-layout-5r.css?v="+fingerprint("
 assert(indexSource.includes("assets/play-action-deck-adapter-5r.js?v="+fingerprint("assets/play-action-deck-adapter-5r.js")),"play workspace adapter cache fingerprint matches source");
 assert(indexSource.includes("assets/play-status-ui-polish.css?v="+fingerprint("assets/play-status-ui-polish.css")),"play status polish cache fingerprint matches source");
 assert(indexSource.includes("assets/play-status-undo-5r.js?v="+fingerprint("assets/play-status-undo-5r.js")),"play status Undo cache fingerprint matches source");
-const url=pathToFileURL(path.join(root,"index.html")).href;
+// HTTP, not file://: defer scripts with ?v= cache params intermittently
+// fail to load on file:// reload (isStartingGear24Final undefined at
+// 1440px), same root cause fixed in other QA by switching to QA_URL.
+const url=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 const output=process.env.PLAY_STATUS_UI_QA_DIR||path.join(root,"tmp","qa-artifacts","play-status-ui-20261215");
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM,headless:true});
  try{
   for(const width of [320,390,480,1440]){
-   const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1});
+   const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:"reduce"});
    const errors=[],dialogs=[];
    page.on("pageerror",e=>errors.push(e.message));
    page.on("dialog",async dialog=>{dialogs.push(dialog.type());await dialog.dismiss()});
    await page.goto(url,{waitUntil:"domcontentloaded"});
-   await page.waitForFunction(()=>window.DND5RSessionEffects&&typeof go==="function"&&typeof playStatusActionDeckHTML==="function"&&typeof arrangePlayActionWorkspace==="function");
+   await page.waitForFunction(()=>window.DND5RSessionEffects&&typeof go==="function"&&typeof playStatusActionDeckHTML==="function"&&typeof arrangePlayActionWorkspace==="function"&&typeof isStartingGear24Final==="function");
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.evaluate(()=>{
@@ -490,7 +493,7 @@ fs.mkdirSync(output,{recursive:true});
     const saved=await page.evaluate(()=>({ok:saveCurrent(true),id:S.id}));
     assert(saved.ok&&saved.id,"canonical character save accepted");
     await page.reload({waitUntil:"domcontentloaded"});
-    await page.waitForFunction(()=>typeof arrangePlayActionWorkspace==="function"&&typeof go==="function");
+    await page.waitForFunction(()=>typeof arrangePlayActionWorkspace==="function"&&typeof go==="function"&&typeof isStartingGear24Final==="function");
     if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").evaluate(el=>el.click());
     await page.evaluate(()=>go(11));
     await viewBar.locator('[data-ps-workspace-view="notes"]').click();

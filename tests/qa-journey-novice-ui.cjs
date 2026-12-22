@@ -53,7 +53,10 @@ for(const width of [320,390]){
  assert(await p.locator('[data-step="0"] [data-creator-unlock="class"]').isVisible(),"real correction action matches the copy");
  await p.close();
 }
-for(const [width,pathway] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390,"quiz"]]){
+// Optional sharding: QA_SHARD="i/n" partitions the 4 main pathways.
+const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
+for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"direct"],[390,"quiz"]].entries()){
+ if(shard&&comboPos%shard.n!==shard.i)continue;
  const noSpells=width===320;
  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(8000);p.on("pageerror",e=>errors.push(e.message));

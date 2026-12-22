@@ -24,7 +24,7 @@ function server(){
 }
 const outcomes=[];
 async function makePage(browser,width){
- const ctx=await browser.newContext({viewport:{width,height:width<500?844:900}});
+ const ctx=await browser.newContext({viewport:{width,height:width<500?844:900},reducedMotion:"reduce"});
  const page=await ctx.newPage();
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  page.on("dialog",d=>d.accept());
@@ -192,7 +192,7 @@ async function referenceEntry(browser,url){
     assert.equal(await page.evaluate(()=>localStorage.getItem("dnd5r:first-visit:mode:v1")),null);
     await noOverflow(page,view+" "+width);
    }
-   await page.goto(url+"index.html?view=characters",{waitUntil:"networkidle"});
+   await page.goto(url+"index.html?view=characters",{waitUntil:"domcontentloaded"});
    await page.locator("#btnRuleset").click();
    assert(await page.locator("#rulesetModal.open [data-ruleset='2014']").isHidden());
    await page.locator("#rulesetModal.open [data-ruleset='2024']").click();

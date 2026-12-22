@@ -33,18 +33,28 @@ function setup(cfg){
  S.play={hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:"QA_CLASS_"+cfg.class+"_"+cfg.level};
  S.slotsUsed={l1:1,l2:0};
  document.getElementById("fName").value="QA_CLASS_"+cfg.class+"_"+cfg.level;
- renderFinal();go(11);renderPlayStatusTab();
+ renderFinal();go(11); // go(11) renders the play-status tab; a second renderPlayStatusTab() was pure duplication
  const p=PROG_2024[cfg.class],meta=PLAY_CLASS_LIMITED_USE_META_2024;
  const subName=p.subs?.[cfg.sub]?.n||"";
- const sourceGrants=m=>cfg.edition==="2024"&&m[0]===cfg.class&&m[3]<=cfg.level&&(!m[1]||m[1]===subName)&&
-  String(m[1]?p.subs?.[cfg.sub]?.f?.[m[3]]||"":p.f?.[m[3]]||"").split("、")
-  .some(v=>v.trim().split(/[（(]/)[0].trim()===m[2]);
- const expected=meta.filter(sourceGrants);
+ // Expected trackers depend only on (edition,class,sub,level), not width;
+ // cache across the 3 width sweeps on this page's window.
+ const cacheKey=[cfg.edition,cfg.class,cfg.sub,cfg.level].join("|");
+ const cache=globalThis.__qaClassUseExpected||(globalThis.__qaClassUseExpected=new Map());
+ let expected=cache.get(cacheKey);
+ if(!expected){
+  const sourceGrants=m=>cfg.edition==="2024"&&m[0]===cfg.class&&m[3]<=cfg.level&&(!m[1]||m[1]===subName)&&
+   String(m[1]?p.subs?.[cfg.sub]?.f?.[m[3]]||"":p.f?.[m[3]]||"").split("、")
+   .some(v=>v.trim().split(/[（(]/)[0].trim()===m[2]);
+  expected=meta.filter(sourceGrants).map(m=>({feature:m[2],at:m[3],key:"class-use:2024:"+[cfg.class,m[1],m[4]].map(encodeURIComponent).join("|"),cap:m[5],rest:m[6]}));
+  cache.set(cacheKey,expected);
+ }
  const rows=classResources().filter(x=>String(x.k).startsWith("class-use:2024:"));
  const counters=[...document.querySelectorAll('#psResources [data-ps-resource^="class-use:2024:"]')].map(el=>el.dataset.psResource);
  return {
-  expected:expected.map(m=>({feature:m[2],at:m[3],key:"class-use:2024:"+[cfg.class,m[1],m[4]].map(encodeURIComponent).join("|"),cap:m[5],rest:m[6],label:m[7],hint:m[8]})),
-  actual:rows.map(x=>({key:x.k,max:x.max,rest:x.rest,ruleLength:x.rule?.length||0,effect:x.effect,recovery:x.recovery})),
+  expected,
+  // Node only asserts effect/recovery presence; return booleans, not the
+  // full rule strings, for every tracker of every combo.
+  actual:rows.map(x=>({key:x.k,max:x.max,rest:x.rest,ruleLength:x.rule?.length||0,effect:!!x.effect,recovery:!!x.recovery})),
   counters,spells:S.slotsUsed.l1,
   overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
   name:cfg.class,level:cfg.level,subName,
@@ -57,13 +67,12 @@ async function clickScenario(browser,cfg,report){
  const errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  page.on("dialog",d=>d.accept());
- await page.goto(URL+"?class-free-click="+Date.now()+"-"+encodeURIComponent(cfg.class),{waitUntil:"networkidle",timeout:45000});
+ await page.goto(URL+"?class-free-click="+Date.now()+"-"+encodeURIComponent(cfg.class),{waitUntil:"domcontentloaded",timeout:45000});
  await page.waitForFunction(()=>typeof window.ClassResourceMetrics5R!=="undefined",null,{timeout:15000});
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:10000});
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  const snap=await page.evaluate(setup,{edition:"2024",class:cfg.class,level:cfg.level,sub:cfg.sub??null});
- await page.waitForTimeout(300);
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  const id=snap.actual.find(x=>x.key.includes(cfg.identifier));
  assert(id,"Expected class use not found "+JSON.stringify(cfg)+" "+JSON.stringify(snap));
@@ -84,7 +93,7 @@ async function clickScenario(browser,cfg,report){
   assert((await row.innerText()).includes("已使用 2 /"),"two psi dice spent");
  }
  const data=await page.evaluate(()=>serialize());
- const round=await page.evaluate(obj=>{const r=deserialize(obj);renderFinal();go(11);renderPlayStatusTab();return {ok:r.ok,play:S.play.res}},data);
+ const round=await page.evaluate(obj=>{const r=deserialize(obj);renderFinal();go(11);return {ok:r.ok,play:S.play.res}},data);
  assert(round.ok&&round.play[id.key]===(cfg.idShortOne?2:1),"JSON roundtrip preserve use");
  await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();
  await page.locator('#psRestDialog [data-rest-submit]').click();
@@ -100,21 +109,22 @@ async function clickScenario(browser,cfg,report){
  assert(overflow<=2,"overflow "+overflow);
  assert.deepEqual(errors,[],"page errors");
  const screenshot=path.join(OUT,"class-free-"+cfg.class+"-"+cfg.level+"-"+width+".png");
- if(cfg.screen!==false)await row.screenshot({path:screenshot});
+ if(cfg.screen!==false&&process.env.QA_CLASS_SCREEN)await row.screenshot({path:screenshot});
  report.clicks.push({class:cfg.class,level:cfg.level,identifier:cfg.identifier,width,shortRest:cfg.shortRest||false,shortOne:cfg.idShortOne||false,ok:true});
  await page.close();
 }
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
- const browser=await chromium.launch({headless:true,channel:process.env.CI?undefined:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const report={result:"RUNNING",url:URL,started:new Date().toISOString(),mandatoryCount:mandatory.length,cases:[],clicks:[],negative:[]};
  try{
   const levels=[...Array(20)].map((_,i)=>i+1);
+  const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
   const widths=[320,390,1440];
   for(const width of widths){
    const page=await browser.newPage({viewport:{width,height:width===1440?900:844}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(URL+"?class-use-matrix="+width+"-"+Date.now(),{waitUntil:"networkidle",timeout:50000});
+   await page.goto(URL+"?class-use-matrix="+width+"-"+Date.now(),{waitUntil:"domcontentloaded",timeout:50000});
    await page.waitForFunction(()=>typeof window.ClassResourceMetrics5R!=="undefined",null,{timeout:15000});
    await page.locator("#firstVisitModal.open, #rulesetModal.open").first().waitFor({state:"visible",timeout:10000});
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
@@ -128,12 +138,26 @@ async function clickScenario(browser,cfg,report){
     const x=source.meta.filter(m=>m.cls===cls&&m.name===feature&&m.level===at&&m.sub===sub);
     assert(x.length>=1,"mandatory class feature not in limited-use metadata: "+[cls,sub,feature,at]);
    }
+   // Optional sharding for gate inclusion: QA_SHARD="i/n" runs only combos
+   // whose global index % n === i (all widths/classes/subs/levels still
+   // covered across shards; click scenarios run on shard 0 only). Without
+   // QA_SHARD the full matrix runs exactly as before.
+   let comboIndex=0;
    for(const cls of source.classes){
     for(const sub of [-1,0,1,2,3]){
      // Check all 20 levels on desktop/mobile; 320px boundary levels for a faster mobile sweep.
-     for(const level of (width===320?[1,2,3,5,6,10,11,14,15,17,20]:levels)){
-      const cfg={edition:"2024",class:cls,sub,level};
-      const r=await page.evaluate(setup,cfg);
+     const chunkLevels=(width===320?[1,2,3,5,6,10,11,14,15,17,20]:levels)
+       .filter(()=>!shard||(comboIndex++%shard.n)===shard.i);
+     // Batch one evaluate per (class,subclass) chunk: per-combo CDP round
+     // trips cost ~30% on top of the in-page renders. Node still asserts
+     // every returned value separately under its width|class|sub|level label.
+     const chunk=chunkLevels.length?await page.evaluate(([src,cfgs])=>{
+       const setupFn=eval("("+src+")");
+       return cfgs.map(cfg=>{try{return setupFn(cfg)}catch(e){return{__error:String(e&&e.stack||e)}}});
+     },[setup.toString(),chunkLevels.map(level=>({edition:"2024",class:cls,sub,level}))]):[];
+     for(const [chunkPos,level] of chunkLevels.entries()){
+      const r=chunk[chunkPos];
+      assert(!r.__error,[width,cls,sub,level].join("|")+" setup error "+r.__error);
       const label=[width,cls,r.subName||"none",level].join("|");
       assert.equal(r.scheme,"2024",label+" edition");
       assert.deepEqual(r.actual.map(x=>x.key),r.expected.map(x=>x.key),label+" missing/duplicate tracker");
@@ -168,8 +192,10 @@ async function clickScenario(browser,cfg,report){
    await page.close();
    console.log("PASS class use matrix",width,report.cases.filter(c=>c.width===width).length);
   }
+  if(!shard||shard.i===0){
   const legacy=await browser.newPage();
-  await legacy.goto(URL+"?legacy-class-free="+Date.now(),{waitUntil:"networkidle",timeout:45000});
+  await legacy.goto(URL+"?legacy-class-free="+Date.now(),{waitUntil:"domcontentloaded",timeout:45000});
+  await legacy.waitForFunction(()=>typeof window.ClassResourceMetrics5R!=="undefined",null,{timeout:15000});
   const old=await legacy.evaluate(setup,{edition:"2014",class:"聖武士",sub:0,level:5});
   assert.equal(old.actual.length,0,"2014 Paladin must not gain 2024 free smite");
   report.negative.push({edition:"2014",class:"聖武士",level:5,freeUses:0});
@@ -182,13 +208,15 @@ async function clickScenario(browser,cfg,report){
   await clickScenario(browser,{class:"戰士",level:3,sub:3,identifier:"psi-energy-dice",idShortOne:true,width:390},report);
   await clickScenario(browser,{class:"術士",level:5,identifier:"sorcerous-restoration",width:390},report);
   const zealotPage=await browser.newPage();
-  await zealotPage.goto(URL,{waitUntil:"networkidle"});
+  await zealotPage.goto(URL,{waitUntil:"domcontentloaded"});
+  await zealotPage.waitForFunction(()=>typeof PROG_2024!=="undefined",null,{timeout:15000});
   const zealotIndex=await zealotPage.evaluate(()=>PROG_2024["野蠻人"].subs.findIndex(x=>x.n==="狂熱者之道"));
   await zealotPage.close();
   assert(zealotIndex>=0,"Zealot subclass stable identity");
   await clickScenario(browser,{class:"野蠻人",level:14,sub:zealotIndex,identifier:"zealous-presence",width:390},report);
   await clickScenario(browser,{class:"野蠻人",level:14,sub:zealotIndex,identifier:"rage-of-the-gods",width:1440},report);
   await clickScenario(browser,{class:"野蠻人",level:17,sub:zealotIndex,identifier:"warrior-of-the-gods",width:390},report);
+  }
   report.result="PASS";
   console.log("PASS 2024 class limited uses",JSON.stringify({cases:report.cases.length,mandatory:mandatory.length,clicks:report.clicks.length,negative:report.negative.length}));
  }catch(e){report.result="FAIL";report.error=String(e.stack||e);console.error("FAIL",report.error);process.exitCode=1}

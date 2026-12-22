@@ -18,7 +18,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
  try{
   browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:process.platform==="win32"?{channel:"chrome"}:{})});
   for(const width of [320,390,768,1440,2560]){
-   const context=await browser.newContext({viewport:{width,height:900}});const page=await context.newPage();const errors=[],failed=[];
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});const page=await context.newPage();const errors=[],failed=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base)&&/\.(?:js|css|webp|png|html)(?:\?|$)/i.test(r.url()))failed.push(r.url().split("?")[0]);});
    try{
     await page.goto(base,{waitUntil:"networkidle"});await page.waitForURL(/home\.html$/);
@@ -30,11 +30,11 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert.equal(home.paths.length,3);assert.deepEqual(home.duplicates,[]);assert.equal(home.images,true);assert(home.overflow<=1,JSON.stringify(home));assert(home.paths.every(x=>x.height>=44));assert(home.primaryTop<900);
     await page.screenshot({path:path.join(out,"home-"+width+".png"),fullPage:true});
     if(width===390){
-     await page.goto(base+"?_dnd5r_build=qa",{waitUntil:"networkidle"});
+     await page.goto(base+"?_dnd5r_build=qa",{waitUntil:"domcontentloaded"});
      await page.waitForURL(/home\.html\?_dnd5r_build=qa$/);
      await page.goto(base+"?view=creator",{waitUntil:"domcontentloaded"});
      assert(new URL(page.url()).searchParams.get("view")==="creator"&&!page.url().includes("home.html"));
-     await page.goto(base+"home.html",{waitUntil:"networkidle"});
+     await page.goto(base+"home.html",{waitUntil:"domcontentloaded"});
     }
     // Regression: the real beginner learning link and expandable primer must be tappable on phones.
     const accountTap=await page.locator("#site-account-root .site-account-trigger,#site-account-root .wcs-home-toplink").first().boundingBox();
@@ -58,7 +58,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,"foundation overflow");
     await page.screenshot({path:path.join(out,"foundations-"+width+".png"),fullPage:true});
     if(width===390){
-     const direct=await browser.newContext({viewport:{width:390,height:900}});
+     const direct=await browser.newContext({viewport:{width:390,height:900},reducedMotion:"reduce"});
      try{
       const p=await direct.newPage();
       await p.goto(base+"home.html?step=lesson.welcome");
@@ -76,11 +76,11 @@ const modeKey="dnd5r:first-visit:mode:v1";
       assert.equal(await p.evaluate(()=>S.ruleset),"2024");
       assert.equal(await p.evaluate(()=>S.cls),null);
      }finally{await direct.close()}
-     const legacy=await browser.newContext({viewport:{width:390,height:900}});
+     const legacy=await browser.newContext({viewport:{width:390,height:900},reducedMotion:"reduce"});
      await enableArchivedCreatorFixture(legacy);
      try{
       const p=await legacy.newPage();
-      await p.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});
+      await p.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"domcontentloaded"});
       await p.locator("#academyChooseRules").click();
       await p.waitForURL(/index\.html\?view=creator/);
       await p.locator("#rulesetModal.open [data-ruleset='2014']").click();
@@ -95,8 +95,8 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),modeKey),"novice");
     assert.equal(await page.locator(".academy-choice").count(),4);
     await page.locator(".academy-choice").first().click();await page.locator(".academy-nav button").last().click();
-    await page.reload({waitUntil:"networkidle"});assert.match(await page.locator(".academy-progress").innerText(),/2\s*\/\s*10/);
-    await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"networkidle"});assert.match(await page.locator("#academyContinueQuiz").innerText(),/已回答 1 \/ 10/);
+    await page.reload({waitUntil:"domcontentloaded"});assert.match(await page.locator(".academy-progress").innerText(),/2\s*\/\s*10/);
+    await page.goto(base+"academy.html?step=lesson.welcome",{waitUntil:"domcontentloaded"});assert.match(await page.locator("#academyContinueQuiz").innerText(),/已回答 1 \/ 10/);
     await page.locator("#academyContinueQuiz").click();assert.match(await page.locator(".academy-progress").innerText(),/2\s*\/\s*10/);
     await page.goto(base+"home.html",{waitUntil:"networkidle"});
     const beforePractice=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
@@ -127,7 +127,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
     assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0);
     assert.equal(await page.evaluate(()=>!!S.cls),false);
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeRoster);
-    await page.goto(base+"home.html",{waitUntil:"networkidle"});
+    await page.goto(base+"home.html",{waitUntil:"domcontentloaded"});
     await page.getByRole("link",{name:"我已經會創角，直接開始"}).click();
     await page.waitForURL(/index\.html\?view=creator/);await page.locator("#rulesetModal.open").waitFor({state:"visible"});
     assert.equal(await page.locator("#firstVisitModal.open").count(),0,"explicit homepage expert choice must not ask skill level again");

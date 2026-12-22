@@ -6,13 +6,17 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
  let browser=await chromium.launch({headless:true});
  const reports=[],errors=[];
  try{
-  for(const [width,height,label] of [[1440,900,"desktop"],[480,800,"narrow"],[390,844,"mobile"]]){
+  // Optional sharding: QA_SHARD="i/n" partitions the width list.
+  const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
+  const allWidths=[[1440,900,"desktop"],[480,800,"narrow"],[390,844,"mobile"]];
+  for(const [width,height,label] of allWidths.filter((_,idx)=>!shard||idx%shard.n===shard.i)){
    const page=await browser.newPage({viewport:{width,height}});
    page.on("pageerror",e=>errors.push(label+": "+e.message));
    await page.goto(URL+"?qa-class-reference="+label,{waitUntil:"domcontentloaded"});
    await page.locator('#refTabs [data-r="class"]').waitFor({state:"attached"});
-   // The app schedules the welcome ruleset modal 150 ms after startup; close it via its actual UI.
-   await page.waitForTimeout(300);
+   // The app schedules the welcome ruleset modal 150 ms after startup; wait
+   // for it to appear (bounded by the former fixed sleep), close via its UI.
+   await page.waitForFunction(()=>document.querySelector("#firstVisitModal.open,#rulesetModal.open"),null,{timeout:300}).catch(()=>{});
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    if(await page.locator("#rulesetModal").evaluate(el=>el.classList.contains("open")))
     await page.locator("#closeRuleset").click();
@@ -25,10 +29,17 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    }));
    assert.equal(matrix.subclassCount,48,label+" subclass count");
    const coverage={features:0,options:0,tables:0,spellCount:0,maneuverCount:0};
+   // html{scroll-behavior:smooth} makes Playwright's scroll-into-view +
+   // stability wait burn ~1.5s per click on this long page (measured
+   // 91s/width). Instant-scroll the target to center first, then a plain
+   // actionability-checked click: same visibility/stable/hit-target
+   // checks, no smooth-scroll animation to wait out (6.4s/width, all
+   // clicks verified landing on the intended class/subclass).
+   const clickInView=async loc=>{await loc.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));await loc.click()};
    for(const cls of matrix.classes){
-    await page.locator('[data-cr5r-class="'+cls+'"]').click();
+    await clickInView(page.locator('[data-cr5r-class="'+cls+'"]'));
     assert.equal(await page.locator(".cr5r-sub").count(),4,label+" 4 subclasses "+cls);
-    await page.locator(".cr5r-skills summary").click();
+    await clickInView(page.locator(".cr5r-skills summary"));
     const skillDisplay=await page.locator(".cr5r-skills").innerText();
     assert(!skillDisplay.includes("動物馴養"),label+" legacy animal handling visible in "+cls);
     if(["野蠻人","德魯伊","戰士","遊俠"].includes(cls))
@@ -39,7 +50,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     const levels=await page.locator(".cr5r-level-badge").allTextContents();
     assert.deepStrictEqual(levels,Array.from({length:20},(_,i)=>"Lv "+(i+1)),label+" level range "+cls);
     for(let n=0;n<4;n++){
-     await page.locator(".cr5r-sub").nth(n).click();
+     await clickInView(page.locator(".cr5r-sub").nth(n));
      assert.equal(await page.locator(".cr5r-level").count(),20,label+" 20 levels for subclass "+cls+" "+n);
      assert(await page.locator(".cr5r-level").nth(2).innerText(),label+" level 3 feature text "+cls);
      const parity=await page.evaluate(()=>{
@@ -99,8 +110,8 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(coverage.tables,23,label+" subclass spell tables including four land terrains");
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
-   await page.locator('[data-cr5r-class="野蠻人"]').click();
-   await page.locator("#cr5rLv1 > summary").click();
+   await clickInView(page.locator('[data-cr5r-class="野蠻人"]'));
+   await clickInView(page.locator("#cr5rLv1 > summary"));
    const rage=await page.locator("#cr5rLv1").innerText();
    assert(rage.includes("狂暴")&&rage.includes("短休")&&rage.includes("長休"),label+" canonical rage recovery");
    const structured=await page.locator("#cr5rLv1 .cr5r-rule").first().evaluate(el=>{
@@ -126,28 +137,28 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     await page.screenshot({path:path.join(dir,"class-reference-"+label+".png"),fullPage:true});
    }
    // Reproduce the reported user route by selecting Wild Heart and expanding level 6.
-   await page.locator('[data-cr5r-sub="野心之道"]').click();
-   await page.locator("#cr5rLv6 > summary").click();
+   await clickInView(page.locator('[data-cr5r-sub="野心之道"]'));
+   await clickInView(page.locator("#cr5rLv6 > summary"));
    const aspect=page.locator('[data-cr5r-feature="野蠻人|野心之道|荒野形貌|6"]');
    for(const en of ["Owl","Panther","Salmon"])assert(await aspect.locator('[data-cr5r-option="'+en+'"]').isVisible(),label+" visible "+en);
    assert((await aspect.innerText()).includes("長休"),label+" long rest change retained");
    assert((await aspect.evaluate(el=>el.scrollWidth-el.clientWidth))<=1,label+" aspect overflow");
    // User-visible World Tree level 3 card: both benefits, their different expiration conditions and readable headings.
-   await page.locator('[data-cr5r-sub="世界樹之道"]').click();
+   await clickInView(page.locator('[data-cr5r-sub="世界樹之道"]'));
    const vitalityLevel=page.locator("#cr5rLv3");
-   if(!await vitalityLevel.evaluate(el=>el.open)) await vitalityLevel.locator(":scope > summary").click();
+   if(!await vitalityLevel.evaluate(el=>el.open)) await clickInView(vitalityLevel.locator(":scope > summary"));
    const vitality=vitalityLevel.locator(".cr5r-rule").filter({hasText:"Life-Giving Force"});
    assert.equal(await vitality.count(),1,label+" World Tree vitality card");
    const vitalityDOM=await vitality.evaluate(el=>({text:el.innerText,headings:[...el.querySelectorAll("h4")].map(h=>h.textContent),overflow:el.scrollWidth-el.clientWidth}));
    assert(vitalityDOM.headings.some(h=>h.includes("Vitality Surge"))&&vitalityDOM.headings.some(h=>h.includes("Life-Giving Force")),label+" separate named benefits");
    assert(vitalityDOM.text.includes("不因狂暴結束消失")&&vitalityDOM.text.includes("狂暴結束時，其他生物藉此效果獲得且剩餘的臨時生命值立即消失"),label+" exact expiration scope");
    assert(vitalityDOM.overflow<=1,label+" World Tree card overflow");
-   await page.locator('[data-cr5r-class="德魯伊"]').click();
-   await page.locator('[data-cr5r-sub="星辰結社"]').click();
+   await clickInView(page.locator('[data-cr5r-class="德魯伊"]'));
+   await clickInView(page.locator('[data-cr5r-sub="星辰結社"]'));
    assert((await page.locator("#cr5rLv3").innerText()).includes("星圖"),label+" stars circle feature");
-   await page.locator('[data-cr5r-band="4"]').click();
+   await clickInView(page.locator('[data-cr5r-band="4"]'));
    assert.equal(await page.locator(".cr5r-level").count(),5,label+" filter 16-20");
-   await page.locator('[data-cr5r-band="all"]').click();
+   await clickInView(page.locator('[data-cr5r-band="all"]'));
    const search=page.locator("#cr5rSearch");
    await search.fill("Monk");
    assert.equal(await page.locator(".cr5r-class:visible").count(),1,label+" English search");

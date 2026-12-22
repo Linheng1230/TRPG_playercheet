@@ -38,7 +38,7 @@ function setup(p){
  S.play={hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:"QA_"+p.id+"_"+p.level};
  S.slotsUsed={l1:1,l2:0};
  const name="QA_"+p.id+"_Lv"+p.level;document.getElementById("fName").value=name;
- renderFinal();go(11);renderPlayStatusTab();
+ renderFinal();go(11); /* go(11) renders play-status; second render was duplication */
  const grants=playStatusSpeciesSpellGrants().map(g=>({n:g.name,max:g.max,k:g.k}));
  const cantripCount=featGrantedSpells({keepDistinctSources:true}).filter(x=>x.lv===0).length;
  // Batch the read-only DOM checks that used to be per-combo locator round-trips
@@ -101,20 +101,34 @@ async function dismissBootModals(page,appearTimeoutMs){
    // These runtime functions are loaded by defer scripts after DOMContentLoaded; wait for actual dependencies.
    await page.waitForFunction(()=>typeof isStartingGear24Final==="function"&&typeof spellLinkedTextHTML2024==="function",null,{timeout:20000});
    await dismissBootModals(page,350); // Former fixed 350ms sleep, now appearance-conditional.
+   // Optional sharding: QA_SHARD="i/n" partitions combos by global index.
+   // No QA_SHARD = full matrix exactly as before.
+   const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
+   let comboIndex=0;
    for(const template of profiles){
-    for(const level of ([320,480].includes(width)?boundaries:levels)){
+    const chunkLevels=([320,480].includes(width)?boundaries:levels)
+      .filter(()=>!shard||(comboIndex++%shard.n)===shard.i);
+    // Batch one evaluate per profile chunk (per-combo CDP round trips cost
+    // ~30%); Node still asserts every value under its profile/level label.
+    // Click combos re-run setup individually below to restore page state.
+    const chunk=chunkLevels.length?await page.evaluate(([src,cfgs])=>{
+      const setupFn=eval("("+src+")");
+      return cfgs.map(cfg=>{try{return setupFn(cfg)}catch(e){return{__error:String(e&&e.stack||e)}}});
+    },[setup.toString(),chunkLevels.map(level=>({...template,level,saveSample:width===390&&[1,3,5,9,13,15].includes(level)}))]):[];
+    for(const [chunkPos,level] of chunkLevels.entries()){
      const saveSample=width===390&&[1,3,5,9,13,15].includes(level);
      const p={...template,level,saveSample},label=p.id+" LV"+level+" "+width+"px";
-     const state=await page.evaluate(setup,p);
-     // No fixed sleep here: the boot guard above already waited for the async
-     // modal to appear and dismissed it, and setup/resetAll schedule no
-     // reopen. If a modal is nevertheless open, dismiss it and re-measure
-     // overflow after it disappears (setup measured under the overlay).
-     let overflow=state.overflow;
+     let state=chunk[chunkPos];
+     assert(!state.__error,label+" setup error "+state.__error);
+     // Boot guard already dismissed the async modal and resetAll schedules
+     // no reopen. If a modal is nevertheless open, dismiss it and re-run
+     // this combo individually (batch state was measured under the overlay
+     // and the page has since moved to the chunk's last combo).
      if(state.modal.firstVisitOpen||state.modal.rulesetOpen){
       await dismissOpenModals(page,state.modal);
-      overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+      state=await page.evaluate(setup,p);
      }
+     const overflow=state.overflow;
      const expected=wanted(p);
      assert.equal(state.grants.length,expected,label+" limited count "+JSON.stringify(state.grants));
      assert(state.grants.every(x=>x.max>0),label+" species resources must all be finite");
@@ -142,8 +156,12 @@ async function dismissBootModals(page,appearTimeoutMs){
      // UI consume/undo, slot isolation, short/long rest and serializer round-trip
      // at proficiency and spell unlock boundaries for distinct class/lineage combinations.
      if(expected>0&&[3,5,9,13,15].includes(level)&&width!==320){
-      const g=state.grants[0],card=page.locator('#psResources [data-ps-resource="'+g.k+'"]');
-      const beforeSlot=state.slotL1;
+      // Batching left the page on the chunk's last combo; restore this
+      // combo's exact state before the real-click sequence.
+      const fresh=await page.evaluate(setup,p);
+      if(fresh.modal.firstVisitOpen||fresh.modal.rulesetOpen)await dismissOpenModals(page,fresh.modal);
+      const g=fresh.grants[0],card=page.locator('#psResources [data-ps-resource="'+g.k+'"]');
+      const beforeSlot=fresh.slotL1;
       await card.locator('button[data-ps-action="res"][data-ps-delta="1"]').click();
       const spent=await page.evaluate(k=>({text:document.querySelector('#psResources [data-ps-resource="'+k+'"]')?.innerText||"",slotL1:S.slotsUsed.l1||0}),g.k);
       assert(spent.text.includes("已使用 1 / "+g.max),label+" spend failed");
@@ -153,7 +171,7 @@ async function dismissBootModals(page,appearTimeoutMs){
       await card.locator('button[data-ps-action="res"][data-ps-delta="1"]').click();
       const saved=await page.evaluate(()=>serialize());
       assert.equal(saved.play.res[g.k],1,label+" save lost usage");
-      const restore=await page.evaluate(obj=>{const o=deserialize(obj);renderFinal();go(11);renderPlayStatusTab();return {ok:o.ok,used:S.play.res,modal:{firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),rulesetOpen:!!document.querySelector("#rulesetModal.open")}}},saved);
+      const restore=await page.evaluate(obj=>{const o=deserialize(obj);renderFinal();go(11); /* go(11) renders play-status; second render was duplication */return {ok:o.ok,used:S.play.res,modal:{firstVisitOpen:!!document.querySelector("#firstVisitModal.open"),rulesetOpen:!!document.querySelector("#rulesetModal.open")}}},saved);
       assert(restore.ok&&restore.used[g.k]===1,label+" JSON round-trip failed");
       await dismissOpenModals(page,restore.modal);
       await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();
@@ -168,9 +186,11 @@ async function dismissBootModals(page,appearTimeoutMs){
     }
    }
    assert.deepEqual(errors,[],"runtime errors at "+width+"px");
-   const screenshot=path.join(OUT,"resource-list-"+width+"px.png");
-   await page.screenshot({path:screenshot,fullPage:false});
-   result["screenshot"+width]=screenshot;
+   if(process.env.QA_MATRIX_SCREEN){
+    const screenshot=path.join(OUT,"resource-list-"+width+"px.png");
+    await page.screenshot({path:screenshot,fullPage:false});
+    result["screenshot"+width]=screenshot;
+   }
    await page.close();
    console.log("PASS viewport",width,"cases",result.checked.filter(x=>x.width===width).length);
   }

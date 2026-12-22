@@ -211,3 +211,46 @@ creator-spell-mobile-layout、final-spell-sheet-metadata、
 damage-semantic-colors、journey-legacy-guide。browser 組 215 支。
 閘門外剩 28 支：SKIP 10、慢支 >50 秒 7＋academy 別名 1、
 journey 2、矩陣 4、live 依賴 1、工具 3。
+
+## 2026-12-22 擴充七（部署 #528 阻塞修復＋矩陣/慢支提速，未納入新支）
+
+部署 #528 step 15（qa-pdf-skill-parity＋qa-pdf-skill-raster）失敗根因：
+擴充四的 `embedFont(...,{subset:true})`。fontkit 對 CID-keyed 的
+NotoSansCJKtc 做 CFF subset 後，MuPDF/PDFium 點陣檢查失敗（本機
+Poppler 渲染正常、pdftotext 正常，掩蓋了問題；本機無 pymupdf 未能
+直接複現 MuPDF）。修復還原 `subset:false`（#528 前 CI 已驗證配置），
+保留字寬快取與位元組快取：匯出 12.5 秒→首次 5.0／後續 3.9 秒，
+檔案回到約 30.5MB（subset 版 16.7MB）。qa-pdf-export-fixes 新增
+回歸守護：匯出 PDF 不得含 CIDFontType0C subset 字型流。
+
+矩陣 4 支提速（不放寬斷言、不砍組合）：setup 的
+`renderFinal();go(11);renderPlayStatusTab()` 中 go(11) 已渲染
+play-status，第二次 render 為純重複，三支矩陣去除；組合改批次
+evaluate（每 chunk 一次 CDP 往返，Node 仍逐組合斷言）；串接器
+支援 `{file,env}` 條目，矩陣/journey 支支援 `QA_SHARD="i/n"`
+分片（分片聯集＝全矩陣，click 情景只在 shard 0）。
+class-reference 根因是 html smooth-scroll 使 Playwright stability
+等待每 click 燒約 1.5 秒（91 秒/寬度）；改 instant-scroll 到中央
+後 plain click（actionability 檢查保留），全支 26 秒全綠
+（原 >300 秒 timeout）。species-coverage 全矩陣 1,408 組合＋
+click 段全綠（原 click 段 timeout）。atwill 全矩陣 650 組合 219 秒（原 242 秒）、
+class-limited 1/4 分片 77 秒、shard 0 含 10 click 情景 113 秒
+（全矩陣約 344 秒，建議 4 分片納入）。
+
+慢支 >50 秒 7 支加 reducedMotion（產品 CSS 據此關 smooth
+scroll）＋安全處 networkidle 改 domcontentloaded，本機串行：
+first-visit 53→50、player-journey 61→51、magic-trading 74→69、
+site-wide 75→73、house-profession 82→70、academy-real 135→113 秒；
+play-status-readability 發現 file:// reload 間歇載不到 defer
+腳本（isStartingGear24Final undefined），改 QA_URL/http 並補
+依賴等待後 48 秒全綠（原 84 秒且間歇紅燈）。journey-choices/novice 加 QA_SHARD 分片
+（choices 0/3 分片 28 秒、novice 0/2 分片 43 秒全綠）。
+
+本批未擅自納入任何新支進閘門（部署時間需裁決）。可納入量化
+（本機串行，CI 較快）：class-reference 26 秒、journey-choices
+約 56 秒（或 3 分片）、journey-novice 約 86 秒（或 2 分片）、
+慢 7 支合計約 474 秒、atwill 219 秒、species-coverage
+196 秒、class-limited 4 分片合計約 344 秒。全納入約
++1,401 秒（23.4 分鐘）；只納 class-reference＋journey 2 支
+約 +168 秒。閘門外仍 28 支（分類不變，惟矩陣 4 支已非
+timeout、皆可分片或單支納入）。

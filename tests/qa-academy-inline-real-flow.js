@@ -11,7 +11,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
  const report=[];
  try{
   for(const [width,caster,wizard] of [[390,false],[1440,false],[390,true],[1440,true],[390,true,true]]){
-   const ctx=await browser.newContext({viewport:{width,height:width===390?844:900}});
+   const ctx=await browser.newContext({viewport:{width,height:width===390?844:900},reducedMotion:"reduce"});
    const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    page.on("dialog",d=>d.accept());
@@ -222,7 +222,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    assert.equal(await hp.innerText(),initial);
    if(diceReceipt)await require("./qa-shared-dice-real-player.cjs").reloaded(page,diceReceipt);
    if(width===390&&!caster){
-    await page.goto(base+"home.html",{waitUntil:"networkidle"});
+    await page.goto(base+"home.html",{waitUntil:"domcontentloaded"});
     await page.getByRole("link",{name:"我已有角色，開啟角色庫"}).click();
     await page.locator("#rosterModal.open").waitFor({state:"visible"});
     const role=page.locator("#rosterList [data-load="+JSON.stringify(completed.id)+"]");
@@ -239,10 +239,10 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
   // The 2014 beginner follows its own rule chooser and native starting-gear,
   // racial-ability and language controls; never route it through the 2024 quiz.
   for(const [width,caster] of [[390,false],[1440,false],[390,true],[1440,true]]){
-   const ctx=await browser.newContext({viewport:{width,height:900}});await enableArchivedCreatorFixture(ctx);const page=await ctx.newPage(),errors=[];
+   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});await enableArchivedCreatorFixture(ctx);const page=await ctx.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
    try{
-    await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"networkidle"});
+    await page.goto(base.startsWith("file:")?base+"home.html":base,{waitUntil:"domcontentloaded"});
     await page.locator("#journeyTryDice").click();
     await page.locator("#academyChooseRules").click();
     const original2014=page.locator("#rulesetModal.open [data-ruleset='2014']");

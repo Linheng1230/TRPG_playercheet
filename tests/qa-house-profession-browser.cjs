@@ -130,7 +130,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try{
  for(const width of (process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,390,1440])){
-  const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
+  const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true,reducedMotion:"reduce"});
   await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));let cancelNext=false;page.on("dialog",d=>{if(cancelNext){cancelNext=false;return d.dismiss()}return d.accept()});page.setDefaultTimeout(20000);
   await page.goto(url,{waitUntil:"domcontentloaded"});

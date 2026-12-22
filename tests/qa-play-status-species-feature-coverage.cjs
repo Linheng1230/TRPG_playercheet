@@ -30,7 +30,7 @@ function setup(o){
  S.base={str:14,dex:12,con:16,int:10,wis:14,cha:14};
  S.play={hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:"QA "+o.species+" LV"+o.lv};
  S.slotsUsed={l1:1};document.getElementById("fName").value="QA 種族特性 "+o.species+" "+o.lv;
- renderFinal();go(11);renderPlayStatusTab();
+ renderFinal();go(11); /* go(11) renders play-status; second render was duplication */
  const m=(raw)=>{
   const txt=String(raw),match=txt.match(/^([^:：]+)[:：](.*)$/);
   const name=(match?match[1]:txt).trim();
@@ -114,10 +114,22 @@ async function dismissBootModals(page,appearTimeoutMs){
    await page.goto(URL+"?qa-species-feature="+width+"-"+Date.now(),{waitUntil:"domcontentloaded",timeout:45000});
    await page.waitForFunction(()=>typeof window.spellLinkedTextHTML2024==="function",null,{timeout:20000});
    if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+   // Optional sharding: QA_SHARD="i/n" partitions combos by global index;
+   // click scenarios run on shard 0 only. No QA_SHARD = full matrix.
+   const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
+   let comboIndex=0;
    for(const p of profiles){
-    for(const lv of levels){
-     const o={...p,lv},id=[width,p.ruleset,p.species,p.value||"base",lv].join("|");
-     const state=await page.evaluate(setup,o);
+    const chunkLevels=levels.filter(()=>!shard||(comboIndex++%shard.n)===shard.i);
+    // Batch one evaluate per profile chunk (per-combo CDP round trips cost
+    // ~30%); Node still asserts every value under its combo id label.
+    const chunk=chunkLevels.length?await page.evaluate(([src,cfgs])=>{
+      const setupFn=eval("("+src+")");
+      return cfgs.map(cfg=>{try{return setupFn(cfg)}catch(e){return{__error:String(e&&e.stack||e)}}});
+    },[setup.toString(),chunkLevels.map(lv=>({...p,lv}))]):[];
+    for(const [chunkPos,lv] of chunkLevels.entries()){
+     const id=[width,p.ruleset,p.species,p.value||"base",lv].join("|");
+     const state=chunk[chunkPos];
+     assert(!state.__error,id+" setup error "+state.__error);
      assert.equal(state.speciesName,p.species,id+" wrong species");
      assert.equal(state.visible.length,state.expectedNames.length,id+" trait count "+JSON.stringify(state));
      assert.deepEqual(state.visible.map(x=>x.name),state.expectedNames,id+" trait identities");
@@ -151,7 +163,8 @@ async function dismissBootModals(page,appearTimeoutMs){
    console.log("PASS SPECIES FEATURE COVERAGE",width,report.samples[report.samples.length-1].cases);
   }
   // Real clicks through the existing Play Status action path, including short-rest 2014 breath.
-  for(const [ruleset,species,cls,lv,shouldShortRecover] of [
+  const clickShard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?+m[1]:0})();
+  for(const [ruleset,species,cls,lv,shouldShortRecover] of (clickShard===0?[
    ["2024","矮人","聖武士",2,false],
    ["2024","龍裔","德魯伊",5,false],
    ["2024","阿斯莫","牧師",3,false],
@@ -159,7 +172,7 @@ async function dismissBootModals(page,appearTimeoutMs){
    ["2024","獸人","術士",9,false],
    ["2014","龍裔","法師",3,true],
    ["2014","半獸人","邪術師",5,false]
-  ]){
+  ]:[])){
    const page=await browser.newPage({viewport:{width:390,height:844}});
    await page.goto(URL+"?species-feature-click="+Date.now(),{waitUntil:"domcontentloaded",timeout:45000});
    await page.waitForFunction(()=>typeof window.spellLinkedTextHTML2024==="function",null,{timeout:20000});
@@ -179,7 +192,7 @@ async function dismissBootModals(page,appearTimeoutMs){
    assert((await row.innerText()).includes("已使用 0 /"),ruleset+" "+species+" undo failed");
    await buttons.filter({hasText:"消耗"}).click();
    const save=await page.evaluate(()=>serialize());
-   const same=await page.evaluate(data=>{const x=deserialize(data);renderFinal();go(11);renderPlayStatusTab();return x.ok},save);
+   const same=await page.evaluate(data=>{const x=deserialize(data);renderFinal();go(11); /* go(11) renders play-status; second render was duplication */return x.ok},save);
    assert(same,ruleset+" "+species+" JSON roundtrip");
    assert((await row.innerText()).includes("已使用 1 /"),ruleset+" "+species+" save lost spent count");
    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();

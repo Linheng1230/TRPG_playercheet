@@ -123,6 +123,11 @@ const vm=require("node:vm"),separate=vm.createContext({window:{}}),combined=vm.c
 for(const f of referenceFiles)vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),separate);
 vm.runInContext(expectedReference,combined);
 assert.equal(JSON.stringify(combined.window),JSON.stringify(separate.window),"combined rules identical to separate runtime");
+// Google login is a shipped production feature: a rebuild without
+// --google-p0-candidate silently compiled it out on 2026-12-21 (creatorSync
+// true->false in 9b625b4). Fail the deploy gate instead of shipping that.
+assert.equal(manifest.creatorSync,true,"cloud-vault must ship with Google auth enabled (rebuild with --google-p0-candidate)");
+assert(compiled.includes("使用 Google 登入並同步角色"),"Google login button missing from deployed bundle");
 if(manifest.creatorSync===true){
  assert.equal(nativeHtml.split('id="convex-creator-sync-root"').length,2,"one direct native mount required");
  assert(manifest.files.some(x=>x.file==="creator-bridge.html"),"bridge HTML must be manifested");

@@ -1,7 +1,11 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.QA_BROWSER});
+ // Optional sharding: QA_SHARD="i/n" partitions the 9 width/profession combos.
+ const shard=(()=>{const m=/^(\d+)\/(\d+)$/.exec(process.env.QA_SHARD||"");return m?{i:+m[1],n:+m[2]}:null})();
+ let comboIndex=0;
  try{for(const width of [320,390,1440])for(const profession of ["吟遊詩人","牧師","德魯伊"]){
+ if(shard&&(comboIndex++%shard.n)!==shard.i)continue;
  const mobile=width<700;
  const p=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce"});
  const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());p.setDefaultTimeout(15000);

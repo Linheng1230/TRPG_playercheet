@@ -352,20 +352,30 @@ function runGroup(group) {
         }
       }
     };
-    for (const file of files) checkFile(path.join(__dirname, file), file);
+    for (const entry of files) {
+      const file = typeof entry === "string" ? entry : entry.file;
+      checkFile(path.join(__dirname, file), file);
+    }
   }
-  for (const file of files) {
-    console.log(`[gate-chain:${group}] node tests/${file}`);
+  for (const entry of files) {
+    // Entries are plain filenames, or {file, env} for sharded matrix QA
+    // (e.g. {file:"qa-class-limited-uses-20261118.cjs",env:{QA_SHARD:"0/4"}}):
+    // each shard is a separate entry under the same 300s per-entry timeout,
+    // and the shards together cover the full matrix.
+    const file = typeof entry === "string" ? entry : entry.file;
+    const entryEnv = typeof entry === "string" ? env : {...env, ...entry.env};
+    const label = typeof entry === "string" ? file : `${file} ${JSON.stringify(entry.env)}`;
+    console.log(`[gate-chain:${group}] node tests/${label}`);
     const result = spawnSync(process.execPath, [path.join(__dirname, file)], {
       stdio: "inherit",
-      env,
+      env: entryEnv,
       // 多數 QA 以 repo 根目錄相對路徑讀檔；固定 cwd 避免呼叫端目錄影響。
       cwd: path.resolve(__dirname, ".."),
       timeout: 300000,
     });
     if (result.error) throw result.error;
     if (result.status !== 0) {
-      throw new Error(`[gate-chain:${group}] FAILED tests/${file} exit=${result.status}`);
+      throw new Error(`[gate-chain:${group}] FAILED tests/${label} exit=${result.status}`);
     }
   }
   console.log(`[gate-chain:${group}] PASS ${files.length} chained QA`);

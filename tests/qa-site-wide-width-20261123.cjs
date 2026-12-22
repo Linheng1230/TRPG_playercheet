@@ -31,7 +31,7 @@ fs.mkdirSync(output,{recursive:true});
  const selected=cases.filter(c=>!process.env.QA_ROUTE||c.route===process.env.QA_ROUTE);
  assert(selected.length>0,"QA_ROUTE must match at least one case");
  for(const spec of selected){
-  const context=await browser.newContext({viewport:{width:spec.width,height:930},locale:"zh-TW",deviceScaleFactor:1});
+  const context=await browser.newContext({viewport:{width:spec.width,height:930},locale:"zh-TW",deviceScaleFactor:1,reducedMotion:"reduce"});
   const page=await context.newPage(),errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   try{

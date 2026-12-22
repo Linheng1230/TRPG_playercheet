@@ -21,6 +21,16 @@ const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{rec
  const dlPromise=p.waitForEvent("download");
  await p.evaluate(()=>exportOfficialCharacterSheet());
  const dl=await dlPromise;const out=path.join(pdfDir,"pdf-export-fix-smoke.pdf");await dl.saveAs(out);
+ // Regression guard (deploy #528): fontkit CFF subset of the CID-keyed Noto
+ // font renders blank/garbled in MuPDF/PDFium and failed qa-pdf-skill-raster
+ // in CI while Poppler rendered it fine. The exported 2024 sheet must embed
+ // the full OpenType font, never a CIDFontType0C subset stream.
+ const PDFLibNode=require(path.resolve(__dirname,"..","assets","vendor","pdf-lib.min.js"));
+ const exported=await PDFLibNode.PDFDocument.load(fs.readFileSync(out));
+ let subsetFontStreams=0;
+ for(const [,obj] of exported.context.enumerateIndirectObjects()){
+   if(obj instanceof PDFLibNode.PDFStream&&String(obj.dict.get(PDFLibNode.PDFName.of("Subtype")))==="/CIDFontType0C")subsetFontStreams++;
+ }
  const fit=await p.evaluate(()=>window.__lastPdfFitReport);const bake=await p.evaluate(()=>window.__lastPdfCriticalBake);
  const b64=fs.readFileSync(out).toString("base64");
  const fields=await p.evaluate(async b64=>{
@@ -31,8 +41,8 @@ const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{rec
    return {Ali:txt("Ali"),species:txt("speice-trat"),bg:txt("BG_AND_PER"),light:chk("light"),medium:chk("medium"),heavy:chk("heavy"),shieldProf:chk("shld_pro")};
  },b64);
  await b.close();
- const pass=!errors.length&&runtime.script.includes("character-sheet-export.js?v=")&&runtime.exporterHasBake&&state.align==="混沌善良"&&/輕甲/.test(String(state.prof?.armor||""))&&bake?.alignment===true&&bake?.light===true&&bake?.medium===true&&bake?.heavy===true&&bake?.shield===true&&fields.Ali===""&&fields.light===null&&fields.medium===null&&fields.heavy===null&&fields.shieldProf===null&&!/[•?]/.test(fields.species)&&fit?.background?.size>=5.5&&!fit?.background?.overflow;
- const result={errors,runtime,state,fit,bake,fields:{...fields,species:fields.species.slice(0,900),bg:fields.bg.slice(0,900)},pass,pdf:out};
+ const pass=subsetFontStreams===0&&!errors.length&&runtime.script.includes("character-sheet-export.js?v=")&&runtime.exporterHasBake&&state.align==="混沌善良"&&/輕甲/.test(String(state.prof?.armor||""))&&bake?.alignment===true&&bake?.light===true&&bake?.medium===true&&bake?.heavy===true&&bake?.shield===true&&fields.Ali===""&&fields.light===null&&fields.medium===null&&fields.heavy===null&&fields.shieldProf===null&&!/[•?]/.test(fields.species)&&fit?.background?.size>=5.5&&!fit?.background?.overflow;
+ const result={errors,runtime,state,fit,bake,subsetFontStreams,fields:{...fields,species:fields.species.slice(0,900),bg:fields.bg.slice(0,900)},pass,pdf:out};
  const reportPath=path.join(pdfDir,"qa-pdf-export-fixes.json");
  fs.writeFileSync(reportPath,JSON.stringify(result,null,2),"utf8");
  const ciPython=process.env.RUNNER_TEMP?path.join(process.env.RUNNER_TEMP,"pdf-skill-venv","bin","python"):null;
