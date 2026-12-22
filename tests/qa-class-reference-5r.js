@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("assert");
 const {chromium}=require("playwright");
+const fx=require("./fixtures/expected-rthw-subclasses-2024.json");
 const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
 (async()=>{
  let browser=await chromium.launch({headless:true});
@@ -25,9 +26,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(await page.locator(".cr5r-class").count(),12,label+" class count");
    const matrix=await page.evaluate(()=>({
     classes:CLASSES.map(c=>c.n),
-    subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0)
+    subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0),coreCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.filter(s=>!s.expansion2024).length,0),names:Object.fromEntries(Object.entries(PROG_2024).map(([k,v])=>[k,v.subs.map(s=>s.n)]))
    }));
-   assert.equal(matrix.subclassCount,54,label+" subclass count");
+   assert.equal(matrix.subclassCount,54,label+" subclass count");assert.equal(matrix.coreCount,48);for(const c of matrix.classes)assert.deepEqual(matrix.names[c].slice(4),fx.expansions[c]||[]);
    const coverage={features:0,options:0,tables:0,spellCount:0,maneuverCount:0};
    // html{scroll-behavior:smooth} makes Playwright's scroll-into-view +
    // stability wait burn ~1.5s per click on this long page (measured
@@ -38,7 +39,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    const clickInView=async loc=>{await loc.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));await loc.click()};
    for(const cls of matrix.classes){
     await clickInView(page.locator('[data-cr5r-class="'+cls+'"]'));
-    assert.equal(await page.locator(".cr5r-sub").count(),4,label+" 4 subclasses "+cls);
+    assert.equal(await page.locator(".cr5r-sub").count(),4+(fx.expansions[cls]||[]).length,label+" subclasses "+cls);
     await clickInView(page.locator(".cr5r-skills summary"));
     const skillDisplay=await page.locator(".cr5r-skills").innerText();
     assert(!skillDisplay.includes("動物馴養"),label+" legacy animal handling visible in "+cls);
@@ -49,7 +50,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     assert.equal(await page.locator(".cr5r-level").count(),20,label+" 20 levels "+cls);
     const levels=await page.locator(".cr5r-level-badge").allTextContents();
     assert.deepStrictEqual(levels,Array.from({length:20},(_,i)=>"Lv "+(i+1)),label+" level range "+cls);
-    for(let n=0;n<4;n++){
+    for(let n=0;n<matrix.names[cls].length;n++){
      await clickInView(page.locator(".cr5r-sub").nth(n));
      assert.equal(await page.locator(".cr5r-level").count(),20,label+" 20 levels for subclass "+cls+" "+n);
      assert(await page.locator(".cr5r-level").nth(2).innerText(),label+" level 3 feature text "+cls);
