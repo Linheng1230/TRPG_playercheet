@@ -14,10 +14,37 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"6504e3e37882425bdecc4ee821d8d4251b65e2a18f85783a0f4992facc2cd07d","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"dc340df1e3eee5da6a60587cdf027ba83e9d00f1c6794e888ebfee072ad44826","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
+// New-player geometry: 5R cube/cone/emanation vs chosen point, and timing.
+const geometryClarity={
+ "thunderwave":["邊長15呎","3×3格","立方體的一個面","包含友軍","2d8","推離10呎","不被推離"],
+ "arms-of-hadar":["從你所佔空間向四周延伸10呎","包含友軍","2d6","其下一回合開始前"],
+ "burning-hands":["選定方向","長15呎的錐形","最遠端寬15呎","包含友軍","3d6"],
+ "color-spray":["長15呎的錐形","最遠端寬15呎","包含友軍","你下一回合結束"],
+ "create-or-destroy-water":["邊長30呎","6×6格"],
+ "entangle":["邊長20呎","4×4格","只在施法當下","除你之外","困難地形"],
+ "faerie-fire":["邊長20呎","4×4格","包含友軍"],
+ "fog-cloud":["半徑20呎","直徑40呎"],
+ "grease":["邊長10呎","2×2格","進入該區域","結束其回合"],
+ "hail-of-thorns":["原本被命中的目標","以該目標為基準","包含友軍"],
+ "ice-knife":["無論命中或未命中","原目標5呎內","包含友軍","豁免成功則不受寒冷傷害"],
+ "purify-food-and-drink":["半徑5呎","直徑10呎"],
+ "silent-image":["長、寬、高均不超過15呎"],
+ "sleep":["半徑5呎","直徑10呎","只影響你選擇的生物"],
+ "thunderous-smite":["額外受到2d6","豁免失敗才","推離10呎"],
+ "alarm":["邊長不大於20呎","4×4格"]
+};
+for(const [id, cues] of Object.entries(geometryClarity))
+ for(const cue of cues) assert(rules[id].includes(cue),id+" geometry/timing clarity missing: "+cue);
+const featureScope={window:{}};
+require("node:vm").runInNewContext(fs.readFileSync(path.resolve(__dirname,"../assets/data/feature-5r-full-rules.js"),"utf8"),featureScope);
+const sea=featureScope.window.ZIZI_5R_FULL_FEATURE_RULES["德魯伊|海洋結社|怒海之潮|3"];
+for(const cue of ["首次啟動","立即","不需額外附贈動作","後續回合","不需再消耗荒野變形","豁免失敗","最少1顆","豁免成功則不受傷，也不被推離"])
+ assert(sea.includes(cue),"Circle of Sea timing missing: "+cue);
+
 for(const cue of [
   "吉兆（好結果）","凶兆（壞結果）",
   "吉凶參半（好壞兼有）","無吉無凶（既不好也不壞）"
