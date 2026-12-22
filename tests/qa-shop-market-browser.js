@@ -10,6 +10,53 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.goto(URL,{waitUntil:"networkidle"});
    await require("./enter-expert-creator.cjs")(page);
    await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=2;S.classLevels={戰士:2};S.gear.gold={pp:0,gp:1000,sp:0,cp:0};go(10)});
+   // Capped material stock must never consume money or create a fake receipt.
+   const material = await page.evaluate(()=>{
+    const x=shopCatalog().find(x=>x.materialKey&&x.valueCp===5000&&x.n.includes("鑽石"));
+    if(!x)throw Error("missing diamond");
+    S.gear.materials={[x.materialKey]:{[x.valueCp]:9999}};
+    Object.assign(shopFilter,{q:"鑽石",cat:"施法材料",tier:"metropolis",showAll:true});
+    renderShop();
+    return {id:x.id,key:x.materialKey,cp:x.valueCp};
+   });
+   const materialBuy=page.locator('[data-buy="'+material.id+'"]');
+   await materialBuy.waitFor({state:"visible"});
+   const full=await page.evaluate(()=>JSON.stringify(S.gear));
+   await materialBuy.click();
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),full,"full material stock cannot debit money or add receipt");
+   const initialMoney=await page.evaluate(({key,cp})=>{S.gear.materials[key][cp]=9998;return moneyCp()},material);
+   const beforeFailedSave=await page.evaluate(()=>JSON.stringify(S.gear));
+   await page.evaluate(id=>{const old=saveCurrent;try{saveCurrent=()=>false;buyShopItem(id)}finally{saveCurrent=old}},material.id);
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeFailedSave,"failed material save rolls back payment and inventory");
+   await materialBuy.click();
+   assert.deepEqual(await page.evaluate(({id,key,cp})=>[moneyCp(),S.gear.materials[key][cp],S.gear.purchases[id],S.gear.shopLedger.at(-1).cp],material),[initialMoney-material.cp,9999,1,material.cp]);
+   await page.locator('[data-refund="'+material.id+'"]').click();
+   assert.equal(await page.evaluate(()=>moneyCp()),initialMoney);
+   const customShop=await page.evaluate(({id,key,cp})=>{
+    const sh=ShopStores5R.create({town:"QA",name:"QA 材料商人",tier:"town"});
+    if(!sh.ok||!ShopStores5R.setItem(sh.id,id,2,50,shopCatalog()).ok)throw Error("material shop setup");
+    S.gear.materials[key][cp]=9999;
+    renderShop();return sh.id;
+   },material);
+   const inventory=()=>page.evaluate(({id})=>ShopStores5R.selected().items[id].stock,material);
+   const customBefore=await page.evaluate(()=>JSON.stringify(S.gear));
+   await materialBuy.click();
+   assert.equal(await inventory(),2,"full material bag cannot remove shop stock");
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),customBefore);
+   await page.evaluate(({key,cp})=>{S.gear.materials[key][cp]=9998},material);
+   const customFailed=await page.evaluate(()=>JSON.stringify(S.gear));
+   await page.evaluate(id=>{const old=saveCurrent;try{saveCurrent=()=>false;buyShopItem(id)}finally{saveCurrent=old}},material.id);
+   assert.equal(await inventory(),2,"failed material save restores custom stock");
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),customFailed);
+   await materialBuy.click();
+   assert.equal(await inventory(),1);
+   assert.equal(await page.evaluate(()=>moneyCp()),initialMoney-material.cp);
+   await page.locator('[data-refund="'+material.id+'"]').click();
+   assert.equal(await inventory(),2);
+   assert.equal(await page.evaluate(()=>moneyCp()),initialMoney);
+   await page.evaluate(id=>{if(!ShopStores5R.erase(id))throw Error("test cleanup")},customShop);
+   console.log("PASS",width,"full material cap, failed saves, correct payment and custom stock conservation");
+   await page.evaluate(({key})=>{delete S.gear.materials[key];Object.assign(shopFilter,{q:"",cat:"全部",tier:"town",showAll:false});renderShop()},material);
    // The reviewed 2024 use note is identical in the recipe and actual shop UI.
    const useRows=await page.evaluate(()=>{
     const rows=HouseRulesP0.professionOfficialRecipes.filter(r=>r.showUseInShop);
@@ -109,6 +156,41 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:魯特琴").cp),3500);
    assert.equal(await page.evaluate(()=>shopCatalog().find(x=>x.id==="t:一種樂器").cp),null);
    assert.deepEqual(errors,[]);
+   // Focus forms explain how hands are used, and a regular 2 SP quarterstaff is not a focus.
+   const checkGearNote=async(id,q,cat,price,re)=>{
+    await page.locator('[data-shop-cat="'+cat+'"]').click();await page.locator("#shopQ").fill(q);
+    const b=page.locator('[data-buy="'+id+'"]'), row=b.locator("xpath=ancestor::div[contains(@class,'shop-item')]");
+    await b.waitFor({state:"visible"});assert.match(await row.locator(".sm").innerText(),re);
+    assert.equal(await b.locator("xpath=..").locator(".shop-market-price").innerText(),price);
+   };
+   const beforeFocus=await page.evaluate(()=>JSON.stringify(S.gear));
+   await checkGearNote("w:木杖","木杖","武器","2 sp",/普通木杖.*不自動成為法器/);
+   await checkGearNote("mkt:奧術法器（長棍）","奧術法器","冒險用品","5 gp",/手持.*木杖.*1d6.*1d8/);
+   await checkGearNote("mkt:德魯伊法器（木杖）","德魯伊法器","冒險用品","5 gp",/手持.*木杖.*1d6.*1d8/);
+   await checkGearNote("mkt:聖徽（護符）","聖徽","冒險用品","5 gp",/佩戴或手持/);
+   await checkGearNote("mkt:聖徽（徽記）","聖徽","冒險用品","5 gp",/衣料或盾牌/);
+   await checkGearNote("mkt:聖徽（聖物匣）","聖徽","冒險用品","5 gp",/施法時須手持/);
+   assert.equal(await page.evaluate(()=>JSON.stringify(S.gear)),beforeFocus);
+   await page.locator("#shopQ").fill("");
+   // Three verified assembled summoning foci, not a generic gem or priced weapon.
+   const summoning = await page.evaluate(()=>["summon-beast","summon-fey","summon-undead"].map(id=>{
+    const sp=SPELLS.find(x=>x.identifier===id),rec=SpellMaterial5R.requirement({...sp,comp:SPELL_META[sp.n]?.comp||""});
+    return {id,cp:rec.costCp,materialKey:rec.key,shopId:shopCatalog().find(x=>x.materialKey===rec.key)?.id};
+   }));
+   assert.deepEqual(summoning.map(x=>x.cp),[20000,30000,30000]);
+   const summonBefore=await page.evaluate(()=>moneyCp());
+   await page.locator('[data-shop-cat="施法材料"]').click();await page.locator("#shopQ").fill("鍍金");
+   for(const x of summoning){
+    const buy=page.locator('[data-buy="'+x.shopId+'"]');await buy.waitFor({state:"visible"});
+    assert.equal(await buy.locator("xpath=..").locator(".shop-market-price").innerText(),(x.cp/100)+" gp");
+    await buy.click();
+    assert.equal(await page.evaluate(({materialKey,cp})=>S.gear.materials[materialKey][cp],x),1);
+    const ready=await page.evaluate(({id})=>{const sp=SPELLS.find(x=>x.identifier===id);return SpellMaterial5R.check(S,{...sp,comp:SPELL_META[sp.n]?.comp||""}).ok},x);
+    assert.equal(ready,true);
+    await page.locator('[data-refund="'+x.shopId+'"]').click();
+   }
+   assert.equal(await page.evaluate(()=>moneyCp()),summonBefore);
+   await page.locator("#shopQ").fill("");
    // Current global search is the ordinary item lookup: show the same reference values
    // before navigation and never modify the character merely by looking at a price.
    const search=page.locator("#globalSearch5RInput");

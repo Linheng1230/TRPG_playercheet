@@ -21,7 +21,7 @@
     "chromatic-orb": { label: "鑽石", costCp: 5000, consumed: false, detail: "一顆鑽石、價值至少 50 金幣（不消耗）" },
     "gentle-repose": { label: "銅幣", costCp: 2, consumed: true, coins: true, detail: "2 枚銅幣（會消耗）" }
   });
-  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection"]);
+  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection", "augury", "clairvoyance", "conjure-barrage"]);
   // SRD 5.2.1 named, single-material facts checked against the spell entry.
   // Alternatives, target-specific, and unresolved items stay manual.
   const VERIFIED_LABELS=Object.freeze({
@@ -100,11 +100,13 @@ const CLASS_FOCUS = Object.freeze({
   }
   const stockOf = gear => (gear && typeof gear.materials === "object" && gear.materials) || {};
   function addMaterial(gear, key, valueCp, qty = 1) {
-    if (!gear || typeof key !== "string" || !Number.isSafeInteger(valueCp) || valueCp <= 0 ||
-        !Number.isSafeInteger(qty) || qty <= 0) return false;
+    if (!gear || typeof key !== "string" || key.length > 120 || !Number.isSafeInteger(valueCp) || valueCp <= 0 || valueCp > 999999999 ||
+        !Number.isSafeInteger(qty) || qty <= 0 || qty > 9999) return false;
+    const held = stockOf(gear)[key]?.[valueCp];
+    if(Number.isSafeInteger(held) && held > 0 && held <= 9999 && held + qty > 9999) return false;
     normalize(gear);
     const tiers = gear.materials[key] || (gear.materials[key] = {});
-    tiers[valueCp] = Math.min(9999, (tiers[valueCp] || 0) + qty);
+    tiers[valueCp] = (tiers[valueCp] || 0) + qty;
     return true;
   }
   function removeMaterial(gear, key, valueCp, qty = 1) {

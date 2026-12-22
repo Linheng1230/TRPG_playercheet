@@ -25,6 +25,26 @@ assert.equal(M.requirement(by("acid-splash")).kind, "none");
 assert.equal(by("chromatic-orb")[11], "聲語、姿勢、材料（一顆鑽石、價值至少 50 金幣）");
 assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、會消耗）");
 
+// Complete 2024 PHB level 1–3 non-substitutable material facts.
+{
+  const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
+  assert.equal(rows.length,20);assert.equal(rows.filter(r=>r.consumed).length,11);
+  assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"every low-level priced material has its verified name");
+  for(const [id,re] of [["augury",/占卜.*25 金幣/],["clairvoyance",/角笛.*玻璃眼.*100 金幣/],["conjure-barrage",/近戰或遠程武器.*1 銅幣/]]){
+   const r=M.requirement(by(id));assert.equal(r.manual,true);assert.equal(r.consumed,false);assert.match(r.detail,re);
+   assert(!M.catalog(T).some(x=>x.spells.includes(by(id)[3])),"alternatives or existing weapons are not fabricated shop stock");
+  }
+  for(const [id,cp,re] of [["summon-beast",20000,/羽毛.*獸毛.*魚尾.*鍍金橡實/],["summon-fey",30000,/鍍金花朵/],["summon-undead",30000,/鍍金頭骨/]]){
+    const r=M.requirement(by(id));assert.equal(r.kind,"priced");assert.equal(r.costCp,cp);assert.equal(r.consumed,false);assert.match(r.label,re);
+    const s=state({items:"材料包"});assert.equal(M.check(s,by(id)).ok,false,"pouch cannot substitute a priced material");
+    const stock=M.catalog(T).find(x=>x.materialKey===r.key);assert.equal(stock.cp,cp);assert(M.addMaterial(s.gear,stock.materialKey,cp));
+    for(const castId of ["one","two"])assert.equal(M.cast(s,by(id),{castId,confirmed:true}).ok,true);
+    assert.equal(s.gear.materials[r.key][cp],1,"reusable material survives two confirmed casts");
+  }
+  assert.match(by("magic-mouth")[11],/翡翠粉末.*10 金幣.*會消耗/);
+  assert.match(by("conjure-barrage")[13],/揮動.*武器/);
+  assert.doesNotMatch(by("conjure-barrage")[13],/以一件武器或彈藥/);
+}
 // Shortage: explicit missing prompt, cast mutates nothing.
 {
   const s = state(), before = snap(s);
@@ -75,10 +95,12 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  assert.deepEqual([M.requirement(by("gate")).key,M.requirement(by("gate")).costCp],["mat:鑽石",500000]);
  assert.equal(M.requirement(by("awaken")).label,"瑪瑙");
  assert.equal(M.requirement(by("create-undead")).manual,true);
- assert.equal(M.requirement(by("summon-beast")).manual,true);
+ // The 2024 PHB now identifies the exact assembled focus; an ambiguous legacy
+ // spell-specific stock row is preserved but never silently relabeled or accepted.
+ assert.equal(M.requirement(by("summon-beast")).kind,"priced");
  const s=state({materials:{"spell:summon-beast":{20000:1}}}),before=snap(s);
- assert(!M.cast(s,by("summon-beast"),{castId:"manual-beast",confirmed:true}).ok);assert.equal(snap(s),before);
- assert(M.cast(s,by("summon-beast"),{castId:"manual-beast",confirmed:true,manualConfirmed:true}).ok);
+ assert(!M.cast(s,by("summon-beast"),{castId:"legacy-beast",confirmed:true}).ok);assert.equal(snap(s),before);
+ assert(!M.cast(s,by("summon-beast"),{castId:"legacy-beast",confirmed:true,manualConfirmed:true}).ok);
  assert.deepEqual(s.gear.materials,{"spell:summon-beast":{20000:1}});
  assert.match(M.requirement(by("mending")).detail,/天然磁石/);
 }
@@ -175,6 +197,16 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.equal(M.removeMaterial(s.gear, diamond.materialKey, diamond.valueCp), true);
   assert.equal(M.removeMaterial(s.gear, diamond.materialKey, diamond.valueCp), false);
 }
+// An inventory cap must reject the whole addition, never silently truncate it.
+{
+  const s = state({ materials: { "mat:鑽石": { 5000: 9998 } } });
+  assert.equal(M.addMaterial(s.gear, "mat:鑽石", 5000), true);
+  const before = snap(s);
+  assert.equal(M.addMaterial(s.gear, "mat:鑽石", 5000), false);
+  assert.equal(snap(s), before);
+  assert.equal(M.addMaterial(s.gear, "mat:鑽石", 5000, 2), false);
+  assert.equal(snap(s), before);
+}
 // Normalize drops corrupt stock/log rows, keeps valid ones (old saves load).
 {
   const gear = { materials: { "mat:鑽石": { 5000: 2, bad: 1, 100: 0 }, junk: [1] },
@@ -187,7 +219,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
 // Wiring: shop catalog/buy/refund, deck button, load normalize, script tag.
 {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  for (const needle of ["assets/spell-material-5r.js", "materialCatalog5R()", "addMaterial(S.gear,item.materialKey",
+  for (const needle of ["assets/spell-material-5r.js", "materialCatalog5R()", "addMaterial(materialDraft,item.materialKey",
       "removeMaterial(S.gear,item.materialKey", "shopHTML(S,preparedMaterialSpells5R(),all)",
       "SpellMaterial5R?.normalize(S.gear)", '"施法材料"'])
     assert.ok(html.includes(needle), "index wiring missing: " + needle);
