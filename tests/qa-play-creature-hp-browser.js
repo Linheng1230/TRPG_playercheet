@@ -85,6 +85,8 @@ async function checkSteedPlayerPath(browser,width){
   save.id=marker;save.meta={...(save.meta||{}),name:marker};
   save.creatureLibrary={wildShape:[],mounts:[],summons:[]};
   await page.locator("#fileInput").setInputFiles({name:marker+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(save),"utf8")});
+  // FileReader and handleImport are asynchronous; use the imported character, not a fresh default.
+  await page.waitForFunction(({marker,cls})=>document.getElementById("fName")?.value===marker&&S.cls?.n===cls&&S.ruleset==="2024"&&!!S.id,{marker,cls:save.cls});
   const nav=label=>page.locator("#stepNav .nav-primary button").filter({hasText:label});
   await nav("跑團狀態").click();
   await page.locator('#psCreatures [data-ps-action="creatureImport"]').click();
