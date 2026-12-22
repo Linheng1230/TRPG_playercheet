@@ -45,6 +45,65 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.match(by("conjure-barrage")[13],/揮動.*武器/);
   assert.doesNotMatch(by("conjure-barrage")[13],/以一件武器或彈藥/);
 }
+// Complete PHB 2024 level 4–5 non-substitutable materials.
+{
+ const rows=T.filter(t=>t[4]===4||t[4]===5).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
+ assert.equal(rows.length,20);
+ assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 4–5 level priced materials verified");
+ for(const [id,cp,label] of [
+ ["summon-aberration",40000,"裝有醃漬觸手與眼球的白金鑲嵌小瓶"],
+ ["summon-construct",40000,"上鎖的盒子"],
+ ["summon-elemental",40000,"裝有空氣、小石子、灰燼與水的鑲金小瓶"],
+ ["summon-celestial",50000,"聖物匣"]]){
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"priced");assert.equal(r.costCp,cp);assert.equal(r.consumed,false);assert.equal(r.label,label);assert(t[11].includes(label));
+  const s=state({items:"材料包"});assert(!M.check(s,t).ok);assert(!M.cast(s,t,{castId:"missing",confirmed:true}).ok);
+  const item=M.catalog(T).find(i=>i.materialKey===r.key&&i.valueCp===cp);assert(item);assert.equal(item.cp,cp);
+  assert(M.addMaterial(s.gear,r.key,cp-1));assert(!M.check(s,t).ok);
+  assert(M.addMaterial(s.gear,r.key,cp));for(const castId of ["loaded","again"])assert(M.cast(s,t,{castId,confirmed:true}).ok);
+  assert.equal(s.gear.materials[r.key][cp],1);assert.equal(s.gear.materials[r.key][cp-1],1);
+ }
+ for(const [id,component] of [["conjure-volley",/近戰或遠程武器.*1 銅幣/],["steel-wind-strike",/近戰武器.*1 銀幣/],["swift-quiver",/箭袋.*1 金幣/],["scrying",/法器.*1000 金幣.*水晶球.*鏡子.*盛水盆/]]){
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,component);assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
+  const s=state({items:"材料包"});const before=snap(s);assert(!M.cast(s,t,{castId:"x",confirmed:true}).ok);assert.equal(snap(s),before);
+  const yes=M.cast(s,t,{castId:"y",confirmed:true,manualConfirmed:true});assert(yes.ok);assert.equal(yes.deducted,null);
+ }
+ assert.match(by("divination")[11],/薰香.*25 金幣.*會消耗/);
+ assert.match(by("awaken")[11],/瑪瑙.*1000 金幣.*會消耗/);
+ assert.match(by("planar-binding")[11],/寶石.*1000 金幣.*會消耗/);
+ assert.match(by("conjure-volley")[13],/揮動.*武器.*8d8.*力場/);assert.doesNotMatch(by("conjure-volley")[13],/以一發彈藥/);
+ assert.doesNotMatch(by("scrying")[13],/^以水晶球/);
+}
+// Complete PHB 2024 level 6–9 material names and special timing/target requirements.
+{
+ const rows=T.filter(t=>t[4]>=6).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
+ assert.equal(rows.length,29);assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 6–9 level priced materials verified");
+ for(const [id,cp,label] of [
+ ["circle-of-death",50000,"黑珍珠粉末"],
+ ["summon-fiend",60000,"帶血的小瓶"],
+ ["tashas-bubbling-cauldron",50000,"鍍金長柄勺"],
+ ["mordenkainens-sword",25000,"微型劍"]]){
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"priced");assert.equal(r.costCp,cp);assert.equal(r.consumed,false);assert.equal(r.label,label);assert(t[11].includes(label));
+  const s=state({items:"材料包"});assert(!M.check(s,t).ok);assert(!M.cast(s,t,{castId:"missing",confirmed:true}).ok);
+  const item=M.catalog(T).find(i=>i.materialKey===r.key&&i.valueCp===cp);assert(item);assert.equal(item.cp,cp);
+  assert(M.addMaterial(s.gear,r.key,cp));for(const castId of ["high-one","high-two"])assert(M.cast(s,t,{castId,confirmed:true}).ok);
+  assert.equal(s.gear.materials[r.key][cp],1);
+ }
+ for(const [id,re] of [
+ ["contingency",/鑲寶石.*自身.*1500 金幣.*隨身/],
+ ["create-undead",/每具屍體.*黑瑪瑙.*150 金幣.*不消耗/],
+ ["drawmijs-instant-summons",/藍寶石.*1000 金幣.*捏碎/],
+ ["find-the-path",/占卜工具.*紙牌.*符文.*100 金幣/],
+ ["forbiddance",/紅寶石粉末.*1000 金幣.*第 30 次.*消耗/],
+ ["magic-jar",/寶石.*水晶.*聖物匣.*500 金幣/],
+ ["plane-shift",/分叉金屬棒.*250 金幣.*位面/],
+ ["project-image",/自身.*小雕像.*5 金幣/],
+ ["imprisonment",/目標.*小雕像.*5000 金幣/]]){
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,re);assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
+  const s=state({items:"材料包"}),before=snap(s);assert(!M.cast(s,t,{castId:"a",confirmed:true}).ok);assert.equal(snap(s),before);
+  assert.equal(M.cast(s,t,{castId:"b",confirmed:true,manualConfirmed:true}).deducted,null);
+ }
+ assert.equal(T.map(M.requirement).filter(r=>r.kind==="unverified").length,0,"all 391 current PHB spell material requirements resolved or explicit manual");
+}
 // Shortage: explicit missing prompt, cast mutates nothing.
 {
   const s = state(), before = snap(s);

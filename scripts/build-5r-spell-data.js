@@ -127,6 +127,19 @@ const verifiedMaterialLabels = Object.freeze({
   "summon-beast": "裝有羽毛、獸毛與魚尾的鍍金橡實",
   "summon-fey": "鍍金花朵",
   "summon-undead": "鍍金頭骨",
+  // PHB 2024 levels 4–5 verified spell entries; single named or assembled materials.
+  "divination": "薰香",
+  "awaken": "瑪瑙",
+  "planar-binding": "寶石",
+  "summon-aberration": "裝有醃漬觸手與眼球的白金鑲嵌小瓶",
+  "summon-construct": "上鎖的盒子",
+  "summon-elemental": "裝有空氣、小石子、灰燼與水的鑲金小瓶",
+  "summon-celestial": "聖物匣",
+  // PHB 2024 levels 6–9, verified names.
+  "circle-of-death": "黑珍珠粉末",
+  "summon-fiend": "帶血的小瓶",
+  "tashas-bubbling-cauldron": "鍍金長柄勺",
+  "mordenkainens-sword": "微型劍",
 
   "forcecage": "紅寶石粉末",
   "glyph-of-warding": "鑽石粉末",
@@ -159,6 +172,20 @@ const verifiedCompoundMaterials = Object.freeze({
   "augury": "刻有記號的占卜木籤、骨片、紙牌或其他占卜物，價值至少 25 金幣，不消耗",
   "clairvoyance": "聆聽用鑲寶石角笛或觀察用玻璃眼，價值至少 100 金幣，不消耗",
   "conjure-barrage": "一件近戰或遠程武器，價值至少 1 銅幣，不消耗",
+  "conjure-volley": "一件近戰或遠程武器，價值至少 1 銅幣，不消耗",
+  "steel-wind-strike": "一件近戰武器，價值至少 1 銀幣，不消耗",
+  "swift-quiver": "箭袋，價值至少 1 金幣，不消耗",
+  "scrying": "探知專用法器，價值至少 1000 金幣，例如水晶球、鏡子或盛水盆，不消耗",
+  // Target-linked, multiple-quantity, alternative or conditional-consumption materials remain DM confirmed.
+  "contingency": "鑲寶石的自身小雕像，價值至少 1500 金幣，不消耗；須隨身攜帶以維持法術",
+  "create-undead": "每具屍體各一顆黑瑪瑙，每顆至少 150 金幣，不消耗",
+  "drawmijs-instant-summons": "藍寶石，價值至少 1000 金幣；施法當下不消耗，啟動召回時捏碎",
+  "find-the-path": "一組占卜工具，例如紙牌或符文，價值至少 100 金幣，不消耗",
+  "forbiddance": "紅寶石粉末，價值至少 1000 金幣；同地點連續每日施法，第 30 次使法術永久至被解除，該次才消耗",
+  "magic-jar": "寶石、水晶或聖物匣任一，價值至少 500 金幣，不消耗；需指定實際容器",
+  "plane-shift": "分叉金屬棒，價值至少 250 金幣，已連結目標存在位面，不消耗",
+  "project-image": "自身的小雕像，價值至少 5 金幣，不消耗",
+  "imprisonment": "目標的小雕像，價值至少 5000 金幣，不消耗",
 
   "warding-bond": "兩枚白金戒指，各至少 50 金幣，不消耗；施法者與目標各戴一枚",
   "leomunds-secret-chest": "稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
@@ -322,6 +349,16 @@ const canonicalCorrections = new Map([
     checked("conjure-barrage", /揮舞作為施法材料的武器/);
     checked("conjure-barrage", /5d8點力場傷害/);
     return "揮動施法用武器，召出相似靈體武器或適用彈藥；60 呎錐形區域內所選生物敏捷豁免，失敗受 5d8 力場傷害，成功減半";
+  }],
+  ["conjure-volley", () => {
+    checked("conjure-volley", /揮舞作為施法材料的武器/);
+    checked("conjure-volley", /8d8力場傷害/);
+    return "揮動施法用武器，召出相似靈體武器或適用彈藥；半徑 40、高 20 呎柱形區域內所選可見生物敏捷豁免，失敗受 8d8 力場傷害，成功減半";
+  }],
+  ["scrying", () => {
+    checked("scrying", /同一存在位面/);
+    checked("scrying", /以前見過的地點/);
+    return "使用專用探知法器，在同一位面遠程觀察生物或曾見地點";
   }],
   ["giant-insect", () => {
     checked("giant-insect", /召喚一隻巨化的蜈蚣、蜘蛛或黃蜂/);
