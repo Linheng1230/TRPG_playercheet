@@ -20,11 +20,11 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     const M=window.ClassResourceMetrics5R;
     expect(M&&typeof M.cap==="function"&&typeof M.describe==="function","missing shared metric module");
     const lookup=(list,key)=>list.find(r=>r.key===key)?.value;
-    const matrix={fullSlots:SLOTS_FULL,halfSlots:SLOTS_HALF,pact:PACT,thirdSlots:SLOTS_THIRD,thirdPrepared:THIRD_PREP,caster:CASTER,masteries:MAST_COUNT,progression:PROG_2024};
+    const matrix={fullSlots:SLOTS_FULL,halfSlots:SLOTS_HALF,pact:PACT,thirdSlots:SLOTS_THIRD,thirdPrepared:THIRD_PREP,thirdSubclasses:THIRD_SUBS,caster:CASTER,masteries:MAST_COUNT,progression:PROG_2024};
     let count=0,resourceParity=0;
     const preserved={ruleset:S.ruleset,cls:S.cls,level:S.level,sub:S.sub};
     for(const cls of CLASSES){
-     const p=PROG_2024[cls.n];expect(p&&p.subs.length===4,"missing class/subclasses "+cls.n);
+     const p=PROG_2024[cls.n];expect(p&&p.subs.filter(s=>!s.expansion2024).length===4,"missing class/subclasses "+cls.n);
      for(let lv=1;lv<=20;lv++){
       const sub=p.subs[0].n;
       const values=M.describe(cls.n,sub,lv,matrix);
@@ -58,6 +58,22 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     const special=(cls,sub,lv)=>M.describe(cls,sub,lv,matrix);
     expect(lookup(special("戰士","魔能騎士",3),"spell-slots")==="1 環×2","Eldritch Knight third caster");
     expect(lookup(special("遊蕩者","奧術騙徒",3),"spell-slots")==="1 環×2","Arcane Trickster third caster");
+    // Expanded Monk uses exactly the present native casting progression, not a second rules table.
+    const monk=CLASSES.find(c=>c.n==="武僧");
+    const mysticIndex=PROG_2024[monk.n].subs.findIndex(s=>s.n==="神秘武者");
+    expect(mysticIndex>=0,"expanded Mystic Arts subclass exists");
+    try{
+     for(let lv=1;lv<=20;lv++){
+      S.cls=monk;S.level=lv;S.sub=mysticIndex;S.ruleset="2024";
+      const native=castInfo(), ref=cr5rNumerics(monk.n,"神秘武者",lv);
+      if(lv<3){expect(!native&&!lookup(ref,"spell-slots")&&!lookup(ref,"prepared")&&!lookup(ref,"cantrips"),"Mystic Arts early no casting "+lv);continue;}
+      expect(native?.type==="third"&&native.ability==="感知","Mystic Arts native third caster "+lv);
+      expect(lookup(ref,"spell-slots")===native.slots.map((n,i)=>(i+1)+" 環×"+n).join("、"),"Mystic Arts encyclopedia spell slots "+lv);
+      expect(lookup(ref,"prepared")===String(native.prep),"Mystic Arts encyclopedia prepared "+lv);
+      expect(lookup(ref,"cantrips")===String(native.cant),"Mystic Arts encyclopedia cantrips "+lv);
+     }
+    }finally{Object.assign(S,preserved);}
+
     expect(lookup(special("德魯伊","星辰結社",3),"stars-guiding-bolt").includes("感知調整值"),"stars circle formula");
     expect(lookup(special("德魯伊","星辰結社",6),"stars-cosmic-omen").includes("感知調整值"),"cosmic omen formula");
     expect(lookup(special("武僧","開手之道",2),"ki")==="2","monk focus 2");
@@ -87,6 +103,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    await page.locator('[data-cr5r-class="戰士"]').click();
    await page.locator('[data-cr5r-sub="魔能騎士"]').click();
    assert((await page.locator('#cr5rLv3 [data-cr5r-stat="spell-slots"]').textContent()).includes("1 環×2"),name+" fighter third casting");
+   await page.locator('[data-cr5r-class="武僧"]').click();
+   await page.locator('[data-cr5r-sub="神秘武者"]').click();
+   assert((await page.locator('#cr5rLv3 [data-cr5r-stat="spell-slots"]').textContent()).includes("1 環×2"),name+" Mystic Arts third casting");
    const layout=await page.evaluate(()=>({
     overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     numerics:document.querySelector(".cr5r-numeric-grid")?.children.length,

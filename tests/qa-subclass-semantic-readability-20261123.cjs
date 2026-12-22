@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright");
+const reviewedSubclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 const root=path.resolve(__dirname,"..");
 const out=path.join(root,"tmp","qa-subclass-semantic-20261123");
 const fileType=f=>f.endsWith(".js")?"text/javascript; charset=utf-8":f.endsWith(".css")?"text/css; charset=utf-8":f.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream";
@@ -110,14 +111,15 @@ const server=http.createServer((req,res)=>{
     const styles={text:readability?getComputedStyle(readability).fontSize:"",body:mount.querySelector(".subclass-feature-body")?.textContent?.slice(0,25)};
     mount.innerHTML=subclassPreview5R(PROG_2024["遊俠"],S.sub);
     await new Promise(resolve=>setTimeout(resolve,0));
-    return {counts,spellTables,spellTiers,spellCards,failures,scroll,variants:variants.length,highlighter:ZIZI_SUBCLASS_READABILITY_5R.stats(),styles};
+    return {counts,reviewedSubclasses:Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024).map(s=>({className,name:s.n,source:s.source,status:s.sourceStatus,en:s.en??null,id:s.id??null}))),spellTables,spellTiers,spellCards,failures,scroll,variants:variants.length,highlighter:ZIZI_SUBCLASS_READABILITY_5R.stats(),styles};
    });
    if(audit.failures.length)console.error("SUBCLASS_SEMANTIC_FAILURES",JSON.stringify({width,failures:audit.failures.slice(0,30),count:audit.failures.length}));
    assert.equal(audit.counts.classes,12);
-   assert.equal(audit.counts.subclasses,48);
-   assert.equal(audit.counts.features,243);
-   assert.equal(audit.spellTables,23);assert.equal(audit.spellTiers,98);assert.equal(audit.spellCards,203);
-   assert(audit.counts.paragraphs>=243);
+   assert.equal(audit.counts.subclasses,70);
+   assert.deepEqual(audit.reviewedSubclasses,reviewedSubclassFixture.subclasses,"exact source candidate identities in preview audit");
+   assert.equal(audit.counts.features,362);
+   assert.equal(audit.spellTables,36);assert.equal(audit.spellTiers,143);assert.equal(audit.spellCards,296);
+   assert(audit.counts.paragraphs>=362);
    assert(audit.counts.semantic>3,"Semantic highlights missing from mounted long rules");
    assert(audit.counts.resources>0,"Rest/range resource highlights absent");
    assert.deepEqual(audit.failures,[],"Canonical/visual/selection parity failed");

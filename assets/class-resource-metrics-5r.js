@@ -72,7 +72,7 @@ function describe(cls,sub,level,tables){
  const mastery=pickKnownTableValue(src.masteries?.[cls],lv);
  if(mastery)add("mastery","可選武器精通",mastery+" 種");
  let slots=null,caster=src.caster?.[cls],third=false;
- if((cls==="戰士"&&sub==="魔能騎士")||(cls==="遊蕩者"&&sub==="奧術騙徒")){
+ if((src.thirdSubclasses?.includes(sub)&&src.progression?.[cls]?.subs?.some(x=>x.n===sub))||(!src.thirdSubclasses&&((cls==="戰士"&&sub==="魔能騎士")||(cls==="遊蕩者"&&sub==="奧術騙徒")))){
   if(lv>=3){slots=src.thirdSlots?.[lv]||[];third=true;}
  }else if(cls==="邪術師"){
   const pact=src.pact?.[lv]||[0,0];
