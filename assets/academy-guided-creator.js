@@ -882,7 +882,12 @@ function update(){
 preselectClass();
 mobileGuide.addEventListener("change",update);
 const panels=[...document.querySelectorAll(".step-panel")];
-const observer=new MutationObserver(()=>requestAnimationFrame(update));
+const observer=new MutationObserver(()=>{
+ // Native go() mutates the active step before the next paint. Clear the
+ // outgoing review controls in that mutation turn, not a frame later.
+ if(S.step!==7){finish.hidden=true;practiceLink.remove();}
+ requestAnimationFrame(update);
+});
 for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:["class"]});
 function onInteraction(event){
  const control=event.target.closest?.(".step-panel button,.step-panel select,.step-panel input,.step-panel .pick-card");

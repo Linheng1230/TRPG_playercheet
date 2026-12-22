@@ -71,6 +71,15 @@ if(!base)throw Error("QA_BASE required");
     assert.match(await p.locator("#academyFinishReview [role=status]").innerText(),/已儲存目前角色至本機/);
     const saved=await p.evaluate(()=>({id:S.id,saved:JSON.parse(localStorage.getItem("dnd5r:char:"+S.id)||"null")}));
     assert(saved.saved&&saved.saved.cls==="戰士");
+    // Native navigation must clear stale review controls before its next animation frame.
+    const exitReview=await p.evaluate(async()=>{go(1);await Promise.resolve();return {
+      step:S.step,link:document.querySelectorAll("#academyFirstSession").length,
+      hidden:document.getElementById("academyFinishReview").hidden
+    };});
+    assert.deepEqual(exitReview,{step:1,link:0,hidden:true},"review link and section must be cleared on navigation microtask");
+    await p.evaluate(()=>go(7));
+    await p.locator("#academyFinishReview").waitFor({state:"visible"});
+    assert.equal(await p.locator("#academyFirstSession").isVisible(),edition==="2024");
     await p.locator("#academyReview1").click();assert.equal(await p.evaluate(()=>S.step),1);
     assert.equal(await p.locator("#academyFirstSession").count(),0,"practice link must be removed when leaving review");
     assert.deepEqual(errors,[]);
