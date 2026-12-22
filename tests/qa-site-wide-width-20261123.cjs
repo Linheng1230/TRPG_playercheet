@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
-const url=process.env.QA_URL||"http://127.0.0.1:18912/";
+const url=(process.env.QA_BASE||process.env.QA_URL||"http://127.0.0.1:18912/").replace(/index\.html$/,"").replace(/\/?$/,"/");
 const output=process.env.QA_OUTPUT||path.join(__dirname,"..","tmp","qa-site-wide-width");
 fs.mkdirSync(output,{recursive:true});
 (async()=>{

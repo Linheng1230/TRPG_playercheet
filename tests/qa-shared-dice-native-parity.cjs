@@ -1,6 +1,6 @@
 ﻿"use strict";
 const assert=require("node:assert/strict"),{chromium}=require("playwright"),core=require("../assets/shared-dice-core.js");
-(async()=>{const b=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});let checks=0;
+(async()=>{const b=await chromium.launch({headless:true,...(process.platform==="win32"?{executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"}:{})});let checks=0;
 try{
  const p=await b.newPage();
  await p.goto("https://5rtool-tw.pages.dev/spells",{waitUntil:"domcontentloaded"});

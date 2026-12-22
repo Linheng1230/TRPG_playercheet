@@ -11,8 +11,8 @@ const CHAIN = ["Imp","Pseudodragon","Quasit","Skeleton","Slaad Tadpole","Sphinx 
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto(URL+"?qa=familiar-categories",{waitUntil:"networkidle"});
-  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
-  await page.evaluate(()=>go(8));
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await page.evaluate(()=>go(13));
   await page.locator('[data-r="creature"]').click();
   const names=async()=>page.locator(".creature-card .pr-name").allTextContents().then(xs=>xs.map(x=>x.split("｜").at(-1).trim()));
   const mode=async v=>page.locator('button[data-pr-filter="mode"][data-pr-value="'+v+'"]').click();
@@ -50,8 +50,8 @@ const CHAIN = ["Imp","Pseudodragon","Quasit","Skeleton","Slaad Tadpole","Sphinx 
   assert((await names()).includes("Giant Fly"),"normal CR0 Beast can include XDMG with source filter all");
   const mobile=await browser.newPage({viewport:{width:390,height:844}});
   await mobile.goto(URL+"?qa=familiar-mobile",{waitUntil:"networkidle"});
-  if(await mobile.locator("#closeRuleset").isVisible())await mobile.locator("#closeRuleset").click();
-  await mobile.evaluate(()=>go(8));
+  await mobile.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await mobile.locator("#firstVisitModal.open").count())await mobile.locator("#firstVisitExpert").click();if(await mobile.locator("#rulesetModal.open").count())await mobile.locator("#closeRuleset").click();
+  await mobile.evaluate(()=>go(13));
   await mobile.locator('[data-r="creature"]').click();
   const m=await mobile.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,filters:[...document.querySelectorAll('button[data-pr-filter="mode"]')].map(x=>x.dataset.prValue)}));
   assert(m.overflow<=1,"390px mobile overflow "+m.overflow);

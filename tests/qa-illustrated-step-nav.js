@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const base="http://127.0.0.1:"+server.address().port;
  try{
-  browser=await chromium.launch({channel:"chrome",headless:true});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   for(const {name,w,h} of [{name:"mobile320",w:320,h:700},{name:"mobile390",w:390,h:844},{name:"desktop1440",w:1440,h:900}]){
    const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400)errors.push(r.status()+" "+r.url())});

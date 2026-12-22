@@ -1,10 +1,10 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright");
-const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
-(async()=>{let browser;try{browser=await chromium.launch({headless:true})}catch(e){if(!/Executable doesn\'t exist/i.test(e.message))throw e;browser=await chromium.launch({channel:"chrome",headless:true})}try{
+const url=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
+(async()=>{let browser;try{browser=await chromium.launch({headless:true})}catch(e){if(!/Executable doesn\'t exist/i.test(e.message))throw e;browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})})}try{
 for(const width of [390,1440]){
 const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
-await page.goto(url,{waitUntil:"load"});await page.waitForFunction(()=>window.DND5RSessionEffects&&typeof go==="function");await page.addStyleTag({content:"#rulesetModal{pointer-events:none !important;visibility:hidden !important}"});
+await page.goto(url,{waitUntil:"load"});await page.waitForFunction(()=>window.DND5RSessionEffects&&typeof go==="function");await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
 await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.id=newId();S.cls=CLASSES.find(x=>x.n==="戰士");S.level=4;S.classLevels={戰士:4};S.base={str:16,dex:12,con:14,int:10,wis:10,cha:10};S.play={hp:25,hpMax:hpTotal(),thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:"QA"};document.querySelector("#fName").value="BC QA "+S.id;go(11);document.querySelector("#rulesetModal")?.classList.remove("open")});
 const root=page.locator("#playStatusBody");assert.equal(await root.locator("[data-session-condition]").count(),14);
 const art=await page.evaluate(async()=>{

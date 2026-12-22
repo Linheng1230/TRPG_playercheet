@@ -760,7 +760,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .ps-jump-nav{position:sticky;top:var(--ps-jump-top,80px);z-index:90;background:#f5ead4;border:1px solid #c2aa86;border-radius:9px;padding:6px 4px;box-shadow:0 3px 10px rgba(52,34,20,.08);margin-bottom:12px}
 .ps-jump-scroll{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 3px}
 .ps-jump-scroll button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:7px 13px;border-radius:999px;background:#efe2c8;color:#38281e;font-size:14px}
-@media(max-width:360px){#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4)){gap:2px}#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4))>button:nth-child(-n+5){padding-inline:5px;min-width:44px}}
+@media(max-width:430px){#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4)){gap:2px}#playStatusBody .ps-jump-scroll:has(>button[data-ps-jump="psSavingThrows"]:nth-child(4))>button:nth-child(-n+6){padding-inline:5px;min-width:44px}}
 #psCurrentConditions [data-ps-jump="psConditionEditor"]{display:none}
 @media(max-width:699px){
  #psCurrentConditions[data-ps-record-shortcut]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
@@ -9919,9 +9919,9 @@ function buildPlayStatusJumpNav(root){
   if(target.id==="psActions")rail.prepend(button);
   else rail.append(button);
  };
- add(root.querySelector("#psSkills"),"技能檢定");
  const saves=root.querySelector("#psSavingThrows");
- const compact=!!saves&&window.matchMedia("(max-width: 360px)").matches;
+ const compact=!!saves&&window.matchMedia("(max-width: 430px)").matches;
+ add(root.querySelector("#psSkills"),compact?"技能":"技能檢定");
  if(window.matchMedia("(max-width: 699px)").matches){
   add(root.querySelector("#psStats"),"先攻");
   add(saves,"豁免");
@@ -9934,7 +9934,7 @@ function buildPlayStatusJumpNav(root){
   const heading=section.querySelector(":scope > h3, :scope > summary");
   if(!heading&&!section.matches(".ps-rest-shortcuts,.session-current"))continue;
   if(!section.id)section.id="psSectionJump"+(++next);
-  const names={psActions:"行動速查",psResources:"職業資源",psCurrentConditions:compact?"狀態":"目前狀態",psRest:"短休／長休",psStats:"數值速查"};
+  const names={psActions:compact?"行動":"行動速查",psResources:"職業資源",psCurrentConditions:compact?"狀態":"目前狀態",psRest:compact?"休息":"短休／長休",psStats:"數值速查"};
   const label=names[section.id]||heading?.textContent.trim().replace(/\s*已記錄\s+\d+\s*筆.*$/,"")||"";
   if(!label)continue;
   add(section,label);

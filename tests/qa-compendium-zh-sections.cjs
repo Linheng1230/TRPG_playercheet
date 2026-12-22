@@ -85,10 +85,10 @@ assert.equal(spittle.h,"致盲唾沫（充能 5–6）");
 assert.match(spittle.t,/難度 10.*7（2d6）.*目盲.*下個回合結束/);
 // SRD 5.2.1 pp.271–272,290,299: source-specific grappling and any combination.
 const warrior=CZ["bugbear-warrior|xmm"],stalker=CZ["bugbear-stalker|xmm"];
-assert.match(warrior.actionsZh[0].t,/10 呎.*2d6 \+ 2.*中型.*擒抱狀態（逃脫 DC 12）/);
+assert.match(warrior.actionsZh[0].t,/10 呎.*2d6 \+ 2.*中型.*擒抱狀態（逃脫難度 12）/);
 assert.match(warrior.actionsZh[1].t,/這隻熊地精擒抱.*優勢.*3d4 \+ 2/);
 assert.match(stalker.actionsZh[2].t,/這隻熊地精擒抱.*優勢.*2d8 \+ 3/);
-assert.match(stalker.bonusZh[0].t,/難度 13.*10 呎.*中型.*擒抱狀態（逃脫 DC 13）/);
+assert.match(stalker.bonusZh[0].t,/難度 13.*10 呎.*中型.*擒抱狀態（逃脫難度 13）/);
 assert.match(CZ["goblin-boss|xmm"].actionsZh[0].t,/彎刀或短弓.*兩次攻擊.*任意組合/);
 assert.match(CZ["hobgoblin-captain|xmm"].actionsZh[0].t,/巨劍或長弓.*兩次攻擊.*任意組合/);
 for(const c of [warrior,stalker,CZ["goblin-boss|xmm"],CZ["hobgoblin-captain|xmm"]])assert.match(c.bodyZh,/擒抱|任意組合/);

@@ -11,6 +11,7 @@ const url=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.htm
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(url+"?qa-ability-multiselect=1",{waitUntil:"domcontentloaded"});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>go(8));
   await page.addStyleTag({content:"#rulesetModal{display:none!important;pointer-events:none!important}"});
   ok(await page.locator(".ability-ref-card").count()>400,"legacy full-list default");

@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const URL=process.env.QA_URL||"http://127.0.0.1:19785/index.html";
 async function switchEdition(page,edition){
  const modal=page.locator("#rulesetModal");
@@ -20,8 +21,10 @@ async function switchEdition(page,edition){
   for(const width of [390,1440]){
    const context=await browser.newContext({viewport:{width,height:width===390?844:900}});
    const page=await context.newPage(),errors=[];
+   await enableArchivedCreatorFixture(context);
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL+"?ruleset-filter-gate="+Date.now()+"-"+width,{waitUntil:"networkidle"});
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const results=[];
    results.push(await switchEdition(page,"2014"));
    results.push(await switchEdition(page,"2024"));

@@ -28,7 +28,7 @@ function serve(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
   try{
-    browser=await chromium.launch({headless:true,channel:'chrome'});
+    browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
     fs.mkdirSync(out,{recursive:true});
     for(const size of sizes){
       const page=await browser.newPage({viewport:{width:size.w,height:size.h}});

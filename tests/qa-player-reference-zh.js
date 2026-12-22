@@ -6,6 +6,7 @@ const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.
  const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on("pageerror",e=>errors.push(String(e)));
  await p.goto(URL+"?zh-ref-qa=20261027-zh-v4",{waitUntil:"networkidle"});
+ await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
  if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
  await p.evaluate(()=>go(13));
  const data=await p.evaluate(()=>{
@@ -61,8 +62,8 @@ const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.
  await p.locator("#itemRefQ").fill("黑刃");await p.waitForTimeout(180);
  let cards=await p.locator(".item-card").count();ok(cards>=1,"Chinese item search");
  let card=p.locator(".item-card").first();ok((await card.locator(".pr-name").innerText()).includes("黑刃｜Blackrazor"),"bilingual item title");
- let meta=await card.locator(".pr-meta").innerText();ok(!/artifact|Attunement|wondrous/i.test(meta),"item metadata English");
- await card.locator("summary").click();let body=await card.locator(".pr-body").innerText();
+ let meta=await card.locator(".pr-meta").first().innerText();ok(!/artifact|Attunement|wondrous/i.test(meta),"item metadata English");
+ await card.locator("summary").first().click();let body=await card.locator(".pr-body").innerText();
  ok(body.includes("來源：2024 地下城主指南"),"item source zh");ok(!body.includes("Blackrazor"),"item body English name");
  await p.locator("#itemRefQ").fill("Blackrazor");await p.waitForTimeout(180);ok(await p.locator(".item-card").count()>=1,"English item search");
 
@@ -70,7 +71,7 @@ const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.
  await p.locator("#creatureRefQ").fill("野獸靈魄");await p.waitForTimeout(180);
  cards=await p.locator(".creature-card").count();ok(cards>=1,"Chinese creature search");
  card=p.locator(".creature-card").first();ok((await card.locator(".pr-name").innerText()).includes("野獸靈魄｜Bestial Spirit"),"bilingual creature title");
- await card.locator("summary").click();body=await card.locator(".pr-body").innerText();
+ await card.locator("summary").first().click();body=await card.locator(".pr-body").innerText();
  ok(body.includes("\u52a0\u503c\u7b49\u65bc\u4f60\u7684\u6cd5\u8853\u653b\u64ca\u52a0\u503c")&&/\u50b7\u5bb3\s*[:\uff1a]\s*1d8\s*\+\s*4/.test(body)&&body.includes("\u7a7f\u523a\u50b7\u5bb3"),"Bestial Spirit actual visible hit/damage text");
  ok(body.includes("特性")&&body.includes("動作"),"creature section headings");
  ok(!/Bonus Actions|Legendary Actions|Reactions|Spellcasting/i.test(body),"creature body English headings");
@@ -78,10 +79,12 @@ const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.
 
  const m=await b.newPage({viewport:{width:390,height:844}});
  await m.goto(URL+"?open=item&v=20261027-zh-v2",{waitUntil:"networkidle"});
+ await m.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await m.locator("#firstVisitModal.open").count())await m.locator("#firstVisitExpert").click();if(await m.locator("#rulesetModal.open").count())await m.locator("#closeRuleset").click();
  if(await m.locator("#closeRuleset").isVisible())await m.locator("#closeRuleset").click();
  await m.evaluate(()=>go(13));await m.waitForTimeout(200);
  const mob1=await m.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
  await m.goto(URL+"?open=creature&v=20261027-zh-v2",{waitUntil:"networkidle"});await m.evaluate(()=>go(13));await m.waitForTimeout(200);
+ await m.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await m.locator("#firstVisitModal.open").count())await m.locator("#firstVisitExpert").click();if(await m.locator("#rulesetModal.open").count())await m.locator("#closeRuleset").click();
  const mob2=await m.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
  ok(mob1<=1&&mob2<=1,"mobile overflow");
  const builder=fs.readFileSync(path.join(ROOT,"scripts/build-5r-zh-projection.py"),"utf8");

@@ -35,7 +35,7 @@ function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)
   let browser;await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const base="http://127.0.0.1:"+server.address().port;
   try{
-    browser=await chromium.launch({headless:true,channel:"chrome"});
+    browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
     for(const d of profiles){
       for(const name of ["home","index"]){
         const page=await browser.newPage({viewport:{width:d.width,height:d.height},deviceScaleFactor:1});

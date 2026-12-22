@@ -30,7 +30,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   assert(out.rules["range"].includes("一般射程")&&out.rules["range"].includes("長射程")&&out.rules["range"].includes("劣勢"));
   assert(out.rules["ammunition"].includes("每次攻擊消耗 1 枚")&&out.rules["ammunition"].includes("回收"));
   assert(out.lance.includes("雙手（騎乘時除外）"),"Lance mounted exception missing from weapon table");
-  assert.equal(out.tableCount,4,"weapon reference must render all four weapon category tables before property rules");
+  assert.equal(out.tableCount,5,"weapon reference must render four weapon category tables plus armor price table before property rules");
   assert(out.afterTables,"weapon property rules must appear after all weapon tables");
   assert(out.font>=14,"weapon property rule text too small");
   assert(out.body<=out.viewport+2,"weapon reference horizontal overflow at "+viewport.width);

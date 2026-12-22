@@ -58,7 +58,7 @@ console.log("STATIC_LORE_PASS",JSON.stringify({species:species.length,branches:b
 
 async function browserTest(){
   const {chromium}=require("playwright");
-  const browser=await chromium.launch({headless:true,channel:"chrome"});
+  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml",".woff2":"font/woff2",".ttf":"font/ttf",".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg"};
   const server=http.createServer((req,res)=>{
     const name=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname).replace(/^\/+/,"");

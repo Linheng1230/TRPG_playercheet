@@ -7,6 +7,7 @@ async function setupPage(browser,width,height){
  page.on("pageerror",e=>errors.push("page:"+e.message));
  page.on("console",m=>{if(m.type()==="error")errors.push("console:"+m.text())});
  await page.goto(URL+"?qa-mobile-rule-popovers="+width,{waitUntil:"networkidle"});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  return {context,page,errors};
 }

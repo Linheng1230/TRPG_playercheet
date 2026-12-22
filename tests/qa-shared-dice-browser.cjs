@@ -8,7 +8,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   for(const [width,height] of [[320,640],[390,720],[390,844],[1440,900],[667,375]]){
    const context=await browser.newContext({viewport:{width,height}});
    const page=await context.newPage();
-   await page.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   await page.goto(process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.waitForFunction(()=>window.CreatorDiceUI&&window.SharedDiceCore&&document.querySelector("#sharedDiceDock"));
    await page.evaluate(()=>{S.ruleset="2024";S.id="qa-layout";CreatorDiceUI.sync();for(let i=0;i<12;i++)CreatorDiceUI.roll("2d6+3","StarryWisp".repeat(12),"damage");});
    const panel=page.locator("#sharedDicePanel");
@@ -48,7 +49,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
    const context=await browser.newContext({viewport:{width,height:width===390?844:900}});
    const page=await context.newPage(), errors=[];
    page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   await page.goto(process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.html")).href,{waitUntil:"domcontentloaded"});
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    await page.waitForFunction(()=>window.CreatorDiceUI&&window.SharedDiceCore&&document.querySelector("#sharedDiceDock"));
    const dock=page.locator("#sharedDiceDock"),panel=page.locator("#sharedDicePanel");
    // Use isolated QA state; never write a real character.

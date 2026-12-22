@@ -3,12 +3,13 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {pathToFileURL}=require("node:url"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.CI?{}:{channel:"chrome"})});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const report=[];
  try{for(const width of [390,480,1440]){
   const page=await browser.newPage({viewport:{width,height:width===1440?900:844}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
   await page.goto(process.env.QA_URL||pathToFileURL(path.join(root,"index.html")).href,{waitUntil:"domcontentloaded"});
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   await page.waitForFunction(()=>typeof go==="function"&&window.PlayStatusCreatures5R&&window.CreatureImport5R);
   await page.waitForTimeout(300);
   if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();

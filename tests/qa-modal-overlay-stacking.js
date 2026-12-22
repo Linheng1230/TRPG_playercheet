@@ -8,6 +8,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18944/index.html";
    const page=await browser.newPage({viewport:{width,height:844}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(URL,{waitUntil:"networkidle"});
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    if(await page.locator("#rulesetModal.open #closeRuleset").count())await page.locator("#rulesetModal.open #closeRuleset").click();
    await page.locator("#btnRoster").click();
    assert.equal(await page.locator("#rosterModal.open").count(),1,"roster opens");

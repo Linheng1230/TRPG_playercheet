@@ -7,10 +7,11 @@ const server=http.createServer((req,res)=>{
  fs.readFile(f,(e,b)=>{if(e){res.writeHead(404).end();return;}res.writeHead(200,{"Content-Type":f.endsWith(".js")?"text/javascript; charset=utf-8":f.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream"});res.end(b);});
 });
 (async()=>{await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{for(const width of [390,1440]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await page.goto("http://127.0.0.1:"+server.address().port+"/index.html",{waitUntil:"networkidle"});
+ await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  const coverage=await page.evaluate(()=>{const misses=[],results=[];S.ruleset="2024";
  for(const cls of CLASSES){S.cls=cls;const p=PROG_2024[cls.n];for(const [ix,sub] of p.subs.entries()){const host=document.createElement("div");host.innerHTML=subclassPreview5R(p,ix);const tiers=host.querySelectorAll(".subclass-preview-tier");

@@ -3,6 +3,7 @@ const {chromium}=require('playwright'); const assert=require('node:assert/strict
 for(const width of [1280,390,320]){
 const p=await b.newPage({viewport:{width,height:780},isMobile:width<700,hasTouch:width<700});
 const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.QA_URL||'http://127.0.0.1:18919/index.html',{waitUntil:'networkidle'});
+await p.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
 if(await p.locator('#closeRuleset').isVisible())await p.locator('#closeRuleset').click();
 await p.evaluate(()=>{
 S.ruleset='2024';syncRulesetUI();window.__choiceClickCount=0;const button=document.createElement('button');button.id='qa-native-select';button.textContent='選擇';button.style.cssText='position:fixed;top:280px;left:15px;z-index:1000;padding:12px';

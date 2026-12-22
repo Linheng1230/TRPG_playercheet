@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path"),fs=require("node:fs"),http=require("node:http");
 const {chromium}=require("playwright");
+const {enableArchivedCreatorFixture}=require("./support/legacy-2014-fixture.cjs");
 const ROOT=path.resolve(__dirname,"..");
 const OUT=path.join(ROOT,"tmp","qa-species-watercolor","browser");
 const mime={".html":"text/html",".css":"text/css",".js":"application/javascript",".webp":"image/webp",".png":"image/png",".json":"application/json",".svg":"image/svg+xml",".woff2":"font/woff2"};
@@ -56,12 +57,14 @@ async function validate(page,ruleset,width) {
  await new Promise(done=>server.listen(0,"127.0.0.1",done));
  const base="http://127.0.0.1:"+server.address().port;
  try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   for(const width of [320,390,480,768,1440]){
    const page=await browser.newPage({viewport:{width,height:width>=1440?900:844},deviceScaleFactor:1});
+   await enableArchivedCreatorFixture(page.context());
    const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400)errors.push("HTTP "+r.status()+" "+r.url())});
    page.on("dialog",dialog=>dialog.accept());
    await page.goto(base+"/index.html?view=creator",{waitUntil:"networkidle"});
+   await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
    const modal=page.locator("#rulesetModal");
    if(await modal.evaluate(e=>e.classList.contains("open")))await modal.locator('[data-ruleset="2024"]').click();
    const nav=page.locator("#stepNav .nav-secondary button");

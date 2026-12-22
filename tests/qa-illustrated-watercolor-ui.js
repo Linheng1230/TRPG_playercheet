@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
  assert.ok(size("watercolor-class-icons.webp")>15000,"Tightly framed class watercolor atlas must be legible");
  assert.ok(size("fantasy-watercolor-mobile.webp")>35000,"Mobile illustration must be legible");
  try{
-  b=await chromium.launch({headless:true,channel:"chrome"});
+  b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   for(const {name,w,h} of [{name:"small",w:320,h:700},{name:"mobile",w:390,h:844},{name:"narrow",w:480,h:800},{name:"desktop",w:1440,h:900}]){
    for(const pageName of ["home","index"]){
     const page=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});

@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),{chromium}=require("playwright"),path=require("node:path"),fs=require("node:fs");
 const {pathToFileURL}=require("node:url");
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"}:{})});
  try{
   const ctx=await browser.newContext({viewport:{width:390,height:844}});
   const page=await ctx.newPage(),errors=[];
@@ -10,8 +10,7 @@ const {pathToFileURL}=require("node:url");
   const base=path.resolve(__dirname,".."),url=process.env.QA_BASE?process.env.QA_BASE+"/index.html":pathToFileURL(path.join(base,"index.html")).href;
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof renderRef==="function"&&typeof go==="function",{timeout:30000});
-  await page.waitForTimeout(300);
-  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await page.waitForSelector("#firstVisitModal.open,#rulesetModal.open",{timeout:10000}).catch(()=>{});if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
   await page.evaluate(()=>go(8));
   const tabs=page.locator("#refTabs button");
   assert.deepEqual(await tabs.evaluateAll(xs=>xs.map(x=>x.dataset.r)),["ability","tool","weapon","mastery","actions","conditions","resistance"],"seven current rule-reference categories");

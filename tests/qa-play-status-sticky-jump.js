@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  const base=await new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("http://127.0.0.1:"+server.address().port)));
  let browser;
  try{browser=await chromium.launch({headless:true})}
- catch(err){if(!/Executable doesn't exist/i.test(err.message))throw err;browser=await chromium.launch({headless:true,channel:"chrome"})}
+ catch(err){if(!/Executable doesn't exist/i.test(err.message))throw err;browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})})}
  const expected=["行動速查","法術位","職業資源","特性說明","目前狀態","短休／長休","數值速查","屬性調整值／豁免","狀態影響投影","生命值與生命骰","死亡豁免與英雄激勵","英雄激勵","專注管理","狀態效果","跑團筆記"];
  const output=process.env.QA_SCREEN_DIR||"";
  if(output)fs.mkdirSync(output,{recursive:true});
