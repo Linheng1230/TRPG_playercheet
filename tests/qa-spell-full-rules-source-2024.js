@@ -14,7 +14,7 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"dc340df1e3eee5da6a60587cdf027ba83e9d00f1c6794e888ebfee072ad44826","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"0795d3d97418b50799e951cbf1504a85224b121469fe7706d7b4f4dda65ba599","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
@@ -44,6 +44,18 @@ require("node:vm").runInNewContext(fs.readFileSync(path.resolve(__dirname,"../as
 const sea=featureScope.window.ZIZI_5R_FULL_FEATURE_RULES["德魯伊|海洋結社|怒海之潮|3"];
 for(const cue of ["首次啟動","立即","不需額外附贈動作","後續回合","不需再消耗荒野變形","豁免失敗","最少1顆","豁免成功則不受傷，也不被推離"])
  assert(sea.includes(cue),"Circle of Sea timing missing: "+cue);
+const land=featureScope.window.ZIZI_5R_FULL_FEATURE_RULES["德魯伊|大地結社|大地援助|3"];
+for(const cue of ["60呎內的一點","以該點為中心","半徑10呎","直徑20呎","你選擇的生物","一名生物恢復","2d6","3d6","4d6"])
+ assert(land.includes(cue),"Land's Aid clarity missing: "+cue);
+// Source location must be explicit per shape, not a generic mistranslation.
+// 魔源點 is a Sorcerer resource label and is deliberately preserved.
+for(const [id,text] of Object.entries(rules))assert(!/(?<!魔)源點/u.test(text),id+" unexplained origin term");
+for(const [id,text] of Object.entries(featureScope.window.ZIZI_5R_FULL_FEATURE_RULES))assert(!/(?<!魔)源點/u.test(text),id+" unexplained origin term");
+for(const [file,globalName] of [["magic-items-5r-zh.js","ZIZI_5R_MAGIC_ITEMS_ZH"],["creatures-5r-zh.js","ZIZI_5R_CREATURES_ZH"]]){
+ const scope={window:{}};require("node:vm").runInNewContext(fs.readFileSync(path.resolve(__dirname,"../assets/data",file),"utf8"),scope);
+ for(const [id,row] of Object.entries(scope.window[globalName]))assert(!/(?<!魔)源點/u.test(JSON.stringify(row)),id+" unexplained origin term");
+}
+
 
 for(const cue of [
   "吉兆（好結果）","凶兆（壞結果）",
