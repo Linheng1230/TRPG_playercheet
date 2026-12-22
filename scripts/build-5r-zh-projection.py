@@ -285,6 +285,35 @@ for x in creatures:
 if missing:
     raise SystemExit("Missing exact Chinese mappings: "+repr(missing[:20]))
 
+# Reviewed 5R area wording; preserve numeric values and explicit shape. 2026-12-23.
+# https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary
+def clarify_area_origin_records(records, repairs):
+    for identifier,pairs in repairs.items():
+        rec=json.dumps(records[identifier],ensure_ascii=False,separators=(",",":"))
+        for previous,corrected,expected in pairs:
+            if rec.count(previous)!=expected:
+                raise ValueError("Pinned area wording drift: "+identifier)
+            rec=rec.replace(previous,corrected)
+        records[identifier]=json.loads(rec)
+
+clarify_area_origin_records(item_zh, {
+    'instrument-of-illusions|xdmg': [('在以樂器為源點的5呎光環內', '在從樂器向四周延伸5呎的光環內', 2)],
+    'staff-of-the-magi|xdmg': [('充斥以此法杖為源點的30呎光環區域', '充斥從法杖所在位置向四周延伸30呎的光環區域', 2)],
+    'staff-of-swarming-insects|xdmg': [('充滿一個以你為源點的30呎光環', '充滿從你所佔空間向四周延伸30呎的光環', 2)],
+    'wand-of-wonder|xdmg': [('法術或其他魔法效應的源點', '法術或其他魔法效應的指定位置', 2), ('你以選擇的源點最近', '你以距離指定點最近', 2), ('選擇的源點位置', '指定位置', 4), ('選擇的源點處', '指定位置', 16), ('以選擇的源點為中心', '以指定點為中心', 4), ('選擇的源點', '指定點', 8), ('離源點', '離指定點', 2), ('選定源點', '指定點', 2)],
+    'dust-of-disappearance|xdmg': [('你和以你為源點的10呎光環內', '你，以及從你所佔空間向四周延伸10呎的光環內', 2)],
+    'eversmoking-bottle|xdmg': [('充滿以此瓶為源點的60呎光環', '充滿從瓶子所在位置向四周延伸60呎的光環', 2)],
+    'ring-of-shooting-stars|xdmg': [('以該點為源點，15呎立方內', '從指定點向選定方向延伸的邊長15呎立方體（指定點位於立方體的一個面，水平放置時為3×3格）內', 2)],
+    'shield-of-the-cavalier|xdmg': [('一個以你為源點的無法移動的5呎光環', '一個從你當時所佔空間向四周延伸5呎、無法移動的光環', 2)],
+    'staff-of-power|xdmg': [('以其為源點的30呎光環範圍內', '從法杖所在位置向四周延伸30呎的光環範圍內', 2)],
+    'staff-of-thunder-and-lightning|xdmg': [('以你為源點60呎光環區域內', '從你所佔空間向四周延伸60呎的光環區域內', 2)],
+})
+clarify_area_origin_records(creature_zh, {
+    'gnoll-demoniac|xmm': [('鬣狗人以60呎內其可見的一點為源點，30呎立方區域內咒喚魔法黑暗', '鬣狗人在60呎內指定一個可見點，從該點向選定方向延伸的邊長30呎立方體內召喚魔法黑暗（指定點位於立方體的一個面）', 2)],
+    'storm-giant|xmm': [('以500呎內風暴巨人可見一點為源點，半徑10呎、高40呎的柱狀區域內', '在500呎內指定風暴巨人可見的一點，作為圓柱頂面或底面的圓心；半徑10呎、高40呎的圓柱區域內', 2)],
+    'elemental-cataclysm|xmm': [('以 150 呎內地面上一點為源點，90呎立方區域內', '在150呎內指定地面上的一點，從該點所在的一面延伸成邊長90呎的立方體範圍內', 2)],
+})
+
 out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
 (out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
