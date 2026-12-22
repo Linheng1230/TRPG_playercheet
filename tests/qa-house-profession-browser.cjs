@@ -76,9 +76,9 @@ console.log("PASS needs deduplication, locked exclusion, read-only and same-tool
 const oMat=h.professionOfficialMaterials[0].id,oRecipe=h.professionOfficialRecipes[0].id;
 assert.notEqual(oRecipe,r1);assert.equal(h.professionOfficialRecipes[0].hours,8);assert.equal(h.professionOfficialRecipes[0].mode,"official");
 const generalCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials});
-assert.equal(h.professionOfficialRecipes.length,174);
+assert.equal(h.professionOfficialRecipes.length,195);
 assert.deepEqual(generalCatalog.recipes.map(x=>x.id),h.professionOfficialRecipes.map(x=>x.id));
-assert.equal(generalCatalog.materials.length,174);assert.equal(h.professionOfficialReferenceRecipes.length,185);
+assert.equal(generalCatalog.materials.length,195);assert.equal(h.professionOfficialReferenceRecipes.length,206);
 assert(generalCatalog.recipes.every(x=>x.mode==="official"));assert(generalCatalog.recipes.some(x=>x.id===oRecipe)&&generalCatalog.recipes.some(x=>x.id==="srd52.antitoxin"));
 const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
 assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
@@ -223,10 +223,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await cat.isVisible());
   // Official crafting qualifications are independent of house profession rank.
   await cat.locator('[data-hpc-tier="intermediate"]').click();
-  assert.deepEqual(await cat.locator('[data-hpc-recipe][data-official-craft-recipe]').evaluateAll(rows=>rows.map(r=>r.dataset.hpcRecipe).sort()),["srd52.amulet-of-proof-against-detection-and-location","srd52.boots-of-elvenkind","srd52.boots-of-striding-and-springing","srd52.boots-of-the-winterlands","srd52.brooch-of-shielding","srd52.cloak-of-elvenkind","srd52.cloak-of-protection","srd52.cloak-of-the-manta-ray","srd52.gloves-of-missile-snaring","srd52.gloves-of-swimming-and-climbing","srd52.gloves-of-thievery","srd52.necklace-of-adaptation","srd52.periapt-of-health","srd52.periapt-of-wound-closure","srd52.potion-of-animal-friendship","srd52.potion-of-growth","srd52.potion-of-water-breathing","srd52.ring-of-jumping","srd52.ring-of-mind-shielding","srd52.ring-of-swimming","srd52.ring-of-warmth","srd52.ring-of-water-walking","srd52.winged-boots"]);
+  assert.deepEqual(await cat.locator('[data-hpc-recipe][data-official-craft-recipe]').evaluateAll(rows=>rows.map(r=>r.dataset.hpcRecipe).sort()),["srd52.amulet-of-proof-against-detection-and-location","srd52.bag-of-holding","srd52.boots-of-elvenkind","srd52.boots-of-striding-and-springing","srd52.boots-of-the-winterlands","srd52.brooch-of-shielding","srd52.cloak-of-elvenkind","srd52.cloak-of-protection","srd52.cloak-of-the-manta-ray","srd52.decanter-of-endless-water","srd52.eversmoking-bottle","srd52.eyes-of-minute-seeing","srd52.eyes-of-the-eagle","srd52.gauntlets-of-ogre-power","srd52.gloves-of-missile-snaring","srd52.gloves-of-swimming-and-climbing","srd52.gloves-of-thievery","srd52.goggles-of-night","srd52.headband-of-intellect","srd52.necklace-of-adaptation","srd52.periapt-of-health","srd52.periapt-of-wound-closure","srd52.potion-of-animal-friendship","srd52.potion-of-growth","srd52.potion-of-water-breathing","srd52.ring-of-jumping","srd52.ring-of-mind-shielding","srd52.ring-of-swimming","srd52.ring-of-warmth","srd52.ring-of-water-walking","srd52.rope-of-climbing","srd52.winged-boots"]);
   assert.equal(await cat.locator('[data-hpc-recipe]:not([data-official-craft-recipe])').count(),0);
   await cat.locator('[data-hpc-tier="advanced"]').click();
-  assert.equal(await cat.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),24);
+  assert.equal(await cat.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),36);
   assert.equal(await cat.locator('[data-hpc-recipe]:not([data-official-craft-recipe])').count(),0);
   await cat.locator("#hpcSource5R").selectOption("trial");
   assert(await cat.locator('[data-hpc-tier="intermediate"]').isDisabled());
