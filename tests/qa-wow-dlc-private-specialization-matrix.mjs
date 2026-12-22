@@ -14,8 +14,9 @@ const html=fs.readFileSync("index.html","utf8").replace(/\r\n/g,"\n");
 const start=html.indexOf("const PROG_2024=");
 const end=html.indexOf(";\nconst PHB14_FEATURES",start);
 assert.ok(start>=0&&end>start,"PROG_2024 extraction anchors must exist");
-const literal=html.slice(start+"const PROG_2024=".length,end);
-const PROG=vm.runInNewContext("("+literal+")");
+// Evaluate only the bounded canonical declarations, including expansion registration statements.
+const PROG=vm.runInNewContext(html.slice(start,end+1)+"\n;PROG_2024;",{});
+assert.equal(Object.values(PROG).reduce((n,v)=>n+v.subs.filter(x=>!x.expansion2024).length,0),48,"WoW mapping uses only original 48 core subclasses");
 
 const classZh={
  barbarian:"野蠻人",bard:"吟遊詩人",cleric:"牧師",druid:"德魯伊",fighter:"戰士",monk:"武僧",
@@ -41,7 +42,7 @@ for(const spec of WOW_PUBLIC_SPECIALIZATIONS){
  const coreEn=cls.coreClassId[0].toUpperCase()+cls.coreClassId.slice(1);
  const canonical=N.subclasses?.[coreEn+"|"+spec.coreSubclassName]||"";
  assert.ok(canonical,`missing canonical subclass name for ${spec.id}: ${coreEn}|${spec.coreSubclassName}`);
- const source=base.subs?.find(sub=>sub.n===canonical||migrate("subclasses",sub.n)===canonical);
+ const source=base.subs?.find(sub=>!sub.expansion2024&&(sub.n===canonical||migrate("subclasses",sub.n)===canonical));
  assert.ok(source,`core subclass mapping broken for ${spec.id}: canonical ${canonical}`);
  if(source.n!==canonical)aliases.push({id:spec.id,state:source.n,display:canonical});
 }
