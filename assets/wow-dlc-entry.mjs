@@ -3,7 +3,7 @@
  * No paid text or entitlement claims. Reuse the existing 2024 creator and verified private provider.
  * The private file picker only stages a session-local provider; it never grants Cloud campaign membership.
  */
-import { WOW_DLC_RELEASE, WOW_DLC_ID, WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_PUBLIC_SPECIALIZATIONS, WOW_PUBLIC_ORIGIN_BRANCHES } from "./wow-dlc-policy.mjs";
+import { WOW_DLC_RELEASE, WOW_DLC_ID, WOW_PUBLIC_SPECIES, WOW_PUBLIC_CLASSES, WOW_PUBLIC_SPECIALIZATIONS, WOW_PUBLIC_ORIGIN_BRANCHES, WOW_PUBLIC_SPELLS } from "./wow-dlc-policy.mjs";
 
 const P0 = Object.freeze([
   "創角步驟、物種與特性",
@@ -32,7 +32,7 @@ async function installPrivateCreatorProjection(root, provider) {
   }
   if (wowPrivateProjectionPromise) return wowPrivateProjectionPromise;
   wowPrivateProjectionPromise = (async () => {
-    const url = new URL("assets/wow-private-creator-projection.mjs?v=4b861cd95500ca12", win.location.href).href;
+    const url = new URL("assets/wow-private-creator-projection.mjs?v=20261223-wow30-recovery", win.location.href).href;
     const mod = await import(url);
     const bridge = {
       isCurrentProvider: () => win.WowPrivateRulesProvider===provider,
@@ -152,7 +152,7 @@ export function installWowDlcEntry(root = document) {
   const win = root.defaultView;
   if (win && !win.WowDlcPublicMetadata)
     Object.defineProperty(win, "WowDlcPublicMetadata", {
-      value:Object.freeze({classes:WOW_PUBLIC_CLASSES,specializations:WOW_PUBLIC_SPECIALIZATIONS,species:WOW_PUBLIC_SPECIES,branches:WOW_PUBLIC_ORIGIN_BRANCHES}),
+      value:Object.freeze({classes:WOW_PUBLIC_CLASSES,specializations:WOW_PUBLIC_SPECIALIZATIONS,species:WOW_PUBLIC_SPECIES,branches:WOW_PUBLIC_ORIGIN_BRANCHES,spells:WOW_PUBLIC_SPELLS}),
       configurable:true, enumerable:false,
     });
   if (win && !win.__wowPrivateProviderReadyListener) {
@@ -168,6 +168,7 @@ export function installWowDlcEntry(root = document) {
         win.WowPrivateCreatorProjection?.clear?.();
         try{if(S?.play?.wowVampiricBlood2024){S.play.wowVampiricBlood2024=null;syncPlayHP();update();renderPlayStatusTab();}}catch{}
         refreshWowModeAccess();
+        try{if(S?.step===9&&typeof renderSpellRefList==="function")renderSpellRefList()}catch{}
       }
     });
   }
@@ -217,6 +218,7 @@ export function installWowDlcEntry(root = document) {
   };
   addNames("WoW 物種來源章節 16 類", WOW_PUBLIC_SPECIES, "species");
   addNames("WoW 職業來源章節 13 類", WOW_PUBLIC_CLASSES, "classes");
+  addNames("WoW 擴充法術 30 道",WOW_PUBLIC_SPELLS,"spells");
   const detail=root.createElement("details");
   detail.setAttribute("data-wow-catalog","specializations"); catalogDetails.specializations=detail;
   detail.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #786443;border-radius:8px";

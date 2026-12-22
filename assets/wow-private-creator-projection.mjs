@@ -449,9 +449,35 @@ export function wowEvokerGrantBinding(provider,state){
  if(!Array.isArray(row.spellIds)||row.spellIds.length!==privateIds.length||row.spellIds.some(id=>!privateIds.includes(id))||!core.some(x=>x.identifier==="chromatic-orb")||!core.some(x=>x.identifier==="dragons-breath")||(spec==="evoker.devastation")!==core.some(x=>x.identifier==="scorching-ray"))return null;
  return {parent,table,core,privateRecords};
 }
+const PRIEST_PINS={
+wowclcShadowSpel:["bfd153eaa7cd5c1318b0c0c88231aec047ca4f02e6f2d3a7212e4598f341ce8f","c970d4489c83909d5bf3768ad578055201b5b6128de18ac55799785baa7d025d"],
+wowclcDiscipSpel:["068c126542b3b0bbe07f7d3599c5ca649ab90add5483543f8d55fb121408d203","f7da3894c366b7099495a12519890614e973562752cbde3a168a26268a6cbb24"],
+wowsplShadowWord:["d1c11cdba801cf601521da0a49e97b568d85d3eda037c806c4079eeb10f5d019","126baa1aef5517fd873fc4b0f94892620e889c0e60704aefd7d697af4384ebed"]};
+const PRIEST_TABLE={
+"priest.shadow":{table:"wowclcShadowSpel",core:["phbsplCrownofMad","phbsplDissonantW","phbsplMindSpike0"],native:["wowsplShadowWord"]},
+"priest.discipline":{table:"wowclcDiscipSpel",core:["phbsplArcaneVigo","phbsplGuidingBol","phbsplMagicWeapo","phbsplShieldofFa"],native:[]}};
+const PRIEST_CORE={
+phbsplCrownofMad:["crown-of-madness","zl8WNV0AvfHufAQ8",2],phbsplDissonantW:["dissonant-whispers","7TnlLsQaf6xyCLkw",1],phbsplMindSpike0:["mind-spike","uFn9eFz1txjgEdl7",2],
+phbsplArcaneVigo:["arcane-vigor","5LnZkOFhvz5LEov2",2],phbsplGuidingBol:["guiding-bolt","oDSWFRiXQkUXQ1jf",1],phbsplMagicWeapo:["magic-weapon","1IYqSOm6cn4O6hZA",2],phbsplShieldofFa:["shield-of-faith","G7VWmOcNHsjoBboe",1]};
+export function wowPriestGrantBinding(provider,state){
+ if(provider?.ok!==true||state?.ruleset!=="2024"||state.wowClassId!=="priest"||state.classConfirmed!==true||state.subConfirmed!==true||!Number.isSafeInteger(state.level)||state.level<3||state.level>20)return null;
+ const spec=confirmedSpec(state),cfg=PRIEST_TABLE[spec];if(!cfg)return null;
+ const row=selectWowPrivateRows(provider.manifest,state).find(r=>r.level===3&&r.specializationId===spec);
+ if(!row?.grantItemIds?.includes(cfg.table)||row.spellTableItemIds?.length!==1||row.spellTableItemIds[0]!==cfg.table||!Array.isArray(row.spellIds)||row.spellIds.length!==cfg.native.length||cfg.native.some(id=>!row.spellIds.includes(id)))return null;
+ const verify=(id,pack)=>{const r=verifiedNativeRecord(provider,id,pack),p=provider.manifest.records?.[id],pin=PRIEST_PINS[id];return r&&pin&&r.sourceSha===pin[0]&&r.translationSha===pin[1]&&["semantic","mechanics","nativeMapping"].every(k=>p[k]==="PASS")?r:null;};
+ const table=verify(cfg.table,"classes");if(!table)return null;
+ const rows=Object.values(table.mechanics?.advancement||{}).filter(a=>a.type==="ItemGrant"&&a.level===3),grant=rows[0],g=grant?.configuration;
+ if(rows.length!==1||grant._id!=="MFJrYbkyavjm7NkA"||g?.optional!==false||g.spell?.method!=="spell"||g.spell?.prepared!==2||g.spell?.uses?.max!==""||g.spell?.uses?.per!==""||g.spell?.uses?.requireSlot!==false||!Array.isArray(g.items)||g.items.length!==4||g.items.some(x=>x.optional!==false||typeof x.uuid!=="string")||new Set(g.items.map(x=>x.uuid)).size!==4)return null;
+ const expected=[...cfg.core.map(id=>"Compendium.dnd-players-handbook.spells.Item."+id),...cfg.native.map(id=>"Compendium.dnd-world-warcraft.spells.Item."+id)];
+ if(expected.some(uuid=>!g.items.some(x=>x.uuid===uuid)))return null;
+ const core=cfg.core.map(id=>{const [identifier,itemId,level]=PRIEST_CORE[id];return {identifier,itemId,level,nativeReference:id}}),privateRecords=cfg.native.map(id=>verify(id,"spells"));
+ if(privateRecords.some(r=>!r||r.mechanics?.identifier!=="shadow-word-pain"||r.mechanics?.level!==1||r.mechanics?.method!=="spell"))return null;
+ return {parent:table,table,core,privateRecords};
+}
+
 export function wowPreparedGrants(provider,state){
  const dh=wowDhPreparedGrants(provider,state),rune=wowRuneStrikeBinding(provider,state);
- const evoker=wowEvokerGrantBinding(provider,state);return [...dh,...(rune?[privatePreparedSpellGrant(rune.spell,2)]:[]),...(evoker?evoker.privateRecords.map(r=>({...privatePreparedSpellGrant(r,3),src:evoker.parent.name})):[]),...Rune.runePreparedRecords(provider,state).map(r=>privatePreparedSpellGrant(r,3))];
+ const evoker=wowEvokerGrantBinding(provider,state),priest=wowPriestGrantBinding(provider,state);return [...dh,...(rune?[privatePreparedSpellGrant(rune.spell,2)]:[]),...(evoker?evoker.privateRecords.map(r=>({...privatePreparedSpellGrant(r,3),src:evoker.parent.name})):[]),...(priest?priest.privateRecords.map(r=>({...privatePreparedSpellGrant(r,3),src:"WoW 擴充 · "+priest.table.name})):[]),...Rune.runePreparedRecords(provider,state).map(r=>privatePreparedSpellGrant(r,3))];
 }
 function resolveNativeResourceMax(record,state,context){
  let expr=record.mechanics?.uses?.max;
@@ -601,7 +627,7 @@ function privatePreparedSpellGrant(r,at){
   const dur=m.duration?.units==="inst"?"即效":"";
   const props=Array.isArray(m.properties)?m.properties:[];
   const comp=[props.includes("vocal")?"聲（V）":"",props.includes("somatic")?"勢（S）":"",props.includes("material")?"材（M）":""].filter(Boolean).join("、");
-  return {n:"wow:"+r.id,wowPrivateId:r.id,displayName:r.name,lv:m.level,mode:"prepared",src:"WoW",at,countsAgainstPreparation:false,d:privateSpellPlainText(r.description),con:props.includes("concentration"),rit:props.includes("ritual"),meta:{school,time,range,dur,comp,identifier:m.identifier,fvttItemId:r.id}};
+  return {n:"wow:"+r.id,wowPrivateId:r.id,displayName:r.name,lv:m.level,mode:"prepared",src:"WoW 擴充",at,countsAgainstPreparation:false,d:privateSpellPlainText(r.description),con:props.includes("concentration"),rit:props.includes("ritual"),meta:{school,time,range,dur,comp,identifier:m.identifier,fvttItemId:r.id}};
 }
 export function wowDhRestResources(provider,state,context={}){
  return numericWowPrivateResources(provider,state,context).filter(r=>(r.nativeDh||r.nativeFreeSpell)&&r.rest==="long"&&state.play?.resMax?.[r.key]===r.max&&Number.isSafeInteger(state.play?.res?.[r.key])&&state.play.res[r.key]>=0&&state.play.res[r.key]<=r.max).map(r=>({k:r.key,label:r.label,max:r.max,rest:"long"}));
@@ -858,6 +884,7 @@ export function installWowPrivateCreatorProjection({root=document,provider,meta,
     clearMovement:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowClearSelfMovement(state()):false,
     effectFacts:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowNativeEffectFacts(provider,state()):[],
     originPrivateGrants:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowOriginPrivateSpellGrants(provider,state()):[],
+    priestBinding:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowPriestGrantBinding(provider,state()):null,
     fixedGrants:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowPreparedGrants(provider,state()):[],
     evokerBinding:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowEvokerGrantBinding(provider,state()):null,
     styleOption:p=>p===provider&&bridge.isCurrentProvider?.()!==false?wowVoidWarriorStyle(provider,state()):null,

@@ -5150,14 +5150,14 @@ function fixedSpells2014(className){
 function allFixedSpells2014(){return Object.keys(S.classLevels||{}).flatMap(fixedSpells2014)}
 /* 目前角色的恆定準備法術 */
 function wowEvokerCorePrepared5R(){
- const p=wowPrivateProvider5R(),b=window.WowPrivateCreatorProjection?.evokerBinding?.(p);
+ const p=wowPrivateProvider5R(),b=S.wowClassId==="priest"?window.WowPrivateCreatorProjection?.priestBinding?.(p):window.WowPrivateCreatorProjection?.evokerBinding?.(p);
  if(!b||globalThis.SPELLS_2024_SOURCE?.sha256!=="9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea")return [];
  const rows=b.core.map(x=>{const matches=spells2024ForMode().filter(sp=>sp.identifier===x.identifier&&sp.fvttItemId===x.itemId&&sp.lv===x.level);if(matches.length!==1)return null;const sp=matches[0];return {n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:b.parent.name,at:3,mode:"prepared",countsAgainstPreparation:false}});
  return rows.every(Boolean)?rows:[];
 }
 function alwaysPrepared(){
  const out=[];const p=prog();
- if(S.ruleset==="2024"&&S.wowClassId==="evoker")return wowEvokerCorePrepared5R();
+ if(S.ruleset==="2024"&&["evoker","priest"].includes(S.wowClassId))return wowEvokerCorePrepared5R();
  if(!p||S.sub==null)return out;
  const subN=p.subs[S.sub].n;
  let table=SUB_SPELLS[subN];
@@ -11148,6 +11148,26 @@ function syncSpellFilterUI(){
    b.setAttribute("aria-pressed",on?"true":"false");
  });
 }
+function gotoWowSpell5R(id){
+ if(S.ruleset!=="2024"||(!houseP0DlcBlocked(S)&&new URLSearchParams(location.search).get("wow-private")!=="1"))return;
+ clearSpellRefFilters();srefPending="wow:"+id;go(9);
+}
+function wowSpellRefRows5R(q){
+ if(S.ruleset!=="2024"||(!houseP0DlcBlocked(S)&&new URLSearchParams(location.search).get("wow-private")!=="1"))return [];
+ const p=wowPrivateProvider5R(),list=window.WowDlcPublicMetadata?.spells||[];
+ return list.filter(x=>!q||[x.zh,x.en,x.id].join(" ").toLowerCase().includes(q.toLowerCase())).filter(x=>!srefFilter.lv.size||srefFilter.lv.has(String(x.level))).map(x=>{
+ const r=p?.contentBundle?.records?.[x.id],v=p?.manifest?.records?.[x.id];
+ const valid=r&&v&&r.id===x.id&&r.pack==="spells"&&v.pack==="spells"&&["semantic","mechanics","nativeMapping"].every(k=>v[k]==="PASS")&&r.sourceSha===v.sourceSha&&r.translationSha===v.translationSha&&/^[a-f0-9]{64}$/.test(r.sourceSha)&&/^[a-f0-9]{64}$/.test(r.translationSha)&&r.mechanics?.level===x.level;
+ const origin=p?.contentBundle?.originCatalogue?.privateSpellRecords?.[x.id];
+ const grant=p?.contentBundle?.originCatalogue?.grants?.find(g=>g.binding?.itemId===x.id&&g.binding?.providerIntegration==="SOURCE_BOUND_CANDIDATE"&&origin?.sourceRecordSHA===g.binding.sourceRecordSHA&&origin?.translationBodySHA===g.binding.translationBodySHA&&origin?.mechanics?.level===x.level);
+ const rec=valid?r:(grant?origin:null);
+ const div=document.createElement("div");div.className="sref-entry";div.id="sref-wow:"+x.id;
+ const title=document.createElement("b");title.className="sr-name";title.textContent=x.zh+" "+x.en;
+ const badge=document.createElement("span");badge.className="sr-sub";badge.textContent="WoW 擴充 · "+(x.level?x.level+" 環":"戲法");
+ const info=document.createElement("div");info.className="sr-rule-content";info.textContent=rec?String(rec.description||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").trim():"僅名稱預覽；正式規則與選擇需已授權來源。";
+ div.append(title,badge,info);return div;
+ });
+}
 function renderSpellRefList(){
  const body=$("srefBody");if(!body)return;
  const q=($("srefQ")?.value||"").trim();
@@ -11177,6 +11197,7 @@ function renderSpellRefList(){
    });
  }
  body.innerHTML=shown?h:`<div class="pb-info">沒有符合條件的法術,請調整篩選或搜尋詞。</div>`;
+ const wowRows=wowSpellRefRows5R(q);if(wowRows.length){const heading=document.createElement("h3");heading.className="group-title";heading.textContent="WoW 擴充法術";if(!shown)body.innerHTML="";body.append(heading,...wowRows);}
  syncSpellFilterUI();
  if(srefPending){
    const el=document.getElementById("sref-"+srefPending);
@@ -12831,8 +12852,8 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261221-focus-form-prices" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261223-wow30-recovery" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
-<script defer src="assets/wow-dlc-entry.js?v=20261221-wow-catalog"></script>
+<script defer src="assets/wow-dlc-entry.js?v=20261223-wow30-recovery"></script>
 </body>
 </html>

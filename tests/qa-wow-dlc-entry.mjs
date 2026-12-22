@@ -83,22 +83,24 @@ for (const row of [...WOW_PUBLIC_SPECIES, ...WOW_PUBLIC_CLASSES]) {
 }
 for (const row of WOW_PUBLIC_CLASSES) assert.equal(row.coreClassId, WOW_BASE_CLASS_IDS[row.id]);
 const previews=dialog.nodes.filter(x => x.tagName === "DETAILS");
-assert.equal(previews.length, 4);
+assert.equal(previews.length, 5);
 assert.equal(WOW_PUBLIC_SPECIALIZATIONS.length,40);
 assert.equal(WOW_PUBLIC_ORIGIN_BRANCHES.length,5);
-assert.equal(previews[2].nodes.length,15); // summary + Lv3 note + 13 class rows
-assert.match(previews[2].nodes[0].textContent,/40 個專精/);
-assert.match(previews[3].nodes[1].textContent,/機械地精.*虛無精靈/);
+assert.equal(previews[3].nodes.length,15); // summary + Lv3 note + 13 class rows
+assert.match(previews[3].nodes[0].textContent,/40 個專精/);
+assert.match(previews[4].nodes[1].textContent,/機械地精.*虛無精靈/);
 assert.equal(new Set(WOW_PUBLIC_SPECIALIZATIONS.map(x=>x.id)).size,40);
 assert.ok(WOW_PUBLIC_SPECIALIZATIONS.every(x=>WOW_PUBLIC_CLASSES.some(c=>c.id===x.classId)&&["classId,en,id,zh","classId,coreSubclassName,en,id,sourceKind,zh"].includes(Object.keys(x).sort().join())));
 assert.match(previews[0].nodes[0].textContent, /16 類.*僅名稱預覽/);
 assert.match(previews[1].nodes[0].textContent, /13 類.*僅名稱預覽/);
-assert.match(previews[2].nodes[0].textContent, /40 個專精.*僅名稱預覽/);
+assert.match(previews[3].nodes[0].textContent, /40 個專精.*僅名稱預覽/);
 assert.match(previews[0].nodes[1].textContent, /龍希爾 Dracthyr/);
 assert.match(previews[0].nodes[1].textContent, /哈拉尼爾 Haranir/);
 assert.match(previews[1].nodes[1].textContent, /死亡騎士 Death Knight/);
+assert.match(previews[2].nodes[0].textContent,/30 道.*僅名稱預覽/);
+assert.match(previews[2].nodes[1].textContent,/暗言術：痛.*Shadow Word: Pain/);
 const nestedText=node=>[node.textContent||"",...(node.nodes||[]).map(nestedText)].join(" ");
-assert.match(nestedText(previews[2]), /酒仙 Brewmaster/);
+assert.match(nestedText(previews[3]), /酒仙 Brewmaster/);
 assert.ok(!dialog.nodes.some(x => x.textContent.includes("已開放正式創角")));
 assert.equal(dialog.nodes.find(x => x.tagName === "H3").textContent, "魔獸世界 DLC｜開始創角");
 assert.match(dialog.nodes.find(x => x.tagName === "BUTTON").style.cssText, /background:#b89a5d;color:#20190f/);
@@ -131,9 +133,9 @@ assert.equal(win.WowDlcPublicMetadata.branches.length,5);
 assert.equal(typeof win.WowDlcEntry.openCatalog,"function");
 assert.equal(win.WowDlcEntry.openCatalog("specializations"),true);
 assert.equal(dialog.open,true,"catalog opens the public name dialog");
-assert.equal(previews[2].open,true,"specializations section expands");
+assert.equal(previews[3].open,true,"specializations section expands");
 assert.equal(previews[0].open,false,"other sections stay closed");
-assert.match(nestedText(previews[2]),/Lv3 才正式選擇.*Lv1–2 不會提前給予/);
+assert.match(nestedText(previews[3]),/Lv3 才正式選擇.*Lv1–2 不會提前給予/);
 assert.ok(!nestedText(dialog).includes("2026/12/19"),"stale one-shot event copy removed");
 const authStatus=inline.nodes.find(x=>x.id==="wowDlcAuthStatus");
 assert.match(authStatus.textContent,/尚未載入私人規則.*13 職業／40 專精／16 物種章節／5 分支僅名稱預覽.*Lv3 才正式選擇/);

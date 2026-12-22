@@ -1,6 +1,6 @@
 /* Global 5R search: a read-only index over canonical, already-rendered references. */
 (()=>{"use strict";
-const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材",wowClass:"WoW 職業",wowSpec:"WoW 專精",wowSpecies:"WoW 物種",wowBranch:"WoW 分支"};
+const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材",wowClass:"WoW 職業",wowSpec:"WoW 專精",wowSpecies:"WoW 物種",wowBranch:"WoW 分支",wowSpell:"WoW 擴充法術"};
 let indexedMode="";
 const wow=()=>S?.ruleset==="2024"&&(new URLSearchParams(location.search).get("wow-private")==="1"||houseP0DlcBlocked(S)),
  ed=()=>S?.ruleset||"2024", mode=()=>wow()?"wow:"+(window.WowDlcPublicMetadata?"ready":"pending"):houseP0Enabled()?"house:"+S.level+":"+(S.houseP0.professionChoices?.primary||"")+"/"+(S.houseP0.professionChoices?.secondary||""):ed(),
@@ -68,6 +68,7 @@ function build(){
   const classById=new Map((meta.classes||[]).map(c=>[c.id,c]));
   for(const x of meta.specializations||[]){const c=classById.get(x.classId);add("wowSpec",(c?c.zh+"・":"")+x.zh,[x.en,(c?c.en+" ":"")+x.en,x.id],open("specializations"),"Lv3 選擇 · "+note,"wow-spec:"+x.id)}
   for(const x of meta.species||[])add("wowSpecies",x.zh,[x.en,x.id],open("species"),x.en+" · "+note,"wow-species:"+x.id);
+  for(const x of meta.spells||[])add("wowSpell",x.zh,[x.en,x.id],()=>{if(typeof gotoWowSpell5R==="function")gotoWowSpell5R(x.id);else open("spells")()},x.en+" · WoW 擴充 · "+note,"wow-spell:"+x.id);
   for(const x of meta.branches||[])add("wowBranch",x.zh,[x.id],open("branches"),note,"wow-branch:"+x.id);
   return;
  }
