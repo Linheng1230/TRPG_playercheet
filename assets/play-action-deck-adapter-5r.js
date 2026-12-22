@@ -64,7 +64,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   [...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
    (S.styleCantrips2024||[]).forEach(n=>add(n,"戲法"));
   [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
-  grantedSpells2024().forEach(x=>add(x,x.src||"特性授予"));
+  grantedSpells2024().forEach(x=>add(x,x.src||"特性授予",String(x.src||"").includes("恐怖信誓")?profileFor("恐怖信誓"):null));
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
   if(edition==="2024"&&S.cls?.n==="法師"&&!houseP0Enabled()&&!houseP0DlcBlocked(S)){
    for(const name of wizardBookNames2024()){
@@ -92,7 +92,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   return "命中來源："+parts.join(" · ")+"；傷害只加屬性調整值"+(extra?"與魔法武器加值":"")+"，不加熟練";
  };
  const weapons=(S.gear?.weapons||[]).map(n=>{
-  const w=weaponLine(n);if(!w)return null;
+  const w=weaponLine(n);if(!w||typeof bladeSong==="function"&&bladeSong()&&/雙手/.test(w.w[3]))return null;
   const d=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);
   if(!d)return null;
   return {name:displayName5R("weapons",n),attack:fmt(affectedD20(w.atk)),attackBonus:affectedD20(w.atk),damage:w.dmg,die:d[1],damageType:d[2],ability:w.ab,light:/輕型/.test(w.w[3]),ranged:w.w[0].includes("遠端"),twoHanded:/雙手/.test(w.w[3]),crossbow:/弩/.test(n),nick:/迅捷|Nick/i.test(w.mastery||""),properties:w.w[3],mastery:w.mastery,range:w.ammo||w.thrown||(w.w[0].includes("近戰")?(/長觸及|觸及/.test(w.w[3])?"觸及 10 呎":"觸及 5 呎"):""),vers:w.vers,note:[weaponSource(w),w.monkNote,/裝填/.test(w.w[3])?(crossbowExpert&&/弩/.test(n)?"弩術專家：無視弩的裝填、無須空手裝填、5 呎內射擊不因敵人而劣勢":"裝填：每個動作／附贈動作／反應通常只能發射一發，除非具適用例外"):"",S.gear?.shield&&/雙手/.test(w.w[3])?"目前持盾；使用雙手攻擊前須依規則處理盾牌":"", "基礎計算；其他有條件效果另依規則"].filter(Boolean).join(" · ")};

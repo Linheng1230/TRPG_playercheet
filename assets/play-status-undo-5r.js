@@ -5,7 +5,7 @@
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const own = (obj,k) => Object.prototype.hasOwnProperty.call(obj||{},k);
   const fields = ["hp","hpMax","thp","hd","ds","insp","res","resMax","custom"];
-  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","turn"];
+  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","bladesong2024","knowledgeForeknowledge2024","spellfireCrown2024","turn"];
 
   function snapshot(state,includeInventory=false) {
     const play = state.play || {}, out = {};
@@ -13,6 +13,7 @@
     out.slotsUsed = clone(state.slotsUsed || {});
     if(includeInventory)out.inventory=clone(state.gear||{});
     if(state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00"&&typeof state.spChoices.wowBloodCantrip==="string")out.wowBloodCantrip=state.spChoices.wowBloodCantrip;
+    const deity=state.classChoices2024?.["遊蕩者"]?.scionDeity;if(["班恩","巴爾","米爾寇"].includes(deity))out.scionDeity=deity;
     return out;
   }
 
@@ -63,6 +64,7 @@
     const old=clone(r.before), label=r.label;
     // 同一份 S.play 保持物件身分；不變動角色筆記、能力選項、裝備與其他資料。
     [...fields,...effectFields].forEach(k => { if(own(old,k))state.play[k]=old[k]; });
+    if(own(old,"scionDeity")&&state.classChoices2024?.["遊蕩者"])state.classChoices2024["遊蕩者"].scionDeity=old.scionDeity;
     state.slotsUsed=old.slotsUsed;
     if(own(old,"inventory"))state.gear=old.inventory;
     if(own(old,"wowBloodCantrip")&&state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00")state.spChoices.wowBloodCantrip=old.wowBloodCantrip;

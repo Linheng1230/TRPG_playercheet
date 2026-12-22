@@ -114,10 +114,10 @@ const server=http.createServer((req,res)=>{
    });
    if(audit.failures.length)console.error("SUBCLASS_SEMANTIC_FAILURES",JSON.stringify({width,failures:audit.failures.slice(0,30),count:audit.failures.length}));
    assert.equal(audit.counts.classes,12);
-   assert.equal(audit.counts.subclasses,48);
-   assert.equal(audit.counts.features,243);
-   assert.equal(audit.spellTables,23);assert.equal(audit.spellTiers,98);assert.equal(audit.spellCards,203);
-   assert(audit.counts.paragraphs>=243);
+   assert.equal(audit.counts.subclasses,58);
+   assert.equal(audit.counts.features,294);
+   assert.equal(audit.spellTables,30);assert.equal(audit.spellTiers,125);assert.equal(audit.spellCards,266);
+   assert(audit.counts.paragraphs>=294);
    assert(audit.counts.semantic>3,"Semantic highlights missing from mounted long rules");
    assert(audit.counts.resources>0,"Rest/range resource highlights absent");
    assert.deepEqual(audit.failures,[],"Canonical/visual/selection parity failed");

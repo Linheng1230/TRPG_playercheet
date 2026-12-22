@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
    for(const cls of CLASSES){
     seen.classes++;
     const prog=PROG_2024[cls.n];
-    if(!prog||prog.subs.length!==4){failures.push(cls.n+" missing 4 subclasses");continue;}
+    if(!prog||prog.subs.filter(s=>!s.expansion2024).length!==4){failures.push(cls.n+" missing 4 subclasses");continue;}
     for(const [level,names] of Object.entries(prog.f||{})){
      for(const feat of featureNames(names)){
       seen.classFeatures++;
@@ -65,7 +65,7 @@ const server=http.createServer((req,res)=>{
       }
      }
     }
-    for(let i=0;i<4;i++){
+    for(let i=0;i<prog.subs.length;i++){
      seen.subclasses++;
      const sub=prog.subs[i];
      for(const [level,names] of Object.entries(sub.f||{})){
@@ -79,11 +79,11 @@ const server=http.createServer((req,res)=>{
       S.classChoices2024={};S.invocations=new Set();pendingSubclass=null;
       try{renderLevel();seen.levelRenders++;}catch(err){failures.push(cls.n+"/"+sub.n+"/level "+lv+" render "+err.message);continue;}
       if(lv<3){
-       if(document.querySelectorAll("#subPreviewGrid [data-sub-preview]").length!==4)failures.push(cls.n+" early previews missing");
+       if(document.querySelectorAll("#subPreviewGrid [data-sub-preview]").length!==prog.subs.length)failures.push(cls.n+" early previews missing");
       }else{
        const area=document.querySelector("#subclassPreview");
        if(!area||!area.querySelector(".subclass-preview-tier")){failures.push(cls.n+"/"+sub.n+"/"+lv+" preview not visible");if(debug.length<4)debug.push({class:cls.n,sub:sub.n,level:lv,area:area?.outerHTML.slice(0,480),grid:!!document.querySelector("#subGrid"),stateSub:S.sub,confirmed:S.subConfirmed,pending:pendingSubclass,progSubs:window.prog()?.subs?.length,manual:subclassPreview5R(window.prog(),i).slice(0,140),previewCount:document.querySelectorAll("#subclassPreview").length,previewParent:document.querySelector("#subclassPreview")?.parentElement?.id,firstSibling:area?.nextElementSibling?.outerHTML.slice(0,160)});}
-       if(document.querySelectorAll("[data-sub-preview]").length!==4)failures.push(cls.n+"/"+sub.n+"/"+lv+" compare controls missing");
+       if(document.querySelectorAll("[data-sub-preview]").length!==prog.subs.length)failures.push(cls.n+"/"+sub.n+"/"+lv+" compare controls missing");
       }
       const horizontal=document.documentElement.scrollWidth-document.documentElement.clientWidth;
       if(horizontal>2)failures.push(cls.n+"/"+sub.n+"/"+lv+" horizontal overflow "+horizontal);
@@ -157,11 +157,11 @@ const server=http.createServer((req,res)=>{
   console.log("CLASS_SUBCLASS_AUDIT",JSON.stringify({width,...coverage.seen,failures:coverage.failures.slice(0,12),failureCount:coverage.failures.length,debug:coverage.debug}));
   if(coverage.failures.length)console.log("CLASS_BASE_UNRESOLVED",JSON.stringify(coverage.failures));
   assert.equal(coverage.seen.classes,12);
-  assert.equal(coverage.seen.subclasses,48);
+  assert.equal(coverage.seen.subclasses,58);
   assert(coverage.seen.classFeatures>=80);
   assert.equal(coverage.seen.classFallback,0,"All class progression features need canonical full rules");
   assert(coverage.seen.subFeatures>=200);
-  assert.equal(coverage.seen.levelRenders,288);
+  assert.equal(coverage.seen.levelRenders,348);
   assert(coverage.seen.variants>=8);
   assert((coverage.seen.optionsBeforeSelection||0)>=20,"Advanced class options must have readable previews");
   assert.deepEqual(coverage.failures,[]);
