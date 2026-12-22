@@ -2,7 +2,7 @@
 const assert=require("assert");const {chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{let b;try{
- b=await chromium.launch({headless:true,channel:"chrome"});const p=await b.newPage();const errors=[];
+ b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await b.newPage();const errors=[];
  p.on("pageerror",e=>errors.push(String(e)));await p.goto(URL+"?module-smoke=1",{waitUntil:"networkidle"});
  if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
  const x=await p.evaluate(()=>({

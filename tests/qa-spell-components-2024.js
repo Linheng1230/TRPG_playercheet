@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),{chromium}=require('playwright');
 (async()=>{
- const b=await chromium.launch({headless:true,channel:'chrome'});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   const p=await b.newPage({viewport:{width:390,height:844}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));

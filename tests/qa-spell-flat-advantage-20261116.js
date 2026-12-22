@@ -5,7 +5,7 @@ const site=process.env.QA_URL||'http://127.0.0.1:18769/index.html';
 const dir='tmp/qa-artifacts';
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const output=[];
  try{
   for(const [width,height,label] of [[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile'],[320,700,'small-mobile']]){

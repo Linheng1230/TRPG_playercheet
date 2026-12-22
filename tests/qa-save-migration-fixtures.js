@@ -6,7 +6,7 @@ const files=["legacy-fighter.json","legacy-wizard.json","legacy-warlock.json","l
 const sort=a=>[...(a||[])].sort((x,y)=>String(x).localeCompare(String(y),"zh-Hant"));
 const eqObj=(a,b)=>JSON.stringify(a||{})===JSON.stringify(b||{});
 (async()=>{let browser;try{
- browser=await chromium.launch({headless:true,channel:"chrome"});const page=await browser.newPage({viewport:{width:1440,height:900}});
+ browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const page=await browser.newPage({viewport:{width:1440,height:900}});
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));page.on("console",m=>{if(m.type()==="error")errors.push("console:"+m.text())});
  await page.goto(URL+"?save-fixture-qa=1",{waitUntil:"networkidle"});if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
  const failures=[],results=[];

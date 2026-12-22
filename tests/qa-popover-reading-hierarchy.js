@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),{chromium}=require("playwright");
 (async()=>{
- const browser=await chromium.launch({channel:"chrome",headless:true});const results=[];
+ const browser=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});const results=[];
  for(const width of [1280,390,320]){
   const p=await browser.newPage({viewport:{width,height:740},isMobile:width<700,hasTouch:width<700});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));

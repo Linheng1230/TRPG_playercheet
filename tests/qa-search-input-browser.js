@@ -1,6 +1,6 @@
 const {chromium}=require("playwright"),assert=require("assert");
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
  const cases=[
   ["abilityRefQ",()=>{S.ruleset="2024";syncRulesetUI();go(8);refTab="ability";renderRef()}],

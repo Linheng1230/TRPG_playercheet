@@ -42,7 +42,7 @@ const sizes=[390,480,1440];
 const over=()=>document.documentElement.scrollWidth-document.documentElement.clientWidth;
 const report=[];
 (async()=>{
-  const browser=await chromium.launch({headless:true,channel:"chrome"});
+  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   try{
     for(const width of sizes){
       const context=await browser.newContext({viewport:{width,height:width<=390?844:900},deviceScaleFactor:1});

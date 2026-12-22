@@ -13,7 +13,7 @@ const expected={
   "Find Familiar":["心靈連線","戰鬥","魔寵的消失","獨一無二"]
 };
 (async()=>{
-const b=await chromium.launch({channel:'chrome',headless:true});
+const b=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
 const runs=[];
 try{
 for(const [width,height,label] of [[1440,900,'desktop'],[390,844,'mobile'],[320,700,'small-mobile']]){

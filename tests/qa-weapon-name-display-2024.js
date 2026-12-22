@@ -17,6 +17,9 @@ for(const [en,[legacy,display]] of Object.entries(targets)){
  assert.equal(migrations[legacy],display,'Display migration '+en);
  assert.equal(items[en].zh,display,'Canonical English binding '+en);
 }
-assert(pdf.includes('m[`attack-wp-name${j}`]=displayName5R("weapons",n)'), '2024 PDF attack slots must use translated display names');
+// 2024 attack rows carry the translated display name into the PDF slot
+// (name mapped via displayName5R when the row is built, then written as w.name).
+assert(pdf.includes('name:displayName5R("weapons",n)'), '2024 PDF attack rows must map weapons through displayName5R');
+assert(pdf.includes('m[`attack-wp-name${j}`]=w.name'), '2024 PDF attack slots must write the translated display name');
 assert(pdf.includes('m[i?`Wpn Name ${j}`:"Wpn Name"]=parts.type?`${n}(${parts.type})`:n'), '2014 PDF should retain original behavior');
 console.log('PASS: 3/3 bilingual weapon names; immutable IDs; 2024 PDF display; 2014 PDF unchanged; 38 weapons');

@@ -15,7 +15,7 @@ async function switchEdition(page,edition){
  return {edition,badge,warlock:await chip.innerText()};
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:process.env.QA_BROWSER_CHANNEL||"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER_CHANNEL?{channel:process.env.QA_BROWSER_CHANNEL}:(process.platform==="win32"?{channel:"chrome"}:{}))});
  try{
   for(const width of [390,1440]){
    const context=await browser.newContext({viewport:{width,height:width===390?844:900}});

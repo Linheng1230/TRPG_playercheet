@@ -2,7 +2,7 @@
 require("./qa-feature-structural-parity-2024.js");
 const {chromium}=require("playwright");
 (async()=>{
- const b=await chromium.launch({headless:true,channel:"chrome"});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const page=await b.newPage({viewport:{width:1440,height:900}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
  await page.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html"),{waitUntil:"networkidle"});

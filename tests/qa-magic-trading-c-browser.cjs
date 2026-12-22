@@ -2,7 +2,7 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 const url=process.env.QA_URL||"http://127.0.0.1:18877/index.html";
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   for(const width of [1440,390]){
    const context=await browser.newContext({viewport:{width,height:width===1440?900:844},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});

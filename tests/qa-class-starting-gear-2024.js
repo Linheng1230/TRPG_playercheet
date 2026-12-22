@@ -1,6 +1,6 @@
 /* Regression: PHB2024 class packages, separate background claim, no double issue, save compatibility. */
 const fs=require("fs"),path=require("path"),vm=require("vm"),assert=require("assert");
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 const repo=path.resolve(__dirname,".."),source=fs.readFileSync(path.join(repo,"assets/class-starting-gear-2024.js"),"utf8");
 const context={INSTRUMENTS_2014:["長笛","魯特琴"],ARTISAN_TOOLS_2014:["木匠工具"],
  S:null, WEAPONS:[], BG_GEAR_2024:{隱士:{items:"草藥工具、睡袋",gp:16}},
@@ -80,6 +80,10 @@ finish();assert(isFinal());
 assert(rollback("class"));assert(!isFinal(),"class rollback invalidates confirmation");assert.strictEqual(context.moneyCp(),5000,"class withdrawal preserves background");
 assert(rollback("bg"));assert.strictEqual(context.moneyCp(),0,"background withdrawal safe");
 const canonical=FIVERTOOLS_ROOT;
+if(!fs.existsSync(canonical)){
+ if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+canonical);process.exit(1)}
+ console.log("SKIP qa-class-starting-gear-2024.js canonical snapshot checks: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");
+}
 const eng={野蠻人:"Barbarian",吟遊詩人:"Bard",牧師:"Cleric",德魯伊:"Druid",戰士:"Fighter",武僧:"Monk",聖武士:"Paladin",遊俠:"Ranger",遊蕩者:"Rogue",術士:"Sorcerer",邪術師:"Warlock",法師:"Wizard"};
 if(fs.existsSync(canonical)){
  for(const [name,en] of Object.entries(eng)){

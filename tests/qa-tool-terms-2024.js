@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),PDFLib=require(path.join(root,'assets/vendor/pdf-lib.min.js'));
-(async()=>{const b=await chromium.launch({headless:true,channel:'chrome'});try{const page=await b.newPage({acceptDownloads:true,viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.QA_URL||'http://127.0.0.1:18774/index.html',{waitUntil:'networkidle'});
+(async()=>{const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{const page=await b.newPage({acceptDownloads:true,viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.QA_URL||'http://127.0.0.1:18774/index.html',{waitUntil:'networkidle'});
 const qa=await page.evaluate(()=>{
  S.ruleset='2024';syncRulesetUI();
  const canonical=globalThis.ZIZI_5R_CANONICAL_NAMES,aliases=globalThis.ZIZI_5R_NAME_MIGRATIONS.tools;

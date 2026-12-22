@@ -4,7 +4,7 @@ const {chromium}=require("playwright"),path=require("node:path");
 const {pathToFileURL}=require("node:url");
 const url=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.html")).href;
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  let checks=0;
  const ok=(value,label)=>{assert(value,label);checks++};
  try{

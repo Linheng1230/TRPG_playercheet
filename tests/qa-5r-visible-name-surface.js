@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),assert=require("assert");
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 (async()=>{
- const b=await chromium.launch({headless:true,channel:"chrome"}),p=await b.newPage({viewport:{width:390,height:844}});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];p.on("pageerror",e=>errors.push(String(e)));
  await p.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"networkidle"});
  if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();

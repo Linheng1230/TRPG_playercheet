@@ -2,7 +2,7 @@
 const fs=require("fs"),path=require("path"),assert=require("assert"),{chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,".."),URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{let b;try{
- b=await chromium.launch({headless:true,channel:"chrome"});const p=await b.newPage();
+ b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});const p=await b.newPage();
  await p.goto(URL+"?no-overrides=1",{waitUntil:"networkidle"});
  const o=await p.evaluate(()=>({global:typeof window.ZIZI_5R_FEATURE_OVERRIDES,scripts:[...document.scripts].map(s=>s.src),full:Object.keys(window.ZIZI_5R_FULL_FEATURE_RULES||{}).length,resolver:typeof window.resolveFeatureRule2024}));
  const prov=JSON.parse(fs.readFileSync(path.join(ROOT,"assets/data/feature-5r-manual-provenance.json"),"utf8"));

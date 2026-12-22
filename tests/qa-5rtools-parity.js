@@ -1,13 +1,13 @@
 "use strict";
 const fs=require("fs");
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-parity.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
 
 const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
-const sourceSpells=JSON.parse(fs.readFileSync(ROOT+"/data__spells__spells-phb2024.json","utf8").replace(/^\uFEFF/,"")).spell;
-const sourceFeats=JSON.parse(fs.readFileSync(ROOT+"/data__feats.json","utf8").replace(/^\uFEFF/,"")).feat.filter(x=>x.source==="PHB2024");
+const sourceSpells=JSON.parse(fs.readFileSync(require("path").join(ROOT,"data__spells__spells-phb2024.json"),"utf8").replace(/^\uFEFF/,"")).spell;
+const sourceFeats=JSON.parse(fs.readFileSync(require("path").join(ROOT,"data__feats.json"),"utf8").replace(/^\uFEFF/,"")).feat.filter(x=>x.source==="PHB2024");
 
 const originNames=new Set(["Alert","Crafter","Healer","Lucky","Magic Initiate","Musician","Savage Attacker","Skilled","Tavern Brawler","Tough"]);
 const styleNames=new Set(["Archery","Blind Fighting","Defense","Dueling","Great Weapon Fighting","Interception","Protection","Thrown Weapon Fighting","Two-Weapon Fighting","Unarmed Fighting"]);
@@ -27,7 +27,7 @@ const missing13=["hail-of-thorns","nystuls-magic-aura","melfs-acid-arrow","cordo
 (async()=>{
  let browser;
  try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page=await browser.newPage();
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));
   await page.goto(URL,{waitUntil:"networkidle"});

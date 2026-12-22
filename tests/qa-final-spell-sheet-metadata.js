@@ -42,7 +42,7 @@ async function runExisting(name,url){
 }
 async function main(){
  const url=await listen();
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=await chromium.launch({...(process.platform==="win32"?{channel:"chrome"}:{}),headless:true});
  const report={screens:[],existing:[]};
  try{
   for(const width of [1440,480,390]){

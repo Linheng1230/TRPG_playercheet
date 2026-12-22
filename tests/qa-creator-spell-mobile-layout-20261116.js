@@ -77,7 +77,7 @@ async function inspectPopup(page,spell){
  },spell);
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'}),runs=[];
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),runs=[];
  try{
  for(const c of cases){
   const touch=c.width<=390;

@@ -1,6 +1,6 @@
-const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
-const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||"tmp/5rtools-2024";
+const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-5rtools-weapons.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
+const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path');
 const SRC_ROOT=FIVERTOOLS_ROOT;
 const itemData=JSON.parse(fs.readFileSync(path.join(SRC_ROOT,'data__items-base.json'),'utf8').replace(/^\uFEFF/,''));
 const optData=JSON.parse(fs.readFileSync(path.join(SRC_ROOT,'data__optionalfeatures.json'),'utf8').replace(/^\uFEFF/,''));
@@ -20,7 +20,7 @@ const masteryNeed={
  "擾敵":["造成傷害","下一次攻擊檢定","優勢","下一回合結束"]
 };
 (async()=>{
- const b=await chromium.launch({headless:true,channel:'chrome'}),p=await b.newPage();
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();
  await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
  const rt=await p.evaluate(()=>({weapons:WEAPONS,prices:SHOP_WEAPON_PRICE,mastery:MASTERY}));
  const bySite=Object.fromEntries(rt.weapons.map(x=>[x[1],x]));

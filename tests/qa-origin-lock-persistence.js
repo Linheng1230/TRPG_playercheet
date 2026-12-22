@@ -2,7 +2,7 @@
 const {chromium}=require("playwright"),assert=require("assert");
 const url=process.env.QA_URL||"http://127.0.0.1:18953/index.html";
 (async()=>{
-const browser=await chromium.launch({headless:true,channel:"chrome"});
+const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
 try{for(const width of [390,1440]){
  const p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on("pageerror",e=>errors.push(e.message));
  const duplicateDialogs=[];p.on("dialog",d=>{duplicateDialogs.push(d.message());return d.dismiss()});

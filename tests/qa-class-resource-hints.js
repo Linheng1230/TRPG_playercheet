@@ -30,7 +30,7 @@ const cases=[
 const expected2024=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","武僧","聖武士","遊俠","術士","法師"];
 const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","武僧","聖武士","術士","法師"];
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   for(const width of [1440,390]){
    const page=await browser.newPage({viewport:{width,height:width===390?844:900}});

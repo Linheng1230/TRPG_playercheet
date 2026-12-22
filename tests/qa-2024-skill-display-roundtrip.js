@@ -7,7 +7,7 @@ const c={globalThis:{}};vm.runInNewContext(js+'\n'+migrations,c);
 assert.equal(c.globalThis.ZIZI_5R_CANONICAL_NAMES.skills['游说'],'說服');
 assert.equal(c.globalThis.ZIZI_5R_NAME_MIGRATIONS.skills['遊說'],'說服');
 const target={雜技:'特技',動物馴養:'馴獸',說服:'說服'};
-(async()=>{const b=await chromium.launch({headless:true,channel:'chrome'});try{const p=await b.newPage({acceptDownloads:true});
+(async()=>{const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{const p=await b.newPage({acceptDownloads:true});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(process.env.QA_URL||'http://127.0.0.1:18772/index.html',{waitUntil:'networkidle'});
  const checks=await p.evaluate(()=>{

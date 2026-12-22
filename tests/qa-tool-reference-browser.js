@@ -2,7 +2,7 @@
 const assert=require("assert"),{chromium}=require("playwright");
 const URL=process.env.QA_URL||"http://127.0.0.1:18777/index.html",out=process.env.QA_SHOTS||"D:\\Tools\\zizi-ai-runtime";
 (async()=>{
- const b=await chromium.launch({headless:true,channel:"chrome"}),errors=[],report=[];
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),errors=[],report=[];
  try{
   for(const [width,height,label] of [[1440,900,"desktop"],[480,900,"narrow"],[390,844,"mobile"]]){
    const p=await b.newPage({viewport:{width,height}});

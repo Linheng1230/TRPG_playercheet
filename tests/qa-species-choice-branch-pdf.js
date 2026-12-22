@@ -4,7 +4,7 @@ const {chromium}=require("playwright");
 const PDFLib=require(path.resolve(__dirname,"../assets/vendor/pdf-lib.min.js"));
 const base=process.env.QA_URL||"http://127.0.0.1:19991/index.html";
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:"chrome"});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const page=await browser.newPage({acceptDownloads:true});
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  const samples=[

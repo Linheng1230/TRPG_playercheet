@@ -35,6 +35,58 @@ const GROUPS = {
     "qa-craft-mass-catalog.cjs", // DND-CRAFT：製作配方大量目錄
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
+    // 2026-12-22 擴充：既有純 Node QA 逐支本機實跑全綠後納入（無瀏覽器/伺服器依賴）
+    "qa-academy-catalog-2024.js",
+    "qa-academy-quiz-dialogue.js",
+    "qa-action-terminology-2024.js",
+    "qa-background-json-import-2024.js",
+    "qa-background-language-json-import-2024.js",
+    "qa-class-fit-quiz-5r.js",
+    "qa-class-starting-gear-2024.js",
+    "qa-condition-terms-2024.js",
+    "qa-creator-spell-compact-color-2024.js",
+    "qa-creator-spell-semantic-2024.js",
+    "qa-damage-term-canonical.js",
+    "qa-feat-ability-json-import-2024.js",
+    "qa-first-session-tutorial-5r.js",
+    "qa-font-magic-table-parity.js",
+    "qa-house-origin-p0-adapter.cjs",
+    "qa-house-origin-repeat-policy.cjs",
+    "qa-magic-trading-c.cjs",
+    "qa-mastery-zh-terms.js",
+    "qa-new-player-academy-bridge.js",
+    "qa-play-action-deck-5r.cjs",
+    "qa-pr78-five-p0-source-20261120.js",
+    "qa-pr78-five-renderer-condition-20261120.js",
+    "qa-rule-semantic-preview.js",
+    "qa-search-input-stability.js",
+    "qa-session-effects-2024.js",
+    "qa-shared-dice-core.cjs",
+    "qa-shared-dice-real-player.cjs",
+    "qa-shared-spell-dice.cjs",
+    "qa-site-update-notice.cjs",
+    "qa-spell-condition-cards.cjs",
+    "qa-spell-condition-semantic-20261120.cjs",
+    "qa-spell-full-rules-source-2024.js",
+    "qa-spell-quick-facts-2024.js",
+    "qa-starting-resources-5r.js",
+    "qa-status-watercolor-icons-20261120.cjs",
+    "qa-tool-reference-5r.js",
+    "qa-warlock-familiar.js",
+    "qa-weapon-name-display-2024.js",
+    "qa-wow-dlc-entry.mjs",
+    "qa-wow-dlc-hero-classes.mjs",
+    "qa-wow-dlc-legacy-core.mjs",
+    "qa-wow-dlc-p0-inventory.mjs",
+    "qa-wow-dlc-policy.mjs",
+    "qa-wow-dlc-private-equipment-contract.mjs",
+    "qa-wow-dlc-private-origin-renown-contract.mjs",
+    "qa-wow-dlc-private-provider-contract.mjs",
+    "qa-wow-dlc-private-provider-session.mjs",
+    "qa-wow-dlc-private-specialization-matrix.mjs",
+    "qa-wow-dlc-quarantine.mjs",
+    "qa-wow-dlc-save-meta.mjs",
+    "qa-wow-private-projection.mjs",
   ],
   // 需要 Playwright + 本機伺服器（QA_BASE/QA_URL 由本檔統一注入）
   browser: [
@@ -45,6 +97,60 @@ const GROUPS = {
     "qa-play-5r-mobile-quick.cjs", // DND-CREATOR：短手機跑團快速操作
     "qa-feat-expansion-browser.cjs", // DND-FEATS：專長瀏覽器流程
     "qa-mobile-run-p0.cjs", // 跑團手機首屏：HUD/狀態列可見、sticky、44px 觸控
+    "qa-new-player-academy-browser.js", // 新手學院：quiz→創角真實流程（canonical 入口）
+    "qa-academy-guided-http-regressions.js", // 新手學院：存檔遷移/2014 矩陣/模組冒煙子行程
+    // 2026-12-22 擴充二：既有 browser QA 逐支本機實跑全綠（18766 伺服器、Playwright Chromium）後納入
+    "qa-2014-pdf.js",
+    "qa-5r-visible-name-surface.js",
+    "qa-5r-zh-name-parity.js",
+    "qa-5r-zh-ui.js",
+    "qa-5rtools-name-parity.js",
+    "qa-academy-first-d20.cjs",
+    "qa-academy-first-session-browser.cjs",
+    "qa-academy-inline-ability-matrix.js",
+    "qa-academy-practice-dice.cjs",
+    "qa-academy-quiz-dialogue-browser.js",
+    "qa-always-prepared-grants-20261125.cjs",
+    "qa-approved-spell-names.js",
+    "qa-armor-terms-2024.js",
+    "qa-background-language-import-browser.js",
+    "qa-class-resource-progression-5r.js",
+    "qa-class-starting-gear-ui-2024.js",
+    "qa-creator-initial-gear-live-browser.js",
+    "qa-creator-levelup-continuity.js",
+    "qa-creator-unlock-2014.cjs",
+    "qa-creator-unlock-dependencies.cjs",
+    "qa-creator-unlock-language-2014.cjs",
+    "qa-creator-unlock-resource-coupling.cjs",
+    "qa-creator-ux-responsive-preview.js",
+    "qa-damage-character-spells.cjs",
+    "qa-feat-ability-import-browser-2024.js",
+    "qa-feat-identity-75.js",
+    "qa-feat-mechanics-targeted.js",
+    "qa-house-academy-p0-integration.cjs",
+    "qa-house-origin-p0-browser.cjs",
+    "qa-house-play-ui-polish.cjs",
+    "qa-language-confirmation.js",
+    "qa-languages.js",
+    "qa-legacy-import-user-path-20261125.js",
+    "qa-magic-item-import-browser.js",
+    "qa-mobile-character-preview.js",
+    "qa-new-player-academy-critical-uat.js",
+    "qa-play-selected-feats.js",
+    "qa-play-status-class-features.js",
+    "qa-readability-phase-a-browser.cjs",
+    "qa-reference-sticky-nav.js",
+    "qa-shop-gear-link-browser.cjs",
+    "qa-shop-market-browser.js",
+    "qa-spell-condition-browser-20261120.cjs",
+    "qa-spell-condition-cards-browser.cjs",
+    "qa-spell-condition-full-391-20261120.cjs",
+    "qa-spell-outcome-all-391.cjs",
+    "qa-spell-picker-conditions.cjs",
+    "qa-star-chart-play-status.js",
+    "qa-starting-resources-browser.js",
+    "qa-wow-private-creator-browser.cjs",
+    "qa-wow-private-xlsx.cjs",
   ],
 };
 
@@ -59,18 +165,31 @@ function runGroup(group) {
   };
   if (group === "node") {
     // 宿主在 Playwright 安裝前執行：node 組混入瀏覽器依賴會擋下部署。
-    for (const file of files) {
-      const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+    // 連同相對路徑 require 的本機檔案一起檢查（間接依賴同樣會炸）。
+    const seen = new Set();
+    const checkFile = (abs, via) => {
+      if (seen.has(abs)) return;
+      seen.add(abs);
+      const src = fs.readFileSync(abs, "utf8");
       if (/require\(["']playwright["']\)/.test(src)) {
-        throw new Error(`[gate-chain:node] ${file} requires playwright; move it to the browser group`);
+        throw new Error(`[gate-chain:node] ${via} requires playwright (via ${path.basename(abs)}); move it to the browser group`);
       }
-    }
+      for (const m of src.matchAll(/require\(["'](\.[^"']+)["']\)/g)) {
+        const base = path.resolve(path.dirname(abs), m[1]);
+        for (const cand of [base, `${base}.js`, `${base}.cjs`, `${base}.mjs`]) {
+          if (fs.existsSync(cand) && fs.statSync(cand).isFile()) { checkFile(cand, via); break; }
+        }
+      }
+    };
+    for (const file of files) checkFile(path.join(__dirname, file), file);
   }
   for (const file of files) {
     console.log(`[gate-chain:${group}] node tests/${file}`);
     const result = spawnSync(process.execPath, [path.join(__dirname, file)], {
       stdio: "inherit",
       env,
+      // 多數 QA 以 repo 根目錄相對路徑讀檔；固定 cwd 避免呼叫端目錄影響。
+      cwd: path.resolve(__dirname, ".."),
       timeout: 300000,
     });
     if (result.error) throw result.error;

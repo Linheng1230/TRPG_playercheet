@@ -1,7 +1,7 @@
 const {chromium}=require("playwright");const fs=require("fs"),path=require("path"),{spawnSync}=require("child_process");
 const pdfDir=process.env.QA_PDF_DIR||"tmp/qa-artifacts";fs.mkdirSync(pdfDir,{recursive:true});
 (async()=>{
- const b=await chromium.launch({headless:true,channel:"chrome",acceptDownloads:true});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{}),acceptDownloads:true});
  const p=await b.newPage({viewport:{width:1440,height:900}});
  const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
  await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html"),{waitUntil:"networkidle"});

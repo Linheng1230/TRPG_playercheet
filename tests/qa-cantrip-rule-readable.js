@@ -7,7 +7,7 @@ const qaDir='tmp/qa-artifacts';
 fs.mkdirSync(qaDir,{recursive:true});
 const scenes=[[1440,900,'desktop'],[480,760,'narrow'],[390,844,'mobile']];
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const results=[];
  try{
   for(const [width,height,label] of scenes){

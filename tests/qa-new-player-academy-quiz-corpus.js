@@ -52,7 +52,7 @@ function lcg(seed){let a=seed>>>0;return ()=>((a=(Math.imul(a,1664525)+101390422
   sourceHashes:startHashes,corpus:[],classCoverage:[],subclassCoverage:[],
   sourceOnly:true,integration:false,release:"BLOCKED",warnings:[]};
  try{
-  browser=await chromium.launch({headless:true,channel:"chrome"});
+  browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const context=await browser.newContext({viewport:{width:1440,height:900}});
   const page=await context.newPage();
   const errs=[];page.on("pageerror",e=>errs.push(e.message));

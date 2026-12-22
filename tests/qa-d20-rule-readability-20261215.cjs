@@ -46,7 +46,7 @@ assert.equal(canonical["ray-of-enfeeblement"],ray);
 console.log("D20_RULE_READABILITY_PASS",JSON.stringify({rules:391,glossarySpells:glossaryCount,rayOutcomeLabels:labels,canonicalUnchanged:true,editionIsolation:true}));
 
 if(process.env.QA_URL)(async()=>{
- const {chromium}=require("playwright"),browser=await chromium.launch({headless:true,channel:"chrome"});
+ const {chromium}=require("playwright"),browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  try{
   for(const width of [320,390,1440]){
    const c=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});

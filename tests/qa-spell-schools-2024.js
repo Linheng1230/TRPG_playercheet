@@ -1,5 +1,5 @@
 'use strict';const assert=require('assert');const {chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true,channel:'chrome'});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(process.env.QA_URL||'http://127.0.0.1:18776/index.html',{waitUntil:'networkidle'});
  const data=await page.evaluate(()=>{

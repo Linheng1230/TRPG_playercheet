@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'chrome'});
+ const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const checks=[];
  for(const w of [1280,390,320]){
   const page=await browser.newPage({viewport:{width:w,height:770},hasTouch:w<700,isMobile:w<700});

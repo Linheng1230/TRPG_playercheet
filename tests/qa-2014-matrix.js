@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
 const url = process.env.QA_URL || "http://127.0.0.1:18766/index.html";
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, channel: "chrome" });
+  const browser = await chromium.launch({ headless: true,...(process.platform==="win32"?{channel:"chrome"}:{}) });
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   const report = await page.evaluate(() => {

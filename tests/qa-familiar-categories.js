@@ -6,7 +6,7 @@ const CHAIN = ["Imp","Pseudodragon","Quasit","Skeleton","Slaad Tadpole","Sphinx 
 (async () => {
  let browser;
  try {
-  browser = await chromium.launch({headless:true,channel:"chrome"});
+  browser = await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page = await browser.newPage({viewport:{width:1440,height:900}});
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));

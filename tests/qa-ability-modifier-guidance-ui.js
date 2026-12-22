@@ -51,4 +51,4 @@ async function check(browser,version,width){
  console.log("PASS "+version+" "+width+"px tutorial + bold mod scale + 8/10/11/12/14/15/16 value + bonus + mobile");
  await page.close();
 }
-(async()=>{const browser=await chromium.launch({headless:true,channel:"chrome"});try{for(const v of ["2024","2014"])for(const w of [1440,390])await check(browser,v,w)}finally{await browser.close()}})().catch(e=>{console.error("QA_FAIL",e.stack||e);process.exit(1)});
+(async()=>{const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});try{for(const v of ["2024","2014"])for(const w of [1440,390])await check(browser,v,w)}finally{await browser.close()}})().catch(e=>{console.error("QA_FAIL",e.stack||e);process.exit(1)});
