@@ -705,6 +705,51 @@
       },
       "source_subclass": "Spellfire Sorcery",
       "source": "FRHoF source-audited native expansion"
+    },
+    "奧秘領域": {
+      "spells": {
+        "3": [
+          "Detect Magic",
+          "Magic Missile",
+          "Magic Weapon",
+          "Nystul's Magic Aura"
+        ],
+        "5": [
+          "Counterspell",
+          "Dispel Magic"
+        ],
+        "7": [
+          "Arcane Eye",
+          "Leomund's Secret Chest"
+        ],
+        "9": [
+          "Bigby's Hand",
+          "Teleportation Circle"
+        ]
+      },
+      "source_subclass": "Arcana Domain",
+      "source": "AU factual candidate (official original awaiting verification)"
+    },
+    "死靈系": {
+      "spells": {
+        "6": [
+          "Animate Dead"
+        ]
+      },
+      "source_subclass": "Necromancer",
+      "source": "AU factual candidate (official original awaiting verification)"
+    },
+    "變化系": {
+      "spells": {
+        "3": [
+          "Alter Self"
+        ],
+        "10": [
+          "Polymorph"
+        ]
+      },
+      "source_subclass": "Transmuter",
+      "source": "AU factual candidate (official original awaiting verification)"
     }
   },
   "unresolved": []

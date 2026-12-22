@@ -28,7 +28,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     classes:CLASSES.map(c=>c.n),
     subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0),coreCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.filter(s=>!s.expansion2024).length,0),names:Object.fromEntries(Object.entries(PROG_2024).map(([k,v])=>[k,v.subs.map(s=>s.n)]))
    }));
-   assert.equal(matrix.subclassCount,58,label+" subclass count");assert.equal(matrix.coreCount,48);for(const c of matrix.classes)assert.deepEqual(matrix.names[c].slice(4),fx.expansions[c]||[]);
+   assert.equal(matrix.subclassCount,66,label+" subclass count");assert.equal(matrix.coreCount,48);for(const c of matrix.classes)assert.deepEqual(matrix.names[c].slice(4),fx.expansions[c]||[]);
    const coverage={features:0,options:0,tables:0,spellCount:0,maneuverCount:0};
    // html{scroll-behavior:smooth} makes Playwright's scroll-into-view +
    // stability wait burn ~1.5s per click on this long page (measured
@@ -177,7 +177,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert(await page.locator(".cr5r-warning").count()===0,label+" warning requires rerender");
    await page.locator('#refTabs [data-r="class"]').click();
    assert((await page.locator(".cr5r-warning").innerText()).includes("2014"),label+" edition warning");
-   reports.push({label,classes:12,subclasses:58,levels:20,coverage,metrics});
+   reports.push({label,classes:12,subclasses:66,levels:20,coverage,metrics});
    await page.close();
   }
   assert.equal(errors.length,0,"page errors: "+errors.join(" | "));
