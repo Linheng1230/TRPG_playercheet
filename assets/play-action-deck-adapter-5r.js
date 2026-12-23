@@ -134,6 +134,12 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
  }
  let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,houseProfile:S.houseP0?.profile??null,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
  if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
+ const wf=window.WarlockFamiliar,ws=classResources().find(r=>r.k==="ws");
+ if(wf?.wildCompanionEligible?.(S)&&ws){
+   const cap=ws.fixedMax?ws.max:(S.play?.resMax?.ws??ws.max);
+   const card=wf.wildCompanionPlayHTML(S,slots,cap);
+   if(card)html=html.replace(/<\/section>\s*$/,card+"</section>");
+ }
  return html;
 }
 

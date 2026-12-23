@@ -11,6 +11,10 @@
     const play = state.play || {}, out = {};
     [...fields,...effectFields].forEach(k => { out[k] = own(play,k) ? clone(play[k]) : null; });
     out.slotsUsed = clone(state.slotsUsed || {});
+    if(state.ruleset==="2024"&&!state.dlcId&&!state.wowClassId&&(state.familiar?.wildCompanion===true||state.cls?.n==="德魯伊"&&state.level>=2)){
+      out.familiar=clone(state.familiar||null);
+      out.familiarHp=clone(Object.fromEntries(Object.entries(play.creatureHp||{}).filter(([k])=>k.startsWith("familiar|"))));
+    }
     if(includeInventory)out.inventory=clone(state.gear||{});
     if(state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00"&&typeof state.spChoices.wowBloodCantrip==="string")out.wowBloodCantrip=state.spChoices.wowBloodCantrip;
     const deity=state.classChoices2024?.["遊蕩者"]?.scionDeity;if(["班恩","巴爾","米爾寇"].includes(deity))out.scionDeity=deity;
@@ -66,6 +70,12 @@
     [...fields,...effectFields].forEach(k => { if(own(old,k))state.play[k]=old[k]; });
     if(own(old,"scionDeity")&&state.classChoices2024?.["遊蕩者"])state.classChoices2024["遊蕩者"].scionDeity=old.scionDeity;
     state.slotsUsed=old.slotsUsed;
+    if(own(old,"familiar"))state.familiar=old.familiar;
+    if(own(old,"familiarHp")){
+      state.play.creatureHp=state.play.creatureHp||{};
+      Object.keys(state.play.creatureHp).filter(k=>k.startsWith("familiar|")).forEach(k=>delete state.play.creatureHp[k]);
+      Object.assign(state.play.creatureHp,old.familiarHp);
+    }
     if(own(old,"inventory"))state.gear=old.inventory;
     if(own(old,"wowBloodCantrip")&&state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00")state.spChoices.wowBloodCantrip=old.wowBloodCantrip;
     delete state.play.undo; // 一次性撤銷；不可撤銷撤銷動作

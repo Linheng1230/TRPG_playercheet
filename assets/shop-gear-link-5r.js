@@ -136,6 +136,76 @@ function renderMounts(s,compact=false){
 function exportMounts(s){
  return sync(s).map(r=>{const x=getCreature(r.itemId);return x?{id:r.id,itemId:r.itemId,creatureId:x.id,name:getName(x),nickname:r.nickname,riding:r.riding,saddle:r.saddle,ac:x.ac,hp:x.hp,speed:Object.entries(x.speed||{}).map(([k,v])=>k+" "+v+" ft").join("、"),source:"XMM",traits:window.ZIZI_5R_CREATURES_ZH?.[x.id]?.traitsZh||[],actions:window.ZIZI_5R_CREATURES_ZH?.[x.id]?.actionsZh||[]}:null}).filter(Boolean);
 }
+function lootEnabled(s){return s?.ruleset==="2024"&&!s.dlcId&&!s.wowClassId&&!(typeof location!=="undefined"&&new URLSearchParams(location.search).get("wow-private")==="1")&&!!s.cls&&!!s.gear}
+function lootCatalog(s,shopRows,proficiencyBonus){
+ const h=window.HouseRulesP0;
+ if(!lootEnabled(s)||!h?.projectProfessionRecipeCatalog)return shopRows||[];
+ const house=h.enabled(s.ruleset,s.houseP0?.profile),profile=house?s.houseP0.profile:null;
+ const data=h.projectProfessionRecipeCatalog({ruleset:s.ruleset,profile,selection:house?s.houseP0.professionChoices:null,totalLevel:s.level,proficiencyBonus,recipes:h.professionRecipes,materials:h.professionMaterials});
+ if(!data?.ok)return shopRows||[];
+ return [...(shopRows||[]),...data.materials.map(m=>({id:"profession:"+m.id,n:m.name,cat:"製作素材 · "+(m.category||"其他"),en:m.english||"",professionMaterial:m.id,professionMode:m.mode,sourceLabel:m.sourceLabel,paidBase:m.id.startsWith("srd52.paid-base.")}))];
+}
+function currentLootCatalog(s){return lootCatalog(s,typeof shopCatalog==="function"?shopCatalog():[],typeof pb==="function"?pb():null)}
+const lootCategories=new Set(["武器","護甲","工具","冒險用品","坐騎與交通","魔法物品","施法材料"]);
+function lootRows(s,catalog){
+ if(!lootEnabled(s)||!Array.isArray(catalog))return [];
+ const ids=new Set(),out=[];
+ for(const x of catalog){
+  if(!x||typeof x.id!=="string"||ids.has(x.id)||x.variantOnly||x.id==="t:一種樂器"||x.id==="mkt:每日馬廄寄養"||(!lootCategories.has(x.cat)&&!x.materialKey&&x.marketKind!=="magic"&&!x.professionMaterial))continue;
+  if(x.marketKind==="magic"&&!x.magicId)continue;
+  ids.add(x.id);
+  const category={工具:"tools",武器:"weapons",護甲:"armors"}[x.cat];
+  const name=category&&typeof displayName5R==="function"?displayName5R(category,x.n):x.n;
+  out.push({...x,lootName:name||x.n,...(x.id==="t:草藥工具"?{lootAliases:"草藥師工具 草藥工具組 Herbalism Kit"}:{})});
+ }
+ return out;
+}
+const lootNorm=value=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase("zh-TW");
+function lootMatches(s,catalog,query){
+ const q=lootNorm(query);if(!q)return [];
+ return lootRows(s,catalog).filter(x=>[x.n,x.lootName,x.en,x.cat,x.sourceLabel,x.lootAliases].some(v=>lootNorm(v).includes(q)));
+}
+function acquireLoot(s,id,quantity,catalog,{confirmedProfession=false}={}){
+ if(!lootEnabled(s)||!Number.isSafeInteger(quantity)||quantity<1||quantity>500)return {ok:false,message:"請確認角色與數量（1–500）"};
+ const item=lootRows(s,catalog).find(x=>x.id===id);if(!item)return {ok:false,message:"找不到可登記的圖鑑物品"};
+ // One draft of the existing gear. Never alter gold, merchant offers/stock/orders,
+ // equipped state, or ordinary free text when acquiring a recognized item.
+ const draft={...s,gear:JSON.parse(JSON.stringify(s.gear))};let g=draft.gear;
+ if(item.professionMaterial){
+  const api=window.HouseRulesP0,house=api?.enabled(s.ruleset,s.houseP0?.profile)===true;
+  if(item.paidBase||!confirmedProfession||(!house&&item.professionMode!=="official"))return {ok:false,message:"請依素材來源確認後登記"};
+  const next=api?.adjustProfessionMaterial(g,item.professionMaterial,quantity);
+  if(!next||!api.professionGearModeOk(next,{ruleset:s.ruleset,profile:house?s.houseP0.profile:null}))return {ok:false,message:"目前模式不能登記此素材或數量超限"};
+  g=next;
+ }else if(item.marketKind==="magic"){
+  for(let n=0;n<quantity;n++){
+   const r=window.MagicItemImport5R?.add(draft,item.magicId);
+   if(!r?.ok)return {ok:false,message:r?.message||"無法導入魔法物品"};
+  }
+ }else if(item.materialKey){
+  if(!window.SpellMaterial5R?.addMaterial(g,item.materialKey,item.valueCp,quantity))return {ok:false,message:"無法加入材料"};
+ }else{
+  const bag=g.purchases||(g.purchases={}),ledger=Array.isArray(g.shopLedger)?g.shopLedger:[];
+  if(typeof bag!=="object"||Array.isArray(bag))return {ok:false,message:"持有清單需先整理"};
+  const held=bag[id]??0,protectedCount=ledger.filter(r=>r?.source==="craft"||r?.source==="loot").length;
+  if(!Number.isSafeInteger(held)||held<0||held+quantity>500||protectedCount+quantity>5000||typeof trimShopLedger5R!=="function")return {ok:false,message:"持有數量或取得紀錄達上限"};
+  sync(draft);g.purchases[id]=held+quantity;
+  g.shopLedger=trimShopLedger5R([...ledger,...Array.from({length:quantity},()=>({id,cp:0,shopId:null,source:"loot"}))]);
+  sync(draft);
+ }
+ return {ok:true,gear:g,message:"已登記 "+item.lootName+" ×"+quantity+"（未扣金幣）"};
+}
+function lootResults(s,catalog,query){
+ if(!lootNorm(query))return '<small>輸入名稱查找圖鑑物品。</small>';
+ const rows=lootMatches(s,catalog,query);
+ if(!rows.length)return '<small>沒有相符圖鑑物品。</small><button type="button" data-loot-custom>新增自訂物品</button>';
+ return '<div role="status">'+rows.length+' 項相符</div>'+rows.map(x=>'<button type="button" data-loot-add="'+esc(x.id)+'"><b>'+esc(x.lootName)+'</b><small>'+esc(x.cat)+(x.paidBase?' · 前往素材登記':x.professionMaterial?' · DM確認':'')+'</small></button>').join("");
+}
+function lootPicker(s){
+ if(!lootEnabled(s))return "";
+ return '<div class="sgl-loot" data-loot-picker><label>搜尋圖鑑物品<input type="search" data-loot-query placeholder="例如：草藥師工具" autocomplete="off" maxlength="100"></label><label>數量<input type="number" data-loot-qty value="1" min="1" max="500" step="1" inputmode="numeric"></label><div data-loot-results class="sgl-loot-results" aria-live="polite"><small>輸入名稱查找圖鑑物品。</small></div><small>點擊物品直接登記持有，不扣金幣、不自動穿戴或取得熟練。找不到的物品仍可自由備註。</small></div>';
+}
+
 function refresh(skipSave=false){
  if(typeof S==="undefined")return;
  if(S.step===7&&typeof renderFinal==="function")renderFinal();
@@ -158,8 +228,56 @@ document.addEventListener("change",e=>{
  const ok=b.matches?.("[data-sgl-name]")?rename(S,b.dataset.sglName,b.value):b.matches?.("[data-sgl-saddle]")?saddle(S,b.dataset.sglSaddle,b.value):null;
  if(ok===null)return;if(ok)refresh();else{if(typeof toast==="function")toast("鞍座持有數量不足");refresh()}
 });
+document.addEventListener("input",e=>{
+ if(!e.target.matches?.("[data-loot-query]")||typeof S==="undefined"||typeof shopCatalog!=="function")return;
+ const panel=e.target.closest("[data-loot-picker]"),results=panel?.querySelector("[data-loot-results]");
+ if(results)results.innerHTML=lootResults(S,currentLootCatalog(S),e.target.value);
+});
+document.addEventListener("click",e=>{
+ const custom=e.target.closest?.("[data-loot-custom]");
+ if(custom){const box=custom.closest("[data-loot-picker]");if(!box||typeof S==="undefined"||!lootEnabled(S))return;
+  const editor=document.getElementById("finalSheet")?.querySelector('.pr-inv-custom [data-inv-custom=""]');
+  if(!editor)return;
+  const details=editor.closest("details"),name=editor.querySelector('[data-inv-field="name"]'),qty=editor.querySelector('[data-inv-field="qty"]');
+  if(!details||!name||!qty)return;
+  details.open=true;name.value=(box.querySelector("[data-loot-query]")?.value||"").trim().slice(0,80);
+  const n=Number(box.querySelector("[data-loot-qty]")?.value);if(Number.isSafeInteger(n)&&n>=1&&n<=500)qty.value=String(n);
+  editor.scrollIntoView({block:"center"});name.focus({preventScroll:true});return;
+ }
+ const b=e.target.closest?.("[data-loot-add]"),panel=b?.closest("[data-loot-picker]");
+ if(!panel||typeof S==="undefined"||!lootEnabled(S)||typeof shopCatalog!=="function")return;
+ e.preventDefault();
+ if(typeof localPlayRevision!=="undefined"&&localPlayRevision?.id===S.id&&typeof playSaveConflict5R==="function"&&typeof newestPlaySave5R==="function"&&playSaveConflict5R(newestPlaySave5R())){if(typeof warnPlaySaveConflict5R==="function")warnPlaySaveConflict5R();return;}
+ const query=panel.querySelector("[data-loot-query]")?.value||"",raw=panel.querySelector("[data-loot-qty]")?.value||"";
+ if(typeof houseP0Enabled==="function"&&houseP0Enabled()&&typeof houseP0CanRoll==="function"&&!houseP0CanRoll())return;
+ const catalog=currentLootCatalog(S),item=lootRows(S,catalog).find(x=>x.id===b.dataset.lootAdd);
+ if(item?.paidBase){
+  if(typeof openCraftCatalog5R!=="function"||typeof craftCatalogPending5R==="undefined")return;
+  craftCatalogPending5R={view:"materials",q:item.n,source:item.professionMode==="trial"?"trial":"official"};openCraftCatalog5R();return;
+ }
+ const n=Number(raw);
+ if(!Number.isSafeInteger(n)||n<1||n>500){if(typeof toast==="function")toast("請輸入有效數量（1–500）");return;}
+ const confirmedProfession=!!item?.professionMaterial&&confirm("確認 DM 已核可素材來源與價值，登記取得 "+item.n+" ×"+n+"？不扣金幣。");
+ if(item?.professionMaterial&&!confirmedProfession)return;
+ const result=acquireLoot(S,b.dataset.lootAdd,n,catalog,{confirmedProfession});
+ if(!result.ok){if(typeof toast==="function")toast(result.message);return;}
+ const prior=S.gear,priorUndo=S.play?.undo;
+ S.gear=result.gear;if(S.play)delete S.play.undo;
+ let saved=false;try{saved=typeof saveCurrent==="function"&&saveCurrent(true)}catch(_){}
+ if(!saved){
+  S.gear=prior;if(S.play&&priorUndo!==undefined)S.play.undo=priorUndo;
+  if(typeof toast==="function")toast("存檔未完成，未登記物品");return;
+ }
+ if(typeof renderShop==="function")renderShop();
+ refresh(true);
+ const next=document.querySelector("[data-loot-picker]"),field=next?.querySelector("[data-loot-query]");
+ if(field){field.value=query;next.querySelector("[data-loot-qty]").value=raw;next.querySelector("[data-loot-results]").innerHTML=lootResults(S,currentLootCatalog(S),query);field.focus({preventScroll:true});}
+ if(typeof toast==="function")toast(result.message);
+});
+
 const st=document.createElement("style");
 st.textContent=".sgl-owned,.sgl-mounts,.sgl-play{min-width:0}.sgl-info,.sgl-row small{font:14px/1.7 'PingFang TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;color:#413329}.sgl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line-soft);padding:11px 0}.sgl-row>div:first-child{flex:1;min-width:0}.sgl-row small{display:block}.sgl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sgl-owned button,.sgl-controls button{padding:8px 12px;min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--red);color:#fff;cursor:pointer}.sgl-owned button:disabled{opacity:.45;cursor:default}.sgl-card{border:1px solid var(--line-soft);padding:10px 12px;margin:10px 0;min-width:0}.sgl-card summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer}.sgl-card summary small{font-size:13px}.sgl-body{font:15.5px/1.8 'PingFang TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;max-width:74ch;overflow-wrap:anywhere}.sgl-stats{display:flex;gap:8px;flex-wrap:wrap}.sgl-stats span{border:1px solid var(--line-soft);padding:4px 8px}.sgl-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.sgl-controls label{flex:1 1 160px;font-size:14px}.sgl-controls input,.sgl-controls select{display:block;width:100%;max-width:100%;min-height:42px;box-sizing:border-box;padding:7px;font:15px/1.5 'PingFang TC','Microsoft JhengHei',sans-serif}.sgl-play{margin-top:15px}.sgl-play h4,.sgl-mounts h4{font-size:16px}@media(max-width:520px){.sgl-row{display:block}.sgl-actions{margin-top:8px}.sgl-owned button,.sgl-controls button{min-height:44px}.sgl-card summary{display:block}.sgl-card summary small{display:block}}";
+st.textContent+=".sgl-loot{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:7px;margin:10px 0;min-width:0}.sgl-loot label{min-width:0;font:14px/1.5 var(--sans)}.sgl-loot input{display:block;width:100%;min-height:44px;box-sizing:border-box}.sgl-loot-results,.sgl-loot>small{grid-column:1/-1;min-width:0}.sgl-loot-results{max-height:16rem;overflow-y:auto;display:grid;gap:4px}.sgl-loot-results button{min-height:44px;width:100%;display:flex;text-align:left;justify-content:space-between;align-items:center;gap:6px;overflow-wrap:anywhere}.sgl-loot-results button b{min-width:0}.sgl-loot-results button small{flex-shrink:0}@media(max-width:360px){.sgl-loot{grid-template-columns:minmax(0,1fr) 66px}.sgl-loot-results button{flex-wrap:wrap}}";
 document.head.appendChild(st);
-window.ShopGearLink5R=Object.freeze({mountNames,getCreature,weaponName,sync,onPurchase,onRefund,ride,rename,saddle,equip,unequip,renderGear,renderMounts,exportMounts});
+window.ShopGearLink5R=Object.freeze({mountNames,getCreature,weaponName,sync,onPurchase,onRefund,ride,rename,saddle,equip,unequip,renderGear,renderMounts,exportMounts,lootCatalog,lootRows,lootMatches,acquireLoot,lootPicker,lootResults});
 })();

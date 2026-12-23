@@ -72,7 +72,7 @@ function projectCopy(x,id,index,list){
  const raw=Array.isArray(list)?list[index]||{}:{};
  const max=Number.isSafeInteger(x.charges)&&x.charges>0?x.charges:null;
  const current=max!==null&&numeric(raw.charges)&&Number.isInteger(Number(raw.charges))&&Number(raw.charges)>=0&&Number(raw.charges)<=max?Number(raw.charges):null;
- return {index,weightLb:id===bagId?5:id===apparatusId?500:fixedPlus(id)?.weightLb??weight(raw.weightLb),fixedWeight:id===bagId||id===apparatusId||!!fixedPlus(id),container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
+ return {index,weightLb:id===bagId?5:id===apparatusId?500:fixedPlus(id)?.weightLb??weight(raw.weightLb),fixedWeight:id===bagId||id===apparatusId||!!fixedPlus(id),container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max,...(scribeRecordFrom(raw,id)?{scribeScroll:scribeRecordFrom(raw,id)}:{})};
 }
 function copyDetails(s,id,index){
  const entry=owned(s).find(v=>v.id===id),x=catalog().find(v=>v.id===id);
@@ -310,7 +310,8 @@ function normalWeightSummary(s){
   const weapon=window.ShopGearLink5R?.weaponName(s,id)||(id.startsWith("w:")?name:null);
   const linkedWeapon=!!weapon&&((Number(g.shopEquipped?.[id])||0)>0||id.startsWith("w:")&&held[weapon]>0);
   const wornArmor=id.startsWith("a:")&&(name===g.armor&&!equippedArmor(s)||name==="盾牌"&&g.shield&&shieldSource(s)==="shop");
-  add(name,qty,"購買","buy:"+id,!linkedWeapon&&!wornArmor);
+  const acquired=(g.shopLedger||[]).some(r=>r.id===id&&(r.source==="loot"||r.source==="craft"));
+  add(name,qty,acquired?"持有":"購買","buy:"+id,!linkedWeapon&&!wornArmor);
   if(weapon&&held[weapon]){
    const linked=Math.max(0,Math.min(qty,held[weapon],Number(g.shopEquipped?.[id])||0));
    held[weapon]-=linked;
@@ -553,10 +554,52 @@ function scrollRank(id){
  const m=/^spell-scroll-level-([1-9])\|xdmg$/.exec(id);
  return m?Number(m[1]):null;
 }
+function scribeRecordFrom(raw,id){
+ const r=raw?.scribeScroll;
+ if(!r||r.source!=="srd52-scribe"||typeof r.uid!=="string"||!r.uid||r.uid.length>80||r.rank!==scrollRank(id)||!Number.isSafeInteger(r.casterLevel)||r.casterLevel<1||r.casterLevel>20||!Number.isSafeInteger(r.dc)||r.dc<1||r.dc>40||!Number.isSafeInteger(r.attack)||r.attack< -10||r.attack>40)return null;
+ const canonical=window.HouseRulesP0?.professionOfficialRecipes?.find(x=>x.output?.id===id&&x.output?.scribe?.spellId===r.spellId)?.output?.scribe;
+ if(!canonical||canonical.rank!==r.rank||canonical.spell!==r.spell)return null;
+ return {source:r.source,uid:r.uid,spellId:r.spellId,spell:r.spell,rank:r.rank,casterLevel:r.casterLevel,dc:r.dc,attack:r.attack};
+}
+function scribeRecord(s,id,index){
+ return s?.ruleset==="2024"&&!s?.dlcId&&!s?.wowClassId?scribeRecordFrom(detailMap(s)[id]?.[index],id):null;
+}
+function addScribedScroll(s,id,metadata){
+ if(s?.ruleset!=="2024"||s?.dlcId||s?.wowClassId||!s.gear)return {ok:false,message:"此抄寫功能僅限 5R"};
+ const rec={...metadata,source:"srd52-scribe",uid:crypto.randomUUID()};
+ if(!scribeRecordFrom({scribeScroll:rec},id))return {ok:false,message:"抄寫法術、環階或施法數值無法核對"};
+ const index=owned(s).find(x=>x.id===id)?.qty||0;
+ const result=add(s,id);if(!result.ok)return result;
+ const map=detailMap(s),list=Array.from({length:index+1},(_,i)=>({...map[id]?.[i]}));
+ list[index]={scribeScroll:rec};s.gear.magicItemDetails={...map,[id]:list};
+ return {...result,uid:rec.uid,index};
+}
 function scrollRecord(s,id,index){
  if(scrollRank(id)===null)return null;
- const rec=detailMap(s)[id]?.[index]?.houseScroll;
+ const raw=detailMap(s)[id]?.[index],rec=raw?.houseScroll,scribe=scribeRecord(s,id,index);
+ if(raw?.scribeScroll&&!scribe)return {uid:"invalid-scribe",spell:"待核抄寫紀錄",locked:true};
+ if(scribe)return {...scribe,scribeSource:true,locked:rec?.uid===scribe.uid&&rec.locked===true};
  return rec&&typeof rec.uid==="string"&&typeof rec.spell==="string"?rec:null;
+}
+function consumeScribedScroll(s,{id,index,spellId,confirmed}={}){
+ const rec=scribeRecord(s,id,index),q=owned(s).find(x=>x.id===id)?.qty||0;
+ if(!rec||confirmed!==true||rec.spellId!==spellId||!Number.isSafeInteger(index)||index<0||index>=q||scrollRecord(s,id,index)?.locked||copyDetails(s,id,index)?.bagIndex!=null)return {ok:false,message:"此張卷軸未確認、冷卻或收納中"};
+ const key="magic:"+id,paid=s.gear.purchases?.[key]??0;
+ if(!Number.isSafeInteger(paid)||paid<0||paid>=q||!Array.isArray(s.gear.shopLedger||[])||(s.gear.shopLedger||[]).filter(x=>x?.id===key).length>paid)return {ok:false,message:"購買卷軸與抄寫副本數量不符，未移除"};
+ const draft={...s,gear:JSON.parse(JSON.stringify(s.gear)),play:JSON.parse(JSON.stringify(s.play||{}))};
+ const map=detailMap(draft),list=Array.from({length:q},(_,i)=>({...map[id]?.[i]}));list.push(list.splice(index,1)[0]);draft.gear.magicItemDetails={...map,[id]:list};
+ if(!remove(draft,id))return {ok:false,message:"無法移除此張卷軸"};
+ delete draft.play.undo;s.gear=draft.gear;s.play=draft.play;
+ return {ok:true,uid:rec.uid};
+}
+function scribeSummary(rec){
+ return rec?rec.spell+"（"+(rec.rank===0?"戲法":rec.rank+" 環")+"） · 抄寫者 Lv"+rec.casterLevel+" · 豁免 DC "+rec.dc+"／法術攻擊 "+(rec.attack>=0?"+":"")+rec.attack:"";
+}
+function scribedScrollHTML(s,r){
+ if(s.ruleset!=="2024"||s.dlcId||s.wowClassId||scrollRank(r.id)===null)return "";
+ const copies=Array.from({length:r.qty},(_,i)=>({i,rec:scribeRecord(s,r.id,i)})).filter(x=>x.rec);
+ if(!copies.length)return "";
+ return '<div data-scribed-scrolls><p>玩家抄寫的卷軸：本張依抄寫者法術數值（戲法依抄寫者等級），上方通用卷軸表不替代此紀錄。須符合原版職業法術列表、施法時間等條件；超環級須完成原版施法屬性檢定（DC 10＋環階）。本網站不代擲、不自動施法。</p>'+copies.map(({i,rec})=>'<div data-scribed-scroll-copy="'+esc(r.id)+':'+i+'"><b>第 '+(i+1)+' 張：'+esc(scribeSummary(rec))+'</b> <button type="button" data-scribe-consume="'+esc(r.id)+'" data-copy-index="'+i+'">確認已使用此卷軸</button></div>').join("")+'</div>';
 }
 function playScrollHTML(s){
  if(!housePotionEnabled(s)||!window.HouseRulesCombat5R)return "";
@@ -571,20 +614,20 @@ function playScrollHTML(s){
   '<label>其他優劣勢 <select data-scroll-adv><option value="normal">無</option><option value="advantage">優勢</option><option value="disadvantage">劣勢</option><option value="both">兩者皆有</option></select></label> <button type="button" data-ps-action="house-scroll"'+attrs+(s.play?.hp<=0?' disabled':'')+'>嘗試跨列表施法</button>')+'</div>';
  }).join("")+'</div>').join("")+'</details>';
 }
-function attemptScroll(s,{id,index,spell,eligible,hasSpellcasting,arcanaModifier,advantage=false,disadvantage=false},options){
+function attemptScroll(s,{id,index,spell,spellId,eligible,hasSpellcasting,arcanaModifier,advantage=false,disadvantage=false},options){
  const rank=scrollRank(id),combat=window.HouseRulesCombat5R;
  if(!housePotionEnabled(s)||!combat||rank===null||eligible!==true||!s?.gear||!s?.play||!(s.play.hp>0))return {ok:false,message:"未確認合法施法或目前無法施法"};
  const q=owned(s).find(x=>x.id===id)?.qty||0;
  if(!Number.isInteger(index)||index<0||index>=q||copyDetails(s,id,index)?.bagIndex!=null)return {ok:false,message:"找不到可取用的卷軸副本"};
  const old=scrollRecord(s,id,index);
  if(old?.locked)return {ok:false,message:"這張卷軸尚在長休冷卻"};
- if(typeof spell!=="string"||!spell.trim()||spell.length>200||old&&old.spell!==spell)return {ok:false,message:"須使用此卷軸已確認的法術"};
+ if(typeof spell!=="string"||!spell.trim()||spell.length>200||old&&(old.spellId?old.spellId!==spellId:old.spell!==spell))return {ok:false,message:"須使用此卷軸已確認的法術"};
  try{
   const draft={...s,gear:JSON.parse(JSON.stringify(s.gear)),play:JSON.parse(JSON.stringify(s.play))};
   const map=detailMap(draft),list=Array.from({length:q},(_,i)=>({...map[id]?.[i]}));
   const key="magic:"+id,bag=draft.gear.purchases||(draft.gear.purchases={});
   const paid=bag[key]??0,ledger=draft.gear.shopLedger||[];
-  if(!Number.isSafeInteger(paid)||paid<0||paid>q||!Array.isArray(ledger)||ledger.filter(x=>x?.id===key).length>paid)throw Error("購買收據與持有數量不一致");
+  if(!Number.isSafeInteger(paid)||paid<0||paid>q||old?.scribeSource&&paid>=q||!Array.isArray(ledger)||ledger.filter(x=>x?.id===key).length>paid)throw Error("購買收據與持有數量不一致");
   const rec=old||{uid:crypto.randomUUID(),spell,locked:false};
   const result=combat.crossListScroll({ruleset:s.ruleset,profile:s.houseP0.profile},{spellLevel:rank,eligible:true,hasSpellcasting,arcanaModifier,advantage,disadvantage,scrollLocked:false},options);
   if(result.status!=="success"&&result.status!=="failure")throw Error("卷軸未完成判定");
@@ -595,7 +638,7 @@ function attemptScroll(s,{id,index,spell,eligible,hasSpellcasting,arcanaModifier
    const chosen=list.splice(index,1)[0];list.push(chosen);
    draft.gear.magicItemDetails={...map,[id]:list};
    if(!remove(draft,id))throw Error("無法消耗卷軸");
-   if(paid){
+   if(paid&&!old?.scribeSource){
     if(paid===1)delete bag[key];else bag[key]=paid-1;
     const last=ledger.findLastIndex(x=>x?.id===key);if(last>=0)ledger.splice(last,1);
     draft.gear.shopLedger=ledger;
@@ -678,11 +721,11 @@ function render(s,group){
  const labels={weapon:"魔法武器",armor:"魔法護甲與盾牌",equipment:"魔法裝備／消耗品"};
  return header+'<p>持有合計 '+a.reduce((n,r)=>n+r.qty,0)+' 件</p>'+Object.keys(labels).map(k=>{const items=a.filter(r=>r.group===k);return items.length?'<div class="pr-magic-box"><div class="pt">'+labels[k]+'</div>'+items.map(r=>{
   const x=r.x,on=current.includes(r.id),copies=copyRecords(s,x,r.qty),worn=copies.filter(d=>d.worn).length,attuneBtn=x.attunement?'<p class="pr-attune-status">同調狀態：<b>'+(on?"已同調":"未同調")+'</b>（'+current.length+'/'+limit+'） <button type="button" class="pr-magic-attune" data-magic-attune="'+esc(r.id)+'">'+(on?"解除同調":"標記同調")+'</button></p>':"",n=[x.bonusWeapon?"武器加值："+x.bonusWeapon:"",x.bonusAc!=null?"護甲加值："+x.bonusAc:"",x.charges!=null?"充能數："+x.charges:""].filter(Boolean).join(" · ");
-  return '<details class="pr-magic-owned" data-magic-owned-id="'+esc(r.id)+'"><summary><b>'+esc(name(x))+'</b><span>×'+r.qty+' · '+esc(x.rarity)+" · "+titles[r.group]+(x.attunement?(on?" · 已同調":" · 待同調"):" · 無須同調")+(worn?" · 已穿戴／持用 "+worn+" 件":" · 未穿戴／持用")+'</span></summary><div class="pr-magic-detail"><p>來源：2024 地下城主指南'+(x.page?" 第 "+x.page+" 頁":"")+' · ID：'+esc(x.id)+'</p>'+'<p data-magic-attune-requirement><b>同調需求：</b>'+semanticRule(attuneRequirement(x))+'</p>'+(n?'<p>'+semanticRule(n)+'</p>':"")+protectionStatusHTML(s,r,protection)+fullRule(x)+configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>'<p>已配置 '+esc(w.name)+'：命中 '+(w.atk>=0?'+':'')+w.atk+' · '+esc(w.dmg)+'；'+esc(w.note)+'</p>').join("")+attuneBtn+copyEditor(s,r)+'<button type="button" class="pr-magic-remove" data-magic-remove="'+esc(x.id)+'">移除最後 1 件</button></div></details>';
+  return '<details class="pr-magic-owned" data-magic-owned-id="'+esc(r.id)+'"><summary><b>'+esc(name(x))+'</b><span>×'+r.qty+' · '+esc(x.rarity)+" · "+titles[r.group]+(x.attunement?(on?" · 已同調":" · 待同調"):" · 無須同調")+(worn?" · 已穿戴／持用 "+worn+" 件":" · 未穿戴／持用")+'</span></summary><div class="pr-magic-detail"><p>來源：2024 地下城主指南'+(x.page?" 第 "+x.page+" 頁":"")+' · ID：'+esc(x.id)+'</p>'+'<p data-magic-attune-requirement><b>同調需求：</b>'+semanticRule(attuneRequirement(x))+'</p>'+(n?'<p>'+semanticRule(n)+'</p>':"")+protectionStatusHTML(s,r,protection)+fullRule(x)+configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>'<p>已配置 '+esc(w.name)+'：命中 '+(w.atk>=0?'+':'')+w.atk+' · '+esc(w.dmg)+'；'+esc(w.note)+'</p>').join("")+attuneBtn+scribedScrollHTML(s,r)+copyEditor(s,r)+'<button type="button" class="pr-magic-remove" data-magic-remove="'+esc(x.id)+'">移除最後 1 件</button></div></details>';
  }).join("")+'</div>':""}).join("")+customHTML(s)+'<p class="pr-magic-warning">已驗證的條件效果會依實際穿戴及同調狀態計算；其餘效果仍由 DM 依規則判定。</p></div>';
 }
 function readable(s){return rows(s).map(({x,qty,group})=>({id:x.id,名稱:name(x),數量:qty,分類:titles[group],稀有度:x.rarity,需要同調:!!x.attunement,已同調:attuned(s).includes(x.id),同調副本:resolvedAttunedCopy(s,x.id,qty),來源:x.source,頁碼:x.page||null,基礎物品:x.baseItem||null,個別紀錄:copyRecords(s,x,qty),配置攻擊:configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>({副本:w.copyIndex+1,命中:w.atk,傷害:w.dmg,備註:w.note})),規則:(zh(x).sectionsZh||[]).map(v=>(v.h?v.h+"：":"")+(v.t||"")).join("\n")}))}
-function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[modesFor(x.id).length?modeLabel(x.id,d.effectMode):d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes].filter(Boolean).join("；")));
+function equipmentText(s){const magic=["weapon","armor","equipment"].map(g=>{const a=rows(s).filter(r=>r.group===g);return a.length?({weapon:"魔法武器",armor:"魔法護甲",equipment:"魔法物品"}[g]+"："+a.map(r=>(zh(r.x).nameZh||r.x.name)+(r.qty>1?" ×"+r.qty:"")).join("、")):""}).filter(Boolean).join("\n");const copyNotes=rows(s).flatMap(({x,qty})=>copyRecords(s,x,qty).filter(d=>d.worn||d.attunedCopy||d.charges!==null||d.container||d.notes||d.bagIndex!==null||d.scribeScroll).map(d=>(zh(x).nameZh||x.name)+" #"+(d.index+1)+"："+[modesFor(x.id).length?modeLabel(x.id,d.effectMode):d.worn?"已標記穿戴／持用":"",d.attunedCopy?"已同調副本":"",d.charges!==null?"充能 "+d.charges+"/"+d.maxCharges:"",d.bagIndex!==null?"次元袋 #"+(d.bagIndex+1):"",d.container,d.notes,scribeSummary(d.scribeScroll)].filter(Boolean).join("；")));
  const custom=customRows(s).map(r=>r.name+" ×"+r.qty+(r.weightLb==null?"（重量未知）":"（"+r.weightLb+" 磅／件）")+(r.bagIndex!==null?"；次元袋 #"+(r.bagIndex+1):"")+(r.container?"；"+r.container:"")+(r.notes?"；"+r.notes:""));const configured=configuredWeaponLines(s,activeWeaponResolver(s)).map(w=>w.name+"：命中 "+(w.atk>=0?"+":"")+w.atk+"，"+w.dmg);return [magic,s?.ruleset==="2024"&&(owned(s).some(x=>x.id===bagId)||Object.keys(ordinaryDetails(s)).length)?carriedText(s):"",configured.length?"配置魔法武器："+configured.join("、"):"",copyNotes.length?"個別紀錄："+copyNotes.join("、"):"",custom.length?"自訂物品："+custom.join("、"):""].filter(Boolean).join("\n")}
 function activeWeaponResolver(s){return typeof S!=="undefined"&&s===S&&typeof weaponLine==="function"?weaponLine:null;}
 // Only reviewed fixed-base items with unconditional numeric weapon bonuses are projected.
@@ -713,7 +756,7 @@ function weaponRows(s){
  }
  return out;
 }
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,playScrollHTML,attemptScroll,unlockScroll,scrollRecord,scrollRank,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows,equippedArmor,clearEquippedArmor,reconcileArmor,commitArmorCopy,retainGrantedArmor,equippedShield,clearEquippedShield,reconcileShield,retainGrantedShield,shieldSource,normalizeShieldSource,setOrdinaryShield});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,playScrollHTML,attemptScroll,unlockScroll,scrollRecord,scrollRank,scribeRecord,addScribedScroll,consumeScribedScroll,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows,equippedArmor,clearEquippedArmor,reconcileArmor,commitArmorCopy,retainGrantedArmor,equippedShield,clearEquippedShield,reconcileShield,retainGrantedShield,shieldSource,normalizeShieldSource,setOrdinaryShield});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;
@@ -721,6 +764,21 @@ function fillCopyEditor(el){
 }
 document.addEventListener("change",e=>{const el=e.target.closest?.("[data-magic-copy-choice]")?.closest("[data-magic-copy-editor]");if(el&&document.getElementById("finalSheet")?.contains(el))fillCopyEditor(el)});
 document.addEventListener("click",e=>{
+ const scrollButton=e.target.closest?.("button[data-scribe-consume]");
+ if(scrollButton&&document.getElementById("finalSheet")?.contains(scrollButton)){
+  e.preventDefault();e.stopPropagation();
+  const id=scrollButton.dataset.scribeConsume,index=Number(scrollButton.dataset.copyIndex),rec=scribeRecord(S,id,index);
+  if(!rec||scrollRecord(S,id,index)?.locked||copyDetails(S,id,index)?.bagIndex!=null){toast("此張卷軸未核對、冷卻或仍在收納中");return}
+  const spell=spells2024ForMode().find(x=>x.identifier===rec.spellId&&x.lv===rec.rank),ci=castInfo();
+  if(!spell||!ci||!spell.cls.includes(ci.code)){toast("此卷軸不在目前職業法術列表，特殊能力請交由 DM 核對");return}
+  if(S.play?.hp<=0){toast("目前無法施法");return}
+  if(typeof localPlayRevision!=="undefined"&&localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return}
+  if(!confirm("確認已合法完成此張「"+rec.spell+"」卷軸的施法時間與條件？"+(rec.rank>ci.max?"已依原版完成 DC "+(10+rec.rank)+" 的施法屬性檢定（成功或失敗均耗卷）。":"")+ "若中斷施法請取消。本操作只移除此張卷軸，不代擲或套用效果。"))return;
+  const prior={gear:S.gear,play:S.play},result=consumeScribedScroll(S,{id,index,spellId:rec.spellId,confirmed:true});
+  if(!result.ok){toast(result.message);return}
+  if(!saveCurrent(true)){S.gear=prior.gear;S.play=prior.play;toast("未能儲存，原卷軸已恢復");return}
+  renderFinal();update();toast("已移除指定卷軸");return;
+ }
  const play=e.target.closest?.("button[data-magic-charge-delta],button[data-magic-charge-editor]");
  if(play&&document.getElementById("psResources")?.contains(play)){
   e.preventDefault();if(play.hasAttribute("data-magic-charge-editor")){go(7);return;}

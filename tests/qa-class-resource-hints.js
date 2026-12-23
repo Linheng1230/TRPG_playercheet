@@ -65,6 +65,17 @@ const expected2014=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","�
      assert(x.every(r=>r.effect.includes("。")&&r.recovery.includes("。")),rs+" "+name+" punctuated hints");
     }
    }
+   const lay=await page.evaluate(()=>{
+    resetAll();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="聖武士");S.level=4;S.classLevels={"聖武士":4};
+    S.base={str:14,dex:12,con:14,int:10,wis:12,cha:16};S.play.res={};S.play.resMax={};S.play.custom=[];
+    renderFinal();go(11);
+    return classResources().find(r=>r.k==="ld");
+   });
+   assert.strictEqual(lay.max,20);
+   const layHelp=page.locator('[data-ps-res-help="ld"]');
+   const layText=await layHelp.innerText();
+   assert(layText.includes("含自己")&&layText.includes("自行決定")&&layText.includes("不超過剩餘點數")&&layText.includes("每消耗1點恢復1點生命值")&&layText.includes("該5點不治療"),"Lay on Hands missing precise healing allocation: "+layText);
+   assert((await layHelp.evaluate(el=>el.getBoundingClientRect().width))>0);
    for(const rs of ["2024","2014"]){
     const state=await page.evaluate(rs=>{
      resetAll();S.sp=null;S.ruleset=rs;syncRulesetUI();

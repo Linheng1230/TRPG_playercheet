@@ -1,0 +1,26 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
+const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
+const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html?view=creator",b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:["--no-sandbox"]}:{})});
+try{for(const width of [320,390,1440,2048]){
+ const c=await b.newContext({viewport:{width,height:900}}),page=await c.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());page.setDefaultTimeout(30000);await page.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+ await page.goto(url,{waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof serialize==="function"&&!!window.HouseRulesP0);
+ await page.evaluate(()=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.level=1;S.cls=CLASSES.find(x=>x.n==="戰士");S.classLevels={"戰士":1};S.classConfirmed=true;S.sp=SPECIES.find(x=>x.n==="人類")||SPECIES[0];S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"草藥工具"};S.gear.items="草藥工具";for(const a of ABILITIES)S.base[a.k]=12;S.skills=new Set();S.gear.gold={gp:500};if(!saveCurrent(true))throw Error("fixture");go(13)});
+ await page.getByRole("button",{name:"製作配方",exact:true}).click();
+ const geometry=await page.evaluate(()=>{const g=document.querySelector("#hpcResults5R .hp-grid5r"),r=document.querySelector("#hpcResults5R").getBoundingClientRect();return {g:g.getBoundingClientRect().width,result:r.width,columns:getComputedStyle(g).gridTemplateColumns.split(/ +/).length,overflow:document.documentElement.scrollWidth-innerWidth,main:document.querySelector("main").getBoundingClientRect().width}});
+ assert(geometry.g>=geometry.result-2,JSON.stringify(geometry));assert(geometry.overflow<=2,JSON.stringify(geometry));if(width<=390)assert.equal(geometry.columns,1);else assert(geometry.columns>=3,JSON.stringify(geometry));if(width===2048)assert(geometry.main>=1900,JSON.stringify(geometry));
+ const recipeId="srd52.potion-of-healing",mid="srd52.raw-materials.healing-potion",card=page.locator('[data-hpc-recipe="'+recipeId+'"]'),name=await page.evaluate(id=>HouseRulesP0.professionOfficialRecipes.find(r=>r.id===id).name,recipeId);
+ await page.locator("#hpcSearch5R").fill(name);assert.equal(await card.count(),1);
+ assert(await card.locator(".hpc-effect5r .rule-em").count()>0);assert(await card.locator(".hpc-effect5r .hpc-healing5r").count()>0);assert(await card.locator(".hpc-money5r").count()>0);assert(await card.locator(".hpc-recipe-meta5r .rule-em-number").count()>0);
+ assert.equal(await card.locator('[data-hpc-stock-state="short"]').count(),1);assert.equal(await card.locator("[data-hpc-craft-status]").count(),1);assert.match(await card.locator("[data-hpc-hours]").innerText(),/0\s*\/\s*8/);assert(!(await card.innerText()).includes("請先補齊材料"));assert(!(await card.innerText()).includes("尚缺材料"));
+ assert.equal(await card.locator('[data-hpc-work="start"]').isDisabled(),true);
+ assert(await card.locator('a[href*="creativecommons.org"]').count()>0);assert(await card.locator('a').count()>=2);
+ for(const child of await card.locator("button,input,progress").all()){const r=await child.boundingBox(),box=await card.boundingBox();if(r)assert(r.x>=box.x-2&&r.x+r.width<=box.x+box.width+2,JSON.stringify({r,box}))}
+ const before=await page.evaluate(()=>moneyCp());
+ await card.locator('[data-hpc-material-link="'+mid+'"]').click();await page.locator('[data-hpc-material="'+mid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
+ assert.equal(await card.locator('[data-hpc-stock-state="enough"]').count(),1);assert.equal(await card.locator('[data-hpc-work="start"]').isDisabled(),false);
+ await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill("8");await card.locator('[data-hpc-work="hours"]').click();assert.equal(await card.locator("progress").getAttribute("value"),"8");await card.locator('[data-hpc-craft="'+recipeId+'"]').click();
+ assert.equal(await page.evaluate(()=>S.gear.professionMaterials24["srd52.raw-materials.healing-potion"]||0),0);assert.equal(await page.evaluate(()=>moneyCp()),before);assert.equal(await page.evaluate(()=>S.gear.professionHistory24.at(-1).recipeId),recipeId);
+ assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"fluid recipe panel, semantic heal/GP/time, stock state and native work");
+}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
