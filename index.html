@@ -397,6 +397,7 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 .hp-inputs{margin-top:10px}
 .hp-inputs input{width:54px;padding:4px;text-align:center;margin:2px}
 .hp-inputs .hlab{font-size:11.5px;color:var(--muted);display:inline-block;width:54px;text-align:center;margin:2px;font-family:var(--sans)}
+.hp-roll-inputs5r{display:flex;flex-wrap:wrap;gap:4px}.hp-roll-inputs5r .hlab{display:inline-flex;flex-direction:column;align-items:center;width:62px}.hp-roll-inputs5r input{max-width:100%;box-sizing:border-box}
 .asi-block{background:var(--panel);border:1px solid var(--line-soft);border-left:3px solid var(--lapis);padding:12px 17px;margin:10px 0}
 .asi-block .t{color:var(--gold);font-family:var(--serif);margin-bottom:8px;font-size:15px;letter-spacing:.08em}
 .asi-block select,.asi-block input[type=text]{margin:0 8px 6px 0}
@@ -7243,8 +7244,8 @@ function hpTotal(){
    const die=houseP0Enabled()?(receipt?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,receipt):avg):S.hpMode==="avg"?avg:Math.min(S.cls.hd,Math.max(1,+S.hpRolls[lv]||avg));
    hp+=Math.max(1,die+cm)+dw;
  }
- /* 堅韌(起源專長):生命值上限 +2×等級 */
- if(originFeats().some(f=>f&&f.split("(")[0]==="堅韌"))hp+=2*S.level;
+ /* 健壯（Tough）：按既有專長 ID 判斷，角色總等級 ×2，重複來源只計一次。 */
+ if(originFeats().some(f=>S.ruleset==="2024"?featId5R(f)==="tough":f&&f.split("(")[0]==="堅韌"))hp+=2*S.level;
  hp+=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0;
  return hp;
 }
@@ -8476,8 +8477,8 @@ function renderLevel(){
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
-   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">每級選固定值、網站擲骰或自訂。擲到 1 重擲；Lv2～4 首骰低於固定值時追加一次取高。只有擲骰結果加 1。</div>';
-   if(S.level===1)html+='<div class="pb-info">Lv1：使用職業生命骰最大值。</div>';
+   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">固定值不另加 1；擲骰遇 1 重擲，Lv2～4 首骰低於固定值再擲一次取高，Lv5 起不追加。網站只為擲骰結果加 1，再加體質調整值（每級至少 1）。健壯與矮人加值另計。</div>';
+   if(S.level===1)html+='<div class="pb-info">Lv1：職業生命骰最大值＋體質調整值。</div>';
    else{
      html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
        const lv=i+2,r=S.houseP0.hp[lv],die=r?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,r):null;
@@ -8485,7 +8486,7 @@ function renderLevel(){
        if(r)return '<div class="hlab">Lv'+lv+'：<b>'+result+'</b>（已確認） <button type="button" data-house-hp-cancel="'+lv+'" aria-label="取消 Lv'+lv+' 生命值">取消</button></div>';
        const range=' type="number" min="2" max="'+S.cls.hd+'" step="1" inputmode="numeric"';
        return '<div class="hlab">Lv'+lv+'：<div class="house-hp-actions"><button type="button" data-house-hp-fixed="'+lv+'">固定 '+avg+'</button> <button type="button" data-house-hp="'+lv+'">擲生命骰</button>'+
-        '<details name="house-hp-manual" data-house-hp-custom="'+lv+'"><summary>自訂</summary><form data-house-hp-form="'+lv+'"><div>填入重擲 1 後的骰面（d'+S.cls.hd+'），不用先加 1。</div>'+
+        '<details name="house-hp-manual" data-house-hp-custom="'+lv+'"><summary>自訂</summary><form data-house-hp-form="'+lv+'"><div>填入重擲 1 後的原始骰面（d'+S.cls.hd+'），不要先加 1 或體質。</div>'+
         '<label>首骰 <input name="first"'+range+' required></label>'+
         (lv<=4?'<label data-house-hp-extra hidden>追加骰 <input name="extra"'+range+' disabled></label>':'')+
         '<button type="submit">確認骰值</button></form></details></div></div>';
@@ -8500,9 +8501,10 @@ function renderLevel(){
    <button data-hm="avg" class="${S.hpMode==="avg"?"active":""}">固定值${S.ruleset==="2014"?"（依各職業生命骰）":`(${avg} + 體質調整值/級)`}</button>
    <button data-hm="roll" class="${S.hpMode==="roll"?"active":""}">自行擲生命骰</button>
  </div>`;
+ if(S.ruleset==="2024")html+=`<div class="pb-info" data-hp-instructions5r>Lv1：生命骰最大值＋體質。每次升級：固定 ${avg} 或原始骰面，再加體質調整值（合計至少 1）。若有健壯，每級 +2；矮人每級 +1，自動計入。</div>`;
  if(S.hpMode==="roll"&&S.level>1){
    if(S.ruleset==="2014")Object.entries(S.classLevels).forEach(([name,count])=>{const cl=CLASSES.find(x=>x.n===name),start=name===S.cls.n?2:1,av=Math.floor(cl.hd/2)+1,rolls=(S.hpRollsByClass[name]||(S.hpRollsByClass[name]={}));if(count>=start)html+=`<div class="hp-inputs"><b>${name} d${cl.hd}</b> `+Array.from({length:count-start+1},(_,i)=>{const lv=start+i;return `<label class="hlab">${lv} 級 <input type="number" min="1" max="${cl.hd}" data-hpclass="${name}" data-hpclv="${lv}" value="${rolls[lv]??""}" placeholder="${av}"></label>`}).join("")+`</div>`});
-   else{html+=`<div class="hp-inputs">`;for(let lv=2;lv<=S.level;lv++)html+=`<span class="hlab">${lv} 級</span>`;html+=`<br>`;for(let lv=2;lv<=S.level;lv++)html+=`<input type="number" min="1" max="${S.cls.hd}" data-hplv="${lv}" value="${S.hpRolls[lv]??""}" placeholder="${avg}">`;html+=`<div style="font-size:12px;color:var(--muted);margin-top:4px">留空按固定值 ${avg} 計;每級生命值增量最低為 1。</div></div>`}
+   else{html+=`<p id="hp-roll-instruction-5r" class="pb-info">只填骰面的原始數字（例如骰到 3 就填 3），不要加 1 或體質；留空按固定值 ${avg} 計。</p><div class="hp-inputs hp-roll-inputs5r">`;for(let lv=2;lv<=S.level;lv++)html+=`<label class="hlab">${lv} 級<input type="number" min="1" max="${S.cls.hd}" step="1" inputmode="numeric" data-hplv="${lv}" value="${S.hpRolls[lv]??""}" placeholder="${avg}" aria-label="${lv} 級原始生命骰骰面" aria-describedby="hp-roll-instruction-5r"></label>`;html+=`</div>`}
  }
  }
  html+=`<div class="pb-info" style="margin-top:10px">當前生命值上限:<b>${hpTotal()??"需先完成屬性分配"}</b>${S.ruleset==="2014"?S.spChoices.subrace==="丘陵矮人"?"(含矮人堅韌每級 +1)":"":S.sp&&S.sp.n==="矮人"?"(含矮人堅毅每級 +1)":""}</div>`;
