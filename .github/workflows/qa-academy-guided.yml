@@ -17,6 +17,10 @@ on:
       - assets/new-player-academy-bridge.js
       - assets/data/academy-catalog-2024.js
       - tests/qa-academy-human-path-visual.js
+      - tests/qa-new-player-academy-content.js
+      - assets/new-player-academy-content-2024.js
+      - scripts/build-academy-catalog-2024.js
+      - tests/qa-bg-species-expansion-2024.cjs
       - tests/qa-academy-quiz-dialogue.js
       - tests/qa-academy-quiz-dialogue-browser.js
       - tests/qa-academy-inline-creator-browser.js
@@ -79,6 +83,7 @@ jobs:
           node tests/qa-academy-catalog-2024.js
           node tests/qa-new-player-academy-bridge.js
           node tests/qa-new-player-academy-content.js
+          node tests/qa-bg-species-expansion-2024.cjs
       - name: Start isolated test website
         run: |
           python3 -m http.server 18766 --bind 127.0.0.1 > /tmp/academy-http.log 2>&1 &
