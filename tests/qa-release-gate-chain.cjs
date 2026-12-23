@@ -193,6 +193,27 @@ const GROUPS = {
     "qa-starting-resources-browser.js",
     "qa-wow-private-creator-browser.cjs",
     "qa-wow-private-xlsx.cjs",
+    // 2026-12-23 回退後第一小批加回（155 支中 16 支）：env-aware、無下載檔名/
+    // 截圖/live 依賴，本機以 CI=1（Chromium）逐支實跑全綠；含 3 支期望落後
+    // 修復（spell-schools 443 學派計數、feat-house life 37、subclass parity
+    // 選擇器型授予不在固定表）與 1 支 channel 正規化（five-entry）。
+    // 其餘 139 支仍待逐支查明分批加回，不得整批加回。
+    "qa-paladin-smite-free-resource-20261118.cjs",
+    "qa-creator-spell-compact-browser-2024.cjs",
+    "qa-single-row-main-nav.js",
+    "qa-five-entry-navigation.js",
+    "qa-native-session-browser.js",
+    "qa-feat-house-edition-separation.js",
+    "qa-species-free-casts-play-status.js",
+    "qa-module-smoke.js",
+    "qa-feature-no-overrides.js",
+    "qa-spell-schools-2024.js",
+    "qa-spell-components-2024.js",
+    "qa-spell-bilingual-names.js",
+    "qa-subclass-spell-exact-parity.js",
+    "qa-feat-reference-import.js",
+    "qa-shopping.js",
+    "qa-class-grants-2024.js",
   ],
 };
 

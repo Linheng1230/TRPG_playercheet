@@ -23,13 +23,13 @@
   return {total:rows.length,ids:new Set(ids).size,counts,correctedSchools:Object.fromEntries(rows.filter(x=>["aura-of-vitality","glibness","mass-cure-wounds","planar-binding","stoneskin","wind-wall"].includes(x.identifier)).map(x=>[x.identifier,x.school])),flamingSphereSchool:rows.find(x=>x.identifier==="flaming-sphere")?.school,mismatch,controls,results,expected,union,intersection,expectedIntersection,schoolMarker,tooltip,legacyFilterCount,legacyNecromancy:sample.length,savedHasSchool:saveFields.includes('school'),stateRuleset:S.ruleset};
  });
  assert.equal(data.total,443);assert.equal(data.ids,443); // PHB 391 + expansion 52
- assert.deepStrictEqual(data.counts,{V:64,A:55,N:31,I:29,T:66,E:42,D:33,C:71});
+ assert.deepStrictEqual(data.counts,{V:72,A:63,N:40,I:34,T:69,E:48,D:38,C:79}); // PHB 391 + expansion 52
  assert.equal(data.flamingSphereSchool,"V","Official PHB 2024 errata p.275");
  assert.deepStrictEqual(data.correctedSchools,{"aura-of-vitality":"A","glibness":"E","mass-cure-wounds":"A","planar-binding":"A","stoneskin":"T","wind-wall":"V"});
  assert.deepStrictEqual(data.mismatch,[]);assert.equal(data.controls.length,8);
  assert.deepStrictEqual(Object.fromEntries(data.controls),{A:'防護',C:'咒法',D:'預言',E:'惑控',V:'塑能',I:'幻術',N:'死靈',T:'變化'});
  assert.deepStrictEqual(data.results,data.expected);
- assert.equal(data.union,86);
+ assert.equal(data.union,103); // A63 + N40
  assert.equal(data.intersection,data.expectedIntersection);
  assert(data.schoolMarker.match(/防護|咒法|預言|惑控|塑能|幻術|死靈|變化/));
  assert(data.tooltip.match(/防護|咒法|預言|惑控|塑能|幻術|死靈|變化/));
