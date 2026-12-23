@@ -8,7 +8,7 @@ function textOf(x){return JSON.stringify(x.entries||[])}
  const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
  await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.getElementById('rulesetModal')?.classList.remove('open'));
  const rt=await p.evaluate(()=>({sp:SPECIES_2024,opts:SP_OPTS}));
- const rows=src.race.filter(x=>x.source==='PHB2024');assert.equal(rows.length,10);assert.equal(rt.sp.length,10);
+ const rows=src.race.filter(x=>x.source==='PHB2024');assert.equal(rows.length,10);assert.equal(rt.sp.filter(x=>!x.expansion2024).length,10);assert.equal(rt.sp.length,10);
  const by=Object.fromEntries(rt.sp.map(x=>[x.n,x]));
  for(const x of rows){const n=nameMap[x.ENG_name],g=by[n];assert(g,'missing '+x.ENG_name);assert.equal(g.speed,x.speed,n+' speed');
    if(x.darkvision)assert(g.traits.join(' ').includes(String(x.darkvision)+' 呎'),n+' darkvision');

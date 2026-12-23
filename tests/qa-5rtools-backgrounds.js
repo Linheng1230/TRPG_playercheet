@@ -15,7 +15,7 @@ function sourceWeapons(eq){const out=[];if(eq.includes('匕首（2把）'))out.p
 (async()=>{
  const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();await p.goto(process.env.QA_URL||'http://127.0.0.1:18766/index.html',{waitUntil:'networkidle'});
  const rt=await p.evaluate(()=>({bg:BACKGROUNDS_2024,gear:BG_GEAR_2024,toolChoiceNames:Object.keys(BG_TOOL_CHOICES_2024)}));
- const by=Object.fromEntries(rt.bg.map(x=>[x.n,x]));const rows=src.background.filter(x=>x.source==='PHB2024');assert.equal(rows.length,16);assert.equal(rt.bg.length,16);
+ const by=Object.fromEntries(rt.bg.map(x=>[x.n,x]));const rows=src.background.filter(x=>x.source==='PHB2024');assert.equal(rows.length,16);assert.equal(rt.bg.filter(x=>!x.expansion2024).length,16);assert.equal(rt.bg.length,34);
  for(const x of rows){const n=nameMap[x.ENG_name],g=by[n];assert(g,`missing ${x.ENG_name}`);const it=listItems(x);
    const abs=it['属性值'].split('、').map(v=>abMap[v]).sort();assert.deepEqual([...g.ab].sort(),abs,n+' abilities');
    const skills=tags(it['技能熟练'],'skill').map(v=>skillMap[v]).sort();assert.deepEqual([...g.sk].sort(),skills,n+' skills');

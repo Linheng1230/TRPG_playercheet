@@ -11,6 +11,12 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
  try{
  const widthArg=process.env.QA_RECIPE_WIDTH;
  assert(widthArg===undefined||widthArg==="320"||widthArg==="1440","QA_RECIPE_WIDTH must be 320 or 1440");
+ const partArg=process.env.QA_RECIPE_PART;
+ assert(partArg===undefined||["core","gear","spells","magic1","magic2","magic3","modes"].includes(partArg),"QA_RECIPE_PART must be core, gear, spells, magic1, magic2, magic3 or modes");
+ // 閘門分片：全配方矩陣單支逾 900 秒（每寬約 930 秒本機實測），故 gate-chain
+ // 以 QA_RECIPE_PART x QA_RECIPE_WIDTH 分片執行；無 env 時仍跑全部段落與寬度。
+ // 每片結尾都驗 pageerror 為空，與未分片時的最終斷言等價（且更早攔截）。
+ const inPart=name=>partArg===undefined||partArg===name;
  for(const width of widthArg===undefined?[320,1440]:[Number(widthArg)]){
   const context=await browser.newContext({viewport:{width,height:900}});
   const page=await context.newPage(),errors=[],dialogs=[];let cancelNext=false;
@@ -30,6 +36,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    if(!saveCurrent(true))throw Error("fixture save failed");
    go(13);
   });
+  if(inPart("core")){
   // Every newly craftable ordinary item is the actual priced shop identity.
   const newGear=[["g:滾珠袋",100,2],["g:鐵蒺藜袋",100,2],["g:鐵鍊（10 呎）",500,10],["g:攀爬工具",2500,12],["g:睡袋",100,7],["mkt:鈴鐺",100,0],["g:麻繩（50 呎）",100,5],["mkt:狩獵陷阱",500,25],["mkt:弩矢匣",100,1],["mkt:地圖或卷軸筒",100,1],["mkt:箭袋",100,1],["mkt:長袍",100,4],["mkt:滑輪組",100],["mkt:鐵釘（10 枚）",100],["mkt:小玻璃瓶",100],["mkt:羊皮紙",10],["mkt:哨子",5],["g:火絨盒",50],["mkt:地圖",100],["mkt:網",100],["mkt:梯子",10],["mkt:長桿",5],["mkt:細繩",10],["mkt:奧術法器（水晶）", 1000, 1],["mkt:奧術法器（法球）", 2000, 3],["mkt:奧術法器（權杖）", 1000, 2],["mkt:奧術法器（魔杖）", 1000, 1],["mkt:德魯伊法器（槲寄生）", 100, 0],["mkt:德魯伊法器（紫杉魔杖）", 1000, 1],["mkt:聖徽（護符）", 500, 1],["mkt:聖徽（徽記）", 500, 0],["mkt:聖徽（聖物匣）", 500, 2],["mkt:奧術法器（長棍）",500,4],["mkt:德魯伊法器（木杖）",500,4]];
   const actualGear=await page.evaluate(rows=>rows.map(([id])=>{const item=shopCatalog().find(i=>i.id===id);return [id,item?.cp,item?.cat]}),newGear);
@@ -159,6 +166,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   const dicePanel=page.locator("#sharedDicePanel");
   if(await dicePanel.isVisible())await dicePanel.locator("[data-sd-close]").click();
   assert.equal(await dicePanel.isVisible(),false,"dice panel closed before returning to catalog");
+  assert.deepEqual(errors,[]);
+  }
+  if(inPart("gear")){
   // Existing inventory flow: a fitted leather barding is a custom item, not a character armor slot.
   const beforeBarding=await page.evaluate(()=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"皮匠工具"};S.gear.items="皮匠工具";if(!saveCurrent(true))throw Error("artisan fixture");go(13);return {armor:S.gear.armor,gold:JSON.stringify(S.gear.gold),hp:S.play.hp};});
   await page.getByRole("button",{name:"製作配方",exact:true}).click();
@@ -250,6 +260,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    if(slug.endsWith("-focus-staff"))assert.equal(await page.evaluate(()=>S.gear.weapons.filter(x=>x==="木杖").length),staffWeaponBefore,"crafted staff removal clears equipped weapon");
   }
   console.log("PASS",width,"47 new ordinary recipes, seventeen native craft / weight / reload / removal paths");
+  assert.deepEqual(errors,[]);
+  }
+  if(inPart("spells")){
   // Only the real prepared spell satisfies the five-day potion recipe.
   const animalId="srd52.potion-of-animal-friendship",animalMid="srd52.raw-materials.potion-of-animal-friendship",animalName="potion-of-animal-friendship|xdmg";
   const animalBefore=await page.evaluate(()=>{
@@ -307,6 +320,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   const staffDone=await page.evaluate(({staffRaw,staffPaid})=>{loadChar(S.id);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items,raw:S.gear.professionMaterials24[staffRaw]||0,paid:S.gear.professionMaterials24[staffPaid]||0,qty:S.gear.magicItems.find(x=>x.id==="staff-of-charming|xdmg")?.qty}},{staffRaw,staffPaid});
   assert.deepEqual(staffDone,{...staffBefore,raw:0,paid:0,qty:1});
   console.log("PASS",width,"multi-spell staff paid base cancellation, confirmation, native output and unchanged ordinary backpack");
+  assert.deepEqual(errors,[]);
+  }
+  if(inPart("magic1")){
   // Native magic rings: actual material registration, eligibility, work and saved item identity.
   for(const [slug,search,spell] of [["swimming","Ring of Swimming",null],["jumping","Ring of Jumping","jump"],["acid-resistance","Ring of Acid Resistance",null]]){
    const rare=slug==="acid-resistance",hours=rare?400:80,cost=rare?2000:200;
@@ -373,8 +389,11 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   const strengthCraftDone=await page.evaluate(({strengthCraftId,strengthCraftMid,strengthCraftItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===strengthCraftItem)?.qty,stock:S.gear.professionMaterials24[strengthCraftMid]||0,work:S.gear.professionWork24[strengthCraftId]??null,history:S.gear.professionHistory24.at(-1)};},{strengthCraftId,strengthCraftMid,strengthCraftItem});
   assert.deepEqual(strengthCraftDone,{...strengthCraftBefore,qty:1,stock:0,work:null,history:{recipeId:strengthCraftId,hours:1000,quantity:1}});
   console.log("PASS",width,"native storm strength potion, Alchemist’s Supplies, 1000h, exact saved inventory");
+  assert.deepEqual(errors,[]);
+  }
+  if(inPart("magic2")||inPart("magic3")){
   // Exact native rod, prepared spell wand and fixed carpet variant.
-  for(const [slug,search,tool,hours,cost,spell] of [["immovable-rod","Immovable Rod","木雕工具",80,200,null],["wand-of-magic-missiles","Wand of Magic Missiles","木雕工具",80,200,"magic-missile"],["carpet-of-flying-3-ft-5-ft","Carpet of Flying","修補工具",1000,20000,null],["sending-stones","Sending Stones","修補工具",80,200,"sending"],["bowl-of-commanding-water-elementals","Bowl of Commanding Water Elementals","修補工具",400,2000,null],["elemental-gem-blue-sapphire","Elemental Gem, Blue Sapphire","修補工具",40,100,null],["bead-of-force","Bead of Force","修補工具",200,1000,null],["belt-of-hill-giant-strength","Belt of Hill Giant Strength","修補工具",400,2000,null],["figurine-of-wondrous-power-golden-lions","Golden Lions","修補工具",400,2000,null],["figurine-of-wondrous-power-silver-raven","Silver Raven","修補工具",80,200,"animal-messenger"],["ioun-stone-protection","Ioun Stone, Protection","修補工具",400,2000,null],["bead-of-nourishment","Bead of Nourishment","修補工具",20,25,null],["quaal-s-feather-token-anchor","Quaal's Feather Token, Anchor","修補工具",40,100,null],["manual-of-bodily-health","Manual of Bodily Health","修補工具",1000,20000,null],["amulet-of-the-planes","Amulet of the Planes","修補工具",1000,20000,"plane-shift"],["robe-of-stars","Robe of Stars","修補工具",1000,20000,"magic-missile"]]){
+  for(const [mi,[slug,search,tool,hours,cost,spell]] of [["immovable-rod","Immovable Rod","木雕工具",80,200,null],["wand-of-magic-missiles","Wand of Magic Missiles","木雕工具",80,200,"magic-missile"],["carpet-of-flying-3-ft-5-ft","Carpet of Flying","修補工具",1000,20000,null],["sending-stones","Sending Stones","修補工具",80,200,"sending"],["bowl-of-commanding-water-elementals","Bowl of Commanding Water Elementals","修補工具",400,2000,null],["elemental-gem-blue-sapphire","Elemental Gem, Blue Sapphire","修補工具",40,100,null],["bead-of-force","Bead of Force","修補工具",200,1000,null],["belt-of-hill-giant-strength","Belt of Hill Giant Strength","修補工具",400,2000,null],["figurine-of-wondrous-power-golden-lions","Golden Lions","修補工具",400,2000,null],["figurine-of-wondrous-power-silver-raven","Silver Raven","修補工具",80,200,"animal-messenger"],["ioun-stone-protection","Ioun Stone, Protection","修補工具",400,2000,null],["bead-of-nourishment","Bead of Nourishment","修補工具",20,25,null],["quaal-s-feather-token-anchor","Quaal's Feather Token, Anchor","修補工具",40,100,null],["manual-of-bodily-health","Manual of Bodily Health","修補工具",1000,20000,null],["amulet-of-the-planes","Amulet of the Planes","修補工具",1000,20000,"plane-shift"],["robe-of-stars","Robe of Stars","修補工具",1000,20000,"magic-missile"]].entries()){if(partArg==="magic2"&&mi>=8)continue;if(partArg==="magic3"&&mi<8)continue;
    const recipeId="srd52."+slug,mid="srd52.raw-materials."+slug,item=slug+"|xdmg";
    const before=await page.evaluate(({tool,spell})=>{const cname=spell==="animal-messenger"?"德魯伊":"法師";S.cls=CLASSES.find(c=>c.n===cname);const level=spell==="plane-shift"?13:5;S.classLevels={[cname]:level};S.level=level;S.sub=null;S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool};S.skills=new Set(["奧秘"]);S.gear.items=tool;S.prepared=new Set();if(!saveCurrent(true))throw Error("magic tools fixture");go(13);return {money:moneyCp(),hp:S.play.hp};},{tool,spell});
    const open=async()=>{await page.getByRole("button",{name:"製作配方",exact:true}).click();await page.locator('[data-hpc-tier="'+(slug==="bead-of-nourishment"?"initial":hours<=80?"intermediate":"advanced")+'"]').click();await page.locator("#hpcSearch5R").fill(search);};
@@ -388,6 +407,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    assert.deepEqual(state,{...before,qty:1,stock:0,work:null,history:{recipeId,hours,quantity:1}});
   }
   console.log("PASS",width,"native rod, wand, carpet, sending pair, elemental vessel, gem, bead, belt, figurines, Ioun stone, nourishment bead, feather, manual, amulet and robe; prepared spell, materials, reload");
+  assert.deepEqual(errors,[]);
+  }
+  if(inPart("modes")){
   await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={"戰士":1};S.level=1;S.sub=null;S.skills=new Set();S.prepared.clear();});
   await page.evaluate(()=>{S.bg=BACKGROUNDS[0];S.bgChoice2024={tool:"草藥工具"};S.gear.items="草藥工具";if(!saveCurrent(true))throw Error("restore fixture");});
   await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem(SK.char(S.id)));saved.gear.professionMaterials24={"srd52.raw-materials.healing-potion":5};localStorage.setItem(SK.char(S.id),JSON.stringify(saved));go(13)});
@@ -406,8 +428,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    assert.equal(await page.getByRole("button",{name:"製作配方",exact:true}).count(),0,mode);
   }
   assert.deepEqual(errors,[]);
-  await context.close();
   console.log("PASS",width,"official craft 8h, deduction, backpack, bonus-action potion, cancel/full/stale, mode isolation");
+  }
+  await context.close();
  }
  }finally{await browser.close();if(server)server.close()}
 })().catch(e=>{console.error(e);if(server)server.close();process.exitCode=1});

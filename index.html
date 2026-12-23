@@ -502,8 +502,10 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 @media(max-width:699px){#psSkills .skill-source summary{box-sizing:border-box;min-width:44px;min-height:44px;align-content:center}}
 @media print{#finalSheet .skill-source{display:none!important}}
 /* 角色卡八數值加值來源：比照屬性「加值來源」的輕量逐項列法（不另開厚重面板） */
-.fs-statrow .stat-source{display:block;margin-top:2px;text-align:left;font-size:11px;color:var(--gold-dim);font-family:var(--sans)}
-.fs-statrow .stat-source summary{cursor:pointer;padding:2px;line-height:1.4;letter-spacing:.08em}
+.fs-statrow .stat-source{display:block;position:relative;margin:0;text-align:left;font-size:10px;color:var(--gold-dim);font-family:var(--sans)}
+.fs-statrow .stat-source summary{cursor:pointer;position:absolute;right:0;bottom:0;padding:0;line-height:1.25;letter-spacing:.08em}
+.fs-statrow .stat-source[open]{margin-top:2px}
+.fs-statrow .stat-source[open] summary{position:static}
 @media screen and (min-width:1400px){
   body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box:has(>.stat-source){grid-template-rows:minmax(0,1fr) auto;}
   body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box:has(>.stat-source)>.sv{grid-column:1;grid-row:1/3;}
@@ -2279,7 +2281,25 @@ const BACKGROUNDS_2024=[
  {n:"水手",ab:["str","dex","wis"],feat:"酒館鬥士",sk:["雜技","察覺"],tool:"領航工具",desc:"闖蕩風浪的老練船員。"},
  {n:"抄寫員",ab:["dex","int","wis"],feat:"多才多藝",sk:["調查","察覺"],tool:"書法用具",desc:"謄抄文書、心細如髮的文員。"},
  {n:"士兵",ab:["str","dex","con"],feat:"蠻力攻擊者",sk:["運動","威嚇"],tool:"一種賭具",desc:"受過操練、歷經戰陣的軍人。"},
- {n:"流浪兒",ab:["dex","wis","cha"],feat:"幸運",sk:["洞悉","隱匿"],tool:"盜賊工具",desc:"在街頭巷尾自力求生的流浪者。"}
+ {n:"流浪兒",ab:["dex","wis","cha"],feat:"幸運",sk:["洞悉","隱匿"],tool:"盜賊工具",desc:"在街頭巷尾自力求生的流浪者。"},
+ {"n": "瓊達森自由傭兵", "ab": ["str", "dex", "wis"], "feat": "多才多藝", "sk": ["運動", "巧手"], "tool": "織布工具", "desc": "逃離瓊達斯義務兵役、投身內海劫掠的自由船員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "死魔法區居民", "ab": ["str", "con", "wis"], "feat": "治療者", "sk": ["醫藥", "求生"], "tool": "皮匠工具", "desc": "在魔法失效的死魔法區長大、自力求生的居民。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "拜龍教徒", "ab": ["dex", "con", "int"], "feat": "拜龍教入門者", "sk": ["欺瞞", "隱匿"], "tool": "書法用具", "desc": "拜龍教的基層信徒，暗中為教團的陰謀效力。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "翡翠結社照護者", "ab": ["con", "int", "wis"], "feat": "翡翠結社雛鳥", "sk": ["自然", "求生"], "tool": "草藥工具", "desc": "照護翡翠結社聖林與傷病野獸的照護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "焰拳傭兵", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "鐵匠工具", "desc": "博德之門焰拳傭兵團的雇傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "巨靈觸碰者", "ab": ["dex", "wis", "cha"], "feat": "法術新手(法師)", "sk": ["察覺", "說服"], "tool": "玻璃工具", "desc": "幼時受巨靈魔法觸碰、帶著其印記長大的人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "豎琴手", "ab": ["dex", "int", "cha"], "feat": "豎琴手特務", "sk": ["表演", "巧手"], "tool": "易容工具", "desc": "豎琴手同盟的秘密特務，以表演掩護情報工作。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "冰釣者", "ab": ["str", "dex", "con"], "feat": "警覺", "sk": ["動物馴養", "運動"], "tool": "木雕工具", "desc": "在冰風谷凍湖上鑿冰垂釣的漁人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "鐵手套騎士", "ab": ["str", "int", "wis"], "feat": "鐵手套新手", "sk": ["運動", "醫藥"], "tool": "鐵匠工具", "desc": "鐵手套騎士團的見習成員，誓言剷除邪惡。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "領主聯盟封臣", "ab": ["str", "int", "cha"], "feat": "領主聯盟特務", "sk": ["洞悉", "說服"], "tool": "書法用具", "desc": "領主聯盟的封臣，為城邦聯盟的利益奔走。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "月井朝聖者", "ab": ["con", "wis", "cha"], "feat": "法術新手(德魯伊)", "sk": ["自然", "表演"], "tool": "繪畫工具", "desc": "巡禮月海群島月井聖地的朝聖者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "穆霍蘭德盜墓者", "ab": ["dex", "con", "int"], "feat": "幸運", "sk": ["調查", "宗教"], "tool": "石工工具", "desc": "深入穆霍蘭德古墓尋寶的盜墓者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "迷鎖守護者", "ab": ["int", "wis", "cha"], "feat": "匠人", "sk": ["奧秘", "歷史"], "tool": "珠寶工具", "desc": "守護古老迷鎖結界的守護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "紫龍侍從", "ab": ["str", "wis", "cha"], "feat": "紫龍新兵", "sk": ["動物馴養", "洞悉"], "tool": "領航工具", "desc": "科米爾紫龍騎士團的侍從，志在成為紫龍騎士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "萊瑟曼流浪者", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "製圖工具", "desc": "來自萊瑟曼、在費倫各地流浪的戰士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "影主流亡者", "ab": ["dex", "int", "cha"], "feat": "蠻力攻擊者", "sk": ["雜技", "隱匿"], "tool": "盜賊工具", "desc": "被影主盜賊公會放逐的前成員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "咒火入門者", "ab": ["con", "int", "cha"], "feat": "咒火火花", "sk": ["奧秘", "察覺"], "tool": "一種賭具", "desc": "體內覺醒咒火之力的入門者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "散塔林傭兵", "ab": ["str", "dex", "cha"], "feat": "散塔林打手", "sk": ["威嚇", "察覺"], "tool": "偽造工具", "desc": "為散塔林黑網效力的傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
 ];
 
 /* 2024 起源專長說明；stable identifier 對齊 5RTools/FVTT，顯示名稱不是唯一鍵。 */
@@ -2312,7 +2332,7 @@ const SPECIES_2024=[
  {n:"侏儒",size:"小型",speed:30,traits:["黑暗視覺 60 呎","侏儒的狡黠:智力、感知、魅力豁免具有優勢","侏儒血統:選擇森林或岩石血統;同時選擇智力、感知或魅力作為此特質施法屬性,並獲得對應法術或技藝"],desc:"充滿好奇心與巧思的小小發明家。",ch:[{k:"gLine",t:"opt",label:"侏儒血系",opts:"GNOME"},{k:"gCast",t:"castability",label:"侏儒血系 · 施法屬性"}]},
  {n:"歌利亞",size:"中型(高大)",speed:35,traits:["巨人血統:選擇一系巨人先祖恩惠;所選恩惠可用次數=熟練加值,長休全恢復","強力體格:為擺脫受擒狀態所做的屬性檢定具有優勢;計算負重時視為大一級體型","巨大形態(5級起):以附贈動作變為大型(空間允許時),持續10分鐘或可無需動作提早結束;力量檢定具有優勢且速度+10呎;每長休1次"],desc:"承襲巨人血脈的高山健將。",ch:[{k:"giant",t:"opt",label:"巨人先祖",opts:"GIANT"}]},
  {n:"獸人",size:"中型",speed:30,traits:["黑暗視覺 120 呎","腎上腺衝刺:以附贈動作執行疾行,並獲得=熟練加值的臨時生命值;可用次數=熟練加值,長休全恢復","不屈堅韌:生命值降至0且未立即死亡時可改為1點;每長休1次"],desc:"生命力頑強、衝勁十足的戰鬥民族。"},
- {n:"提夫林",size:"中型或小型",speed:30,traits:["黑暗視覺 60 呎","異界血統:選擇一份邪魔遺贈並獲得其1級好處;3級與5級各習得對應法術,恆定準備且每道每長休可免費施放1次,也可用相應法術位施放;選擇智力、感知或魅力作為此特質的施法屬性","異界威儀:習得奇術戲法,使用與異界血統相同的施法屬性"],desc:"揹負下界血統印記的凡人後裔。",ch:[{k:"sizeChoice",t:"raw",label:"體型",opts:["中型","小型"]},{k:"fLine",t:"opt",label:"邪魔遺贈",opts:"FIEND"},{k:"fCast",t:"castability",label:"邪魔遺贈 · 施法屬性"}]}
+ {n:"提夫林",size:"中型或小型",speed:30,traits:["黑暗視覺 60 呎","異界血統:選擇一份邪魔遺贈並獲得其1級好處;3級與5級各習得對應法術,恆定準備且每道每長休可免費施放1次,也可用相應法術位施放;選擇智力、感知或魅力作為此特質的施法屬性","異界威儀:習得奇術戲法,使用與異界血統相同的施法屬性"],desc:"揹負下界血統印記的凡人後裔。",ch:[{k:"sizeChoice",t:"raw",label:"體型",opts:["中型","小型"]},{k:"fLine",t:"opt",label:"邪魔遺贈",opts:"FIEND"},{k:"fCast",t:"castability",label:"邪魔遺贈 · 施法屬性"}]},
 ];
 
 /* 2014 PHB 核心起源資料；名稱依繁中 5etools 對照，規則摘要供創角計算使用。 */
@@ -2643,7 +2663,7 @@ const FDESC={
 "超凡防禦":"你的回合開始時可消耗3功力點;持續1分鐘或直到你陷入失能狀態,你對力場傷害之外的所有傷害具有抗性。",
 "身心合一":"敏捷與感知各+4,兩者上限提升至 25。",
 /* 聖武士 */
-"聖療":"擁有=5×聖武士等級的治療池,完成長休時全恢復。以附贈動作觸碰生物(可為自己),消耗任意點數恢復等量生命值;或消耗5點移除目標的中毒狀態。",
+"聖療":"擁有=5×聖武士等級的治療池,完成長休時全恢復。以附贈動作觸碰生物(可為自己),消耗任意點數恢復等量生命值;或消耗5點移除目標的中毒狀態（該 5 點不另行治療）。",
 "聖光揮擊":"恆定準備法術神聖打擊,每長休可免費施放一次,也可照常消耗法術位施放。",
 "忠誠坐騎":"恆定準備尋獲坐騎;每長休可不消耗法術位施放1次,也可照常消耗法術位施放。",
 "守護靈光":"你散發10呎守護靈光;陷入失能狀態時靈光失效。你與靈光內盟友的所有豁免結果獲得=魅力調整值的加值(最低+1);同一生物同時只能從一個守護靈光獲益。",
@@ -3594,7 +3614,7 @@ const MANEUVERS_2024=["指揮姿態","橫掃攻擊","威嚇攻擊","調動攻擊
 const FIGHTER_STUDENT_SKILLS_2024=["察覺","洞悉","歷史","求生","雜技","威嚇","動物馴養","說服","運動"];
 const HUNTER_PREY_2024=["巨像屠夫","滅族者"];
 const HUNTER_DEFENSE_2024=["衝出重圍","多重防禦"];
-const BG_TOOL_CHOICES_2024={工匠:()=>ARTISAN_TOOLS_2014,藝人:()=>INSTRUMENTS_2014,士兵:()=>GAMING_2014,衛士:()=>GAMING_2014,貴族:()=>GAMING_2014};
+const BG_TOOL_CHOICES_2024={工匠:()=>ARTISAN_TOOLS_2014,藝人:()=>INSTRUMENTS_2014,士兵:()=>GAMING_2014,衛士:()=>GAMING_2014,貴族:()=>GAMING_2014,咒火入門者:()=>GAMING_2014};
 function generalToolChoices2024(){return [...new Set([...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014,...GAMING_2014,"盜賊工具","易容工具","偽造工具","草藥工具","領航工具","毒藥工具"])]}
 function choiceDisplayName2024(x){if(ALL_SKILLS.includes(x))return displayName5R("skills",x);if(generalToolChoices2024().includes(x))return displayName5R("tools",x);const fs=FSTYLES.find(f=>f.n===x);if(fs)return canonicalFeatName5R(fs);if(WEAPONS.some(w=>w[1]===x))return displayName5R("weapons",x);return String(x)}
 function artisanScopeOptions5R(v){
@@ -5996,6 +6016,12 @@ function featGrantedSpells(options={}){
 function speciesSkills(){
  const out=[];
  ["hSkill","eSkill"].forEach(k=>{if(S.spChoices[k])out.push(S.spChoices[k])});
+ // 2024 物種：凡 ch 中 t:"skill" 的選擇一律由此匯入，不另建第二套。
+ if(S.ruleset==="2024"&&S.sp?.ch)for(const c of S.sp.ch){
+   if(c.t!=="skill"||["hSkill","eSkill"].includes(c.k))continue;
+   if(c.when&&!Object.entries(c.when).every(([k,v])=>S.spChoices[k]===v))continue;
+   if(S.spChoices[c.k])out.push(S.spChoices[c.k]);
+ }
  if(S.ruleset==="2024"&&wowOriginInfo5R()?.id==="haranir")out.push("自然","求生");
  if(S.ruleset==="2024"&&wowOriginInfo5R()?.id==="elf:wowsptNightElf00")out.push("隱匿");
  return out;
@@ -6022,7 +6048,25 @@ const SHOP_TOOLS=[
  ["煉金工具",5000],["釀酒工具",2000],["書法用具",1000],["木匠工具",1500],["製圖工具",1500],["修鞋工具",500],["廚師工具",100],["玻璃工工具",3000],["珠寶工具",2500],["皮匠工具",500],["石匠工具",1000],["繪畫工具",1000],["陶匠工具",1000],["鐵匠工具",2000],["修補工具",5000],["織布工具",100],["木雕工具",100],["易容工具",2500],["偽造工具",1500],["草藥工具",500],["領航工具",2500],["毒藥工具",5000],["盜賊工具",2500],["骰子組合",10],["龍棋組合",100],["一種樂器",200]
 ];
 const BG_GEAR_2024={
- 侍僧:{items:"書法用具、祈禱書、聖徽、10 張羊皮紙、長袍",gp:8},工匠:{items:"一種工匠工具、2 個小袋、旅行服裝",gp:32},江湖騙子:{items:"偽造工具、戲服、精美服裝",gp:15},罪犯:{items:"盜賊工具、撬棍、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16},藝人:{items:"一種樂器、2 套戲服、鏡子、香水、旅行服裝",gp:11},農夫:{items:"木匠工具、治療者工具包、鐵鍋、鐵鏟、旅行服裝",weapons:["鐮刀"],gp:30},衛士:{items:"一種賭具、罩燈、手銬、旅行服裝、20 支弩矢",weapons:["矛","輕弩"],gp:12},嚮導:{items:"製圖工具、睡袋、箭袋、帳篷、旅行服裝、20 支箭",weapons:["短弓"],gp:3},隱士:{items:"草藥工具、睡袋、知識書籍、油燈、3 瓶油、旅行服裝",weapons:["木杖"],gp:16},商人:{items:"領航工具、2 個小袋、旅行服裝",gp:22},貴族:{items:"一種賭具、精美服裝、香水",gp:29},賢者:{items:"書法用具、歷史書籍、8 張羊皮紙、長袍",weapons:["木杖"],gp:8},水手:{items:"領航工具、50 呎麻繩、旅行服裝",weapons:["匕首"],gp:20},抄寫員:{items:"書法用具、精美服裝、油燈、3 瓶油、12 張羊皮紙",gp:23},士兵:{items:"一種賭具、治療者工具包、箭袋、旅行服裝、20 支箭",weapons:["矛","短弓"],gp:14},流浪兒:{items:"盜賊工具、一種賭具、睡袋、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16}
+ 侍僧:{items:"書法用具、祈禱書、聖徽、10 張羊皮紙、長袍",gp:8},工匠:{items:"一種工匠工具、2 個小袋、旅行服裝",gp:32},江湖騙子:{items:"偽造工具、戲服、精美服裝",gp:15},罪犯:{items:"盜賊工具、撬棍、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16},藝人:{items:"一種樂器、2 套戲服、鏡子、香水、旅行服裝",gp:11},農夫:{items:"木匠工具、治療者工具包、鐵鍋、鐵鏟、旅行服裝",weapons:["鐮刀"],gp:30},衛士:{items:"一種賭具、罩燈、手銬、旅行服裝、20 支弩矢",weapons:["矛","輕弩"],gp:12},嚮導:{items:"製圖工具、睡袋、箭袋、帳篷、旅行服裝、20 支箭",weapons:["短弓"],gp:3},隱士:{items:"草藥工具、睡袋、知識書籍、油燈、3 瓶油、旅行服裝",weapons:["木杖"],gp:16},商人:{items:"領航工具、2 個小袋、旅行服裝",gp:22},貴族:{items:"一種賭具、精美服裝、香水",gp:29},賢者:{items:"書法用具、歷史書籍、8 張羊皮紙、長袍",weapons:["木杖"],gp:8},水手:{items:"領航工具、50 呎麻繩、旅行服裝",weapons:["匕首"],gp:20},抄寫員:{items:"書法用具、精美服裝、油燈、3 瓶油、12 張羊皮紙",gp:23},士兵:{items:"一種賭具、治療者工具包、箭袋、旅行服裝、20 支箭",weapons:["矛","短弓"],gp:14},流浪兒:{items:"盜賊工具、一種賭具、睡袋、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16},
+ "瓊達森自由傭兵":{"items": "織布工具、背包、滾珠袋、籃子、睡袋、木桶、口糧（3 日份）、50 呎麻繩、信號哨、旅行服裝", "weapons": ["匕首"], "gp": 38},
+ "死魔法區居民":{"items": "皮匠工具、睡袋、毛毯、治療者工具包、10 呎長竿、口糧（3 日份）、帳篷、火絨盒、火把、旅行服裝、水袋", "weapons": ["巨棒"], "gp": 32},
+ "拜龍教徒":{"items": "書法用具、玻璃瓶、油燈、手銬、油（5 瓶）、2 個小袋、長袍、50 呎麻繩", "weapons": ["匕首"], "gp": 30},
+ "翡翠結社照護者":{"items": "草藥工具、睡袋、毛毯、小袋、帳篷、旅行服裝、20 支箭", "weapons": ["短弓"], "gp": 13},
+ "焰拳傭兵":{"items": "鐵匠工具、精美服裝、手銬、攜帶型攻城槌", "weapons": ["釘頭錘"], "gp": 4},
+ "巨靈觸碰者":{"items": "玻璃工具、精美服裝、油燈、油（3 瓶）、水袋", "weapons": ["輕錘"], "gp": 2},
+ "豎琴手":{"items": "易容工具、睡袋、戲服、抓鉤、50 呎麻繩、旅行服裝", "gp": 14},
+ "冰釣者":{"items": "木雕工具、籃子、滑輪組、10 呎鐵鍊、狩獵陷阱、網、10 呎長竿、口糧（3 日份）、旅行服裝", "gp": 32},
+ "鐵手套騎士":{"items": "鐵匠工具、牛眼提燈、聖徽、手銬、油（5 瓶）、火絨盒、旅行服裝", "weapons": ["矛"], "gp": 9},
+ "領主聯盟封臣":{"items": "書法用具、精美服裝、墨水、墨水筆（5 支）、羊皮紙（9 張）", "weapons": ["標槍", "標槍"], "gp": 13},
+ "月井朝聖者":{"items": "繪畫工具、睡袋、鈴鐺、小袋、長袍、細繩、旅行服裝、水袋", "weapons": ["木杖"], "gp": 38},
+ "穆霍蘭德盜墓者":{"items": "石工工具、背包、睡袋、撬棍、10 呎梯子、10 呎長竿、2 個小袋、50 呎麻繩、細繩、火絨盒、火把（5 支）、旅行服裝、水袋", "weapons": ["匕首", "輕錘"], "gp": 26},
+ "迷鎖守護者":{"items": "珠寶工具、香水、小袋、長袍、鏟子、細繩、水袋", "weapons": ["木杖"], "gp": 16},
+ "紫龍侍從":{"items": "領航工具、精美服裝", "weapons": ["矛"], "gp": 9},
+ "萊瑟曼流浪者":{"items": "製圖工具、背包、睡袋、罩燈、油（3 瓶）、50 呎麻繩、火絨盒、旅行服裝、水袋", "gp": 23},
+ "影主流亡者":{"items": "盜賊工具、鐵蒺藜、戲服、抓鉤、鐵釘、鏡子、2 個小袋、50 呎麻繩、旅行服裝", "weapons": ["匕首", "匕首"], "gp": 3},
+ "咒火入門者":{"items": "一種賭具、奧術法器（水晶或魔杖）、2 個小袋、旅行服裝", "gp": 36},
+ "散塔林傭兵":{"items": "偽造工具、精美服裝、罩燈、油（3 瓶）、小袋、細繩、火絨盒", "weapons": ["棍棒", "匕首"], "gp": 11},
 };
 function resolvedBgGear24(){
  const d=BG_GEAR_2024[S.bg?.n];if(!d)return null;
@@ -7818,7 +7862,7 @@ function renderOrigin(){
          const pool=ABILITIES.filter(a=>(S.sp.n!=="半精靈"||a.k!=="cha")&&a.k!==other);
          sh+=`<select data-spch="${c.k}"><option value="">— 選擇屬性 —</option>${pool.map(a=>`<option value="${a.k}"${cur===a.k?" selected":""}>${a.n} +1</option>`).join("")}</select>`;
       }else if(c.t==="spell"){
-        const opts=spellsFor(c.code,c.level||0);sh+=`<select data-spch="${c.k}"><option value="">— 選擇戲法 —</option>${opts.map(x=>`<option value="${x.n}"${cur===x.n?" selected":""}>${spellNameText(x)}</option>`).join("")}</select>`;
+        const opts=c.codes?[...new Map(c.codes.flatMap(cd=>spellsFor(cd,c.level||0)).map(x=>[x.n,x])).values()]:spellsFor(c.code,c.level||0);sh+=`<select data-spch="${c.k}"><option value="">— 選擇戲法 —</option>${opts.map(x=>`<option value="${x.n}"${cur===x.n?" selected":""}>${spellNameText(x)}</option>`).join("")}</select>`;
       }else if(c.t==="raw"){
         sh+=`<select data-spch="${c.k}"><option value="">— 選擇 —</option>${c.opts.map(x=>`<option value="${x}"${cur===x?" selected":""}>${c.labels?.[x]||x}</option>`).join("")}</select>`;
        }else if(c.t==="opt"){

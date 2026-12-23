@@ -36,8 +36,8 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
    return {
     source:c.source,
     spellCount:SPELLS.filter(x=>!x.expansion).length,spellExpansion:{au:SPELLS.filter(x=>x.expansion==="AU").length,faerun:SPELLS.filter(x=>x.expansion==="FRHOF").length,total:SPELLS.length},spellMismatch:SPELLS.filter(x=>!x.expansion&&c.spells?.[x.eng]!==x.n).map(x=>({en:x.eng,have:x.n,want:c.spells?.[x.eng]})),
-    species:[SPECIES_2024.map(x=>displayName5R("species",x.n)),vals(c.races)],
-    backgrounds:[BACKGROUNDS_2024.map(x=>displayName5R("backgrounds",x.n)),vals(c.backgrounds)],
+    species:[SPECIES_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("species",x.n)),vals(c.races)],
+    backgrounds:[BACKGROUNDS_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("backgrounds",x.n)),vals(c.backgrounds)],
     skills:[SKILLS.map(x=>displayName5R("skills",x.n)),vals(c.skills)],
     classes:[CLASSES.map(x=>displayName5R("classes",x.n)),vals(c.classes)],
     // Canonical snapshot is PHB2024 only (48); expansion subclasses (費倫8/AU8/RTHW6, 22)

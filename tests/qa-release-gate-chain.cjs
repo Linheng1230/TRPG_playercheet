@@ -62,6 +62,7 @@ const GROUPS = {
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
+    "qa-bg-species-expansion-2024.cjs", // DND-CREATOR：背景/物種擴充第一批（FRHoF 18+EFA 17 背景、EFA 物種 5、龍紋專長 13）欄位實證
     // 2026-12-22 擴充：既有純 Node QA 逐支本機實跑全綠後納入（無瀏覽器/伺服器依賴）
     "qa-academy-catalog-2024.js",
     "qa-academy-quiz-dialogue.js",
@@ -126,8 +127,25 @@ const GROUPS = {
   // 不得整批一次加回。node 組 57 支已通過 #527 早期步驟，維持不變。
   browser: [
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
-    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320"}}, // DND-CRAFT: full mobile matrix
-    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440"}}, // DND-CRAFT: full desktop matrix
+    // DND-CRAFT：SRD 配方全矩陣。單寬全段落本機實測約 930-970 秒（每片全目錄
+    // render 約 2.4 秒、累計數百次），#435 的雙寬分片仍逾 900 秒特例而於
+    // Deploy #554 被 spawnSync ETIMEDOUT 殺掉。故再按段落分片：7 段 x 2 寬共
+    // 14 片，每片本機實測 <= 約 260 秒，全段落斷言一片不少（各片結尾另驗
+    // pageerror 為空）；無 env 直接跑該支仍是完整矩陣。
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"core"}}, // 目錄身份/速查/治療藥水主流程
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"core"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"gear"}}, // 獸甲/護甲/17 項普通裝備製作
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"gear"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"spells"}}, // 需準備法術的藥水/雙法術/多法術法杖
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"spells"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"magic1"}}, // 戒指/胸針/靴/寶石/油/力量藥水
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"magic1"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"magic2"}}, // 16 項魔法物品前半
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"magic2"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"magic3"}}, // 16 項魔法物品後半
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"magic3"}},
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"320",QA_RECIPE_PART:"modes"}}, // 過期登記回滾/房規可見/WoW 與 2014 隔離
+    {file:"qa-srd-recipe-reference.cjs",env:{QA_RECIPE_WIDTH:"1440",QA_RECIPE_PART:"modes"}},
     "qa-srd-plus-one-weapons-browser.cjs",
     "qa-srd-plus23-weapons-browser.cjs",
     "qa-srd-plus-one-armors-browser.cjs",
@@ -313,8 +331,8 @@ function runGroup(group) {
       env: entryEnv,
       // 多數 QA 以 repo 根目錄相對路徑讀檔；固定 cwd 避免呼叫端目錄影響。
       cwd: path.resolve(__dirname, ".."),
-      // Each complete SRD width runs as its own required matrix; the combined run exceeded 900s.
-      // Keep every assertion and failure gate; only allow this expanded matrix more time.
+      // qa-srd-recipe-reference 已按 QA_RECIPE_PART x QA_RECIPE_WIDTH 分片（見 browser 清單
+      // 註解），每片本機實測 <= 約 260 秒；900 秒特例保留給 CI 慢機餘裕，斷言與失敗閘門不變。
       timeout: file === "qa-srd-recipe-reference.cjs" ? 900000 : 300000,
     });
     // 跑完全部再彙總失敗：任一失敗仍擋部署（exit 非零），但 CI log

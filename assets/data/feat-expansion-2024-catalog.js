@@ -3516,4 +3516,5 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  "resources": [],
  "sourceLabel": "WoW 魔獸世界（擴充）"
 }
+
 ]);

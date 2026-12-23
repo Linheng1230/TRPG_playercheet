@@ -8,8 +8,10 @@ const {chromium}=require("playwright"),assert=require("assert");
   const canon=globalThis.ZIZI_5R_CANONICAL_NAMES;
   const eq=(a,b)=>({missing:b.filter(x=>!a.includes(x)),extra:a.filter(x=>!b.includes(x))});
   const classes=CLASSES.map(x=>displayName5R("classes",x.n)).sort();
-  const backgrounds=BACKGROUNDS_2024.map(x=>displayName5R("backgrounds",x.n)).sort();
-  const species=SPECIES_2024.map(x=>displayName5R("species",x.n)).sort();
+  const backgrounds=BACKGROUNDS_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("backgrounds",x.n)).sort();
+  const species=SPECIES_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("species",x.n)).sort();
+  const bgExpansion=BACKGROUNDS_2024.filter(x=>x.expansion2024).map(x=>x.n).sort();
+  const spExpansion=SPECIES_2024.filter(x=>x.expansion2024).map(x=>x.n).sort();
   const subclasses=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>!s.expansion2024&&!s.src).map(s=>displayName5R("subclasses",s.n))).sort();
   const subclassExpansion=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>s.expansion2024||s.src).map(s=>displayName5R("subclasses",s.n))).sort();
   const reviewedSubclasses=Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024||s.src).map(s=>({className,name:s.n,source:s.source||({faerun:"frhof-2025",arcana:"au-2026",ravenloft:"RTHW"})[s.src],status:s.sourceStatus,en:s.en??null,id:s.id??null})));
@@ -39,7 +41,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   return {
    subclassExpansionNames:subclassExpansion,
    counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,subclassExpansion:subclassExpansion.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
-   reviewedSubclasses,expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
+   reviewedSubclasses,bgExpansion,spExpansion,expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
    originalExpansion:originalExpansion.map(f=>[f.id,f.n,f.category,f.source]),combinedExpansion:expansionCat.map(f=>[f.id,f.n,f.category,f.source]),
    baseResolved:originalExpansion.map(f=>{const r=globalThis.FeatExpansion2024.byId(f.id);return r?[r.id,r.n,r.category,r.source]:null}),
    stableAU:globalThis.ZIZI_EXPANSION_AU_RHW_FEATS_2024.filter(f=>f.source==="au-2026").map(f=>{const r=globalThis.FeatExpansion2024.byId(f.id);return {expected:f.id,actual:r?.id,name:r?.n,expectedName:f.n,resources:(r?.resources||[]).map(x=>x.id),priorResources:(f.resources||[]).map(x=>x.id)}}),
@@ -55,6 +57,8 @@ const {chromium}=require("playwright"),assert=require("assert");
  });
  assert.deepEqual(errs,[]);
  assert.equal(out.counts.subclasses,48,"exact 48 PHB core subclasses");
+ assert.deepEqual(out.bgExpansion,["瓊達森自由傭兵","死魔法區居民","拜龍教徒","翡翠結社照護者","焰拳傭兵","巨靈觸碰者","豎琴手","冰釣者","鐵手套騎士","領主聯盟封臣","月井朝聖者","穆霍蘭德盜墓者","迷鎖守護者","紫龍侍從","萊瑟曼流浪者","影主流亡者","咒火入門者","散塔林傭兵"].sort(),"expansion backgrounds (FRHoF 18) must be 18");
+ assert.deepEqual(out.spExpansion,[].sort(),"expansion species must be 0 (EFotA held per user ruling 2026-12-24)");
  assert.equal(out.counts.subclassExpansion,22,"expansion subclasses (費倫8+AU8+RTHW6) must be 22; 70 total");
  assert.equal(out.reviewedSubclasses.length,22,"22 reviewed expansion subclass candidates");
  assert.deepEqual(out.reviewedSubclasses,reviewedSubclassFixture.subclasses,"exact source-specific subclass identities");
@@ -94,7 +98,7 @@ const {chromium}=require("playwright"),assert=require("assert");
     ["rthw-2026/survivor","生存者","origin"],["rthw-2026/sharp-eye","銳眼","origin"],
     ["au-2026/abjuration-adept","防護專家","general"],["au-2026/conjuration-adept","咒法專家","general"],["au-2026/divination-adept","預言專家","general"],["au-2026/enchantment-adept","惑控專家","general"],["au-2026/evocation-adept","塑能專家","general"],["au-2026/illusion-adept","幻術專家","general"],["au-2026/necromancy-adept","死靈專家","general"],["au-2026/transmutation-adept","變化專家","general"],
     ["au-2026/elemental-familiar","元素魔寵","general"],["au-2026/otherworldly-familiar","異界魔寵","general"],["au-2026/soothing-familiar","療癒魔寵","general"],["au-2026/warlike-familiar","戰爭魔寵","general"],["au-2026/magic-connoisseur","魔法行家","general"],["au-2026/spell-resistant","法術抗性","general"],["au-2026/spell-subterfuge","法術詭計","general"],
-    ["wow/fingers-of-frost","冰霜之指","general"],["wow/fists-of-fury","怒火連拳","general"],["wow/hot-streak","焦炎之痕","general"],["wow/elusive-brawler","飄渺絕學","general"],["wow/clearcasting","清晰施法","general"]
+    ["wow/fingers-of-frost","冰霜之指","general"],["wow/fists-of-fury","怒火連拳","general"],["wow/hot-streak","焦炎之痕","general"],["wow/elusive-brawler","飄渺絕學","general"],["wow/clearcasting","清晰施法","general"],
    ];
    const byId=(a,b)=>a[0].localeCompare(b[0]);
    assert.deepEqual(extra.slice().sort(byId),reviewed.map(x=>[...x,x[0].split("/")[0]]).sort(byId),"exact approved AU/RTHW/WoW identities, translations, categories and source tags");
