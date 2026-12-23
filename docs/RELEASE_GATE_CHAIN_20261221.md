@@ -295,3 +295,23 @@ species-free 為 `CI?undefined:"chrome"`，CI 安全、本機需 CI=1
 
 其餘 139 支仍在閘門外，維持逐支查明、小批加回、CI 實跑驗證；
 本批 16 支 CI 結果待上傳後確認，未確認前不宣稱 CI 全綠。
+
+## 2026-12-23 回退後第二小批加回（browser 組 107→123，擇優合併新 main）
+
+本批原基底為 browser 84→100（16 支），上傳前遠端 main 已前進至
+`cec3c751`（#431–#434），串接清單已被該線擴充（browser 107 支、
+含 SRD 製作與 AU 閘門支）。擇優合併：保留新 main 全部既有支，
+僅追加本批 16 支（2014-matrix、ability-hierarchy-buttons、
+ability-modifier-guidance-ui、academy-terminology、
+canonical-class-name-surfaces、cantrip-tooltip-compact、
+cantrip-tooltip-interactions、choice-exhaustive、
+choice-preview-before-confirm、class-confirm-persistence、
+creature-import、d20-rule-readability-20261215、
+familiar-categories、feat-doublecheck、
+feat-reference-import-2014、feature-content-critical），
+browser 組 107→123。篩選條件同第一批（env-aware、無下載檔名
+斷言、無截圖、無 live 站依賴、channel 為 win32 條件式）。
+唯一修復：qa-cantrip-tooltip-compact 的 QA_URL fallback 原寫死
+區網 IP，改 127.0.0.1:18766（串接器本就注入 QA_URL，防呆）。
+本批 16 支已於合併後的新 main 基底以 CI 模式逐支實跑驗證；
+CI 結果待上傳後確認，未確認前不宣稱 CI 全綠。

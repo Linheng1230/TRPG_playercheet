@@ -236,6 +236,29 @@ const GROUPS = {
     "qa-feat-reference-import.js",
     "qa-shopping.js",
     "qa-class-grants-2024.js",
+    // 2026-12-23 回退後第二小批加回（16 支）：原基底 browser 84→100，
+    // 上傳前 main 已前進（#431–#434），擇優合併至新 main 串接清單
+    // （browser 107→123），不覆蓋 #431–#434 已納入的 SRD/AU 閘門支。
+    // 篩選同第一批（env-aware、無下載檔名/截圖/live 依賴、channel 為
+    // win32 條件式）；唯一修復：qa-cantrip-tooltip-compact 的 QA_URL
+    // fallback 原寫死區網 IP，改 127.0.0.1:18766（串接器本就注入
+    // QA_URL，此為防呆）。其餘閘門外 QA 仍待逐支查明分批加回。
+    "qa-2014-matrix.js",
+    "qa-ability-hierarchy-buttons.js",
+    "qa-ability-modifier-guidance-ui.js",
+    "qa-academy-terminology.cjs",
+    "qa-canonical-class-name-surfaces.js",
+    "qa-cantrip-tooltip-compact.js",
+    "qa-cantrip-tooltip-interactions.js",
+    "qa-choice-exhaustive.js",
+    "qa-choice-preview-before-confirm.js",
+    "qa-class-confirm-persistence.js",
+    "qa-creature-import.js",
+    "qa-d20-rule-readability-20261215.cjs",
+    "qa-familiar-categories.js",
+    "qa-feat-doublecheck.js",
+    "qa-feat-reference-import-2014.js",
+    "qa-feature-content-critical.js",
   ],
 };
 

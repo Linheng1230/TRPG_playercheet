@@ -1,6 +1,6 @@
 "use strict";
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
-const url=process.env.QA_URL||"http://192.168.0.248:18887/index.html";
+const url=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 (async()=>{
 const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
 const reports=[];
