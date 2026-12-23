@@ -148,6 +148,7 @@ const GROUPS = {
     "qa-academy-practice-dice.cjs",
     "qa-academy-quiz-dialogue-browser.js",
     "qa-always-prepared-grants-20261125.cjs",
+    "qa-wild-companion-browser.cjs",
     "qa-approved-spell-names.js",
     "qa-armor-terms-2024.js",
     "qa-background-language-import-browser.js",
