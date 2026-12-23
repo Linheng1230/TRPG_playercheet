@@ -1995,7 +1995,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=c519ba93b26bcfbe"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261221-wildshape-ref-v1"></script>
-<script src="assets/play-status-rest-5r.js?v=884557af2044c915"></script>
+<script src="assets/play-status-rest-5r.js?v=20261223-mystic-short-rest-v1"></script>
 <script src="assets/play-status-undo-5r.js?v=36386e1b44c69ded"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
@@ -3789,7 +3789,7 @@ function classChoiceVariantPreview2024(name,sub,key,options=[]){
 const FR_BLADE_SKILLS=Object.freeze(["雜技","運動","表演","說服"]);
 const FR_SCION=Object.freeze({"班恩":{res:"心靈",en:"Minor Illusion"},"巴爾":{res:"毒素",en:"Blade Ward"},"米爾寇":{res:"黯蝕",en:"Chill Touch"}});
 // AU/RTHW 僅接入官方公開確認的數量與資源規則；位置、召喚與死亡豁免判定仍由DM結算。
-// 神秘武者：只接入公開資料支持的法術位 → 已消耗專注點；反向換位須休息／調息觸發，本次不開放。
+// 神秘武者：法術位轉專注，以及短休後可選一次反向換位；調息觸發由 DM 手動確認。
 function mysticFocusState2024(){
  if(S.subConfirmed!==true||!frSubclass("武僧","神秘武者",6)||!S.play?.res||!S.slotsUsed)return null;
  const r=classResources().find(x=>x.k==="ki"),max=S.play.resMax?.ki??r?.max,used=S.play.res.ki??0;
@@ -3812,6 +3812,26 @@ function mysticFocusCommit2024(slotKey,confirmed,maxHP,undo,save){
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=prior.play;S.slotsUsed=prior.slots;return false;}
+}
+function mysticShortRestChoices2024(){
+ const a=mysticFocusState2024();if(!a)return [];
+ const table={1:{cost:2,at:6},2:{cost:3,at:7},3:{cost:5,at:13},4:{cost:6,at:19}};
+ return playStatusSlots().flatMap(s=>{
+  const rule=table[s.level],used=S.slotsUsed[s.key]??0;
+  return rule&&s.key==="l"+s.level&&S.level>=rule.at&&a.max>=rule.cost&&Number.isSafeInteger(used)&&used>=1&&used<=s.max?[{key:s.key,cost:rule.cost,label:s.label+"（耗"+rule.cost+"點專注）"}]:[];
+ });
+}
+function mysticShortRestApply2024(choice,result){
+ // 只有原生短休的本次結果可選一次；不另建持久收據，不開放任意恢復按鈕。
+ if(result?.kind!=="short"||Object.hasOwn(result,"mysticSlotRecovery"))return false;
+ if(!choice){result.mysticSlotRecovery=null;return true;}
+ const option=mysticShortRestChoices2024().find(x=>x.key===choice),a=mysticFocusState2024();
+ if(!option||!a||a.used!==0)return false;
+ // 原生短休先恢復專注點，再從剩餘點數支付指定換位成本。
+ S.play.res.ki=option.cost;S.slotsUsed[option.key]--;
+ result.mysticSlotRecovery={key:option.key,cost:option.cost};
+ result.reminders.push("神秘專注：花費"+option.cost+"點專注，恢復1個"+option.key.slice(1)+"環法術位；剩餘專注"+(a.max-option.cost)+"點。");
+ return true;
 }
 function arcanaRecoveryState2024(){
  if(S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",6)||!S.play?.res||!S.slotsUsed)return null;
@@ -10467,7 +10487,7 @@ function renderPlayStatusTab(){
  const rechargeHTML=x=>{
   if(x.k==="ki"){
    const a=mysticFocusState2024();if(!a)return "";
-   return `<div class="ps-counter-help"><label>神秘專注 · 花費法術位恢復專注點<select data-au-mystic-slot><option value="">選擇環階</option>${a.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}：恢復 ${Math.min(a.used,s.level)} 點</option>`).join("")}</select></label><label><input type="checkbox" data-au-mystic-confirm>確認花費選定法術位（無需動作；恢復不超過已消耗點數）</label><button type="button" data-ps-action="au-mystic-focus" ${!a.used||!a.slots.length?"disabled":""}>恢復專注點</button><small>專注點轉回法術位須在短休或調息後，由 DM 依規則處理；此處未自動化。</small></div>`;
+   return `<div class="ps-counter-help"><label>神秘專注 · 花費法術位恢復專注點<select data-au-mystic-slot><option value="">選擇環階</option>${a.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}：恢復 ${Math.min(a.used,s.level)} 點</option>`).join("")}</select></label><label><input type="checkbox" data-au-mystic-confirm>確認花費選定法術位（無需動作；恢復不超過已消耗點數）</label><button type="button" data-ps-action="au-mystic-focus" ${!a.used||!a.slots.length?"disabled":""}>恢復專注點</button><small>專注點轉回法術位：完成短休時可選恢復一個已消耗法術位；調息時仍由 DM 依規則處理。</small></div>`;
   }
   if(x.k===frKey("牧師","奧秘領域","au-arcana-dispel")){
    const a=arcanaRecoveryState2024();if(!a)return "";
@@ -10823,13 +10843,20 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   if(action==="rest-short"||action==="rest-long"){
    const rest=window.PlayStatusRest5R;
    if(!rest){toast("休息功能尚未載入，請重新整理網頁");return}
+   const mysticOptions=action==="rest-short"?mysticShortRestChoices2024():[],mysticRole=S,mysticRoleId=S.id,mysticLevel=S.level,mysticSub=S.sub;
+   const mysticPrior=mysticOptions.length?{play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed))}:null;
+   const validateMysticRest=choice=>!mysticPrior||!!(undo&&S===mysticRole&&S.id===mysticRoleId&&S.level===mysticLevel&&S.sub===mysticSub&&mysticFocusState2024()&&!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))&&JSON.stringify(undo.snapshot(S))===JSON.stringify(before)&&(!choice||mysticShortRestChoices2024().some(x=>x.key===choice)));
    rest.open(action==="rest-short"?"short":"long",{
     state:Object.assign({},S,{className:S.cls.n}),maxHP:maxHP-(window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R())?.amount||0),hitDie:S.cls.hd,
     conMod:mod(finalScore("con")??10),beginnerRestHelp:firstLevelPlayHelp,originDieBonus:["pandaren","earthen"].includes(wowOriginInfo5R()?.id)&&S.spConfirmed?1:0,originMaxDie:wowOriginInfo5R()?.id==="troll"&&S.spConfirmed,
     diceTypes:S.ruleset==="2014"?Object.entries(S.classLevels||{}).map(([name,level])=>({name,level,hitDie:CLASSES.find(c=>c.n===name)?.hd||S.cls.hd})):[],
     resources:[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources(),...(window.WowPrivateCreatorProjection?.restResources?.(wowPrivateProvider5R())||[])],slots:playStatusSlots(),
     longRestChoice:action==="rest-long"&&banneretRestChoice()?banneretRestChoice():action==="rest-long"&&scionDeity()?{label:"恐怖信誓",current:scionDeity(),options:Object.keys(FR_SCION)}:action==="rest-long"&&S.spConfirmed&&wowBloodCantripChoices5R().length?{label:"血精靈：長休後戲法",current:S.spChoices.wowBloodCantrip,options:wowBloodCantripChoices5R()}:null,
-    notify:toast,onUpdate:(choice)=>{if(action==="rest-long"&&banneretRestChoice()?.options.includes(choice)){const slot=languageRuleState().slots.find(x=>x.k==="banneret1");setLanguageSlotValue(slot,choice);S.languageLocks[languageSlotKey(slot)]=choice;}if(S.play.turn){S.play.turn.frMoonVitality=false;S.play.turn.frWinterRime=false;S.play.turn.frGenieSmite=false;}if(genieActive())S.play.genieNoble2024=null;if(winterActive()&&action==="rest-long")S.play.winterHaunt2024=false;if(bladeActive())S.play.bladesong2024=null;if(knowledgeActive())S.play.knowledgeForeknowledge2024=null;if(spellfireActive())S.play.spellfireCrown2024=null;if(scionActive()&&action==="rest-long"&&Object.hasOwn(FR_SCION,choice))classChoiceStore2024("遊蕩者").scionDeity=choice;if(S.play.turn)S.play.turn.frScionSneak=false;if(wowOriginInfo5R()?.id==="dracthyr")S.play.wowDracthyrFlightRounds=0;S.play.wowWorgenRounds=0;S.play.wowVulperaPending=false;S.play.wowMechagnomePending=false;if(wowOriginInfo5R()?.id==="goblin")S.play.wowOriginTurnUses2024=null;if(wowOriginSpellEffectState5R())S.play[WOW_ORIGIN_SPELL_EFFECT_KEY]=null;if(action==="rest-long"&&choice&&wowBloodCantripChoices5R().includes(choice)){S.spChoices.wowBloodCantrip=choice;renderOrigin();renderSpells();}window.WowPrivateCreatorProjection?.clearMovement?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearTotem?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearVampiricBlood?.(wowPrivateProvider5R());if(action==="rest-long")window.WowPrivateCreatorProjection?.runeLongRest?.(wowPrivateProvider5R());undo?.record(S,action==="rest-short"?"短休":"長休",before,syncPlayHP());renderPlayStatusTab();autoSave()}
+    shortRestChoice:mysticOptions.length?{label:"短休完成後：神秘專注換回一個法術位（可略過）",options:mysticOptions}:null,
+    beforeShortRest:validateMysticRest,
+    notify:toast,onUpdate:(choice,result)=>{const finalize=()=>{if(action==="rest-long"&&banneretRestChoice()?.options.includes(choice)){const slot=languageRuleState().slots.find(x=>x.k==="banneret1");setLanguageSlotValue(slot,choice);S.languageLocks[languageSlotKey(slot)]=choice;}if(S.play.turn){S.play.turn.frMoonVitality=false;S.play.turn.frWinterRime=false;S.play.turn.frGenieSmite=false;}if(genieActive())S.play.genieNoble2024=null;if(winterActive()&&action==="rest-long")S.play.winterHaunt2024=false;if(bladeActive())S.play.bladesong2024=null;if(knowledgeActive())S.play.knowledgeForeknowledge2024=null;if(spellfireActive())S.play.spellfireCrown2024=null;if(scionActive()&&action==="rest-long"&&Object.hasOwn(FR_SCION,choice))classChoiceStore2024("遊蕩者").scionDeity=choice;if(S.play.turn)S.play.turn.frScionSneak=false;if(wowOriginInfo5R()?.id==="dracthyr")S.play.wowDracthyrFlightRounds=0;S.play.wowWorgenRounds=0;S.play.wowVulperaPending=false;S.play.wowMechagnomePending=false;if(wowOriginInfo5R()?.id==="goblin")S.play.wowOriginTurnUses2024=null;if(wowOriginSpellEffectState5R())S.play[WOW_ORIGIN_SPELL_EFFECT_KEY]=null;if(action==="rest-long"&&choice&&wowBloodCantripChoices5R().includes(choice)){S.spChoices.wowBloodCantrip=choice;renderOrigin();renderSpells();}window.WowPrivateCreatorProjection?.clearMovement?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearTotem?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearVampiricBlood?.(wowPrivateProvider5R());if(action==="rest-long")window.WowPrivateCreatorProjection?.runeLongRest?.(wowPrivateProvider5R());};
+     if(mysticPrior){try{if(!mysticShortRestApply2024(choice,result))throw Error("短休換位條件無效");finalize();const label=choice?"短休＋神秘專注換位":"短休";const changed=undo.record(S,label,before,syncPlayHP());if((choice&&!changed)||!saveCurrent(true))throw Error("未保存短休");}catch(_){S.play=mysticPrior.play;S.slotsUsed=mysticPrior.slots;renderPlayStatusTab();toast("短休未保存，原有狀態均已還原");return false;}renderPlayStatusTab();return true;}
+     finalize();undo?.record(S,action==="rest-short"?"短休":"長休",before,syncPlayHP());renderPlayStatusTab();autoSave()}
    });return;
   }
   if(action==="creatureHp"){

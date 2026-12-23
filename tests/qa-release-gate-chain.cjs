@@ -49,6 +49,7 @@ const GROUPS = {
     "qa-subclass-expansion-recharge.cjs",
     "qa-au-arcana-dispel.cjs",
     "qa-au-mystic-focus.cjs",
+    "qa-au-mystic-short-rest.cjs",
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
@@ -130,6 +131,7 @@ const GROUPS = {
     "qa-true-strike-action-hint-browser.cjs",
     "qa-au-arcana-dispel-browser.cjs",
     "qa-au-mystic-focus-browser.cjs",
+    "qa-au-mystic-short-rest-browser.cjs",
     "qa-srd-magic-shield-browser.cjs",
     "qa-play-bonus-source-20261220.cjs", // DND-CREATOR：加值來源拆解
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑
