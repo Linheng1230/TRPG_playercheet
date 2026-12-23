@@ -1969,15 +1969,16 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=2a83ab1967ebd48b"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
-<script src="assets/magic-item-import-5r.js?v=20261222-focus-staff-weight"></script>
+<script src="assets/data/magic-weapons-plus-one-srd52.js?v=20261223-weapon31"></script>
+<script src="assets/magic-item-import-5r.js?v=20261223-plus1-weapon8"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=d4078f8c0991dddf"></script>
+<script src="assets/shop-market-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=8be5bcafc62c583e"></script>
-<script src="assets/player-reference-5r.js?v=20261223-shop-rule-card"></script>
+<script src="assets/player-reference-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
@@ -2000,13 +2001,13 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=20261223-magic-tools-267"></script>
+<script src="assets/house-rules-p0-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=e39a51d7568e374c"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
@@ -5836,7 +5837,7 @@ function shopCatalog(){
  const officialUseNotes=new Map(S.ruleset==="2024"?(window.HouseRulesP0?.professionOfficialRecipes||[]).filter(r=>r.showUseInShop).map(r=>[r.output.id,r.effect]):[]);
  const weapons=WEAPONS.filter(w=>S.ruleset==="2024"||!["火槍","手槍"].includes(w[1])).map(w=>({id:"w:"+w[1],n:w[1],cat:"武器",cp:SHOP_WEAPON_PRICE[w[1]]||0,note:w[2]+" · "+w[3]+(S.ruleset==="2024"&&w[1]==="木杖"?" · 普通木杖不自動成為法器":"")}));
  const armor=ARMORS.map(a=>({id:"a:"+a.n,n:a.n,cat:"護甲",cp:a.gp*100,note:a.cat+" · AC "+a.ac})).concat({id:"a:盾牌",n:"盾牌",cat:"護甲",cp:1000,note:"盾牌 · AC +2"});
- return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:S.ruleset==="2024"?(x[0]==="一種樂器"?null:x[0]==="木匠工具"?800:x[1]):x[1],priceLabel:S.ruleset==="2024"&&x[0]==="一種樂器"?"2–35 gp（選擇個別樂器）":undefined,note:"工具"})).concat(S.ruleset==="2024"?(window.ZIZI_5R_TOOL_REFERENCE?.tools||[]).filter(t=>t.category==="music"||t.category==="game"&&["撲克牌組","三龍牌組"].includes(t.zh)).map(t=>({id:"t:"+t.zh,n:t.zh,cat:"工具",cp:Number(t.price.split(" ")[0])*(t.price.endsWith("SP")?10:100),note:"2024 裝備表"})):[]),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0])?null:x[1],variantOnly:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0]),priceLabel:S.ruleset==="2024"?({"奧術法器":"5–20 gp（選擇型式）","德魯伊法器":"1–10 gp（選擇型式）","聖徽":"5 gp（選擇型式）"})[x[0]]:undefined,note:S.ruleset==="2024"&&x[0]==="奧術法器"?"杖型 5 GP；水晶、權杖、魔杖 10 GP；寶珠 20 GP（其他型式請 DM 核價）":S.ruleset==="2024"&&x[0]==="德魯伊法器"?"槲寄生 1 GP；木杖 5 GP；紫杉魔杖 10 GP（其他型式請 DM 核價）":"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic()||[]):[],S.ruleset==="2024"?materialCatalog5R():[]).map(item=>officialUseNotes.has(item.id)?{...item,note:officialUseNotes.get(item.id)}:item);
+ return weapons.concat(armor,SHOP_TOOLS.map(x=>({id:"t:"+x[0],n:x[0],cat:"工具",cp:S.ruleset==="2024"?(x[0]==="一種樂器"?null:x[0]==="木匠工具"?800:x[1]):x[1],priceLabel:S.ruleset==="2024"&&x[0]==="一種樂器"?"2–35 gp（選擇個別樂器）":undefined,note:"工具"})).concat(S.ruleset==="2024"?(window.ZIZI_5R_TOOL_REFERENCE?.tools||[]).filter(t=>t.category==="music"||t.category==="game"&&["撲克牌組","三龍牌組"].includes(t.zh)).map(t=>({id:"t:"+t.zh,n:t.zh,cat:"工具",cp:Number(t.price.split(" ")[0])*(t.price.endsWith("SP")?10:100),note:"2024 裝備表"})):[]),SHOP_GEAR.filter(x=>S.ruleset==="2014"||x[0]!=="藥水／治療").map(x=>({id:"g:"+x[0],n:x[0],cat:"冒險用品",cp:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0])?null:x[1],variantOnly:S.ruleset==="2024"&&["奧術法器","德魯伊法器","聖徽"].includes(x[0]),priceLabel:S.ruleset==="2024"?({"奧術法器":"5–20 gp（選擇型式）","德魯伊法器":"1–10 gp（選擇型式）","聖徽":"5 gp（選擇型式）"})[x[0]]:undefined,note:S.ruleset==="2024"&&x[0]==="奧術法器"?"杖型 5 GP；水晶、權杖、魔杖 10 GP；寶珠 20 GP（其他型式請 DM 核價）":S.ruleset==="2024"&&x[0]==="德魯伊法器"?"槲寄生 1 GP；木杖 5 GP；紫杉魔杖 10 GP（其他型式請 DM 核價）":"一般裝備"})),S.ruleset==="2024"?(window.ShopMarket5R?.extraGear()||[]):[],S.ruleset==="2024"?(window.ShopMarket5R?.magic(S)||[]):[],S.ruleset==="2024"?materialCatalog5R():[]).map(item=>officialUseNotes.has(item.id)?{...item,note:officialUseNotes.get(item.id)}:item);
 }
 function moneyCp(){const g=S.gear.gold||{};return (g.pp||0)*1000+(g.gp||0)*100+(g.sp||0)*10+(g.cp||0)}
 function setMoneyCp(cp){cp=Math.max(0,Math.floor(cp));S.gear.gold={pp:0,gp:Math.floor(cp/100),sp:Math.floor(cp%100/10),cp:cp%10}}
@@ -12276,7 +12277,7 @@ function renderCraftCatalog5R(host){
   else if(b.dataset.hpcWork){const r=rmap.get(b.dataset.hpcWorkId);if(!r||!canRecord||!staleGuard())return;const action=b.dataset.hpcWork,n=action==="hour"?1:Number(b.closest(".hpc-work5r")?.querySelector("[data-hpc-log-hours]")?.value);if(action==="hours"&&(!Number.isSafeInteger(n)||n<1||n>r.hours-(S.gear.professionWork24?.[r.id]??0))){toast("請輸入有效的已完成工時");return}if((action==="hour"||action==="hours")&&!confirm(r.mode==="trial"?"確認 DM 已認可這 "+n+" 小時的遊戲內工作？":"確認已完成這 "+n+" 小時的遊戲內製作工作？"+(r.requiredPreparedSpell?"\n本次登記涵蓋的每個製作日均已準備「"+craftSpellLabel(r)+"」。":"")))return;if(action==="cancel"&&!confirm("取消目前工作？已登記工時將清除，材料不變。"))return;const next=api.updateProfessionWork({...craftArgs(r.id),loggedHours:n,preparedDaysConfirmed:action==="hour"||action==="hours"},action);if(next&&recordGear(next)){render();toast("製作進度已儲存")}}
   else if(b.dataset.hpcCraft){const r=rmap.get(b.dataset.hpcCraft);if(!r||!canRecord||!craftCatalogEnabled5R()||!staleGuard())return;const pre=craftPlan(r.id);if(!/confirmation-required$/.test(pre.reason||"")){render();return}const msg=r.mode==="trial"?"請確認 DM 已核准本次房規製作，角色已完成遊戲內連續 "+r.hours+" 小時，且材料、工具及工坊條件符合。確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。此為本機登記，不是線上 GM 身分驗證。":"確認角色已完成遊戲內 "+r.hours+" 小時製作工作，且持有並熟練"+r.tools.join("或")+"。"+(r.requiredPreparedSpell?"每個製作日均已準備「"+craftSpellLabel(r)+"」。":"")+"確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。";if(!confirm(msg))return;const next=api.finishProfessionWork(craftArgs(r.id,true));if(!next.ok){toast("製作資格或材料已變更");render();return}const draft={...S,gear:JSON.parse(JSON.stringify(next.gear))};let added;if(next.output?.kind==="equipment")added=addCraftedEquipment5R(draft,next.output);else if(next.output?.kind==="custom"){const list=Array.isArray(draft.gear.customInventory)?draft.gear.customInventory:[];const ex=list.find(x=>x.name===next.output.name);if(ex&&ex.qty>=9999)added={ok:false,message:"同種物品已達上限"};else if(ex){ex.qty+=next.quantity;draft.gear.customInventory=list;added={ok:true}}else added=window.MagicItemImport5R?.setCustom?(()=>{const r=window.MagicItemImport5R.setCustom(draft,null,{name:next.output.name,qty:next.quantity,weightLb:next.output.weightLb??"",notes:next.output.notes||""});return r})():{ok:false,message:"無法加入成品"}}else added=window.MagicItemImport5R?.add(draft,next.outputId);if(!added?.ok){toast(added?.message||"無法加入成品；未扣除材料");return}if(recordGear(draft.gear)){render();toast("已登記製作完成："+next.output.name+" ×"+next.quantity)}}
   else if(b.dataset.hpcTrack){const r=rmap.get(b.dataset.hpcTrack);if(r&&staleGuard()&&recordGear(api.setProfessionRecipeTracking(S.gear,r.id,!tracked(r.id),data.recipes))){render();toast("已儲存配方追蹤")}}
-  else if(b.dataset.hpcAdd||b.dataset.hpcRemove){const id=b.dataset.hpcAdd||b.dataset.hpcRemove,m=mmap.get(id),n=Number(b.closest("article")?.querySelector("input[type=number]")?.value);if(!m||!Number.isSafeInteger(n)||n<1||n>9999){toast("請輸入有效整數數量");return}const next=api.adjustProfessionMaterial(S.gear,id,b.dataset.hpcAdd?n:-n);if(!next){toast("數量超出範圍，未修改背包");return}const msg=m.mode==="trial"?"依 DM 裁定，確認":"確認主持人已核可原料來源與價值，";if(staleGuard()&&confirm(msg+(b.dataset.hpcAdd?"登記取得":"更正減少")+" "+m.name+" ×"+n+"？")&&recordGear(next)){render();toast("素材紀錄已儲存")}}
+  else if(b.dataset.hpcAdd||b.dataset.hpcRemove){const id=b.dataset.hpcAdd||b.dataset.hpcRemove,m=mmap.get(id),n=Number(b.closest("article")?.querySelector("input[type=number]")?.value);if(!m||!Number.isSafeInteger(n)||n<1||n>9999){toast("請輸入有效整數數量");return}const next=api.adjustProfessionMaterial(S.gear,id,b.dataset.hpcAdd?n:-n);if(!next){toast("數量超出範圍，未修改背包");return}const msg=m.id.startsWith("srd52.paid-base.weapon-plus-1-")?"確認主持人已核可基底武器另行全價購得並專供此配方（非背包內武器，不重複登記或扣款），":m.mode==="trial"?"依 DM 裁定，確認":"確認主持人已核可原料來源與價值，";if(staleGuard()&&confirm(msg+(b.dataset.hpcAdd?"登記取得":"更正減少")+" "+m.name+" ×"+n+"？")&&recordGear(next)){render();toast("素材紀錄已儲存")}}
   else if(b.dataset.hpcMaterialLink){const m=mmap.get(b.dataset.hpcMaterialLink);if(m){returnRecipe={view,prof:prof.value,source:source.value,tier,search:search.value};view="materials";materialTier.value="all";source.value="all";search.value=m.name;render();search.focus()}}
   else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
  });
@@ -13169,7 +13170,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=42e9dbc4c1d5f0dc" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=5c0b65d73e4044cb" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261221-wow-catalog"></script>
 </body>

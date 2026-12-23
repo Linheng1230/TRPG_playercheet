@@ -79,7 +79,7 @@ const rare=magic.find(x=>x.minimum===3);assert(rare);
 assert.equal(m.availability(rare,"town").available,false);
 assert.equal(m.availability(rare,"city").available,true);
 assert(magic.some(x=>x.minimum===99&&!m.availability(x,"special").available));
-assert(html.includes("window.ShopMarket5R?.magic()")&&html.includes("data-shop-tier")&&html.includes("data-market-detail"));
+assert(html.includes("window.ShopMarket5R?.magic(S)")&&html.includes("data-shop-tier")&&html.includes("data-market-detail"));
 assert(/MagicItemImport5R\?\.add\(S,(?:it|item)\.magicId\)/.test(html)&&/MagicItemImport5R\?\.remove\(S,(?:it|item)\.magicId\)/.test(html),"Magic item purchase and refund must use shared inventory");
 assert(/!Number\.isSafeInteger\(cp\)|!Number\.isFinite\((?:it|item)\.cp\)/.test(html),"Shop must block incomplete or invalid prices before charging");
 assert(html.includes('purchasedText("坐騎與交通")'));

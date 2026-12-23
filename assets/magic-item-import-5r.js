@@ -47,7 +47,8 @@ function setAttuned(s,id,on){
  s.gear.magicAttuned=current;s.gear.magicAttunedCopy=copy;
  return {ok:true,message:on?"已標記同調；請依規則完成短休與 DM 裁定":"已標記解除同調；請依規則確認解除條件"};
 }
-function rows(s){const items=new Map(catalog().map(x=>[x.id,x]));return owned(s).map(e=>{const x=items.get(e.id);return x?{id:e.id,qty:e.qty,x,group:kind(x)}:null}).filter(Boolean)}
+const plus=id=>window.SRD52PlusOneWeapons?.find(id),allowed=(s,id)=>!plus(id)||window.SRD52PlusOneWeapons.supported(s);
+function rows(s){const items=new Map(catalog().map(x=>[x.id,x]));return owned(s).map(e=>{const x=items.get(e.id);return x&&allowed(s,e.id)?{id:e.id,qty:e.qty,x,group:kind(x)}:null}).filter(Boolean)}
 const bagId="bag-of-holding|xdmg",cloakId="cloak-of-protection|xdmg";
 const miscAcSignature=s=>JSON.stringify([Number(s?.gear?.miscAC)||0,String(s?.gear?.miscLabel||"").trim()]);
 const staffClasses=new Set(["術士","邪術師","魔契師","法師"]);
@@ -71,7 +72,7 @@ function projectCopy(x,id,index,list){
  const raw=Array.isArray(list)?list[index]||{}:{};
  const max=Number.isSafeInteger(x.charges)&&x.charges>0?x.charges:null;
  const current=max!==null&&numeric(raw.charges)&&Number.isInteger(Number(raw.charges))&&Number(raw.charges)>=0&&Number(raw.charges)<=max?Number(raw.charges):null;
- return {index,weightLb:id===bagId?5:weight(raw.weightLb),fixedWeight:id===bagId,container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
+ return {index,weightLb:id===bagId?5:plus(id)?.weightLb??weight(raw.weightLb),fixedWeight:id===bagId||!!plus(id),container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
 }
 function copyDetails(s,id,index){
  const entry=owned(s).find(v=>v.id===id),x=catalog().find(v=>v.id===id);
@@ -93,7 +94,7 @@ function setCopyDetails(s,id,index,raw){
  const nextBag=bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex);
  if(s.ruleset==="2024"&&nextBag!==null)mode="";
  if(id==="staff-of-power|xdmg"&&prev.charges>0&&numeric(charges)&&Number(charges)===0&&mode==="held-intact")mode="held";
- old[index]={...old[index],weightLb:prev.fixedWeight?5:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:prev.volumeFt3),notes:text(raw.notes,500),worn:s.ruleset==="2024"&&modesFor(id).length?!!mode:raw.worn===true,...(modesFor(id).length?{effectMode:mode}:{}),miscACReview:protectionRules[id]&&raw.reviewMiscAC===true&&!miscProtectionDuplicate(s,id)?miscAcSignature(s):"",charges:prev.maxCharges!==null&&numeric(charges)?Number(charges):null};
+ old[index]={...old[index],weightLb:prev.fixedWeight?prev.weightLb:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:prev.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:prev.volumeFt3),notes:text(raw.notes,500),worn:s.ruleset==="2024"&&modesFor(id).length?!!mode:raw.worn===true,...(modesFor(id).length?{effectMode:mode}:{}),miscACReview:protectionRules[id]&&raw.reviewMiscAC===true&&!miscProtectionDuplicate(s,id)?miscAcSignature(s):"",charges:prev.maxCharges!==null&&numeric(charges)?Number(charges):null};
  const selected={...attunedCopyMap(s)};
  if(Object.hasOwn(raw,"attunedCopy")){
   if(raw.attunedCopy===true){if(!attuned(s).includes(id))return {ok:false,message:"先依同調規則標記同調，再確認個別副本"};selected[id]=index}
@@ -347,6 +348,7 @@ function inventoryReadable(s){const w=weightSummary(s);return {自訂物品:cust
 function add(s,id){
  if(!s?.cls||!s?.gear)return {ok:false,message:"請先選擇角色職業，再導入魔法物品"};
  const x=catalog().find(v=>v.id===id);if(!x)return {ok:false,message:"查無此魔法物品"};
+ if(!allowed(s,id))return {ok:false,message:"此物品僅限 2024 5R 模式"};
  const list=owned(s),entry=list.find(v=>v.id===id);
  if(!entry&&list.length>=1000)return {ok:false,message:"物品種類已達上限 1000，請先整理背包"};
  if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};entry.qty++}else list.push({id,qty:1});
@@ -502,7 +504,7 @@ function unlockScroll(s,{id,index,event,confirmed}){
  s.play={...s.play};delete s.play.undo;
  return {ok:true,uid:rec.uid};
 }
-function actionHTML(s,x){const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<button type="button" class="pr-magic-add" data-magic-add="'+esc(x.id)+'">＋ 導入'+titles[kind(x)]+'欄</button><span class="pr-magic-count" data-magic-count="'+esc(x.id)+'">'+(q?"已持有 ×"+q:"尚未持有")+'</span>'}
+function actionHTML(s,x){if(!allowed(s,x.id))return "";const q=owned(s).find(e=>e.id===x.id)?.qty||0;return '<button type="button" class="pr-magic-add" data-magic-add="'+esc(x.id)+'">＋ 導入'+titles[kind(x)]+'欄</button><span class="pr-magic-count" data-magic-count="'+esc(x.id)+'">'+(q?"已持有 ×"+q:"尚未持有")+'</span>'}
 // Use the existing feature semantic renderer rather than inventing item-specific colors.
 function semanticRule(raw){return typeof featureSemanticHTML5R==="function"?featureSemanticHTML5R(String(raw??""),false):esc(raw)}
 function fullRule(x){const a=zh(x).sectionsZh||[];return a.length?a.map(v=>'<div class="pr-rule">'+(v.h?'<b>'+esc(v.h)+'</b> ':'')+'<span>'+semanticRule(v.t||"")+'</span>'+(typeof conditionCardsHTML5R==="function"?conditionCardsHTML5R(v.t,{edition:"2024"}):"")+'</div>').join(""):'<p>此項暫無繁中規則說明；請核對 2024 地下城主指南。</p>'}
@@ -513,7 +515,7 @@ const modeLabel=(id,v)=>v==="orbit"?"已完成魔法動作，環繞頭部（最�
  const d=copyDetails(s,r.id,0);
  const options=Array.from({length:r.qty},(_,i)=>'<option value="'+i+'">第 '+(i+1)+' 件</option>').join("");
  return '<details class="pr-inv-copy"><summary>個別穿戴、重量與充能紀錄</summary><div data-magic-copy-editor="'+esc(r.id)+'"><label class="pr-inv-field">選擇副本<select data-magic-copy-choice>'+options+'</select></label>'+field("重量（磅，未知可留空）","weightLb",d.weightLb,'type="number" min="0" max="100000" step="any"'+(d.fixedWeight?' readonly':""))+
- (d.fixedWeight?'<p>次元袋本身固定重 5 磅，容量上限 500 磅且 64 立方呎；容量紀錄請見背包區；移除次元袋會解除其內容物收納標記，不會擅自刪除內容物。</p>':"")+
+ (d.fixedWeight&&r.id!==bagId?'<p>依原武器重量，固定 '+d.weightLb+' 磅。</p>':d.fixedWeight?'<p>次元袋本身固定重 5 磅，容量上限 500 磅且 64 立方呎；容量紀錄請見背包區；移除次元袋會解除其內容物收納標記，不會擅自刪除內容物。</p>':"")+
  field("其他收納位置（備註）","container",d.container,'maxlength="80"')+bagFields(s,d,r.id)+field("備註","notes",d.notes,'maxlength="500"')+modeEditor(s,r,d)+
  (attuned(s).includes(r.id)&&(r.qty>1||resolvedAttunedCopy(s,r.id)===null)?'<label class="pr-inv-field"><span><input data-inv-field="attunedCopy" type="checkbox"'+(d.attunedCopy?' checked':"")+'> 確認此件為已同調副本（同種只能同調一件；切換須符合 DM 裁定）</span></label>':"")+
  (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].mode?'請明確確認實際持用／環繞，並依規則處理同調及充能。':protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
@@ -576,7 +578,7 @@ function configuredWeaponLines(s,resolve){
  const verified={"staff-of-power|xdmg":"木杖","staff-of-the-magi|xdmg":"木杖","dagger-of-venom|xdmg":"匕首","mace-of-smiting|xdmg":"釘頭錘","blackrazor|xdmg":"巨劍","wave|xdmg":"三叉戟","sword-of-answering|xdmg":"長劍"};
  const out=[];
  for(const row of rows(s)){
-  const x=row.x,base=verified[x.id],bonus=Number(x.bonusWeapon);if(!base||!Number.isInteger(bonus)||bonus<1||bonus>3)continue;
+  const x=row.x,base=verified[x.id]||plus(x.id)?.baseName,bonus=Number(x.bonusWeapon);if(!base||!Number.isInteger(bonus)||bonus<1||bonus>3)continue;
   if(x.attunement&&resolvedAttunedCopy(s,x.id,row.qty)===null)continue;
   const w=resolve(base);if(!w)continue;
   const m=w.w[2].match(/^(\d+d\d+|\d+)\s*(\S+)$/);if(!m)continue;
@@ -594,7 +596,7 @@ function weaponRows(s){
  const configured=configuredWeaponLines(s,activeWeaponResolver(s));
  const out=configured.map(w=>({name:w.name,attack:w.atk,damage:w.dmg,type:w.type,property:w.w[3],proficient:w.prof,notes:w.note}));
  for(const row of rows(s).filter(r=>r.group==="weapon")){
-  const qty=row.qty-configured.filter(w=>w.magicId===row.id).length;if(qty>0)out.push({name:name(row.x)+(qty>1?" ×"+qty:""),attack:null,damage:"",type:"",property:"魔法武器",notes:"未配置或特殊效果需核對；2024 地下城主指南"+(row.x.page?" P."+row.x.page:"")});
+  const qty=row.qty-configured.filter(w=>w.magicId===row.id).length;if(qty>0)out.push({name:name(row.x)+(qty>1?" ×"+qty:""),attack:null,damage:"",type:"",property:"魔法武器",notes:"未配置或特殊效果需核對；"+(plus(row.id)?"5R SRD 5.2.1":"2024 地下城主指南")+(row.x.page?" P."+row.x.page:"")});
  }
  return out;
 }
