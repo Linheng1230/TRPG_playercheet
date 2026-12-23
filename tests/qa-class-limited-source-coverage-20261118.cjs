@@ -19,6 +19,7 @@ const alreadyTracked=new Set([
  "德魯伊|星辰結社|星圖","德魯伊|星辰結社|宇宙徵兆"
 ]);
 const noSeparateCounter=Object.freeze({
+ "德魯伊||荒野夥伴|2":"使用既有法術位或荒野變形次數；長休只結束魔寵，不建立獨立次數",
  "野蠻人||不滅之怒|11":"無次數限制；豁免 DC 在同一短休間遞增",
  "牧師|光明領域|強化護衛閃光|6":"改善既有護衛閃光並使原資源改為短休恢復；非額外次數",
  "法師||法術精通|18":"可不限次數以最低環階施放，禁止虛構每日次數",
@@ -60,6 +61,10 @@ for(const m of verifiedResourceContracts){
 for(const k of ["野蠻人|世界樹之道|重擊之根|10","野蠻人|狂熱者之道|狂熱專注|6","野蠻人|世界樹之道|沿樹旅行|14"]){
  assert(!metadataSource.has(k),"Do not invent a rest-based limit for a passive or per-Rage feature: "+k);
 }
+const wildCompanionKey="德魯伊||荒野夥伴|2";
+assert.match(rules[wildCompanionKey],/消耗一個法術位或一次荒野變形使用次數/);
+assert.match(rules[wildCompanionKey],/完成長休時消失/);
+assert(!metadataSource.has(wildCompanionKey),"Wild Companion must use existing slots or Wild Shape, not an independent counter");
 const candidates=[];
 const unresolved=[];
 for(const [k,rule] of Object.entries(rules)){
