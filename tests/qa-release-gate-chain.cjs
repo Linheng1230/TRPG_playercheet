@@ -42,6 +42,7 @@ const GROUPS = {
     "qa-srd30-magic-craft.cjs",
     "qa-srd19-magic-craft.cjs",
     "qa-srd20-multispell-craft.cjs",
+    "qa-srd6-utility-craft.cjs",
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
@@ -112,6 +113,7 @@ const GROUPS = {
     "qa-srd-plus-one-armors-browser.cjs",
     "qa-srd-plus23-armors-browser.cjs",
     "qa-srd-named-gear-craft-browser.cjs",
+    "qa-srd6-utility-craft-browser.cjs",
     "qa-srd-magic-shield-browser.cjs",
     "qa-play-bonus-source-20261220.cjs", // DND-CREATOR：加值來源拆解
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑
