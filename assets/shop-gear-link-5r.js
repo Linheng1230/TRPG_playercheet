@@ -8,6 +8,10 @@ const weaponName=(s,id)=>typeof id==="string"?(id.startsWith("w:")?id.slice(2):s
 const saddles=["mkt:騎乘鞍座","mkt:軍用鞍座","mkt:異種鞍座"];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const qty=(s,id)=>Math.max(0,Math.min(500,Math.trunc(Number(s?.gear?.purchases?.[id])||0)));
+// This adapter also runs without the optional magic inventory module. The
+// stored shop ownership marker is sufficient to remove a purchased shield;
+// never infer that a manual, granted or magic shield is a shop copy.
+const heldShieldSource=s=>window.MagicItemImport5R?.shieldSource(s)??(s?.gear?.shield?(s.gear.shieldSource|| (s.gear.shopWorn==="a:盾牌"?"shop":"manual")):"");
 const getCreature=id=>(window.ZIZI_5R_CREATURES||[]).find(x=>x.source==="XMM"&&x.name===mountNames[id])||null;
 const getName=x=>((window.ZIZI_5R_CREATURES_ZH||{})[x.id]?.nameZh||x.name)+"｜"+x.name;
 function sync(s){
@@ -86,7 +90,7 @@ function equip(s,id){
   const count=Number(g.shopEquipped[id]||0);if(count>=qty(s,id))return false;
   g.weapons.push(weapon);g.shopEquipped[id]=count+1;return true;
  }
- if(id==="a:盾牌"){const magic=window.MagicItemImport5R;const d=g.ordinaryInventoryDetails?.["buy:a:盾牌"];if(d&&!d.invalidated&&d.bagIndex!==null&&d.bagIndex!==undefined)return false;if(magic?.equippedShield(s)||g.shield&&magic?.shieldSource(s)==="manual"||magic?.retainGrantedShield(s)===false)return false;g.shield=true;g.shieldSource="shop";if(g.shopWorn===id)g.shopWorn="";magic?.reconcileOrdinaryDetails(s);return true}
+ if(id==="a:盾牌"){const magic=window.MagicItemImport5R;const d=g.ordinaryInventoryDetails?.["buy:a:盾牌"];if(d&&!d.invalidated&&d.bagIndex!==null&&d.bagIndex!==undefined)return false;const held=heldShieldSource(s);if(magic?.equippedShield(s)||g.shield&&(held==="manual"||held==="magic"||held==="grant"&&!magic)||magic?.retainGrantedShield(s)===false)return false;g.shield=true;g.shieldSource="shop";if(g.shopWorn===id)g.shopWorn="";magic?.reconcileOrdinaryDetails(s);return true}
  if(id.startsWith("a:")){if(window.MagicItemImport5R?.retainGrantedArmor(s,id.slice(2))===false)return false;window.MagicItemImport5R?.clearEquippedArmor(s);g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
  return false;
 }
@@ -99,7 +103,7 @@ function unequip(s,id){
   const pos=g.weapons.lastIndexOf(weapon);if(pos<0)return false;
   g.weapons.splice(pos,1);g.shopEquipped[id]--;return true;
  }
- if(id==="a:盾牌"&&g.shield&&window.MagicItemImport5R?.shieldSource(s)==="shop"){g.shield=false;g.shieldSource="";if(g.shopWorn===id)g.shopWorn="";return true}
+ if(id==="a:盾牌"&&g.shield&&heldShieldSource(s)==="shop"){g.shield=false;g.shieldSource="";if(g.shopWorn===id)g.shopWorn="";return true}
  if(id.startsWith("a:")&&g.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s)){g.armor="";g.shopWorn="";return true}
  return false;
 }
@@ -110,7 +114,7 @@ function renderGear(s){
  if(!goods.length)return "";
  const known=new Map((typeof shopCatalog==="function"?shopCatalog():[]).map(x=>[x.id,x]));
  return '<div class="play-box sgl-owned"><div class="pt">持有武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因取得而立即改變 AC。</p>'+goods.map(([id,n])=>{
-  const item=known.get(id),weapon=weaponName(s,id),isWeapon=!!weapon,gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield&&window.MagicItemImport5R?.shieldSource(s)==="shop":gear.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s);
+  const item=known.get(id),weapon=weaponName(s,id),isWeapon=!!weapon,gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield&&heldShieldSource(s)==="shop":gear.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s);
   let detail=item?.note||"2024 裝備表";const rawArmor=typeof ARMORS!=="undefined"&&ARMORS.find(a=>a.n===id.slice(2));
   if(rawArmor)detail="護甲 "+rawArmor.cat+" · AC "+rawArmor.ac+(rawArmor.str?" · 力量 "+rawArmor.str:"")+(rawArmor.stealth?" · 隱匿劣勢":"");
   const rawWeapon=typeof WEAPONS!=="undefined"&&WEAPONS.find(w=>w[1]===weapon);
