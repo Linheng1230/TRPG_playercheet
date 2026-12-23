@@ -9480,6 +9480,17 @@ function portraitBlock(){
 }
 
 /* Compact spell rows reuse the canonical metadata; full rules remain available in the existing popup. */
+// 僅提示2024的動作經濟，不變更法術、攻擊或消耗引擎。
+function trueStrikeActionHint2024(sp){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||sp?.wowPrivateId||sp?.identifier!=="true-strike")return "";
+ const base="魔法動作通常只作1次武器攻擊；額外攻擊只隨攻擊動作。若職業特性允許戲法替換攻擊，依該特性。";
+ if(S.cls?.n!=="戰士")return base;
+ const surge="動作如潮不能增加魔法動作。";
+ if(S.subConfirmed===true&&S.level>=7&&activeCoreSubclass2024("戰士")?.n==="魔能騎士"){
+  return base+" "+surge+" 魔能騎士7級：每個攻擊動作可用一道已習得的法師戲法替換1次攻擊。"+(S.level<=10?"原攻擊動作＋動作如潮的攻擊動作，共可2次克敵機先＋2次普通攻擊。":"");
+ }
+ return base+" "+surge+(S.level>=5&&S.level<=10?" 5–10級：原魔法動作1次克敵機先＋動作如潮的攻擊動作2次普通攻擊。":"");
+}
 function spellSheetEntry(r,options={}){
  const name=String(r.n||""),key=S.ruleset==="2024"?normalizeSpellName2024(name):name;
  const privateSpell=wowFixedSpell5R(key);
@@ -9494,6 +9505,7 @@ function spellSheetEntry(r,options={}){
  const title=privateSpell?esc(privateSpell.displayName):sp?`<span class="sref" data-sref="${esc(key)}">${spellNameHTML(sp)}</span>`:esc(name);
  const flags=[sp?.con||r.con?'<span class="ss-flag con">專注</span>':"",sp?.rit||r.rit?'<span class="ss-flag rit">儀式</span>':""].filter(Boolean).join("");
  const role=String(r.tag||"").split(/\s*·\s*/).filter(x=>x&&x!=="專注"&&x!=="儀式").join(" · ");
+ const actionHint=privateSpell?"":trueStrikeActionHint2024(sp);
  let quick=S.ruleset==="2024"&&sp&&!privateSpell?globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level):null;
  // Shillelagh modifies a weapon attack: the damage includes the character's casting modifier.
  // Keep generic quick facts rule-based; calculate the character-dependent value only here.
@@ -9514,6 +9526,7 @@ function spellSheetEntry(r,options={}){
  <div class="ss-entry-head"><div class="ss-entry-level">${r.mark?`<span class="ss-entry-mark">${esc(r.mark)}</span>`:""}${esc(lv)}</div>
  <h5 class="ss-entry-name">${title}</h5><div class="ss-entry-flags">${flags}</div></div>
  ${role?`<div class="ss-entry-role">${esc(role)}</div>`:""}
+ ${actionHint?`<div class="ss-entry-role" data-true-strike-action-hint>${esc(actionHint)}</div>`:""}
  <div class="ss-entry-meta">
  ${quickFields}
  ${field("學派",meta.school)}${field("施法時間",displaySpellCastingTime(meta.time))}
@@ -11659,6 +11672,7 @@ function spellTipHTML(name){
  <div class="tip-m">施法時間 <b>${displaySpellCastingTime(m.time)||"—"}</b> · 射程 <b>${m.range||"—"}</b><br>施法成分 <b>${displaySpellComponents2024(m.comp)||"—"}</b> · 持續時間 <b>${m.dur||"—"}</b><br>職業:${cls||"—"}</div>
  ${window.CreatureImport5R?.spellCompendiumHTML?.(sp)||""}
  <div class="tip-d">${formatSpellRuleHTML(sp.d)}</div>
+ ${trueStrikeActionHint2024(sp)?`<p class="tip-m" data-true-strike-action-hint>${escFeatureHTML(trueStrikeActionHint2024(sp))}</p>`:""}
  ${spellConditionCardsHTML(sp)}`;
 }
 const rulePopoverState={pinnedType:"",trigger:null,lastPointerType:"mouse",lastPointerAt:0,suppressSpellClickUntil:0};
@@ -13316,7 +13330,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
-<script src="assets/cantrip-tooltip-2024.js?v=20261223-true-strike"></script>
+<script src="assets/cantrip-tooltip-2024.js?v=20261223-true-strike-action"></script>
 <script src="assets/character-sheet-export.js?v=836ac3e9296a03e6"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
