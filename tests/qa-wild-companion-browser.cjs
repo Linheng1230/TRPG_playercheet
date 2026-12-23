@@ -12,6 +12,7 @@ try{for(const width of [390,1440]){
  assert.equal(await p.evaluate(()=>{const a=classFeatureGrantedSpells2024();return a.filter(x=>x.n===SPELLS.find(x=>x.eng==="Speak with Animals").n&&x.mode==="prepared").length}),1);
  assert.equal(await p.evaluate(()=>classFeatureGrantedSpells2024().some(x=>x.n===SPELLS.find(x=>x.eng==="Find Familiar").n)),false);
  await deck.locator("summary").click();
+ for(const kind of ["action","resource","condition"]){const cue=deck.locator("[data-wild-companion-cues] .rule-em-"+kind).first();assert(await cue.isVisible(),kind+" visible cue");assert(await cue.evaluate(e=>parseFloat(getComputedStyle(e).fontWeight)>=600&&getComputedStyle(e).color!==getComputedStyle(e.parentElement).color),kind+" visual hierarchy");}
  await deck.locator("[data-wild-companion-creature]").selectOption(f.owl);
  await deck.locator("[data-wild-companion-cost]").selectOption("ws");
  await deck.locator("[data-wild-companion-confirm]").check();

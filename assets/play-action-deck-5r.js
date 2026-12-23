@@ -61,10 +61,11 @@
       '<p><label><input type="checkbox" name="legal" required> 已確認本次目標合法、可嘗試</label></p>'+
       '<button type="submit">擲骰並判定</button><p role="status" data-house-outcome aria-live="polite"></p></form></div></details>';
   }
+  const collisionCue5R=t=>typeof globalThis.featureSemanticHTML5R==="function"?globalThis.featureSemanticHTML5R(t,false):String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   function houseCollisionHTML(){
     return '<details class="ps-ad-card" data-house-collision><summary>房規｜推擠碰撞</summary>'+
-      '<div class="ps-ad-usage"><p>被強制推離時若撞上硬牆或其他生物，停在障礙前最後一個空位。未走完的每 5 呎造成 1d6 鈍擊傷害，最多 3d6。硬牆：被推者直接受傷；生物：阻擋者敏捷豁免（原效果 DC；無 DC 時 13），失敗雙方共用一次傷害擲骰，成功皆不受傷。</p>'+
-      '<p>每名生物每輪最多受一次碰撞傷害，由 DM 記錄；不觸發連鎖推擠、額外倒地或重擊，同段墜落不重複計傷。本工具不自動量地圖或修改 HP。</p>'+
+      '<div class="ps-ad-usage"><p data-house-collision-cues>'+collisionCue5R("被強制推離時若撞上硬牆或其他生物，停在障礙前最後一個空位。未走完的每 5 呎造成 1d6 鈍擊傷害，最多 3d6。硬牆：被推者直接受傷；生物：阻擋者敏捷豁免（原效果 DC；無 DC 時 13），失敗雙方共用一次傷害擲骰，成功皆不受傷。")+'</p>'+
+      '<p data-house-collision-cues>'+collisionCue5R("每名生物每輪最多受一次碰撞傷害，由 DM 記錄；不觸發連鎖推擠、額外倒地或重擊，同段墜落不重複計傷。本工具不自動量地圖或修改 HP。")+'</p>'+
       '<form data-house-push-collision><p><label>未走完距離（呎） <input name="remaining" type="number" min="0" max="1000000" step="any" required></label></p>'+
       '<p><label>障礙 <select name="obstacle"><option value="wall">硬牆</option><option value="creature">另一名生物</option></select></label></p>'+
       '<p><label>原效果 DC <input name="dc" type="number" min="0" max="1000" step="1" placeholder="無則 13"></label> <label>阻擋者敏捷豁免 <select name="save"><option value="">未判定</option><option value="success">成功</option><option value="failure">失敗</option></select></label></p>'+
@@ -134,11 +135,12 @@
           blockerUsedThisRound:f.namedItem("blockerUsed").checked
         },{rollReceipt:expression=>dice.roll(expression,"房規推擠碰撞","damage")});
         const end="；被推者停在障礙前最後一個空位。";
-        output.textContent=r.status==="needs-save"?"先由阻擋者進行敏捷豁免 DC "+r.dc+"，再確認結果"+end:
+        const resultText=r.status==="needs-save"?"先由阻擋者進行敏捷豁免 DC "+r.dc+"，再確認結果"+end:
           r.status==="saved"?"豁免成功，雙方無碰撞傷害"+end:
           r.status==="no-impact"?"剩餘不足 5 呎，無碰撞傷害"+end:
           r.status==="round-cap"?"符合碰撞的生物本輪已受過傷害，無須再擲"+end:
-          r.status==="resolved"?"被推者 "+r.pushedDamage+" 點"+(obstacle==="creature"?"／阻擋者 "+r.blockerDamage+" 點":"")+"（同一擲骰，鈍擊；依各自抗性／免疫處理）"+end:"未完成判定。";
+          r.status==="resolved"?"被推者 "+r.pushedDamage+" 點"+(obstacle==="creature"?"／阻擋者 "+r.blockerDamage+" 點":"")+"（同一擲骰，鈍擊傷害；依各自抗性／免疫處理）"+end:"未完成判定。";
+        output.innerHTML=collisionCue5R(resultText);
       }catch(_){output.textContent="未完成判定，請確認距離與豁免結果。"}
     });
 

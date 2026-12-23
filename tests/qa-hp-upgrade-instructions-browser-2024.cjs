@@ -9,6 +9,7 @@ try{for(const width of [390,1440]){
  const fixture=async house=>p.evaluate(house=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.level=house?5:4;S.classLevels={"戰士":S.level};S.sp=SPECIES.find(x=>x.n==="人類");S.bg=BACKGROUNDS.find(x=>x.n==="農夫");S.method="array";for(const a of ABILITIES)S.base[a.k]=a.k==="con"?14:10;S.hpMode=house?"avg":"roll";if(house)S.houseP0={profile:HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};if(!saveCurrent(true))throw Error("fixture save");go(5);renderLevel();return {hp:hpTotal(),cm:mod(finalScore("con")),hd:S.cls.hd,level:S.level}},house);
  let state=await fixture(false);
  assert.match(await p.locator("#hp-roll-instruction-5r").innerText(),/原始數字.*不要加 1 或體質/);
+ assert(await p.locator("#hp-roll-instruction-5r .rule-em-number").count()>=2); assert(await p.locator("#hp-roll-instruction-5r .rule-em-resource").count()>=1);
  assert.equal(await p.locator(".hp-roll-inputs5r .hlab").count(),3);
  const raw=p.locator('[data-hplv="2"]');await raw.fill("3");await raw.dispatchEvent("change");
  assert.equal(await p.evaluate(()=>+S.hpRolls[2]),3);
@@ -16,6 +17,7 @@ try{for(const width of [390,1440]){
  assert.equal(await p.locator(".hp-roll-inputs5r").evaluate(e=>e.scrollWidth>e.clientWidth+2),false);
  state=await fixture(true);
  const panel=p.locator("[data-house-hp-panel]");assert.match(await panel.innerText(),/固定值不另加 1.*Lv5 起不追加/);
+ assert(await panel.locator("[data-hp-cue5r] .rule-em-number").count()>=3); assert(await panel.locator("[data-hp-cue5r] .rule-em-resource").count()>=1);
  await panel.locator('[data-house-hp-custom="2"] summary').click();const form=panel.locator('[data-house-hp-form="2"]');assert.match(await form.innerText(),/原始骰面.*不要先加 1 或體質/);
  await form.locator('[name="first"]').fill("3");await form.locator('[name="first"]').dispatchEvent("input");assert(await form.locator('[name="extra"]').isVisible());await form.locator('[name="extra"]').fill("5");await form.locator('button[type="submit"]').click();
  assert.deepEqual(await p.evaluate(()=>S.houseP0.hp[2].roll),{first:[3],extra:[5]});assert.equal(await p.evaluate(()=>HouseRulesP0.resolveHpEntry(S.cls.hd,2,S.houseP0.hp[2])),6);

@@ -2008,7 +2008,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=d23ee80f68c3e22f"></script>
+<script src="assets/warlock-familiar-5r.js?v=1e751e61917b4481"></script>
 <script src="assets/battle-familiar-5r.js?v=20261223"></script>
 <script src="assets/creature-import-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
@@ -2032,7 +2032,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/spell-expansion-dice-2024.js?v=20261223-expansion52"></script>
-<script src="assets/play-action-deck-5r.js?v=af179e7ca4b2deb1"></script>
+<script src="assets/play-action-deck-5r.js?v=aa0e7208ca928ce6"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=ce152f6298669f0b"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=f67b68be48f00fef"></script>
@@ -8568,7 +8568,7 @@ function renderLevel(){
  /* 生命值方式 */
  if(houseP0Enabled()){
    const pending=houseP0PendingHp();
-   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info">固定值不另加 1；擲骰遇 1 重擲，Lv2～4 首骰低於固定值再擲一次取高，Lv5 起不追加。網站只為擲骰結果加 1，再加體質調整值（每級至少 1）。健壯與矮人加值另計。</div>';
+   html+='<section data-house-hp-panel aria-label="房規生命值提升"><h3 class="group-title">生命值提升</h3><div class="pb-info" data-hp-cue5r>'+hpCue5R("固定值不另加 1；擲骰遇 1 重擲，Lv2～4 首骰低於固定值再擲一次取高，Lv5 起不追加。網站只為擲骰結果加 1，再加體質調整值（每級至少 1）。健壯與矮人加值另計。")+'</div>';
    if(S.level===1)html+='<div class="pb-info">Lv1：職業生命骰最大值＋體質調整值。</div>';
    else{
      html+='<div class="hp-inputs">'+Array.from({length:S.level-1},(_,i)=>{
@@ -8592,10 +8592,10 @@ function renderLevel(){
    <button data-hm="avg" class="${S.hpMode==="avg"?"active":""}">固定值${S.ruleset==="2014"?"（依各職業生命骰）":`(${avg} + 體質調整值/級)`}</button>
    <button data-hm="roll" class="${S.hpMode==="roll"?"active":""}">自行擲生命骰</button>
  </div>`;
- if(S.ruleset==="2024")html+=`<div class="pb-info" data-hp-instructions5r>Lv1：生命骰最大值＋體質。每次升級：固定 ${avg} 或原始骰面，再加體質調整值（合計至少 1）。若有健壯，每級 +2；矮人每級 +1，自動計入。</div>`;
+ if(S.ruleset==="2024")html+=`<div class="pb-info" data-hp-instructions5r>${hpCue5R(`Lv1：生命骰最大值＋體質。每次升級：固定 ${avg} 或原始骰面，再加體質調整值（合計至少 1）。若有健壯，每級 +2；矮人每級 +1，自動計入。`)}</div>`;
  if(S.hpMode==="roll"&&S.level>1){
    if(S.ruleset==="2014")Object.entries(S.classLevels).forEach(([name,count])=>{const cl=CLASSES.find(x=>x.n===name),start=name===S.cls.n?2:1,av=Math.floor(cl.hd/2)+1,rolls=(S.hpRollsByClass[name]||(S.hpRollsByClass[name]={}));if(count>=start)html+=`<div class="hp-inputs"><b>${name} d${cl.hd}</b> `+Array.from({length:count-start+1},(_,i)=>{const lv=start+i;return `<label class="hlab">${lv} 級 <input type="number" min="1" max="${cl.hd}" data-hpclass="${name}" data-hpclv="${lv}" value="${rolls[lv]??""}" placeholder="${av}"></label>`}).join("")+`</div>`});
-   else{html+=`<p id="hp-roll-instruction-5r" class="pb-info">只填骰面的原始數字（例如骰到 3 就填 3），不要加 1 或體質；留空按固定值 ${avg} 計。</p><div class="hp-inputs hp-roll-inputs5r">`;for(let lv=2;lv<=S.level;lv++)html+=`<label class="hlab">${lv} 級<input type="number" min="1" max="${S.cls.hd}" step="1" inputmode="numeric" data-hplv="${lv}" value="${S.hpRolls[lv]??""}" placeholder="${avg}" aria-label="${lv} 級原始生命骰骰面" aria-describedby="hp-roll-instruction-5r"></label>`;html+=`</div>`}
+   else{html+=`<p id="hp-roll-instruction-5r" class="pb-info">${hpCue5R(`只填骰面的原始數字（例如骰到 3 就填 3），不要加 1 或體質；留空按固定值 ${avg} 計。`)}</p><div class="hp-inputs hp-roll-inputs5r">`;for(let lv=2;lv<=S.level;lv++)html+=`<label class="hlab">${lv} 級<input type="number" min="1" max="${S.cls.hd}" step="1" inputmode="numeric" data-hplv="${lv}" value="${S.hpRolls[lv]??""}" placeholder="${avg}" aria-label="${lv} 級原始生命骰骰面" aria-describedby="hp-roll-instruction-5r"></label>`;html+=`</div>`}
  }
  }
  html+=`<div class="pb-info" style="margin-top:10px">當前生命值上限:<b>${hpTotal()??"需先完成屬性分配"}</b>${S.ruleset==="2014"?S.spChoices.subrace==="丘陵矮人"?"(含矮人堅韌每級 +1)":"":S.sp&&S.sp.n==="矮人"?"(含矮人堅毅每級 +1)":""}</div>`;
@@ -11889,6 +11889,7 @@ function featureRuleParts(raw){
 }
 // Presentation-only semantic emphasis: canonical text, selections and spell references remain unchanged.
 let featureSemanticRe5R=null;
+function hpCue5R(t){return String(t).split(/(固定值|原始數字|原始骰面|(?<![\w])\d+(?![\w]))/gu).map((s,i)=>i%2?'<strong class="rule-em rule-em-'+(/^\d+$/u.test(s)?"number":"resource")+'">'+s+'</strong>':featureSemanticHTML5R(s,false)).join("");}
 function featureSemanticHTML5R(raw,linkSpells=true){
  const linked=linkSpells?spellLinkedTextHTML2024(String(raw??"")):escFeatureHTML(raw);
  // Match full damage expressions first so dice and the damage type share the existing 13-color palette.

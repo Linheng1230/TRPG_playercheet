@@ -51,14 +51,15 @@ function clearWildCompanionOnLongRest(s){
  if(s.play?.creatureHp)delete s.play.creatureHp["familiar|"+s.familiar.creatureId];
  s.familiar=null;return true;
 }
+function wildCue5R(t){return String(t).split(/(法術位|荒野變形|不能以此特性儀式施放|不能攻擊|無需材料|不需材料|儀式施放)/gu).map((s,i)=>i%2?'<strong class="rule-em rule-em-'+(/法術位|荒野變形/u.test(s)?"resource":"condition")+'">'+s+'</strong>':typeof globalThis.featureSemanticHTML5R==="function"?globalThis.featureSemanticHTML5R(s,false):escape(s)).join("");}
 function wildCompanionReference(s){
  if(!wildCompanionEligible(s))return "";
- return '<div class="wf-rule" data-wild-companion-reference><b>荒野夥伴｜尋獲魔寵 Find Familiar</b><p>魔法動作：消耗任一個法術位或 1 次荒野變形，無需材料。魔寵可選擇尋獲魔寵法術允許的野獸形態，沿用該野獸數值與特性，但生物類型為妖精而非野獸。不能攻擊；完成長休時消失。這不是通常準備的法術，也不能因此免費或儀式施放。</p><button type="button" data-go="11">前往跑團，召喚荒野夥伴</button></div>';
+ return '<div class="wf-rule" data-wild-companion-reference><b>荒野夥伴｜尋獲魔寵 Find Familiar</b><p data-wild-companion-cues>'+wildCue5R("魔法動作：消耗任一個法術位或 1 次荒野變形，無需材料。魔寵可選擇尋獲魔寵法術允許的野獸形態，沿用該野獸數值與特性，但生物類型為妖精而非野獸。不能攻擊；完成長休時消失。這不是通常準備的法術，也不能因此免費或儀式施放。")+'</p><button type="button" data-go="11">前往跑團，召喚荒野夥伴</button></div>';
 }
 function wildCompanionPlayHTML(s,slots,wsMax){
  if(!wildCompanionEligible(s))return "";
  const choices=candidates(false),costs=wildCompanionCosts(s,slots,wsMax),blocked=s.play?.turn?.action!==false||!costs.length||!choices.length;
- return '<details class="ps-ad-card" data-wild-companion><summary>荒野夥伴｜尋獲魔寵 Find Familiar</summary><div class="ps-ad-usage"><p>魔法動作 · 消耗一個法術位或一次荒野變形 · 不需材料 · 可選法術允許的 CR 0 野獸形態，沿用野獸數值與特性；生物類型為妖精而非野獸。不能攻擊，長休消失；不能以此特性儀式施放。</p><p><label>魔寵形態 <select data-wild-companion-creature>'+choices.map(x=>'<option value="'+escape(x.id)+'"'+(s.familiar?.creatureId===x.id?' selected':'')+'>'+escape(zh(x).nameZh||x.name)+' · '+escape(x.name)+'</option>').join("")+'</select></label></p><p><label>消耗資源 <select data-wild-companion-cost>'+costs.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.label)+'</option>').join("")+'</select></label></p><p><label><input type="checkbox" data-wild-companion-confirm> 已確認目前可施法'+(s.familiar?"，並改用此荒野夥伴（只保留一隻魔寵）":"")+'</label></p><button type="button" data-ps-action="wild-companion-cast" '+(blocked?'disabled':'')+'>召喚荒野夥伴</button> <button type="button" data-ps-action="creature" data-ps-kind="familiar">查看魔寵資料卡</button><p>由 DM 確認施法及放置位置；召喚不會扣除材料。</p></div></details>';
+ return '<details class="ps-ad-card" data-wild-companion><summary>荒野夥伴｜尋獲魔寵 Find Familiar</summary><div class="ps-ad-usage"><p data-wild-companion-cues>'+wildCue5R("魔法動作 · 消耗一個法術位或一次荒野變形 · 不需材料 · 可選法術允許的 CR 0 野獸形態，沿用野獸數值與特性；生物類型為妖精而非野獸。不能攻擊，長休消失；不能以此特性儀式施放。")+'</p><p><label>魔寵形態 <select data-wild-companion-creature>'+choices.map(x=>'<option value="'+escape(x.id)+'"'+(s.familiar?.creatureId===x.id?' selected':'')+'>'+escape(zh(x).nameZh||x.name)+' · '+escape(x.name)+'</option>').join("")+'</select></label></p><p><label>消耗資源 <select data-wild-companion-cost>'+costs.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.label)+'</option>').join("")+'</select></label></p><p><label><input type="checkbox" data-wild-companion-confirm> 已確認目前可施法'+(s.familiar?"，並改用此荒野夥伴（只保留一隻魔寵）":"")+'</label></p><button type="button" data-ps-action="wild-companion-cast" '+(blocked?'disabled':'')+'>召喚荒野夥伴</button> <button type="button" data-ps-action="creature" data-ps-kind="familiar">查看魔寵資料卡</button><p>由 DM 確認施法及放置位置；召喚不會扣除材料。</p></div></details>';
 }
 
 function permission(s){return s.ruleset==="2024"&&s.cls?.n==="邪術師"&&typeof validInvocationsSet2024==="function"&&validInvocationsSet2024().has("鎖鏈之契");}
