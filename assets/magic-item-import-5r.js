@@ -94,7 +94,7 @@ function commitArmorCopy(s,id,index,raw,save,stale){
 }
 function equippedArmor(s){
  if(!window.SRD52PlusOneWeapons?.supported(s)||!s?.gear?.armor)return null;
- const candidates=rows(s).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn).map(d=>({id:r.id,index:d.index,bagIndex:d.bagIndex,baseName:plusArmor(r.id).baseName,name:plusArmor(r.id).name,bonus:1})));
+ const candidates=rows(s).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn).map(d=>({id:r.id,index:d.index,bagIndex:d.bagIndex,baseName:plusArmor(r.id).baseName,name:plusArmor(r.id).name,bonus:plusArmor(r.id).bonus||1})));
  return candidates.length===1&&candidates[0].bagIndex===null&&candidates[0].baseName===s.gear.armor?candidates[0]:null;
 }
 function retainGrantedArmor(s,next){
