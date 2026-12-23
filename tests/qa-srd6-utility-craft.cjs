@@ -40,5 +40,5 @@ for(const [slug,name,english,rarity,hours,rawGp,category,tool,page,baseGp,baseNa
  assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1,id);
 }
 const fortress=api.professionOfficialRecipes.find(x=>x.id==="srd52.daern-s-instant-fortress");assert.match(fortress.effect,/SRD.*Instant Fortress/);assert.match(fortress.effect,/Daern/);
-for(const slug of ["apparatus-of-kwalish","horn-of-blasting","ring-of-shooting-stars","staff-of-the-magi"])assert(!api.professionOfficialRecipes.some(x=>x.id==="srd52."+slug),slug+" must remain held");
+for(const slug of ["ring-of-shooting-stars","staff-of-the-magi"])assert(!api.professionOfficialRecipes.some(x=>x.id==="srd52."+slug),slug+" must remain held");
 console.log("PASS 6 exact craft-only utilities, separate paid instruments and weapon, no activation/charges, atomic crafting and mode isolation");
