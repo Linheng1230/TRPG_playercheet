@@ -127,7 +127,21 @@ check("all-12-classes-match-live-creator",()=>{
 });
 check("all-16-backgrounds-match-live-2024",()=>{
   const rows=creatorRows(/const BACKGROUNDS_2024=\[[\s\S]*?\n\];/);
-  sameSet(data.backgrounds.map(x=>x.catalogName),rows.map(x=>x.n),"backgrounds");
+  // Academy is deliberately a PHB2024-only teaching and quiz projection.
+  // Creator retains separately validated FRHoF expansion rows; do not erase them
+  // or let a creator expansion silently enter the beginner curriculum.
+  const core=rows.filter(b=>!b.expansion2024);
+  const expansion=rows.filter(b=>b.expansion2024);
+  assert.equal(rows.length,34,"creator backgrounds: 16 core + 18 FRHoF");
+  assert.equal(core.length,16,"core backgrounds");
+  assert.equal(expansion.length,18,"FRHoF expansion backgrounds");
+  assert.equal(new Set(rows.map(b=>b.n)).size,34,"creator background names unique");
+  assert(expansion.every(b=>b.source==="frhof-2025"),"creator expansion source must be FRHoF");
+  sameSet(data.backgrounds.map(x=>x.catalogName),core.map(x=>x.n),"core academy backgrounds");
+  const browser={};browser.globalThis=browser;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,"assets","data","academy-catalog-2024.js"),"utf8"),browser);
+  sameSet(browser.DND5RAcademyCatalog2024.backgrounds.map(b=>b.n),core.map(b=>b.n),"core quiz backgrounds");
+  assert(expansion.every(b=>!data.backgrounds.some(x=>x.catalogName===b.n)),"creator-only expansion must not enter PHB academy");
   for(const b of data.backgrounds){
     prose(b);assert.equal(b.academyStepId,"lesson.origin");
     assert.equal(b.nextAction.creatorStepId,"creator.origin");
