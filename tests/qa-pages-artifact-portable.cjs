@@ -95,8 +95,17 @@ assert(compiled.includes("魔獸世界 DLC｜檢查戰役授權"),"WoW campaign 
 assert(compiled.includes("這個戰役還沒有 WoW 規則可用"),"Player missing-authorization explanation missing");
 assert(compiled.includes("GM：安裝／更新本團 WoW 規則"),"GM private rule installation action missing");
 assert(compiled.includes("wow-creator"),"Creator intent was lost in the compiled vault");
-const wowEntry=fs.readFileSync(path.join(output,"assets/wow-dlc-entry.js"),"utf8");
-assert(wowEntry.includes("wow-creator=1#wow-campaign-setup"),"WoW native creator still points to the dead-end vault page");
+// The current native chooser enters the public option in place; the optional
+// Cloud/private provider path remains separate and fail-closed. Keep the raw
+// entry verified and assert the actual direct route, not the retired CTA URL.
+const wowEntryPath="assets/wow-dlc-entry.js";
+assert.deepEqual(fs.readFileSync(path.join(output,wowEntryPath)),fs.readFileSync(path.join(root,wowEntryPath)),"packaged WoW entry exact bytes");
+const wowEntry=fs.readFileSync(path.join(output,wowEntryPath),"utf8");
+const wowDirect=wowEntry.match(/function beginWowCreation\(\)\{([\s\S]*?)entry\.addEventListener\("click", \(\) => \{ beginWowCreation\(\); \}\);/)?.[1];
+assert(wowDirect,"native WoW chooser and click handler must ship");
+for(const behavior of ['url.searchParams.set("wow-private", "1")','win.history.replaceState','S.ruleset = "2024"','resetState()','go(0)'])assert(wowDirect.includes(behavior),"native WoW entry missing "+behavior);
+assert(!wowDirect.includes("location.assign")&&!wowDirect.includes("cloud-vault")&&!wowEntry.includes("wow-creator=1#wow-campaign-setup"),"public chooser must not send players to obsolete campaign gate");
+for(const behavior of ['wowDlcCatalogButton','wowPrivateManifestFile','wowPrivateBundleFile','wowPrivateLoadLocal','wowPrivateCanonicalPair(manifestSha,contentBundleSha,sourceSnapshotSha)','PRIVATE_RULE_SOURCE_MISMATCH','campaignId:"local-private-only"'])assert(wowEntry.includes(behavior),"public catalog / guarded optional importer missing "+behavior);
 assert(compiled.includes("選擇本團角色"),"Player explicit character share selector must ship");
 assert(compiled.includes("本機資料完全保留"),"Non-destructive merge outcome is missing from deployed bundle");
 assert(compiled.includes("此帳號名稱目前無法註冊"),"The shipped safe signup error mapping is missing");
