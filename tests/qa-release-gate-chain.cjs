@@ -34,6 +34,7 @@ const GROUPS = {
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
     "qa-craft-mass-catalog.cjs", // DND-CRAFT：製作配方大量目錄
     "qa-srd-plus-one-weapons.cjs",
+    "qa-srd-plus23-weapons.cjs",
     "qa-srd-plus-one-armors.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
@@ -100,6 +101,7 @@ const GROUPS = {
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
     "qa-srd-recipe-reference.cjs", // DND-CRAFT：SRD 配方端到端
     "qa-srd-plus-one-weapons-browser.cjs",
+    "qa-srd-plus23-weapons-browser.cjs",
     "qa-srd-plus-one-armors-browser.cjs",
     "qa-play-bonus-source-20261220.cjs", // DND-CREATOR：加值來源拆解
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑

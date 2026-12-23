@@ -35,7 +35,7 @@ const rows=Object.freeze([
  ["warhammer","戰錘","Warhammer",1500,"鐵匠工具","M",5],
  ["war-pick","戰鎬","War Pick",500,"鐵匠工具","M",2]
 ].map(([slug,baseName,english,baseCp,tool,type,weightLb])=>Object.freeze({slug,baseName,english,baseCp,tool,type,weightLb,id:"weapon-plus-1-"+slug+"|srd52",recipeId:"srd52.weapon-plus-1-"+slug,paidId:"srd52.paid-base.weapon-plus-1-"+slug,name:baseName+" +1"})));
-const find=id=>rows.find(x=>x.id===id);
+const find=id=>rows.find(x=>x.id===id)||highRows.find(x=>x.id===id);
 const supported=s=>s?.ruleset==="2024"&&!(s.dlcId==="wow-2026"||s.wowClassId||s.wowSpecializationId||s.wowProvider||s.spChoices?.wowOriginId);
 const bodyZh="使用這把魔法武器進行攻擊時，攻擊檢定和傷害擲骰均獲得 +1 加值。";
 const items=Object.freeze(rows.map(x=>Object.freeze({id:x.id,name:"+1 "+x.english,source:"SRD52",page:253,type:x.type,rarity:"uncommon",attunement:false,attunementText:"",baseItem:x.slug+"|xphb",baseEquipmentId:"w:"+x.baseName,charges:null,bonusAc:null,bonusWeapon:"+1",bonusSpellAttack:null,bonusSpellSaveDc:null,sections:Object.freeze([Object.freeze({h:"",t:"Attacks made with this magic weapon gain +1 to their attack and damage rolls."})])})));
@@ -59,7 +59,12 @@ const armorFind=id=>armorRows.find(x=>x.id===id);
 const armorBodyZh="穿著這件魔法護甲時，你的護甲等級（AC）獲得 +1 加值。";
 const armorItems=Object.freeze(armorRows.map(x=>Object.freeze({id:x.id,name:"+1 "+x.english,source:"SRD52",page:210,type:x.type,rarity:"rare",attunement:false,attunementText:"",baseItem:x.slug+"|xphb",baseEquipmentId:"a:"+x.baseName,charges:null,bonusAc:"+1",bonusWeapon:null,bonusSpellAttack:null,bonusSpellSaveDc:null,sections:Object.freeze([Object.freeze({h:"",t:"While wearing this magic armor, you gain a +1 bonus to Armor Class."})])})));
 const armorZh=Object.freeze(Object.fromEntries(armorRows.map(x=>[x.id,Object.freeze({nameZh:x.name,bodyZh:armorBodyZh,attunementTextZh:"不需同調",sectionsZh:Object.freeze([Object.freeze({h:"",t:armorBodyZh})])})])));
-const api=Object.freeze({rows,find,supported,items,zh,armorRows,armorFind,armorItems,armorZh});
+// SRD 5.2.1 pp. 205–207, 253. Tier-specific paid base IDs preserve +1 saves.
+const weaponTiers=Object.freeze([Object.freeze({bonus:2,rarity:"rare",hours:400,rawGp:2000,saleGp:4000}),Object.freeze({bonus:3,rarity:"veryRare",hours:1000,rawGp:20000,saleGp:40000})]);
+const highRows=Object.freeze(weaponTiers.flatMap(t=>rows.map(x=>Object.freeze({...x,...t,id:"weapon-plus-"+t.bonus+"-"+x.slug+"|srd52",recipeId:"srd52.weapon-plus-"+t.bonus+"-"+x.slug,paidId:"srd52.paid-base.weapon-plus-"+t.bonus+"-"+x.slug,name:x.baseName+" +"+t.bonus}))));
+const highItems=Object.freeze(highRows.map(x=>Object.freeze({id:x.id,name:"+"+x.bonus+" "+x.english,source:"SRD52",page:253,type:x.type,rarity:x.rarity==="veryRare"?"very rare":x.rarity,attunement:false,attunementText:"",baseItem:x.slug+"|xphb",baseEquipmentId:"w:"+x.baseName,charges:null,bonusAc:null,bonusWeapon:"+"+x.bonus,bonusSpellAttack:null,bonusSpellSaveDc:null,sections:Object.freeze([Object.freeze({h:"",t:"Attacks made with this magic weapon gain +"+x.bonus+" to their attack and damage rolls."})])})));
+const highZh=Object.freeze(Object.fromEntries(highRows.map(x=>{const bodyZh="使用這把魔法武器進行攻擊時，攻擊檢定和傷害擲骰均獲得 +"+x.bonus+" 加值。";return [x.id,Object.freeze({nameZh:x.name,bodyZh,attunementTextZh:"不需同調",sectionsZh:Object.freeze([Object.freeze({h:"",t:bodyZh})])})]})));
+const api=Object.freeze({rows,find,supported,items,zh,armorRows,armorFind,armorItems,armorZh,weaponTiers,highRows,highItems,highZh});
 if(typeof module==="object"&&module.exports)module.exports=api;
-else{root.SRD52PlusOneWeapons=api;if(Array.isArray(root.ZIZI_5R_MAGIC_ITEMS))root.ZIZI_5R_MAGIC_ITEMS=Object.freeze([...root.ZIZI_5R_MAGIC_ITEMS,...items,...armorItems]);if(root.ZIZI_5R_MAGIC_ITEMS_ZH)root.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze({...root.ZIZI_5R_MAGIC_ITEMS_ZH,...zh,...armorZh})}
+else{root.SRD52PlusOneWeapons=api;if(Array.isArray(root.ZIZI_5R_MAGIC_ITEMS))root.ZIZI_5R_MAGIC_ITEMS=Object.freeze([...root.ZIZI_5R_MAGIC_ITEMS,...items,...armorItems,...highItems]);if(root.ZIZI_5R_MAGIC_ITEMS_ZH)root.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze({...root.ZIZI_5R_MAGIC_ITEMS_ZH,...zh,...armorZh,...highZh})}
 })(typeof window==="object"?window:globalThis);
