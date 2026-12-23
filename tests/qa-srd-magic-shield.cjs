@@ -22,7 +22,7 @@ for(const [bonus,rarity,hours,raw,sale] of tiers){
  const monk={...s,gear:{...s.gear,armor:""}};assert.equal(ac(monk,true,true),12);
  assert.equal(shop.equip(s,"a:盾牌"),false); // no two held shields
  assert(imp.setCopyDetails(s,itemId,0,{worn:false}).ok);assert.equal(s.gear.shield,false);assert.equal(ac(s),16);assert(shop.equip(s,"a:盾牌"));assert.equal(ac(s),18);assert.equal(imp.setCopyDetails(s,itemId,0,{worn:true}).ok,false);
- assert(shop.unequip(s,"a:盾牌"));assert(imp.setCopyDetails(s,itemId,0,{worn:true}).ok);assert(imp.remove(s,itemId));assert.equal(s.gear.shield,false);assert.equal(s.gear.armor,"鍊甲");assert.equal(s.gear.purchases["a:盾牌"],1);
+ assert(shop.unequip(s,"a:盾牌"));assert(imp.setCopyDetails(s,itemId,0,{worn:true}).ok);assert.equal(imp.remove(s,itemId),false);assert(imp.setCopyDetails(s,itemId,0,{worn:false}).ok);assert(imp.remove(s,itemId));assert.equal(s.gear.shield,false);assert.equal(s.gear.armor,"鍊甲");assert.equal(s.gear.purchases["a:盾牌"],1);
 }
 // Real ownership, one held copy, stale save and starting-grant checks.
 const sid="shield-plus-1|srd52",s={ruleset:"2024",cls:{n:"戰士"},gear:{armor:"鍊甲",shield:false,weapons:[],magicItems:[],purchases:{"a:盾牌":1}}};
@@ -36,4 +36,12 @@ const forged=JSON.parse(JSON.stringify(s));forged.gear.magicItemDetails[sid][1]=
 const unsupported={...s,dlcId:"wow-2026"};assert.equal(imp.equippedShield(unsupported),null);assert.equal(imp.weightSummary(unsupported).knownLb,0);
 assert(imp.setCopyDetails(s,sid,0,{worn:false}).ok);s.gear.shield=true;s.gear.classPackage24="戰士";s.gear.classPackage24Mode="A";s.gear.items="背包";s.gear.classGearGrant24={owner:"戰士",mode:"A",shieldSet:true,shieldBefore:false,items:"背包"};
 assert(imp.retainGrantedShield(s));assert(imp.retainGrantedShield(s));assert.equal(s.gear.items,"背包、備用護甲：盾牌");assert.equal(s.gear.classGearGrant24.items,"背包、備用護甲：盾牌");
+// Ordinary provenance: grant removal/re-equip never duplicates a shield, shop slots are separate.
+const g=s.gear;assert(imp.setOrdinaryShield(s,false));assert(imp.setOrdinaryShield(s,true));
+assert.equal(g.items,"背包");assert.equal(g.classGearGrant24.items,"背包");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),2); // one grant + one separately purchased
+assert(shop.equip(s,"a:盾牌"));assert.equal(g.shieldSource,"shop");assert(g.items.includes("備用護甲：盾牌"));
+g.purchases["a:鍊甲"]=1;assert(shop.equip(s,"a:鍊甲"));assert.equal(g.shopWorn,"a:鍊甲");assert.equal(g.shieldSource,"shop");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),2);
+delete g.purchases["a:盾牌"];shop.onRefund(s,{id:"a:盾牌",n:"盾牌"});assert.equal(g.shield,false);assert.equal(g.armor,"鍊甲");assert(imp.setOrdinaryShield(s,true));assert.equal(g.shieldSource,"grant");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),1);
+const old={ruleset:"2014",gear:{shield:true,magicItemDetails:{[sid]:[{worn:true}]},magicItems:[]}};imp.reconcileShield(old);assert.equal(old.gear.shield,true);
+const legacyShop={ruleset:"2024",gear:{shield:true,shopWorn:"a:盾牌",purchases:{"a:盾牌":1},magicItems:[],magicItemDetails:{[sid]:[{worn:"false"}]}}};shop.sync(legacyShop);imp.reconcileShield(legacyShop);assert.equal(legacyShop.gear.shield,true);assert.equal(legacyShop.gear.shieldSource,"shop");assert.equal(legacyShop.gear.shopWorn,"");
 console.log("PASS three source-bound magic shields, explicit GM tool choice, native held AC, ordinary shield separation");

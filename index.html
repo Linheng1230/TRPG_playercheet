@@ -1970,7 +1970,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/magic-weapons-plus-one-srd52.js?v=86e2707041f5189f"></script>
-<script src="assets/magic-item-import-5r.js?v=5742a206c88c813a"></script>
+<script src="assets/magic-item-import-5r.js?v=09715eb0588e5638"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1987,7 +1987,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/battle-familiar-5r.js?v=20261223"></script>
 <script src="assets/creature-import-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=c2d143e874029b28"></script>
+<script src="assets/shop-gear-link-5r.js?v=5a435cb0939ec2ce"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/play-status-rest-5r.js?v=884557af2044c915"></script>
 <script src="assets/play-status-undo-5r.js?v=36386e1b44c69ded"></script>
@@ -2009,7 +2009,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
-<script src="assets/class-starting-gear-2024.js?v=475b81e52edb68b8"></script>
+<script src="assets/class-starting-gear-2024.js?v=f67b68be48f00fef"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
@@ -5922,6 +5922,7 @@ function refundShopItem(id){
   if(!window.SpellMaterial5R?.removeMaterial(S.gear,item.materialKey,item.valueCp)){toast("找不到已購材料");return}
  }
  if(item.marketKind==="magic"){
+  if(window.MagicItemImport5R?.equippedShield(S)?.id===item.magicId){toast("請先卸下魔法盾牌，再退款");return}
   const held=window.MagicItemImport5R?.rows(S).find(r=>r.id===item.magicId)?.qty||0;
   if(held<1){toast("物品已消耗或移除，無法退款");return}
   if(!window.MagicItemImport5R?.remove(S,item.magicId)){toast("找不到已購物品");return}
@@ -6359,7 +6360,7 @@ function acInfo(){
  }
  /* 盾牌 */
  const monkNoShield=!a&&resolveUnarmored().noShield;
- if(g.shield&&!monkNoShield){
+ if(g.shield&&!monkNoShield&&(window.MagicItemImport5R?.shieldSource(S)!=="magic"||window.MagicItemImport5R?.equippedShield(S))){
    if(S.ruleset==="2024"&&!ap.盾牌){rows.push({l:"盾牌（未受訓）",v:0});notes.push("你未受過盾牌訓練，無法獲得盾牌 AC 加值")}
    else{total+=SHIELD.ac;rows.push({l:"盾牌",v:SHIELD.ac});const ms=window.MagicItemImport5R?.equippedShield(S);if(ms){total+=ms.bonus;rows.push({l:ms.name,v:ms.bonus})}if(!ap.盾牌)notes.push("你未受過盾牌訓練：涉及力量或敏捷的攻擊檢定、屬性檢定及豁免具有劣勢，且無法施放法術")}
  }
@@ -12817,7 +12818,7 @@ function renderFinal(){
    renderFinal();update();if(!hadMagic)autoSave();
  };
  const sc=$("shieldChk");
- if(sc)sc.onchange=()=>{const magic=window.MagicItemImport5R,hadMagic=!!magic?.equippedShield(S),before=JSON.parse(JSON.stringify(g));if(hadMagic&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();renderFinal();return}if(!sc.checked&&magic?.retainGrantedShield(S)===false){toast("起始盾牌持有紀錄待核對");renderFinal();return}if(!sc.checked)magic?.clearEquippedShield(S);g.shield=sc.checked;if(!sc.checked&&g.shopWorn==="a:盾牌")g.shopWorn="";if(hadMagic&&!saveCurrent(true)){S.gear=before;renderFinal();update();toast("盾牌存檔未完成，已恢復原本裝備");return}renderFinal();update();if(!hadMagic)autoSave()};
+ if(sc)sc.onchange=()=>{if(S.ruleset!=="2024"){g.shield=sc.checked;renderFinal();update();autoSave();return}const magic=window.MagicItemImport5R,before=JSON.parse(JSON.stringify(g));if(playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();renderFinal();return}if(magic?.setOrdinaryShield(S,sc.checked)===false){toast("盾牌持有來源或存放位置待核對，尚未變更");renderFinal();return}if(!saveCurrent(true)){S.gear=before;renderFinal();update();toast("盾牌存檔未完成，已恢復原本裝備");return}renderFinal();update()};
  const ma=$("miscAC"), ml=$("miscLabel");
  if(ma)ma.onchange=()=>{g.miscAC=parseInt(ma.value)||0;renderFinal();update();autoSave()};
  if(ml)ml.oninput=()=>{g.miscLabel=ml.value;autoSave()};

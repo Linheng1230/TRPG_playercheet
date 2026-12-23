@@ -112,7 +112,7 @@ function addClassGear24(mode){
   if(!g.armor){g.armor=option.armor;armorSet=option.armor}
   else if(g.armor!==option.armor)extra=[extra,"備用護甲："+option.armor].filter(Boolean).join("、");
  }
- if(option.shield)g.shield=true;
+ if(option.shield){if(g.shield)extra=[extra,"備用護甲：盾牌"].filter(Boolean).join("、");else{g.shield=true;g.shieldSource="grant"}}
  const weaponGrant=(option.weapons||[]).filter(n=>WEAPONS.some(w=>w[1]===n));
  weaponGrant.forEach(n=>g.weapons.push(n));
  if(extra)g.items=[g.items,extra].filter(Boolean).join("、");
@@ -145,7 +145,7 @@ function rollbackStartingGear24(kind){
  g.items=orig.join("、");g.weapons=probe;
  setMoneyCp(moneyCp()-cp);
  if(grant.armorSet&&g.armor===grant.armorSet)g.armor=grant.armorBefore||"";
- if(grant.shieldSet&&!grant.shieldBefore&&!(g.purchases||{})["a:盾牌"])g.shield=false;
+ if(grant.shieldSet&&(globalThis.MagicItemImport5R?.shieldSource(S)==="grant"||!grant.shieldBefore&&!g.shieldSource&&!(g.purchases||{})["a:盾牌"])){g.shield=false;g.shieldSource=""}
  delete g[pkgKey];delete g[modeKey];delete g[grantKey];delete g.startingGearFinal24;
  return true;
 }
