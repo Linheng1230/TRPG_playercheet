@@ -2003,7 +2003,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
 <script src="assets/house-rules-p0-5r.js?v=bdd0952e9ebe6606"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
-<script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
+<script src="assets/shared-dice-ui.js?v=20261223-au-rthw-recharge-v1"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
@@ -3815,6 +3815,47 @@ function classChoiceVariantPreview2024(name,sub,key,options=[]){
 }
 const FR_BLADE_SKILLS=Object.freeze(["雜技","運動","表演","說服"]);
 const FR_SCION=Object.freeze({"班恩":{res:"心靈",en:"Minor Illusion"},"巴爾":{res:"毒素",en:"Blade Ward"},"米爾寇":{res:"黯蝕",en:"Chill Touch"}});
+// AU/RTHW 僅接入官方公開確認的數量與資源規則；位置、召喚與死亡豁免判定仍由DM結算。
+function expansionRechargeRule2024(id){
+ const rules={"au-conjurer-transpose":{at:6,min:3,label:"善意傳送"},"au-conjurer-double":{at:14,min:5,label:"雙重召喚"}};
+ const rule=Object.hasOwn(rules,id)?rules[id]:null;
+ return rule&&S.subConfirmed===true&&frSubclass("法師","咒法系",rule.at)?rule:null;
+}
+function expansionRecharge2024(id,slotKey){
+ const rule=expansionRechargeRule2024(id);if(!rule||!S.play?.res||!S.slotsUsed)return false;
+ const k=frKey("法師","咒法系",id),r=classResources().find(x=>x.k===k);
+ const used=S.play.res[k],slot=playStatusSlots().find(x=>x.key===slotKey&&x.key!=="pact"&&x.level>=rule.min);
+ const spent=slot?(S.slotsUsed[slot.key]??0):null;
+ if(!r||!Number.isSafeInteger(used)||used<1||used>r.max||!slot||!Number.isSafeInteger(spent)||spent<0||spent>=slot.max)return false;
+ S.slotsUsed[slot.key]=spent+1;S.play.res[k]=used-1;return true;
+}
+function phantomSoulHeld2024(){
+ if(S.subConfirmed!==true||!frSubclass("遊蕩者","鬼魅",9))return null;
+ const k=frKey("遊蕩者","鬼魅","rthw-phantom-soul-trinkets"),max=S.level>=17?4:S.level>=13?3:2;
+ const prior=S.play?.resMax?.[k],used=S.play?.res?.[k]??0;
+ if(prior==null&&used===0)return {k,max,held:2};
+ if(![2,3,4].includes(prior)||!Number.isSafeInteger(used)||used<0||used>prior)return null;
+ return {k,max,held:Math.min(max,prior-used)};
+}
+function expansionDiceMode2024(name,mode){
+ const souls=phantomSoulHeld2024();
+ return souls?.held>0&&["體質豁免","死亡豁免"].includes(name)?(mode==="dis"?"normal":"adv"):mode;
+}
+function phantomInitiative2024(){
+ const souls=phantomSoulHeld2024();
+ if(!souls||S.level<17||souls.held!==0||!S.play?.res||!S.play?.resMax)return false;
+ S.play.resMax[souls.k]=souls.max;S.play.res[souls.k]=souls.max-1;return true;
+}
+function expansionDiceAfterRoll2024(name){
+ if(name!=="先攻"||S.level<17||phantomSoulHeld2024()?.held!==0)return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
+ const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S),maxHP=hpTotal();
+ if(!S.id||maxHP==null||!undo||!confirm("本次先攻是新戰鬥，且目前沒有靈魂信物？確認後取得1枚。"))return;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ if(!phantomInitiative2024())return;
+ if(!undo.record(S,"鬼魅：先攻獲得1枚靈魂信物",before,maxHP)||!saveCurrent(true)){S.play=previous;renderPlayStatusTab();toast("未保存靈魂信物，擲骰仍有效");return;}
+ renderPlayStatusTab();toast("先攻：獲得1枚靈魂信物");
+}
 function frSubclass(cls,sub,at=3){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&S.cls?.n===cls&&S.level>=at&&activeCoreSubclass2024(cls)?.n===sub}
 const FR_BANNERET_LANGUAGES=Object.freeze(["阿格拉隆語（Aglarondan）","阿爾澤多語（Alzhedo）","博希語（Bothii）","切森塔語（Chessentan）","瓊達斯語（Chondathan）","達馬拉語（Damaran）","伊路斯坎語（Illuskan）","蘭坦語（Lantanese）","米達尼語（Midani）","穆爾霍蘭德語（Mulhorandi）","耐色瑞爾語（Netherese）","拉希曼語（Rashemi）","瑞格德語（Reghedjic）","塞斯佩克語（Sespech）","塞爾語（Thayan）","圖米什語（Turmic）","恩瑟語（Untheric）"]);
 function banneretActive(at=3){return frSubclass("戰士","旗手",at)}
@@ -6423,7 +6464,7 @@ const S={
  level:1,sub:null,wowClassId:null,wowSpecializationId:null,classConfirmed:false,subConfirmed:false,speciesChoicesConfirmed:false,featConfirmed:{},boonConfirmed:false,classLevels:{},classSubs:{},spellByClass:{},asiByClass:{},startGear14:{},classChoices14:{},classChoices2024:{},bgChoices14:{},bgChoice2024:{tool:""},originFeatChoices:{},languageChoices:{},languageLocks:{},hpMode:"avg",hpRolls:{},hpRollsByClass:{},asi:{},boon:"",houseBoonLifeNoAsi:false,boonChoices:{energy:[],skill:""},mastery:new Set(),style:"",styleCantrips2024:[],boonAb:"",primalSkill:"",primalSkillConfirmed:false,cantrips:new Set(),spellbook:new Set(),prepared:new Set(),customSpells:[],slotsUsed:{},metamagic:new Set(),featSpells:{},invocations:new Set(),expertise:new Set(),divineOrder:"",primalOrder:"",blessed:"",efury:"",showAC:false,portrait:"",spChoices:{},gear:{armor:"",unarmored:"auto",shield:false,weapons:[],magicItems:[],magicAttuned:[],shopLedger:[],shopOrders:[],shopHistory:[],shopMounts:[],materials:{},materialLog:[],shopEquipped:{},shopWorn:"",miscAC:0,miscLabel:"",items:"",gold:{pp:0,gp:0,sp:0,cp:0}},id:null,play:{hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:""},bio:{look:"",traits:"",story:"",allies:"",notes:""},
  familiar:null,creatureLibrary:{wildShape:[],summons:[],mounts:[]},step:0
 };
-window.CreatorDiceUI?.setContext(()=>S);
+window.CreatorDiceUI?.setContext(()=>S,{resolveD20Mode:expansionDiceMode2024,afterD20:expansionDiceAfterRoll2024});
 // Only a fresh creator session may shorten this optional navigation.
 let freshGuidedCharacterId=null;
 let pendingSubclass=null;
@@ -9842,7 +9883,9 @@ function playStatusClassLimitedUseGrants2024(){
    const prior=S.play.resMax[key];
    if(prior!==max){const held=Number.isInteger(prior)?Math.max(0,Math.min(prior,prior-(S.play.res[key]||0))):2;S.play.res[key]=max-Math.min(max,held);S.play.resMax[key]=max;}
   }
-  return {k:key,label,max,effect,recovery,rule,rest:effectiveRest,...(kind==="phantom-trinkets"?{fixedMax:true}:{})};
+  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double"].includes(id);
+  if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
+  return {k:key,label,max,effect,recovery,rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{})};
  });
 }
 
@@ -10384,7 +10427,13 @@ function renderPlayStatusTab(){
   return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div></div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
- const resHTML=resources.map(x=>`<div class="ps-resource-entry" data-ps-resource="${safe(x.k)}">${counter("res",x.k,x.label,pl.resMax[x.k]??x.max,pl.res[x.k]||0,x)}</div>`).join("")
+ const rechargeHTML=x=>{
+  const id=["au-conjurer-transpose","au-conjurer-double"].find(id=>x.k===frKey("法師","咒法系",id)),rule=expansionRechargeRule2024(id);
+  if(!rule)return "";
+  const available=slots.filter(s=>s.key!=="pact"&&s.level>=rule.min&&(S.slotsUsed[s.key]??0)<s.max);
+  return `<div class="ps-counter-help"><label>花費法術位恢復一次<select data-au-recharge-slot><option value="">選擇環階</option>${available.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-recharge" data-ps-key="${safe(id)}" ${!available.length||!(pl.res[x.k]>0)?"disabled":""}>確認恢復一次</button></div>`;
+ };
+ const resHTML=resources.map(x=>`<div class="ps-resource-entry" data-ps-resource="${safe(x.k)}">${counter("res",x.k,x.label,x.fixedMax?x.max:(pl.resMax[x.k]??x.max),pl.res[x.k]||0,x)}${rechargeHTML(x)}</div>`).join("")
   +pl.custom.map((x,i)=>counter("custom",String(i),x.n+"（"+({short:"短休恢復",long:"長休恢復",manual:"手動恢復"}[x.rest||"manual"]||"手動恢復")+"）",x.max,x.used)).join("");
  const speciesHTML=speciesSpells.length?'<div class="ps-line"><b>物種／種族免費施法</b></div>'+
   speciesSpells.map(x=>'<div class="ps-resource-entry" data-ps-resource="'+safe(x.k)+'">'+counter("res",x.k,x.label,x.fixedMax?x.max:(pl.resMax[x.k]??x.max),pl.res[x.k]||0,x)+'</div>').join(""):"";
@@ -10473,7 +10522,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    ${window.MagicItemImport5R?.playPotionHTML?.(S)||""}${window.MagicItemImport5R?.playScrollHTML?.(S)||""}
   </section>
   ${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?"<div id=\"wowPandarenOriginalRun\" class=\"ps-line\"><b>震掌 · 條件檢查</b><div><label><input type=\"checkbox\" data-wow-panda-check=\"0\">自身回合</label> <label><input type=\"checkbox\" data-wow-panda-check=\"1\">近戰攻擊命中</label> <label><input type=\"checkbox\" data-wow-panda-check=\"2\">目標是生物</label> <label><input type=\"checkbox\" data-wow-panda-check=\"3\">移動涉及同一目標</label> <label><input type=\"checkbox\" data-wow-panda-check=\"4\">仍在該回合內</label> <button type=\"button\" data-ps-action=\"wow-pandaren-quake\">檢查</button><span id=\"wowPandarenQuakeResult\" role=\"status\"></span></div></div>":""}
-  <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
+  <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${phantomSoulHeld2024()?.held>0?'<p>持有靈魂信物：體質與死亡豁免有優勢（劣勢抵銷）。</p>':""}${pl.hp===0&&phantomSoulHeld2024()!=null?'<div class="ps-line">'+creatorDiceD20(affectedD20(saveAura()+(window.MagicItemImport5R?.protectionModifiers(S)?.saves||0)),"死亡豁免","擲死亡豁免")+'<small>依骰面與加值手動記錄成功或失敗；自然1記兩次失敗、自然20恢復1 HP。</small></div>':""}${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
   <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${frSubclassPlayHTML()}${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${heroicHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
@@ -10657,6 +10706,12 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   if(action.startsWith("wow-basic-")||action==="wow-origin-hide"){const r=wowOriginBasicAction5R(action,root,maxHP);if(!r){toast("條件未確認、數值無效或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();}if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action.startsWith("wow-pulse-")||action.startsWith("wow-embrace-")){const r=wowOriginSpellEffectAction5R(action,root);if(!r){toast("條件未確認、數值無效或資源不足");return;}undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action==="wow-heroic-presence"){const h=wowHeroicPresenceResource5R(),g=root.querySelector("#wowHeroicSpell")?.value;if(!h||h.used!==0||pl.insp||root.querySelector("#wowHeroicConfirmed")?.checked!==true||!wowOriginCoreSpellGrants5R().some(x=>x.wowOriginGrantKey===g))return;pl.insp=true;pl.res[h.k]=1;undo?.record(S,"英雄氣概",before,maxHP);renderPlayStatusTab();autoSave();return;}
+  if(action==="au-recharge"){
+   const id=b.dataset.psKey,rule=expansionRechargeRule2024(id),slot=b.closest(".ps-resource-entry")?.querySelector("[data-au-recharge-slot]")?.value;
+   const priorPlay=JSON.parse(JSON.stringify(S.play)),priorSlots=JSON.parse(JSON.stringify(S.slotsUsed));
+   if(!rule||!undo||!expansionRecharge2024(id,slot)){toast("請確認已消耗次數及可用法術位");return;}
+   const msg=rule.label+"：已花費法術位恢復一次";if(!undo.record(S,msg,before,maxHP)||!saveCurrent(true)){S.play=priorPlay;S.slotsUsed=priorSlots;renderPlayStatusTab();toast("未保存恢復紀錄，法術位與次數均未變更");return;}renderPlayStatusTab();toast(msg);return;
+  }
   if(action.startsWith("fr-")){
    const res=classResources(),used=k=>pl.res[k]||0,room=k=>used(k)<(res.find(x=>x.k===k)?.max||0);let msg="";
    const rk=(cls,sub,id)=>frKey(cls,sub,id),confirmed=k=>!!root.querySelector("["+k+"]")?.checked,roll=(expr,label)=>window.CreatorDiceUI?.roll(expr,label,"damage",false);
