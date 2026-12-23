@@ -141,7 +141,7 @@ assert.ok(inline.nodes.some(x=>x.id==="wowDlcCatalogButton"),"waiting state can 
 // Lv3 specialization gate lives in the confirm handler and save restore, not only rendering.
 assert.match(html,/if\(pcLevel<subLevel\(\)\)\{toast\("升至 "/);
 assert.match(html,/提前專精已移除，未給予專精能力/);
-assert.match(html,/sub\.wowLabel\|\|bilingualProperTitle5R\("subclasses",sub\.n/);
+assert.match(html,/sub\.wowLabel\|\|bilingualProperTitle5R\("subclasses",sub,cls\)/);
 assert.match(html,/id="houseRulesEntry"/);
 assert.match(html,/function chooseHouseRules5R\(/);
 console.log("PASS wow-dlc-entry: real four-mode choices, signed local private importer and authorized Cloud path");
