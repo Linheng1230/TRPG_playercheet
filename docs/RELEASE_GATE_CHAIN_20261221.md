@@ -267,3 +267,31 @@ CI log 無法由 connector 讀取，緊急先回退 browser 組至上次 CI 全�
 串接器改為跑完全部再彙總失敗清單（仍任一失敗擋部署），下次 CI
 可一次看到所有紅燈。被移除 155 支須逐支以 CI 環境條件查明後
 分批納入，不得整批加回。
+
+## 2026-12-23 回退後第一小批加回（browser 組 68→84）
+
+62 檔批（main `c610af8d`）後盤點：browser 組現行 68 支（回退 60＋
+SRD 製作 8＋子職業 1 等新增），被回退 155 支中第一小批 16 支加回：
+paladin-smite-free-resource、creator-spell-compact-browser、
+single-row-main-nav、five-entry-navigation、native-session-browser、
+feat-house-edition-separation、species-free-casts-play-status、
+module-smoke、feature-no-overrides、spell-schools-2024、
+spell-components-2024、spell-bilingual-names、
+subclass-spell-exact-parity、feat-reference-import、shopping、
+class-grants-2024。篩選條件：env-aware（QA_BASE/QA_URL）、無下載
+檔名斷言、無截圖、無 live 站依賴；本機以 `CI=1`＋Playwright
+Chromium（對齊 CI 無 Google Chrome）逐支實跑。
+
+逐支查明紅燈 4 類：(1) five-entry 寫死
+`QA_CHROME_CHANNEL||"chrome"` 在 CI 無 Chrome 必紅，改 win32
+條件式（同既有 98 支正規化寫法）；paladin/creator-compact/
+species-free 為 `CI?undefined:"chrome"`，CI 安全、本機需 CI=1
+才跑得動。(2) spell-schools 期望停在 391 法術學派計數，更新為
+443（PHB 391＋擴充 52，學派合計與聯集 103 逐項核對）。
+(3) feat-house life 期望 31 落後，現行 PHB 23＋擴充 life 14=37。
+(4) subclass-spell parity 把選擇器型授予（死靈師/變化師法術書
+自選）與無固定表（空洞守望者）列入固定法術表期望，移除該 3
+項並註明，固定表 10 子職業逐項比對不變。
+
+其餘 139 支仍在閘門外，維持逐支查明、小批加回、CI 實跑驗證；
+本批 16 支 CI 結果待上傳後確認，未確認前不宣稱 CI 全綠。

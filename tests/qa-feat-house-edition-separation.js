@@ -50,11 +50,11 @@ for(const width of [1440,390]){
  assert((await link.textContent()).includes("第三方"));
  assert.equal(await link.getAttribute("rel"),"noopener noreferrer");
  await page.locator('[data-gf-purpose="life"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),31,"PHB life23 + expansion life8");
+ assert.equal(await page.locator('tr[data-gfeat-id]').count(),37,"PHB life23 + expansion life14");
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),32,"53-21 已核准 Doki（#230 正確名單、原來源 life lane）");
  assert.equal(await page.locator('tr[data-gfeat-id="lucky"]').count(),1,"exploration/social grouping into life");
  await page.locator('[data-gf-purpose="combat"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),115,"PHB combat42 + expansion combat73（含WoW5）");
+ assert.equal(await page.locator('tr[data-gfeat-id]').count(),120,"PHB combat42 + expansion combat78（含WoW5）");
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),72,"77-5 已核准 Doki（#230 正確名單、原來源 combat lane）");
  assert.equal(await page.locator('tr[data-gfeat-id="lucky"]').count(),0);
  await page.locator('[data-gfeat-edition="official"]').click();
