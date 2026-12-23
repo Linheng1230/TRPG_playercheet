@@ -86,7 +86,7 @@ function equip(s,id){
   const count=Number(g.shopEquipped[id]||0);if(count>=qty(s,id))return false;
   g.weapons.push(weapon);g.shopEquipped[id]=count+1;return true;
  }
- if(id==="a:盾牌"){const magic=window.MagicItemImport5R;if(magic?.equippedShield(s)||g.shield&&magic?.shieldSource(s)==="manual"||magic?.retainGrantedShield(s)===false)return false;const d=g.ordinaryInventoryDetails?.["buy:a:盾牌"];if(d&&!d.invalidated&&d.bagIndex!==null&&d.bagIndex!==undefined)return false;g.shield=true;g.shieldSource="shop";if(g.shopWorn===id)g.shopWorn="";magic?.reconcileOrdinaryDetails(s);return true}
+ if(id==="a:盾牌"){const magic=window.MagicItemImport5R;const d=g.ordinaryInventoryDetails?.["buy:a:盾牌"];if(d&&!d.invalidated&&d.bagIndex!==null&&d.bagIndex!==undefined)return false;if(magic?.equippedShield(s)||g.shield&&magic?.shieldSource(s)==="manual"||magic?.retainGrantedShield(s)===false)return false;g.shield=true;g.shieldSource="shop";if(g.shopWorn===id)g.shopWorn="";magic?.reconcileOrdinaryDetails(s);return true}
  if(id.startsWith("a:")){if(window.MagicItemImport5R?.retainGrantedArmor(s,id.slice(2))===false)return false;window.MagicItemImport5R?.clearEquippedArmor(s);g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
  return false;
 }

@@ -39,6 +39,11 @@ assert(imp.retainGrantedShield(s));assert(imp.retainGrantedShield(s));assert.equ
 // Ordinary provenance: grant removal/re-equip never duplicates a shield, shop slots are separate.
 const g=s.gear;assert(imp.setOrdinaryShield(s,false));assert(imp.setOrdinaryShield(s,true));
 assert.equal(g.items,"背包");assert.equal(g.classGearGrant24.items,"背包");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),2); // one grant + one separately purchased
+// Failed equipping a shield stowed in an extradimensional bag must not duplicate the grant.
+g.ordinaryInventoryDetails={"buy:a:盾牌":{bagIndex:0}};
+const heldBefore={items:g.items,grantItems:g.classGearGrant24.items,shield:g.shield,source:g.shieldSource};
+assert.equal(shop.equip(s,"a:盾牌"),false);assert.deepEqual({items:g.items,grantItems:g.classGearGrant24.items,shield:g.shield,source:g.shieldSource},heldBefore);
+delete g.ordinaryInventoryDetails;
 assert(shop.equip(s,"a:盾牌"));assert.equal(g.shieldSource,"shop");assert(g.items.includes("備用護甲：盾牌"));
 g.purchases["a:鍊甲"]=1;assert(shop.equip(s,"a:鍊甲"));assert.equal(g.shopWorn,"a:鍊甲");assert.equal(g.shieldSource,"shop");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),2);
 delete g.purchases["a:盾牌"];shop.onRefund(s,{id:"a:盾牌",n:"盾牌"});assert.equal(g.shield,false);assert.equal(g.armor,"鍊甲");assert(imp.setOrdinaryShield(s,true));assert.equal(g.shieldSource,"grant");assert.equal(imp.normalWeightSummary(s).rows.filter(r=>r.name==="盾牌").reduce((n,r)=>n+r.qty,0),1);
