@@ -190,6 +190,35 @@ const CLASS_FOCUS = Object.freeze({
   }
   const missingText = result => result.missing.map(m => "缺「" + m.label + "」：需要 " + m.needText + "，目前 " + m.haveText).join("；");
 
+  function deductConfirmedMaterial(draft, spell, req) {
+    let deducted = null;
+    if (req.kind === "coins" && req.consumed) {
+      if (copperPieces(draft) < req.costCp) throw Error("銅幣不足");
+      draft.gold.cp -= req.costCp;
+      deducted = { kind: "coins", label: req.label, cp: req.costCp };
+    } else if (req.kind === "priced" && req.consumed) {
+      const held = check({ gear: draft }, spell).held;
+      if (!held) throw Error("材料不足");
+      if (held.fromGear) {
+        draft.purchases[held.fromGear]--;
+        if (!draft.purchases[held.fromGear]) delete draft.purchases[held.fromGear];
+      } else if (!removeMaterial(draft, req.key, held.valueCp)) throw Error("材料不足");
+      deducted = { kind: "material", label: reqLabel(req), key: req.key, valueCp: held.valueCp };
+    }
+    return deducted;
+  }
+
+  // A confirmed scribing supply plan never records a spell cast or consumes a slot.
+  // Only priced single-material and coin cases are eligible for this atomic path.
+  function planScribingMaterial(gear, spell, confirmed) {
+    if (!gear || confirmed !== true) return {ok:false,reason:"scribe-material-confirmation-required"};
+    const result=check({gear},spell),req=result.req;
+    if (!["priced","coins"].includes(req.kind)||req.manual||!result.ok) return {ok:false,reason:"scribe-component-required"};
+    const draft=JSON.parse(JSON.stringify(gear));normalize(draft);
+    try {const deducted=deductConfirmedMaterial(draft,spell,req);return {ok:true,gear:draft,deducted};}
+    catch (_) {return {ok:false,reason:"scribe-component-required"};}
+  }
+
   /* Atomic confirmed cast. opts: {castId, confirmed, failBeforeCommit}.
      Only a confirmed, fully supplied cast mutates state, exactly once per
      castId. The deduction and its log entry commit together or not at all. */
@@ -211,19 +240,7 @@ const CLASS_FOCUS = Object.freeze({
     normalize(draft);
     let deducted = null;
     try {
-      if (req.kind === "coins" && req.consumed) {
-        if (copperPieces(draft) < req.costCp) throw Error("銅幣不足");
-        draft.gold.cp -= req.costCp;
-        deducted = { kind: "coins", label: req.label, cp: req.costCp };
-      } else if (req.kind === "priced" && req.consumed) {
-        const held = check({ gear: draft }, spell).held;
-        if (!held) throw Error("材料不足");
-        if (held.fromGear) {
-          draft.purchases[held.fromGear]--;
-          if (!draft.purchases[held.fromGear]) delete draft.purchases[held.fromGear];
-        } else if (!removeMaterial(draft, req.key, held.valueCp)) throw Error("材料不足");
-        deducted = { kind: "material", label: reqLabel(req), key: req.key, valueCp: held.valueCp };
-      }
+      deducted=deductConfirmedMaterial(draft,spell,req);
       draft.materialLog = [...draft.materialLog,
         { castId, spellId: req.spellId, name: req.name, at: new Date().toISOString(), deducted }].slice(-LOG_CAP);
       if (typeof opts.failBeforeCommit === "function") opts.failBeforeCommit();
@@ -297,6 +314,6 @@ const CLASS_FOCUS = Object.freeze({
       '<button type="button" data-material-cast="' + esc(spellId) + '">確認施放並處理材料</button>' +
       "<p>確認施放成功後才扣除消耗型材料；取消或材料不足不扣。法術位仍在原有計數器記錄。</p></div>";
   }
-  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, catalog, readiness,
+  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, planScribingMaterial, catalog, readiness,
     addMaterial, removeMaterial, findStock, stockRows, normalize, shopHTML, deckHTML, missingText, coinText });
 });
