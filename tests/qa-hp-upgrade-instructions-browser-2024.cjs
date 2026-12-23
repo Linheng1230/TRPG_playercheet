@@ -1,0 +1,27 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
+const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
+const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html?view=creator",b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:["--no-sandbox"]}:{})});
+try{for(const width of [390,1440]){
+ const c=await b.newContext({viewport:{width,height:900}}),p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());p.setDefaultTimeout(30000);await p.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+ await p.goto(url,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof renderLevel==="function"&&!!window.HouseRulesP0);
+ const fixture=async house=>p.evaluate(house=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="戰士");S.classConfirmed=true;S.level=house?5:4;S.classLevels={"戰士":S.level};S.sp=SPECIES.find(x=>x.n==="人類");S.bg=BACKGROUNDS.find(x=>x.n==="農夫");S.method="array";for(const a of ABILITIES)S.base[a.k]=a.k==="con"?14:10;S.hpMode=house?"avg":"roll";if(house)S.houseP0={profile:HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};if(!saveCurrent(true))throw Error("fixture save");go(5);renderLevel();return {hp:hpTotal(),cm:mod(finalScore("con")),hd:S.cls.hd,level:S.level}},house);
+ let state=await fixture(false);
+ assert.match(await p.locator("#hp-roll-instruction-5r").innerText(),/原始數字.*不要加 1 或體質/);
+ assert.equal(await p.locator(".hp-roll-inputs5r .hlab").count(),3);
+ const raw=p.locator('[data-hplv="2"]');await raw.fill("3");await raw.dispatchEvent("change");
+ assert.equal(await p.evaluate(()=>+S.hpRolls[2]),3);
+ assert.equal(await p.evaluate(()=>hpTotal()),state.hd+state.cm+Math.max(1,3+state.cm)+2*Math.max(1,Math.floor(state.hd/2)+1+state.cm)+2*state.level);
+ assert.equal(await p.locator(".hp-roll-inputs5r").evaluate(e=>e.scrollWidth>e.clientWidth+2),false);
+ state=await fixture(true);
+ const panel=p.locator("[data-house-hp-panel]");assert.match(await panel.innerText(),/固定值不另加 1.*Lv5 起不追加/);
+ await panel.locator('[data-house-hp-custom="2"] summary').click();const form=panel.locator('[data-house-hp-form="2"]');assert.match(await form.innerText(),/原始骰面.*不要先加 1 或體質/);
+ await form.locator('[name="first"]').fill("3");await form.locator('[name="first"]').dispatchEvent("input");assert(await form.locator('[name="extra"]').isVisible());await form.locator('[name="extra"]').fill("5");await form.locator('button[type="submit"]').click();
+ assert.deepEqual(await p.evaluate(()=>S.houseP0.hp[2].roll),{first:[3],extra:[5]});assert.equal(await p.evaluate(()=>HouseRulesP0.resolveHpEntry(S.cls.hd,2,S.houseP0.hp[2])),6);
+ await panel.locator('[data-house-hp-fixed="3"]').click();assert.equal(await p.evaluate(()=>HouseRulesP0.resolveHpEntry(S.cls.hd,3,S.houseP0.hp[3])),6);
+ await panel.locator('[data-house-hp-custom="5"] summary').click();const fifth=panel.locator('[data-house-hp-form="5"]');assert.equal(await fifth.locator('[name="extra"]').count(),0);await fifth.locator('[name="first"]').fill("2");await fifth.locator('button[type="submit"]').click();
+ assert.equal(await p.evaluate(()=>HouseRulesP0.resolveHpEntry(S.cls.hd,5,S.houseP0.hp[5])),3);
+ assert.equal(await p.evaluate(()=>{loadChar(S.id);return HouseRulesP0.resolveHpEntry(S.cls.hd,5,S.houseP0.hp[5])}),3);
+ assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"raw HP inputs, paired labels, house first/extra/fixed/Lv5, actual persisted rolls");
+}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
