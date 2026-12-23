@@ -71,7 +71,7 @@ function prFilterButtons(group,label,choices,current){
 // localized source, source page and official quote (never mutate inventory).
 function prMagicItemRulesHTML(x){
  var z=prItemZh(x),price=window.ShopMarket5R?.quote(x);
- return '<div class="pr-kv">參考價：'+prEsc(price?.label||"DM 核價")+'（'+prEsc(price?.reason||"由 DM 核價")+'）</div><div class="pr-kv">來源：2024 地下城主指南'+(x.page?'，第 '+x.page+' 頁':'')+'</div>'+
+ return '<div class="pr-kv">參考價：'+prEsc(price?.label||"DM 核價")+'（'+prEsc(price?.reason||"由 DM 核價")+'）</div><div class="pr-kv">來源：'+(x.source==="SRD52"?"5R 官方 SRD 5.2.1":"2024 地下城主指南")+(x.page?'，第 '+x.page+' 頁':'')+'</div>'+
  (z.attunementTextZh?'<div class="pr-kv">同調：'+prEsc(z.attunementTextZh)+'</div>':'')+
  (z.sectionsZh?.length?prSectionsZh(z.sectionsZh):'<div class="pr-rule">尚無完整繁中規則，請查閱原書。</div>');
 }
@@ -81,12 +81,12 @@ function prMagicItemPopoverHTML(id){
  return '<div class="ft-tip-head">'+prName(z.nameZh,x.name)+'</div><div class="ft-tip-body"><p class="ft-rule-key">'+prEsc(meta)+'</p>'+prMagicItemRulesHTML(x)+'</div>';
 }
 function renderMagicItemRef(){
- var a=window.ZIZI_5R_MAGIC_ITEMS||[],q=itemRefState.q.trim().toLowerCase();
+ var a=(window.ZIZI_5R_MAGIC_ITEMS||[]).filter(x=>!window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons.supported(S)),q=itemRefState.q.trim().toLowerCase();
  var rows=a.filter(function(x){var z=prItemZh(x),blob=(x.name+" "+(z.nameZh||"")+" "+(z.bodyZh||"")+" "+x.type).toLowerCase();return (!q||blob.includes(q))&&(itemRefState.rarity==="all"||x.rarity===itemRefState.rarity)&&(itemRefState.attune==="all"||(itemRefState.attune==="yes")===!!x.attunement)});
  var rarityOrder=["common","uncommon","rare","very rare","legendary","artifact"];var present=new Set(a.map(function(x){return x.rarity}).filter(Boolean));var rar=rarityOrder.filter(function(v){return present.has(v)});
  var tools='<div class="pr-tools"><input id="itemRefQ" placeholder="搜尋魔法物品中文或英文名稱…" value="'+prEsc(itemRefState.q)+'">'+prFilterButtons("rarity","稀有度",[["all","全部"]].concat(rar.map(function(v){return [v,PR_RARITY[v]||v]})),itemRefState.rarity)+prFilterButtons("attune","同調",[["all","全部"],["yes","需要同調"],["no","不需同調"]],itemRefState.attune)+'</div>';
  var cards=rows.map(function(x){var z=prItemZh(x),price=window.ShopMarket5R?.quote(x);return '<div class="pr-magic-card-row"><details class="pr-card item-card"><summary><span class="pr-name">'+prName(z.nameZh,x.name)+'</span><span class="pr-meta">'+prEsc(PR_RARITY[x.rarity]||"魔法物品")+' · '+prEsc(PR_ITEM_TYPE[x.type]||"魔法物品")+(x.attunement?' · 需要同調':'')+'</span><span class="pr-meta" data-pr-price="'+prEsc(x.id)+'">參考價 '+prEsc(price?.label||"DM 核價")+'</span></summary><div class="pr-body">'+prMagicItemRulesHTML(x)+'</div></details><div class="pr-magic-action">'+(window.MagicItemImport5R?.actionHTML(S,x)||"")+'<button type="button" class="pr-magic-add" data-market-shop="'+prEsc(x.name)+'">查看購買條件</button>'+'</div></div>'}).join("");
- return '<div class="pr-panel">'+tools+'<div class="pr-note">2024 地下城主指南魔法物品：'+rows.length+' / '+a.length+'。名稱保留繁中＋English；其餘顯示採繁體中文。</div><div class="pr-list">'+cards+'</div></div>';
+ return '<div class="pr-panel">'+tools+'<div class="pr-note">2024 地下城主指南與 5R SRD 魔法物品：'+rows.length+' / '+a.length+'。名稱保留繁中＋English；其餘顯示採繁體中文。</div><div class="pr-list">'+cards+'</div></div>';
 }
 function renderCreatureRef(){
  var a=window.ZIZI_5R_CREATURES||[],q=creatureRefState.q.trim().toLowerCase(),m=creatureRefState.mode;

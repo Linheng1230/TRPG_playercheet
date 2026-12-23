@@ -111,15 +111,15 @@ function quote(x){
  const key=x.baseItem?String(x.baseItem).split("|")[0].toLowerCase():fixedEquipmentBases[id]||(/^staff-of-|^enspelled-staff-/.test(id)?"quarterstaff":"");
  const reason="稀有度參考價"+(consumable?" · 消耗品半價":"");
  if(key){
-  const extra=basePrice(key);
+  const extra=window.SRD52PlusOneWeapons?.find(x.id)?.baseCp??basePrice(key);
   if(!Number.isSafeInteger(extra)||extra<0)return {cp:null,label:formatCp(value)+"＋基底裝備價",reason:"基底物品價需由 DM 確認"};
   const cp=value+extra;return {cp,label:formatCp(cp),reason:reason+" · 含基底裝備 "+formatCp(extra)};
  }
  if(x.type==="INS"||["instrument-of-illusions","instrument-of-scribing"].includes(id))return {cp:null,label:formatCp(value)+"＋所選樂器價",reason:"樂器種類／基底價需由 DM 確認"};
  return {cp:value,label:formatCp(value),reason};
 }
-function magic(){
- return (window.ZIZI_5R_MAGIC_ITEMS||[]).map(x=>{
+function magic(s){
+ return (window.ZIZI_5R_MAGIC_ITEMS||[]).filter(x=>!s||!window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons.supported(s)).map(x=>{
   const z=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[x.id]||{},p=quote(x);
   return {id:"magic:"+x.id,magicId:x.id,en:x.name,n:(z.nameZh||x.name)+"｜"+x.name,
    cp:p.cp,priceLabel:p.label,cat:"魔法物品",marketKind:"magic",minimum:minMagic[x.rarity]??99,
