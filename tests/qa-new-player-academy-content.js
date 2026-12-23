@@ -127,7 +127,14 @@ check("all-12-classes-match-live-creator",()=>{
 });
 check("all-16-backgrounds-match-live-2024",()=>{
   const rows=creatorRows(/const BACKGROUNDS_2024=\[[\s\S]*?\n\];/);
-  sameSet(data.backgrounds.map(x=>x.catalogName),rows.map(x=>x.n),"backgrounds");
+  // 正式背景清單已合法擴充為 34（2024 核心 16＋FRHoF 18），學院維持核心 16 的教學範圍、不擴編教學內容：
+  // 本檢查改驗「學院核心 16 ⊆ 正式清單」——學院教的每個背景都必須是正式可選背景，且核心 16 不得缺席或重複；
+  // 不再要求兩集合完全相等（擴充背景不屬學院教學內容）。
+  const academyNames=data.backgrounds.map(x=>x.catalogName);
+  const liveNames=new Set(rows.map(x=>x.n));
+  assert.equal(academyNames.length,16,"academy core backgrounds count");
+  assert.equal(new Set(academyNames).size,academyNames.length,"academy backgrounds duplicates");
+  for(const n of academyNames)assert(liveNames.has(n),"Academy background missing from live 2024 list: "+n);
   for(const b of data.backgrounds){
     prose(b);assert.equal(b.academyStepId,"lesson.origin");
     assert.equal(b.nextAction.creatorStepId,"creator.origin");
