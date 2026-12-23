@@ -19,6 +19,7 @@ on:
       - tests/qa-academy-human-path-visual.js
       - tests/qa-academy-quiz-dialogue.js
       - tests/qa-academy-quiz-dialogue-browser.js
+      - tests/qa-new-player-academy-quiz-corpus.js
       - tests/qa-academy-inline-creator-browser.js
       - tests/qa-academy-inline-ability-matrix.js
       - tests/qa-academy-inline-real-flow.js
@@ -99,6 +100,7 @@ jobs:
           node tests/qa-academy-practice-dice.cjs
           node tests/qa-academy-human-path-visual.js
           node tests/qa-academy-quiz-dialogue-browser.js
+          node tests/qa-new-player-academy-quiz-corpus.js
           node tests/qa-academy-terminology.cjs
           node tests/qa-first-visit-onboarding-browser.js
           node tests/qa-journey-legacy-guide.cjs

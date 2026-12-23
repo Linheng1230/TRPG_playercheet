@@ -12,11 +12,12 @@ const path=require("node:path");
 const crypto=require("node:crypto");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const vm=require("node:vm");
 const ROOT=path.resolve(__dirname,"..");
 const quiz=require(path.join(ROOT,"assets/class-fit-quiz-5r.js"));
 const cases=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","new-player-academy-qa-cases.json"),"utf8")).cases;
 const URL=process.env.QA_URL||"http://127.0.0.1:18990/index.html";
-const sourceFiles=["index.html","assets/class-fit-quiz-5r.js","tests/fixtures/new-player-academy-qa-cases.json"];
+const sourceFiles=["index.html","assets/class-fit-quiz-5r.js","assets/data/academy-catalog-2024.js","tests/fixtures/new-player-academy-qa-cases.json"];
 const hash=f=>crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT,f))).digest("hex");
 const startHashes=Object.fromEntries(sourceFiles.map(f=>[f,hash(f)]));
 const profiles={
@@ -57,12 +58,28 @@ function lcg(seed){let a=seed>>>0;return ()=>((a=(Math.imul(a,1664525)+101390422
   const page=await context.newPage();
   const errs=[];page.on("pageerror",e=>errs.push(e.message));
   await page.goto(URL+"?qa90-quiz-catalog=1",{waitUntil:"networkidle"});
-  const catalog=await page.evaluate(()=>({
+  const creator=await page.evaluate(()=>({
    edition:"2024",classes:CLASSES,progression:PROG_2024,
    backgrounds:BACKGROUNDS_2024,species:SPECIES_2024
   }));
-  assert.equal(catalog.classes.length,12,"real Creator class count");
-  assert.equal(Object.values(catalog.progression).reduce((n,x)=>n+x.subs.length,0),48,"real Creator subclass count");
+  assert.equal(creator.classes.length,12,"real Creator class count");
+  assert.equal(Object.values(creator.progression).reduce((n,x)=>n+x.subs.length,0),70,"real Creator subclass count (48 PHB + 22 expansions)");
+  assert.equal(creator.backgrounds.length,34,"real Creator background count (16 PHB + 18 FR)");
+  const sandbox={};sandbox.globalThis=sandbox;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,"assets/data/academy-catalog-2024.js"),"utf8"),sandbox,{timeout:1000});
+  const catalog=JSON.parse(JSON.stringify(sandbox.DND5RAcademyCatalog2024));
+  assert.equal(catalog.edition,"2024");
+  assert.equal(catalog.classes.length,12);
+  assert.equal(Object.values(catalog.progression).reduce((n,x)=>n+x.subs.length,0),48,"quiz covers all core subclasses");
+  assert.equal(catalog.backgrounds.length,16);
+  assert.equal(catalog.species.length,10);
+  assert.deepEqual(catalog.classes.map(c=>c.n),creator.classes.map(c=>c.n),"quiz class identities match Creator");
+  for(const cls of catalog.classes){
+   const exactCore=creator.progression[cls.n].subs.filter(s=>!s.expansion2024).map(s=>s.n);
+   assert.deepEqual(catalog.progression[cls.n].subs.map(s=>s.n),exactCore,"quiz core subclass IDs match Creator "+cls.n);
+  }
+  for(const bg of catalog.backgrounds)assert(creator.backgrounds.some(x=>x.n===bg.n),"quiz background missing in Creator "+bg.n);
+  assert.deepEqual(catalog.species.map(s=>s.n),creator.species.map(s=>s.n),"quiz species identities match Creator");
   assert.equal(errs.length,0,"page errors: "+errs.join(" | "));
   for(const c of cases){
    assert.equal(c.answers.length,10,c.id+" answer count");
