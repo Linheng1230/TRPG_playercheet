@@ -41,6 +41,7 @@ const GROUPS = {
     "qa-srd-named-gear-craft.cjs",
     "qa-srd30-magic-craft.cjs",
     "qa-srd19-magic-craft.cjs",
+    "qa-srd20-multispell-craft.cjs",
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
