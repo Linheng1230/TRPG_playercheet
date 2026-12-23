@@ -501,6 +501,15 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 #psSkills .skill-source[open]{flex-basis:100%;margin-left:0}
 @media(max-width:699px){#psSkills .skill-source summary{box-sizing:border-box;min-width:44px;min-height:44px;align-content:center}}
 @media print{#finalSheet .skill-source{display:none!important}}
+/* 角色卡八數值加值來源：比照屬性「加值來源」的輕量逐項列法（不另開厚重面板） */
+.fs-statrow .stat-source{display:block;margin-top:5px;text-align:left;font-size:11px;color:var(--gold-dim);font-family:var(--sans)}
+.fs-statrow .stat-source summary{cursor:pointer;padding:2px;line-height:1.4;letter-spacing:.08em}
+.fs-statrow .stat-breakdown{color:var(--text);margin-top:2px}
+.fs-statrow .sbr{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0;border-bottom:1px dotted var(--line-soft);line-height:1.45}
+.fs-statrow .sbr b{font-weight:700;color:var(--lapis);white-space:nowrap}
+.fs-statrow .sbr.tot{border-bottom:none;border-top:1.5px solid var(--line);font-weight:700}
+.fs-statrow .sbnote{font-size:10.5px;color:var(--gold-dim);line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+.spell-src-row{margin:10px 0 2px;align-items:center}
 .fs-sec .dim{color:var(--muted)}
 .fs-sec .flv{color:var(--gold);font-size:11px;margin-right:7px;font-family:var(--sans);letter-spacing:.04em}
 .fs-sec .trait-list{display:grid;gap:7px;padding-left:0;margin-left:0;min-width:0;max-width:100%}
@@ -931,15 +940,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .ds-pips button.fail.on{color:var(--danger);border-color:var(--danger)}
 
 /* ══ 裝備與 AC ══ */
-.ac-toggle{display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--gold-dim);cursor:pointer;margin-top:3px;user-select:none;font-family:var(--sans)}
-.ac-toggle input{width:12px;height:12px;accent-color:var(--gold);margin:0}
-.ac-detail{grid-column:1/-1;background:#f8f3e2;border:1px solid var(--line-soft);border-left:3px solid var(--lapis);padding:12px 16px;margin:-8px 0 16px;font-size:13px}
-.ac-detail table{width:100%;border-collapse:collapse}
-.ac-detail td{padding:3px 0;border-bottom:1px dotted var(--line-soft)}
-.ac-detail tr:last-child td{border-bottom:none}
-.ac-detail td.v{text-align:right;font-weight:700;width:58px;color:var(--lapis)}
-.ac-detail .tot td{border-top:2px solid var(--parch);padding-top:6px;font-size:15px}
-.ac-detail .acnote{margin-top:8px;font-size:12px;color:var(--danger);line-height:1.6}
+/* .ac-toggle（舊 AC 明細勾選）已隨厚重面板一併移除。 */
+/* 舊 AC 厚重明細面板（.ac-detail）已由護甲欄內輕量加值來源取代，勿再新增第二套。 */
 .gear-ctl{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .gear-ctl>select{flex:1 1 240px;min-width:0}
 .gear-ctl label{display:flex;align-items:center;gap:5px;font-size:13px}
@@ -7292,6 +7294,60 @@ function skillRollNotes(sk){
  }
  return out;
 }
+/* ── 角色卡八數值加值來源（輕量逐項列，比照屬性「加值來源」；數字一律由既有計算函式拆解，不另算一套） ── */
+function statSourceHTML(label,rows,totalText,notes){
+ if(!rows||!rows.length)return "";
+ const body=rows.map(r=>`<div class="sbr"><span>${escFeatureHTML(r.l)}</span><b>${escFeatureHTML(r.t)}</b></div>`).join("")
+  +(totalText!=null?`<div class="sbr tot"><span>${escFeatureHTML(label)}</span><b>${escFeatureHTML(totalText)}</b></div>`:"")
+  +(notes&&notes.length?notes.map(n=>`<div class="sbnote">${escFeatureHTML(n)}</div>`).join(""):"");
+ return `<details class="stat-source" open><summary aria-label="${escFeatureHTML(label)}加值來源">加值來源</summary><div class="stat-breakdown">${body}</div></details>`;
+}
+function hpBreakdown(){
+ const total=hpTotal();if(total==null||!S.cls)return null;
+ const cm=mod(finalScore("con")),dw=S.ruleset==="2014"?(S.spChoices.subrace==="丘陵矮人"?1:0):((S.sp&&S.sp.n==="矮人")?1:0),avg=Math.floor(S.cls.hd/2)+1;
+ let dice=S.cls.hd,con=cm,levels=1;
+ const gain=die=>{dice+=die;con+=Math.max(1,die+cm)-die;levels++};
+ if(S.ruleset==="2014"){
+  ensureClassLevels();
+  Object.entries(S.classLevels).forEach(([name,count])=>{
+   const cl=CLASSES.find(x=>x.n===name);if(!cl)return;
+   const start=name===S.cls.n?1:0,av=Math.floor(cl.hd/2)+1,rolls=(S.hpRollsByClass||{})[name]||{};
+   for(let i=start;i<count;i++){const classLv=i+1;gain(S.hpMode==="roll"?Math.min(cl.hd,Math.max(1,+rolls[classLv]||av)):av)}
+  });
+ }else for(let lv=2;lv<=S.level;lv++){
+  const receipt=houseP0Enabled()?S.houseP0.hp?.[lv]:null;
+  gain(houseP0Enabled()?(receipt?window.HouseRulesP0.resolveHpEntry(S.cls.hd,lv,receipt):avg):S.hpMode==="avg"?avg:Math.min(S.cls.hd,Math.max(1,+S.hpRolls[lv]||avg)));
+ }
+ const rows=[{l:`生命骰（${S.cls.n} d${S.cls.hd}，一級取最大值）`,t:String(dice)},{l:`體質調整值（每級 ${fmt(cm)}，每級至少 1）`,t:fmt(con)}];
+ if(dw)rows.push({l:(S.ruleset==="2014"?"丘陵矮人":"矮人")+"堅韌（每級 +1）",t:fmt(dw*levels)});
+ if(originFeats().some(f=>S.ruleset==="2024"?featId5R(f)==="tough":f&&f.split("(")[0]==="堅韌"))rows.push({l:"健壯專長（每級 +2）",t:fmt(2*S.level)});
+ const vb=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R());if(vb?.amount)rows.push({l:"WoW 血族之裔",t:fmt(vb.amount)});
+ return {total,rows};
+}
+function passivePerceptionBreakdown(){
+ const sk=SKILLS.find(x=>x.n==="察覺"),d=skillCheckDetails(sk),total=passivePerceptionTotal();
+ if(!d||total==null)return null;
+ const rows=[{l:"基礎",t:"10"},...d.parts.map(p=>({l:p.label===ABN[sk.a]?ABN[sk.a]+"調整值":p.label==="熟練"?"察覺熟練":p.label==="專精"?"察覺專精":p.label,t:fmt(p.amount)}))];
+ if(S.ruleset==="2014"&&hasFeatNamed("敏銳觀察"))rows.push({l:"敏銳觀察",t:"+5"});
+ return {total,rows};
+}
+function spellDCBreakdownHTML(p){
+ if(!p)return "";
+ const rows=[{l:"基礎",t:"8"},{l:"熟練加值",t:fmt(pb())},{l:p.abilityLabel+"調整值",t:fmt(p.abilityMod)}];
+ let sum=8+pb()+p.abilityMod;
+ if(p.dcBonus){rows.push({l:"天生魔源",t:fmt(p.dcBonus)});sum+=p.dcBonus}
+ if(sum!==p.dc)return "";
+ return statSourceHTML("法術豁免 DC",rows,String(p.dc),p.attackAdvantage?["法術攻擊具有優勢（"+p.attackAdvantage+"）"]:[]);
+}
+function spellAttackBreakdownHTML(p){
+ if(!p)return "";
+ const item=S.ruleset==="2024"?(window.MagicItemImport5R?.protectionModifiers(S)?.spellAttack||0):0;
+ const rows=[{l:"熟練加值",t:fmt(pb())},{l:p.abilityLabel+"調整值",t:fmt(p.abilityMod)}];
+ let sum=pb()+p.abilityMod;
+ if(item){rows.push({l:"魔法物品",t:fmt(item)});sum+=item}
+ if(sum!==p.attack)return "";
+ return statSourceHTML("法術攻擊命中",rows,fmt(p.attack),[]);
+}
 function pb(){return 2+Math.floor((S.level-1)/4)}
 function prog(){const wow=wowProgression5R();const p=S.cls?PROG[S.cls.n]:null;return wow||(p&&S.ruleset==="2024"&&houseP0DlcBlocked(S)?{...p,subs:p.subs.filter(x=>!x.expansion2024)}:p)}
 // WoW specialization order is independent of the canonical 2024 subclass array.
@@ -9404,6 +9460,12 @@ function enhanceCreatorSpellSelection2024(root){
  apply();
 }
 
+/* 法術來源篩選（比照專長來源篩選）：core＝2024 本體，其餘為法術物件 expansion 代碼（AU／FRHOF／WOW…）。
+   僅影響選法術清單顯示，已選法術永遠保留可見可取消；不新增第二套來源資料。 */
+let spellSourceFilter2024="all";
+const SPELL_SOURCE_LABELS_2024={core:"2024 本體（玩家手冊）",AU:"奧術覺醒 Arcana Unleashed",FRHOF:"費倫 Heroes of Faerûn",WOW:"WoW 魔獸世界（擴充）"};
+function spellSourceOf2024(sp){return sp.expansion||"core"}
+function spellSourceLabel2024(code){return SPELL_SOURCE_LABELS_2024[code]||globalThis.SPELL_EXPANSION_2024?.sourceLabels?.[code]||code}
 function renderSpells(){
  if(S.ruleset==="2014"){$("initialSpellStatus").hidden=true;renderSpells2014();return}
  const b=$("spellBody");
@@ -9445,11 +9507,21 @@ function renderSpells(){
  if(f!=null)h+=`<br>法術豁免 DC <b>${8+pb()+mod(f)}</b> · 法術攻擊加值 <b>${fmt(spellAttackBonus(f))}</b>`;
  h+=`</div>`;
 
+ /* 來源篩選列：只列出此職業實際可選法術中存在的來源；已選法術不受篩選隱藏。 */
+ const srcPresent=new Set();
+ for(let lv=0;lv<=ci.max;lv++)spellsFor(ci.code,lv).forEach(sp=>srcPresent.add(spellSourceOf2024(sp)));
+ if(spellSourceFilter2024!=="all"&&!srcPresent.has(spellSourceFilter2024))spellSourceFilter2024="all";
+ const srcOK=sp=>spellSourceFilter2024==="all"||spellSourceOf2024(sp)===spellSourceFilter2024;
+ if(srcPresent.size>1){
+   const order=["core","AU","FRHOF","WOW"].filter(c=>srcPresent.has(c));srcPresent.forEach(c=>{if(!order.includes(c))order.push(c)});
+   h+=`<div class="ref-quick-row spell-src-row"><span class="ref-quick-label">法術來源</span><div class="ref-quick-chips">${[["all","全部來源"],...order.map(c=>[c,spellSourceLabel2024(c)])].map(([id,label])=>`<button type="button" data-spell-src="${id}" class="${spellSourceFilter2024===id?"active":""}" aria-pressed="${spellSourceFilter2024===id}">${label}</button>`).join("")}</div><span class="cnt">已選法術不受篩選隱藏</span></div>`;
+ }
+
  /* 戲法 */
  if(ci.cant>0){
    const over=S.cantrips.size>ci.cant;
    h+=`<div class="lvl-head"><h4>戲法</h4><span class="cnt${over?" ":""}" style="color:${over?"var(--danger)":"var(--muted)"}">已選 ${S.cantrips.size} / ${ci.cant}</span></div><div class="spell-grid">`;
-   spellsFor(ci.code,0).forEach(sp=>{
+   spellsFor(ci.code,0).filter(sp=>srcOK(sp)||S.cantrips.has(sp.n)||grantMap.has(sp.n)||requiredCantrips.has(sp.n)).forEach(sp=>{
      const on=S.cantrips.has(sp.n),fixed=grantMap.get(sp.n),required=requiredCantrips.has(sp.n);
      h+=`<button class="spell-chip${on||fixed?" selected":""}" data-cant="${sp.n}"${(fixed&&!(on&&fixed.originOnly))||required||(!on&&S.cantrips.size>=ci.cant)?" disabled":""}>
        <span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${sp.srcLabel?sp.srcLabel+" ":""}${fixed?"固定 · "+fixed.src+" ":required?"祈喚指定 · 佔戲法名額 ":""}${sp.con?"專注 ":""}${sp.rit?"儀式":""}</span></span>
@@ -9464,7 +9536,9 @@ function renderSpells(){
    h+=`<div class="lvl-head"><h4>法術書(已知法術)</h4><span class="cnt" style="color:${S.spellbook.size>bm?"var(--danger)":"var(--muted)"}">一般抄錄 ${S.spellbook.size} / ${bm}${freeBook.size?` · 職業免費 ${freeBook.size}`:""} — 1 級起始 6 道,每升一級抄錄 2 道</span></div>
    <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px">法師須先將法術抄入法術書,再從中準備。抄錄額外法術卷軸不受此上限限制,可自行超出記錄。</p>`;
    for(let lv=1;lv<=ci.max;lv++){
-     const list=spellsFor("W",lv);if(!list.length)continue;
+     const allList=spellsFor("W",lv);if(!allList.length)continue;
+     const list=allList.filter(sp=>srcOK(sp)||S.spellbook.has(sp.n)||freeBook.has(sp.n)||grantMap.has(sp.n));
+     if(!list.length){h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">所選來源下無其他可選法術</span></div>`;continue}
      h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4></div><div class="spell-grid">`;
      list.forEach(sp=>{
        const on=S.spellbook.has(sp.n),fixed=grantMap.get(sp.n),free=freeBook.has(sp.n);
@@ -9510,8 +9584,10 @@ function renderSpells(){
  for(let lv=1;lv<=ci.max;lv++){
    let list=bardSecrets?SPELLS.filter(sp=>sp.lv===lv&&/[BCDW]/.test(sp.cls)):spellsFor(ci.code,lv);
    if(ci.book)list=list.filter(sp=>S.spellbook.has(sp.n)||freeBook.has(sp.n)||grantMap.has(sp.n));
+   if(!ci.book)list=list.filter(sp=>srcOK(sp)||S.prepared.has(sp.n)||grantMap.has(sp.n));
    if(!list.length){
      if(ci.book)h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">法術書中尚無此環法術</span></div>`;
+     else if(spellSourceFilter2024!=="all")h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">所選來源下無可準備法術</span></div>`;
      continue;
    }
    const picked=list.filter(sp=>S.prepared.has(sp.n)).length;
@@ -9544,6 +9620,7 @@ function renderSpells(){
  mountSpellPickerConditions(b,SPELLS);
  enhanceCreatorSpellSelection2024(b);
 
+ b.querySelectorAll("[data-spell-src]").forEach(el=>el.onclick=()=>{spellSourceFilter2024=el.dataset.spellSrc;renderSpells();});
  b.querySelectorAll("[data-cant]").forEach(el=>el.onclick=()=>{
    const n=el.dataset.cant;
    if(S.cantrips.has(n))S.cantrips.delete(n);else if(S.cantrips.size<ci.cant)S.cantrips.add(n);
@@ -12938,22 +13015,16 @@ function renderFinal(){
    </div>
  </div></div>
  <div class="fs-statrow">
-   <div class="stat-box"><div class="sv">${S.play.hp??"—"}<small> / ${displayMaxHP??"—"}</small></div><div class="sl">生命值（目前／上限）${S.play.thp>0?` · 暫時 ${S.play.thp}`:""}</div></div>
+   <div class="stat-box"><div class="sv">${S.play.hp??"—"}<small> / ${displayMaxHP??"—"}</small></div><div class="sl">生命值（目前／上限）${S.play.thp>0?` · 暫時 ${S.play.thp}`:""}</div>${(()=>{const hb=hpBreakdown();if(!hb)return "";const notes=[];if(S.play.hp!=null)notes.push(`目前生命值 ${S.play.hp}，於跑團狀態中增減`);if(S.play.thp>0)notes.push(`暫時生命值 ${S.play.thp}，不計入上限`);return statSourceHTML("生命值上限",hb.rows,String(hb.total),notes)})()}</div>
    <div class="stat-box"><div class="sv">${ac.total}</div><div class="sl">護甲等級</div>
-     <label class="ac-toggle"><input type="checkbox" id="acChk" ${S.showAC?"checked":""}>明細</label></div>
-   <div class="stat-box"><div class="sv" title="${escFeatureHTML([...(initiativeDetails()?.parts||[]).map(x=>x.label+" "+fmt(x.amount)),...(initiativeDetails()?.notes||[])].join(" · "))}">${creatorDiceD20(initiativeDetails()?.total,"先攻",initiativeDetails()!=null?fmt(initiativeDetails().total):"—")}</div><div class="sl">先攻${initiativeDetails()?.notes.length?" · 優勢":""}</div></div>
-   <div class="stat-box"><div class="sv"${spd&&spd.rows.length>1?` class="sv ft" tabindex="0" data-tip="${spd.rows.map(r=>r.l+" "+(r.v>=0?"+":"")+r.v).join(" · ")}"`:""}>${spd?spd.total+"呎":"—"}</div><div class="sl">速度${spd?.fly!==undefined?"｜飛行 "+spd.fly+"呎":""}</div></div>
-   <div class="stat-box"><div class="sv">${fmt(pb())}</div><div class="sl">熟練加值</div></div>
-   <div class="stat-box"><div class="sv">${passivePerceptionTotal()??"—"}</div><div class="sl">被動察覺</div></div>
-   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?.dc??"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術豁免 DC</div></div>
-   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?fmt(finalPrimaryCast.attack):"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術攻擊命中</div></div>
+     ${statSourceHTML("護甲等級",ac.rows.map((r,i)=>({l:r.l,t:i===0?String(r.v):fmt(r.v)})),String(ac.total),[...ac.notes.map(x=>"⚠ "+x),"護盾術（+5）、盾牌大師等臨時效果不計入此處，戰鬥中另行疊加。"])}</div>
+   <div class="stat-box"><div class="sv">${creatorDiceD20(initiativeDetails()?.total,"先攻",initiativeDetails()!=null?fmt(initiativeDetails().total):"—")}</div><div class="sl">先攻${initiativeDetails()?.notes.length?" · 優勢":""}</div>${(()=>{const d=initiativeDetails();return d?statSourceHTML("先攻",d.parts.map(p=>({l:p.label,t:fmt(p.amount)})),fmt(d.total),d.notes):""})()}</div>
+   <div class="stat-box"><div class="sv">${spd?spd.total+"呎":"—"}</div><div class="sl">速度${spd?.fly!==undefined?"｜飛行 "+spd.fly+"呎":""}</div>${spd?statSourceHTML("速度",spd.rows.map((r,i)=>({l:r.l,t:i===0?String(r.v):fmt(r.v)})),spd.total+"呎",spd.fly!==undefined?[`飛行速度 ${spd.fly}呎`]:undefined):""}</div>
+   <div class="stat-box"><div class="sv">${fmt(pb())}</div><div class="sl">熟練加值</div>${statSourceHTML("熟練加值",[{l:`角色等級 ${S.level}（1 級起 +2，每 4 級 +1）`,t:fmt(pb())}],fmt(pb()))}</div>
+   <div class="stat-box"><div class="sv">${passivePerceptionTotal()??"—"}</div><div class="sl">被動察覺</div>${(()=>{const pp=passivePerceptionBreakdown();return pp?statSourceHTML("被動察覺",pp.rows,String(pp.total)):[]})()}</div>
+   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?.dc??"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術豁免 DC</div>${spellDCBreakdownHTML(finalPrimaryCast)}</div>
+   <div class="stat-box fs-spell-glance"><div class="sv">${finalPrimaryCast?fmt(finalPrimaryCast.attack):"—"}</div><div class="sl">${finalCastGlance.some(x=>x.origin)&&finalCastGlance.length>1?"職業":finalPrimaryCast?.origin?"物種":""}法術攻擊命中</div>${spellAttackBreakdownHTML(finalPrimaryCast)}</div>
  </div>
- ${S.showAC?`<div class="ac-detail"><table>
-   ${ac.rows.map(r=>`<tr><td>${r.l}</td><td class="v">${r.v>=0?"+":""}${r.v}</td></tr>`).join("")}
-   <tr class="tot"><td><b>護甲等級</b></td><td class="v">${ac.total}</td></tr></table>
-   ${ac.notes.length?`<div class="acnote">${ac.notes.map(x=>"⚠ "+x).join("<br>")}</div>`:""}
-   <div style="margin-top:7px;font-size:11.5px;color:var(--muted)">護盾術(+5)、盾牌大師等臨時效果不計入此處,戰鬥中另行疊加。</div>
-   </div>`:""}
  <div class="fs-abrow">${ABILITIES.map(a=>{
    const f=finalScore(a.k);
    const saveProf=saveSet.has(a.k);
@@ -13138,8 +13209,7 @@ function renderFinal(){
      if(f)setPortrait(f);
    });
  }
- const acChk=$("acChk");
- if(acChk)acChk.onchange=()=>{S.showAC=acChk.checked;renderFinal()};
+ /* AC 明細已改為護甲欄內加值來源（常駐輕量列），舊 #acChk 切換不再存在；S.showAC 僅保留存檔相容。 */
  const g=S.gear;
  el.querySelectorAll("[data-go]").forEach(btn=>btn.onclick=()=>go(+btn.dataset.go));
  const asel=$("armorSel");

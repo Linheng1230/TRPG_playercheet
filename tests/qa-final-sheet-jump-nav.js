@@ -70,7 +70,10 @@ const listen=()=>new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve("h
    await page.locator('#finalJumpNav [data-sheet-jump="skills"]').click();
    fs.mkdirSync(path.join(root,"tmp"),{recursive:true});
    await page.screenshot({path:path.join(root,"tmp","qa-final-sheet-jump-nav-"+width+".png")});
-   await page.locator("#acChk").check();
+   // AC 明細已改為護甲欄內「加值來源」輕量列（無 #acChk／厚重面板）：收合再展開並強制重繪，驗證導覽列保留。
+   await page.locator('.fs-statrow .stat-source summary[aria-label="護甲等級加值來源"]').click();
+   await page.locator('.fs-statrow .stat-source summary[aria-label="護甲等級加值來源"]').click();
+   await page.evaluate(()=>renderFinal());
    assert.equal(await page.locator("#finalJumpNav button").count(),expected.length,"Rerender must preserve section navigation");
    assert.equal(await page.locator('#finalJumpNav [aria-current="location"]').getAttribute("data-sheet-jump"),"skills","State update must preserve jump selection");
    await page.emulateMedia({media:"print"});
