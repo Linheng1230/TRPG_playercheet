@@ -7,7 +7,7 @@ const cx={window:{},document:{addEventListener:noop,getElementById:()=>null,crea
 vm.createContext(cx);
 for(const f of ["assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.js","assets/data/magic-weapons-plus-one-srd52.js","assets/shop-market-5r.js","assets/magic-item-import-5r.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),cx);
 const items=cx.window.ZIZI_5R_MAGIC_ITEMS,zh=cx.window.ZIZI_5R_MAGIC_ITEMS_ZH,market=cx.window.ShopMarket5R;
-assert.equal(items.length,564);
+assert.equal(items.length,567);
 
 for(const [slug,name,english,rarity,hours,gp,sale,page,tool,spell,consumable,attunement] of rows){
  const id="srd52."+slug,r=api.professionOfficialRecipes.find(x=>x.id===id);

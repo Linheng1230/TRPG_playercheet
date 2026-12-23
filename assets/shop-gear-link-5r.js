@@ -60,7 +60,7 @@ function onRefund(s,item){
   if(g.shopEquipped)g.shopEquipped[id]=Math.min(owned,prev);
  }
  if(g.shopWorn===id&&owned===0){
-  if(id==="a:盾牌")g.shield=false;
+  if(id==="a:盾牌"&&!window.MagicItemImport5R?.equippedShield(s))g.shield=false;
   else if(g.armor===item.n&&!window.MagicItemImport5R?.equippedArmor(s))g.armor="";
   g.shopWorn="";
  }
@@ -85,7 +85,7 @@ function equip(s,id){
   const count=Number(g.shopEquipped[id]||0);if(count>=qty(s,id))return false;
   g.weapons.push(weapon);g.shopEquipped[id]=count+1;return true;
  }
- if(id==="a:盾牌"){g.shield=true;g.shopWorn=id;return true}
+ if(id==="a:盾牌"){if(window.MagicItemImport5R?.equippedShield(s))return false;g.shield=true;g.shopWorn=id;return true}
  if(id.startsWith("a:")){if(window.MagicItemImport5R?.retainGrantedArmor(s,id.slice(2))===false)return false;window.MagicItemImport5R?.clearEquippedArmor(s);g.armor=id.slice(2);g.unarmored="auto";g.shopWorn=id;return true}
  return false;
 }
@@ -98,7 +98,7 @@ function unequip(s,id){
   const pos=g.weapons.lastIndexOf(weapon);if(pos<0)return false;
   g.weapons.splice(pos,1);g.shopEquipped[id]--;return true;
  }
- if(id==="a:盾牌"&&g.shield){g.shield=false;g.shopWorn="";return true}
+ if(id==="a:盾牌"&&g.shield&&!window.MagicItemImport5R?.equippedShield(s)){if(window.MagicItemImport5R?.retainGrantedShield(s)===false)return false;g.shield=false;g.shopWorn="";return true}
  if(id.startsWith("a:")&&g.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s)){g.armor="";g.shopWorn="";return true}
  return false;
 }
@@ -109,7 +109,7 @@ function renderGear(s){
  if(!goods.length)return "";
  const known=new Map((typeof shopCatalog==="function"?shopCatalog():[]).map(x=>[x.id,x]));
  return '<div class="play-box sgl-owned"><div class="pt">持有武器與護甲</div><p class="sgl-info">商品進入持有清單後，可自行加入武器欄或穿戴護甲；不會因取得而立即改變 AC。</p>'+goods.map(([id,n])=>{
-  const item=known.get(id),weapon=weaponName(s,id),isWeapon=!!weapon,gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield:gear.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s);
+  const item=known.get(id),weapon=weaponName(s,id),isWeapon=!!weapon,gear=s.gear,number=qty(s,id),equipped=isWeapon?Number(gear.shopEquipped?.[id]||0):id==="a:盾牌"?!!gear.shield&&!window.MagicItemImport5R?.equippedShield(s):gear.armor===id.slice(2)&&!window.MagicItemImport5R?.equippedArmor(s);
   let detail=item?.note||"2024 裝備表";const rawArmor=typeof ARMORS!=="undefined"&&ARMORS.find(a=>a.n===id.slice(2));
   if(rawArmor)detail="護甲 "+rawArmor.cat+" · AC "+rawArmor.ac+(rawArmor.str?" · 力量 "+rawArmor.str:"")+(rawArmor.stealth?" · 隱匿劣勢":"");
   const rawWeapon=typeof WEAPONS!=="undefined"&&WEAPONS.find(w=>w[1]===weapon);

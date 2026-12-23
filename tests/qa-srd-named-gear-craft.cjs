@@ -23,5 +23,5 @@ for(const [slug,name,english,rarity,hours,raw,base,tool,baseGp,page,bonus,attune
  const lines=imp.configuredWeaponLines(s,resolver);assert.equal(lines.length,1,id);assert.equal(lines[0].atk,5+bonus,id);assert.equal(lines[0].dmg,"1d6+"+(3+bonus)+" 鈍擊",id);
  assert.match(lines[0].note,/特殊效果另依物品原規則/);
 }
-assert.equal(items.length,564);
+assert.equal(items.length,567);
 console.log("PASS four native named magic gear recipes, full paid base and crafting gates, attunement and attack bonus");

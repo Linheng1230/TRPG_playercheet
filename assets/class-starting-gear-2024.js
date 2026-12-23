@@ -101,6 +101,7 @@ function addClassGear24(mode){
  const g=S.gear,option=classGearChoice24().find(x=>x.k===mode);
  if(!option){toast("找不到職業起始裝備方案");return}
  if(g.classPackage24){toast("已領取職業起始裝備，請先使用「修改方案」退回原方案");return}
+ if(option.shield&&globalThis.MagicItemImport5R?.equippedShield(S)){toast("請先卸下魔法盾牌，再領取起始裝備方案");return}
  if(option.armor&&globalThis.MagicItemImport5R?.equippedArmor(S)){toast("請先卸下魔法護甲，再領取起始裝備方案");return}
  const selection=String(g.classGearChoice24||"").trim();
  if(option.pick){const permitted=S.cls.n==="吟遊詩人"?INSTRUMENTS_2014:[...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014];if(!permitted.includes(selection)){toast("請先從列表選擇符合職業的樂器或工具");return}}
@@ -127,6 +128,7 @@ function rollbackStartingGear24(kind){
  const g=S.gear,isClass=kind==="class",pkgKey=isClass?"classPackage24":"bgPackage24",modeKey=isClass?"classPackage24Mode":"bgPackage24Mode",grantKey=isClass?"classGearGrant24":"bgGearGrant24";
  if(!g[pkgKey])return true;
  const grant=g[grantKey];
+ if(isClass&&grant?.shieldSet&&globalThis.MagicItemImport5R?.equippedShield(S)){toast("請先卸下魔法盾牌，再退回起始裝備方案");return false}
  if(isClass&&grant?.armorSet&&globalThis.MagicItemImport5R?.equippedArmor(S)){toast("請先卸下魔法護甲，再退回起始裝備方案");return false}
  if(!grant||grant.owner!==g[pkgKey]){toast("舊版起始裝備缺少可安全退回的紀錄，請先匯出角色 JSON 備份，再手動調整裝備");return false}
  const cp=+grant.goldCp||0;
