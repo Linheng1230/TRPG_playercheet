@@ -310,7 +310,8 @@ function normalWeightSummary(s){
   const weapon=window.ShopGearLink5R?.weaponName(s,id)||(id.startsWith("w:")?name:null);
   const linkedWeapon=!!weapon&&((Number(g.shopEquipped?.[id])||0)>0||id.startsWith("w:")&&held[weapon]>0);
   const wornArmor=id.startsWith("a:")&&(name===g.armor&&!equippedArmor(s)||name==="盾牌"&&g.shield&&shieldSource(s)==="shop");
-  add(name,qty,"購買","buy:"+id,!linkedWeapon&&!wornArmor);
+  const acquired=(g.shopLedger||[]).some(r=>r.id===id&&(r.source==="loot"||r.source==="craft"));
+  add(name,qty,acquired?"持有":"購買","buy:"+id,!linkedWeapon&&!wornArmor);
   if(weapon&&held[weapon]){
    const linked=Math.max(0,Math.min(qty,held[weapon],Number(g.shopEquipped?.[id])||0));
    held[weapon]-=linked;
