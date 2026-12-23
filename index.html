@@ -1943,10 +1943,10 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 
 <script src="assets/data/canonical-5r-zh-names.js"></script>
 <script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
-<script src="assets/data/spells-phb-2024.js?v=20261223-material49"></script>
+<script src="assets/data/spells-phb-2024.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/data/spell-expansions-2024-candidate.js?v=20261223-au-frhof-candidate"></script>
 <script src="assets/data/spell-rules-2024.js?v=0795d3d97418b507"></script>
-<script src="assets/spell-quick-facts-2024.js?v=b7c26f69a47044c1"></script>
+<script src="assets/spell-quick-facts-2024.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/creator-spell-preview-2024.js?v=sem391-30525926162d"></script>
 <script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
@@ -2004,7 +2004,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/house-rules-p0-5r.js?v=5c699d30510b5653"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=e087d5e78107"></script>
-<script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
+<script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=20261223-plus1-weapon8"></script>
@@ -9558,7 +9558,7 @@ function spellSheetEntry(r,options={}){
    quick.damage?field("\u50b7\u5bb3",quick.damage,"ss-quick ss-quick-damage"):"",
    quick.heal?field("治療",quick.heal,"ss-quick ss-quick-heal"):"",
    quick.effect?field("效果",quick.effect,"ss-quick ss-quick-effect"):"",
-   quick.save?field("\u8c41\u514d",quick.save+"\u8c41\u514d","ss-quick ss-quick-save"):"",
+   quick.save?field("\u8c41\u514d",quick.saveText||quick.save+"\u8c41\u514d","ss-quick ss-quick-save"):"",
    quick.attack?field("\u547d\u4e2d",quick.attack,"ss-quick ss-quick-attack"):""
  ].filter(Boolean).join(""):"";
  return `<article class="ss-entry" data-sheet-spell="${esc(key)}">

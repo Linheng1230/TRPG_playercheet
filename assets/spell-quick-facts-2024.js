@@ -92,6 +92,7 @@ function quickFacts(sp,characterLevel=1){
    const die=level>=17?"2d6":level>=11?"1d12":level>=5?"1d10":"1d8";
    text=die+"＋施法屬性調整值（鈍擊／力場）";
  }
+ if(id==="conjure-fey")text="3d12＋施法屬性調整值 心靈";
  if(id==="true-strike"){
    const bonus=level>=17?"3d6":level>=11?"2d6":level>=5?"1d6":"";
    text="\u6b66\u5668\u50b7\u5bb3"+(bonus?"\uff0b"+bonus+" \u5149\u8000":"");
@@ -115,7 +116,9 @@ function quickFacts(sp,characterLevel=1){
  const attack=/\u6cd5\u8853\u653b\u64ca/.test(short)||/^\u5c0d\u76ee\u6a19\u9032\u884c\u4e00\u6b21(?:\u8fd1\u6230|\u9060\u7aef)\u6cd5\u8853\u653b\u64ca/.test(full.slice(0,160));
  const detail=fullRuleOneLine(source,text);
  const effect=(!detail.damage&&!detail.heal)?shortEffect2024(id,short,full):"";
- const result=Object.freeze({damage:detail.damage,save,attack:attack?"\u6cd5\u8853\u653b\u64ca":"",...(detail.heal?{heal:detail.heal}:{}),...(effect?{effect}:{})});
+ const attackLabel=id==="conjure-fey"?"近戰法術攻擊":id==="true-strike"?"武器攻擊（施法屬性）":attack?"法術攻擊":"";
+ const saveText=id==="banishing-smite"?"傷後生命值50或以下才進行魅力豁免":"";
+ const result=Object.freeze({damage:detail.damage,save,attack:attackLabel,...(saveText?{saveText}:{}),...(detail.heal?{heal:detail.heal}:{}),...(effect?{effect}:{})});
  cache.set(key,result);return result;
 }
 globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024=quickFacts;
