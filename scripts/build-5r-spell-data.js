@@ -346,6 +346,17 @@ const checked = (identifier, pattern) => {
 // Only verified historical mismatches belong here. Never use remembered 2014
 // quantities to construct a 2024 spell summary.
 const canonicalCorrections = new Map([
+  ["conjure-fey", () => {
+    checked("conjure-fey", /近戰法術攻擊/);
+    checked("conjure-fey", /3d12.*施法屬性調整值.*心靈傷害/);
+    checked("conjure-fey", /恐慌狀態/);
+    return "精魂顯現時，對其5呎內生物進行近戰法術攻擊；命中造成3d12＋施法屬性調整值的心靈傷害並使目標恐慌；後續回合可用附贈動作傳送精魂並再次攻擊";
+  }],
+  ["banishing-smite", () => {
+    checked("banishing-smite", /5d10力場傷害/);
+    checked("banishing-smite", /生命值削減到50點或更低.*魅力豁免/);
+    return "近戰武器或徒手攻擊命中後，額外造成5d10力場傷害；傷後生命值50或以下才進行魅力豁免，失敗暫被放逐";
+  }],
   ["conjure-barrage", () => {
     checked("conjure-barrage", /揮舞作為施法材料的武器/);
     checked("conjure-barrage", /5d8點力場傷害/);
