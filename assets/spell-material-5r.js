@@ -149,7 +149,7 @@ const CLASS_FOCUS = Object.freeze({
     if(!rule||classCount>1||!String(fact.classes).includes(rule[0]))return null;
     if(!contains(state.prepared,fact.name)&&!contains(state.cantrips,fact.name)&&
        !(cls==="法師"&&fact.ritual&&contains(state.spellbook,fact.name)))return null;
-    return rule.slice(1).find(label=>heldFocus(gear,label))||null;
+    return rule.slice(1).find(label=>heldFocus(gear,label))||(cls==="法師"&&typeof window!=="undefined"&&window.BladesingerFocus5R?.(state)?window.BladesingerFocus5R(state)+"（戰歌訓練）":null);
   }
   const reqLabel = req => req.label || (req.name + "材料");
 

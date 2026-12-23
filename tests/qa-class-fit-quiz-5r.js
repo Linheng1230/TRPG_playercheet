@@ -25,7 +25,13 @@ function evaluateConst(source,name,context={}){
 const classes=evaluateConst(sliceConst("CLASSES","/* 2024 背景"),"CLASSES",{ALL_SKILLS:[]});
 const backgrounds=evaluateConst(sliceConst("BACKGROUNDS_2024","/* 2024 起源專長"),"BACKGROUNDS_2024");
 const species=evaluateConst(sliceConst("SPECIES_2024","/* 2014 PHB 核心起源資料"),"SPECIES_2024");
-const prog=evaluateConst(sliceConst("PROG_2024","const PHB14_FEATURES"),"PROG_2024");
+const fullProg=evaluateConst(sliceConst("PROG_2024","const PHB14_FEATURES"),"PROG_2024");
+const prog=Object.fromEntries(Object.entries(fullProg).map(([owner,entry])=>[owner,{...entry,subs:entry.subs.filter(s=>!s.expansion2024)}]));
+require(path.join(ROOT,"assets/data/academy-catalog-2024.js"));
+const projected=globalThis.DND5RAcademyCatalog2024.progression;
+assert.equal(Object.values(fullProg).reduce((n,v)=>n+v.subs.length,0),70,"exact 70 creator subclasses");
+assert.equal(Object.values(fullProg).reduce((n,v)=>n+v.subs.filter(s=>s.expansion2024).length,0),22,"exact 22 expansion subclasses excluded from core-only quiz");
+assert.deepEqual(JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(prog).map(([owner,entry])=>[owner,{subs:entry.subs.map(s=>({n:s.n}))}])))),projected,"quiz exact generated core projection");
 const catalog={edition:"2024",classes,progression:prog,backgrounds,species};
 const one=(id)=>classes.find(c=>c.n===id);
 const snapshots=JSON.stringify(catalog);

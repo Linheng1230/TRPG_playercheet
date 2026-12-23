@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),http=require("node:http"),path=require("node:path");
 const {chromium}=require("playwright");
+const reviewedSubclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 const root=path.resolve(__dirname,"..");
 const server=http.createServer((req,res)=>{
  const f=path.resolve(root,decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname).replace(/^\/+/,"")||"index.html");
@@ -31,8 +32,8 @@ const server=http.createServer((req,res)=>{
     S.cls=cls;S.sub=null;pendingSubclass=null;S.subConfirmed=false;
     renderLevel();
     const buttons=[...document.querySelectorAll("#subPreviewGrid [data-sub-preview]")];
-    if(buttons.length!==4)broken.push(cls.n+"|buttons="+buttons.length);
-    for(let i=0;i<4;i++){
+    if(buttons.length!==PROG_2024[cls.n].subs.length)broken.push(cls.n+"|buttons="+buttons.length);
+    for(let i=0;i<PROG_2024[cls.n].subs.length;i++){
      const sub=PROG_2024[cls.n].subs[i];
      if(!sub||!buttons[i]){broken.push(cls.n+"|"+i+"|missing button");continue}
      const before=JSON.stringify({sub:S.sub,pending:pendingSubclass,confirmed:S.subConfirmed,level:S.level,choices:S.classChoices2024});
@@ -56,11 +57,16 @@ const server=http.createServer((req,res)=>{
      facts.push([cls.n,sub.n]);
     }
    }
-   return {actual,features,classes:new Set(facts.map(x=>x[0])).size,broken,missing};
+   return {actual,features,facts,classes:new Set(facts.map(x=>x[0])).size,broken,missing};
   });
   console.log("SUBCLASS_PREVIEW_AUDIT",JSON.stringify({width,...audit,missing:audit.missing.slice(0,20)}));
-  assert.equal(audit.actual,48,"all 48 subclasses must be clickable at level one");
+  assert.equal(audit.actual,70,"all 70 subclasses must be clickable at level one");
   assert.equal(audit.classes,12);
+  assert.equal(audit.features,362);
+  assert.deepEqual(audit.missing,[],"all canonical rule bodies found");
+  const reviewedNames=reviewedSubclassFixture.subclasses.map(x=>[x.className,x.name]);
+  const seenReviewed=audit.facts.filter(row=>reviewedNames.some(x=>JSON.stringify(x)===JSON.stringify(row)));
+  assert.deepEqual(seenReviewed,reviewedNames,"all exact expansion identity previews reachable");
   assert.deepEqual(audit.broken,[],"visible previews must render without mutating selection");
   const clsName="德魯伊";
   await page.evaluate(name=>{S.cls=CLASSES.find(c=>c.n===name);S.level=1;S.sub=null;pendingSubclass=null;S.subConfirmed=false;go(5);},clsName);

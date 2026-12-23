@@ -86,11 +86,13 @@ function normalize(play){
  return play;
 }
 function dc(damage){let n=Number(damage);if(!Number.isFinite(n)||n<=0)return null;return Math.min(30,Math.max(10,Math.floor(n/2)));}
-function end(play){normalize(play);play.concentration2024="";play.concentrationChecks2024=[];}
+function huntersMark(name){const n=String(name||"").trim().toLowerCase().replace(/[’']/g,"");return n==="hunters mark"||n==="獵人印記"||n==="獵人標記"||/^(獵人印記|獵人標記)\s*[（(]hunters mark[）)]$/.test(n);}
+function end(play){normalize(play);play.concentration2024="";play.concentrationChecks2024=[];if(play.winterHaunt2024)play.winterHaunt2024=false;}
 function start(play,name){
  normalize(play);name=String(name||"").trim().slice(0,120);
  if(!name)throw Error("請輸入正在專注的法術或效果名稱");
  if(Object.keys(play.conditions2024).some(k=>BREAKS.has(k)&&play.conditions2024[k]))throw Error("目前處於失能相關狀態，無法維持專注");
+ if(play.winterHaunt2024&&(play.concentration2024||!huntersMark(name)))play.winterHaunt2024=false;
  play.concentration2024=name;play.concentrationChecks2024=[];
 }
 function damage(play,amount){normalize(play);const d=dc(amount);if(d!==null&&play.concentration2024)play.concentrationChecks2024.push(d);return d;}
@@ -304,5 +306,5 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
   });
  });
 }
-root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,start,end,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
+root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
 })(typeof globalThis!=="undefined"?globalThis:window);

@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("assert");
 const {chromium}=require("playwright");
+const fx=require("./fixtures/expected-rthw-subclasses-2024.json");
 const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
 (async()=>{
  let browser=await chromium.launch({headless:true});
@@ -25,9 +26,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(await page.locator(".cr5r-class").count(),12,label+" class count");
    const matrix=await page.evaluate(()=>({
     classes:CLASSES.map(c=>c.n),
-    subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0)
+    subclassCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.length,0),coreCount:Object.values(PROG_2024).reduce((a,x)=>a+x.subs.filter(s=>!s.expansion2024).length,0),names:Object.fromEntries(Object.entries(PROG_2024).map(([k,v])=>[k,v.subs.map(s=>s.n)]))
    }));
-   assert.equal(matrix.subclassCount,48,label+" subclass count");
+   assert.equal(matrix.subclassCount,70,label+" subclass count");assert.equal(matrix.coreCount,48);for(const c of matrix.classes)assert.deepEqual(matrix.names[c].slice(4),fx.expansions[c]||[]);
    const coverage={features:0,options:0,tables:0,spellCount:0,maneuverCount:0};
    // html{scroll-behavior:smooth} makes Playwright's scroll-into-view +
    // stability wait burn ~1.5s per click on this long page (measured
@@ -38,7 +39,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    const clickInView=async loc=>{await loc.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));await loc.click()};
    for(const cls of matrix.classes){
     await clickInView(page.locator('[data-cr5r-class="'+cls+'"]'));
-    assert.equal(await page.locator(".cr5r-sub").count(),4,label+" 4 subclasses "+cls);
+    assert.equal(await page.locator(".cr5r-sub").count(),4+(fx.expansions[cls]||[]).length,label+" subclasses "+cls);
     await clickInView(page.locator(".cr5r-skills summary"));
     const skillDisplay=await page.locator(".cr5r-skills").innerText();
     assert(!skillDisplay.includes("動物馴養"),label+" legacy animal handling visible in "+cls);
@@ -49,7 +50,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     assert.equal(await page.locator(".cr5r-level").count(),20,label+" 20 levels "+cls);
     const levels=await page.locator(".cr5r-level-badge").allTextContents();
     assert.deepStrictEqual(levels,Array.from({length:20},(_,i)=>"Lv "+(i+1)),label+" level range "+cls);
-    for(let n=0;n<4;n++){
+    for(let n=0;n<matrix.names[cls].length;n++){
      await clickInView(page.locator(".cr5r-sub").nth(n));
      assert.equal(await page.locator(".cr5r-level").count(),20,label+" 20 levels for subclass "+cls+" "+n);
      assert(await page.locator(".cr5r-level").nth(2).innerText(),label+" level 3 feature text "+cls);
@@ -74,7 +75,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
          if(!node||!norm(node.textContent).includes(norm(o.text)))failures.push(id+" missing option "+o.eng);
         }
        }
-       if(+lv===3&&["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key)){
+       if(expansionSubclassSpellAnchor5R(sub,key,+lv)||+lv===3&&["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key)){
         const source=sub==="大地結社"?window.ZIZI_5R_LAND_SPELLS_ENG:{[sub]:window.ZIZI_5R_SUBCLASS_SPELLS_ENG?.[sub]};
         for(const [title,rows] of Object.entries(source)){
          if(!rows){failures.push(id+" missing spell source");continue;}
@@ -105,9 +106,9 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
      for(const k of ["features","options","tables","spellCount","maneuverCount"])coverage[k]+=parity[k];
     }
    }
-   assert.equal(coverage.features,243,label+" all subclass progression entries");
+   assert.equal(coverage.features,362,label+" all subclass progression entries");
    assert.equal(coverage.options,9,label+" Wild Heart options");
-   assert.equal(coverage.tables,23,label+" subclass spell tables including four land terrains");
+   assert.equal(coverage.tables,36,label+" subclass spell tables including four land terrains");
    assert.equal(coverage.maneuverCount,20,label+" all Battle Master maneuvers");
    console.log(JSON.stringify({label,coverage}));
    await clickInView(page.locator('[data-cr5r-class="野蠻人"]'));
@@ -176,7 +177,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert(await page.locator(".cr5r-warning").count()===0,label+" warning requires rerender");
    await page.locator('#refTabs [data-r="class"]').click();
    assert((await page.locator(".cr5r-warning").innerText()).includes("2014"),label+" edition warning");
-   reports.push({label,classes:12,subclasses:48,levels:20,coverage,metrics});
+   reports.push({label,classes:12,subclasses:70,levels:20,coverage,metrics});
    await page.close();
   }
   assert.equal(errors.length,0,"page errors: "+errors.join(" | "));

@@ -155,7 +155,9 @@ for(const mode of [{ruleset:"2014"}, {dlcId:"wow"}, {wowClassId:"wow:warrior"}])
  const s=Object.assign(state(),mode);s.play.exhaustion2024=3;
  rest.apply(s,"long",{maxHP:30});assert.equal(s.play.exhaustion2024,3,"不改 2014 或 WoW 休息行為");
 }
-assert(html.includes('<script src="assets/play-status-rest-5r.js?v=2bb618c8e0dc28ef"></script>'),"rest module must load before main script");
+const restFingerprint=require("node:crypto").createHash("sha256").update(src.replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
+const restScript='<script src="assets/play-status-rest-5r.js?v='+restFingerprint+'"></script>';
+assert(html.indexOf(restScript)>=0&&html.indexOf(restScript)<html.indexOf("const CLASSES="),"rest module exact cache fingerprint and loading before main script");
 assert(html.includes('data-ps-action="rest-short"')&&html.includes('data-ps-action="rest-long"'),"rest shortcuts visible");
 assert(html.includes('rest.open(action==="rest-short"?"short":"long"'),"rest actions wired");
 assert(html.includes("renderPlayStatusTab();autoSave()"),"rest changes must persist");

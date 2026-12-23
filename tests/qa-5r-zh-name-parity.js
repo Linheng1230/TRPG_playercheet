@@ -1,5 +1,7 @@
 const {chromium}=require("playwright");
 const assert=require("assert");
+require("./qa-subclass-source-corrections.cjs");
+const subclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 // Reuse the exact adopted source identities and HOLD checks, not just counts.
 require("node:child_process").execFileSync(process.execPath,[require("node:path").join(__dirname,"qa-feat-expansion-catalog-data.mjs")],{stdio:"inherit"});
 const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();return JSON.stringify(aa)===JSON.stringify(bb)?null:{have:aa,want:bb}};
@@ -38,7 +40,8 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
     backgrounds:[BACKGROUNDS_2024.map(x=>displayName5R("backgrounds",x.n)),vals(c.backgrounds)],
     skills:[SKILLS.map(x=>displayName5R("skills",x.n)),vals(c.skills)],
     classes:[CLASSES.map(x=>displayName5R("classes",x.n)),vals(c.classes)],
-    subclasses:[Object.values(PROG_2024).flatMap(x=>(x.subs||[]).map(s=>displayName5R("subclasses",s.n))),vals(c.subclasses)],
+    subclasses:[Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>!s.expansion2024).map(s=>displayName5R("subclasses",s.n))),vals(c.subclasses)],
+    reviewedSubclasses:Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024).map(s=>({className,name:s.n,source:s.source,status:s.sourceStatus,en:s.en??null,id:s.id??null}))),
     featIdsCount:featIds.length,featExpectedCount:Object.keys(c.feats||{}).length,expansionMerged,expansionCatalog,expansionIds,expansionPools,expansionSources,missingOrigins,
     featMismatch:featObjs.filter(x=>x.id&&c.feats?.[x.id]?.zh&&canonicalFeatName5R(x)!==c.feats[x.id].zh).map(x=>({id:x.id,have:canonicalFeatName5R(x),want:c.feats[x.id].zh})),
     metamagic:[METAMAGIC.map(x=>canonicalActiveName5R(x.n)),byType("MM")],
@@ -49,7 +52,13 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
     armors:[ARMORS.map(x=>displayName5R("armors",x.n)),itemZh(["LA","MA","HA"])],
     shield:[displayName5R("armors","盾牌"),items.find(x=>x.en==="Shield")?.zh||""],
     tools:[[...new Set([...ARTISAN_TOOLS_2014,...INSTRUMENTS_2014,...GAMING_2014,"盜賊工具","易容工具","偽造工具","草藥工具","領航工具","毒藥工具"].map(x=>displayName5R("tools",x)))],itemZh(["AT","T","GS","INS"])],
-    featureCoverage:{local:localFeatureKeys.length,mapped:mappedFeatureKeys.length,missing:localFeatureKeys.filter(k=>!globalThis.ZIZI_5R_FEATURE_NAMES?.[k]),extra:mappedFeatureKeys.filter(k=>!globalThis.ZIZI_5R_FULL_FEATURE_RULES?.[k]),blank:mappedFeatureKeys.filter(k=>!String(globalThis.ZIZI_5R_FEATURE_NAMES?.[k]?.zh||"").trim())},
+    featureCoverage:{local:localFeatureKeys.length,mapped:mappedFeatureKeys.length,
+     keys:localFeatureKeys.sort(),mappedKeys:mappedFeatureKeys.sort(),
+     names:Object.fromEntries(mappedFeatureKeys.map(k=>[k,globalThis.ZIZI_5R_FEATURE_NAMES[k]])),
+     emptyBodies:localFeatureKeys.filter(k=>!String(globalThis.ZIZI_5R_FULL_FEATURE_RULES[k]||"").trim()),
+     missing:localFeatureKeys.filter(k=>!globalThis.ZIZI_5R_FEATURE_NAMES?.[k]),
+     extra:mappedFeatureKeys.filter(k=>!globalThis.ZIZI_5R_FULL_FEATURE_RULES?.[k]),
+     blank:mappedFeatureKeys.filter(k=>!String(globalThis.ZIZI_5R_FEATURE_NAMES?.[k]?.zh||"").trim())},
     migrationCounts:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Object.keys(v||{}).length]))
    };
   });
@@ -63,7 +72,17 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
    assert.equal(new Set(actual).size,actual.length);
    assert.equal(sameSet(actual,want),null,"exact runtime pool identity "+key);
   }
-  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===67&&out.expansionCatalog===87&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===396&&out.featureCoverage.mapped===396&&!out.featureCoverage.missing.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
+  assert.equal(out.subclasses[0].length,48);
+  assert.deepEqual(out.reviewedSubclasses,subclassFixture.subclasses);
+  const fc=out.featureCoverage,core=subclassFixture.coreKeys,ext=subclassFixture.expansionKeys,extMapped=Object.keys(subclassFixture.expansionNames);
+  assert.equal(core.length,396);assert.equal(ext.length,119);assert.equal(extMapped.length,31);
+  assert.deepEqual(fc.keys,[...core,...ext].sort(),"full exact 396 core +119 expansion rule key sets");
+  assert.deepEqual(fc.mappedKeys,[...core,...extMapped].sort(),"all and only known name mappings");
+  assert.deepEqual(Object.fromEntries(extMapped.map(k=>[k,fc.names[k]])),subclassFixture.expansionNames,"reviewed pre-existing expansion names; no inferred English labels");
+  assert.deepEqual(fc.missing,ext.filter(k=>!extMapped.includes(k)),"unmapped expansion candidates explicitly tracked");
+  assert.deepEqual(fc.emptyBodies,[],"every reviewed feature body nonempty");
+  assert.deepEqual(fc.extra,[]);assert.deepEqual(fc.blank,[]);
+  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===67&&out.expansionCatalog===87&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===515&&out.featureCoverage.mapped===427&&!out.featureCoverage.emptyBodies.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
   console.log(JSON.stringify({errors,out,mismatches,pass},null,2));
   assert(pass,"5R Traditional Chinese name parity failed");
  }finally{if(b)await b.close()}

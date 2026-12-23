@@ -385,6 +385,34 @@ const nativeWondrous52=Object.freeze([
  ["talisman-of-the-sphere","法球護符","Talisman of the Sphere","legendary",2000,100000,"魔法飾品"] /* p.249 */,
  ["gem-of-seeing","真視寶石","Gem of Seeing","rare",400,2000,"魔法飾品"] /* p.223 */
 ]);
+// SRD pp.206–207 and item pages: exact Rod/Wand IDs and selected Wondrous Item variants.
+const nativeMagicTools52=Object.freeze([
+ ["immovable-rod","不動權杖","Immovable Rod","uncommon",80,200,"魔法權杖","木雕工具",227],
+ ["rod-of-rulership","統御權杖","Rod of Rulership","rare",400,2000,"魔法權杖","木雕工具",242],
+ ["rod-of-security","庇護權杖","Rod of Security","veryRare",1000,20000,"魔法權杖","木雕工具",242],
+ ["rod-of-absorption","吸收權杖","Rod of Absorption","veryRare",1000,20000,"魔法權杖","木雕工具",241],
+ ["wand-of-secrets","探秘魔杖","Wand of Secrets","uncommon",80,200,"魔法魔杖","木雕工具",251],
+ ["wand-of-enemy-detection","搜敵魔杖","Wand of Enemy Detection","rare",400,2000,"魔法魔杖","木雕工具",250],
+ ["wand-of-paralysis","麻痺魔杖","Wand of Paralysis","rare",400,2000,"魔法魔杖","木雕工具",251],
+ ["1-wand-of-the-war-mage","+1 戰法師魔杖","+1 Wand of the War Mage","uncommon",80,200,"魔法魔杖","木雕工具",251],
+ ["2-wand-of-the-war-mage","+2 戰法師魔杖","+2 Wand of the War Mage","rare",400,2000,"魔法魔杖","木雕工具",251],
+ ["3-wand-of-the-war-mage","+3 戰法師魔杖","+3 Wand of the War Mage","veryRare",1000,20000,"魔法魔杖","木雕工具",251],
+ ["wand-of-magic-detection","搜魔魔杖","Wand of Magic Detection","uncommon",80,200,"魔法魔杖","木雕工具",251,"detect-magic"],
+ ["wand-of-magic-missiles","魔法飛彈魔杖","Wand of Magic Missiles","uncommon",80,200,"魔法魔杖","木雕工具",251,"magic-missile"],
+ ["wand-of-web","蛛網魔杖","Wand of Web","uncommon",80,200,"魔法魔杖","木雕工具",251,"web"],
+ ["wand-of-fireballs","火球魔杖","Wand of Fireballs","rare",400,2000,"魔法魔杖","木雕工具",250,"fireball"],
+ ["wand-of-lightning-bolts","閃電束魔杖","Wand of Lightning Bolts","rare",400,2000,"魔法魔杖","木雕工具",251,"lightning-bolt"],
+ ["wand-of-polymorph","變形魔杖","Wand of Polymorph","veryRare",1000,20000,"魔法魔杖","木雕工具",251,"polymorph"],
+ ["bag-of-tricks-gray","魔術袋，灰色","Bag of Tricks, Gray","uncommon",80,200,"魔法容器","修補工具",212],
+ ["bag-of-tricks-rust","魔術袋，鐵鏽色","Bag of Tricks, Rust","uncommon",80,200,"魔法容器","修補工具",212],
+ ["bag-of-tricks-tan","魔術袋，棕褐色","Bag of Tricks, Tan","uncommon",80,200,"魔法容器","修補工具",212],
+ ["carpet-of-flying-3-ft-5-ft","飛毯（3呎×5呎）","Carpet of Flying, 3 ft. × 5 ft.","veryRare",1000,20000,"魔法奇物","修補工具",215],
+ ["carpet-of-flying-4-ft-6-ft","飛天魔毯，4呎x6呎","Carpet of Flying, 4 ft. × 6 ft.","veryRare",1000,20000,"魔法奇物","修補工具",215],
+ ["carpet-of-flying-5-ft-7-ft","飛天魔毯，5呎x7呎","Carpet of Flying, 5 ft. × 7 ft.","veryRare",1000,20000,"魔法奇物","修補工具",215],
+ ["carpet-of-flying-6-ft-9-ft","飛天魔毯，6呎x9呎","Carpet of Flying, 6 ft. × 9 ft.","veryRare",1000,20000,"魔法奇物","修補工具",215],
+ ["horseshoes-of-speed","加速馬蹄鐵","Horseshoes of Speed","rare",400,2000,"魔法奇物","修補工具",227],
+ ["horseshoes-of-a-zephyr","西風馬蹄鐵","Horseshoes of a Zephyr","veryRare",1000,20000,"魔法奇物","修補工具",226]
+]);
 const utilityMaterialId52=slug=>"srd52.raw-materials."+slug;
 // SRD 5.2.1 pp.92–94,103; native armor ids remain the existing shop/equip keys.
 const nativeArmor52=Object.freeze([
@@ -497,7 +525,8 @@ const professionOfficialMaterials=Object.freeze([
  ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativePotions52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(nativePotionId52(slug)),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
  ...nativeRings52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52("ring-of-"+slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"，由 GM 確認類型；原料總價已包含，不額外扣款。":""),sourceRef:nativeResistanceRingGem52[slug]?officialCraftRef.replace("#page=103","#page=238"):potionCraftRef52})),
- ...nativeWondrous52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52}))
+ ...nativeWondrous52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
+ ...nativeMagicTools52.map(([slug,name,,rarity,,cost,,,,])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52}))
 ]);
 const professionOfficialRecipes=Object.freeze([
  Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",english:"Potion of Healing",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"以附贈動作飲用，恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef}),
@@ -508,7 +537,8 @@ const professionOfficialRecipes=Object.freeze([
  ...nativeWeapon52.map(([slug,name,english,tools,price,coin])=>Object.freeze({id:"srd52."+slug,name,english,category:"武器",profession:tools.includes("鐵匠工具")?"smithing":"crafting",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/(coin==="SP"?100:10)),output:Object.freeze({kind:"equipment",id:"w:"+name,name,quantity:1}),effect:"成品加入原有裝備欄；裝備後沿用角色原本的武器數值及擲骰規則。",tools:Object.freeze(tools),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativePotions52.map(([slug,name,english,rarity,hours,cost,effect,requiredPreparedSpell])=>Object.freeze({id:"srd52."+nativePotionId52(slug),name,english:nativePotionId52(slug)===slug?english:"Potion of "+english,category:"藥水與藥劑",profession:"alchemy",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:nativePotionId52(slug)+"|xdmg",name,quantity:1}),effect,...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["鍊金工具","草藥工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(nativePotionId52(slug)),quantity:1})]),sourceRef:potionCraftRef52})),
  ...nativeRings52.map(([slug,name,english,rarity,hours,cost,requiredPreparedSpell])=>Object.freeze({id:"srd52.ring-of-"+slug,name,english:"Ring of "+english,category:"魔法戒指",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"ring-of-"+slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"；由 GM 確認成品抗性種類。":"")+(requiredPreparedSpell?"每個製作日須準備此戒指可施放的法術。":""),...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["珠寶工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("ring-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52})),
- ...nativeWondrous52.map(([slug,name,english,rarity,hours,cost,category="魔法飾品"])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。",tools:Object.freeze(["修補工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52}))
+ ...nativeWondrous52.map(([slug,name,english,rarity,hours,cost,category="魔法飾品"])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。",tools:Object.freeze(["修補工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52})),
+ ...nativeMagicTools52.map(([slug,name,english,rarity,hours,cost,category,tool,page,requiredPreparedSpell])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。"+(requiredPreparedSpell?"每個製作日須準備此物品可施放的法術。":"")+(slug.startsWith("bag-of-tricks-")||slug.startsWith("carpet-of-flying-")?"由 GM 確認成品類型。":""),...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)}))
 ]);
 // Compendium coverage can expand without granting a craftable runtime output.
  // SRD 5.2.1 pp. 91–95: even listed prices only; avoid ambiguous precision for rounded odd amounts.

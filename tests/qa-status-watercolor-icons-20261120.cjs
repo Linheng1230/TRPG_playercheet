@@ -31,7 +31,8 @@ for(const id of ["grappled","restrained","exhaustion","concentration"]) assert(t
 assert(api.summaryHTML(toggled,"2014")==="","2014 active UI altered");
 assert(style.includes('status-watercolor-2024.webp'),"WebP stylesheet ref missing");
 assert(style.includes('background-size:400% 400%')||style.includes('/400% 400%'),"sprite grid scaling missing");
-for(const [kind,version] of [["js","20261214-condition-rule-open"],["css","20261120-watercolor-v1"]]) assert(html.includes('session-effects-2024.'+kind+'?v='+version),'cache bust missing: '+kind);
+const sourceFingerprint=require("node:crypto").createHash("sha256").update(source.replace(/\r\n/g,"\n")).digest("hex").slice(0,16);
+for(const [kind,version] of [["js",sourceFingerprint],["css","20261120-watercolor-v1"]]) assert(html.includes('session-effects-2024.'+kind+'?v='+version),'cache bust missing: '+kind);
 const image=path.join(root,"assets/status-watercolor-2024.webp");
 assert(fs.existsSync(image),"watercolor atlas is not in release worktree");
 const buf=fs.readFileSync(image);assert(buf.length>6500 && buf.length<90000,"unexpected atlas size");

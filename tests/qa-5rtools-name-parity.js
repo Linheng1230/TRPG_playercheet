@@ -1,3 +1,4 @@
+const reviewedSubclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 const {chromium}=require("playwright"),assert=require("assert");
 (async()=>{
  const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage();
@@ -9,7 +10,8 @@ const {chromium}=require("playwright"),assert=require("assert");
   const classes=CLASSES.map(x=>displayName5R("classes",x.n)).sort();
   const backgrounds=BACKGROUNDS_2024.map(x=>displayName5R("backgrounds",x.n)).sort();
   const species=SPECIES_2024.map(x=>displayName5R("species",x.n)).sort();
-  const subclasses=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).map(s=>displayName5R("subclasses",s.n))).sort();
+  const subclasses=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>!s.expansion2024).map(s=>displayName5R("subclasses",s.n))).sort();
+  const reviewedSubclasses=Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024).map(s=>({className,name:s.n,source:s.source,status:s.sourceStatus,en:s.en??null,id:s.id??null})));
   const feats=[...Object.keys(ORIGIN_FEAT_IDENTIFIER_2024).map(n=>canonicalFeatName5R(n)),...GFEATS_2024.map(canonicalFeatName5R),...FSTYLES.map(canonicalFeatName5R),...BOONS.map(canonicalFeatName5R)].sort();
   const active=[...METAMAGIC.map(x=>canonicalActiveName5R(x.n)),...INVOCATIONS.map(x=>canonicalActiveName5R(x.n))].sort();
   const maneuvers=Object.keys(globalThis.ZIZI_5R_MANEUVERS||{}).map(n=>displayName5R("maneuvers",n)).sort();
@@ -35,7 +37,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   const skillWant=Object.values(canon.skills).sort();
   return {
    counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
-   expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
+   reviewedSubclasses,expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
    originalExpansion:originalExpansion.map(f=>[f.id,f.n,f.category,f.source]),combinedExpansion:expansionCat.map(f=>[f.id,f.n,f.category,f.source]),
    nativeGenerals,nativeBoons,
    diff:{
@@ -48,6 +50,11 @@ const {chromium}=require("playwright"),assert=require("assert");
   };
  });
  assert.deepEqual(errs,[]);
+ assert.equal(out.counts.subclasses,48,"exact 48 PHB core subclasses");
+ assert.equal(out.reviewedSubclasses.length,22,"22 reviewed expansion subclass candidates");
+ assert.deepEqual(out.reviewedSubclasses,reviewedSubclassFixture.subclasses,"exact source-specific subclass identities");
+ assert(out.reviewedSubclasses.every(x=>typeof x.id==="string"&&x.id.includes("/")&&typeof x.en==="string"&&x.en.length>0),"all 22 expansion identities are stable");
+ assert.equal(new Set(out.reviewedSubclasses.map(x=>x.id)).size,22,"expansion identity collision");
  for(const [k,d] of Object.entries(out.diff)){
   if(k==="feats"){
    assert.deepEqual(d.missing,[],"feats canonical name missing");
