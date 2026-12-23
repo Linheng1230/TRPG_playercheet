@@ -1,0 +1,44 @@
+const assert=require("node:assert/strict"),api=require("../assets/house-rules-p0-5r.js"),M=require("../assets/spell-material-5r.js");
+require("../assets/data/spells-phb-2024.js");
+const by=id=>globalThis.SPELLS_2024_TUPLES.find(t=>t[0]===id);
+const req=M.requirement(by("find-familiar"));
+const gear={gold:{gp:100,cp:3},purchases:{},materials:{[req.key]:{[req.costCp]:2}},materialLog:[]};
+const original=JSON.stringify(gear);
+// A scribing material plan must reuse existing stock without fabricating a spell cast.
+assert.equal(typeof M.planScribingMaterial,"function","shared pure scribing material plan is missing");
+const no=M.planScribingMaterial(gear,by("find-familiar"),false);assert.equal(no.ok,false);assert.equal(JSON.stringify(gear),original);
+const yes=M.planScribingMaterial(gear,by("find-familiar"),true);assert(yes.ok);assert.equal(yes.gear.materials[req.key][req.costCp],1);assert.deepEqual(yes.gear.materialLog,[]);assert.equal(JSON.stringify(gear),original);
+const reusable=M.requirement(by("identify")),reusableGear={...gear,materials:{[reusable.key]:{[reusable.costCp]:1}}};
+const pearl=M.planScribingMaterial(reusableGear,by("identify"),true);assert(pearl.ok);assert.equal(pearl.gear.materials[reusable.key][reusable.costCp],1);
+const coin=M.planScribingMaterial(gear,by("gentle-repose"),true);assert(coin.ok);assert.equal(coin.gear.gold.cp,1);assert.equal(gear.gold.cp,3);
+assert(!M.planScribingMaterial(gear,by("true-strike"),true).ok);
+const row=api.professionOfficialRecipes.find(r=>r.id==="srd52.scribe.find-familiar");
+assert(row,"native priced spell scroll recipe missing");
+const fee=row.ingredients[0].id;
+const params={ruleset:"2024",profile:null,totalLevel:3,proficiencyBonus:2,gear:{...gear,professionMaterials24:{[fee]:1}},recipeId:row.id,skillProficiencies:["\u5967\u79d8"],toolProficiencies:[],heldTools:[],preparedSpellIds:["find-familiar"],preparedDaysConfirmed:true,scribeStats:{spellId:"find-familiar",casterLevel:3,dc:13,attack:5},timeConfirmed:true,completedHours:row.hours};
+const work=api.updateProfessionWork(api.updateProfessionWork(params,"start")?{...params,gear:api.updateProfessionWork(params,"start"),loggedHours:row.hours}:params,"hours");assert(work);
+assert.equal(api.finishProfessionWork({...params,gear:work}).reason,"scribe-material-confirmation-required");
+const after=api.finishProfessionWork({...params,gear:work,scribeMaterialConfirmed:true});assert(after.ok);assert.equal(after.gear.materials[req.key][req.costCp],1);assert.deepEqual(after.gear.professionMaterials24,{});assert.deepEqual(after.gear.materialLog,[]);
+assert.equal(work.materials[req.key][req.costCp],2);assert.equal(work.professionMaterials24[fee],1);
+console.log("PASS source-priced scribing material plan and atomic exact fee/component consumption");
+
+const rows=[["bless",1,113,500,false,"priced","mat:聖徽"],["chromatic-orb",1,115,5000,false,"priced","mat:鑽石"],["find-familiar",1,130,1000,true,"priced","mat:薰香"],["identify",1,142,10000,false,"priced","mat:珍珠"],["illusory-script",1,142,1000,true,"priced","mat:墨水"],["protection-from-evil-and-good",1,157,2500,true,"priced","mat:聖水"],["arcane-lock",2,110,2500,true,"priced","mat:金粉"],["continual-flame",2,119,5000,true,"priced","mat:紅寶石粉末"],["gentle-repose",2,135,2,true,"coins","mat:銅幣"],["magic-mouth",2,146,1000,true,"priced","mat:翡翠粉末"],["glyph-of-warding",3,136,20000,true,"priced","mat:鑽石粉末"],["magic-circle",3,145,10000,true,"priced","mat:鹽與銀粉"],["nondetection",3,151,2500,true,"priced","mat:鑽石粉末"],["revivify",3,159,30000,true,"priced","mat:鑽石"],["divination",4,125,2500,true,"priced","mat:薰香"],["stoneskin",4,165,10000,true,"priced","mat:鑽石粉末"],["awaken",5,111,100000,true,"priced","mat:瑪瑙"],["greater-restoration",5,137,10000,true,"priced","mat:鑽石粉末"],["hallow",5,138,100000,true,"priced","mat:薰香"],["planar-binding",5,152,100000,true,"priced","mat:寶石"],["raise-dead",5,157,50000,true,"priced","mat:鑽石"],["reincarnate",5,158,100000,true,"priced","mat:珍稀油料"],["summon-dragon",5,166,50000,false,"priced","mat:刻有龍圖樣的物品"],["teleportation-circle",5,168,5000,true,"priced","mat:珍稀墨水"],["circle-of-death",6,115,50000,false,"priced","mat:黑珍珠粉末"],["guards-and-wards",6,137,1000,false,"priced","mat:銀棒"],["programmed-illusion",6,156,2500,false,"priced","mat:翡翠粉末"],["true-seeing",6,171,2500,true,"priced","mat:蘑菇粉末"],["forcecage",7,134,150000,true,"priced","mat:紅寶石粉末"],["resurrection",7,158,100000,true,"priced","mat:鑽石"],["sequester",7,161,500000,true,"priced","mat:寶石粉末"],["simulacrum",7,162,150000,true,"priced","mat:紅寶石粉末"],["symbol",7,167,100000,true,"priced","mat:鑽石粉末"],["holy-aura",8,141,100000,false,"priced","mat:聖物匣"],["gate",9,135,500000,false,"priced","mat:鑽石"],["shapechange",9,161,150000,false,"priced","mat:翡翠頭環"],["true-resurrection",9,170,2500000,true,"priced","mat:鑽石"]];
+assert.equal(rows.length,37);assert.equal(new Set(rows.map(x=>x[0])).size,37);
+for(const [slug,rank,page,cp,consumed,kind,key] of rows){
+ const sp=by(slug),r=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe."+slug);
+ assert(r,slug);assert.deepEqual(r.scribePricedMaterial,{kind,key,costCp:cp,consumed});
+ assert.equal(r.output.scribe.rank,rank);assert.equal(r.output.scribe.spellId,slug);assert(r.effect.includes("SRD p."+page));
+ const fee=r.ingredients[0].id;assert.equal(fee,"srd52.raw-materials.spell-scroll-"+rank);assert.equal(r.ingredients.length,1);
+ const gear={professionMaterials24:{[fee]:1},materials:kind==="priced"?{[key]:{[cp]:2}}:{},gold:{cp:kind==="coins"?cp*2:7,gp:99},purchases:{"qa-ordinary":1},materialLog:[{castId:"previous",spellId:"qa",deducted:null}]};
+ const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear,recipeId:r.id,skillProficiencies:["\u5967\u79d8"],toolProficiencies:[],heldTools:[],preparedSpellIds:[slug],preparedDaysConfirmed:true,scribeStats:{spellId:slug,casterLevel:20,dc:19,attack:11},timeConfirmed:true,completedHours:r.hours};
+ const noStock={...gear,materials:{},gold:{cp:0,gp:99}};assert.equal(api.planProfessionCraft({...args,gear:noStock}).reason,"scribe-component-required");
+ const start=api.updateProfessionWork(args,"start");assert(start,slug);
+ const work=api.updateProfessionWork({...args,gear:start,loggedHours:r.hours},"hours");assert(work,slug);
+ const before=JSON.stringify(work);assert.equal(api.finishProfessionWork({...args,gear:work}).reason,"scribe-material-confirmation-required");assert.equal(JSON.stringify(work),before);
+ const after=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});assert(after.ok,slug);assert.deepEqual(after.gear.professionMaterials24,{});
+ if(kind==="coins")assert.equal(after.gear.gold.cp,consumed?cp:cp*2);else assert.equal(after.gear.materials[key][cp],consumed?1:2);
+ assert.deepEqual(after.gear.materialLog,work.materialLog);assert.deepEqual(after.gear.purchases,work.purchases);assert.equal(JSON.stringify(work),before);
+ assert.equal(after.output.scribe.spellId,slug);
+}
+assert.equal(rows.filter(r=>r[4]).length,27);
+console.log("PASS 37 exact SRD priced or coin component scrolls, no stock block, atomic fee and 27 consumption paths, 10 reusable, no spell-cast log");
