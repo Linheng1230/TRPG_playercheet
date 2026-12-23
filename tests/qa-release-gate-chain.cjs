@@ -217,6 +217,7 @@ const GROUPS = {
     // 其餘 139 支仍待逐支查明分批加回，不得整批加回。
     "qa-paladin-smite-free-resource-20261118.cjs",
     "qa-creator-spell-compact-browser-2024.cjs",
+    "qa-bless-holy-symbol-browser.cjs",
     "qa-single-row-main-nav.js",
     "qa-five-entry-navigation.js",
     "qa-native-session-browser.js",

@@ -194,6 +194,7 @@ const verifiedCompoundMaterials = Object.freeze({
   "clone": "鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗",
   // Source tuples carry no cost for these two; presentation mirrors the
   // 2024 facts used by assets/spell-material-5r.js OVERRIDES.
+  "bless": "聖徽、價值至少 5 金幣、不消耗", // SRD 5.2.1 p.113; runtime equipment check in SpellMaterial5R.
   "chromatic-orb": "一顆鑽石、價值至少 50 金幣",
   "gentle-repose": "2 枚銅幣、會消耗",
   "astral-projection": "每名目標各需一顆至少 1000 金幣的紅鋯石與一條至少 100 金幣的銀條，兩者皆消耗",
