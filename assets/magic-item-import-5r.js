@@ -94,7 +94,7 @@ function commitArmorCopy(s,id,index,raw,save,stale){
 }
 function equippedArmor(s){
  if(!window.SRD52PlusOneWeapons?.supported(s)||!s?.gear?.armor)return null;
- const candidates=rows(s).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn).map(d=>({id:r.id,index:d.index,bagIndex:d.bagIndex,baseName:plusArmor(r.id).baseName,name:plusArmor(r.id).name,bonus:1})));
+ const candidates=rows(s).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn).map(d=>({id:r.id,index:d.index,bagIndex:d.bagIndex,baseName:plusArmor(r.id).baseName,name:plusArmor(r.id).name,bonus:plusArmor(r.id).bonus||1})));
  return candidates.length===1&&candidates[0].bagIndex===null&&candidates[0].baseName===s.gear.armor?candidates[0]:null;
 }
 function retainGrantedArmor(s,next){
@@ -627,7 +627,7 @@ function activeWeaponResolver(s){return typeof S!=="undefined"&&s===S&&typeof we
 // Only reviewed fixed-base items with unconditional numeric weapon bonuses are projected.
 function configuredWeaponLines(s,resolve){
  if(s?.ruleset!=="2024"||typeof resolve!=="function")return [];
- const verified={"staff-of-power|xdmg":"木杖","staff-of-the-magi|xdmg":"木杖","dagger-of-venom|xdmg":"匕首","mace-of-smiting|xdmg":"釘頭錘","blackrazor|xdmg":"巨劍","wave|xdmg":"三叉戟","sword-of-answering|xdmg":"長劍"};
+ const verified={"staff-of-power|xdmg":"木杖","staff-of-the-magi|xdmg":"木杖","staff-of-striking|xdmg":"木杖","staff-of-thunder-and-lightning|xdmg":"木杖","dagger-of-venom|xdmg":"匕首","mace-of-smiting|xdmg":"釘頭錘","blackrazor|xdmg":"巨劍","wave|xdmg":"三叉戟","sword-of-answering|xdmg":"長劍"};
  const out=[];
  for(const row of rows(s)){
   const x=row.x,base=verified[x.id]||plus(x.id)?.baseName,bonus=Number(x.bonusWeapon);if(!base||!Number.isInteger(bonus)||bonus<1||bonus>3)continue;

@@ -125,7 +125,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert.equal(await page.evaluate(()=>S.step),10);
    // Every current magic item is resolved by canonical ID, not English name or search.
    const cards=await page.evaluate(()=>{const all=ZIZI_5R_MAGIC_ITEMS;return {count:all.length,missing:all.filter(x=>!prMagicItemPopoverHTML(x.id).includes(prMagicItemRulesHTML(x))).map(x=>x.id)}});
-   assert.deepEqual(cards,{count:540,missing:[]});
+   assert.deepEqual(cards,{count:564,missing:[]});
    await page.locator("#shopQ").fill("Bead of Nourishment");
    const bead=page.locator('[data-market-detail="Bead of Nourishment"]');
    await bead.click();assert.match(await page.locator("#featureTip").innerText(),/Bead of Nourishment/);
@@ -146,12 +146,12 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert(overflow<=2,"Unexpected horizontal overflow "+overflow);
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({pass:true,width,purchasedWarhorse:true,magicRefund:true,crossNavigation:true,overflow}));
-   // Every current magic reference card uses the shared shop quote (540/540).
+   // Every current magic reference card uses the shared shop quote (564/564).
    await page.evaluate(()=>go(13));await page.locator('[data-r="item"]').click();
    await page.locator("#itemRefQ").fill("");
-   await page.waitForFunction(()=>document.querySelectorAll("[data-pr-price]").length===540);
+   await page.waitForFunction(()=>document.querySelectorAll("[data-pr-price]").length===564);
    const parity=await page.evaluate(()=>{const m=new Map(ShopMarket5R.magic().map(x=>[x.magicId,x.priceLabel]));const rows=[...document.querySelectorAll("[data-pr-price]")];return {count:rows.length,wrong:rows.filter(n=>n.textContent!=="參考價 "+m.get(n.dataset.prPrice)).map(n=>n.dataset.prPrice)};});
-   assert.deepEqual(parity,{count:540,wrong:[]});
+   assert.deepEqual(parity,{count:564,wrong:[]});
    for(const [name,id,expected] of [["Spell Scroll (Level 1)","spell-scroll-level-1|xdmg","50 gp"],["Shield of Expression","shield-of-expression|xdmg","110 gp"],["Dust of Disappearance","dust-of-disappearance|xdmg","200 gp"],["Armor of Invulnerability","armor-of-invulnerability|xdmg","201,500 gp"]]){
     await page.locator("#itemRefQ").fill(name);
     const price=page.locator('[data-pr-price="'+id+'"]');await price.waitFor({state:"visible"});
@@ -281,7 +281,7 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="戰士");S.classLevels={戰士:2};S.level=2;S.prepared=new Set();renderShop()});
    console.log("PASS",width,"focus forms and exact payment, weight, spell prerequisite, refund, and card-set prices");
 
-   console.log("PASS",width,"540 reference prices, scroll purchase/refund, specific items, weapon and mount");
+   console.log("PASS",width,"564 reference prices, scroll purchase/refund, specific items, weapon and mount");
    await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=1;S.classLevels={戰士:1};renderMethod();go(2)});
    await page.locator("#enableHouseP0").click();
    await page.evaluate(()=>{S.gear.gold={pp:0,gp:100000,sp:0,cp:0};go(10)});
