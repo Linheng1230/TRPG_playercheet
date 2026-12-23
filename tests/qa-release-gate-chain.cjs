@@ -226,7 +226,9 @@ function runGroup(group) {
       env: entryEnv,
       // 多數 QA 以 repo 根目錄相對路徑讀檔；固定 cwd 避免呼叫端目錄影響。
       cwd: path.resolve(__dirname, ".."),
-      timeout: 300000,
+      // Complete two-width SRD catalogue browser matrix now exceeds 300s on CI.
+      // Keep every assertion and failure gate; only allow this expanded matrix more time.
+      timeout: file === "qa-srd-recipe-reference.cjs" ? 900000 : 300000,
     });
     // 跑完全部再彙總失敗：任一失敗仍擋部署（exit 非零），但 CI log
     // 一次列出所有紅燈，不再只看到第一支就中斷、無從判斷其餘狀態。
