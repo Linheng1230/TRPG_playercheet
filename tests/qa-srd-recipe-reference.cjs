@@ -9,7 +9,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
  const url=process.env.QA_URL||"http://127.0.0.1:"+server.address().port+"/index.html?view=creator";
  const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:["--no-sandbox"]}:{})});
  try{
- for(const width of [320,1440]){
+ const widthArg=process.env.QA_RECIPE_WIDTH;
+ assert(widthArg===undefined||widthArg==="320"||widthArg==="1440","QA_RECIPE_WIDTH must be 320 or 1440");
+ for(const width of widthArg===undefined?[320,1440]:[Number(widthArg)]){
   const context=await browser.newContext({viewport:{width,height:900}});
   const page=await context.newPage(),errors=[],dialogs=[];let cancelNext=false;
   page.on("pageerror",e=>errors.push(e.message));

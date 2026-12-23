@@ -502,8 +502,14 @@ aside.sheet{border-left:1px solid var(--line);padding:clamp(18px,2vw,26px) clamp
 @media(max-width:699px){#psSkills .skill-source summary{box-sizing:border-box;min-width:44px;min-height:44px;align-content:center}}
 @media print{#finalSheet .skill-source{display:none!important}}
 /* 角色卡八數值加值來源：比照屬性「加值來源」的輕量逐項列法（不另開厚重面板） */
-.fs-statrow .stat-source{display:block;margin-top:5px;text-align:left;font-size:11px;color:var(--gold-dim);font-family:var(--sans)}
+.fs-statrow .stat-source{display:block;margin-top:2px;text-align:left;font-size:11px;color:var(--gold-dim);font-family:var(--sans)}
 .fs-statrow .stat-source summary{cursor:pointer;padding:2px;line-height:1.4;letter-spacing:.08em}
+@media screen and (min-width:1400px){
+  body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box:has(>.stat-source){grid-template-rows:minmax(0,1fr) auto;}
+  body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box:has(>.stat-source)>.sv{grid-column:1;grid-row:1/3;}
+  body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box:has(>.stat-source)>.sl{grid-column:2;grid-row:1;align-self:end;}
+  body.wcs-inner main.final-card-focus #finalSheet .fs-statrow .stat-box>.stat-source{grid-column:2;grid-row:2;align-self:start;min-width:0;margin-top:0;}
+}
 .fs-statrow .stat-breakdown{color:var(--text);margin-top:2px}
 .fs-statrow .sbr{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0;border-bottom:1px dotted var(--line-soft);line-height:1.45}
 .fs-statrow .sbr b{font-weight:700;color:var(--lapis);white-space:nowrap}
@@ -7300,7 +7306,7 @@ function statSourceHTML(label,rows,totalText,notes){
  const body=rows.map(r=>`<div class="sbr"><span>${escFeatureHTML(r.l)}</span><b>${escFeatureHTML(r.t)}</b></div>`).join("")
   +(totalText!=null?`<div class="sbr tot"><span>${escFeatureHTML(label)}</span><b>${escFeatureHTML(totalText)}</b></div>`:"")
   +(notes&&notes.length?notes.map(n=>`<div class="sbnote">${escFeatureHTML(n)}</div>`).join(""):"");
- return `<details class="stat-source" open><summary aria-label="${escFeatureHTML(label)}加值來源">加值來源</summary><div class="stat-breakdown">${body}</div></details>`;
+ return `<details class="stat-source"><summary aria-label="${escFeatureHTML(label)}加值來源">加值來源</summary><div class="stat-breakdown">${body}</div></details>`;
 }
 function hpBreakdown(){
  const total=hpTotal();if(total==null||!S.cls)return null;

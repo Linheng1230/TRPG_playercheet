@@ -89,6 +89,17 @@ const listen = () => new Promise(resolve => server.listen(0, "127.0.0.1", () => 
       assert(data.dc.rows.some(r => r.startsWith("基礎")), JSON.stringify(data.dc.rows));
       assert(data.dc.rows[data.dc.rows.length - 1].includes("14"), JSON.stringify(data.dc.rows));
       assert(data.atk.rows[data.atk.rows.length - 1].includes("+6"), JSON.stringify(data.atk.rows));
+      const disclosures=page.locator("#finalSheet .fs-statrow details.stat-source");
+      assert.equal(await disclosures.count(),8,"all eight source disclosures remain accessible");
+      for(let i=0;i<8;i++){
+        const detail=disclosures.nth(i),summary=detail.locator("summary"),rows=detail.locator(".stat-breakdown");
+        assert.equal(await detail.getAttribute("open"),null,"source should not crowd the initial card");
+        await summary.click();
+        assert(await detail.evaluate(el=>el.open),"source expands on actual click");
+        assert(await rows.isVisible(),"all breakdown rows are accessible");
+        await summary.click();
+        assert.equal(await detail.getAttribute("open"),null,"source closes again");
+      }
       assert.equal(data.overflow, false, "不得橫向溢出");
       assert.deepEqual(errors, [], "No page errors");
       await page.close();
