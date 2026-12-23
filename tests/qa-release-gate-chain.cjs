@@ -52,6 +52,7 @@ const GROUPS = {
     "qa-srd-m-scribe-craft.cjs",
     "qa-srd-priced-scribe-craft.cjs",
      "qa-phb24-no-m-scribe-craft.cjs",
+     "qa-srd-alias-phb-m-scribe-craft.cjs",
     "qa-subclass-expansion-recharge.cjs",
     "qa-au-arcana-dispel.cjs",
     "qa-au-mystic-focus.cjs",
