@@ -22,7 +22,15 @@ try{for(const width of [390,1440]){
    await card.locator('[data-hpc-material-link="'+paidId+'"]').click();const add=p.locator('[data-hpc-material="'+paidId+'"] [data-hpc-add]');decline=true;await add.click();assert.match(dialogs.at(-1),new RegExp("基底"+paidType+"另行全價購得.*非背包內"+paidType));assert.equal(await p.evaluate(id=>S.gear.professionMaterials24[id]||0,paidId),0);
    await add.click();assert.match(dialogs.at(-1),new RegExp("基底"+paidType+"另行全價購得.*非背包內"+paidType));assert.equal(await p.evaluate(id=>S.gear.professionMaterials24[id]||0,paidId),1);await p.locator("[data-hpc-return]").click();
   }
-  await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(hours));await card.locator('[data-hpc-work="hours"]').click();await card.locator('[data-hpc-craft="'+id+'"]').click();
+  const variant=card.locator('[data-hpc-gm-variant="'+id+'"]'),requireVariant=slug.startsWith("horn-of-valhalla-");
+  if(requireVariant){
+   assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"paid base alone is insufficient");
+   decline=true;await variant.click();assert.match(dialogs.at(-1),/DM 已選定或擲出.*白銀/);assert(!(await variant.isChecked()));assert(await card.locator('[data-hpc-work="start"]').isDisabled());
+   await variant.click();assert(await variant.isChecked());assert(!(await card.locator('[data-hpc-work="start"]').isDisabled()));
+  }
+  await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(hours));await card.locator('[data-hpc-work="hours"]').click();
+  if(requireVariant){await variant.click();assert(!(await variant.isChecked()));assert(await card.locator('[data-hpc-craft="'+id+'"]').isDisabled(),"withdrawn variant blocks debit");assert.equal(await p.evaluate(key=>S.gear.professionMaterials24[key],paidId),1);await variant.click();assert(await variant.isChecked())}
+  await card.locator('[data-hpc-craft="'+id+'"]').click();
   const after=await p.evaluate(({id,itemId})=>{loadChar(S.id);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items,stock:S.gear.professionMaterials24,qty:S.gear.magicItems.find(x=>x.id===itemId)?.qty,history:S.gear.professionHistory24.at(-1)}},{id,itemId});
   assert.deepEqual(after,{...before,stock:{},qty:1,history:{recipeId:id,hours,quantity:1}});
  }

@@ -18,14 +18,27 @@ for(const [slug,name,english,rarity,hours,rawGp,category,tool,page,baseGp,baseNa
  const raw=api.professionOfficialMaterials.find(m=>m.id===r.ingredients[0].id);assert.equal(raw.gpValue,rawGp,id);
  const base=baseGp===null?null:api.professionOfficialMaterials.find(m=>m.id===r.ingredients[1].id);assert.equal(r.ingredients.length,base?2:1,id);
  if(base){assert.equal(base.gpValue,baseGp,id);assert.match(base.name,new RegExp(baseName));assert.match(paidDialog(base),baseName==="號角"?/基底樂器另行全價購得.*非背包內樂器/:/基底武器另行全價購得.*非背包內武器/);}
- const material=Object.fromEntries(r.ingredients.map(x=>[x.id,1])),args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear:{professionMaterials24:material},recipeId:id,skillProficiencies:["奧秘"],toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:hours,preparedSpellIds:[],preparedDaysConfirmed:false};
+ const variant=slug.startsWith("horn-of-valhalla-"),material=Object.fromEntries(r.ingredients.map(x=>[x.id,1])),args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear:{professionMaterials24:material},recipeId:id,skillProficiencies:["奧秘"],toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:hours,preparedSpellIds:[],preparedDaysConfirmed:false,gmVariant:variant?r.output.id:undefined};
+ if(variant){
+  assert.equal(r.requiresGMVariant,true,id);
+  assert.equal(api.planProfessionCraft({...args,gmVariant:undefined}).reason,"gm-variant-required",id);
+  assert.equal(api.planProfessionCraft({...args,gmVariant:true}).reason,"gm-variant-required",id);
+  assert.equal(api.planProfessionCraft({...args,gmVariant:slug==="horn-of-valhalla-silver"?"horn-of-valhalla-iron|xdmg":"horn-of-valhalla-silver|xdmg"}).reason,"gm-variant-required",id);
+  assert.equal(api.updateProfessionWork({...args,gmVariant:undefined},"start"),null,id);
+ }
  if(base)assert.equal(api.planProfessionCraft({...args,gear:{professionMaterials24:{[raw.id]:1}}}).reason,"materials-required",id);
  assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required",id);
  const start=api.updateProfessionWork(args,"start");assert(start,id);
  const work=api.updateProfessionWork({...args,gear:start,loggedHours:hours},"hours");assert(work,id);
+ if(variant){
+  assert.equal(api.updateProfessionWork({...args,gear:start,loggedHours:hours,gmVariant:undefined},"hours"),null,id);
+  assert.equal(api.finishProfessionWork({...args,gear:JSON.parse(JSON.stringify(work)),gmVariant:undefined}).reason,"gm-variant-required",id);
+  assert.deepEqual(work.professionMaterials24,material,id);
+ }
  const done=api.finishProfessionWork({...args,gear:JSON.parse(JSON.stringify(work))});assert(done.ok,id);assert.equal(done.outputId,r.output.id,id);assert.deepEqual(done.gear.professionMaterials24,{},id);
  assert.equal(api.planProfessionCraft({...args,ruleset:"2014"}).reason,"recipe-locked",id);
  assert.equal(api.professionOfficialReferenceRecipes.filter(x=>x.id===id).length,1,id);
 }
+const fortress=api.professionOfficialRecipes.find(x=>x.id==="srd52.daern-s-instant-fortress");assert.match(fortress.effect,/SRD.*Instant Fortress/);assert.match(fortress.effect,/Daern/);
 for(const slug of ["apparatus-of-kwalish","horn-of-blasting","ring-of-shooting-stars","staff-of-the-magi"])assert(!api.professionOfficialRecipes.some(x=>x.id==="srd52."+slug),slug+" must remain held");
 console.log("PASS 6 exact craft-only utilities, separate paid instruments and weapon, no activation/charges, atomic crafting and mode isolation");
