@@ -2050,10 +2050,11 @@ function bilingualProperTitle5R(kind,name,ownerClass=""){
  const zh=kind==="feats"?canonicalFeatName5R(name):displayName5R(kind,raw);
  if(typeof S!=="undefined"&&S?.ruleset==="2014"&&kind!=="classes")return zh;
  const key=kind==="subclasses"?(TITLE_EN_BY_ZH_5R.classes.get(displayName5R("classes",ownerClass))||"")+"|"+zh:kind==="feats"?zh.replace(/\([^)]*\)$/,"").trim():zh;
- const en=TITLE_EN_BY_ZH_5R[kind]?.get(key)||(kind==="feats"&&typeof name==="object"?name?.en:"");
+ const en=TITLE_EN_BY_ZH_5R[kind]?.get(key)||((kind==="feats"||kind==="subclasses"&&name?.expansion2024===true)&&typeof name==="object"?name?.en:"");
  if(!en||zh===en||zh.endsWith(" "+en))return zh;
  return zh+" "+en;
 }
+function subclassSourceLabel5R(sub){if(!sub?.expansion2024)return "";const label=sub.sourceLabel||(sub.source==="RTHW"?"RTHW 擴充":"擴充");return sub.sourceStatus==="candidate"&&!label.includes("待核")?label+"（原文待核）":label;}
 function canonicalFeatName5R(objOrName){
  if(typeof S!=="undefined"&&S?.ruleset==="2014")return typeof objOrName==="object"?objOrName?.n||"":String(objOrName||"");
  if(objOrName&&typeof objOrName==="object"&&objOrName.id)return NAMES5R.feats?.[objOrName.id]?.zh||objOrName.n||"";
@@ -8356,7 +8357,7 @@ function subclassPreview5R(p,index){
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
- return `<section class="subclass-preview" id="subclassPreview" aria-live="polite"><div class="subclass-preview-heading">子職業特性預覽｜${escFeatureHTML(sub.wowLabel||bilingualProperTitle5R("subclasses",sub.n,cls))}</div><p class="subclass-preview-help">選擇前可先閱讀各等級特性；展開等級查看完整效果，尚未確認不會鎖定。</p>${body}</section>`;
+ return `<section class="subclass-preview" id="subclassPreview" aria-live="polite"><div class="subclass-preview-heading">子職業特性預覽｜${escFeatureHTML(sub.wowLabel||bilingualProperTitle5R("subclasses",sub,cls))}</div><p class="subclass-preview-help">${subclassSourceLabel5R(sub)?escFeatureHTML(subclassSourceLabel5R(sub))+"。":""}選擇前可先閱讀各等級特性；展開等級查看完整效果，尚未確認不會鎖定。</p>${body}</section>`;
 }
 /* ============ 第6步:升級 ============ */
 function renderLevel(){
@@ -8560,20 +8561,20 @@ function renderLevel(){
    p.subs.forEach((s,i)=>{
      const lvls=Object.keys(s.f).join(" / ");
      html+=`<button type="button" class="pick-card${(pendingSubclass??S.sub)===i?" selected":""}" data-sub="${i}" ${S.subConfirmed?"disabled aria-disabled=\"true\"":""}>
-       <div class="name">${s.wowLabel||bilingualProperTitle5R("subclasses",s.n,S.cls?.n)}</div><div class="tag">特性等級:${lvls}</div><div class="desc">${s.d}</div></button>`;
+       <div class="name">${s.wowLabel||bilingualProperTitle5R("subclasses",s,S.cls?.n)}</div><div class="tag">特性等級:${lvls}${subclassSourceLabel5R(s)?" · "+escFeatureHTML(subclassSourceLabel5R(s)):""}</div><div class="desc">${s.d}</div></button>`;
    });
    html+=`</div>`;
    if(S.ruleset==="2024")html+=`<div class="bonus-mode" style="flex-wrap:wrap;margin:10px 0" role="group" aria-label="預覽與比較各子職業能力">${p.subs.map((sub,i)=>`<button type="button" data-sub-preview="${i}" aria-pressed="${(pendingSubclass??S.sub)===i}" class="${(pendingSubclass??S.sub)===i?"active":""}">先看 ${sub.wowLabel||displayName5R("subclasses",sub.n)}</button>`).join("")}</div>`;
    html+=`<div id="subComparisonPreview">`+subclassPreview5R(p,pendingSubclass??S.sub)+`</div>`;
    if(S.subConfirmed&&S.sub!=null){
-     html+=`<div class="pb-info" id="subclassConfirmed">已確認：${p.subs[S.sub].wowLabel||bilingualProperTitle5R("subclasses",p.subs[S.sub].n,S.cls?.n)}。子職業已鎖定，無法修改。</div>`;
+     html+=`<div class="pb-info" id="subclassConfirmed">已確認：${p.subs[S.sub].wowLabel||bilingualProperTitle5R("subclasses",p.subs[S.sub],S.cls?.n)}。子職業已鎖定，無法修改。</div>`;
    }else{
      const chosen=pendingSubclass??S.sub;
-     html+=`<div class="class-confirm-controls" id="subclassConfirm"><strong>${chosen==null?"請先選擇子職業":"待確認："+(p.subs[chosen].wowLabel||bilingualProperTitle5R("subclasses",p.subs[chosen].n,S.cls?.n))}</strong><button type="button" id="confirmSubclass" class="btn-next" ${chosen==null?"disabled":""}>確定子職業</button></div>`;
+     html+=`<div class="class-confirm-controls" id="subclassConfirm"><strong>${chosen==null?"請先選擇子職業":"待確認："+(p.subs[chosen].wowLabel||bilingualProperTitle5R("subclasses",p.subs[chosen],S.cls?.n))}</strong><button type="button" id="confirmSubclass" class="btn-next" ${chosen==null?"disabled":""}>確定子職業</button></div>`;
    }
  }else if(S.ruleset==="2024"){
    html+=`<h3 class="group-title">提前預覽${S.wowClassId?p.subAtName:"子職業"}（${subLevel()} 級正式選擇）</h3><p class="step-hint">現在可先閱讀全部${S.wowClassId?p.subAtName:"子職業"}的各級能力；預覽不會替你選擇，也不會提前給予能力，升至 ${subLevel()} 級後才可確認。</p>`;
-   html+=`<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${sub.wowLabel||bilingualProperTitle5R("subclasses",sub.n,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}</div><div class="desc">${sub.d}</div><div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
+   html+=`<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${sub.wowLabel||bilingualProperTitle5R("subclasses",sub,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}${subclassSourceLabel5R(sub)?" · "+escFeatureHTML(subclassSourceLabel5R(sub)):""}</div><div class="desc">${sub.d}</div><div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
  }else{
    html+=`<div class="pb-info">升至 <b>${subLevel()} 級</b>後選擇${p.subAtName}。</div>`;
  }
@@ -12572,7 +12573,7 @@ function renderFinal(){
  el.className=`final-sheet sheet-${S.ruleset}`;
  const p=prog();
  const name=$("fName").value.trim()||"未命名冒險者";
- const subTxt=(S.sub!=null&&p)?"("+(S.ruleset==="2024"?bilingualProperTitle5R("subclasses",p.subs[S.sub].n,S.cls?.n):p.subs[S.sub].n)+")":"";
+ const subTxt=(S.sub!=null&&p)?"("+(S.ruleset==="2024"?bilingualProperTitle5R("subclasses",p.subs[S.sub],S.cls?.n):p.subs[S.sub].n)+")":"";
  const dexM=finalScore("dex")!=null?mod(finalScore("dex")):null;
  const wisM=finalScore("wis")!=null?mod(finalScore("wis")):null;
  const ac=acInfo();
@@ -13168,7 +13169,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261221-focus-form-prices" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=42e9dbc4c1d5f0dc" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261221-wow-catalog"></script>
 </body>

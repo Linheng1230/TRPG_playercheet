@@ -115,7 +115,7 @@ function build(){
   const n=displayName5R("classes",c.n);
   add("class",n,[c.n,CLASS_REF_EN_5R[c.n],...aliases("classes",n,c.n)],()=>ref(12,"class",()=>Object.assign(classRefState5R,{className:c.n,subName:"",band:"all",q:""}),()=>$("cr5rDetail")),CLASS_REF_EN_5R[c.n]||"職業",c.n);
   for(const sub of PROG_2024[c.n]?.subs||[]){
-   const sn=displayName5R("subclasses",sub.n),title=bilingualProperTitle5R("subclasses",sub.n,c.n);
+   const sn=displayName5R("subclasses",sub.n),title=bilingualProperTitle5R("subclasses",sub,c.n);
    add("subclass",sn,[sub.n,title,...aliases("subclasses",sn,sub.n)],()=>ref(12,"class",()=>Object.assign(classRefState5R,{className:c.n,subName:sub.n,band:"all",q:""}),()=>$("cr5rTimeline")),n+" · "+title,c.n+"|"+sub.n);
   }
  }
