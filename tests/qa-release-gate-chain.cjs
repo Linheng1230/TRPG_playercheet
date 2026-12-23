@@ -43,7 +43,11 @@ const GROUPS = {
     "qa-srd19-magic-craft.cjs",
     "qa-srd20-multispell-craft.cjs",
     "qa-srd6-utility-craft.cjs",
+    "qa-srd2-utility-repair.cjs",
+    "qa-srd2-cantrip-craft.cjs",
     "qa-subclass-expansion-recharge.cjs",
+    "qa-au-arcana-dispel.cjs",
+    "qa-au-mystic-focus.cjs",
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
@@ -115,7 +119,11 @@ const GROUPS = {
     "qa-srd-plus23-armors-browser.cjs",
     "qa-srd-named-gear-craft-browser.cjs",
     "qa-srd6-utility-craft-browser.cjs",
+    "qa-srd2-utility-repair-browser.cjs",
+    "qa-srd2-cantrip-craft-browser.cjs",
     "qa-subclass-expansion-recharge-browser.cjs",
+    "qa-au-arcana-dispel-browser.cjs",
+    "qa-au-mystic-focus-browser.cjs",
     "qa-srd-magic-shield-browser.cjs",
     "qa-play-bonus-source-20261220.cjs", // DND-CREATOR：加值來源拆解
     "qa-creator-critical-path-20261220.cjs", // DND-CREATOR：創角關鍵路徑
