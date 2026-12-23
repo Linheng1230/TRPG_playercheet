@@ -1976,7 +1976,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/magic-weapons-plus-one-srd52.js?v=86e2707041f5189f"></script>
-<script src="assets/magic-item-import-5r.js?v=e9ffea9c1c53c4f7"></script>
+<script src="assets/magic-item-import-5r.js?v=73ea00903f9fa24b"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
@@ -1993,7 +1993,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/battle-familiar-5r.js?v=20261223"></script>
 <script src="assets/creature-import-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=c519ba93b26bcfbe"></script>
+<script src="assets/shop-gear-link-5r.js?v=de672baa35761962"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/play-status-rest-5r.js?v=884557af2044c915"></script>
 <script src="assets/play-status-undo-5r.js?v=36386e1b44c69ded"></script>
@@ -5927,16 +5927,16 @@ function priceText(cp){if(cp>=100&&cp%100===0)return cp/100+" gp";if(cp>=10&&cp%
 // Acquisition provenance stays in the same stock and ledger. Crafted items
 // cost zero at acquisition; retain their rows even during normal ledger pruning.
 function trimShopLedger5R(rows){
- const protectedCount=rows.filter(x=>x?.source==="craft").length;
+ const protectedCount=rows.filter(x=>x?.source==="craft"||x?.source==="loot").length;
  let discard=Math.max(0,rows.length-Math.max(5000,protectedCount));
- return rows.filter(x=>{if(x?.source==="craft"||!discard)return true;discard--;return false});
+ return rows.filter(x=>{if(x?.source==="craft"||x?.source==="loot"||!discard)return true;discard--;return false});
 }
 function addCraftedEquipment5R(draft,output){
  const item=shopCatalog().find(x=>x.id===output?.id&&!x.variantOnly&&(["護甲","武器"].includes(x.cat)||x.cat==="冒險用品"&&/^(g:|mkt:)/.test(x.id)&&!x.materialKey));
  if(!item||draft.ruleset!=="2024"||output.quantity!==1)return {ok:false,message:"找不到原裝備項目"};
  const g=draft.gear,bag=g.purchases||(g.purchases={}),n=bag[item.id]??0;
  const ledger=Array.isArray(g.shopLedger)?g.shopLedger:[];
- if(!Number.isSafeInteger(n)||n<0||n>=500||ledger.filter(x=>x?.source==="craft").length>=5000)return {ok:false,message:"裝備或取得紀錄已達上限"};
+ if(!Number.isSafeInteger(n)||n<0||n>=500||ledger.filter(x=>x?.source==="craft"||x?.source==="loot").length>=5000)return {ok:false,message:"裝備或取得紀錄已達上限"};
  window.ShopGearLink5R?.sync(draft);
  bag[item.id]=n+1;g.shopLedger=trimShopLedger5R([...ledger,{id:item.id,cp:0,shopId:null,source:"craft"}]);
  window.ShopGearLink5R?.sync(draft);return {ok:true};
@@ -5944,7 +5944,7 @@ function addCraftedEquipment5R(draft,output){
 function shopBought(){return S.gear.purchases||(S.gear.purchases={})}
 function buyShopItem(id){
  const item=shopCatalog().find(x=>x.id===id);if(!item)return;if(item.variantOnly){toast("請選擇具體法器型式");return}
- if((S.gear.shopLedger||[]).filter(x=>x?.source==="craft").length>=5000){toast("取得紀錄已達上限");return}
+ if((S.gear.shopLedger||[]).filter(x=>x?.source==="craft"||x?.source==="loot").length>=5000){toast("取得紀錄已達上限");return}
  const shop=S.ruleset==="2024"?window.ShopStores5R?.selected():null;
  const market=window.ShopMarket5R,restriction=market?.housePurchaseRestriction?.(S,item,shop);if(restriction){toast(restriction);return}
  const houseMagic=item.marketKind==="magic"&&market?.houseActive?.(S);
@@ -5986,8 +5986,8 @@ function buyShopItem(id){
 function refundShopItem(id){
  const item=shopCatalog().find(x=>x.id===id),bag=shopBought();if(!item||!bag[id])return;
  const ledger=Array.isArray(S.gear.shopLedger)?S.gear.shopLedger:[],idx=ledger.findLastIndex(x=>x.id===id),tx=idx>=0?ledger[idx]:null;
- if(tx?.source==="craft"){
-  if(!confirm("移除自行製作的「"+item.n+"」？不退金幣、不返還原料。"))return;
+ if(tx?.source==="craft"||tx?.source==="loot"){
+  if(!confirm((tx.source==="craft"?"移除自行製作的":"移除拾獲／登記的")+"「"+item.n+"」？不退金幣、不返還原料。"))return;
   if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return}
   const prior=S.gear,priorUndo=S.play?.undo;S.gear=JSON.parse(JSON.stringify(prior));
   S.gear.shopLedger.splice(idx,1);const owned=shopBought();if(--owned[id]===0)delete owned[id];window.ShopGearLink5R?.onRefund(S,item);
@@ -9655,7 +9655,7 @@ function renderShop(){
  const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||(label+" "+x.n+" "+x.note).toLowerCase().includes(q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
  const balance=moneyCp(),owned=Object.entries(shopBought()),lookup=new Map(all.map(x=>[x.id,x]));
  root.innerHTML=`<div class="shop-balance">目前持有：${priceText(balance)}（${balance} cp）</div>
- <div class="shop-owned"><h3>已取得裝備</h3>${owned.length?`<ul>${owned.map(([id,qty])=>{const x=lookup.get(id);return x?`<li><span>${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n} ×${qty} <small class="dim">${x.cat}</small></span><b>${shopPaidTotal(id,qty,x)==null?"原成交價待查":priceText(shopPaidTotal(id,qty,x))}</b><button data-refund="${id}">${(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="craft"?"移除製作成品（不退費）":houseP0Enabled()&&x.marketKind==="magic"?"更正誤買":"退回 1 件"}</button></li>`:""}).join("")}</ul>`:`<p class="dim">尚未取得任何物品。</p>`}</div>
+ <div class="shop-owned"><h3>已取得裝備</h3>${owned.length?`<ul>${owned.map(([id,qty])=>{const x=lookup.get(id);return x?`<li><span>${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n} ×${qty} <small class="dim">${x.cat}</small></span><b>${shopPaidTotal(id,qty,x)==null?"原成交價待查":priceText(shopPaidTotal(id,qty,x))}</b><button data-refund="${id}">${(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="craft"?"移除製作成品（不退費）":(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="loot"?"移除登記物品（不退費）":houseP0Enabled()&&x.marketKind==="magic"?"更正誤買":"退回 1 件"}</button></li>`:""}).join("")}</ul>`:`<p class="dim">尚未取得任何物品。</p>`}</div>
  ${stores?stores.panel(all):""}
  ${market?.drawHTML?.(S,all,shop)||""}
  ${window.ShopTrading5R?.buybackHTML?.(S,all,shop)||""}
@@ -9769,15 +9769,16 @@ function gearPanel(){
  h+=window.MagicItemImport5R?.render(S,"armor")||"";
  /* 財物與其他 */
  const gd=g.gold||{pp:0,gp:0,sp:0,cp:0};
- h+=`<div class="play-box"><div class="pt">財物與其他裝備</div>
+ h+=`<div class="play-box"><div class="pt">財物與其他物品</div>
    <div class="gold-row">
      ${[["pp","鉑金"],["gp","金幣"],["sp","銀幣"],["cp","銅幣"]].map(([k,l])=>
        `<label class="gold-field"><span>${l}</span><input type="number" min="0" data-gold="${k}" value="${gd[k]||0}"></label>`).join("")}
    </div>
-  <textarea class="fs-ta" data-bio="gearItems" placeholder="冒險裝備、消耗品、魔法物品、坐騎……" style="margin-top:9px;min-height:70px">${g.items||""}</textarea>
-  ${purchasedText("工具")?`<div style="margin-top:7px"><b>購買的工具：</b>${purchasedText("工具")}</div>`:""}
-  ${purchasedText("冒險用品")?`<div style="margin-top:5px"><b>購買的用品：</b>${purchasedText("冒險用品")}</div>`:""}
-  ${purchasedText("坐騎與交通")?`<div style="margin-top:5px"><b>坐騎／交通購買紀錄：</b>${purchasedText("坐騎與交通")}</div>`:""}
+ ${window.ShopGearLink5R?.lootPicker(S)||""}
+  <textarea class="fs-ta" data-bio="gearItems" placeholder="自訂物品或其他備註（原有文字保留）" style="margin-top:9px;min-height:70px">${escFeatureHTML(g.items||"")}</textarea>
+  ${purchasedText("工具")?`<div style="margin-top:7px"><b>持有工具：</b>${purchasedText("工具")}</div>`:""}
+  ${purchasedText("冒險用品")?`<div style="margin-top:5px"><b>持有用品：</b>${purchasedText("冒險用品")}</div>`:""}
+  ${purchasedText("坐騎與交通")?`<div style="margin-top:5px"><b>持有坐騎／交通：</b>${purchasedText("坐騎與交通")}</div>`:""}
   <button type="button" data-go="10" style="margin-top:9px">前往購物清單</button>
   </div>`;
  h+=window.ShopGearLink5R?.renderMounts(S)||"";
@@ -13165,8 +13166,9 @@ function exportJSON(){
    特殊訂貨:window.ShopTrading5R?.orders(S)||[],
    購物歷程:window.ShopTrading5R?.history(S)||[],
    已購坐騎:window.ShopGearLink5R?.exportMounts(S)||[],
-   購物成交紀錄:(S.gear.shopLedger||[]).filter(x=>x.source!=="craft").map(x=>({商品ID:x.id,成交銅幣:x.cp,商店ID:x.shopId||null})),
+   購物成交紀錄:(S.gear.shopLedger||[]).filter(x=>x.source!=="craft"&&x.source!=="loot").map(x=>({商品ID:x.id,成交銅幣:x.cp,商店ID:x.shopId||null})),
    製作取得紀錄:(S.gear.shopLedger||[]).filter(x=>x.source==="craft").map(x=>({商品ID:x.id,數量:1})),
+   拾獲登記紀錄:(S.gear.shopLedger||[]).filter(x=>x.source==="loot").map(x=>({商品ID:x.id,數量:1})),
    有角色畫像:!!S.portrait,
    角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes},
    職業特性:S.ruleset==="2014"?Object.fromEntries(Object.entries(S.classLevels).map(([n,lv])=>[n,Object.entries(PROG_2014[n].f).filter(([l])=>+l<=lv).map(([l,v])=>l+" 級:"+v)])):(prog()?Object.entries(prog().f).filter(([l])=>+l<=S.level).map(([l,v])=>l+" 級:"+featureLineText5R(v,S.cls?.n||"","",+l)):[]),

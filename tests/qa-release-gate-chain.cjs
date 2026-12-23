@@ -178,6 +178,7 @@ const GROUPS = {
     "qa-readability-phase-a-browser.cjs",
     "qa-reference-sticky-nav.js",
     "qa-shop-gear-link-browser.cjs",
+    "qa-inventory-loot-picker-browser.cjs",
     "qa-shop-market-browser.js",
     "qa-spell-condition-browser-20261120.cjs",
     "qa-spell-condition-cards-browser.cjs",
