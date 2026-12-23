@@ -2003,7 +2003,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
 <script src="assets/house-rules-p0-5r.js?v=ebb4c769620b80af"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
-<script src="assets/shared-dice-ui.js?v=e087d5e78107"></script>
+<script src="assets/shared-dice-ui.js?v=eb3a703fe92e"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
@@ -3943,7 +3943,57 @@ function phantomInitiative2024(){
  if(!souls||S.level<17||souls.held!==0||!S.play?.res||!S.play?.resMax)return false;
  S.play.resMax[souls.k]=souls.max;S.play.res[souls.k]=souls.max-1;return true;
 }
-function expansionDiceAfterRoll2024(name){
+function uncannyMetabolismState2024(maxHP){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||S.cls?.n!=="武僧"||S.classConfirmed!==true||S.level<2||!S.id||!S.play?.res||!S.slotsUsed)return null;
+ const rows=classResources(),key=frKey("武僧","","uncanny-metabolism"),r=rows.find(x=>x.k===key),ki=rows.find(x=>x.k==="ki"),used=S.play.res[key]??0,focus=S.play.res.ki??0,cap=S.play.resMax?.ki??ki?.max,hp=S.play.hp;
+ if(r?.max!==1||used!==0||!ki||!Number.isSafeInteger(cap)||cap<0||!Number.isSafeInteger(focus)||focus<0||focus>cap||!Number.isSafeInteger(hp)||hp<0||!Number.isSafeInteger(maxHP)||maxHP<1||hp>maxHP||hp===0&&(S.play.ds?.f??0)>=3)return null;
+ // 先攻可選使用；即使專注與HP全滿，神秘武者仍可轉換已消耗的法術位。
+ const die=S.level>=17?12:S.level>=11?10:S.level>=5?8:6;
+ const choices=typeof mysticShortRestChoices2024==="function"?mysticShortRestChoices2024():[];
+ return {key,focus,cap,hp,die,choices};
+}
+function uncannyInitiativeReceipt2024(receipt){
+ const m=/^(1d20|2d20k([hl])1)([+-]\d+)?$/i.exec(String(receipt?.expression||"").replace(/\s+/g,"")),r=receipt?.rolls;
+ if(!m||!Array.isArray(r)||r.length!==(m[2]?2:1)||!r.every(x=>x.faces===20&&Number.isSafeInteger(x.result)&&x.result>=1&&x.result<=20))return false;
+ const face=m[2]==="h"?Math.max(...r.map(x=>x.result)):m[2]==="l"?Math.min(...r.map(x=>x.result)):r[0].result;
+ return receipt.total===face+Number(m[3]||0);
+}
+function uncannyMetabolismCommit2024(event,choice,maxHP,undo,save,roll){
+ if(!event||event.used||!uncannyInitiativeReceipt2024(event.receipt)||!undo||typeof save!=="function"||typeof roll!=="function")return false;
+ const a=uncannyMetabolismState2024(maxHP),option=choice?a?.choices.find(o=>o.key===choice):null;
+ if(!a||choice&&!option)return false;
+ event.used=true; // 只使用原生這次先攻收據，取消或失敗不再從同一事件重播。
+ const prior={play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed))};
+ try{
+  const before=undo.snapshot(S),receipt=roll("1d"+a.die+"+"+S.level),heal=receipt?.total;
+  if(!Number.isSafeInteger(heal)||heal<S.level+1||heal>S.level+a.die)return false;
+  S.play.res[a.key]=1;S.play.res.ki=0;S.play.hp=Math.min(maxHP,a.hp+heal);
+  if(a.hp===0&&S.play.hp>0)S.play.ds={s:0,f:0};
+  if(option){S.play.res.ki=option.cost;S.slotsUsed[option.key]--;}
+  const msg="非凡代謝：恢復專注，治療"+(S.play.hp-a.hp)+" HP"+(option?"，耗"+option.cost+"點專注恢復1個"+option.key.slice(1)+"環法術位":"");
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
+  return msg;
+ }catch(_){S.play=prior.play;S.slotsUsed=prior.slots;return false;}
+}
+function uncannyInitiativeAfterRoll2024(name,receipt){
+ if(name!=="先攻"||!uncannyInitiativeReceipt2024(receipt))return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
+ const maxHP=hpTotal(),a=uncannyMetabolismState2024(maxHP),undo=window.PlayStatusUndo5R;if(!a||!undo)return;
+ const role=S,roleId=S.id,before=undo.snapshot(S);
+ let choice="";
+ if(a.choices.length){
+  const picked=prompt("本次為新戰鬥先攻？可使用非凡代謝（長休一次），恢復專注並治療；也可選擇立即換回一個法術位。\n0：僅非凡代謝\n"+a.choices.map((x,i)=>(i+1)+"："+x.label).join("\n")+"\n取消：不使用本次特性","0");
+  if(picked===null||!/^\d+$/.test(picked.trim()))return;
+  const n=Number(picked.trim());if(!Number.isSafeInteger(n)||n<0||n>a.choices.length)return;
+  choice=n?a.choices[n-1].key:"";
+ }else if(!confirm("本次為新戰鬥先攻？使用非凡代謝（長休一次），恢復全部已消耗專注並擲骰治療？"))return;
+ if(S!==role||S.id!==roleId||JSON.stringify(undo.snapshot(S))!==JSON.stringify(before)||(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))){toast("先攻有效，角色已有更新，未結算非凡代謝");return;}
+ const msg=uncannyMetabolismCommit2024({receipt,used:false},choice,maxHP,undo,()=>saveCurrent(true),expr=>window.CreatorDiceUI?.roll(expr,"非凡代謝治療","heal",false));
+ if(!msg){renderPlayStatusTab();toast("先攻有效，非凡代謝未保存；原有資源未變更");return;}
+ renderPlayStatusTab();toast(msg);
+}
+function expansionDiceAfterRoll2024(name,receipt){
+ if(S.cls?.n==="武僧"){uncannyInitiativeAfterRoll2024(name,receipt);return;}
  if(name!=="先攻"||S.level<17||phantomSoulHeld2024()?.held!==0)return;
  if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
  const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S),maxHP=hpTotal();
@@ -9876,7 +9926,7 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["聖武士","","聖光揮擊",2,"smite-free","one","long","聖武斬：至聖斬免費施法","每長休可免費施放一次至聖斬 Divine Smite；不消耗法術位，亦可正常耗位施放。"],
  ["聖武士","","忠誠坐騎",5,"steed-free","one","long","忠誠坐騎：尋獲坐騎免費施法","每長休免費施放一次尋獲坐騎；不消耗法術位。"],
  ["牧師","","神聖介入",10,"divine-intervention","one","long","神聖介入（一般法術）","免費施放符合條件的牧師法術；20級以祈願術使用時，額外的2d4長休冷卻須自行追蹤。"],
- ["武僧","","非凡代謝",2,"uncanny-metabolism","one","long","非凡代謝：先攻恢復","擲先攻時恢復所有已消耗的專注點，並恢復生命值。"],
+ ["武僧","","非凡代謝",2,"uncanny-metabolism","one","long","非凡代謝：先攻恢復","擲先攻時可選恢復全部已消耗的專注點，並治療武藝骰＋武僧等級生命值；每長休一次。由角色先攻擲骰觸發。"],
  ["德魯伊","","荒野復甦",5,"wild-resurgence-slot","one","long","荒野復甦：荒野變身換法術位","可將一次荒野變身使用次數轉換為一環法術位；反向換回荒野變身依原規則，不使用此計數器。"],
  ["野蠻人","","持久狂暴",15,"persistent-rage-refresh","one","long","持久狂暴：擲先攻回滿","擲先攻時可恢復全部已使用狂暴次數，每長休一次。"],
  ["術士","","術法恢復",5,"sorcerous-restoration","one","long","術法恢復：短休回魔源點","完成短休時可回復至多等級一半（向下取整）的已消耗魔源點；每長休一次。"],
@@ -9980,7 +10030,7 @@ function playStatusClassLimitedUseGrants2024(){
    const prior=S.play.resMax[key];
    if(prior!==max){const held=Number.isInteger(prior)?Math.max(0,Math.min(prior,prior-(S.play.res[key]||0))):2;S.play.res[key]=max-Math.min(max,held);S.play.resMax[key]=max;}
   }
-  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
   return {k:key,label,max,effect,recovery,rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{})};
  });
@@ -10055,7 +10105,7 @@ function classResources(){
  // 只把原升級表真正授予、且需要獨立追蹤的職業／子職業能力加入既有 S.play.res 流程。
  if(is24)playStatusClassLimitedUseGrants2024().forEach(r=>add(r.k,r.label,r.max,r.effect,r.recovery,r.rule,r.rest));
  // 半身人的幸運重骰是不限次數的被動特性，不產生資源計數器。
- return out.map(r=>({...r,...(r.k===frKey("牧師","奧秘領域","au-arcana-dispel")?{fixedMax:true}:{}),rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
+ return out.map(r=>({...r,...([frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k)?{fixedMax:true}:{}),rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
 }
 
 /* 物種免費施法：從既有授法投影取得，不另存一套授法表或使用次數 State。 */
@@ -10521,13 +10571,13 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${key===frKey("牧師","奧秘領域","au-arcana-dispel")?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${[frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
   if(x.k==="ki"){
    const a=mysticFocusState2024();if(!a)return "";
-   return `<div class="ps-counter-help"><label>神秘專注 · 花費法術位恢復專注點<select data-au-mystic-slot><option value="">選擇環階</option>${a.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}：恢復 ${Math.min(a.used,s.level)} 點</option>`).join("")}</select></label><label><input type="checkbox" data-au-mystic-confirm>確認花費選定法術位（無需動作；恢復不超過已消耗點數）</label><button type="button" data-ps-action="au-mystic-focus" ${!a.used||!a.slots.length?"disabled":""}>恢復專注點</button><small>專注點轉回法術位：完成短休時可選恢復一個已消耗法術位；調息時仍由 DM 依規則處理。</small></div>`;
+   return `<div class="ps-counter-help"><label>神秘專注 · 花費法術位恢復專注點<select data-au-mystic-slot><option value="">選擇環階</option>${a.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}：恢復 ${Math.min(a.used,s.level)} 點</option>`).join("")}</select></label><label><input type="checkbox" data-au-mystic-confirm>確認花費選定法術位（無需動作；恢復不超過已消耗點數）</label><button type="button" data-ps-action="au-mystic-focus" ${!a.used||!a.slots.length?"disabled":""}>恢復專注點</button><small>專注點轉回法術位：完成短休或擲先攻時實際啟用非凡代謝後，可選恢復一個已消耗法術位。</small></div>`;
   }
   if(x.k===frKey("牧師","奧秘領域","au-arcana-dispel")){
    const a=arcanaRecoveryState2024();if(!a)return "";
@@ -10951,7 +11001,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   if(r.triggerOnly||r.k===frKey("牧師","奧秘領域","au-arcana-dispel"))return;
+   if(r.triggerOnly||[frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k))return;
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
    pl.res[r.k]=Math.max(0,Math.min(limit,(pl.res[r.k]||0)+d));
