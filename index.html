@@ -3816,6 +3816,59 @@ function classChoiceVariantPreview2024(name,sub,key,options=[]){
 const FR_BLADE_SKILLS=Object.freeze(["雜技","運動","表演","說服"]);
 const FR_SCION=Object.freeze({"班恩":{res:"心靈",en:"Minor Illusion"},"巴爾":{res:"毒素",en:"Blade Ward"},"米爾寇":{res:"黯蝕",en:"Chill Touch"}});
 // AU/RTHW 僅接入官方公開確認的數量與資源規則；位置、召喚與死亡豁免判定仍由DM結算。
+function arcanaRecoveryState2024(){
+ if(S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",6)||!S.play?.res||!S.slotsUsed)return null;
+ const rows=classResources(),k=frKey("牧師","奧秘領域","au-arcana-dispel"),r=rows.find(x=>x.k===k),cd=rows.find(x=>x.k==="cd");
+ const used=S.play.res[k]??0,cdUsed=S.play.res.cd??0,cdMax=S.play.resMax?.cd??cd?.max;
+ // CD 沿用跑團原計數器的有效上限，避免畫面與結算不同。
+ if(r?.max!==1||!cd||![0,1].includes(used)||!Number.isSafeInteger(cdMax)||cdMax<0||!Number.isSafeInteger(cdUsed)||cdUsed<0||cdUsed>cdMax)return null;
+ return {k,used,cdUsed,cdMax};
+}
+function arcanaRecoveryRecordedSlot2024(slotKey,maxHP,undo){
+ const slot=playStatusSlots().find(s=>s.key===slotKey&&s.key!=="pact"&&s.level>=1),record=undo?.available(S,maxHP),spent=slot?(S.slotsUsed[slot.key]??0):null;
+ // 只承認同角色、仍可撤銷的最新原生扣位紀錄；不是法術效果的證明。
+ if(!slot||!S.id||!Number.isSafeInteger(spent)||spent<1||spent>slot.max||record?.signature?.id!==String(S.id)||record.label!=="法術位變更")return false;
+ const before=record.before,after=record.after,oldSlots=before?.slotsUsed,newSlots=after?.slotsUsed;
+ if(!oldSlots||!newSlots)return false;
+ const keys=new Set([...Object.keys(oldSlots),...Object.keys(newSlots)]);
+ if(!keys.has(slot.key))return false;
+ for(const k of keys){
+  const a=oldSlots[k]??0,b=newSlots[k]??0;
+  if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0||b-a!==(k===slot.key?1:0))return false;
+ }
+ if((newSlots[slot.key]??0)!==spent)return false;
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(k!=="slotsUsed"&&JSON.stringify(before[k])!==JSON.stringify(after[k]))return false;
+ return true;
+}
+function arcanaRecoveryAction2024(action,slotKey,confirmed,maxHP,undo){
+ const a=arcanaRecoveryState2024();if(!a)return false;
+ if(action==="reset"){
+  if(a.used!==1||a.cdUsed>=a.cdMax)return false;
+  S.play.res.cd=a.cdUsed+1;S.play.res[a.k]=0;return true;
+ }
+ if(!["cast-new","cast-recorded"].includes(action)||confirmed!==true||a.used!==0)return false;
+ if(action==="cast-recorded"){
+  if(!arcanaRecoveryRecordedSlot2024(slotKey,maxHP,undo))return false;
+ }else{
+  const slot=playStatusSlots().find(s=>s.key===slotKey&&s.key!=="pact"&&s.level>=1),spent=slot?(S.slotsUsed[slot.key]??0):null;
+  if(!slot||!Number.isSafeInteger(spent)||spent<0||spent>=slot.max)return false;
+  S.slotsUsed[slot.key]=spent+1;
+ }
+ // 已扣位路線不重扣；兩路線都只記免費次數，不另扣動作。
+ S.play.res[a.k]=1;return true;
+}
+function arcanaRecoveryCommit2024(action,slotKey,confirmed,maxHP,undo,save){
+ if(!undo||typeof save!=="function")return false;
+ const previous={play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed))};
+ try{
+  const before=undo.snapshot(S);
+  if(!arcanaRecoveryAction2024(action,slotKey,confirmed,maxHP,undo))return false;
+  const msg=action==="reset"?"法術破除：引導神力恢復一次":action==="cast-recorded"?"法術破除：沿用原法術位，免費解除魔法":"法術破除：原施法扣位，免費解除魔法";
+  // 成功後替換原本的扣位撤銷紀錄；撤銷本次免費解除僅還原免費次數，不會再出現該收據。
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
+  return msg;
+ }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;return false;}
+}
 function expansionRechargeRule2024(id){
  const rules={"au-conjurer-transpose":{at:6,min:3,label:"善意傳送"},"au-conjurer-double":{at:14,min:5,label:"雙重召喚"}};
  const rule=Object.hasOwn(rules,id)?rules[id]:null;
@@ -9749,7 +9802,7 @@ function gearPanel(){
  * 此處僅記載原規則有獨立次數的資源 metadata，不複製規則全文。
  * 消耗既有法術位、引導神力、荒野變身等能力不重複建立計數器。 */
 const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
- ["牧師","奧秘領域","法術破除",6,"au-arcana-dispel","one","short","法術破除（待核）","短休長休恢復，亦可消耗引導神力。"],
+ ["牧師","奧秘領域","法術破除",6,"au-arcana-dispel","one","short","法術破除（待核）","耗位施法並治療生命值或解除生物狀態後，同一動作、附贈動作或反應可免費施展解除魔法；短休、長休或耗1次引導神力恢復。"],
  ["戰士","奧術射手","奧術射擊",3,"au-archer-shot","int","short","奧術射擊（待核）","DM確認命中、每回合一次及箭術效果。"],
  ["戰士","奧術射手","奧術箭矢",7,"au-archer-arrow","one","short","奧術箭矢（待核）","亦可手動耗回氣恢復。"],
  ["法師","咒法系","善意傳送",3,"au-conjurer-transpose","int","long","善意傳送（待核）","6級可耗3環以上法術位回復一次。"],
@@ -9958,7 +10011,7 @@ function classResources(){
  // 只把原升級表真正授予、且需要獨立追蹤的職業／子職業能力加入既有 S.play.res 流程。
  if(is24)playStatusClassLimitedUseGrants2024().forEach(r=>add(r.k,r.label,r.max,r.effect,r.recovery,r.rule,r.rest));
  // 半身人的幸運重骰是不限次數的被動特性，不產生資源計數器。
- return out.map(r=>({...r,rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
+ return out.map(r=>({...r,...(r.k===frKey("牧師","奧秘領域","au-arcana-dispel")?{fixedMax:true}:{}),rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
 }
 
 /* 物種免費施法：從既有授法投影取得，不另存一套授法表或使用次數 State。 */
@@ -10424,10 +10477,19 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div></div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${key===frKey("牧師","奧秘領域","au-arcana-dispel")?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
+  if(x.k===frKey("牧師","奧秘領域","au-arcana-dispel")){
+   const a=arcanaRecoveryState2024();if(!a)return "";
+   const available=slots.filter(s=>s.key!=="pact"&&s.level>=1&&(S.slotsUsed[s.key]??0)<s.max);
+   const recorded=slots.filter(s=>arcanaRecoveryRecordedSlot2024(s.key,maxHP,window.PlayStatusUndo5R));
+   return `<div class="ps-counter-help"><label><input type="checkbox" data-au-arcana-confirm>DM 已確認原法術恢復生命值或解除生物狀態，且解除魔法立即接在同一動作、附贈動作或反應。</label>
+    <label>原法術位尚未扣除<select data-au-arcana-new><option value="">選擇環階</option>${available.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-arcana-new" ${a.used!==0||!available.length?"disabled":""}>記錄原施法＋免費解除魔法</button>
+    <label>原法術位已扣除（最近一次扣位）<select data-au-arcana-recorded><option value="">選擇環階</option>${recorded.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-arcana-recorded" ${a.used!==0||!recorded.length?"disabled":""}>僅記錄免費解除魔法</button>
+    <button type="button" data-ps-action="au-arcana-reset" ${a.used!==1||a.cdUsed>=a.cdMax?"disabled":""}>耗1次引導神力恢復</button><small>不另耗法術位或動作；原施法動作依原流程記錄。若最近扣位紀錄已被其他操作取代，請 DM 手動裁定，不要重扣位。目標與效果由 DM 結算。</small></div>`;
+  }
   const id=["au-conjurer-transpose","au-conjurer-double"].find(id=>x.k===frKey("法師","咒法系",id)),rule=expansionRechargeRule2024(id);
   if(!rule)return "";
   const available=slots.filter(s=>s.key!=="pact"&&s.level>=rule.min&&(S.slotsUsed[s.key]??0)<s.max);
@@ -10706,6 +10768,13 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   if(action.startsWith("wow-basic-")||action==="wow-origin-hide"){const r=wowOriginBasicAction5R(action,root,maxHP);if(!r){toast("條件未確認、數值無效或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();}if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action.startsWith("wow-pulse-")||action.startsWith("wow-embrace-")){const r=wowOriginSpellEffectAction5R(action,root);if(!r){toast("條件未確認、數值無效或資源不足");return;}undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action==="wow-heroic-presence"){const h=wowHeroicPresenceResource5R(),g=root.querySelector("#wowHeroicSpell")?.value;if(!h||h.used!==0||pl.insp||root.querySelector("#wowHeroicConfirmed")?.checked!==true||!wowOriginCoreSpellGrants5R().some(x=>x.wowOriginGrantKey===g))return;pl.insp=true;pl.res[h.k]=1;undo?.record(S,"英雄氣概",before,maxHP);renderPlayStatusTab();autoSave();return;}
+  if(["au-arcana-new","au-arcana-recorded","au-arcana-reset"].includes(action)){
+   const resource=b.closest(".ps-resource-entry"),kind=action==="au-arcana-new"?"cast-new":action==="au-arcana-recorded"?"cast-recorded":"reset";
+   const slot=resource?.querySelector(kind==="cast-new"?"[data-au-arcana-new]":"[data-au-arcana-recorded]")?.value,confirmed=resource?.querySelector("[data-au-arcana-confirm]")?.checked===true;
+   const msg=arcanaRecoveryCommit2024(kind,slot,confirmed,maxHP,undo,()=>saveCurrent(true));
+   if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源均未變更");return;}
+   renderPlayStatusTab();toast(msg);return;
+  }
   if(action==="au-recharge"){
    const id=b.dataset.psKey,rule=expansionRechargeRule2024(id),slot=b.closest(".ps-resource-entry")?.querySelector("[data-au-recharge-slot]")?.value;
    const priorPlay=JSON.parse(JSON.stringify(S.play)),priorSlots=JSON.parse(JSON.stringify(S.slotsUsed));
@@ -10821,7 +10890,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   if(r.triggerOnly)return;
+   if(r.triggerOnly||r.k===frKey("牧師","奧秘領域","au-arcana-dispel"))return;
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
    pl.res[r.k]=Math.max(0,Math.min(limit,(pl.res[r.k]||0)+d));
