@@ -26,7 +26,7 @@ for(const f of ["assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.j
 const original=JSON.stringify(cx.window.ZIZI_5R_MAGIC_ITEMS),originalZh=JSON.stringify(cx.window.ZIZI_5R_MAGIC_ITEMS_ZH);
 for(const f of ["assets/data/magic-weapons-plus-one-srd52.js","assets/shop-market-5r.js","assets/magic-item-import-5r.js"])vm.runInContext(read(f),cx);
 const items=cx.window.ZIZI_5R_MAGIC_ITEMS,imp=cx.window.MagicItemImport5R,market=cx.window.ShopMarket5R;
-assert.equal(items.length,466);assert.equal(JSON.stringify(items.slice(0,435)),original);
+assert.equal(items.length,478);assert.equal(JSON.stringify(items.slice(0,435)),original);
 const originalNames=Object.fromEntries(Object.keys(JSON.parse(originalZh)).map(k=>[k,cx.window.ZIZI_5R_MAGIC_ITEMS_ZH[k]]));assert.equal(JSON.stringify(originalNames),originalZh);
 for(const [slug,base,en,cp,tool,type,lb] of expected){
  const id="weapon-plus-1-"+slug+"|srd52",item=items.find(x=>x.id===id);assert(item);assert.equal(item.source,"SRD52");assert.equal(item.page,253);assert.equal(item.type,type);assert.equal(item.attunement,false);assert.equal(item.bonusWeapon,"+1");assert.equal(item.baseEquipmentId,"w:"+base);

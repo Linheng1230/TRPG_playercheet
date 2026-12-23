@@ -1969,16 +1969,16 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/creatures-5r-zh.js?v=2a83ab1967ebd48b"></script>
 <script src="assets/data/player-reference-5r-meta.js?v=20261207-summon-ref-v2"></script>
 <script src="assets/data/player-reference-zh-meta.js?v=20261207-summon-ref-v2"></script>
-<script src="assets/data/magic-weapons-plus-one-srd52.js?v=20261223-weapon31"></script>
-<script src="assets/magic-item-import-5r.js?v=20261223-plus1-weapon8"></script>
+<script src="assets/data/magic-weapons-plus-one-srd52.js?v=ada7a2d2262cb5d7"></script>
+<script src="assets/magic-item-import-5r.js?v=ea4559a5a836b842"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
 <script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
 <script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
-<script src="assets/shop-market-5r.js?v=20261223-plus1-weapon8"></script>
+<script src="assets/shop-market-5r.js?v=21819e00ce2178c8"></script>
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=8be5bcafc62c583e"></script>
-<script src="assets/player-reference-5r.js?v=20261223-plus1-weapon8"></script>
+<script src="assets/player-reference-5r.js?v=95c7980a022e6e21"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
@@ -1987,7 +1987,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/battle-familiar-5r.js?v=20261223"></script>
 <script src="assets/creature-import-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=20261222-focus-staff-equip"></script>
+<script src="assets/shop-gear-link-5r.js?v=022c416abd44940c"></script>
 <script src="assets/play-status-creatures-5r.js?v=20261221-wildshape-ref-v1"></script>
 <script src="assets/play-status-rest-5r.js?v=884557af2044c915"></script>
 <script src="assets/play-status-undo-5r.js?v=36386e1b44c69ded"></script>
@@ -2001,7 +2001,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=20261223-plus1-weapon8"></script>
+<script src="assets/house-rules-p0-5r.js?v=7ab13b562891a22e"></script>
 <script src="assets/house-rules-combat-5r.js?v=8193a8561965bfdb"></script>
 <script src="assets/shared-dice-ui.js?v=69eb74b05d2a"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=207-v2"></script>
@@ -2009,7 +2009,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/play-action-deck-5r.js?v=1e0bdb6b0c4f438a"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=20261223-plus1-weapon8"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
-<script src="assets/class-starting-gear-2024.js?v=cec481a46c4f1c4b"></script>
+<script src="assets/class-starting-gear-2024.js?v=b1b7fb2ec1589acc"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
@@ -6335,6 +6335,7 @@ function acInfo(){
  const a=ARMORS.find(x=>x.n===g.armor);
  if(a){
    total=a.ac;rows.push({l:`${a.n}(${a.cat}基礎)`,v:a.ac});
+   const wornMagicArmor=window.MagicItemImport5R?.equippedArmor(S);if(wornMagicArmor){total+=wornMagicArmor.bonus;rows.push({l:wornMagicArmor.name,v:wornMagicArmor.bonus})}
    if(a.cat==="輕甲"){total+=dm;rows.push({l:"敏捷調整值",v:dm})}
    else if(a.cat==="中甲"){
      const cap=hasFeatNamed("中甲大師")?3:2;
@@ -9651,6 +9652,7 @@ function gearPanel(){
        ARMORS.filter(a=>a.cat===cat).map(a=>`<option value="A:${a.n}"${g.armor===a.n?" selected":""}>${displayName5R("armors",a.n)} · AC ${a.ac}${a.cat==="輕甲"?"+敏":a.cat==="中甲"?"+敏(上限2)":""}${a.str?" · 力量"+a.str:""}${a.stealth?" · 隱匿劣勢":""} · ${a.gp}gp</option>`).join("")
      }</optgroup>`).join("")}
    </select>
+   ${window.MagicItemImport5R?.equippedArmor(S)?`<small>已穿戴：${window.MagicItemImport5R.equippedArmor(S).name}（AC +1；在魔法物品欄卸下）</small>`:""}
    <label><input type="checkbox" id="shieldChk" ${g.shield?"checked":""}>持盾(+2 AC, 6 磅, 10gp)</label>
    </div>
    <div class="gear-ctl gear-ctl--ac" style="margin-bottom:0">
@@ -11029,6 +11031,7 @@ function deserialize(o){
  window.SpellMaterial5R?.normalize(S.gear);
  window.ShopGearLink5R?.sync(S);
  S.play=Object.assign({hp:null,hpMax:null,thp:0,hd:null,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:""},o.play||{});
+ window.MagicItemImport5R?.reconcileArmor(S);
  window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  freshGuidedCharacterId=null;
  S.id=o.id||newId();
@@ -11182,6 +11185,7 @@ window.addEventListener("storage",event=>{
 let autoT=null;
 function autoSave(){
  bladeReconcile();
+ window.MagicItemImport5R?.reconcileArmor(S);
  window.MagicItemImport5R?.reconcileOrdinaryDetails(S);
  if(!storageAvailable()||!S.cls)return;
  clearTimeout(autoT);
@@ -12277,7 +12281,7 @@ function renderCraftCatalog5R(host){
   else if(b.dataset.hpcWork){const r=rmap.get(b.dataset.hpcWorkId);if(!r||!canRecord||!staleGuard())return;const action=b.dataset.hpcWork,n=action==="hour"?1:Number(b.closest(".hpc-work5r")?.querySelector("[data-hpc-log-hours]")?.value);if(action==="hours"&&(!Number.isSafeInteger(n)||n<1||n>r.hours-(S.gear.professionWork24?.[r.id]??0))){toast("請輸入有效的已完成工時");return}if((action==="hour"||action==="hours")&&!confirm(r.mode==="trial"?"確認 DM 已認可這 "+n+" 小時的遊戲內工作？":"確認已完成這 "+n+" 小時的遊戲內製作工作？"+(r.requiredPreparedSpell?"\n本次登記涵蓋的每個製作日均已準備「"+craftSpellLabel(r)+"」。":"")))return;if(action==="cancel"&&!confirm("取消目前工作？已登記工時將清除，材料不變。"))return;const next=api.updateProfessionWork({...craftArgs(r.id),loggedHours:n,preparedDaysConfirmed:action==="hour"||action==="hours"},action);if(next&&recordGear(next)){render();toast("製作進度已儲存")}}
   else if(b.dataset.hpcCraft){const r=rmap.get(b.dataset.hpcCraft);if(!r||!canRecord||!craftCatalogEnabled5R()||!staleGuard())return;const pre=craftPlan(r.id);if(!/confirmation-required$/.test(pre.reason||"")){render();return}const msg=r.mode==="trial"?"請確認 DM 已核准本次房規製作，角色已完成遊戲內連續 "+r.hours+" 小時，且材料、工具及工坊條件符合。確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。此為本機登記，不是線上 GM 身分驗證。":"確認角色已完成遊戲內 "+r.hours+" 小時製作工作，且持有並熟練"+r.tools.join("或")+"。"+(r.requiredPreparedSpell?"每個製作日均已準備「"+craftSpellLabel(r)+"」。":"")+"確認後扣除 "+r.ingredients.map(i=>i.name+" ×"+i.quantity).join("、")+"，取得 "+r.name+"。";if(!confirm(msg))return;const next=api.finishProfessionWork(craftArgs(r.id,true));if(!next.ok){toast("製作資格或材料已變更");render();return}const draft={...S,gear:JSON.parse(JSON.stringify(next.gear))};let added;if(next.output?.kind==="equipment")added=addCraftedEquipment5R(draft,next.output);else if(next.output?.kind==="custom"){const list=Array.isArray(draft.gear.customInventory)?draft.gear.customInventory:[];const ex=list.find(x=>x.name===next.output.name);if(ex&&ex.qty>=9999)added={ok:false,message:"同種物品已達上限"};else if(ex){ex.qty+=next.quantity;draft.gear.customInventory=list;added={ok:true}}else added=window.MagicItemImport5R?.setCustom?(()=>{const r=window.MagicItemImport5R.setCustom(draft,null,{name:next.output.name,qty:next.quantity,weightLb:next.output.weightLb??"",notes:next.output.notes||""});return r})():{ok:false,message:"無法加入成品"}}else added=window.MagicItemImport5R?.add(draft,next.outputId);if(!added?.ok){toast(added?.message||"無法加入成品；未扣除材料");return}if(recordGear(draft.gear)){render();toast("已登記製作完成："+next.output.name+" ×"+next.quantity)}}
   else if(b.dataset.hpcTrack){const r=rmap.get(b.dataset.hpcTrack);if(r&&staleGuard()&&recordGear(api.setProfessionRecipeTracking(S.gear,r.id,!tracked(r.id),data.recipes))){render();toast("已儲存配方追蹤")}}
-  else if(b.dataset.hpcAdd||b.dataset.hpcRemove){const id=b.dataset.hpcAdd||b.dataset.hpcRemove,m=mmap.get(id),n=Number(b.closest("article")?.querySelector("input[type=number]")?.value);if(!m||!Number.isSafeInteger(n)||n<1||n>9999){toast("請輸入有效整數數量");return}const next=api.adjustProfessionMaterial(S.gear,id,b.dataset.hpcAdd?n:-n);if(!next){toast("數量超出範圍，未修改背包");return}const msg=m.id.startsWith("srd52.paid-base.weapon-plus-1-")?"確認主持人已核可基底武器另行全價購得並專供此配方（非背包內武器，不重複登記或扣款），":m.mode==="trial"?"依 DM 裁定，確認":"確認主持人已核可原料來源與價值，";if(staleGuard()&&confirm(msg+(b.dataset.hpcAdd?"登記取得":"更正減少")+" "+m.name+" ×"+n+"？")&&recordGear(next)){render();toast("素材紀錄已儲存")}}
+  else if(b.dataset.hpcAdd||b.dataset.hpcRemove){const id=b.dataset.hpcAdd||b.dataset.hpcRemove,m=mmap.get(id),n=Number(b.closest("article")?.querySelector("input[type=number]")?.value);if(!m||!Number.isSafeInteger(n)||n<1||n>9999){toast("請輸入有效整數數量");return}const next=api.adjustProfessionMaterial(S.gear,id,b.dataset.hpcAdd?n:-n);if(!next){toast("數量超出範圍，未修改背包");return}const msg=m.id.startsWith("srd52.paid-base.weapon-plus-1-")?"確認主持人已核可基底武器另行全價購得並專供此配方（非背包內武器，不重複登記或扣款），":m.id.startsWith("srd52.paid-base.armor-plus-1-")?"確認主持人已核可基底護甲另行全價購得並專供此配方（非背包內護甲，不重複登記或扣款），":m.mode==="trial"?"依 DM 裁定，確認":"確認主持人已核可原料來源與價值，";if(staleGuard()&&confirm(msg+(b.dataset.hpcAdd?"登記取得":"更正減少")+" "+m.name+" ×"+n+"？")&&recordGear(next)){render();toast("素材紀錄已儲存")}}
   else if(b.dataset.hpcMaterialLink){const m=mmap.get(b.dataset.hpcMaterialLink);if(m){returnRecipe={view,prof:prof.value,source:source.value,tier,search:search.value};view="materials";materialTier.value="all";source.value="all";search.value=m.name;render();search.focus()}}
   else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
  });
@@ -12804,9 +12808,13 @@ function renderFinal(){
  el.querySelectorAll("[data-go]").forEach(btn=>btn.onclick=()=>go(+btn.dataset.go));
  const asel=$("armorSel");
  if(asel)asel.onchange=()=>{
-   const v=asel.value;
+   const v=asel.value,magic=window.MagicItemImport5R,hadMagic=!!magic?.equippedArmor(S),next=v.startsWith("U:")?"":v.slice(2),before=hadMagic?JSON.parse(JSON.stringify(g)):null;
+   if(hadMagic&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();renderFinal();return}
+   if(magic?.retainGrantedArmor(S,next)===false){toast("起始護甲持有紀錄待核對，尚未修改裝備");renderFinal();return}
+   magic?.clearEquippedArmor(S);
    if(v.startsWith("U:")){g.armor="";g.unarmored=v.slice(2)}else{g.armor=v.slice(2)}
-   renderFinal();update();autoSave();
+   if(hadMagic&&!saveCurrent(true)){S.gear=before;renderFinal();update();toast("裝備存檔未完成，已恢復原本護甲");return}
+   renderFinal();update();if(!hadMagic)autoSave();
  };
  const sc=$("shieldChk");
  if(sc)sc.onchange=()=>{g.shield=sc.checked;renderFinal();update();autoSave()};
@@ -13170,7 +13178,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=5c0b65d73e4044cb" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=5bcafb5acce60272" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=20261221-wow-catalog"></script>
 </body>

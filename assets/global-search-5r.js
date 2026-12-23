@@ -79,7 +79,7 @@ function build(){
  }
  if(version==="2024"){
   for(const x of window.ZIZI_5R_MAGIC_ITEMS||[]){
-   if(window.SRD52PlusOneWeapons?.find(x.id)&&!window.SRD52PlusOneWeapons.supported(S))continue;
+   if((window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons?.armorFind(x.id))&&!window.SRD52PlusOneWeapons.supported(S))continue;
    const z=prItemZh(x),n=z.nameZh||x.name;
    add("item",n,[x.name,...aliases("items",n)],()=>ref(13,"item",()=>Object.assign(itemRefState,{q:x.name,rarity:"all",attune:"all"}),()=>find(".item-card .pr-name",n+"｜"+x.name)?.closest(".item-card")),[x.name,PR_RARITY[x.rarity],window.ShopMarket5R?.quote(x)?.label].filter(Boolean).join(" · "),x.id);
   }
