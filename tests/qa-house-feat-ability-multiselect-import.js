@@ -34,7 +34,21 @@ for(const width of [1440,390,320]){
  await page.locator('[data-gfeat-edition="house"]').click();
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),104); // 130-26 approved Doki moved to main catalog
  assert.equal(await page.locator('[data-house-thirdparty] [data-feat-import]').count(),0,"unapproved source not selectable");
- assert.equal(await page.locator('tr[data-gfeat-id] [data-feat-import]').count(),70,"official feats importable inside house"); // PHB 42 + Faerun general 13 + AU general 15
+ // All prior official imports plus five public WoW general IDs; no unapproved or origin/boon imports.
+ const expectedImports={
+       phb:"actor athlete charger chef crossbow-expert crusher defensive-duelist dual-wielder durable elemental-adept fey-touched grappler great-weapon-master heavily-armored heavy-armor-master inspiring-leader keen-mind lightly-armored mage-slayer martial-weapon-training medium-armor-master moderately-armored mounted-combatant observant piercer poisoner polearm-master resilient ritual-caster sentinel shadow-touched sharpshooter shield-master skill-expert skulker slasher speedy spell-sniper telekinetic telepathic war-caster weapon-master".split(" "),
+       frhof:"cold-caster dragonscarred enclave-magic fairy-trickster genie-magic harper-teamwork lordly-resolve mythal-touched orders-resilience purple-dragon-commandant spellfire-adept street-justice zhentarim-tactics".split(" ").map(x=>"frhof-2025/"+x),
+       au:"abjuration-adept conjuration-adept divination-adept enchantment-adept evocation-adept illusion-adept necromancy-adept transmutation-adept elemental-familiar otherworldly-familiar soothing-familiar warlike-familiar magic-connoisseur spell-resistant spell-subterfuge".split(" ").map(x=>"au-2026/"+x),
+       wow:"fingers-of-frost fists-of-fury hot-streak elusive-brawler clearcasting".split(" ").map(x=>"wow/"+x)
+      };
+      const imports=await page.locator('tr[data-gfeat-id] [data-feat-import]').evaluateAll(buttons=>buttons.map(b=>{
+       const row=b.closest("tr");return {id:b.dataset.featImport,rowId:row.dataset.gfeatId,source:row.dataset.featSourceKey||"phb",category:row.dataset.featCategory};
+      }));
+      assert.equal(imports.length,75,"42 PHB + 13 FRHoF + 15 AU + 5 distinct public WoW general feat imports");
+      assert(imports.every(x=>x.id===x.rowId&&x.category==="general"&&Object.hasOwn(expectedImports,x.source)),"no mismatched rows, origin/boon or third-party imports");
+      for(const [source,ids] of Object.entries(expectedImports)){
+       assert.deepEqual(imports.filter(x=>x.source===source).map(x=>x.id).sort(),ids.sort(),"exact official import identities for "+source);
+      }
  const altered=await page.locator('[data-gfeat-id="observant"] td:nth-child(4)').innerText();
  assert(!altered.includes("智力或感知+1"),"house life feat must not promise +1");
  assert(altered.includes("察覺"),"house life feat must retain actual non-ASI benefits");

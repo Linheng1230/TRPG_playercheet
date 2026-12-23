@@ -11,6 +11,7 @@ try{for(const width of [390,1440]){
  await entry.click();const asi=p.locator('[data-asilv="4"]');
  await asi.locator('[data-role="featAb"]').selectOption('con');
  assert.equal(await p.evaluate(()=>featExtraReady2024(S.asi[4])),false);
+ assert.equal(await p.evaluate(()=>playStatusFeatResources().filter(x=>x.label.includes('魔法抵抗')).length),0);
  const options=await asi.locator('[data-role="featResistance"] option').evaluateAll(a=>a.map(x=>x.value).filter(Boolean));assert.deepEqual(options,['黯蝕','心靈','光耀','雷鳴']);
  await asi.locator('[data-role="featResistance"]').selectOption('雷鳴');
  const r=await p.evaluate(()=>{const f=expansionFeatOf('法術抗性'),v=S.asi[4];const res=playStatusFeatResources().find(x=>x.label.includes('魔法抵抗'));const before={ability:featAbilityMap().con,res,notes:expansionGrantNotes(f,v),ready:featExtraReady2024(v),selected:v.featResistance};const snap=JSON.parse(JSON.stringify(serialize())),ok=deserialize(snap);return {before,ok:ok.ok,restored:S.asi[4].featResistance}});

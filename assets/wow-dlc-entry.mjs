@@ -287,7 +287,7 @@ export function installWowDlcEntry(root = document) {
       outline:3px solid #266d6c;outline-offset:3px}
     #wowDlcInlineAccess details{margin-top:14px;font-size:.9rem}
     #wowDlcInlineAccess summary{cursor:pointer;min-height:30px}
-    #wowDlcInlineAccess details button{padding:9px 13px;min-height:40px}
+    #wowDlcInlineAccess details button,#wowDlcInlineAccess #wowDlcCatalogButton{padding:9px 13px;min-height:40px;max-width:100%;white-space:normal}
     @media(max-width:390px){#wowDlcInlineAccess{padding:14px 15px}}
   `;
   root.head?.appendChild(inlineStyle);

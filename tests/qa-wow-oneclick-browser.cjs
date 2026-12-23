@@ -32,15 +32,11 @@ const state=await page.evaluate(()=>({
  classGrid:document.getElementById("classGrid").getBoundingClientRect().width,
  nav:document.getElementById("stepNav").getBoundingClientRect().width,
  step:S.step,house:S.houseP0,
- cta:(()=>{const l=document.querySelector("#wowDlcInlineAccess .wow-dlc-authorized-link"),r=l.getBoundingClientRect();return {href:l.href,visible:r.width>0&&r.height>=40}})(),
+ catalog:(()=>{const l=document.getElementById("wowDlcCatalogButton"),r=l?.getBoundingClientRect();return !!r&&r.width>0&&r.height>=40})(),privateReady:wowCreatorPrivateReady5R(),provider:!!wowPrivateProvider5R(),privateCards:document.querySelectorAll("#classGrid [data-wow-class-id]").length,wowId:S.wowClassId??null,
  overflow:document.documentElement.scrollWidth>window.innerWidth+2
 }));
 assert.equal(state.chooser,false,"WoW mode must close choice modal");assert.equal(!!state.preview,false,"no old popup");
-assert.match(state.badge,/WoW/);assert.equal(state.gate,true);assert.equal(state.gateBody,true);
-assert.equal(state.classGrid,0,"unlicensed core choices must remain hidden");assert.equal(state.nav,0);
-assert.equal(state.step,0);assert.equal(state.house,null);
-assert.match(state.cta.href,/cloud-vault\/\?wow-creator=1#wow-campaign-setup$/);
-assert.equal(state.cta.visible,true);
+assert.match(state.badge,/WoW/);assert.equal(state.gate,true);assert.equal(state.gateBody,false);assert.ok(state.classGrid>0,"public option retains core class choices");assert.ok(state.nav>0);assert.equal(state.step,0);assert.equal(state.house,null);assert.equal(state.catalog,true);assert.equal(state.privateReady,false);assert.equal(state.provider,false);assert.equal(state.privateCards,0,"unverified provider must never project private class cards");assert.equal(state.wowId,null);
 assert.equal(state.overflow,false,"mobile horizontal clipping");
 await page.locator("#btnRuleset").click();
 assert(await page.locator('#rulesetModal.open [data-ruleset="2014"]').isHidden());
@@ -54,17 +50,9 @@ await page.locator("#btnRuleset").click();await page.locator("#wowDlcEntry").cli
 assert.match(await page.locator("#rulesetBadge").innerText(),/WoW/);
 assert.equal(await page.evaluate(()=>S.houseP0),null);
 assert.equal(await page.locator("#wowDlcInlineAccess").isVisible(),true);
-assert.deepEqual(errors,[],"no browser JS error");
-const navResult=await Promise.all([
-  page.waitForNavigation({waitUntil:"domcontentloaded"}),
-  page.locator("#wowDlcInlineAccess .wow-dlc-authorized-link").click()
-]);
-assert.equal(navResult[0]?.status(),200,"the campaign authorization destination must really exist");
-assert.equal(new URL(page.url()).searchParams.get("wow-creator"),"1");
-assert.equal(new URL(page.url()).hash,"#wow-campaign-setup");
-assert.ok(await page.locator("#root").count(),"cloud vault application shell must load");
+await page.locator("#wowDlcCatalogButton").click();assert.equal(await page.locator("#wowDlcReadiness").evaluate(el=>el.open),true);for(const [key,label] of [["species",/16/],["classes",/13/],["specializations",/40/],["branches",/5/]])assert.match(await page.locator('[data-wow-catalog="'+key+'"] summary').innerText(),label);const access=page.locator("#wowDlcPrivateAccess");assert.equal(await access.isVisible(),true);assert.equal(await access.locator("#wowPrivateManifestFile").count(),1);assert.equal(await access.locator("#wowPrivateBundleFile").count(),1);await access.locator("#wowPrivateLoadLocal").click();assert.match(await access.locator("#wowPrivateLoadStatus").innerText(),/請先選擇/);for(const [id,name] of [["wowPrivateManifestFile","manifest.private.json"],["wowPrivateBundleFile","bundle.private.json"]])await access.locator("#"+id).setInputFiles({name,mimeType:"application/json",buffer:Buffer.from("{}")});await access.locator("#wowPrivateLoadLocal").click();await page.waitForFunction(()=>document.getElementById("wowPrivateLoadStatus")?.textContent.includes("驗證失敗"));assert.equal(await page.evaluate(()=>wowCreatorPrivateReady5R()||!!wowPrivateProvider5R()||!!S.wowClassId),false,"invalid private pair must not grant provider or activate WoW class");assert.equal(await page.locator("#classGrid [data-wow-class-id]").count(),0);assert.deepEqual(errors,[],"no browser JS error");const navResult=await Promise.all([page.waitForNavigation({waitUntil:"domcontentloaded"}),access.locator('a[href="./cloud-vault/"]').click()]);assert.equal(navResult[0]?.status(),200);assert.match(new URL(page.url()).pathname,/cloud-vault\/$/);assert.ok(await page.locator("#root").count(),"cloud vault application shell must load");
 if(process.env.QA_SHOT_OUT){fs.mkdirSync(process.env.QA_SHOT_OUT,{recursive:true});await page.screenshot({path:path.join(process.env.QA_SHOT_OUT,"oneclick-"+width+".png"),fullPage:false})}
-console.log("PASS WoW chooser",width,"native close, inline scoped gate, official 5R exit, House retained and no JSON modal");
+console.log("PASS WoW chooser",width,"native close, public catalog and visible core choices, private import rejects unknown pair, official 5R exit, House retained");
 await page.close();
 }}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1;});

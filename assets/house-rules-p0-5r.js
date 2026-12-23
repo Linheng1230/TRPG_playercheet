@@ -513,6 +513,8 @@ const nativeMultiSpell52=Object.freeze([
  ["staff-of-the-woodlands","叢林法杖","Staff of the Woodlands","rare",400,2000,"魔法法杖","木雕工具",247,["animal-friendship","awaken","barkskin","locate-animals-or-plants","pass-without-trace","speak-with-animals","speak-with-plants","wall-of-thorns"],0.2],
  ["wand-of-binding","定身魔杖","Wand of Binding","rare",400,2000,"魔法魔杖","木雕工具",250,["hold-monster","hold-person"],null],
  ["wand-of-fear","恐懼魔杖","Wand of Fear","rare",400,2000,"魔法魔杖","木雕工具",250,["command","fear"],null],
+ ["ring-of-shooting-stars","流星戒指","Ring of Shooting Stars","veryRare",1000,20000,"魔法戒指","珠寶工具",238,["dancing-lights","light","faerie-fire"],null],
+ ["staff-of-the-magi","賢者法杖","Staff of the Magi","legendary",2000,100000,"魔法法杖","木雕工具",246,["arcane-lock","conjure-elemental","detect-magic","dispel-magic","enlarge-reduce","fireball","flaming-sphere","ice-storm","invisibility","knock","light","lightning-bolt","mage-hand","passwall","plane-shift","protection-from-evil-and-good","telekinesis","wall-of-fire","web"],0.2],
 ]);
 // SRD 5.2.1 pp.226–227,247: craft-only fixed variants, paid bases separate; no activation or generated creature.
 const nativeCraftOnly52=Object.freeze([
@@ -522,6 +524,8 @@ const nativeCraftOnly52=Object.freeze([
  ["horn-of-valhalla-bronze","瓦爾哈拉號角，青銅","Horn of Valhalla, Bronze","veryRare",1000,20000,"魔法奇物","修補工具",226,3,"號角"],
  ["horn-of-valhalla-iron","瓦爾哈拉號角，黑鐵","Horn of Valhalla, Iron","legendary",2000,100000,"魔法奇物","修補工具",226,3,"號角"],
  ["staff-of-the-python","巨蟒法杖","Staff of the Python","uncommon",80,200,"魔法法杖","木雕工具",247,0.2,"木杖"],
+ ["apparatus-of-kwalish","誇力許裝置","Apparatus of Kwalish","legendary",2000,100000,"魔法奇物","修補工具",210,null,null],
+ ["horn-of-blasting","音爆號角","Horn of Blasting","rare",400,2000,"魔法奇物","修補工具",226,3,"號角"],
 ]);
 const nativeNamedGear52=Object.freeze([
  ["dagger-of-venom","淬毒匕首","Dagger of Venom","rare",400,2000,"匕首","鐵匠工具",2,216,1,false],
@@ -629,7 +633,7 @@ const nativeShopGear52=Object.freeze([
  ["holy-symbol-reliquary","聖徽（聖物匣）","Holy Symbol (Reliquary)","mkt:聖徽（聖物匣）",["珠寶工具","繪畫工具"],5,"GP","crafting","牧師、聖武士可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
  ["arcane-focus-staff","奧術法器（長棍）","Arcane Focus (Staff)","mkt:奧術法器（長棍）",["珠寶工具","木雕工具"],5,"GP","crafting","術士、邪術師、法師可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
  ["druidic-focus-staff","德魯伊法器（木杖）","Druidic Focus (Wooden Staff)","mkt:德魯伊法器（木杖）",["繪畫工具","木雕工具"],5,"GP","crafting","德魯伊、遊俠可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
- ["alchemists-fire","鍊金火","Alchemist’s Fire","mkt:鍊金火","鍊金工具",50,"GP","alchemy","以附贈動作投擲至多 20 呎；目標敏捷豁免（DC 8＋你的敏捷調整值＋熟練加值）失敗時，回合開始受 1d4 火焰傷害，直到以動作撲滅火焰；由 GM 裁定。"],
+ ["alchemists-fire","鍊金火","Alchemist’s Fire","mkt:鍊金火","鍊金工具",50,"GP","alchemy","執行攻擊動作時，可用一次攻擊投擲至多 20 呎內可見的生物或物件。目標敏捷豁免（DC 8＋你的敏捷調整值＋熟練加值）失敗：立即受 1d4 火焰傷害並燃燒；每次回合開始再受 1d4 火焰傷害。可用動作倒地翻滾滅火，或浸水、澆熄、隔絕空氣；由 GM 裁定。"],
  ["perfume","香水","Perfume","mkt:香水","鍊金工具",5,"GP","alchemy","一瓶 4 盎司。塗抹自身後 1 小時內，影響 5 呎內冷漠類人生物的魅力（說服）檢定具優勢；由 GM 裁定。",true]
 ]);
 const coinToGp52=Object.freeze({GP:1,SP:10,CP:100});
@@ -682,12 +686,11 @@ const professionOfficialRecipes=Object.freeze([
  ...nativeRings52.map(([slug,name,english,rarity,hours,cost,requiredPreparedSpell])=>Object.freeze({id:"srd52.ring-of-"+slug,name,english:"Ring of "+english,category:"魔法戒指",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:"ring-of-"+slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"；由 GM 確認成品抗性種類。":"")+(requiredPreparedSpell?"每個製作日須準備此戒指可施放的法術。":""),...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze(["珠寶工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52("ring-of-"+slug),quantity:1})]),sourceRef:potionCraftRef52})),
  ...nativeWondrous52.map(([slug,name,english,rarity,hours,cost,category="魔法飾品"])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。",tools:Object.freeze(["修補工具"]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52})),
  ...nativeMagicTools52.map(([slug,name,english,rarity,hours,cost,category,tool,page,requiredPreparedSpell])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；依圖鑑原規則及同調要求使用。"+(requiredPreparedSpell?"每個製作日須準備此物品可施放的法術。":"")+(slug.startsWith("bag-of-tricks-")||slug.startsWith("carpet-of-flying-")?"由 GM 確認成品類型。":"")+(slug==="sending-stones"?"一組兩顆短訊石。":slug.startsWith("elemental-gem-")?"一次性消耗品；由 GM 確認寶石類型及召喚效果。":["dust-of-disappearance","dust-of-sneezing-and-choking","bead-of-force"].includes(slug)?"一次性消耗品，成品為一份。":["bowl-of-commanding-water-elementals","brazier-of-commanding-fire-elementals","censer-of-controlling-air-elementals","stone-of-controlling-earth-elementals"].includes(slug)?"使用魔法動作召喚元素，並非施放法術；由 GM 管理召喚效果。":slug==="figurine-of-wondrous-power-golden-lions"?"成品為一對金獅雕像，依圖鑑及 GM 裁定使用。":slug==="figurine-of-wondrous-power-ivory-goats"?"成品為一組三隻象牙山羊雕像，依圖鑑及 GM 裁定使用。":slug.startsWith("figurine-of-wondrous-power-")?"雕像轉化與回復時限依圖鑑及 GM 裁定。":slug.startsWith("ioun-stone-")?"佩戴、同調及環繞生效依圖鑑；未接入的效果由 GM 裁定。":slug.startsWith("belt-of-")?"力量變為指定值，並非額外相加；依圖鑑及 GM 裁定。":slug==="robe-of-the-archmagi"?"需術士、邪術師或法師同調；效果依圖鑑及 GM 裁定。":slug==="iron-flask"?"製成新空瓶，並不憑空獲得受困生物。":slug==="bead-of-nourishment"||slug.startsWith("quaal-s-feather-token-")?"一次性消耗品，成品為一份；依原物品規則使用。":/^(manual|tome)-/.test(slug)?"完成研讀後依原規則調整屬性；魔力於 100 年後恢復，GM 記錄。":slug==="ring-of-djinni-summoning"?"直接以魔法動作召喚指定氣巨靈，並非施放法術；由 GM 確認身份與使用條件。":""),...(requiredPreparedSpell?{requiredPreparedSpell}:{}),tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
- ...nativeMultiSpell52.map(([slug,name,english,rarity,hours,cost,category,tool,page,spells,baseGp])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([tool]),requiredPreparedSpells:Object.freeze(spells),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；每個製作日均須準備下列全部法術。使用、充能、同調及特殊效果依圖鑑原規則及 GM 裁定。"+(baseGp===null?"":"原料與全價木杖基底分開登記。"),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1}),...(baseGp===null?[]:[Object.freeze({id:"srd52.paid-base."+slug,quantity:1})])]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
- ...nativeCraftOnly52.map(([slug,name,english,rarity,hours,cost,category,tool,page,baseGp,baseName])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([tool]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；同調、形態及特殊效果依圖鑑原規則及 GM 裁定。"+(baseGp===null?"":("原料與全價"+baseName+"基底分開登記。"))+(slug.startsWith("horn-of-valhalla-")?"由 GM 選定或擲出號角材質後，確認本次指定成品；依原規則使用，不自動召喚。":slug==="staff-of-the-python"?"變形及恢復條件由 GM 裁定，不自動生成生物。":"SRD 名稱 Instant Fortress，沿用圖鑑 Daern’s Instant Fortress 原別名。展開、收回、損傷及修復不自動執行。"),...(slug.startsWith("horn-of-valhalla-")?{requiresGMVariant:true}:{}),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1}),...(baseGp===null?[]:[Object.freeze({id:"srd52.paid-base."+slug,quantity:1})])]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
+ ...nativeMultiSpell52.map(([slug,name,english,rarity,hours,cost,category,tool,page,spells,baseGp])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([tool]),requiredPreparedSpells:Object.freeze(spells),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；"+(["ring-of-shooting-stars","staff-of-the-magi"].includes(slug)?"每個製作日均須已習得指定戲法並準備全部指定環階法術。":"每個製作日均須準備下列全部法術。")+"使用、充能、同調及特殊效果依圖鑑原規則及 GM 裁定。"+(baseGp===null?"":"原料與全價木杖基底分開登記。"),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1}),...(baseGp===null?[]:[Object.freeze({id:"srd52.paid-base."+slug,quantity:1})])]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
+ ...nativeCraftOnly52.map(([slug,name,english,rarity,hours,cost,category,tool,page,baseGp,baseName])=>Object.freeze({id:"srd52."+slug,name,english,category,profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([tool]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"成品加入既有魔法物品欄；同調、形態及特殊效果依圖鑑原規則及 GM 裁定。"+(baseGp===null?"":("原料與全價"+baseName+"基底分開登記。"))+(slug.startsWith("horn-of-valhalla-")?"由 GM 選定或擲出號角材質後，確認本次指定成品；依原規則使用，不自動召喚。":slug==="staff-of-the-python"?"變形及恢復條件由 GM 裁定，不自動生成生物。":slug==="apparatus-of-kwalish"?"SRD 名稱 Apparatus of the Crab，沿用圖鑑 Apparatus of Kwalish 原別名。固定重 500 磅，操控與停放由 GM 裁定，不自動生成載具或容器。":slug==="horn-of-blasting"?"吹響、傷害及爆炸結果均依原規則由 GM 處理，不自動執行。":"SRD 名稱 Instant Fortress，沿用圖鑑 Daern’s Instant Fortress 原別名。展開、收回、損傷及修復不自動執行。"),...(slug.startsWith("horn-of-valhalla-")?{requiresGMVariant:true}:{}),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1}),...(baseGp===null?[]:[Object.freeze({id:"srd52.paid-base."+slug,quantity:1})])]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
  ...nativeNamedGear52.map(([slug,name,english,rarity,hours,cost,base,tool,baseGp,page,bonus,attunement])=>Object.freeze({id:"srd52."+slug,name,english,category:"武器",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([tool]),output:Object.freeze({kind:"magic",id:slug+"|xdmg",name,quantity:1}),effect:"持用"+(attunement?"並同調":"")+"後，攻擊檢定與傷害擲骰各 +"+bonus+"。特殊條件、充能與其他效果依圖鑑及 GM 裁定；原料與全價基底分開登記。",ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1}),Object.freeze({id:"srd52.paid-base."+slug,quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page="+page)})),
  ...(plusOne?.rows||[]).map(x=>Object.freeze({id:x.recipeId,name:x.name,english:"+1 "+x.english,category:"武器",profession:"enchanting",rarity:"uncommon",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:80,skills:Object.freeze(["奧秘"]),tools:Object.freeze([x.tool]),output:Object.freeze({kind:"magic",id:x.id,name:x.name,quantity:1}),effect:"攻擊檢定與傷害擲骰各 +1，不需同調。另行全價購得基底武器，再登記為本配方專用材料，不轉換既有背包武器。",ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.weapon-plus-1",quantity:1}),Object.freeze({id:x.paidId,quantity:1})]),sourceRef:potionCraftRef52})) ,...(plusOne?.armorRows||[]).map(x=>Object.freeze({id:x.recipeId,name:x.name,english:"+1 "+x.english,category:"護甲",profession:"enchanting",rarity:"rare",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:400,skills:Object.freeze(["奧秘"]),tools:Object.freeze([x.tool]),output:Object.freeze({kind:"magic",id:x.id,name:x.name,quantity:1}),effect:"穿著時 AC +1，不需同調。另行全價購得基底護甲，再登記為本配方專用材料，不轉換既有背包護甲。",ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.armor-plus-1",quantity:1}),Object.freeze({id:x.paidId,quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page=210")})) ,...(plusOne?.highRows||[]).map(x=>Object.freeze({id:x.recipeId,name:x.name,english:"+"+x.bonus+" "+x.english,category:"武器",profession:"enchanting",rarity:x.rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:x.hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([x.tool]),output:Object.freeze({kind:"magic",id:x.id,name:x.name,quantity:1}),effect:"攻擊檢定與傷害擲骰各 +"+x.bonus+"，不需同調。另行全價購得基底武器，再登記為本配方專用材料，不轉換既有背包武器。",ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.weapon-plus-"+x.bonus,quantity:1}),Object.freeze({id:x.paidId,quantity:1})]),sourceRef:potionCraftRef52})) ,...(plusOne?.highArmorRows||[]).map(x=>Object.freeze({id:x.recipeId,name:x.name,english:"+"+x.bonus+" "+x.english,category:"護甲",profession:"enchanting",rarity:x.rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:x.hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze([x.tool]),output:Object.freeze({kind:"magic",id:x.id,name:x.name,quantity:1}),effect:"穿著時 AC +"+x.bonus+"，不需同調。另行全價購得基底護甲，再登記為本配方專用材料，不轉換既有背包護甲。",ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.armor-plus-"+x.bonus,quantity:1}),Object.freeze({id:x.paidId,quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page=210")})),
  ...(plusOne?.shieldRows||[]).map(x=>Object.freeze({id:x.recipeId,name:x.name,english:"Shield +"+x.bonus,category:"防具",profession:"enchanting",rarity:x.rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:x.hours,skills:Object.freeze(["奧秘"]),tools:x.tools,requiresGMTool:true,output:Object.freeze({kind:"magic",id:x.id,name:x.name,quantity:1}),effect:"持用後盾牌額外提供 AC +"+x.bonus+"；仍需盾牌訓練。官方未指定盾牌的單一製作工具，請由 DM 依基底選擇適用工具。",ingredients:Object.freeze([Object.freeze({id:x.rawId,quantity:1}),Object.freeze({id:x.paidId,quantity:1})]),sourceRef:potionCraftRef52.replace("#page=207","#page=243")})),
- ...scrollCraft52.map(({level,days,cost,rarity})=>Object.freeze({id:"srd52.spell-scroll-"+level,name:(level===0?"戲法":level+" 環")+"法術卷軸",english:"Spell Scroll "+(level===0?"Cantrip":"Level "+level),category:"法術卷軸",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:days*8,skillOrTool:Object.freeze({skill:"奧秘",tool:"書法工具"}),requiresPreparedSpellChoice:true,spellLevel:level,tools:Object.freeze(["書法工具"]),output:Object.freeze({kind:"magic",id:level===0?"spell-scroll-cantrip|xdmg":"spell-scroll-level-"+level+"|xdmg",name:(level===0?"戲法":level+" 環")+"法術卷軸",quantity:1}),effect:"抄寫一道自選"+(level===0?"戲法":level+" 環法術")+"；每個製作日都須準備該法術，法術會消耗的材料在卷軸完成時消耗。成品加入既有魔法物品欄，登記後請在該卷軸備註寫明法術名稱。",ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.spell-scroll-"+level,quantity:1})]),sourceRef:officialCraftRef}))
 ]);
 // Compendium coverage can expand without granting a craftable runtime output.
  // SRD 5.2.1 pp. 91–95: even listed prices only; avoid ambiguous precision for rounded odd amounts.
@@ -720,7 +723,11 @@ const professionOfficialRecipes=Object.freeze([
   return Object.freeze({id:"srd52."+slug,name,english,category,mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze([tool].flat().map(key=>recipeTools52[key])),hours:8*Math.ceil(gp/10),materialSummary:"原料價值 "+(price/2)+" "+coin,output:Object.freeze({name,quantity:1}),sourceRef:officialCraftRef});
  }));
 const professionOfficialGearRecipes=srdGearRecipes52;
-// Scrolls are craftable above (scrollCraft52); no reference-only scroll rows remain.
+// Spell identity is required for executable crafting. Preserve tier IDs as read-only references and legacy save records.
+const srdScrollRecipes52=Object.freeze(scrollCraft52.map(({level,days,cost,rarity})=>{
+ const name=(level===0?"戲法":level+" 環")+"法術卷軸";
+ return Object.freeze({id:"srd52.spell-scroll-"+level,name,english:"Spell Scroll "+(level===0?"Cantrip":"Level "+level),category:"法術卷軸",mode:"official",rarity,sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze(["奧秘","書法工具"]),requirement:"熟練奧秘或書法工具（擇一）",hours:days*8,materialSummary:"抄寫費用 "+cost+" GP",output:Object.freeze({name,quantity:1}),effect:"須先指定法術；戲法須實際習得，環階法術每天須準備。法術材料依原規則另備，消耗材料在完成時消耗。任意自選卷軸暫不登記製作。",sourceRef:officialCraftRef});
+}));
 // SRD pp.206–207: these consumables use half the rarity-table time and material cost.
 const srdPotionRecipes52=[
  [5,50,[["climbing","攀爬藥水","Climbing"]]],
@@ -733,7 +740,7 @@ const srdPotionRecipes52=[
  hours:days*4,materialSummary:"原料價值 "+cost/2+" GP",output:Object.freeze({name,quantity:1}),
  effect:condition||"",sourceRef:officialCraftRef.replace("#page=103","#page=207")
 })));
-const professionOfficialReferenceRecipes=Object.freeze([...professionOfficialRecipes,...professionOfficialGearRecipes,...srdPotionRecipes52]);
+const professionOfficialReferenceRecipes=Object.freeze([...professionOfficialRecipes,...professionOfficialGearRecipes,...srdScrollRecipes52,...srdPotionRecipes52]);
 
 /* Local collection records are part of the existing character gear, never a
  * second storage key. Inputs are restricted to the reviewed catalog subset. */
@@ -887,12 +894,13 @@ const professionMaterials=Object.freeze([...professionOfficialMaterials,...profe
 const professionRecipes=Object.freeze([...professionOfficialRecipes,...professionTrialRecipes,...professionHouseRecipes]);
 const canonicalMaterial=id=>professionMaterials.find(m=>m.id===id);
 const canonicalRecipe=id=>professionRecipes.find(r=>r.id===id);
+const savedRecipe=id=>canonicalRecipe(id)||srdScrollRecipes52.find(r=>r.id===id);
 function validateProfessionGear(gear){
  const stock=gear?.professionMaterials24,tracked=gear?.professionTracked24,work=gear?.professionWork24,history=gear?.professionHistory24;
- if(work!==undefined&&(!work||typeof work!=="object"||Array.isArray(work)||Object.entries(work).some(([id,n])=>!professionRecipes.some(r=>r.id===id&&Number.isSafeInteger(n)&&n>=0&&n<=r.hours))))return false;
- if(history!==undefined&&(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity"].includes(k))||!professionRecipes.some(r=>r.id===h.recipeId&&h.hours===r.hours&&h.quantity===1))))return false;
+ if(work!==undefined&&(!work||typeof work!=="object"||Array.isArray(work)||Object.entries(work).some(([id,n])=>!savedRecipe(id)||!Number.isSafeInteger(n)||n<0||n>savedRecipe(id).hours)))return false;
+ if(history!==undefined&&(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity"].includes(k))||!savedRecipe(h.recipeId)||h.hours!==savedRecipe(h.recipeId).hours||h.quantity!==1)))return false;
  if(stock!==undefined&&(stock===null||typeof stock!=="object"||Array.isArray(stock)||Object.entries(stock).some(([id,n])=>!canonicalMaterial(id)||!Number.isSafeInteger(n)||n<1||n>9999)))return false;
- if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!canonicalRecipe(id))))return false;
+ if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!savedRecipe(id))))return false;
  return true;
 }
 // Mode isolation for saved gear: a non-house 2024 character may only carry
@@ -903,7 +911,7 @@ function professionGearModeOk(gear,{ruleset,profile}={}){
  if(enabled(ruleset,profile))return true;
  if(ruleset!=="2024"||profile!=null)return false;
  const officialMaterial=id=>canonicalMaterial(id)?.mode==="official";
- const officialRecipe=id=>canonicalRecipe(id)?.mode==="official";
+ const officialRecipe=id=>savedRecipe(id)?.mode==="official";
  return Object.keys(gear?.professionMaterials24||{}).every(officialMaterial)
   &&(gear?.professionTracked24||[]).every(officialRecipe)
   &&Object.keys(gear?.professionWork24||{}).every(officialRecipe)
@@ -917,7 +925,7 @@ function adjustProfessionMaterial(gear,id,delta){
  return {...gear,professionMaterials24:stock};
 }
 function setProfessionRecipeTracking(gear,id,track,visibleRecipes){
- if(!gear||!validateProfessionGear(gear)||typeof track!=="boolean"||!Array.isArray(visibleRecipes)||!visibleRecipes.some(r=>r.id===id)||!canonicalRecipe(id))return null;
+ if(!gear||!validateProfessionGear(gear)||typeof track!=="boolean"||!Array.isArray(visibleRecipes)||((!visibleRecipes.some(r=>r.id===id)||!canonicalRecipe(id))&&!(track===false&&savedRecipe(id)?.referenceOnly===true&&gear.professionTracked24?.includes(id))))return null;
  const set=new Set(gear.professionTracked24||[]);
  if(track)set.add(id);else set.delete(id);
  return {...gear,professionTracked24:[...set]};
@@ -1023,9 +1031,9 @@ function updateProfessionWork(args,action){
  const {gear,recipeId}=args||{};
  if(!gear||!validateProfessionGear(gear))return null;
  const jobs={...(gear.professionWork24||{})},old=jobs[recipeId];
+ if(action==="cancel"){if(old===undefined)return null;delete jobs[recipeId];return {...gear,professionWork24:jobs}}
  const recipe=canonicalRecipe(recipeId);
  if(!recipe)return null;
- if(action==="cancel"){if(old===undefined)return null;delete jobs[recipeId];return {...gear,professionWork24:jobs}}
  const plan=planProfessionCraft({...args,gmConfirmed:false,timeConfirmed:false,completedHours:0});
  if(!["gm-time-confirmation-required","time-confirmation-required"].includes(plan.reason))return null;
  if(action==="start"){if(old!==undefined)return null;jobs[recipeId]=0}

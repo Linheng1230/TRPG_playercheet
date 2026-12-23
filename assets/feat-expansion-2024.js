@@ -7,12 +7,38 @@
  * 不可判定 trait（攀爬/游泳速度、雙足、體型、能施展特定法術）只提示不硬擋。 */
 (function(root){
 "use strict";
-const catalog=()=>{const base=Array.isArray(root.ZIZI_EXPANSION_FEATS_2024)?root.ZIZI_EXPANSION_FEATS_2024:[];
- const seen=new Set(base.map(f=>f.en));
- const extra=(Array.isArray(root.ZIZI_EXPANSION_AU_RHW_FEATS_2024)?root.ZIZI_EXPANSION_AU_RHW_FEATS_2024:[]).filter(f=>!seen.has(f.en));
- return [...base,...extra];};
+// Existing AU saved IDs/resource keys remain canonical. The newer duplicate
+// summaries can coexist as aliases; never replace established mechanics by English name alone.
+const auLegacy=()=>Array.isArray(root.ZIZI_EXPANSION_AU_RHW_FEATS_2024)?root.ZIZI_EXPANSION_AU_RHW_FEATS_2024:[];
+const auAlias=id=>typeof id==="string"&&id.startsWith("arcana-unleashed/")?"au-2026/"+id.slice("arcana-unleashed/".length):id;
+const catalog=()=>{
+ const base=Array.isArray(root.ZIZI_EXPANSION_FEATS_2024)?root.ZIZI_EXPANSION_FEATS_2024:[];
+ const extra=auLegacy(),used=new Set();
+ const rows=base.map(f=>{
+  const prior=f.source==="arcana-unleashed"?extra.find(x=>x.id===auAlias(f.id)&&x.en===f.en):null;
+  if(!prior)return f;
+  used.add(prior.id);
+  // Preserve confirmed previous grant schemas and ledger IDs, with new source UI/purpose
+  // and additional disjoint resources. One canonical spell entry, no duplicate database.
+  let grants=prior.grants.length?prior.grants:f.grants,resources=[...prior.resources,...f.resources.filter(r=>!prior.resources.some(p=>p.id===r.id))];
+  if(prior.id==="au-2026/magic-connoisseur")resources=prior.resources;
+  if(prior.id==="au-2026/warlike-familiar"){
+   grants=prior.grants.map(g=>g.spell==="exp-au-battle-familiar"?{...g,spell:"battle-familiar"}:g);
+   resources=prior.resources;
+  }
+  return {...f,...prior,purpose:f.purpose,d:f.d,source:"au-2026",sourceLabel:f.sourceLabel,grants,resources,...(prior.id==="au-2026/warlike-familiar"?{requiresNativeSpell:"battle-familiar",hold:!nativeSpellReady({requiresNativeSpell:"battle-familiar"}),holdReason:"須存在正式 AU 戰鬥魔寵法術；專屬生物數值卡尚待核，由玩家／DM 結算"}:{})};
+ });
+ const seen=new Set(rows.map(f=>f.en));
+ return [...rows,...extra.filter(f=>!used.has(f.id)&&!seen.has(f.en))];
+};
 const OFFICIAL_SOURCES=new Set(["frhof-2025","arcana-unleashed","wow","au-2026","rthw-2026"]);
-const byId=id=>catalog().find(f=>f.id===id)||null;
+function nativeSpellReady(feat){
+ if(!feat?.requiresNativeSpell)return false;
+ // The one authorized canonical AU row, not arbitrary same-name/private rows.
+ return (root.SPELLS_2024_TUPLES||[]).some(r=>r[0]===feat.requiresNativeSpell&&r[2]==="Battle Familiar"&&r[3]==="戰鬥魔寵"&&+r[4]===2&&r[5]==="C"&&r[15]==="AU");
+}
+const isHeld=feat=>!!feat?.hold&&(!feat.requiresNativeSpell||!nativeSpellReady(feat));
+const byId=id=>catalog().find(f=>f.id===id||f.id===auAlias(id))||null;
 const byName=name=>catalog().find(f=>f.n===String(name||"").split("(")[0].trim())||null;
 const isExpansionId=id=>!!byId(id);
 const ABILITY_ZH={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
@@ -23,7 +49,7 @@ const TRAIT_ZH={
 const PROF_ZH={"martial-weapons":"軍用武器熟練","shield-training":"盾牌訓練","skill:deception":"欺瞞熟練"};
 function modeAllowed(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat||ruleset!=="2024")return false;
- if(feat.hold||feat.presumed)return false;
+ if(isHeld(feat)||feat.presumed)return false;
  if(wow)return feat.source==="wow";
  return OFFICIAL_SOURCES.has(feat.source)||house===true;
 }
@@ -31,7 +57,7 @@ function modeBlockReason(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat)return "未知專長";
  if(ruleset!=="2024")return "擴充專長僅適用 2024（5R）";
  if(wow&&feat.source!=="wow")return "目前單獨啟用 WoW 規則；非 WoW 來源擴充專長不授予效果";
- if(feat.hold)return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
+ if(isHeld(feat))return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
  if(!OFFICIAL_SOURCES.has(feat.source)&&!house)return "第三方（Doki）專長僅限房規模式";
  if(feat.presumed)return "名單待確認：暫停新選取";
  return "";
@@ -80,7 +106,7 @@ function evalGuard(node,ctx){
    const t=String(node.trait||"");
    if(t.startsWith("feat:")){
     const need=byId(t.slice(5))||({"magic-initiate":{n:"法術新手"}}[t.slice(5)]);
-    if(ctx.ownedFeatIds&&ctx.ownedFeatIds.has(t.slice(5)))break;
+    if(ctx.ownedFeatIds&&[...ctx.ownedFeatIds].some(id=>id===t.slice(5)||(byId(id)?.id||id)===(byId(t.slice(5))?.id||t.slice(5))))break;
     out.ok=false;out.reasons.push("須先取得前置專長「"+(need?need.n:t.slice(5))+"」");
    }else{
     out.warnings.push("前置條件「"+(TRAIT_ZH[t]||t)+"」無法自動判定，請自行確認（不硬擋）");
@@ -96,7 +122,7 @@ function eligibility(feat,ctx={}){
  if(block)reasons.push(block);
  if(feat){
   if(feat.presumed)warnings.push("名單待確認：暫停新選取；既有存檔保留讀取，待原審查名單對齊");
-  if(feat.hold)warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
+  if(isHeld(feat))warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
   const g=evalGuard(feat.guard,{level:ctx.level??1,score:ctx.score,ownedFeatIds:ctx.ownedFeatIds,canCast:ctx.canCast,proficiencies:ctx.proficiencies});
   reasons.push(...g.reasons);warnings.push(...g.warnings);
  }
