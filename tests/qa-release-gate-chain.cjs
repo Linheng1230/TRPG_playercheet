@@ -130,6 +130,7 @@ const GROUPS = {
     "qa-srd2-cantrip-craft-browser.cjs",
     "qa-srd3-ordinary-craft-browser.cjs",
     "qa-srd10-scribe-craft-browser.cjs",
+    "qa-craft-catalog-visual-semantic-browser.cjs",
     "qa-subclass-expansion-recharge-browser.cjs",
     "qa-creator-fey-smite-browser.cjs",
     "qa-true-strike-action-hint-browser.cjs",
