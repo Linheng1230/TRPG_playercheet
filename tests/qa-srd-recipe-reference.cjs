@@ -11,9 +11,9 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
  try{
  for(const width of [320,1440]){
   const context=await browser.newContext({viewport:{width,height:900}});
-  const page=await context.newPage(),errors=[];let cancelNext=false;
+  const page=await context.newPage(),errors=[],dialogs=[];let cancelNext=false;
   page.on("pageerror",e=>errors.push(e.message));
-  page.on("dialog",d=>{if(cancelNext){cancelNext=false;return d.dismiss()}return d.accept()});
+  page.on("dialog",d=>{dialogs.push(d.message());if(cancelNext){cancelNext=false;return d.dismiss()}return d.accept()});
   page.setDefaultTimeout(20000);
   await page.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.goto(url,{waitUntil:"domcontentloaded"});
@@ -273,6 +273,19 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await multi.locator('[data-hpc-craft="'+multiId+'"]').click();
   assert.deepEqual(await page.evaluate(({multiId,multiMid})=>{loadChar(S.id);return {qty:S.gear.magicItems.find(x=>x.id==="helm-of-telepathy|xdmg")?.qty,stock:S.gear.professionMaterials24[multiMid]||0,work:S.gear.professionWork24[multiId]??null,history:S.gear.professionHistory24.at(-1)}},{multiId,multiMid}),{qty:1,stock:0,work:null,history:{recipeId:multiId,hours:80,quantity:1}});
   console.log("PASS",width,"two-spell craft blocks partial selection and reload, logs and finishes native item");
+  // A multi-spell staff uses the existing separate, full-price paid weapon base receipt.
+  const staffId="srd52.staff-of-charming",staffRaw="srd52.raw-materials.staff-of-charming",staffPaid="srd52.paid-base.staff-of-charming";
+  const staffBefore=await page.evaluate(()=>{S.cls=CLASSES.find(c=>c.n==="吟遊詩人");S.classLevels={"吟遊詩人":5};S.level=5;S.sub=null;S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"木雕工具"};S.skills=new Set(["奧秘"]);S.gear.items="木雕工具";S.prepared=new Set(["charm-person","command","comprehend-languages"].map(id=>SPELLS.find(s=>s.identifier===id).n));if(!saveCurrent(true))throw Error("staff fixture");go(13);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items}});
+  await page.getByRole("button",{name:"製作配方",exact:true}).click();await page.locator('[data-hpc-tier="advanced"]').click();await page.locator("#hpcSearch5R").fill("Staff of Charming");const staff=page.locator('[data-hpc-recipe="'+staffId+'"]');
+  await staff.locator('[data-hpc-material-link="'+staffRaw+'"]').click();await page.locator('[data-hpc-material="'+staffRaw+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
+  assert(await staff.locator('[data-hpc-work="start"]').isDisabled(),"missing full price base");
+  await staff.locator('[data-hpc-material-link="'+staffPaid+'"]').click();const paidAdd=page.locator('[data-hpc-material="'+staffPaid+'"] [data-hpc-add]');
+  cancelNext=true;await paidAdd.click();assert.match(dialogs.at(-1),/基底武器另行全價購得.*非背包內武器/);assert.equal(await page.evaluate(id=>S.gear.professionMaterials24[id]||0,staffPaid),0);
+  await paidAdd.click();assert.match(dialogs.at(-1),/基底武器另行全價購得.*非背包內武器/);assert.equal(await page.evaluate(id=>S.gear.professionMaterials24[id],staffPaid),1);await page.locator("[data-hpc-return]").click();
+  await staff.locator('[data-hpc-work="start"]').click();await staff.locator("[data-hpc-log-hours]").fill("400");await staff.locator('[data-hpc-work="hours"]').click();await staff.locator('[data-hpc-craft="'+staffId+'"]').click();
+  const staffDone=await page.evaluate(({staffRaw,staffPaid})=>{loadChar(S.id);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items,raw:S.gear.professionMaterials24[staffRaw]||0,paid:S.gear.professionMaterials24[staffPaid]||0,qty:S.gear.magicItems.find(x=>x.id==="staff-of-charming|xdmg")?.qty}},{staffRaw,staffPaid});
+  assert.deepEqual(staffDone,{...staffBefore,raw:0,paid:0,qty:1});
+  console.log("PASS",width,"multi-spell staff paid base cancellation, confirmation, native output and unchanged ordinary backpack");
   // Native magic rings: actual material registration, eligibility, work and saved item identity.
   for(const [slug,search,spell] of [["swimming","Ring of Swimming",null],["jumping","Ring of Jumping","jump"],["acid-resistance","Ring of Acid Resistance",null]]){
    const rare=slug==="acid-resistance",hours=rare?400:80,cost=rare?2000:200;

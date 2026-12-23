@@ -36,4 +36,14 @@ for(const [slug,name,english,rarity,hours,rawGp,category,tool,page,spells,baseGp
  assert.equal(api.planProfessionCraft({...args,ruleset:"2014"}).reason,"recipe-locked",id);
  const reference=api.professionOfficialReferenceRecipes.filter(x=>x.id===id);assert.equal(reference.length,1,id);
 }
+// Evaluate the actual production paid-base dialog expression for all seven staff IDs.
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const dialogExpression=html.split("\n").find(line=>line.includes("else if(b.dataset.hpcAdd||b.dataset.hpcRemove)")).split("const msg=")[1].split(";if(staleGuard()")[0];
+const paidDialog=new Function("m","return "+dialogExpression);
+const staffRows=rows.filter(x=>x[10]!==null);assert.equal(staffRows.length,7);
+for(const [slug] of staffRows){
+ const paid=api.professionOfficialMaterials.find(m=>m.id==="srd52.paid-base."+slug);
+ assert.match(paidDialog(paid),/基底武器另行全價購得並專供此配方（非背包內武器，不重複登記或扣款）/,slug);
+}
+assert.match(paidDialog(api.professionOfficialMaterials.find(m=>m.id==="srd52.raw-materials.staff-of-charming")),/核可原料來源與價值/);
 console.log("PASS 20 multi-spell native crafting rows, no partial daily spell sets, save/reload, paid staff base and atomic finish");
