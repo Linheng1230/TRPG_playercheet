@@ -26,7 +26,7 @@ function normalize(raw){
 }
 const baseNormalize=base.normalize,baseRender=base.render,baseSelectedStats=base.selectedStats;
 function profiles(s){
- if(!valid(s)||typeof spellDb!=="function"||!spellDb().some(sp=>sp.identifier==="exp-au-battle-familiar"||sp.id==="exp-au-battle-familiar"||sp.eng==="Battle Familiar"&&sp.source==="AU"))return [];
+ if(!valid(s)||typeof spellDb!=="function"||!spellDb().some(sp=>sp.identifier==="battle-familiar"&&sp.eng==="Battle Familiar"&&sp.n==="戰鬥魔寵"&&sp.lv===2&&sp.school==="C"&&sp.expansion==="AU"))return [];
  const n="戰鬥魔寵",out=[],ci=typeof castInfo==="function"?castInfo():null,known=s.prepared?.has?.(n)||false;
  const grant=(typeof grantedSpells2024==="function"?grantedSpells2024():[]).find(g=>g.n===n);
  const feat=grant&&typeof expansionOwnedFeats==="function"&&expansionOwnedFeats().some(x=>x.feat.id==="au-2026/warlike-familiar");

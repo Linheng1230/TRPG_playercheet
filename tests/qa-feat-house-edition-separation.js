@@ -49,21 +49,48 @@ for(const width of [1440,390]){
  assert((await link.getAttribute("href")).startsWith("https://www.gmbinder.com/share/"));
  assert((await link.textContent()).includes("第三方"));
  assert.equal(await link.getAttribute("rel"),"noopener noreferrer");
+ const allMainIds=await page.locator('tr[data-gfeat-id]').evaluateAll(rows=>rows.map(r=>r.dataset.gfeatId).sort());
+ const expectedLife=[
+  ...'alert crafter healer lucky musician skilled actor athlete chef inspiring-leader keen-mind observant poisoner ritual-caster shadow-touched skill-expert skulker speedy telepathic boon-of-fate boon-of-skill boon-of-speed boon-of-truesight'.split(' '),
+  ...'emerald-enclave-fledgling harper-agent enclave-magic boon-of-communication'.split(' ').map(x=>'frhof-2025/'+x),
+  ...'natural-climber fisherman streetwise lucid-dreamer'.split(' ').map(x=>'third-party/doki-v9.1/'+x),
+  ...'arcane-artist arcane-eloquence arcane-undertaker portal-jumper transmuted-anatomy'.split(' ').map(x=>'au-2026/'+x),
+  'rthw-2026/sharp-eye'
+ ].sort();
+ assert.equal(new Set(allMainIds).size,157,"unique native catalogue rows");
  await page.locator('[data-gf-purpose="life"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),31,"PHB life23 + expansion life8");
+ const lifeIds=await page.locator('tr[data-gfeat-id]').evaluateAll(rows=>rows.map(r=>r.dataset.gfeatId).sort());
+ assert.equal(lifeIds.length,37,"PHB life23 + FRHoF4 + Doki4 + AU5 + RTHW1");
+ assert.deepEqual(lifeIds,expectedLife,"exact approved life purpose identities");
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),32,"53-21 已核准 Doki（#230 正確名單、原來源 life lane）");
  assert.equal(await page.locator('tr[data-gfeat-id="lucky"]').count(),1,"exploration/social grouping into life");
  await page.locator('[data-gf-purpose="combat"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),115,"PHB combat42 + expansion combat73（含WoW5）");
+ const combatIds=await page.locator('tr[data-gfeat-id]').evaluateAll(rows=>rows.map(r=>r.dataset.gfeatId).sort());
+ assert.equal(combatIds.length,120,"PHB combat42 + expansion combat78（含WoW5）");
+ assert.deepEqual(combatIds,allMainIds.filter(id=>!expectedLife.includes(id)),"life/combat exact nonoverlapping partition, no lost/new rows");
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),72,"77-5 已核准 Doki（#230 正確名單、原來源 combat lane）");
  assert.equal(await page.locator('tr[data-gfeat-id="lucky"]').count(),0);
+ const policy=await page.evaluate(()=>{
+  const api=window.FeatExpansion2024,before={houseP0:S.houseP0,asi:S.asi,boon:S.boon,boonAb:S.boonAb,level:S.level,classLevels:S.classLevels,houseBoonLifeNoAsi:S.houseBoonLifeNoAsi};
+  try{
+   const life=api.catalog().filter(f=>f.purpose==="life"),sourceCounts=life.reduce((m,f)=>(m[f.source]=(m[f.source]||0)+1,m),{});
+   const addedLife=life.filter(f=>f.source==="au-2026"||f.source==="rthw-2026");
+   const lifeSlots=api.lifeFeatOptions().map(f=>f.id).sort(),doki=api.byId("third-party/doki-v9.1/fisherman");
+   S.level=19;S.classLevels={"法師":19};S.asi={4:{t:"feat",feat:"結社魔法",featAb:"wis"}};S.boon="溝通恩惠";S.boonAb="cha";S.houseBoonLifeNoAsi=false;S.houseP0={};
+   const official={feat:featAbilityMap().wis,boon:boonAbilityMap().cha};
+   S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};
+   const house={active:houseP0Enabled(),feat:featAbilityMap().wis,boon:boonAbilityMap().cha,castingChoice:featNeedsAbilityChoice2024(api.byId("frhof-2025/enclave-magic"),S.asi[4])};
+   return {sourceCounts,allNewLifeOrigin:addedLife.every(f=>f.category==="origin"&&f.asiBonus===0&&!f.lifeSlotAllowed),lifeSlots,official,house,dokiOfficial:api.modeAllowed(doki,{ruleset:"2024"}),dokiHouse:api.modeAllowed(doki,{ruleset:"2024",house:true}),dokiWow:api.modeAllowed(doki,{ruleset:"2024",wow:true})};
+  }finally{Object.assign(S,before);}
+ });
+ assert.deepEqual(policy,{sourceCounts:{"frhof-2025":4,"doki-v9.1":4,"au-2026":5,"rthw-2026":1},allNewLifeOrigin:true,lifeSlots:'fisherman lucid-dreamer natural-climber streetwise'.split(' ').map(x=>'third-party/doki-v9.1/'+x).sort(),official:{feat:1,boon:1},house:{active:true,feat:0,boon:0,castingChoice:true},dokiOfficial:false,dokiHouse:true,dokiWow:false},"new life origins preserve ASI/slot separation and official/house/Doki eligibility");
  await page.locator('[data-gfeat-edition="official"]').click();
  assert.equal(await page.locator('[data-house-thirdparty]').count(),0);
  assert.equal(await page.locator('[data-gfeat-id="actor"] [data-feat-import]').count(),1);
  assert.equal(await page.locator('[data-gf-purpose]').count(),3);
  assert.deepEqual(errors,[],"page Javascript errors");
  assert((await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=2,"mobile horizontal overflow");
- console.log("PASS",width,"2024 official/house isolated / 42 official import options + 130 third-party source-only / 23 Life+52 Combat");
+ console.log("PASS",width,"2024 official/house isolated / 42 official import options + 130 third-party source-only / 37 Life+120 Combat (all catalog)");
  await page.close();
 }
 }finally{await browser.close()}

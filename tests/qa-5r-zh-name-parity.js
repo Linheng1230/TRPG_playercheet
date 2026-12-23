@@ -72,7 +72,8 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
   assert.equal(out.subclassExpansion.filter(x=>x.endsWith("|au-2026")).length,8,"Arcana Unleashed subclasses must be 8");
   assert.equal(out.subclassExpansion.filter(x=>x.endsWith("|RTHW")).length,6,"RTHW subclasses must be 6 (Artificer excluded)");
   assert.equal(new Set(out.expansionIds).size,92,"unique adopted expansion IDs");
-  assert.deepEqual(out.expansionSources,{official:34,au:16,doki:26,wow:5,au2026:9,rthw:2});
+  // AU has 25 unique runtime identities; the 16 newer duplicate source IDs remain aliases, not extra rows.
+  assert.deepEqual(out.expansionSources,{official:34,au:0,doki:26,wow:5,au2026:25,rthw:2});
   assert.deepEqual(out.missingOrigins,[]);
   for(const [key,[actual,want]] of Object.entries(out.expansionPools)){
    assert.equal(actual.length,key==="general"?59:13);

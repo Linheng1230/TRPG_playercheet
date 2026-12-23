@@ -18,7 +18,7 @@ const sameMap=(a,b)=>{const ks=[...new Set([...Object.keys(a||{}),...Object.keys
  }
  const expectedKeys=Object.keys(fixture).filter(x=>x!=="大地結社"&&Object.keys(fixture[x].spells||{}).length);
  // Expansion subclass spell tables (費倫/AU/Ravenloft) are not in the PHB fixture; they must match this exact set.
- const expansionKeys=["月亮學院","知識領域","巨靈之誓","極境行者","魔焰術法","奧秘領域","死靈師","變化師","靈魂學院","墳墓領域","空洞守望者","幽影術法","不死宗主"];
+ const expansionKeys=["月亮學院","知識領域","巨靈之誓","極境行者","魔焰術法","奧秘領域","靈魂學院","墳墓領域","幽影術法","不死宗主"]; // 死靈師/變化師為選擇器型法術書授予、空洞守望者無固定法術表，不在此表
  const extra=Object.keys(runtime.subSpells).filter(x=>!expectedKeys.includes(x)&&!expansionKeys.includes(x));if(extra.length)failures.push({kind:"extra-runtime-subclass-spell-table",extra});
  const missingExpansion=expansionKeys.filter(x=>!runtime.subSpells[x]);if(missingExpansion.length)failures.push({kind:"missing-expansion-subclass-spell-table",missingExpansion});
  console.log(JSON.stringify({checks,failures,failureCount:failures.length},null,2));assert.equal(failures.length,0);

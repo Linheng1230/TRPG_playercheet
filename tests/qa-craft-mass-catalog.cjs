@@ -315,12 +315,22 @@ assert.equal(api.professionOfficialGearRecipes.length,0);
 assert.equal(api.professionOfficialReferenceRecipes.length,531,"521 craftable + 10 reference rows, antitoxin once");
 const added=api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&r.category==="法術卷軸");
 assert.equal(added.length,10);
+assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.category==="法術卷軸").length,20);
 for(const [i,[hours,price]] of [[8,15],[8,25],[24,100],[40,150],[80,1000],[200,1500],[320,10000],[400,12500],[480,15000],[960,50000]].entries()){
  const row=added.find(x=>x.id==="srd52.spell-scroll-"+i);
- assert.equal(row.hours,hours);assert.equal(row.materialSummary,"抄寫費用 "+price+" GP");assert.equal(row.referenceOnly,true);
+ assert.equal(row.hours,hours);assert(row.referenceOnly);assert.deepEqual(row.tools,["奧秘","書法工具"]);assert(!api.professionRecipes.some(r=>r.id===row.id));
+ const material="srd52.raw-materials.spell-scroll-"+i;
+ assert.equal(api.professionOfficialMaterials.find(m=>m.id===material).gpValue,price);
+ const gear={professionMaterials24:{[material]:1},professionTracked24:[row.id],professionWork24:{[row.id]:hours},professionHistory24:[{recipeId:row.id,hours,quantity:1}]};
+ const args={ruleset:"2024",profile:null,gear,recipeId:row.id,timeConfirmed:true,completedHours:hours,preparedDaysConfirmed:true,skillProficiencies:["奧秘"],preparedSpellIds:["fire-bolt"]};
+ assert(api.validateProfessionGear(gear));assert(api.professionGearModeOk(gear,{ruleset:"2024",profile:null}));assert(!api.professionGearModeOk(gear,{ruleset:"2014",profile:null}));
+ assert.equal(api.planProfessionCraft(args).reason,"recipe-locked");assert.equal(api.finishProfessionWork(args).ok,false);assert.equal(api.updateProfessionWork(args,"hour"),null);
+ assert.deepEqual(api.updateProfessionWork(args,"cancel"),{...gear,professionWork24:{}});
+ assert.deepEqual(api.setProfessionRecipeTracking(gear,row.id,false,[]),{...gear,professionTracked24:[]});
 }
 // Spell-casting potion is only craftable with the prepared spell and affirmative
 // confirmation for every logged crafting day. A spell book alone is insufficient.
+const fireRecipe=api.professionOfficialRecipes.find(r=>r.id==="srd52.alchemists-fire");assert.equal(fireRecipe.hours,40);assert.match(fireRecipe.effect,/攻擊動作.*一次攻擊.*立即受 1d4 火焰傷害/);assert(!fireRecipe.effect.includes("附贈動作"));
 const animalRecipe=api.professionOfficialRecipes.find(r=>r.id==="srd52.potion-of-animal-friendship");
 assert(animalRecipe,"Animal Friendship requires a real executable recipe");
 assert.equal(animalRecipe.hours,40);assert.equal(animalRecipe.requiredPreparedSpell,"animal-friendship");

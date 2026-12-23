@@ -41,6 +41,8 @@ const {chromium}=require("playwright"),assert=require("assert");
    counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,subclassExpansion:subclassExpansion.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
    reviewedSubclasses,expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
    originalExpansion:originalExpansion.map(f=>[f.id,f.n,f.category,f.source]),combinedExpansion:expansionCat.map(f=>[f.id,f.n,f.category,f.source]),
+   baseResolved:originalExpansion.map(f=>{const r=globalThis.FeatExpansion2024.byId(f.id);return r?[r.id,r.n,r.category,r.source]:null}),
+   stableAU:globalThis.ZIZI_EXPANSION_AU_RHW_FEATS_2024.filter(f=>f.source==="au-2026").map(f=>{const r=globalThis.FeatExpansion2024.byId(f.id);return {expected:f.id,actual:r?.id,name:r?.n,expectedName:f.n,resources:(r?.resources||[]).map(x=>x.id),priorResources:(f.resources||[]).map(x=>x.id)}}),
    nativeGenerals,nativeBoons,
    diff:{
     classes:eq(classes,Object.values(canon.classes).sort()),
@@ -79,9 +81,13 @@ const {chromium}=require("playwright"),assert=require("assert");
    assert.equal(core60.length,60);
    assert.equal(core60.filter(x=>x[2]==="origin").length,8);
    assert.equal(new Set(combined.map(x=>x[0])).size,92,"duplicate expansion identity");
-   assert.deepEqual(combined.filter(x=>original.some(f=>f[0]===x[0])),original,"base 81 identities, names and categories preserved");
-   // AU feats carry either arcana-unleashed or au-2026 source tags across the merge; normalize before identity compare.
+   // Exact aliases must resolve through the production catalog API, not just an assertion-side string rewrite.
    const normRow=x=>[x[0].replace(/^arcana-unleashed\//,"au-2026/"),x[1],x[2],x[3]==="arcana-unleashed"?"au-2026":x[3]];
+   const canonicalBase=original.map(normRow);
+   assert.deepEqual(out.baseResolved,canonicalBase,"all base 81 source IDs resolve to the exact canonical identity, name, category and source");
+   assert.deepEqual(combined.filter(x=>canonicalBase.some(f=>f[0]===x[0])),canonicalBase,"base 81 rows preserved in native catalog with no identity duplication");
+   assert.equal(out.stableAU.length,25,"25 previously reviewed AU identities");
+   assert(out.stableAU.every(x=>x.actual===x.expected&&x.name===x.expectedName&&x.priorResources.every(id=>x.resources.includes(id))),"stable AU identities, names and previous resource ledger parts");
    const extra=combined.filter(x=>!core60.some(f=>f[0]===x[0])).map(normRow);
    const reviewed=[
     ["au-2026/arcane-artist","奧術藝術家","origin"],["au-2026/arcane-eloquence","奧術雄辯家","origin"],["au-2026/arcane-infiltrator","奧術滲透者","origin"],["au-2026/arcane-omens","奧術預兆","origin"],["au-2026/arcane-overload","奧術超載","origin"],["au-2026/arcane-safeguard","奧法庇護","origin"],["au-2026/arcane-undertaker","奧術送葬者","origin"],["au-2026/familiar-friend","魔寵之友","origin"],["au-2026/portal-jumper","傳送門躍遷者","origin"],["au-2026/transmuted-anatomy","變形者解剖學","origin"],

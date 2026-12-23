@@ -59,7 +59,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   assert(await page.evaluate(()=>window.GlobalSearch5R.results("Spell Scroll Level 9").some(x=>x.type==="recipe"&&x.id==="srd52.spell-scroll-9")),"scroll is discoverable in existing global search");
   const scroll=refCard.filter({visible:true});
   assert.equal(await scroll.count(),1);
-  for(const x of ["9 環法術卷軸","50000 GP","960 小時","熟練奧秘或書法工具","卷軸完成時"])assert((await scroll.innerText()).includes(x),x);
+  for(const x of ["9 環法術卷軸","50000 GP","960 小時","熟練奧秘或書法工具","須先指定法術","每天須準備","完成時消耗","暫不登記製作"])assert((await scroll.innerText()).includes(x),x);
   await filter.fill("");await page.getByLabel("配方分類").selectOption("");
   await filter.fill("heavy crossbow");
   assert.equal(await refCard.filter({visible:true}).count(),0,"native weapon not duplicated as reference");
@@ -79,8 +79,27 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await page.locator('#hpcSearch5R').fill("Iron Pot");
   assert.equal(await page.locator('[data-hpc-recipe="srd52.iron-pot"]').count(),1);
   assert(await page.evaluate(()=>window.GlobalSearch5R.results("Iron Pot").some(x=>x.type==="recipe"&&x.id==="srd52.iron-pot")));
+  await page.locator('#hpcSearch5R').fill("鍊金火");
+  const fireCard=page.locator('[data-hpc-recipe="srd52.alchemists-fire"]');
+  assert.equal(await fireCard.count(),1,"alchemist's fire craftable card");
+  for(const x of ["鍊金火","鍊金工具","25 GP","40"])assert((await fireCard.innerText()).includes(x),x);
+  await page.locator('#hpcSearch5R').fill("戲法法術卷軸");
+  assert.equal(await page.locator('[data-hpc-recipe="srd52.spell-scroll-0"]').count(),0,"unbound scroll cannot be crafted");
+  await page.locator('[data-hpc-view="official"]').click();
+  const scrollCard=page.locator('[data-srd-recipe-list] [data-official-craft-recipe="srd52.spell-scroll-0"]');
+  assert.equal(await scrollCard.count(),1,"cantrip scroll reference");
+  for(const x of ["戲法法術卷軸","熟練奧秘","書法工具","15 GP"])assert((await scrollCard.innerText()).includes(x),x);
+  assert.equal(await scrollCard.locator("[data-hpc-craft],[data-hpc-work]").count(),0);
+  const oldGear=await page.evaluate(()=>{const old=JSON.parse(JSON.stringify(S.gear)); S.gear.professionWork24={"srd52.spell-scroll-0":8};S.gear.professionMaterials24={"srd52.raw-materials.spell-scroll-0":1};S.gear.professionHistory24=[{recipeId:"srd52.spell-scroll-0",hours:8,quantity:1}];if(!saveCurrent(true))throw Error("legacy fixture save");return old});
+  await page.locator('[data-hpc-view="work"]').click();
+  const archive=page.locator('[data-hpc-legacy-cancel="srd52.spell-scroll-0"]');
+  assert.equal(await archive.count(),1);assert.equal(await archive.locator("..").locator("[data-hpc-craft],[data-hpc-work]").count(),0);
+  await archive.click();
+  assert.equal(await archive.count(),0);
+  assert.deepEqual(await page.evaluate(()=>({job:S.gear.professionWork24,stock:S.gear.professionMaterials24["srd52.raw-materials.spell-scroll-0"],hist:S.gear.professionHistory24[0].recipeId})),{job:{},stock:1,hist:"srd52.spell-scroll-0"});
+  await page.evaluate(old=>{S.gear=old;if(!saveCurrent(true))throw Error("test fixture cleanup")},oldGear);
+  await page.locator('[data-hpc-view="recipes"]').click();
   await page.locator('#hpcSearch5R').fill("");
-
   const card=page.locator('[data-hpc-recipe="srd52.potion-of-healing"]');
   for(const x of ["治療藥水","5R 官方","草藥工具","熟練","25 GP","8","2d4＋2","SRD 5.2.1"])assert((await card.innerText()).includes(x),x);
   assert.match(await card.getByRole("link",{name:"SRD 5.2.1",exact:true}).getAttribute("href"),/^https:\/\/media\.dndbeyond\.com\/.*SRD_CC_v5\.2\.1\.pdf#page=103$/);

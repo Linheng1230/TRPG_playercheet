@@ -23,7 +23,7 @@ const fs=require("node:fs"),http=require("node:http"),path=require("node:path");
  try{await run(url)}finally{if(server)await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error("IA_QA_FAIL",e.stack);process.exitCode=1});
 async function run(url){
- const b=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||"chrome"});
+ const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:process.env.QA_CHROME_CHANNEL||"chrome"}:{})});
  try {
   for(const width of [1440,390]){
    const p=await b.newPage({viewport:{width,height:900}});

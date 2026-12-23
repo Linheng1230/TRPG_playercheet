@@ -6,11 +6,13 @@ vm.createContext(cx);
 for(const f of ["assets/data/spells-phb-2024.js","assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.js","assets/magic-item-import-5r.js"])vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),cx);
 const mi=cx.window.MagicItemImport5R,json=x=>JSON.parse(JSON.stringify(x));
 assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&r.category==="法術卷軸").length,10);
+assert(!api.professionOfficialMaterials.some(m=>m.id.startsWith("srd52.scribe-fee.")));
 for(const [slug,name,english,rank,hours,cost,rarity] of rows){
  const r=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe."+slug);assert(r,slug);assert.deepEqual(r.output.scribe,{spellId:slug,spell:name,rank});assert.equal(r.rarity,rarity);assert.equal(r.hours,hours);
  const spell=cx.SPELLS_2024_TUPLES.find(x=>x[0]===slug);assert(spell);assert.equal(spell[4],rank);assert.equal(spell[14].c[2],false);
- const m=api.professionOfficialMaterials.find(x=>x.id===r.ingredients[0].id);assert.equal(m.gpValue,cost);assert.equal(mi.scrollRank(r.output.id),rank);
+ const m=api.professionOfficialMaterials.find(x=>x.id===r.ingredients[0].id);assert.equal(m.id,"srd52.raw-materials.spell-scroll-"+rank);assert.equal(m.gpValue,cost);assert.equal(mi.scrollRank(r.output.id),rank);
  const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear:{professionMaterials24:{[m.id]:1}},recipeId:r.id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:[slug],preparedDaysConfirmed:true,scribeStats:{spellId:slug,casterLevel:20,dc:19,attack:11},timeConfirmed:true,completedHours:hours};
+ assert.equal(api.planProfessionCraft({...args,gear:{professionMaterials24:{["srd52.raw-materials.spell-scroll-"+(rank===9?8:rank+1)]:1}}}).reason,"materials-required");
  assert(api.planProfessionCraft(args).ok);assert(api.planProfessionCraft({...args,skillProficiencies:[],toolProficiencies:["書法工具"]}).ok);
  assert.equal(api.planProfessionCraft({...args,skillProficiencies:[],toolProficiencies:[]}).reason,"scribe-proficiency-required");
  assert.equal(api.planProfessionCraft({...args,preparedSpellIds:[]}).reason,"prepared-spell-required");
