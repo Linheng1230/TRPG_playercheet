@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="WoW 魔獸世界規則">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ecd2"/><stop offset="1" stop-color="#e3cf9f"/></linearGradient></defs>
+<rect width="640" height="240" fill="url(#g)"/>
+<rect x="14" y="14" width="612" height="212" fill="none" stroke="#8a6d3b" stroke-width="3"/>
+<rect x="26" y="26" width="588" height="188" fill="none" stroke="#b89a5d" stroke-width="1.5"/>
+<g fill="none" stroke="#5b4a2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M120 170 L200 60 L280 170 L240 170 L200 105 L160 170 Z" fill="#365f73"/>
+<path d="M330 170 L400 55 L470 170 L430 170 L400 110 L370 170 Z" fill="#7a3b2e"/>
+<circle cx="540" cy="105" r="42" fill="#c9a227"/>
+<path d="M540 78 v54 M515 92 l50 26 M565 92 l-50 26" stroke="#5b4a2a"/>
+</g>
+<text x="320" y="205" text-anchor="middle" font-family="serif" font-size="26" fill="#49392a" font-weight="bold">WoW 魔獸世界規則</text>
+</svg>

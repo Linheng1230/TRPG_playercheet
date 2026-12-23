@@ -56,8 +56,8 @@ assert.deepEqual(installWowDlcEntry({ ...doc, querySelector: () => null }), { ok
 const first = installWowDlcEntry(doc);
 assert.equal(first.ok, true);
 assert.equal(first.modeSelectable, true);
-assert.equal(first.privateProviderRequired, true);
-assert.equal(first.publicRulebookReleaseBlocked, true);
+assert.equal(first.privateProviderRequired, false);
+assert.equal(first.publicRulebookReleaseBlocked, false);
 assert.equal(chooser.nodes.length, 1);
 const button = chooser.nodes[0];
 assert.equal(button.id, "wowDlcEntry");
@@ -66,7 +66,7 @@ assert.equal(button.attributes["aria-haspopup"], undefined);
 assert.equal(button.attributes["aria-pressed"], "false");
 assert.equal(button.attributes["data-ruleset"], undefined);
 assert.match(button.nodes[0].textContent, /魔獸世界 DLC/);
-assert.match(button.nodes[1].textContent, /點一下直接切換/);
+assert.match(button.nodes[1].textContent, /單獨啟用 WoW 規則選項.*無需授權/);
 const dialog = body.nodes[0];
 assert.equal(dialog.tagName, "DIALOG");
 assert.equal(dialog.nodes.some(x => x.tagName === "UL" && x.nodes.length === 5), true);
@@ -83,7 +83,7 @@ for (const row of [...WOW_PUBLIC_SPECIES, ...WOW_PUBLIC_CLASSES]) {
 }
 for (const row of WOW_PUBLIC_CLASSES) assert.equal(row.coreClassId, WOW_BASE_CLASS_IDS[row.id]);
 const previews=dialog.nodes.filter(x => x.tagName === "DETAILS");
-assert.equal(previews.length, 4);
+assert.equal(previews.length, 4); // species/classes/specializations/branches; no pending-authorization spell placeholder
 assert.equal(WOW_PUBLIC_SPECIALIZATIONS.length,40);
 assert.equal(WOW_PUBLIC_ORIGIN_BRANCHES.length,5);
 assert.equal(previews[2].nodes.length,15); // summary + Lv3 note + 13 class rows
@@ -110,24 +110,25 @@ assert.equal(currentStep, 0);
 assert.equal(modal.classes.has("open"), false, "native ruleset chooser closes");
 assert.equal(button.attributes["aria-pressed"], "true");
 const inline = step.nodes.find(x=>x.id==="wowDlcInlineAccess");
-assert.ok(inline, "authorization is presented inline in the existing creator");
-assert.equal(inline.hidden, false, "missing entitlement remains visible as in-page gate");
-assert.equal(body.classes.has("wow-private-awaiting"), true, "core 2024 choices cannot masquerade as WoW");
-assert.ok(inline.nodes.some(x=>x.tagName==="A"&&x.href==="./cloud-vault/?wow-creator=1#wow-campaign-setup"),
-  "actual campaign authorization flow replaces the dead-end vault link");
+assert.ok(inline, "WoW rules option is presented inline in the existing creator");
+assert.equal(inline.hidden, false, "WoW option panel visible without authorization");
+assert.equal(body.classes.has("wow-private-awaiting"), false, "no authorization-waiting gate hides the creator");
+assert.ok(!inline.nodes.some(x=>x.tagName==="A"&&String(x.href).includes("wow-campaign-setup")),
+  "campaign authorization flow deleted");
 assert.deepEqual(installWowDlcEntry(doc), { ok: true, alreadyInstalled: true });
 assert.equal(chooser.nodes.length, 1);
 assert.equal(body.nodes.length, 1);
 const access=dialog.nodes.find(x=>x.id==="wowDlcPrivateAccess");
-assert.ok(access,"real private provider access panel is present");
+assert.ok(access,"optional advanced rules-file panel is present");
 assert.ok(access.nodes.some(x=>x.id==="wowPrivateLoadLocal"),"local private file loader is actionable");
 const inputIds=access.nodes.flatMap(x=>x.nodes).filter(x=>x.tagName==="INPUT").map(x=>x.id);
 assert.deepEqual(inputIds,["wowPrivateManifestFile","wowPrivateBundleFile"]);
-// Public catalogue metadata feeds global search: names only, all four sections.
+// Public catalogue metadata feeds global search: four source-labelled sections, no placeholder.
 assert.equal(win.WowDlcPublicMetadata.classes.length,13);
 assert.equal(win.WowDlcPublicMetadata.specializations.length,40);
 assert.equal(win.WowDlcPublicMetadata.species.length,16);
 assert.equal(win.WowDlcPublicMetadata.branches.length,5);
+assert.equal(win.WowDlcPublicMetadata.spells,undefined,"no pending-authorization spell placeholder");
 assert.equal(typeof win.WowDlcEntry.openCatalog,"function");
 assert.equal(win.WowDlcEntry.openCatalog("specializations"),true);
 assert.equal(dialog.open,true,"catalog opens the public name dialog");
@@ -136,8 +137,8 @@ assert.equal(previews[0].open,false,"other sections stay closed");
 assert.match(nestedText(previews[2]),/Lv3 才正式選擇.*Lv1–2 不會提前給予/);
 assert.ok(!nestedText(dialog).includes("2026/12/19"),"stale one-shot event copy removed");
 const authStatus=inline.nodes.find(x=>x.id==="wowDlcAuthStatus");
-assert.match(authStatus.textContent,/尚未載入私人規則.*13 職業／40 專精／16 物種章節／5 分支僅名稱預覽.*Lv3 才正式選擇/);
-assert.ok(inline.nodes.some(x=>x.id==="wowDlcCatalogButton"),"waiting state can browse public names");
+assert.match(authStatus.textContent,/全域搜尋查詢 WoW 名稱.*WoW 擴充專長.*來源篩選.*選用/);
+assert.ok(inline.nodes.some(x=>x.id==="wowDlcCatalogButton"),"WoW option can browse catalogue");
 // Lv3 specialization gate lives in the confirm handler and save restore, not only rendering.
 assert.match(html,/if\(pcLevel<subLevel\(\)\)\{toast\("升至 "/);
 assert.match(html,/提前專精已移除，未給予專精能力/);

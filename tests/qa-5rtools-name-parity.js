@@ -10,8 +10,9 @@ const {chromium}=require("playwright"),assert=require("assert");
   const classes=CLASSES.map(x=>displayName5R("classes",x.n)).sort();
   const backgrounds=BACKGROUNDS_2024.map(x=>displayName5R("backgrounds",x.n)).sort();
   const species=SPECIES_2024.map(x=>displayName5R("species",x.n)).sort();
-  const subclasses=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>!s.expansion2024).map(s=>displayName5R("subclasses",s.n))).sort();
-  const reviewedSubclasses=Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024).map(s=>({className,name:s.n,source:s.source,status:s.sourceStatus,en:s.en??null,id:s.id??null})));
+  const subclasses=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>!s.expansion2024&&!s.src).map(s=>displayName5R("subclasses",s.n))).sort();
+  const subclassExpansion=Object.values(PROG_2024).flatMap(x=>(x.subs||[]).filter(s=>s.expansion2024||s.src).map(s=>displayName5R("subclasses",s.n))).sort();
+  const reviewedSubclasses=Object.entries(PROG_2024).flatMap(([className,x])=>x.subs.filter(s=>s.expansion2024||s.src).map(s=>({className,name:s.n,source:s.source||({faerun:"frhof-2025",arcana:"au-2026",ravenloft:"RTHW"})[s.src],status:s.sourceStatus,en:s.en??null,id:s.id??null})));
   const feats=[...Object.keys(ORIGIN_FEAT_IDENTIFIER_2024).map(n=>canonicalFeatName5R(n)),...GFEATS_2024.map(canonicalFeatName5R),...FSTYLES.map(canonicalFeatName5R),...BOONS.map(canonicalFeatName5R)].sort();
   const active=[...METAMAGIC.map(x=>canonicalActiveName5R(x.n)),...INVOCATIONS.map(x=>canonicalActiveName5R(x.n))].sort();
   const maneuvers=Object.keys(globalThis.ZIZI_5R_MANEUVERS||{}).map(n=>displayName5R("maneuvers",n)).sort();
@@ -36,7 +37,8 @@ const {chromium}=require("playwright"),assert=require("assert");
   const weaponWant=Object.values(canon.items).filter(x=>["M","R"].includes(x.type)).map(x=>x.zh).sort();
   const skillWant=Object.values(canon.skills).sort();
   return {
-   counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
+   subclassExpansionNames:subclassExpansion,
+   counts:{classes:classes.length,backgrounds:backgrounds.length,species:species.length,subclasses:subclasses.length,subclassExpansion:subclassExpansion.length,feats:feats.length,expansion:expansion.length,active:active.length,maneuvers:maneuvers.length,masteries:masteries.length,weapons:weapons.length,skills:skills.length},
    reviewedSubclasses,expansionExtra:expansion.filter(x=>!featWant.includes(x)&&!expansionOrigin.includes(x)),expansionOrigin,nativeOriginExtra,
    originalExpansion:originalExpansion.map(f=>[f.id,f.n,f.category,f.source]),combinedExpansion:expansionCat.map(f=>[f.id,f.n,f.category,f.source]),
    nativeGenerals,nativeBoons,
@@ -51,6 +53,7 @@ const {chromium}=require("playwright"),assert=require("assert");
  });
  assert.deepEqual(errs,[]);
  assert.equal(out.counts.subclasses,48,"exact 48 PHB core subclasses");
+ assert.equal(out.counts.subclassExpansion,22,"expansion subclasses (費倫8+AU8+RTHW6) must be 22; 70 total");
  assert.equal(out.reviewedSubclasses.length,22,"22 reviewed expansion subclass candidates");
  assert.deepEqual(out.reviewedSubclasses,reviewedSubclassFixture.subclasses,"exact source-specific subclass identities");
  assert(out.reviewedSubclasses.every(x=>typeof x.id==="string"&&x.id.includes("/")&&typeof x.en==="string"&&x.en.length>0),"all 22 expansion identities are stable");
@@ -59,26 +62,36 @@ const {chromium}=require("playwright"),assert=require("assert");
   if(k==="feats"){
    assert.deepEqual(d.missing,[],"feats canonical name missing");
    assert.deepEqual(d.extra,out.expansionExtra,"feats extra must exactly match all source catalog names (non-PHB, non-origin)");
-   assert.equal(out.counts.feats,142,"75 PHB names + 67 expansion general/boon names");
-   assert.equal(out.counts.expansion,87,"60 original + 27 newly reviewed expansions");
+   // Union truth: 92 expansion feats (87 reviewed + 5 WoW); merged general/boon pools 72.
+   assert.equal(out.counts.feats,147,"75 PHB names + 72 expansion general/boon names");
+   assert.equal(out.counts.expansion,92,"60 original + 27 reviewed AU/RTHW + 5 WoW expansions");
    assert.equal(out.expansionOrigin.length,20,"8 prior + 12 additional expansion origin feats");
    assert.deepEqual(out.nativeOriginExtra,out.expansionOrigin,"origin cards match all approved source identities");
    const original=out.originalExpansion,combined=out.combinedExpansion;
-   assert.equal(original.length,60);
+   // Base catalog file holds 81 rows (60 frhof/doki + 16 arcana-unleashed + 5 wow);
+   // the AU/RHW pack adds 11 more at runtime after en-dedupe, for 92 total.
+   assert.equal(original.length,81);
    assert.equal(original.filter(x=>x[3]==="frhof-2025").length,34);
    assert.equal(original.filter(x=>x[3]==="doki-v9.1").length,26);
-   assert.equal(original.filter(x=>x[2]==="origin").length,8);
-   assert.equal(new Set(combined.map(x=>x[0])).size,87,"duplicate expansion identity");
-   assert.deepEqual(combined.filter(x=>original.some(f=>f[0]===x[0])),original,"original 60 identities, names and categories preserved");
-   const extra=combined.filter(x=>!original.some(f=>f[0]===x[0]));
+   assert.equal(original.filter(x=>x[3]==="arcana-unleashed").length,16);
+   assert.equal(original.filter(x=>x[3]==="wow").length,5);
+   const core60=original.filter(x=>x[3]==="frhof-2025"||x[3]==="doki-v9.1");
+   assert.equal(core60.length,60);
+   assert.equal(core60.filter(x=>x[2]==="origin").length,8);
+   assert.equal(new Set(combined.map(x=>x[0])).size,92,"duplicate expansion identity");
+   assert.deepEqual(combined.filter(x=>original.some(f=>f[0]===x[0])),original,"base 81 identities, names and categories preserved");
+   // AU feats carry either arcana-unleashed or au-2026 source tags across the merge; normalize before identity compare.
+   const normRow=x=>[x[0].replace(/^arcana-unleashed\//,"au-2026/"),x[1],x[2],x[3]==="arcana-unleashed"?"au-2026":x[3]];
+   const extra=combined.filter(x=>!core60.some(f=>f[0]===x[0])).map(normRow);
    const reviewed=[
     ["au-2026/arcane-artist","奧術藝術家","origin"],["au-2026/arcane-eloquence","奧術雄辯家","origin"],["au-2026/arcane-infiltrator","奧術滲透者","origin"],["au-2026/arcane-omens","奧術預兆","origin"],["au-2026/arcane-overload","奧術超載","origin"],["au-2026/arcane-safeguard","奧法庇護","origin"],["au-2026/arcane-undertaker","奧術送葬者","origin"],["au-2026/familiar-friend","魔寵之友","origin"],["au-2026/portal-jumper","傳送門躍遷者","origin"],["au-2026/transmuted-anatomy","變形者解剖學","origin"],
     ["rthw-2026/survivor","生存者","origin"],["rthw-2026/sharp-eye","銳眼","origin"],
     ["au-2026/abjuration-adept","防護專家","general"],["au-2026/conjuration-adept","咒法專家","general"],["au-2026/divination-adept","預言專家","general"],["au-2026/enchantment-adept","惑控專家","general"],["au-2026/evocation-adept","塑能專家","general"],["au-2026/illusion-adept","幻術專家","general"],["au-2026/necromancy-adept","死靈專家","general"],["au-2026/transmutation-adept","變化專家","general"],
-    ["au-2026/elemental-familiar","元素魔寵","general"],["au-2026/otherworldly-familiar","異界魔寵","general"],["au-2026/soothing-familiar","療癒魔寵","general"],["au-2026/warlike-familiar","戰爭魔寵","general"],["au-2026/magic-connoisseur","魔法行家","general"],["au-2026/spell-resistant","法術抗性","general"],["au-2026/spell-subterfuge","法術詭計","general"]
+    ["au-2026/elemental-familiar","元素魔寵","general"],["au-2026/otherworldly-familiar","異界魔寵","general"],["au-2026/soothing-familiar","療癒魔寵","general"],["au-2026/warlike-familiar","戰爭魔寵","general"],["au-2026/magic-connoisseur","魔法行家","general"],["au-2026/spell-resistant","法術抗性","general"],["au-2026/spell-subterfuge","法術詭計","general"],
+    ["wow/fingers-of-frost","冰霜之指","general"],["wow/fists-of-fury","怒火連拳","general"],["wow/hot-streak","焦炎之痕","general"],["wow/elusive-brawler","飄渺絕學","general"],["wow/clearcasting","清晰施法","general"]
    ];
    const byId=(a,b)=>a[0].localeCompare(b[0]);
-   assert.deepEqual(extra.slice().sort(byId),reviewed.map(x=>[...x,x[0].split("/")[0]]).sort(byId),"exact approved AU/RTHW identities, translations, categories and source tags");
+   assert.deepEqual(extra.slice().sort(byId),reviewed.map(x=>[...x,x[0].split("/")[0]]).sort(byId),"exact approved AU/RTHW/WoW identities, translations, categories and source tags");
    assert.deepEqual(out.nativeGenerals,combined.filter(f=>f[2]==="general").map(f=>f.slice(0,2)).sort(byId),"native general feat records");
    assert.deepEqual(out.nativeBoons,combined.filter(f=>f[2]==="boon").map(f=>f.slice(0,2)).sort(byId),"native epic boon records");
   }

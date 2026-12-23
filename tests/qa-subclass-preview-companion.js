@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
  go(5);return {head:S.cls.n,level:S.level};
  });
  assert.equal(ranger.level,3);
- assert.equal(await page.locator("#subGrid .pick-card").count(),4);
+ assert.equal(await page.locator("#subGrid .pick-card").count(),6); // 遊俠 4 PHB2024 + 凜冬行者 + 空洞守望者
  await page.locator("#subGrid .pick-card").filter({hasText:"Beast Master"}).first().click();
  assert.equal(await page.locator("#subclassPreview .subclass-preview-tier").count(),4);
  assert.equal(await page.locator("#subclassPreview .subclass-preview-tier").first().getAttribute("open"),"");

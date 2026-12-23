@@ -1,6 +1,6 @@
 /* Global 5R search: a read-only index over canonical, already-rendered references. */
 (()=>{"use strict";
-const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材",wowClass:"WoW 職業",wowSpec:"WoW 專精",wowSpecies:"WoW 物種",wowBranch:"WoW 分支"};
+const $=id=>document.getElementById(id),N=v=>String(v??"").toLocaleLowerCase("zh-Hant").normalize("NFKD").replace(/[\s\-_|｜()（）【】\[\]、，,.']/g,""),E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));let all=[],active=-1,ime=false;const labels={spell:"法術",item:"魔法物品",equipment:"裝備",creature:"生物",class:"職業",subclass:"子職業",species:"物種",background:"背景",feat:"專長",ability:"能力",condition:"狀態",rule:"規則",profession:"專業",recipe:"製作配方",material:"製作素材",wowClass:"WoW 職業",wowSpec:"WoW 專精",wowSpecies:"WoW 物種",wowBranch:"WoW 分支",wowSpell:"WoW 法術"};
 let indexedMode="";
 const wow=()=>S?.ruleset==="2024"&&(new URLSearchParams(location.search).get("wow-private")==="1"||houseP0DlcBlocked(S)),
  ed=()=>S?.ruleset||"2024", mode=()=>wow()?"wow:"+(window.WowDlcPublicMetadata?"ready":"pending"):houseP0Enabled()?"house:"+S.level+":"+(S.houseP0.professionChoices?.primary||"")+"/"+(S.houseP0.professionChoices?.secondary||""):ed(),
@@ -58,12 +58,12 @@ function aliasIndex(){
 function build(){
  all=[];indexedMode=mode();
  if(wow()){
-  // Mode isolation: WoW search indexes ONLY the public name catalogue
-  // (13 classes / 40 specializations / 16 species chapters / 5 branches).
-  // No core 2024 entries masquerade as WoW, and no private mechanics leak.
+  // WoW rules option: search indexes the WoW catalogue
+  // (13 classes / 40 specializations / 16 species chapters / 5 branches),
+  // source-labelled; no authorization gate.
   const meta=window.WowDlcPublicMetadata;if(!meta)return;
   const open=section=>()=>window.WowDlcEntry?.openCatalog?.(section);
-  const note="僅名稱預覽・正式效果需 GM 授權";
+  const note="WoW 擴充・註明來源";
   for(const c of meta.classes||[])add("wowClass",c.zh,[c.en,c.id],open("classes"),c.en+" · "+note,"wow-class:"+c.id);
   const classById=new Map((meta.classes||[]).map(c=>[c.id,c]));
   for(const x of meta.specializations||[]){const c=classById.get(x.classId);add("wowSpec",(c?c.zh+"・":"")+x.zh,[x.en,(c?c.en+" ":"")+x.en,x.id],open("specializations"),"Lv3 選擇 · "+note,"wow-spec:"+x.id)}
@@ -75,7 +75,7 @@ function build(){
  for(const x of spellDb()){
   const n=version==="2024"?spellDisplayZh2024(x):x.n;
   const en=x.eng||spellMetaDb()[x.n]?.eng||"";
-  add("spell",n,[x.n,en,...aliases("spellLegacy",x.n),...(version==="2024"?aliases("spells",n,x.n):[])],()=>gotoSpell(x.n),[en,x.lv?x.lv+" 環":"戲法"].filter(Boolean).join(" · "),x.n);
+  add("spell",n,[x.n,en,x.srcLabel||"",x.expansion==="AU"?"AU Arcana Unleashed":x.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn":"",...aliases("spellLegacy",x.n),...(version==="2024"?aliases("spells",n,x.n):[])],()=>gotoSpell(x.n),[en,x.lv?x.lv+" 環":"戲法",x.srcLabel||""].filter(Boolean).join(" · "),x.n);
  }
  if(version==="2024"){
   for(const x of window.ZIZI_5R_MAGIC_ITEMS||[]){
@@ -95,7 +95,7 @@ function build(){
    refTab="tool";go(8);
    document.querySelector('[data-tool-group="all"]')?.click();
    const q=$("toolRefQ");if(q){q.value=t.en;q.dispatchEvent(new Event("input",{bubbles:true}))}
-   later(()=>reveal(()=>find(".tool-ref-card .pr-name",t.zh+" "+t.en)?.closest(".tool-ref-card"),90));
+   setTimeout(()=>reveal(()=>find(".tool-ref-card .pr-name",t.zh+" "+t.en)?.closest(".tool-ref-card"),90),200); // after 110ms search debounce re-render
   },t.en+" · 工具 · "+t.price,t.en);
  }
  for(const x of shopCatalog()){
@@ -117,7 +117,8 @@ function build(){
   add("class",n,[c.n,CLASS_REF_EN_5R[c.n],...aliases("classes",n,c.n)],()=>ref(12,"class",()=>Object.assign(classRefState5R,{className:c.n,subName:"",band:"all",q:""}),()=>$("cr5rDetail")),CLASS_REF_EN_5R[c.n]||"職業",c.n);
   for(const sub of PROG_2024[c.n]?.subs||[]){
    const sn=displayName5R("subclasses",sub.n),title=bilingualProperTitle5R("subclasses",sub,c.n);
-   add("subclass",sn,[sub.n,title,...aliases("subclasses",sn,sub.n)],()=>ref(12,"class",()=>Object.assign(classRefState5R,{className:c.n,subName:sub.n,band:"all",q:""}),()=>$("cr5rTimeline")),n+" · "+title,c.n+"|"+sub.n);
+   const srcLabel=typeof subclassSourceLabel5R==="function"?subclassSourceLabel5R(sub):"";
+   add("subclass",sn,[sub.n,title,sub.en||"",srcLabel,...aliases("subclasses",sn,sub.n)],()=>ref(12,"class",()=>Object.assign(classRefState5R,{className:c.n,subName:sub.n,band:"all",q:""}),()=>$("cr5rTimeline")),n+" · "+title+(srcLabel?" · "+srcLabel:""),c.n+"|"+sub.n);
   }
  }
  for(const [type,kind,rows] of [["species","species",version==="2014"?SPECIES_2014:SPECIES_2024],["background","backgrounds",version==="2014"?BACKGROUNDS_2014:BACKGROUNDS_2024]]){
@@ -171,6 +172,6 @@ function rows(q){
  }
  return matched.sort((a,b)=>a.s-b.s||Number(a.type==="ability")-Number(b.type==="ability")||a.name.localeCompare(b.name,"zh-Hant")||a.i-b.i).slice(0,18);
 }
-function render(){const input=$("globalSearch5RInput"),box=$("globalSearch5RResults"),r=rows(input.value);active=r.length&&active>=0?Math.min(active,r.length-1):-1;box.hidden=!input.value.trim();input.setAttribute("aria-expanded",String(!box.hidden));input.setAttribute("aria-activedescendant",active<0?"":"gs5r-option-"+active);box._rows=r;box.innerHTML=r.length?r.map((x,i)=>'<button id="gs5r-option-'+i+'" type="button" class="gs5r-result" role="option" aria-selected="'+(i===active)+'" data-gs-index="'+i+'"><span class="gs5r-name">'+E(x.name)+'</span><span class="gs5r-type">'+E(labels[x.type]||x.type)+'</span><span class="gs5r-meta">'+E(x.meta||x.aliases.find(a=>a!==x.name)||"")+'</span></button>').join(""):'<div class="gs5r-empty" role="status">'+(wow()?'找不到公開目錄名稱；正式能力需 GM 授權後顯示。':'找不到目前規則版本可用的項目。')+'</div>'}
+function render(){const input=$("globalSearch5RInput"),box=$("globalSearch5RResults"),r=rows(input.value);active=r.length&&active>=0?Math.min(active,r.length-1):-1;box.hidden=!input.value.trim();input.setAttribute("aria-expanded",String(!box.hidden));input.setAttribute("aria-activedescendant",active<0?"":"gs5r-option-"+active);box._rows=r;box.innerHTML=r.length?r.map((x,i)=>'<button id="gs5r-option-'+i+'" type="button" class="gs5r-result" role="option" aria-selected="'+(i===active)+'" data-gs-index="'+i+'"><span class="gs5r-name">'+E(x.name)+'</span><span class="gs5r-type">'+E(labels[x.type]||x.type)+'</span><span class="gs5r-meta">'+E(x.meta||x.aliases.find(a=>a!==x.name)||"")+'</span></button>').join(""):'<div class="gs5r-empty" role="status">'+(wow()?'找不到 WoW 目錄名稱。':'找不到目前規則版本可用的項目。')+'</div>'}
 function choose(i){const box=$("globalSearch5RResults"),x=box._rows?.[i],input=$("globalSearch5RInput");if(!x)return;if(indexedMode!==mode()){build();active=-1;render();return}box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");x.open()}
 function install(){const mount=$("globalSearch5RMount");if(!mount)return;mount.innerHTML='<div class="gs5r"><label class="gs5r-sr" for="globalSearch5RInput">全域規則搜尋</label><input id="globalSearch5RInput" class="gs5r-input" type="search" role="combobox" autocomplete="off" spellcheck="false" aria-controls="globalSearch5RResults" aria-expanded="false" aria-autocomplete="list" placeholder="搜尋規則、法術、裝備…"><span class="gs5r-key" aria-hidden="true">Ctrl K</span><div id="globalSearch5RResults" class="gs5r-results" role="listbox" hidden></div></div>';const input=$("globalSearch5RInput"),box=$("globalSearch5RResults");input.addEventListener("compositionstart",()=>ime=true);input.addEventListener("compositionend",()=>{ime=false;active=-1;render()});input.addEventListener("input",()=>{if(!ime){active=-1;render()}});input.addEventListener("focus",render);input.addEventListener("keydown",e=>{if(ime||e.isComposing)return;const r=box._rows||[];if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(r.length){active=active<0?(e.key==="ArrowDown"?0:r.length-1):(active+(e.key==="ArrowDown"?1:r.length-1))%r.length;render()}}else if(e.key==="Enter"&&r.length){e.preventDefault();choose(active<0?0:active)}else if(e.key==="Escape"){box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.blur()}});box.addEventListener("click",e=>{const b=e.target.closest("[data-gs-index]");if(b)choose(+b.dataset.gsIndex)});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();input.focus();input.select()}});document.addEventListener("click",e=>{if(!mount.contains(e.target)){box.hidden=true;input.setAttribute("aria-expanded","false")}});build();window.GlobalSearch5R=Object.freeze({rebuild:()=>{build();active=-1;render()},refreshMode:()=>{if(indexedMode!==mode()){build();active=-1;render()}},count:()=>{if(indexedMode!==mode())build();return all.length},results:q=>rows(q).map(x=>({name:x.name,type:x.type,id:x.id}))})}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",install,{once:true}):install()})();

@@ -23,7 +23,7 @@ const {chromium}=require("playwright"),assert=require("assert");
   }));
   const sourceTotal=sourceMeta.total;
   assert.equal(sourceMeta.total,sourceMeta.general+sourceMeta.origin+sourceMeta.boon,"unified feat source count mismatch");
-  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[97,30,25],"feat category counts = PHB2024 (43/10/12) + existing expansion (39/8/13) + AU/RHW (15/12/0)");
+  assert.deepEqual([sourceMeta.general,sourceMeta.origin,sourceMeta.boon],[102,30,25],"feat category counts = PHB2024 (43/10/12) + expansion (59/20/13)");
   assert.deepEqual(sourceMeta.categoryLabels,["全部","通用專長","起源專長","史詩恩賜"],"feat category quick filters are incomplete");
   assert.equal(sourceMeta.uniqueIds,sourceMeta.total,"unified feat rows must have unique stable identifiers");
   assert.equal(total,sourceTotal,"default feat filter must show general, origin, and epic feats together");
@@ -85,8 +85,7 @@ const {chromium}=require("playwright"),assert=require("assert");
    // canonical Chinese rules while separately verifying the visible spell name.
    const canonicalDisplayText=cell=>{
     const copy=cell.cloneNode(true);
-    const au=cell.closest("tr")?.dataset.featSourceKey==="au";
-    copy.querySelectorAll(".sref[data-sref]").forEach(sp=>{sp.textContent=au?spellDisplayZh2024(sp.dataset.sref):sp.dataset.sref});
+    copy.querySelectorAll(".sref[data-sref]").forEach(sp=>{sp.textContent=spellDisplayZh2024(sp.dataset.sref)}); // 顯示名遷移（次等復原術→次級復原術等）
     copy.querySelectorAll(".spell-condition-cards").forEach(el=>el.remove()); // 狀態速查卡為附加速查，非效果原文
     return String(copy.textContent||"").replace(/（屬性檢定／攻擊擲骰／豁免擲骰）/g,"").replace(/\s+/g,""); // D20檢定為顯示註解
    };
@@ -109,7 +108,7 @@ const {chromium}=require("playwright"),assert=require("assert");
     mobileEffectLabel:effectBefore.content,
     fullTextMismatches:rows.filter(r=>canonicalDisplayText(r.children[3])!==source.get(r.dataset.gfeatId)).map(r=>r.dataset.gfeatId),
     spellNameMismatches:rows.flatMap(r=>[...r.children[3].querySelectorAll(".sref[data-sref]")]
-     .filter(sp=>!String(sp.textContent||"").replace(/\s+/g,"").startsWith(String(r.dataset.featSourceKey==="au"?spellDisplayZh2024(sp.dataset.sref):sp.dataset.sref||"").replace(/\s+/g,"")))
+     .filter(sp=>!String(sp.textContent||"").replace(/\s+/g,"").startsWith(spellDisplayZh2024(sp.dataset.sref||"").replace(/\s+/g,"")))
      .map(()=>r.dataset.gfeatId))
    };
   });

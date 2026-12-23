@@ -24,7 +24,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
     let count=0,resourceParity=0;
     const preserved={ruleset:S.ruleset,cls:S.cls,level:S.level,sub:S.sub};
     for(const cls of CLASSES){
-     const p=PROG_2024[cls.n];expect(p&&p.subs.filter(s=>!s.expansion2024).length===4,"missing class/subclasses "+cls.n);
+     const p=PROG_2024[cls.n];expect(p&&p.subs.filter(s=>!s.expansion2024&&!s.src).length===4,"missing class/subclasses "+cls.n);
      for(let lv=1;lv<=20;lv++){
       const sub=p.subs[0].n;
       const values=M.describe(cls.n,sub,lv,matrix);

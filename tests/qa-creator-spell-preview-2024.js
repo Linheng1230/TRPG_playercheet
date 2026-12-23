@@ -5,12 +5,13 @@ const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
 require(path.join(root,"assets/data/spells-phb-2024.js"));
 require(path.join(root,"assets/data/spell-rules-2024.js"));
+require(path.join(root,"assets/data/spell-expansion-2024-catalog.js"));
 require(path.join(root,"assets/spell-quick-facts-2024.js"));
 require(path.join(root,"assets/creator-spell-preview-2024.js"));
 const rows=globalThis.SPELLS_2024_TUPLES;
 const render=globalThis.ZIZI_CREATOR_SPELL_PREVIEW_2024;
 const norm=s=>String(s||"").replace(/\s+/g,"").replace(/＋/g,"+");
-assert.equal(rows.length,391);
+assert.equal(rows.length,443); // PHB 391 + AU 33 + Faerûn 19
 assert.equal(render.action("附贈動作").key,"bonus");
 assert.equal(render.action("附贈動作（符合觸發條件時）").key,"bonus");
 assert.equal(render.action("反應（符合觸發條件時）").key,"reaction");

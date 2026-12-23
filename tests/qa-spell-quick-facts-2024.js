@@ -2,11 +2,12 @@
 const assert=require("node:assert/strict");
 require(process.cwd()+"/assets/data/spells-phb-2024.js");
 require(process.cwd()+"/assets/data/spell-rules-2024.js");
+require(process.cwd()+"/assets/data/spell-expansion-2024-catalog.js");
 require(process.cwd()+"/assets/spell-quick-facts-2024.js");
 const rows=globalThis.SPELLS_2024_TUPLES;
 const fmt=globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024;
 assert.equal(typeof fmt,"function");
-assert.equal(rows.length,391);
+assert.equal(rows.length,443); // PHB 391 + AU 33 + Faerûn 19
 const spell=en=>{const r=rows.find(row=>row[2]===en);assert(r,"Missing "+en);return {identifier:r[0]};};
 const find=(en,lv=3)=>fmt(spell(en),lv);
 function check(en,{dice="",save="",attack="",noDamage=false,lv=3}){

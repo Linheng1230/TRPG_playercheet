@@ -22,9 +22,9 @@ const assert=require('assert'),{chromium}=require('playwright');
    const count=SPELLS.filter(sp=>spellComponentFlags(sp).m).length;
    const old2014='聲音、姿勢、材料（價值 50 金幣）';
    S.ruleset='2014';syncRulesetUI();const legacy=displaySpellComponents2024(old2014);
-   return{coreTotal:CORE_SPELLS_2024_RUNTIME.length,total:data.length,ids:new Set(data.map(x=>x.id)).size,full:data.filter(x=>x.signature.length===6).length,filters,raw,shown,tooltip,filtered,count,ref,legacy,unmodified:data.filter(x=>x.c.includes('價值')).length,representative:data.slice(0,5).map(x=>x.t),concentration:data.filter(x=>x.con).length,ritual:data.filter(x=>x.rit).length,magicActionNote:document.body.textContent.includes('魔法動作'),sourceSignatures};
+   return{total:data.length,ids:new Set(data.map(x=>x.id)).size,full:data.filter(x=>x.signature.length===6).length,filters,raw,shown,tooltip,filtered,count,ref,legacy,unmodified:data.filter(x=>x.c.includes('價值')).length,representative:data.slice(0,5).map(x=>x.t),concentration:data.filter(x=>x.con).length,ritual:data.filter(x=>x.rit).length,magicActionNote:document.body.textContent.includes('魔法動作'),sourceSignatures};
   });
-  assert.equal(details.coreTotal,391);assert.equal(details.total,443);assert.equal(details.ids,443);
+  assert.equal(details.total,443);assert.equal(details.ids,443); // PHB 391 + expansion 52
   assert.deepStrictEqual(details.filters,{v:'聲（V）',s:'勢（S）',m:'材（M）'});
   const material='（一瓶聖水、價值至少 25 金幣、會消耗）';
   assert(details.raw.includes('材料'+material),'Named material, price and consumption must be present in source');

@@ -7,17 +7,21 @@ const window = {};
 new Function('window', src)(window);
 const feats = window.ZIZI_EXPANSION_FEATS_2024;
 assert.ok(Array.isArray(feats), '匯出應為陣列');
-assert.equal(feats.length, 60, '應為 60 筆');
+assert.equal(feats.length, 81, '應為 81 筆（費倫34+Doki26+奧術覺醒16+WoW5）');
 
 // ID 唯一與前綴
 const ids = feats.map(f => f.id);
-assert.equal(new Set(ids).size, 60, 'ID 應唯一');
+assert.equal(new Set(ids).size, 81, 'ID 應唯一');
 for (const f of feats) {
   if (f.source === 'frhof-2025') assert.match(f.id, /^frhof-2025\/[a-z0-9-]+$/, f.id);
+  else if (f.source === 'arcana-unleashed') assert.match(f.id, /^arcana-unleashed\/[a-z0-9-]+$/, f.id);
+  else if (f.source === 'wow') assert.match(f.id, /^wow\/[a-z0-9-]+$/, f.id);
   else assert.match(f.id, /^third-party\/doki-v9\.1\/[a-z0-9-]+$/, f.id);
 }
 assert.equal(feats.filter(f => f.source === 'frhof-2025').length, 34, '費倫 34 項');
 assert.equal(feats.filter(f => f.source === 'doki-v9.1').length, 26, 'Doki 26 項');
+assert.equal(feats.filter(f => f.source === 'arcana-unleashed').length, 16, '奧術覺醒 16 項（起源1+通用15）');
+assert.equal(feats.filter(f => f.source === 'wow').length, 5, 'WoW 擴充 5 項');
 // #230 reviewed adoption list (2026-12-10); counts alone cannot detect replacing
 // adopted feats with deferred ones. Use English source identities, not translations.
 const adoptedDoki = [
@@ -66,12 +70,12 @@ for (const f of feats) {
 
 // 分類與等級
 const byCat = c => feats.filter(f => f.category === c);
-assert.equal(byCat('origin').length, 8, '起源 8 項');
-assert.equal(byCat('general').length, 39, '通用 39 項（費倫13+Doki26）');
+assert.equal(byCat('origin').length, 9, '起源 9 項（費倫8+魔寵之友）');
+assert.equal(byCat('general').length, 59, '通用 59 項（費倫13+Doki26+奧術覺醒15+WoW5）');
 assert.equal(byCat('boon').length, 13, '恩惠 13 項');
 for (const f of byCat('boon')) assert.equal(f.minLevel, 19, `${f.id} 恩惠 minLevel 應為 19`);
-for (const f of byCat('general').filter(f => f.source === 'frhof-2025'))
-  assert.equal(f.minLevel, 4, `${f.id} 費倫通用 minLevel 應為 4`);
+for (const f of byCat('general').filter(f => f.source === 'frhof-2025' || f.source === 'arcana-unleashed'))
+  assert.equal(f.minLevel, 4, `${f.id} 官方擴充通用 minLevel 應為 4`);
 for (const f of byCat('general')) assert.ok(f.minLevel >= 4, `${f.id} 通用 minLevel 至少 4`);
 for (const f of byCat('origin')) { assert.equal(f.minLevel, 1, f.id); assert.equal(f.asiBonus, 0, f.id); }
 
@@ -85,9 +89,36 @@ for (const en of ['Emerald Enclave Fledgling','Harper Agent','Enclave Magic','Bo
   assert.equal(f.lifeSlotAllowed, false, `${en} 費倫生活走官方槽`);
   assert.equal(f.purpose, 'life', en);
 }
-// 費倫保留官方 ASI：一般/恩惠 asiBonus=1 且 ab 非空；起源 0
-for (const f of feats.filter(x => x.source === 'frhof-2025' && x.category !== 'origin'))
-  assert.equal(f.asiBonus, 1, `${f.id} 費倫保留官方 ASI`);
+// 費倫/奧術覺醒保留官方 ASI：一般/恩惠 asiBonus=1 且 ab 非空；起源 0
+for (const f of feats.filter(x => (x.source === 'frhof-2025' || x.source === 'arcana-unleashed') && x.category !== 'origin'))
+  assert.equal(f.asiBonus, 1, `${f.id} 官方擴充保留 ASI`);
+// 奧術覺醒全數戰鬥分類、不可入生活槽
+for (const f of feats.filter(x => x.source === 'arcana-unleashed')) {
+  assert.equal(f.purpose, 'combat', `${f.id} AU 分類戰鬥`);
+  assert.equal(f.lifeSlotAllowed, false, `${f.id} AU 不入生活槽`);
+  assert.ok(!f.hold, `${f.id} AU 不 hold`);
+}
+assert.deepEqual(feats.filter(f => f.source === 'arcana-unleashed').map(f => f.en).sort(), [
+  'Familiar Friend','Abjuration Adept','Conjuration Adept','Divination Adept','Enchantment Adept',
+  'Evocation Adept','Illusion Adept','Necromancy Adept','Transmutation Adept','Elemental Familiar',
+  'Otherworldly Familiar','Magic Connoisseur','Soothing Familiar','Spell Resistant','Spell Subterfuge',
+  'Warlike Familiar'].sort(), 'AU exact identity');
+// 魔寵前置鏈：4 魔寵通用專長前置魔寵之友；魔法行家前置法術新手
+for (const en of ['Elemental Familiar','Otherworldly Familiar','Soothing Familiar','Warlike Familiar']) {
+  const f = feats.find(x => x.en === en);
+  assert.ok(JSON.stringify(f.guard).includes('feat:arcana-unleashed/familiar-friend'), en);
+}
+assert.ok(JSON.stringify(feats.find(x => x.en === 'Magic Connoisseur').guard).includes('feat:magic-initiate'));
+// WoW 擴充專長：5 項、一般擴充內容註明來源、可正常選用（無私人授權/隔離池）
+assert.equal(window.ZIZI_WOW_PENDING_FEATS_2024, undefined, 'WoW 隔離池已刪除');
+const wowFeats = feats.filter(f => f.source === 'wow');
+assert.deepEqual(wowFeats.map(f => f.en).sort(),
+  ['Clearcasting','Elusive Brawler','Fingers of Frost','Fists of Fury','Hot Streak'].sort());
+for (const f of wowFeats) {
+  assert.equal(f.category, 'general', f.id);
+  assert.ok(!f.hold && !f.status, f.id + ' 不得 hold/pending');
+  assert.match(f.sourceLabel, /WoW/, f.id);
+}
 // 站內術語一致（意思不變）
 for (const f of feats) {
   assert.ok(!f.d.includes('英雄啟示') && !f.d.includes('借機攻擊'), `${f.id} 術語`);

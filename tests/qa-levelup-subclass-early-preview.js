@@ -60,7 +60,7 @@ const server=http.createServer((req,res)=>{
    return {actual,features,facts,classes:new Set(facts.map(x=>x[0])).size,broken,missing};
   });
   console.log("SUBCLASS_PREVIEW_AUDIT",JSON.stringify({width,...audit,missing:audit.missing.slice(0,20)}));
-  assert.equal(audit.actual,70,"all 70 subclasses must be clickable at level one");
+  assert.equal(audit.actual,70,"all 70 subclasses (48 PHB2024 + 22 expansion) must be clickable at level one");
   assert.equal(audit.classes,12);
   assert.equal(audit.features,362);
   assert.deepEqual(audit.missing,[],"all canonical rule bodies found");

@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
    for(const cls of CLASSES){
     seen.classes++;
     const prog=PROG_2024[cls.n];
-    if(!prog||prog.subs.filter(s=>!s.expansion2024).length!==4){failures.push(cls.n+" missing 4 subclasses");continue;}
+    if(!prog||prog.subs.filter(s=>!s.expansion2024&&!s.src).length!==4){failures.push(cls.n+" missing 4 core subclasses (70 total = 48 core + 22 expansion)");continue;}
     for(const [level,names] of Object.entries(prog.f||{})){
      for(const feat of featureNames(names)){
       seen.classFeatures++;

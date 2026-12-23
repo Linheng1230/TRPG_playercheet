@@ -1,4 +1,4 @@
-// 擴充專長整合 QA（瀏覽器）：圖鑑 60、搜尋、每種槽、模式隔離、資格、JSON 往返、生活槽。
+// 擴充專長整合 QA（瀏覽器）：圖鑑 92（含WoW5+AU/RHW起源11）、搜尋、每種槽、模式、資格、JSON 往返、生活槽。
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
@@ -11,7 +11,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     if (await page.locator('#firstVisitModal.open').count()) await page.locator('#firstVisitExpert').click();
     if (await page.locator('#closeRuleset').isVisible()) await page.locator('#closeRuleset').click();
 
-    // 圖鑑：152 = PHB 65 + 原擴充 60 + AU/RHW 27；來源/用途篩選；待核與 hold 標示；語意色
+    // 圖鑑：157 = PHB 65 + 擴充 92（含 WoW 5）；來源/用途篩選；待核與 hold 標示；語意色
     const ref = await page.evaluate(() => {
       S.ruleset = '2024'; syncRulesetUI(); go(12); refTab = 'gfeat';
       Object.assign(gfeatRefFilter, { q: '', category: 'all', purpose: 'all', source: 'all', edition: 'official' });
@@ -23,7 +23,6 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
         pending: document.querySelectorAll('[data-expansion-pending]').length,
         hold: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/leomunds-renovation"]')?.textContent || '',
         wrongVehicle: !!document.querySelector('[data-gfeat-id="third-party/doki-v9.1/vehicle-training"]'),
-        battleLoaded: SPELLS.some(sp=>sp.identifier==="exp-au-battle-familiar"&&sp.lv===2&&sp.source==="AU"),
         held: document.querySelectorAll('[data-expansion-hold]').length,
         presumed: document.querySelectorAll('[data-expansion-presumed]').length,
         dokiBlocked: document.querySelector('[data-gfeat-id="third-party/doki-v9.1/fisherman"] [data-expansion-blocked]')?.textContent || '',
@@ -34,6 +33,19 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
       out.doki = document.querySelectorAll('tr[data-expansion-feat]').length;
       gfeatRefFilter.source = 'frhof'; renderRef();
       out.frhof = document.querySelectorAll('tr[data-expansion-feat]').length;
+      gfeatRefFilter.source = 'au'; renderRef();
+      out.au = document.querySelectorAll('tr[data-expansion-feat]').length;
+      out.auSource = document.querySelector('[data-gfeat-id="arcana-unleashed/abjuration-adept"] [data-feat-source]')?.textContent || '';
+      gfeatRefFilter.source = 'wow'; renderRef();
+      out.wow = document.querySelectorAll('tr[data-expansion-feat]').length;
+      out.wowPending = document.querySelectorAll('[data-wow-pending]').length;
+      out.wowImport = document.querySelectorAll('tr[data-expansion-feat] [data-feat-import]').length;
+      out.wowInGeneralPool = GFEATS_2024.filter(f => f.source === 'wow').length;
+      gfeatRefFilter.source = 'all'; gfeatRefFilter.category = 'general'; renderRef();
+      out.generalRows = document.querySelectorAll('tr[data-gfeat-id]').length;
+      gfeatRefFilter.source = 'wow'; renderRef();
+      out.wowCategoryRows = document.querySelectorAll('tr[data-gfeat-id]').length;
+      gfeatRefFilter.category = 'all';
       gfeatRefFilter.source = 'all'; gfeatRefFilter.purpose = 'life'; renderRef();
       out.lifeExpansion = [...document.querySelectorAll('tr[data-expansion-feat]')].length;
       gfeatRefFilter.purpose = 'all'; gfeatRefFilter.q = '待核'; renderRef();
@@ -41,25 +53,38 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
       Object.assign(gfeatRefFilter, { q: '', purpose: 'all', source: 'all' }); renderRef();
       return out;
     });
-    assert.equal(ref.total, 152, JSON.stringify(ref));
-    assert.equal(ref.expansion, 87);
+    assert.equal(ref.total, 157, JSON.stringify(ref));
+    assert.equal(ref.expansion, 92); // 擴充 92（含 WoW 5，百科列）
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
-    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, ref.battleLoaded?6:7);
+    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 6);
     assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
     assert.ok(ref.overflow <= 2, '390px overflow ' + ref.overflow);
-    assert.equal(ref.doki, 26); assert.equal(ref.frhof, 34);
-    assert.equal(ref.lifeExpansion, 18); assert.equal(ref.pendingSearch, 0);
+    assert.equal(ref.doki, 26); assert.equal(ref.frhof, 34); assert.equal(ref.au, 27);
+    assert.match(ref.auSource, /奧術覺醒/);
+    assert.equal(ref.wow, 5); assert.equal(ref.wowPending, 0, 'WoW 隔離標示已刪除');
+    assert.equal(ref.wowInGeneralPool, 5, 'WoW 擴充專長入通用池可選');
+    assert.equal(ref.generalRows, 102); assert.equal(ref.wowCategoryRows, 5);
+    assert.equal(ref.lifeExpansion, 14); assert.equal(ref.pendingSearch, 0);
 
     // 全域搜尋索引含擴充（中英）
     const search = await page.evaluate(() => ({
       zh: window.GlobalSearch5R.results('寒霜施法者').map(x => x.id),
       en: window.GlobalSearch5R.results('Fisherman').map(x => x.id),
+      au: window.GlobalSearch5R.results('防護專家').map(x => x.id),
+      familiar: window.GlobalSearch5R.results('魔寵之友').map(x => x.id),
+      wow: window.GlobalSearch5R.results('冰霜之指').map(x => x.id),
+      abilityAu: abilityRefRows().filter(r => r.id === 'arcana-unleashed/warlike-familiar').length,
+      abilityWow: abilityRefRows().filter(r => r.id === 'wow/fingers-of-frost').length,
     }));
     assert.ok(search.zh.includes('frhof-2025/cold-caster'), JSON.stringify(search));
     assert.ok(search.en.includes('third-party/doki-v9.1/fisherman'), JSON.stringify(search));
+    assert.ok(search.au.includes('arcana-unleashed/abjuration-adept'), JSON.stringify(search));
+    assert.ok(search.familiar.includes('arcana-unleashed/familiar-friend'), JSON.stringify(search));
+    assert.ok(search.wow.includes('wow/fingers-of-frost'), JSON.stringify(search));
+    assert.equal(search.abilityAu, 1); assert.equal(search.abilityWow, 1);
 
     // 角色案例：起源（紫龍新兵技能）+ 一般（寒霜 ASI/法術）+ 資格反向 + 模式隔離
     const official = await page.evaluate(() => {
@@ -204,6 +229,6 @@ assert.equal(official.ability.str,0);assert.equal(official.ability.int,1);assert
 assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow.boon.cha,0);assert.equal(wow.owned.length,0);assert.equal(wow.spells.length,0);assert.equal(wow.rows.filter(x=>!x.blocked).length,0);assert.equal(wow.resources.filter(x=>/操控天氣|傳訊者|恐懼恩惠/.test(x.label)).length,0);assert(!wow.origin.some(n=>n==='豎琴手特務'));assert.match(wow.eligibility,/WoW/);assert.deepEqual(recovered.ability,official.ability);
     }
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
-    console.log('OK feat-expansion browser: 圖鑑87/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
+    console.log('OK feat-expansion browser: 圖鑑92含WoW擴充5/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

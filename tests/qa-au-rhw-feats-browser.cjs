@@ -11,9 +11,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    S.ruleset='2024';syncRulesetUI();go(12);refTab='gfeat';Object.assign(gfeatRefFilter,{q:'',category:'all',purpose:'all',source:'all',edition:'official'});gfeatRefFilter.abilities.clear();renderRef();
    return {battleLoaded:SPELLS.some(sp=>sp.identifier==="exp-au-battle-familiar"&&sp.lv===2&&sp.source==="AU"),total:document.querySelectorAll('tr[data-gfeat-id]').length,au:document.querySelectorAll('tr[data-feat-source-key="au"]').length,rhw:document.querySelectorAll('tr[data-feat-source-key="rthw"]').length,hold:document.querySelectorAll('tr[data-feat-source-key="au"] [data-expansion-hold]').length,source:document.querySelector('[data-feat-source="au-2026/arcane-artist"]').innerText,overflow:document.body.scrollWidth-innerWidth}
   });
-  assert.equal(ref.total,152);assert.equal(ref.au,25);assert.equal(ref.rhw,2);assert.equal(ref.hold,ref.battleLoaded?0:1);assert.match(ref.source,/Arcana Unleashed/);assert.ok(ref.overflow<=2,JSON.stringify(ref));
-  await page.locator('[data-gf-source="au"]').click();assert.equal(await page.locator('tr[data-gfeat-id]').count(),25);
-  if(ref.battleLoaded)assert.equal(await page.locator('[data-gfeat-id="au-2026/warlike-familiar"] [data-expansion-blocked]').count(),0);else assert.ok(await page.locator('[data-gfeat-id="au-2026/warlike-familiar"] [data-expansion-blocked]').isVisible());
+  assert.equal(ref.total,157);assert.equal(ref.au,27);assert.equal(ref.rhw,0);assert.equal(ref.hold,0);assert.match(ref.source,/Arcana Unleashed/);assert.ok(ref.overflow<=2,JSON.stringify(ref));
+  await page.locator('[data-gf-source="au"]').click();assert.equal(await page.locator('tr[data-gfeat-id]').count(),27);
+  assert.equal(await page.locator('[data-gfeat-id="arcana-unleashed/warlike-familiar"] [data-expansion-blocked]').count(),0);
   await page.evaluate(()=>{S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.level=1;S.classLevels={'戰士':1};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');S.bgConfirmed=true;S.sp=null;S.spConfirmed=false;S.skillsConfirmed=false;S.speciesChoicesConfirmed=false;S.spChoices={};S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};S.bonus={b2:'str',b1:'con',c1:'',c2:'',c3:''};go(1);renderOrigin();});
   await page.locator('#spGrid .pick-card').filter({hasText:'人類'}).first().click();
   await page.locator('[data-spch="sizeChoice"]').selectOption('中型');

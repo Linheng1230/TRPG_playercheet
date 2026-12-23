@@ -6,6 +6,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
 const root = path.resolve(__dirname, "..");
 const M = require(path.join(root, "assets/spell-material-5r.js"));
 require(path.join(root, "assets/data/spells-phb-2024.js"));
+require(path.join(root, "assets/data/spell-expansion-2024-catalog.js"));
 const T = globalThis.SPELLS_2024_TUPLES, by = id => T.find(t => t[0] === id);
 const state = (gear = {}) => ({ ruleset: "2024", gear: { gold: { pp: 0, gp: 0, sp: 0, cp: 0 }, purchases: {}, items: "", ...gear } });
 const snap = s => JSON.stringify(s.gear);
@@ -41,10 +42,10 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  assert.deepEqual(s.gear.gold,{pp:0,gp:2,sp:0,cp:5});
 }
 
-// Complete 2024 PHB level 1–3 non-substitutable material facts.
+// Complete 2024 level 1–3 non-substitutable material facts (PHB + AU/Faerûn expansion).
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
-  assert.equal(rows.length,20);assert.equal(rows.filter(r=>r.consumed).length,11);
+  assert.equal(rows.length,25);assert.equal(rows.filter(r=>r.consumed).length,12); // +5 expansion (Battle Familiar/Dueling Ground/Death Armor/Deryan compound/Laeral)
   assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"every low-level priced material has its verified name");
   for(const [id,re] of [["augury",/占卜.*25 金幣/],["clairvoyance",/角笛.*玻璃眼.*100 金幣/],["conjure-barrage",/近戰或遠程武器.*1 銅幣/]]){
    const r=M.requirement(by(id));assert.equal(r.manual,true);assert.equal(r.consumed,false);assert.match(r.detail,re);
@@ -61,10 +62,10 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.match(by("conjure-barrage")[13],/揮動.*武器/);
   assert.doesNotMatch(by("conjure-barrage")[13],/以一件武器或彈藥/);
 }
-// Complete PHB 2024 level 4–5 non-substitutable materials.
+// Complete 2024 level 4–5 non-substitutable materials (PHB + expansion).
 {
  const rows=T.filter(t=>t[4]===4||t[4]===5).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
- assert.equal(rows.length,20);
+ assert.equal(rows.length,23); // +3 expansion (Summon Plant/Mooncloak/Songal)
  assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 4–5 level priced materials verified");
  for(const [id,cp,label] of [
  ["summon-aberration",40000,"裝有醃漬觸手與眼球的白金鑲嵌小瓶"],
@@ -89,10 +90,10 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  assert.match(by("conjure-volley")[13],/揮動.*武器.*8d8.*力場/);assert.doesNotMatch(by("conjure-volley")[13],/以一發彈藥/);
  assert.doesNotMatch(by("scrying")[13],/^以水晶球/);
 }
-// Complete PHB 2024 level 6–9 material names and special timing/target requirements.
+// Complete 2024 level 6–9 material names and special timing/target requirements (PHB + expansion).
 {
  const rows=T.filter(t=>t[4]>=6).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
- assert.equal(rows.length,29);assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 6–9 level priced materials verified");
+ assert.equal(rows.length,34); // +5 expansion (Summon Dinosaur/Iron Body/Hindsight/Invulnerability/Effulgent Spheres)assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 6–9 level priced materials verified");
  for(const [id,cp,label] of [
  ["circle-of-death",50000,"黑珍珠粉末"],
  ["summon-fiend",60000,"帶血的小瓶"],
@@ -118,7 +119,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   const s=state({items:"材料包"}),before=snap(s);assert(!M.cast(s,t,{castId:"a",confirmed:true}).ok);assert.equal(snap(s),before);
   assert.equal(M.cast(s,t,{castId:"b",confirmed:true,manualConfirmed:true}).deducted,null);
  }
- assert.equal(T.map(M.requirement).filter(r=>r.kind==="unverified").length,0,"all 391 current PHB spell material requirements resolved or explicit manual");
+ assert.equal(T.map(M.requirement).filter(r=>r.kind==="unverified").length,0,"all 443 spell material requirements (PHB 391 + expansion 52) resolved or explicit manual");
 }
 // Shortage: explicit missing prompt, cast mutates nothing.
 {

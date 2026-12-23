@@ -3,14 +3,14 @@
    Preserve full mechanical preview() and all canonical texts; explicitly signal omissions. */
 const assert=require("node:assert/strict"),path=require("node:path");
 const root=path.resolve(__dirname,"..");
-for(const file of ["assets/data/spells-phb-2024.js","assets/data/spell-rules-2024.js",
+for(const file of ["assets/data/spells-phb-2024.js","assets/data/spell-rules-2024.js","assets/data/spell-expansion-2024-catalog.js",
  "assets/spell-quick-facts-2024.js","assets/creator-spell-preview-2024.js","assets/creator-spell-glance-2024.js"])
  require(path.join(root,file));
 const tuples=globalThis.SPELLS_2024_TUPLES;
 const fullRules=globalThis.SPELLS_2024_FULL_RULES;
 const old=globalThis.ZIZI_CREATOR_SPELL_PREVIEW_2024;
 const glance=globalThis.ZIZI_CREATOR_SPELL_GLANCE_2024;
-assert.equal(tuples.length,391);
+assert.equal(tuples.length,443); // PHB 391 + AU 33 + Faerûn 19
 assert(glance&&typeof glance.render==="function");
 const before=JSON.stringify(fullRules);
 let reduced=0,truncated=0;
@@ -68,5 +68,5 @@ for(const [text,css] of [
  assert(hi(text).includes(css),text+" lacks semantic mark "+css);
 }
 assert.equal(hi('<img src=x onerror=alert(1)>'),"&lt;img src=x onerror=alert(1)&gt;","HTML escaping");
-console.log("CREATOR_GLANCE_391_PASS",JSON.stringify({canonical:tuples.length,reduced,truncated,
+console.log("CREATOR_GLANCE_443_PASS",JSON.stringify({canonical:tuples.length,reduced,truncated,
  examples:["shillelagh","witch-bolt","friends","sleep","fog-cloud"].map(id=>({id,text:byId.get(id).out.text}))}));

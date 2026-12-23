@@ -6,7 +6,7 @@
 window.ZIZI_FEAT_PURPOSE_5R=Object.freeze({"alert":"life","crafter":"life","healer":"life","lucky":"life","magic-initiate":"combat","musician":"life","savage-attacker":"combat","skilled":"life","tavern-brawler":"combat","tough":"combat","ability-score-improvement":"combat","actor":"life","athlete":"life","charger":"combat","chef":"life","crossbow-expert":"combat","crusher":"combat","defensive-duelist":"combat","dual-wielder":"combat","durable":"combat","elemental-adept":"combat","fey-touched":"combat","grappler":"combat","great-weapon-master":"combat","heavily-armored":"combat","heavy-armor-master":"combat","inspiring-leader":"life","keen-mind":"life","lightly-armored":"combat","mage-slayer":"combat","martial-weapon-training":"combat","medium-armor-master":"combat","moderately-armored":"combat","mounted-combatant":"combat","observant":"life","piercer":"combat","poisoner":"life","polearm-master":"combat","resilient":"combat","ritual-caster":"life","sentinel":"combat","shadow-touched":"life","sharpshooter":"combat","shield-master":"combat","skill-expert":"life","skulker":"life","slasher":"combat","speedy":"life","spell-sniper":"combat","telekinetic":"combat","telepathic":"life","war-caster":"combat","weapon-master":"combat","archery":"combat","blind-fighting":"combat","defense":"combat","dueling":"combat","great-weapon-fighting":"combat","interception":"combat","protection":"combat","thrown-weapon-fighting":"combat","two-weapon-fighting":"combat","unarmed-fighting":"combat","boon-of-combat-prowess":"combat","boon-of-dimensional-travel":"combat","boon-of-energy-resistance":"combat","boon-of-fate":"life","boon-of-fortitude":"combat","boon-of-irresistible-offense":"combat","boon-of-recovery":"combat","boon-of-skill":"life","boon-of-speed":"life","boon-of-spell-recall":"combat","boon-of-truesight":"life","boon-of-the-night-spirit":"combat"});
 const FEAT_NAV_TAGS_5R=Object.freeze({"combat":["healer","lucky","inspiring-leader","poisoner","skulker","speedy","telekinetic"],"life":["healer","musician","skilled","chef","poisoner","skill-expert"],"magic":["magic-initiate","fey-touched","ritual-caster","shadow-touched","telekinetic","telepathic","elemental-adept","war-caster","spell-sniper","mage-slayer","boon-of-spell-recall","boon-of-dimensional-travel","boon-of-energy-resistance"],"exploration":["lucky","skilled","athlete","keen-mind","observant","ritual-caster","shadow-touched","skill-expert","skulker","speedy","crafter","alert","boon-of-speed","boon-of-skill","boon-of-truesight"],"social":["actor","musician","skilled","inspiring-leader","skill-expert","telepathic","lucky","boon-of-fate","boon-of-skill"]});
 const FEAT_HYBRID_COMBAT_5R=Object.freeze(["healer","musician","chef","inspiring-leader","athlete","ritual-caster","telepathic"]);
-function expansionFeatById5R(id){return (window.FeatExpansion2024?.catalog()||[...(window.ZIZI_EXPANSION_FEATS_2024||[]),...(window.ZIZI_EXPANSION_AU_RHW_FEATS_2024||[])]).find(f=>f.id===id)||null;}
+function expansionFeatById5R(id){return (window.FeatExpansion2024?.catalog()||window.ZIZI_EXPANSION_FEATS_2024||[]).find(f=>f.id===id)||null;}
 function featPurpose5R(id){return window.ZIZI_FEAT_PURPOSE_5R[id]||expansionFeatById5R(id)?.purpose||"unknown";}
 function featPurposeMatches5R(id,filter){return filter==="all"||featPurpose5R(id)===filter;}
 function featPrimaryGroup5R(id){return featPurpose5R(id);}
@@ -27,9 +27,13 @@ function featSourceLabel5R(feat){
  if(feat?.id&&Object.prototype.hasOwnProperty.call(window.ZIZI_FEAT_PURPOSE_5R,feat.id))
   return "官方｜《玩家手冊》2024（PHB 2024）";
  const expansion=expansionFeatById5R(feat?.id);
- if(expansion)return ["frhof-2025","au-2026","rthw-2026"].includes(expansion.source)
-  ?"官方擴充｜"+expansion.sourceLabel
-  :"第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
+ if(expansion){
+  if(expansion.source==="frhof-2025")return "官方擴充｜Forgotten Realms: Heroes of Faerûn (2025)";
+  if(expansion.source==="arcana-unleashed")return "官方擴充｜Arcana Unleashed《奧術覺醒》";
+  if(expansion.source==="wow")return "擴充｜WoW 魔獸世界";
+  if(expansion.source==="au-2026"||expansion.source==="rthw-2026")return "官方擴充｜"+(expansion.sourceLabel||expansion.source);
+  return "第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
+ }
  return "來源未確認（不可匯入）";
 }
 function featPurposeOptionGroups5R(feats,renderOptions){

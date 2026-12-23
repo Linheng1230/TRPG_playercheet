@@ -131,9 +131,9 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  await saved.reload({waitUntil:'networkidle'});assert.equal(await snapshot(saved),beforeSaved,'saved character changed after reload');
  await saved.close();assert.deepEqual(errors,[]);log.push({savedFixture:'legacy-wizard.json',class:loaded.cls,level:loaded.level,roundTrip:true});
  const w=await browser.newPage({viewport:{width:390,height:844}});await w.goto(url+'?wow-private=1',{waitUntil:'networkidle'});
- // WoW mode isolation: search indexes ONLY the public name catalogue
+ // WoW rules option: search indexes the WoW catalogue (source-labelled)
  // (13 classes + 40 specializations + 16 species chapters + 5 branches = 74).
- assert.equal(await w.evaluate(()=>GlobalSearch5R.count()),74,'wow public catalogue count');
+ assert.equal(await w.evaluate(()=>GlobalSearch5R.count()),74,'wow catalogue count'); // 74 names, no pending-authorization placeholder
  const wowRows=await w.evaluate(()=>({cls:GlobalSearch5R.results('死亡騎士'),spec:GlobalSearch5R.results('血魄'),sp:GlobalSearch5R.results('哈拉尼爾'),br:GlobalSearch5R.results('血精靈'),fire:GlobalSearch5R.results('Fireball')}));
  assert(wowRows.cls.some(x=>x.type==='wowClass'&&x.id==='wow-class:death-knight'),JSON.stringify(wowRows.cls));
  assert(wowRows.spec.some(x=>x.type==='wowSpec'&&x.id==='wow-spec:death-knight.blood'),JSON.stringify(wowRows.spec));

@@ -29,12 +29,17 @@ if(classes.length!==12||species.length!==10||backgrounds.length!==16)
 const names=new Set(classes.map(c=>c.n));
 const subs=Object.fromEntries(classes.map(c=>{
   const entry=progression[c.n];
-  const core=entry?.subs?.filter(s=>!s.expansion2024)||[];
-  if(core.length!==4||entry.subs.slice(0,4).some(s=>s.expansion2024))throw Error("Missing or shifted 2024 core subclasses: "+c.n);
+  const core=entry?.subs?.filter(s=>!s.expansion2024&&!s.src)||[];
+  if(core.length!==4||entry.subs.slice(0,4).some(s=>s.expansion2024||s.src))throw Error("Missing or shifted 2024 core subclasses: "+c.n);
   return [c.n,{subs:core.map(s=>({n:s.n}))}];
 }));
-if(Object.keys(subs).length!==12||Object.values(subs).reduce((n,v)=>n+v.subs.length,0)!==48)
-  throw Error("Expected 48 official subclasses");
+// Creator source: 70 = PHB2024 48 + 費倫 8 + AU 8 + Ravenloft 6 expansion
+// (marked expansion2024 and/or src). Academy quiz catalog projects core 48 only.
+const allSubs=classes.flatMap(c=>progression[c.n].subs);
+const phbCount=allSubs.filter(s=>!s.expansion2024&&!s.src).length;
+const expansionCount=allSubs.filter(s=>s.expansion2024||s.src).length;
+if(Object.keys(subs).length!==12||Object.values(subs).reduce((n,v)=>n+v.subs.length,0)!==48||allSubs.length!==70||phbCount!==48||expansionCount!==22)
+  throw Error("Expected 70 creator subclasses (48 PHB2024 + 22 expansion) projecting 48 core, got "+allSubs.length+" ("+phbCount+"+"+expansionCount+")");
 const catalog={
   edition:"2024",schema:"academy-catalog-projection-v1",
   // Normalize Windows CRLF vs Linux LF before hashing the canonical snippets.
@@ -60,5 +65,5 @@ if(process.argv.includes("--check")) {
   console.log("PASS academy catalog parity",catalog.sourceSha256);
 } else {
   fs.writeFileSync(dest,content,"utf8");
-  console.log("GENERATED academy catalog",catalog.sourceSha256,"(12 classes/48 subclasses/16 backgrounds/10 species)");
+  console.log("GENERATED academy catalog",catalog.sourceSha256,"(12 classes/48 core subclasses of 70 creator subclasses/16 backgrounds/10 species)");
 }

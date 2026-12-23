@@ -13,7 +13,7 @@ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
   const classes=txt("#classGrid .name"),backgrounds=txt("#bgGrid .name"),species=txt("#spGrid .name");
   const subclasses=[];const expansionTags=[];const traitLegacy=[];const optionLegacy=[];const classOptionLegacy=[];
   const oldTrait=new Set(Object.keys(mig.speciesTraits||{})),oldOpt=new Set(Object.keys(mig.speciesOptions||{})),oldClassOpt=new Set(Object.keys(mig.classOptions||{}));
-  for(const c of CLASSES){S.cls=c;S.level=20;S.classLevels={[c.n]:20};S.sub=null;renderLevel();subclasses.push(...txt("#subGrid .name"));for(const sub of PROG_2024[c.n].subs.filter(x=>x.expansion2024)){const idx=PROG_2024[c.n].subs.indexOf(sub),tag=document.querySelector('#subGrid [data-sub="'+idx+'"] .tag')?.textContent||"";expansionTags.push({id:sub.id,tag});}for(const el of document.querySelectorAll("[data-order],[data-strike]")){const t=el.textContent.trim();if(oldClassOpt.has(t))classOptionLegacy.push({class:c.n,text:t})}}
+  for(const c of CLASSES){S.cls=c;S.level=20;S.classLevels={[c.n]:20};S.sub=null;renderLevel();subclasses.push(...txt("#subGrid .name"));for(const sub of PROG_2024[c.n].subs.filter(x=>x.expansion2024||x.src)){const idx=PROG_2024[c.n].subs.indexOf(sub),tag=document.querySelector('#subGrid [data-sub="'+idx+'"] .tag')?.textContent||"";expansionTags.push({id:sub.id,tag});}for(const el of document.querySelectorAll("[data-order],[data-strike]")){const t=el.textContent.trim();if(oldClassOpt.has(t))classOptionLegacy.push({class:c.n,text:t})}}
   for(const sp of SPECIES_2024){S.sp=sp;S.spChoices={};renderOrigin();for(const el of document.querySelectorAll("#spDetail .trait-name")){const t=el.textContent.trim();if(oldTrait.has(t)&&mig.speciesTraits[t]!==t)traitLegacy.push({species:sp.n,text:t,want:mig.speciesTraits[t]})}for(const el of document.querySelectorAll("#spDetail select option")){const t=el.textContent.trim();if(oldOpt.has(t)&&mig.speciesOptions[t]!==t)optionLegacy.push({species:sp.n,text:t,want:mig.speciesOptions[t]})}}
   const visible={
    classes,backgrounds,species,subclasses,
@@ -28,7 +28,7 @@ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  assert.equal(out.visible.wantSubclasses.length,70,"exact 48 core + 22 reviewed expansion identities");
  assert(same(out.visible.subclasses,out.visible.wantSubclasses),"subclass cards not canonical: "+JSON.stringify(out.visible.subclasses.filter(x=>!out.visible.wantSubclasses.includes(x))));
  assert.equal(out.expansionTags.length,22,"all expansion cards source-tagged");
- for(const x of expectedExpansion){const tag=out.expansionTags.find(z=>z.id===x.id)?.tag||"";assert(tag.includes(x.source==="RTHW"?"RTHW":x.source==="au-2026"?"AU":"費倫"),"source label "+x.id);if(x.status==="candidate")assert(tag.includes("原文待核"),"candidate source status "+x.id);}
+ for(const x of expectedExpansion){const tag=out.expansionTags.find(z=>z.id===x.id)?.tag||"";assert(x.source==="RTHW"?(tag.includes("RTHW")||tag.includes("Ravenloft")):tag.includes(x.source==="au-2026"?"AU":"費倫"),"source label "+x.id);if(x.status==="candidate")assert(tag.includes("原文待核"),"candidate source status "+x.id);}
  assert.deepEqual(out.traitLegacy,[],"legacy species trait label visible");
  assert.deepEqual(out.optionLegacy,[],"legacy species option label visible");
  assert.deepEqual(out.classOptionLegacy,[],"legacy class option label visible");

@@ -84,9 +84,10 @@ function cr5rNestedHTML(nested){
 }
 function cr5rSpellTables(sub,key,lv){
  if(typeof expansionSubclassSpellAnchor5R==="function"&&expansionSubclassSpellAnchor5R(sub,key,lv)){const table=window.ZIZI_5R_SUBCLASS_SPELLS_ENG?.[sub];return table?[[sub,table]]:[];}
- if(lv!==3)return [];
- if(sub==="大地結社"&&key==="結社法術")return Object.entries(window.ZIZI_5R_LAND_SPELLS_ENG||{});
- if(!["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key))return [];
+ if(sub==="大地結社"&&key==="結社法術"&&lv===3)return Object.entries(window.ZIZI_5R_LAND_SPELLS_ENG||{});
+ const generic=lv===3&&["領域法術","結社法術","誓言法術","流派法術","起源法術","宗主法術"].includes(key);
+ const expansion=(window.ZIZI_5R_SUBCLASS_EXPANSION?.spellFeatures?.[sub]||[]).includes(key);
+ if(!generic&&!expansion)return [];
  const table=window.ZIZI_5R_SUBCLASS_SPELLS_ENG?.[sub];
  return table?[[sub,table]]:[];
 }
@@ -175,7 +176,8 @@ function renderClassRef5R(){
  }).join("");
  const subButtons=prog.subs.map(s=>{
   const active=s.n===sub.n;
-  return '<button type="button" class="cr5r-sub'+(active?' is-active':'')+'" data-cr5r-sub="'+cr5rEsc(s.n)+'" aria-pressed="'+active+'"><strong>'+cr5rEsc(displayName5R("subclasses",s.n))+'</strong><small>'+cr5rEsc(s.d)+'</small></button>';
+  const srcLabel=typeof subclassSourceLabel5R==="function"?subclassSourceLabel5R(s):"";
+  return '<button type="button" class="cr5r-sub'+(active?' is-active':'')+'" data-cr5r-sub="'+cr5rEsc(s.n)+'" aria-pressed="'+active+'"><strong>'+cr5rEsc(displayName5R("subclasses",s.n))+'</strong><small>'+cr5rEsc(s.d)+(srcLabel?'（'+cr5rEsc(srcLabel)+'）':'')+'</small></button>';
  }).join("");
  const title=displayName5R("classes",current.n);
  const skills=current.sk.map(n=>cr5rEsc(displayName5R("skills",n))).join("、");
@@ -192,14 +194,14 @@ function renderClassRef5R(){
   +'<section class="cr5r-detail" id="cr5rDetail"><h3>'+cr5rEsc(title)+' <small>'+cr5rEsc(CLASS_REF_EN_5R[current.n]||"")+'</small></h3><p>'+cr5rEsc(current.desc)+'</p>'
   +'<div class="cr5r-metadata"><span><b>主要屬性</b>'+cr5rEsc(current.pri)+'</span><span><b>生命骰</b>d'+current.hd+'</span><span><b>豁免熟練</b>'+current.saves.map(k=>cr5rEsc(ABN[k]||k)).join("、")+'</span><span><b>技能熟練</b>任選 '+current.skc+' 項</span><span><b>護甲訓練</b>'+cr5rEsc(current.armor)+'</span><span><b>武器熟練</b>'+cr5rEsc(current.weapon)+'</span></div>'
   +'<details class="cr5r-skills"><summary>可選技能一覽</summary><p>'+skills+'</p></details></section>'
-  +'<section id="cr5rSubSection" class="cr5r-detail"><div class="cr5r-section-head"><h3>選擇子職業 <small>4 種 · 3 級起</small></h3><button type="button" data-cr5r-top>返回職業</button></div>'
-  +'<div class="cr5r-subs">'+subButtons+'</div><p class="cr5r-sub-note">目前查看：<strong>'+cr5rEsc(displayName5R("subclasses",sub.n))+'</strong>。切換子職業後，1～20 等表會同步顯示該子職業的能力。</p></section>'
+  +'<section id="cr5rSubSection" class="cr5r-detail"><div class="cr5r-section-head"><h3>選擇子職業 <small>'+prog.subs.length+' 種 · 3 級起</small></h3><button type="button" data-cr5r-top>返回職業</button></div>'
+  +'<div class="cr5r-subs">'+subButtons+'</div><p class="cr5r-sub-note">目前查看：<strong>'+cr5rEsc(displayName5R("subclasses",sub.n))+'</strong>'+(typeof subclassSourceLabel5R==="function"&&subclassSourceLabel5R(sub)?'（'+cr5rEsc(subclassSourceLabel5R(sub))+'）':'')+'。切換子職業後，1～20 等表會同步顯示該子職業的能力。</p></section>'
   +'<section id="cr5rTimeline" class="cr5r-detail"><div class="cr5r-section-head"><h3>1～20 等能力成長</h3><button type="button" data-cr5r-subtop>返回子職業</button></div>'
   +'<div class="cr5r-bands" role="group" aria-label="篩選職業等級">'+bands+'</div>'
   +'<p class="cr5r-progress-note">每級皆列出目前可用的資源上限、準備法術、魔法伎倆與各環法術位（依職業而異）。資源次數依既有角色計算共用數值；未指定角色屬性時以「屬性調整值」表示，不假設實際次數。魔能祈喚是可選數量，並非消耗次數。可展開總表快速比較 1～20 等。</p>'
   +'<div class="cr5r-overview-wrap">'+cr5rOverview(current,prog,sub)+'</div><div class="cr5r-levels">'+cr5rCards(current,prog,sub)+'</div>'
   +'<div class="cr5r-footer"><button type="button" data-cr5r-top>↑ 返回職業列表</button><button type="button" data-cr5r-subtop>↑ 返回子職業</button><button type="button" data-cr5r-ability>前往能力速查</button></div></section>'
-  +'<p class="cr5r-source">資料版本：PHB 2024（5R）。核心職業 12 種、各 4 種子職業，共 48 種。共用本站既有的職業等級進程與完整特性規則；不另建獨立文字副本。</p>'
+  +'<p class="cr5r-source">資料版本：PHB 2024（5R）核心職業 12 種、子職業 48 種，另含費倫擴充 8 種、AU 擴充 8 種、Ravenloft 擴充 6 種，共 70 種（擴充子職業標示來源）。共用本站既有的職業等級進程與完整特性規則；不另建獨立文字副本。</p>'
   +'</section>';
 }
 function cr5rScrollTo(id){

@@ -35,7 +35,7 @@ const url=process.env.QA_URL||"http://127.0.0.1:18789/index.html";
     S.ruleset="2014";syncRulesetUI();const legacy=SPELLS14.every(sp=>!formatSpellRuleHTML(sp.d).includes('data-rule-section='));
     S.ruleset="2024";syncRulesetUI();return {counts,bad,samples,legacy};
    });
-   assert.equal(result.counts.total,391);assert(result.counts.withSections>=110&&result.counts.success>=77&&result.counts.failure>=109&&result.counts.repeat>=23);assert.equal(Object.keys(result.counts.levels).length,10);assert.deepEqual(result.bad,[]);assert(result.legacy);
+   assert.equal(result.counts.total,443); // PHB 391 + expansion 52assert(result.counts.withSections>=110&&result.counts.success>=77&&result.counts.failure>=109&&result.counts.repeat>=23);assert.equal(Object.keys(result.counts.levels).length,10);assert.deepEqual(result.bad,[]);assert(result.legacy);
    const has=(id,kind,re)=>assert(result.samples[id].sections.some(s=>s.kind===kind&&re.test(s.text)),id+":"+kind+" "+JSON.stringify(result.samples[id]));
    for(const id of ["fireball","burning-hands"]){has(id,"save-failure",/傷害/);has(id,"save-success",/傷害減半|一半傷害/);}
    has("ray-of-enfeeblement","save-failure",/力量屬性.*D20檢定/);

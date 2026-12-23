@@ -1,13 +1,14 @@
 "use strict";
 /* Release blocker: numeric assertions in creator teasers must be backed by
    the pinned full 5RTools 2024 text, not by historical generated row[13].
-   This intentionally runs over all 391 spells, including future levels. */
+   This intentionally runs over all 443 spells (PHB 391 + AU 33 + Faerûn 19), including future levels. */
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const base = path.resolve(__dirname, "..");
 for (const filename of [
   "assets/data/spells-phb-2024.js",
   "assets/data/spell-rules-2024.js",
+  "assets/data/spell-expansion-2024-catalog.js",
   "assets/spell-quick-facts-2024.js",
   "assets/creator-spell-preview-2024.js",
   "assets/creator-spell-glance-2024.js",
@@ -16,8 +17,8 @@ for (const filename of [
 const rows = globalThis.SPELLS_2024_TUPLES;
 const rules = globalThis.SPELLS_2024_FULL_RULES;
 const glance = globalThis.ZIZI_CREATOR_SPELL_GLANCE_2024;
-assert.equal(rows.length, 391, "2024 PHB 391-spell data");
-assert.equal(Object.keys(rules).length, 391, "391 pinned full canonical rules");
+assert.equal(rows.length, 443, "2024 PHB 391 + expansion 52 spell data");
+assert.equal(Object.keys(rules).length, 443, "443 full canonical rules (PHB pinned 391 + expansion 52)");
 assert(glance?.compact, "Glance display layer available");
 const normalize = v => String(v || "").replace(/\s+/gu, "").replace(/＋/gu, "+");
 const dice = v => [...new Set([...normalize(v).matchAll(/\d+d\d+(?:\+\d+)?/gu)].map(m=>m[0]))];
@@ -83,7 +84,7 @@ assert(byId.get("prayer-of-healing").preview.includes("短休"),"Prayer short-re
 assert(!/附贈動作/.test(byId.get("aura-of-vitality").preview),"Aura does not demand bonus action");
 assert(/每回合開始/.test(byId.get("aura-of-vitality").preview),"Aura start-of-turn trigger preserved");
 assert(/力量屬性的\s*D20\s*檢定/.test(byId.get("ray-of-enfeeblement").preview),"Enfeeblement applies to all Strength D20 tests");
-console.log("CANONICAL_SPELL_SUMMARIES_391_PASS", JSON.stringify({
+console.log("CANONICAL_SPELL_SUMMARIES_443_PASS", JSON.stringify({
   count:auditable.length,violationCount:violations.length,
   examples:["darkvision","befuddlement","prayer-of-healing","aura-of-vitality","ray-of-enfeeblement"]
     .map(id=>({id,preview:byId.get(id).preview})),

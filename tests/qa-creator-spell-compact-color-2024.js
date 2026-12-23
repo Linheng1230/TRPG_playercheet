@@ -1,13 +1,13 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-for(const rel of ["assets/data/spells-phb-2024.js","assets/data/spell-rules-2024.js","assets/spell-quick-facts-2024.js","assets/creator-spell-preview-2024.js"]){
+for(const rel of ["assets/data/spells-phb-2024.js","assets/data/spell-rules-2024.js","assets/data/spell-expansion-2024-catalog.js","assets/spell-quick-facts-2024.js","assets/creator-spell-preview-2024.js"]){
  require(path.join(root,rel));
 }
 const tuples=globalThis.SPELLS_2024_TUPLES,fulls=globalThis.SPELLS_2024_FULL_RULES,mod=globalThis.ZIZI_CREATOR_SPELL_PREVIEW_2024;
 const norm=s=>String(s||"").replace(/\s+/g,"").replace(/＋/g,"+");
 let failures=[],compact=0,fullChars=0,visibleChars=0,maxMetrics=0;
-assert.equal(tuples.length,391,"2024 spell dataset must have 391 items");
+assert.equal(tuples.length,443,"2024 spell dataset must have 443 items (PHB 391 + expansion 52)");
 for(const row of tuples){
  const id=row[0];
  for(const lv of [1,5,11,17]){
@@ -40,9 +40,9 @@ const fiendPreview=mod.preview({identifier:fiend[0],n:fiend[3],d:fulls[fiend[0]]
 const fiendCompact=mod.compactParts(fiendPreview);
 const fiendHp=mod.numericContext("HP 50",fiendCompact.remaining);
 assert(fiendHp.includes("僅惡魔")&&fiendHp.includes("僅魔鬼")&&fiendHp.includes("僅尤格羅斯魔")&&fiendHp.includes("每比6環高的法術環階15點"),"Summon Fiend variant HP and scaling must stay linked");
-console.log("COMPACT_391_QA",JSON.stringify({
+console.log("COMPACT_443_QA",JSON.stringify({
  sourceSpells:tuples.length,levels:[1,5,11,17],cases:tuples.length*4,
- longCompactCases:compact,avgOriginalChars:Math.round(fullChars/1564),avgVisibleChars:Math.round(visibleChars/1564),
+ longCompactCases:compact,avgOriginalChars:Math.round(fullChars/(tuples.length*4)),avgVisibleChars:Math.round(visibleChars/(tuples.length*4)),
  reduction:Math.round(100*(1-visibleChars/fullChars)),maxNumericChips:maxMetrics,
  failures:failures.length,examples:failures.slice(0,20)
 }));

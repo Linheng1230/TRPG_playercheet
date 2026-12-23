@@ -51,9 +51,11 @@ const norm=a=>[...a].sort();
     assert(!missingCore.length,`${eng} core feature levels missing in site: ${missingCore}; source=${coreLevels}; site=${siteLevels}`);
 
     const srcSubs=(c.subclasses||[]).filter(x=>x.source==="PHB2024");
-    assert(srcSubs.length===p.subs.length,`${eng} subclass count mismatch source=${srcSubs.length} site=${p.subs.length}`);
+    // Site also carries src-labelled expansion subclasses (費倫/AU/Ravenloft); PHB parity compares the PHB subset only.
+    const phbSubs=p.subs.filter(s=>!s.src);
+    assert(srcSubs.length===phbSubs.length,`${eng} PHB subclass count mismatch source=${srcSubs.length} site=${phbSubs.length}`);
     const srcSubSigs=srcSubs.map(src=>uniq((src.subclassFeatures||[]).map(ref=>Number(String(ref).split("|").pop())).filter(Number.isFinite)).join(",")).sort();
-    const siteSubSigs=p.subs.map(dst=>uniq(Object.keys(dst.f||{}).map(Number)).join(",")).sort();
+    const siteSubSigs=phbSubs.map(dst=>uniq(Object.keys(dst.f||{}).map(Number)).join(",")).sort();
     assert(JSON.stringify(srcSubSigs)===JSON.stringify(siteSubSigs),`${eng} subclass level-pattern mismatch source=${JSON.stringify(srcSubSigs)} site=${JSON.stringify(siteSubSigs)}`);
     const subChecks={source:srcSubs.map(src=>({name:src.ENG_name,levels:uniq((src.subclassFeatures||[]).map(ref=>Number(String(ref).split("|").pop())).filter(Number.isFinite))})),site:p.subs.map(dst=>({name:dst.n,levels:uniq(Object.keys(dst.f||{}).map(Number))}))};
     report[eng]={site:siteName,hd:sc.hd,saves:sc.saves,skillChoices:sc.skc,asi,coreLevels,siteFeatureLevels:siteLevels,subclasses:subChecks};

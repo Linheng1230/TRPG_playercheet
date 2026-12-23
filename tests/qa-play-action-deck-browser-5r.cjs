@@ -65,10 +65,10 @@ async function startServer(){
 
     if(bucket==="other")otherTimes.add(time);
    }
-   return {coreTotal:CORE_SPELLS_2024_RUNTIME.length,total:SPELLS.length,counts,missing:missing.slice(0,15),otherTimes:[...otherTimes].slice(0,40)};
+   return {total:SPELLS.length,counts,missing:missing.slice(0,15),otherTimes:[...otherTimes].slice(0,40)};
   });
   console.log("ALL_2024_CASTING_TIME_COVERAGE",JSON.stringify(coverage));
-  assert.equal(coverage.coreTotal,391,"391 PHB2024 canonical spells");assert.equal(coverage.total,443,"52 expansion spells additionally rendered");
+  assert.equal(coverage.total,443,"PHB2024 391 + AU 33 + Faerûn 19 canonical spells");
   assert.deepEqual(coverage.missing,[],"all spell previews must use the canonical casting time without an action label");
   for(const k of ["Shield","Misty Step","Counterspell","Healing Word","Cure Wounds","Alarm"])assert(basics.names[k],"missing canonical 2024 spell: "+k);
   const layout=await page.evaluate(()=>{

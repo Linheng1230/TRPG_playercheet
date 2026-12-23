@@ -1,15 +1,17 @@
-/* 擴充專長整合層（2024）：費倫 Heroes of Faerûn 34 + Doki v9.1 17。
+/* 擴充專長整合層（2024）：費倫 Heroes of Faerûn 34 + Doki v9.1 26 + 奧術覺醒 Arcana Unleashed 16 + WoW 魔獸世界 5。
+ * WoW 為一般擴充來源（註明來源、可由來源篩選單獨檢視）；無私人授權模式，啟用 WoW 規則時可正常選用。
  * 資料真值在 assets/data/feat-expansion-2024-catalog.js；本檔只做模式過濾、
  * guard 資格判定、房規生活槽驗證與資源投影，不複製規則正文。
- * 模式：費倫官方+房規皆可；Doki 僅房規。hold 專長不可選（原因明示）。
+ * 模式：費倫／奧術覺醒／WoW 擴充皆可選；Doki 僅房規；WoW 規則單獨啟用時僅 WoW 來源專長授予效果。hold 專長不可選（原因明示）。
  * guard：可判定者（等級、屬性門檻、前置專長、施法特性、熟練）硬擋；
  * 不可判定 trait（攀爬/游泳速度、雙足、體型、能施展特定法術）只提示不硬擋。 */
 (function(root){
 "use strict";
-const catalog=()=>[...(Array.isArray(root.ZIZI_EXPANSION_FEATS_2024)?root.ZIZI_EXPANSION_FEATS_2024:[]),...(Array.isArray(root.ZIZI_EXPANSION_AU_RHW_FEATS_2024)?root.ZIZI_EXPANSION_AU_RHW_FEATS_2024:[])];
-const officialSource=feat=>["frhof-2025","au-2026","rthw-2026"].includes(feat?.source);
-function nativeSpellReady(feat){if(!feat?.requiresNativeSpell)return false;try{return typeof SPELLS!=="undefined"&&SPELLS.some(sp=>sp.identifier===feat.requiresNativeSpell&&sp.source==="AU"&&sp.lv===2&&sp.school==="C"&&sp.n==="戰鬥魔寵")}catch{return false}}
-const isHeld=feat=>!!feat?.hold&&(!feat.requiresNativeSpell||!nativeSpellReady(feat));
+const catalog=()=>{const base=Array.isArray(root.ZIZI_EXPANSION_FEATS_2024)?root.ZIZI_EXPANSION_FEATS_2024:[];
+ const seen=new Set(base.map(f=>f.en));
+ const extra=(Array.isArray(root.ZIZI_EXPANSION_AU_RHW_FEATS_2024)?root.ZIZI_EXPANSION_AU_RHW_FEATS_2024:[]).filter(f=>!seen.has(f.en));
+ return [...base,...extra];};
+const OFFICIAL_SOURCES=new Set(["frhof-2025","arcana-unleashed","wow","au-2026","rthw-2026"]);
 const byId=id=>catalog().find(f=>f.id===id)||null;
 const byName=name=>catalog().find(f=>f.n===String(name||"").split("(")[0].trim())||null;
 const isExpansionId=id=>!!byId(id);
@@ -20,24 +22,27 @@ const TRAIT_ZH={
 };
 const PROF_ZH={"martial-weapons":"軍用武器熟練","shield-training":"盾牌訓練","skill:deception":"欺瞞熟練"};
 function modeAllowed(feat,{ruleset="2024",house=false,wow=false}={}){
- if(!feat||ruleset!=="2024"||wow)return false;
- if(isHeld(feat)||feat.presumed)return false;
- return officialSource(feat)||(feat.source==="doki-v9.1"&&house===true);
+ if(!feat||ruleset!=="2024")return false;
+ if(feat.hold||feat.presumed)return false;
+ if(wow)return feat.source==="wow";
+ return OFFICIAL_SOURCES.has(feat.source)||house===true;
 }
 function modeBlockReason(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat)return "未知專長";
  if(ruleset!=="2024")return "擴充專長僅適用 2024（5R）";
- if(wow)return "WoW 使用獨立規則來源；此擴充專長不授予效果";
- if(isHeld(feat))return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
- if(!officialSource(feat)&&!(feat.source==="doki-v9.1"&&house))return "第三方（Doki）專長僅限房規模式";
+ if(wow&&feat.source!=="wow")return "目前單獨啟用 WoW 規則；非 WoW 來源擴充專長不授予效果";
+ if(feat.hold)return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
+ if(!OFFICIAL_SOURCES.has(feat.source)&&!house)return "第三方（Doki）專長僅限房規模式";
  if(feat.presumed)return "名單待確認：暫停新選取";
  return "";
 }
 function sourceLabel(feat){
  if(!feat)return "";
- return officialSource(feat)
-  ?"官方擴充｜"+feat.sourceLabel
-  :"第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
+ if(feat.source==="frhof-2025")return "官方擴充｜Forgotten Realms: Heroes of Faerûn (2025)";
+ if(feat.source==="arcana-unleashed")return "官方擴充｜Arcana Unleashed《奧術覺醒》";
+ if(feat.source==="wow")return "擴充｜WoW 魔獸世界";
+ if(feat.source==="au-2026"||feat.source==="rthw-2026")return "官方擴充｜"+(feat.sourceLabel||feat.source);
+ return "第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
 }
 function pendingCheck(feat){return !!feat&&String(feat.d||"").includes("待核")}
 function presumedSelection(feat){return !!feat&&feat.presumed===true}
@@ -74,7 +79,7 @@ function evalGuard(node,ctx){
   case "trait":{
    const t=String(node.trait||"");
    if(t.startsWith("feat:")){
-    const need=byId(t.slice(5));
+    const need=byId(t.slice(5))||({"magic-initiate":{n:"法術新手"}}[t.slice(5)]);
     if(ctx.ownedFeatIds&&ctx.ownedFeatIds.has(t.slice(5)))break;
     out.ok=false;out.reasons.push("須先取得前置專長「"+(need?need.n:t.slice(5))+"」");
    }else{
@@ -91,7 +96,7 @@ function eligibility(feat,ctx={}){
  if(block)reasons.push(block);
  if(feat){
   if(feat.presumed)warnings.push("名單待確認：暫停新選取；既有存檔保留讀取，待原審查名單對齊");
-  if(isHeld(feat))warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
+  if(feat.hold)warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
   const g=evalGuard(feat.guard,{level:ctx.level??1,score:ctx.score,ownedFeatIds:ctx.ownedFeatIds,canCast:ctx.canCast,proficiencies:ctx.proficiencies});
   reasons.push(...g.reasons);warnings.push(...g.warnings);
  }
@@ -130,7 +135,7 @@ function resourceCounters(feat){
  if(!feat||!Array.isArray(feat.resources))return [];
  return feat.resources.flatMap(r=>{
   const uses=String(r.uses||"");
-  const max=/^\d+$/.test(uses)?Number(uses):uses==="proficiency-bonus"?"pb":uses==="ability-modifier"?"ability-modifier":null;
+  const max=/^\d+$/.test(uses)?Number(uses):uses==="proficiency-bonus"?"pb":null;
   const rest={"long-rest":"long","short-or-long-rest":"short","short-rest":"short"}[r.recharge]||null;
   if(!max||!rest)return [];
   return [{part:r.id,label:r.name,max,rest}];
@@ -142,7 +147,7 @@ function manualResourceNotes(feat){
  return feat.resources.filter(r=>!auto.has(r.id))
   .map(r=>r.name+"：次數／回復「"+r.uses+"／"+r.recharge+"」未自動計次，請手動記錄");
 }
-const api=Object.freeze({catalog,byId,byName,isExpansionId,officialSource,isHeld,modeAllowed,modeBlockReason,sourceLabel,
+const api=Object.freeze({catalog,byId,byName,isExpansionId,modeAllowed,modeBlockReason,sourceLabel,
  pendingCheck,presumedSelection,evalGuard,eligibility,LIFE_SLOT_LEVELS,lifeSlotId,lifeFeatOptions,
  validateLifeSelections,lifeSelectionsKnown,resourceCounters,manualResourceNotes,ABILITY_ZH});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.FeatExpansion2024=api;

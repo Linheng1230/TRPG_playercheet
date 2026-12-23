@@ -1,4 +1,6 @@
-/* 擴充專長資料（2024）：費倫《Heroes of Faerûn》34 項 + Doki v9.1 第三方 26 項。
+/* 擴充專長資料（2024）：費倫《Heroes of Faerûn》34 項 + Doki v9.1 第三方 26 項 + 《奧術覺醒》Arcana Unleashed 16 項（起源 1：魔寵之友；通用 15）。
+   AU 功效為本站自撰精簡摘要，2026-12-23 依參考站四級通用專長頁（AU 區）逐項核對，魔寵之友另以公開來源（dnd2024.wikidot）交叉確認；AU 全數分類戰鬥、保留 ASI、官方模式可選。
+   WoW 魔獸世界 5 項為一般擴充專長（source=wow，註明來源），可由來源篩選單獨檢視並正常選用；無私人授權模式。
    功效為本站自撰精簡摘要（非逐字翻譯）；2026-12-20 已以公開來源逐項核對數字；原 3 項待核已於 2026-12-21 以公開來源（dnd2024.wikidot 對應頁，Pocket DM／Dungeon Mister 交叉一致）補齊解除。
    guard AST 節點：all/any/ability/level_at_least/trait/feature/proficiency；前置專長、體型、速度等無法表達者以 trait 標記並註明。
    lifeSlotAllowed 僅 Doki 生活 4 項為 true（房規生活槽、零 ASI）；費倫生活用途 4 項走官方槽並保留官方 ASI。
@@ -2307,5 +2309,1211 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  "grants": [{"kind":"skill","skill":"stealth","expertise":false}],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
+},
+{
+ "id": "arcana-unleashed/familiar-friend",
+ "n": "魔寵之友",
+ "en": "Familiar Friend",
+ "source": "arcana-unleashed",
+ "category": "origin",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 1,
+ "p": "無（起源專長）",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 1
+   }
+  ]
+ },
+ "ab": [],
+ "asiBonus": 0,
+ "d": "恆常備妥尋獲魔寵，選取時自智力、感知、魅力擇一為施法屬性；每長休一次可不耗法術位與材料成分施展，也可用法術位施展。施展尋獲魔寵時，魔寵生命值上限與目前生命值增加等於角色等級兩倍。魔寵在你 5 呎內時，你以具熟練的技能作屬性檢定具優勢，使用次數等於熟練加值，長休回復。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "find-familiar",
+   "freeCasts": 1,
+   "abilityChoice": [
+    "int",
+    "wis",
+    "cha"
+   ],
+   "note": "恆常備妥；每長休一次免法術位與材料成分"
+  }
+ ],
+ "resources": [
+  {
+   "id": "find-familiar",
+   "name": "尋獲魔寵免費施展",
+   "uses": "1",
+   "recharge": "long-rest"
+  },
+  {
+   "id": "helpful-friend",
+   "name": "魔寵協助技能檢定優勢",
+   "uses": "proficiency-bonus",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/abjuration-adept",
+ "n": "防護專家",
+ "en": "Abjuration Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環護盾術、2環次級復原術、3環防護能量、4環放逐術、5環群體療傷術（以法術位施展；多職業以最高法術位判定）。防護結界：消耗法術位施展防護學派法術時，你或 30 呎內可見生物獲得等於所耗環階兩倍的臨時生命值。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "shield",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "lesser-restoration",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "protection-from-energy",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "banishment",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "mass-cure-wounds",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/conjuration-adept",
+ "n": "咒法專家",
+ "en": "Conjuration Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環糾纏術、2環迷蹤步、3環咒喚獸群、4環任意門、5環召喚元素生物（以法術位施展；多職業以最高法術位判定）。持續咒法：維持咒法學派法術專注的體質豁免，獲得等於本專長所提升屬性調整值的加值。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "entangle",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "misty-step",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "conjure-animals",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "dimension-door",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "conjure-elemental",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/divination-adept",
+ "n": "預言專家",
+ "en": "Divination Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環偵測善惡、2環心靈尖刺、3環鷹眼術、4環預言術、5環探知（以法術位施展；多職業以最高法術位判定）。先見干預：60 呎內可見生物作 d20 檢定時，你可用反應令該檢定具優勢或劣勢（你選擇）；每長休一次，消耗法術位施展預言學派法術時亦可回復此效應。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "detect-evil-and-good",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "mind-spike",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "clairvoyance",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "divination",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "scrying",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [
+  {
+   "id": "prescient-intervention",
+   "name": "先見干預",
+   "uses": "1",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/enchantment-adept",
+ "n": "惑控專家",
+ "en": "Enchantment Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環不諧低語、2環迷惑術、3環類人定身術、4環支配野獸、5環篡改記憶（以法術位施展；多職業以最高法術位判定）。精妙附魔：消耗法術位施展惑控學派法術時，可免除言語、姿勢與材料成分，但標明價值且會消耗的材料成分除外。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "dissonant-whispers",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "enthrall",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "hold-person",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "dominate-beast",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "modify-memory",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/evocation-adept",
+ "n": "塑能專家",
+ "en": "Evocation Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環繁彩球、2環粉碎音波、3環火球術、4環濃酸球、5環力場牆（以法術位施展；多職業以最高法術位判定）。塑能強化：每回合一次，施展塑能學派法術造成傷害時，可擲至多兩枚未消耗生命骰並將總和加到該法術的一次傷害擲骰，生命骰隨後消耗。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "chromatic-orb",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "shatter",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "fireball",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "vitriolic-sphere",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "wall-of-force",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [
+  {
+   "id": "fueled-evocation",
+   "name": "消耗生命骰強化塑能傷害",
+   "uses": "每次消耗至多2枚生命骰",
+   "recharge": "hit-dice"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/illusion-adept",
+ "n": "幻術專家",
+ "en": "Illusion Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環無聲幻影、2環魅影之力、3環高等幻象、4環幻景、5環偽裝術（以法術位施展；多職業以最高法術位判定）。精通幻術：以法術位施展幻術學派法術時，可免除言語、姿勢與材料成分，但標明價值且會消耗的材料成分除外；生物以智力（調查）辨識你幻術真實本質時具劣勢。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "silent-image",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "phantasmal-force",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "major-image",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "hallucinatory-terrain",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "seeming",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/necromancy-adept",
+ "n": "死靈專家",
+ "en": "Necromancy Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環致傷術、2環衰弱射線、3環吸血鬼之觸、4環枯萎術、5環死者復活（以法術位施展；多職業以最高法術位判定）。生命操控：消耗法術位施展死靈學派法術時，可立即擲至多兩枚未消耗生命骰，恢復等於擲骰總和加所耗環階的生命值，生命骰隨後消耗。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "inflict-wounds",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "ray-of-enfeeblement",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "vampiric-touch",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "blight",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "raise-dead",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [
+  {
+   "id": "life-manipulation",
+   "name": "消耗生命骰回復生命",
+   "uses": "每次消耗至多2枚生命骰",
+   "recharge": "hit-dice"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/transmutation-adept",
+ "n": "變化專家",
+ "en": "Transmutation Adept",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。額外法術：具備對應環階法術位後，該環及以下法術恆常備妥——1環跳躍術、2環蛛行術、3環緩慢術、4環變形術、5環活化物件（以法術位施展；多職業以最高法術位判定）。魔法增幅：你的回合消耗法術位施展變化學派法術時，速度提升等於所耗環階五倍的呎數，持續至該回合結束。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "jump",
+   "slotLevel": 1,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 1 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "spider-climb",
+   "slotLevel": 2,
+   "fromLevel": 4,
+   "note": "恆常備妥（具 2 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "slow",
+   "slotLevel": 3,
+   "fromLevel": 5,
+   "note": "恆常備妥（具 3 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "polymorph",
+   "slotLevel": 4,
+   "fromLevel": 7,
+   "note": "恆常備妥（具 4 環法術位後），以法術位施展"
+  },
+  {
+   "kind": "spell",
+   "spell": "animate-objects",
+   "slotLevel": 5,
+   "fromLevel": 9,
+   "note": "恆常備妥（具 5 環法術位後），以法術位施展"
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/elemental-familiar",
+ "n": "元素魔寵",
+ "en": "Elemental Familiar",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；魔寵之友專長",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "trait",
+    "trait": "feat:arcana-unleashed/familiar-friend",
+    "note": "前置專長以 trait 標記，eligibility 模組以 ownedFeatIds 判定"
+   }
+  ]
+ },
+ "ab": [
+  "str",
+  "dex",
+  "con",
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "任選一項屬性 +1（上限 20）。施展尋獲魔寵時自酸蝕、寒冷、火焰、閃電、雷鳴擇一注入元素能量，持續至再次施展尋獲魔寵：魔寵對所選傷害具抗性。你可用附贈動作命令 120 呎內魔寵以反應釋放能量脈衝，魔寵 5 呎光環內所有生物作敏捷豁免（DC＝8＋尋獲魔寵施法屬性調整值＋熟練加值），失敗受 2d4 所選類型傷害，中型或更小者並陷入伏地。",
+ "grants": [
+  {
+   "kind": "choice",
+   "of": "familiar-element",
+   "options": [
+    "acid",
+    "cold",
+    "fire",
+    "lightning",
+    "thunder"
+   ],
+   "count": 1
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/otherworldly-familiar",
+ "n": "異界魔寵",
+ "en": "Otherworldly Familiar",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；魔寵之友專長",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "trait",
+    "trait": "feat:arcana-unleashed/familiar-friend",
+    "note": "前置專長以 trait 標記，eligibility 模組以 ownedFeatIds 判定"
+   }
+  ]
+ },
+ "ab": [
+  "str",
+  "dex",
+  "con",
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "任選一項屬性 +1（上限 20）。施展尋獲魔寵時可賦予魔寵異界之力，持續至再次施展尋獲魔寵：自黯蝕、毒素、心靈、光耀、雷鳴擇一，魔寵對所選傷害具抗性；魔寵可穿越其他生物與物件如同困難地形，回合結束時若在物件內，移至先前最後一個未佔據空間。",
+ "grants": [
+  {
+   "kind": "choice",
+   "of": "familiar-energy-resistance",
+   "options": [
+    "necrotic",
+    "poison",
+    "psychic",
+    "radiant",
+    "thunder"
+   ],
+   "count": 1
+  }
+ ],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/magic-connoisseur",
+ "n": "魔法行家",
+ "en": "Magic Connoisseur",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；法術新手專長",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "trait",
+    "trait": "feat:magic-initiate",
+    "note": "前置專長以 trait 標記，eligibility 模組以 ownedFeatIds 判定"
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。自你為法術新手所選法術列表擇一環與二環法術各一道，恆常備妥；每長休各可不耗法術位施展一次，也可用相應環階法術位施展，施法屬性同法術新手所選。升級時可將其中一道換成同列表同環階法術。所選法術請手動記錄。",
+ "grants": [
+  {
+   "kind": "choice",
+   "of": "magic-connoisseur-spells",
+   "options": "magic-initiate-list-1st-and-2nd",
+   "count": 2
+  }
+ ],
+ "resources": [
+  {
+   "id": "magic-connoisseur-free-casts",
+   "name": "魔法行家免費施展（兩道各一次）",
+   "uses": "1",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/soothing-familiar",
+ "n": "療癒魔寵",
+ "en": "Soothing Familiar",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；魔寵之友專長",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "trait",
+    "trait": "feat:arcana-unleashed/familiar-friend",
+    "note": "前置專長以 trait 標記，eligibility 模組以 ownedFeatIds 判定"
+   }
+  ]
+ },
+ "ab": [
+  "str",
+  "dex",
+  "con",
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "任選一項屬性 +1（上限 20）。魔寵在你 120 呎內時散發 5 呎正能量光環；光環內盟友擲骰決定恢復生命值時，擲出的 1 或 2 可視為 3。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/spell-resistant",
+ "n": "法術抗性",
+ "en": "Spell Resistant",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   }
+  ]
+ },
+ "ab": [
+  "dex",
+  "con"
+ ],
+ "asiBonus": 1,
+ "d": "敏捷或體質 +1（上限 20）。取得時自黯蝕、心靈、光耀、雷鳴擇一獲得抗性。對抗法術或魔法效果的豁免失敗時，可擲 1d6 加到豁免總和，可能改為成功；使用次數等於熟練加值，長休回復。",
+ "grants": [
+  {
+   "kind": "choice",
+   "of": "resistance",
+   "options": [
+    "necrotic",
+    "psychic",
+    "radiant",
+    "thunder"
+   ],
+   "count": 1
+  }
+ ],
+ "resources": [
+  {
+   "id": "magic-resistant",
+   "name": "法術豁免加 1d6",
+   "uses": "proficiency-bonus",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/spell-subterfuge",
+ "n": "法術詭計",
+ "en": "Spell Subterfuge",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；施法或契約魔法特性",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "any",
+    "children": [
+     {
+      "type": "feature",
+      "feature": "spellcasting"
+     },
+     {
+      "type": "feature",
+      "feature": "pact-magic"
+     }
+    ]
+   }
+  ]
+ },
+ "ab": [
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "智力／感知／魅力 +1（上限 20）。隱蔽法術：以法術位施展施法時間為動作的法術後，可用附贈動作同時執行疾行與躲藏，使用次數等於本專長所提升屬性調整值，長休回復。潛行施法：處於躲藏賦予的隱形狀態時，施展具言語成分法術或作法術攻擊，只要回合結束時在四分之三或完全掩護後，隱形不因此解除。",
+ "grants": [],
+ "resources": [
+  {
+   "id": "shrouding-spells",
+   "name": "隱蔽法術（疾行＋躲藏）",
+   "uses": "本專長所提升屬性調整值",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+{
+ "id": "arcana-unleashed/warlike-familiar",
+ "n": "戰爭魔寵",
+ "en": "Warlike Familiar",
+ "source": "arcana-unleashed",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；魔寵之友專長",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "trait",
+    "trait": "feat:arcana-unleashed/familiar-friend",
+    "note": "前置專長以 trait 標記，eligibility 模組以 ownedFeatIds 判定"
+   }
+  ]
+ },
+ "ab": [
+  "str",
+  "dex",
+  "con",
+  "int",
+  "wis",
+  "cha"
+ ],
+ "asiBonus": 1,
+ "d": "任選一項屬性 +1（上限 20）。恆常備妥戰鬥魔寵（奧術覺醒法術），每長休一次可不耗法術位施展，也可用相應環階法術位施展，施法屬性同魔寵之友所選。攔截攻擊：魔寵 5 呎內生物被攻擊檢定命中時，魔寵可用反應令該生物 AC 獲得等於你熟練加值的加值，可能使攻擊落空。",
+ "grants": [
+  {
+   "kind": "spell",
+   "spell": "battle-familiar",
+   "freeCasts": 1,
+   "note": "恆常備妥；每長休一次免法術位；法術庫未收錄，手動記錄"
+  }
+ ],
+ "resources": [
+  {
+   "id": "battle-familiar",
+   "name": "戰鬥魔寵免費施展",
+   "uses": "1",
+   "recharge": "long-rest"
+  }
+ ],
+ "sourceLabel": "Arcana Unleashed《奧術覺醒》"
+},
+/* WoW 魔獸世界擴充專長 5 項：一般擴充內容，註明來源，可正常選用（來源篩選可單獨檢視）。 */
+{
+ "id": "wow/fingers-of-frost",
+ "n": "冰霜之指",
+ "en": "Fingers of Frost",
+ "source": "wow",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   }
+  ]
+ },
+ "ab": [
+  "int"
+ ],
+ "asiBonus": 1,
+ "d": "智力 +1（上限 20）。寒冰精通：你施展的法術無視寒冷傷害抗性。凍瘡：對束縛狀態生物造成寒冷傷害時，額外造成等於熟練加值枚 d4 總和的寒冷傷害。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "WoW 魔獸世界（擴充）"
+},
+{
+ "id": "wow/fists-of-fury",
+ "n": "怒火連拳",
+ "en": "Fists of Fury",
+ "source": "wow",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；敏捷與感知13+",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "ability",
+    "ability": "dex",
+    "min": 13
+   },
+   {
+    "type": "ability",
+    "ability": "wis",
+    "min": 13
+   }
+  ]
+ },
+ "ab": [
+  "dex",
+  "wis"
+ ],
+ "asiBonus": 1,
+ "d": "敏捷或感知 +1（上限 20）。精準打擊：徒手打擊或輕型武器攻擊擲傷害骰時，擲出的 1 可視為 2。連擊：以徒手打擊傷害生物時，若本回合此前曾以近戰攻擊命中該生物，本次傷害擲骰 +1（每次命中皆可）。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "WoW 魔獸世界（擴充）"
+},
+{
+ "id": "wow/hot-streak",
+ "n": "焦炎之痕",
+ "en": "Hot Streak",
+ "source": "wow",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   }
+  ]
+ },
+ "ab": [
+  "int"
+ ],
+ "asiBonus": 1,
+ "d": "智力 +1（上限 20）。火焰精通：你施展的法術無視火焰傷害抗性。點燃：以法術對生物造成火焰傷害時，目標開始燃燒；對已燃燒生物再造成火焰傷害時，燃燒傷害增加 1d4。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "WoW 魔獸世界（擴充）"
+},
+{
+ "id": "wow/elusive-brawler",
+ "n": "飄渺絕學",
+ "en": "Elusive Brawler",
+ "source": "wow",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上；敏捷與感知13+",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   },
+   {
+    "type": "ability",
+    "ability": "dex",
+    "min": 13
+   },
+   {
+    "type": "ability",
+    "ability": "wis",
+    "min": 13
+   }
+  ]
+ },
+ "ab": [
+  "dex",
+  "wis"
+ ],
+ "asiBonus": 1,
+ "d": "敏捷或感知 +1（上限 20）。敏銳閃避：受到傷害時，你可用反應執行閃避動作。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "WoW 魔獸世界（擴充）"
+},
+{
+ "id": "wow/clearcasting",
+ "n": "清晰施法",
+ "en": "Clearcasting",
+ "source": "wow",
+ "category": "general",
+ "purpose": "combat",
+ "lifeSlotAllowed": false,
+ "minLevel": 4,
+ "p": "4級以上",
+ "guard": {
+  "type": "all",
+  "children": [
+   {
+    "type": "level_at_least",
+    "level": 4
+   }
+  ]
+ },
+ "ab": [
+  "int"
+ ],
+ "asiBonus": 1,
+ "d": "智力 +1（上限 20）。清晰施法：以法術攻擊檢定造成重擊時，你可用反應施展施法時間為動作的戲法。力場精通：你施展法術造成力場傷害擲傷害骰時，擲出的 1 可視為 2。",
+ "grants": [],
+ "resources": [],
+ "sourceLabel": "WoW 魔獸世界（擴充）"
 }
 ]);

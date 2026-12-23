@@ -43,8 +43,8 @@ const url=process.env.QA_URL||"http://127.0.0.1:18887/index.html";
    return {counts,unchanged2014,failures:failures.slice(0,30),failureCount:failures.length};
   });
   console.log("FULL_391_2024_TOOLTIP_PARITY",JSON.stringify(r));
-  assert.equal(r.counts.total,391);
-  assert.equal(r.counts.rendered,391);
+  assert.equal(r.counts.total,443); // PHB 391 + expansion 52
+  assert.equal(r.counts.rendered,443);
   assert.equal(r.failureCount,0,"Full rule DOM parity/condition coverage");
   assert(r.unchanged2014&&r.counts.conditionMarked>30&&r.counts.otherSemantic>200);
   assert.equal(errors.length,0,errors.join("; "));

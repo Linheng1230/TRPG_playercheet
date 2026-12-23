@@ -4,7 +4,7 @@ global.window = globalThis;
 require('../assets/data/feat-expansion-2024-catalog.js');
 const X = require('../assets/feat-expansion-2024.js');
 const F = X.catalog();
-assert.equal(F.length, 60);
+assert.equal(F.length, 81);
 const byEn = en => F.find(f => f.en === en);
 
 // 模式隔離：費倫官方+房規；Doki 僅房規；hold 皆不可
@@ -27,11 +27,11 @@ for(const en of ["Immovable","Mounted Defense","Fishy Mutation","Graceful"]){
 }
 for(const en of ["Linguist","Vehicle Training","Adept Chef","Merchant","Trained Blacksmith","Trained Enchanter","Efficient Enchanting"])assert.equal(byEn(en),undefined,en);
 assert.equal(X.modeAllowed(byEn('Cold Caster'), { ruleset: '2014', house: true }), false);
-// WoW uses its own authorized provider. A 2024 base ruleset is not permission
-// to acquire Faerun or Doki additions on a WoW character.
+// WoW rules option separately enabled: only WoW-source expansion feats grant
+// effects there; WoW feats are also selectable as general expansion content.
 for(const f of F){
- assert.equal(X.modeAllowed(f,{ruleset:"2024",house:false,wow:true}),false,f.id);
- assert.match(X.modeBlockReason(f,{ruleset:"2024",house:false,wow:true}),/WoW/);
+ assert.equal(X.modeAllowed(f,{ruleset:"2024",house:false,wow:true}),f.source==="wow"&&!f.hold&&!f.presumed,f.id);
+ if(f.source!=="wow")assert.match(X.modeBlockReason(f,{ruleset:"2024",house:false,wow:true}),/WoW/);
 }
 
 
@@ -110,4 +110,35 @@ assert.deepEqual(byEn('Graceful').grants.filter(g=>g.kind==='skill'),
   [{kind:'skill',skill:'stealth',expertise:false}]);
 
 
-console.log('OK feat-expansion integration (module): 60 筆, 模式/guard/生活槽/資源');
+// 奧術覺醒：官方模式可選、戰鬥分類保留 ASI、魔寵前置鏈
+for (const en of ['Familiar Friend','Abjuration Adept','Warlike Familiar','Spell Resistant']) {
+  assert.equal(X.modeAllowed(byEn(en), { house: false }), true, en + ' 官方可選');
+  assert.equal(byEn(en).purpose, 'combat', en);
+}
+assert.equal(byEn('Familiar Friend').category, 'origin');
+assert.equal(X.eligibility(byEn('Warlike Familiar'), ctx()).ok, false, '無魔寵之友不可選戰爭魔寵');
+assert.match(X.eligibility(byEn('Warlike Familiar'), ctx()).reasons.join(), /魔寵之友/);
+assert.equal(X.eligibility(byEn('Warlike Familiar'),
+  ctx({ ownedFeatIds: new Set(['arcana-unleashed/familiar-friend']) })).ok, true);
+assert.equal(X.eligibility(byEn('Magic Connoisseur'), ctx()).ok, false);
+assert.match(X.eligibility(byEn('Magic Connoisseur'), ctx()).reasons.join(), /法術新手/);
+assert.equal(X.eligibility(byEn('Magic Connoisseur'),
+  ctx({ ownedFeatIds: new Set(['magic-initiate']) })).ok, true);
+assert.equal(X.eligibility(byEn('Abjuration Adept'), ctx({ canCast: false })).ok, false, '學派專家需施法特性');
+assert.equal(X.eligibility(byEn('Abjuration Adept'), ctx()).ok, true);
+assert.match(X.sourceLabel(byEn('Abjuration Adept')), /奧術覺醒/);
+assert.deepEqual(X.resourceCounters(byEn('Spell Resistant')),
+  [{ part: 'magic-resistant', label: '法術豁免加 1d6', max: 'pb', rest: 'long' }]);
+// WoW 擴充專長：在 catalog、註明來源、正常可選（無私人授權模式）
+assert.equal(X.wowPending, undefined);
+const wowFeats = F.filter(f => f.source === 'wow');
+assert.equal(wowFeats.length, 5);
+for (const f of wowFeats) {
+  assert.equal(X.byId(f.id), f, f.id);
+  assert.equal(X.modeAllowed(f, { house: true }), true, f.id);
+  assert.equal(X.modeAllowed(f, { house: false }), true, f.id);
+  assert.equal(X.modeAllowed(f, { wow: true }), true, f.id);
+  assert.equal(X.modeBlockReason(f, { house: true }), '', f.id);
+  assert.match(X.sourceLabel(f), /WoW/);
+}
+console.log('OK feat-expansion integration (module): 81 筆（含WoW擴充5）, 模式/guard/生活槽/資源');

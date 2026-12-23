@@ -34,7 +34,7 @@ for(const width of [1440,390,320]){
  await page.locator('[data-gfeat-edition="house"]').click();
  assert.equal(await page.locator('tr[data-house-feat-id]').count(),104); // 130-26 approved Doki moved to main catalog
  assert.equal(await page.locator('[data-house-thirdparty] [data-feat-import]').count(),0,"unapproved source not selectable");
- assert.equal(await page.locator('tr[data-gfeat-id] [data-feat-import]').count(),69+(await page.evaluate(()=>SPELLS.some(sp=>sp.identifier==="exp-au-battle-familiar"&&sp.lv===2&&sp.source==="AU"))?1:0),"official feats importable inside house"); // PHB 42 + Faerun 13 + AU 14 or 15 with native spell
+ assert.equal(await page.locator('tr[data-gfeat-id] [data-feat-import]').count(),70,"official feats importable inside house"); // PHB 42 + Faerun general 13 + AU general 15
  const altered=await page.locator('[data-gfeat-id="observant"] td:nth-child(4)').innerText();
  assert(!altered.includes("智力或感知+1"),"house life feat must not promise +1");
  assert(altered.includes("察覺"),"house life feat must retain actual non-ASI benefits");
@@ -61,7 +61,7 @@ for(const width of [1440,390,320]){
  await page.locator('[data-gf-ability="str"]').click();
  assert.deepEqual(await page.evaluate(()=>[...gfeatRefFilter.abilities]),["dex"]);
  await page.locator('[data-gf-ability="all"]').click();
- assert.equal(await page.locator('tr[data-gfeat-id]').count(),152); // PHB 65 + expansion 60 + AU/RHW 27
+ assert.equal(await page.locator('tr[data-gfeat-id]').count(),157); // PHB 65 + expansion 81（含WoW5）
  // Actual house-side import and effect calculation.
  const baseline=await page.evaluate(()=>finalScore("int"));
  await page.locator('[data-gfeat-id="observant"] [data-feat-import]').click();
@@ -195,7 +195,7 @@ for(const width of [1440,390,320]){
  assert.equal(expanded.card.length,2);
  assert(expanded.card.every(x=>!x.includes("+1")&&x.includes("不提供屬性加值")));
  assert.match(expanded.lang,/理解任何語言/);
- assert.deepEqual(effects.choices,["au-2026/spell-subterfuge","frhof-2025/enclave-magic","inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]); // + Faerun and AU life general with effect-ability choice
+ assert.deepEqual(effects.choices,["frhof-2025/enclave-magic","inspiring-leader","poisoner","ritual-caster","shadow-touched","telepathic"]); // + Faerun life general with casting-ability choice
  await page.evaluate(()=>{S.boon="";S.boonAb="";S.asi={};});
  await page.evaluate(()=>{S.level=19;S.classLevels={"邪術師":19};renderLevel()});
  await page.locator("#boonInput").selectOption(await page.evaluate(()=>BOONS.find(x=>x.id==="boon-of-skill").n));
