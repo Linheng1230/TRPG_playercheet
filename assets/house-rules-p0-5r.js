@@ -640,9 +640,13 @@ const nativeShopGear52=Object.freeze([
  ["basic-poison","普通毒藥","Basic Poison","mkt:普通毒藥","毒藥工具",100,"GP","alchemy","非魔法冒險用品；成品登記一瓶，遊戲內使用及效果由 GM 依原規則處理。"]
 ]);
 const coinToGp52=Object.freeze({GP:1,SP:10,CP:100});
+// SRD 5.2.1 p103 scribing fees; these exact named spells have no Material component.
+// The ten generic tier references remain lookup-only for unsupported spells.
+const scribeNoMaterial52=Object.freeze([["fire-bolt","火焰箭","Fire Bolt",0,8,15,"common",132],["magic-missile","魔法飛彈","Magic Missile",1,8,25,"common",146],["misty-step","迷蹤步","Misty Step",2,24,100,"uncommon",150],["counterspell","法術反制","Counterspell",3,40,150,"uncommon",120],["dimension-door","任意門","Dimension Door",4,80,1000,"rare",123],["telekinesis","心靈遙控","Telekinesis",5,200,1500,"rare",167],["heal","醫療術","Heal",6,320,10000,"veryRare",139],["teleport","傳送術","Teleport",7,400,12500,"veryRare",168],["power-word-stun","律令震懾","Power Word Stun",8,480,15000,"veryRare",154],["power-word-kill","律令死亡","Power Word Kill",9,960,50000,"legendary",154]]);
 const professionOfficialMaterials=Object.freeze([
  Object.freeze({id:"srd52.raw-materials.healing-potion",name:"治療藥水原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef}),
  Object.freeze({id:"srd52.raw-materials.antitoxin",name:"解毒劑原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef}),
+ ...scribeNoMaterial52.map(([slug,name,,, ,cost,rarity])=>Object.freeze({id:"srd52.scribe-fee."+slug,name:"抄寫費用："+name+"（"+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認已另行支出本法術卷軸抄寫費用；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...officialUtilityGear52.map(([slug,name,,,,,,price=2,coin="GP"])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+price/2+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:price/({GP:2,SP:20,CP:200}[coin]),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeShopGear52.map(([slug,name,,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,,,,price])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
@@ -674,8 +678,9 @@ const professionOfficialMaterials=Object.freeze([
  ])
 ]);
 const professionOfficialRecipes=Object.freeze([
- Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",english:"Potion of Healing",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"以附贈動作飲用，恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[0].id,quantity:1})]),sourceRef:officialCraftRef}),
- Object.freeze({id:"srd52.antitoxin",name:"解毒劑",english:"Antitoxin",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:40,output:Object.freeze({kind:"custom",name:"解毒劑",quantity:1,weightLb:0,notes:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。"}),effect:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢",tools:Object.freeze(["草藥工具","釀酒工具"]),ingredients:Object.freeze([Object.freeze({id:professionOfficialMaterials[1].id,quantity:1})]),sourceRef:officialCraftRef}),
+ Object.freeze({id:"srd52.potion-of-healing",name:"治療藥水",english:"Potion of Healing",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8,output:Object.freeze({kind:"magic",id:"potion-of-healing|xdmg",name:"治療藥水",quantity:1}),effect:"以附贈動作飲用，恢復 2d4＋2 點生命值",tools:Object.freeze(["草藥工具"]),ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.healing-potion",quantity:1})]),sourceRef:officialCraftRef}),
+ Object.freeze({id:"srd52.antitoxin",name:"解毒劑",english:"Antitoxin",category:"藥水與藥劑",profession:"alchemy",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:40,output:Object.freeze({kind:"custom",name:"解毒劑",quantity:1,weightLb:0,notes:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢。"}),effect:"以附贈動作飲用；接下來 1 小時，避免或結束中毒狀態的豁免具有優勢",tools:Object.freeze(["草藥工具","釀酒工具"]),ingredients:Object.freeze([Object.freeze({id:"srd52.raw-materials.antitoxin",quantity:1})]),sourceRef:officialCraftRef}),
+ ...scribeNoMaterial52.map(([slug,name,english,rank,hours,cost,rarity,page])=>Object.freeze({id:"srd52.scribe."+slug,name:name+"卷軸",english:"Spell Scroll: "+english,category:"法術卷軸",profession:"enchanting",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours,skills:Object.freeze(["奧秘"]),tools:Object.freeze(["書法工具"]),requiredPreparedSpell:slug,output:Object.freeze({kind:"magic",id:rank===0?"spell-scroll-cantrip|xdmg":"spell-scroll-level-"+rank+"|xdmg",name:name+"卷軸",quantity:1,scribe:Object.freeze({spellId:slug,spell:name,rank})}),effect:"僅此指定無材料成分法術；每天須實際已習得戲法或準備環階法術。熟練奧秘或書法工具即可；另行支付抄寫費用 "+cost+" GP。成品記錄抄寫者的法術 DC、攻擊加值與等級，不消耗法術位或自動施法。法術原文 SRD p."+page+"。",ingredients:Object.freeze([Object.freeze({id:"srd52.scribe-fee."+slug,quantity:1})]),sourceRef:officialCraftRef})),
  ...officialUtilityGear52.map(([slug,name,english,profession,tool,weightLb,effect,price=2,coin="GP"])=>Object.freeze({id:"srd52."+slug,name,english,category:slug.startsWith("barding-")?"防具":"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/({GP:10,SP:100,CP:1000}[coin])),output:Object.freeze({kind:"custom",name,quantity:1,weightLb,notes:effect}),effect,tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialEquipmentCraftRef52(slug)})),
  ...nativeShopGear52.map(([slug,name,english,itemId,tool,price,coin,profession,effect,showUseInShop])=>Object.freeze({id:"srd52."+slug,name,english,category:"冒險用品",profession,rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/coinToGp52[coin]/10),output:Object.freeze({kind:"equipment",id:itemId,name,quantity:1}),effect,...(showUseInShop?{showUseInShop:true}:{}),tools:Object.freeze([tool].flat()),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
  ...nativeArmor52.map(([slug,name,english,canonical,tool,price])=>Object.freeze({id:"srd52."+slug,name,english,category:"防具",profession:"smithing",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",hours:8*Math.ceil(price/10),output:Object.freeze({kind:"equipment",id:"a:"+canonical,name,quantity:1}),effect:"成品加入原有裝備欄；穿戴後依角色原護甲計算規則更新 AC。",tools:Object.freeze([tool]),ingredients:Object.freeze([Object.freeze({id:utilityMaterialId52(slug),quantity:1})]),sourceRef:officialCraftRef})),
@@ -995,7 +1000,7 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
 function professionPreparedSpellIds(recipe){
  return [...new Set([...(recipe?.requiredPreparedSpell?[recipe.requiredPreparedSpell]:[]),...(recipe?.requiredPreparedSpells||[])])];
 }
-function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,skillProficiencies,toolProficiencies,heldTools,gmConfirmed,timeConfirmed,completedHours,preparedSpellIds,preparedDaysConfirmed,gmTool,gmVariant}={}){
+function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBonus,gear,recipeId,skillProficiencies,toolProficiencies,heldTools,gmConfirmed,timeConfirmed,completedHours,preparedSpellIds,preparedDaysConfirmed,gmTool,gmVariant,scribeStats}={}){
  const fail=reason=>({ok:false,reason});
  if(!validateProfessionGear(gear)||!gear)return fail("invalid-gear");
  const catalog=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionRecipes,materials:professionMaterials});
@@ -1003,10 +1008,14 @@ function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBo
  if(!recipe)return fail("recipe-locked");
  const output=canonicalRecipe(recipe.id)?.output;
  if(!output||!["magic","custom","equipment"].includes(output.kind)||(["magic","equipment"].includes(output.kind)&&typeof output.id!=="string")||(output.kind==="custom"&&typeof output.name!=="string")||output.quantity!==1)return fail("output-not-supported");
- if(recipe.skills.length&&(!Array.isArray(skillProficiencies)||!recipe.skills.every(x=>skillProficiencies.includes(x))))return fail("skill-required");
+ if(output.scribe){
+  const qualified=Array.isArray(skillProficiencies)&&skillProficiencies.includes("奧秘")||Array.isArray(toolProficiencies)&&toolProficiencies.includes("書法工具");
+  if(!qualified)return fail("scribe-proficiency-required");
+  if(!scribeStats||scribeStats.spellId!==output.scribe.spellId||scribeStats.casterLevel!==totalLevel||!Number.isSafeInteger(totalLevel)||totalLevel<1||totalLevel>20||!Number.isSafeInteger(scribeStats.dc)||scribeStats.dc<1||scribeStats.dc>40||!Number.isSafeInteger(scribeStats.attack)||scribeStats.attack< -10||scribeStats.attack>40)return fail("scribe-profile-required");
+ }else if(recipe.skills.length&&(!Array.isArray(skillProficiencies)||!recipe.skills.every(x=>skillProficiencies.includes(x))))return fail("skill-required");
  if(recipe.requiresGMTool&&!recipe.tools.includes(gmTool))return fail("gm-tool-required");
  if(recipe.requiresGMVariant&&gmVariant!==output.id)return fail("gm-variant-required");
- if(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t)))return fail("tool-required");
+ if(!output.scribe&&(!Array.isArray(toolProficiencies)||!Array.isArray(heldTools)||!recipe.tools.some(t=>toolProficiencies.includes(t)&&heldTools.includes(t))))return fail("tool-required");
  if(recipe.requiresGMTool&&(!toolProficiencies.includes(gmTool)||!heldTools.includes(gmTool)))return fail("tool-required");
  if(professionRecipeMissing(gear,recipe).length)return fail("materials-required");
  const requiredSpells=professionPreparedSpellIds(recipe);
@@ -1016,7 +1025,7 @@ function planProfessionCraft({ruleset,profile,selection,totalLevel,proficiencyBo
  if(requiredSpells.length&&preparedDaysConfirmed!==true)return fail("prepared-days-confirmation-required");
  let next=gear;
  for(const input of recipe.ingredients){next=adjustProfessionMaterial(next,input.id,-input.quantity);if(!next)return fail("materials-required")}
- return {ok:true,gear:next,outputId:output.id||null,quantity:output.quantity,output:{...output},mode:recipe.mode};
+ return {ok:true,gear:next,outputId:output.id||null,quantity:output.quantity,output:{...output,...(output.scribe?{scribe:{...output.scribe,casterLevel:scribeStats.casterLevel,dc:scribeStats.dc,attack:scribeStats.attack}}:{})},mode:recipe.mode};
 }
 function planProfessionTrialCraft(args){
  if(canonicalRecipe(args?.recipeId)?.mode!=="trial")return {ok:false,reason:"recipe-locked"};
