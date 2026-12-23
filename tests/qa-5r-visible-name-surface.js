@@ -1,6 +1,7 @@
 const {chromium}=require("playwright"),assert=require("assert");
 const expectedExpansion=require("./fixtures/expected-expansion-subclass-sources-2024.json").subclasses;
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+const expectedFRBackgrounds=["瓊達森自由傭兵", "死魔法區居民", "拜龍教徒", "翡翠結社照護者", "焰拳傭兵", "巨靈觸碰者", "豎琴手", "冰釣者", "鐵手套騎士", "領主聯盟封臣", "月井朝聖者", "穆霍蘭德盜墓者", "迷鎖守護者", "紫龍侍從", "萊瑟曼流浪者", "影主流亡者", "咒火入門者", "散塔林傭兵"];
 (async()=>{
  const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];p.on("pageerror",e=>errors.push(String(e)));
@@ -23,7 +24,8 @@ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  },expectedExpansion);
  assert.deepEqual(errors,[]);
  assert(same(out.visible.classes,out.visible.wantClasses),"class cards not canonical");
- assert(same(out.visible.backgrounds,out.visible.wantBackgrounds),"background cards not canonical");
+ assert.equal(out.visible.wantBackgrounds.length,16,"exact PHB core identities");
+ assert(same(out.visible.backgrounds,out.visible.wantBackgrounds.concat(expectedFRBackgrounds)),"background cards not canonical: exact 16 core + 18 reviewed FRHoF");
  assert(same(out.visible.species,out.visible.wantSpecies),"species cards not canonical");
  assert.equal(out.visible.wantSubclasses.length,70,"exact 48 core + 22 reviewed expansion identities");
  assert(same(out.visible.subclasses,out.visible.wantSubclasses),"subclass cards not canonical: "+JSON.stringify(out.visible.subclasses.filter(x=>!out.visible.wantSubclasses.includes(x))));

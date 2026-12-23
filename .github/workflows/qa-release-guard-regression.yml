@@ -1,0 +1,48 @@
+name: QA Release Guard Regression
+on:
+  pull_request:
+    paths:
+      - tests/qa-release-gate-chain.cjs
+      - tests/qa-5r-visible-name-surface.js
+      - tests/qa-srd-m-scribe-craft-browser.cjs
+      - tests/qa-srd-priced-scribe-craft-browser.cjs
+      - .github/workflows/qa-release-guard-regression.yml
+permissions:
+  contents: read
+jobs:
+  visible-names:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+      - run: npx playwright install --only-shell chromium
+      - run: |
+          python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-http.log 2>&1 &
+          sleep 2
+          node tests/qa-bg-species-expansion-2024.cjs
+          node tests/qa-5r-visible-name-surface.js
+  scroll-crafting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [qa-srd-m-scribe-craft-browser.cjs, qa-srd-priced-scribe-craft-browser.cjs]
+        width: ['390', '1440']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+      - run: npx playwright install --only-shell chromium
+      - name: Run exact release-guard shard with its existing 300s budget
+        env:
+          QA_CRAFT_WIDTH: ${{ matrix.width }}
+          QA_CRAFT_FILE: ${{ matrix.file }}
+        run: |
+          node -e 'const {spawnSync}=require("node:child_process");const file=process.env.QA_CRAFT_FILE;const width=process.env.QA_CRAFT_WIDTH;const entries=require("./tests/qa-release-gate-chain.cjs").GROUPS.browser.filter(x=>typeof x==="object"&&x.file===file&&x.env.QA_CRAFT_WIDTH===width);if(entries.length!==1)process.exit(2);const r=spawnSync(process.execPath,["tests/"+file],{stdio:"inherit",env:process.env,timeout:300000});if(r.error)console.error(r.error);process.exit(r.status===0?0:1)'
