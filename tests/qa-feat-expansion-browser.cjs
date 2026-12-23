@@ -35,7 +35,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
       out.frhof = document.querySelectorAll('tr[data-expansion-feat]').length;
       gfeatRefFilter.source = 'au'; renderRef();
       out.au = document.querySelectorAll('tr[data-expansion-feat]').length;
-      out.auSource = document.querySelector('[data-gfeat-id="arcana-unleashed/abjuration-adept"] [data-feat-source]')?.textContent || '';
+      out.auSource = document.querySelector('[data-gfeat-id="au-2026/abjuration-adept"] [data-feat-source]')?.textContent || '';
       gfeatRefFilter.source = 'wow'; renderRef();
       out.wow = document.querySelectorAll('tr[data-expansion-feat]').length;
       out.wowPending = document.querySelectorAll('[data-wow-pending]').length;
@@ -76,15 +76,17 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
       au: window.GlobalSearch5R.results('防護專家').map(x => x.id),
       familiar: window.GlobalSearch5R.results('魔寵之友').map(x => x.id),
       wow: window.GlobalSearch5R.results('冰霜之指').map(x => x.id),
-      abilityAu: abilityRefRows().filter(r => r.id === 'arcana-unleashed/warlike-familiar').length,
+      abilityAu: abilityRefRows().filter(r => r.id === 'au-2026/warlike-familiar').length,
+      legacyAu: ['abjuration-adept','warlike-familiar','familiar-friend'].map(slug => ({byId:window.FeatExpansion2024.byId('arcana-unleashed/'+slug)?.id, saved:featId5R('arcana-unleashed/'+slug)})),
       abilityWow: abilityRefRows().filter(r => r.id === 'wow/fingers-of-frost').length,
     }));
     assert.ok(search.zh.includes('frhof-2025/cold-caster'), JSON.stringify(search));
     assert.ok(search.en.includes('third-party/doki-v9.1/fisherman'), JSON.stringify(search));
-    assert.ok(search.au.includes('arcana-unleashed/abjuration-adept'), JSON.stringify(search));
-    assert.ok(search.familiar.includes('arcana-unleashed/familiar-friend'), JSON.stringify(search));
+    assert.ok(search.au.includes('au-2026/abjuration-adept'), JSON.stringify(search));
+    assert.ok(search.familiar.includes('au-2026/familiar-friend'), JSON.stringify(search));
     assert.ok(search.wow.includes('wow/fingers-of-frost'), JSON.stringify(search));
-    assert.equal(search.abilityAu, 1); assert.equal(search.abilityWow, 1);
+    assert.equal(search.abilityAu, 1);
+    assert.deepEqual(search.legacyAu,['abjuration-adept','warlike-familiar','familiar-friend'].map(slug=>({byId:'au-2026/'+slug,saved:'au-2026/'+slug}))); assert.equal(search.abilityWow, 1);
 
     // 角色案例：起源（紫龍新兵技能）+ 一般（寒霜 ASI/法術）+ 資格反向 + 模式隔離
     const official = await page.evaluate(() => {
