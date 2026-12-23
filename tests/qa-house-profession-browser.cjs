@@ -76,9 +76,9 @@ console.log("PASS needs deduplication, locked exclusion, read-only and same-tool
 const oMat=h.professionOfficialMaterials[0].id,oRecipe=h.professionOfficialRecipes[0].id;
 assert.notEqual(oRecipe,r1);assert.equal(h.professionOfficialRecipes[0].hours,8);assert.equal(h.professionOfficialRecipes[0].mode,"official");
 const generalCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials});
-assert.equal(h.professionOfficialRecipes.length,508);
+assert.equal(h.professionOfficialRecipes.length,511);
 assert.deepEqual(generalCatalog.recipes.map(x=>x.id),h.professionOfficialRecipes.map(x=>x.id));
-assert.equal(generalCatalog.materials.length,535);assert.equal(h.professionOfficialReferenceRecipes.length,519);
+assert.equal(generalCatalog.materials.length,538);assert.equal(h.professionOfficialReferenceRecipes.length,521);
 assert(generalCatalog.recipes.every(x=>x.mode==="official"));assert(generalCatalog.recipes.some(x=>x.id===oRecipe)&&generalCatalog.recipes.some(x=>x.id==="srd52.antitoxin"));
 const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
 assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
@@ -145,7 +145,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#enableHouseP0").click();
   await page.locator("#houseProfessionChooser").waitFor({state:"visible"});
   await page.locator("#hpCatalogOpen5R").click();
-  assert.equal(await page.locator("[data-hpc-recipe]").count(),128,"initial-tier official recipes visible before profession choice");assert.equal(await page.locator("[data-official-craft-recipe]").count(),128);assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial locked before profession choice");
+  assert.equal(await page.locator("[data-hpc-recipe]").count(),131,"initial-tier official recipes visible before profession choice");assert.equal(await page.locator("[data-official-craft-recipe]").count(),131);assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial locked before profession choice");
   await page.locator('[data-hpc-view="materials"]').click();assert(await page.locator("[data-hpc-material]").count()>=60,"mass material catalog");await page.locator("#hpcMaterialTier5R").selectOption("initial");assert(await page.locator("[data-hpc-material]").count()>=20);await page.locator("#hpcMaterialTier5R").selectOption("advanced");assert(await page.locator("[data-hpc-material]").count()>=5);await page.locator("#hpcMaterialTier5R").selectOption("unknown");assert.equal(await page.locator("[data-hpc-material]").count(),1);await page.locator("#hpcMaterialTier5R").selectOption("all");assert(await page.locator("[data-hpc-recipe-link]").count()>=2,"official recipes linked before unlock");assert.match(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水原料（價值 25 GP）/);
   await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
@@ -437,7 +437,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();go(2);update()});
   assert(!(await page.locator("#houseProfessionChooser").isVisible()));
   assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
-  await page.evaluate(()=>go(13));await page.getByRole("button",{name:"製作配方",exact:true}).click();assert.equal(await page.locator("[data-official-craft-recipe]").count(),128,"general 2024 sees initial-tier official recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial hidden for general 2024");assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/寧神花/);
+  await page.evaluate(()=>go(13));await page.getByRole("button",{name:"製作配方",exact:true}).click();assert.equal(await page.locator("[data-official-craft-recipe]").count(),131,"general 2024 sees initial-tier official recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial hidden for general 2024");assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/寧神花/);
   assert.deepEqual(errors,[],"page JS errors");
   await context.close();console.log("PASS "+width+"px actual selects, local roster reload, rank, final/play, JSON, mode isolation"+(width===390?", stale-tab guard":""));
  }

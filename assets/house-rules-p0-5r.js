@@ -633,7 +633,11 @@ const nativeShopGear52=Object.freeze([
  ["holy-symbol-reliquary","聖徽（聖物匣）","Holy Symbol (Reliquary)","mkt:聖徽（聖物匣）",["珠寶工具","繪畫工具"],5,"GP","crafting","牧師、聖武士可在符合原法術及持用條件時作為施法法器；有標價或消耗材料仍須另外確認。"],
  ["arcane-focus-staff","奧術法器（長棍）","Arcane Focus (Staff)","mkt:奧術法器（長棍）",["珠寶工具","木雕工具"],5,"GP","crafting","術士、邪術師、法師可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
  ["druidic-focus-staff","德魯伊法器（木杖）","Druidic Focus (Wooden Staff)","mkt:德魯伊法器（木杖）",["繪畫工具","木雕工具"],5,"GP","crafting","德魯伊、遊俠可作施法法器，亦是木杖武器。依原施法持用條件；有標價或消耗材料另備。"],
- ["perfume","香水","Perfume","mkt:香水","鍊金工具",5,"GP","alchemy","一瓶 4 盎司。塗抹自身後 1 小時內，影響 5 呎內冷漠類人生物的魅力（說服）檢定具優勢；由 GM 裁定。",true]
+ ["perfume","香水","Perfume","mkt:香水","鍊金工具",5,"GP","alchemy","一瓶 4 盎司。塗抹自身後 1 小時內，影響 5 呎內冷漠類人生物的魅力（說服）檢定具優勢；由 GM 裁定。",true],
+ // SRD 5.2.1 pp.93–95,99,103: named nonmagical marketplace equipment, abstract raw cost and tool only.
+ ["alchemists-fire","鍊金火","Alchemist's Fire","mkt:鍊金火","鍊金工具",50,"GP","alchemy","非魔法冒險用品；成品登記一瓶，遊戲內使用及效果由 GM 依原規則處理。"],
+ ["acid","酸液（瓶）","Acid","mkt:酸液（瓶）","鍊金工具",25,"GP","alchemy","非魔法冒險用品；成品登記一瓶，遊戲內使用及效果由 GM 依原規則處理。"],
+ ["basic-poison","普通毒藥","Basic Poison","mkt:普通毒藥","毒藥工具",100,"GP","alchemy","非魔法冒險用品；成品登記一瓶，遊戲內使用及效果由 GM 依原規則處理。"]
 ]);
 const coinToGp52=Object.freeze({GP:1,SP:10,CP:100});
 const professionOfficialMaterials=Object.freeze([
@@ -712,7 +716,7 @@ const professionOfficialRecipes=Object.freeze([
  ["冒險用品","wo",[["ink-pen","墨水筆","Ink Pen",2,"CP"]]],
  ["冒險用品","po",[["jug","陶壺","Jug",2,"CP"]]]
  ];
- const srdGearRecipes52=recipeRows52.flatMap(([category,tool,rows])=>rows.filter(([slug])=>![...nativeArmor52,...nativeWeapon52,...officialUtilityGear52].some(r=>r[0]===slug)).map(([slug,name,english,price,coin="GP"])=>{
+ const srdGearRecipes52=recipeRows52.flatMap(([category,tool,rows])=>rows.filter(([slug])=>![...nativeArmor52,...nativeWeapon52,...officialUtilityGear52,...nativeShopGear52].some(r=>r[0]===slug)).map(([slug,name,english,price,coin="GP"])=>{
   const gp=price/({GP:1,SP:10,CP:100}[coin]);
   return Object.freeze({id:"srd52."+slug,name,english,category,mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",referenceOnly:true,tools:Object.freeze([tool].flat().map(key=>recipeTools52[key])),hours:8*Math.ceil(gp/10),materialSummary:"原料價值 "+(price/2)+" "+coin,output:Object.freeze({name,quantity:1}),sourceRef:officialCraftRef});
  }));
