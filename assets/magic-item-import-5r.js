@@ -84,13 +84,14 @@ function copyRecords(s,x,qty){
  const chosen=resolvedAttunedCopy(s,x.id,qty);return Array.from({length:qty},(_,i)=>({...projectCopy(x,x.id,i,list),attunedCopy:chosen===i}));
 }
 function commitArmorCopy(s,id,index,raw,save,stale){
- if(!s?.gear||!plusArmor(id)&&!plusShield(id)||typeof save!=="function")return {ok:false,message:"找不到護甲存檔"};
- if(typeof stale==="function"&&stale())return {ok:false,message:"角色已在其他分頁更新，請重新開啟；本次未修改護甲"};
+ const kindLabel=id===apparatusId?"裝置":"護甲";
+ if(!s?.gear||!plusArmor(id)&&!plusShield(id)&&id!==apparatusId||typeof save!=="function")return {ok:false,message:"找不到"+kindLabel+"存檔"};
+ if(typeof stale==="function"&&stale())return {ok:false,message:"角色已在其他分頁更新，請重新開啟；本次未修改"+kindLabel};
  const before=JSON.parse(JSON.stringify(s.gear));
  const result=setCopyDetails(s,id,index,raw);
  if(!result.ok)return result;
  try{if(save())return result;}catch(e){}
- s.gear=before;return {ok:false,message:"護甲存檔未完成，已恢復原本裝備"};
+ s.gear=before;return {ok:false,message:kindLabel+"存檔未完成，已恢復原本裝備"};
 }
 function equippedArmor(s){
  if(!window.SRD52PlusOneWeapons?.supported(s)||!s?.gear?.armor)return null;
@@ -759,9 +760,9 @@ document.addEventListener("click",e=>{
   if(inv.hasAttribute("data-inv-remove-custom")&&!confirm("確定移除此自訂物品？"))return;
   const values=copy?editorValues(copy):null;
   if(copy&&values.attunedCopy===true&&resolvedAttunedCopy(S,id)!==i&&!confirm("確認已依規則完成此副本的同調，或經 DM 裁定切換？"))return;
-  const armorCommit=!!copy&&!!(plusArmor(id)||plusShield(id));
-  const result=copy?(armorCommit?commitArmorCopy(S,id,i,values,()=>typeof saveCurrent==="function"&&saveCurrent(true),()=>typeof playSaveConflict5R==="function"&&playSaveConflict5R(newestPlaySave5R())):setCopyDetails(S,id,i,values)):inv.hasAttribute("data-inv-remove-custom")?{ok:removeCustom(S,id),message:"已移除自訂物品"}:setCustom(S,id,editorValues(custom));
-  if(result.ok){if(typeof renderFinal==="function")renderFinal();if(typeof update==="function")update();if(!armorCommit&&typeof autoSave==="function")autoSave();
+  const syncCopyCommit=!!copy&&!!(plusArmor(id)||plusShield(id)||id===apparatusId);
+  const result=copy?(syncCopyCommit?commitArmorCopy(S,id,i,values,()=>typeof saveCurrent==="function"&&saveCurrent(true),()=>typeof playSaveConflict5R==="function"&&playSaveConflict5R(newestPlaySave5R())):setCopyDetails(S,id,i,values)):inv.hasAttribute("data-inv-remove-custom")?{ok:removeCustom(S,id),message:"已移除自訂物品"}:setCustom(S,id,editorValues(custom));
+  if(result.ok){if(typeof renderFinal==="function")renderFinal();if(typeof update==="function")update();if(!syncCopyCommit&&typeof autoSave==="function")autoSave();
    if(copy){const next=[...document.querySelectorAll("[data-magic-copy-editor]")].find(x=>x.dataset.magicCopyEditor===id);if(next){next.closest(".pr-inv-copy").open=true;next.closest(".pr-magic-owned").open=true;next.querySelector("[data-magic-copy-choice]").value=String(i);fillCopyEditor(next)}}
   }
   if(typeof toast==="function")toast(result.message);return;

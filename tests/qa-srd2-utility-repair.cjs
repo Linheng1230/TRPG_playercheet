@@ -29,7 +29,14 @@ assert.equal(imp.copyDetails(multi,app,1).bagIndex,7);assert.equal(imp.bagSummar
 const multiHTML=imp.render(multi,"weapon"),select=multiHTML.match(/<select data-inv-field="bagIndex">([\s\S]*?)<\/select>/);
 assert(select,"fixed empty selector available when first copy clean/no bags");
 assert.equal(select[1],'<option value="">不放入</option>');
-assert(imp.setCopyDetails(multi,app,1,{bagIndex:""}).ok);assert.equal(imp.copyDetails(multi,app,1).bagIndex,null);assert.equal(imp.bagSummary(multi).orphanQty,0);assert.equal(imp.weightSummary(multi).knownLb,1000);
+const legacySnapshot=JSON.stringify(multi.gear);
+let writes=0,persisted;
+assert.equal(imp.commitArmorCopy(multi,app,1,{bagIndex:""},()=>{writes++;return true},()=>true).ok,false);
+assert.equal(writes,0);assert.equal(JSON.stringify(multi.gear),legacySnapshot);
+assert.equal(imp.commitArmorCopy(multi,app,1,{bagIndex:""},()=>{writes++;return false},()=>false).ok,false);
+assert.equal(writes,1);assert.equal(JSON.stringify(multi.gear),legacySnapshot);
+assert(imp.commitArmorCopy(multi,app,1,{bagIndex:""},()=>{writes++;persisted=JSON.stringify(multi.gear);return true},()=>false).ok,"explicit save must commit before success");
+assert.equal(writes,2);assert.equal(JSON.parse(persisted).magicItemDetails[app][1].bagIndex,null);assert.equal(imp.copyDetails(multi,app,1).bagIndex,null);assert.equal(imp.bagSummary(multi).orphanQty,0);assert.equal(imp.weightSummary(multi).knownLb,1000);
 const en=cx.window.ZIZI_5R_MAGIC_ITEMS.find(x=>x.id===horn),zh=cx.window.ZIZI_5R_MAGIC_ITEMS_ZH[horn];
 assert.equal(en.baseItem,"horn|xphb");assert.match(en.sections[0].t,/20 percent chance/);
 for(const rule of [zh.sectionsZh[0].t,zh.bodyZh]){

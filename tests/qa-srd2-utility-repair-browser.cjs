@@ -35,6 +35,7 @@ try{for(const width of [390,1440]){
    const placement=editor.locator('[data-inv-field="bagIndex"]');assert.deepEqual(await placement.locator("option").evaluateAll(xs=>xs.map(x=>[x.value,x.textContent])),[["","不放入"]]);
    await editor.locator("[data-magic-copy-choice]").selectOption("1");assert.equal(await placement.inputValue(),"");assert.equal(await placement.evaluate(e=>e.selectedIndex),0);
    await editor.locator("[data-inv-save-copy]").click();
+   assert.equal(await p.evaluate(itemId=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.magicItemDetails[itemId][1].bagIndex,itemId),null,"explicit save must synchronously persist");
    assert.deepEqual(await p.evaluate(itemId=>{loadChar(S.id);return [MagicItemImport5R.copyDetails(S,itemId,0).bagIndex,MagicItemImport5R.copyDetails(S,itemId,1).bagIndex,MagicItemImport5R.bagSummary(S).orphanQty,MagicItemImport5R.weightSummary(S).knownLb]},itemId),[null,null,0,1000]);
 
   }else{
