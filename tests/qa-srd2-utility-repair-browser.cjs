@@ -28,6 +28,15 @@ try{for(const width of [390,1440]){
   if(slug==="apparatus-of-kwalish"){
    assert.deepEqual(await p.evaluate(itemId=>{const d=MagicItemImport5R.copyDetails(S,itemId,0);return {weight:d.weightLb,fixed:d.fixedWeight,carried:MagicItemImport5R.weightSummary(S).knownLb,charges:d.maxCharges} },itemId),{weight:500,fixed:true,carried:500,charges:null});
    await p.evaluate(()=>{go(7);renderFinal()});const editor=p.locator('[data-magic-copy-editor="'+itemId+'"]');await editor.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==="DETAILS")x.open=true});const weight=editor.locator('[data-inv-field="weightLb"]');assert.equal(await weight.inputValue(),"500");assert(await weight.getAttribute("readonly")!==null);
+   // Simulate a pre-existing second copy with an orphan placement, first copy clean.
+   await p.evaluate(itemId=>{if(!MagicItemImport5R.add(S,itemId).ok)throw Error("second copy");S.gear.magicItemDetails={...(S.gear.magicItemDetails||{}),[itemId]:[{}, {bagIndex:7,volumeFt3:1}]};if(!saveCurrent(true))throw Error("legacy fixture save");loadChar(S.id);go(7);renderFinal()},itemId);
+   assert.deepEqual(await p.evaluate(itemId=>[MagicItemImport5R.copyDetails(S,itemId,0).bagIndex,MagicItemImport5R.copyDetails(S,itemId,1).bagIndex,MagicItemImport5R.bagSummary(S).orphanQty],itemId),[null,7,1]);
+   await editor.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==="DETAILS")x.open=true});
+   const placement=editor.locator('[data-inv-field="bagIndex"]');assert.deepEqual(await placement.locator("option").evaluateAll(xs=>xs.map(x=>[x.value,x.textContent])),[["","不放入"]]);
+   await editor.locator("[data-magic-copy-choice]").selectOption("1");assert.equal(await placement.inputValue(),"");assert.equal(await placement.evaluate(e=>e.selectedIndex),0);
+   await editor.locator("[data-inv-save-copy]").click();
+   assert.deepEqual(await p.evaluate(itemId=>{loadChar(S.id);return [MagicItemImport5R.copyDetails(S,itemId,0).bagIndex,MagicItemImport5R.copyDetails(S,itemId,1).bagIndex,MagicItemImport5R.bagSummary(S).orphanQty,MagicItemImport5R.weightSummary(S).knownLb]},itemId),[null,null,0,1000]);
+
   }else{
    await p.evaluate(()=>{go(7);renderFinal()});const item=p.locator('[data-magic-owned-id="'+itemId+'"]');await item.evaluate(e=>e.open=true);const rule=(await item.innerText()).replace(/\s+/g,"");assert.match(rule,/未穿戴或攜帶.*10d8.*雷鳴傷害.*10d6.*力場傷害/);assert.doesNotMatch(rule,/火焰傷害|劣勢/);
   }

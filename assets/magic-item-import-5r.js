@@ -442,9 +442,9 @@ function carriedText(s,w=carriedSummary(s)){
 }
 function bagFields(s,d={},id="",bagCount=owned(s).find(x=>x.id===bagId)?.qty||0){
  if(s?.ruleset!=="2024")return "";
+ if(id===apparatusId)return '<p>大型 500 磅裝置的實際停放及收納需由 GM 裁定；不自動計入次元袋的減重。<label class="pr-inv-field">清除舊收納紀錄<select data-inv-field="bagIndex"><option value="">不放入</option></select></label></p>';
  const bags=Array.from({length:bagCount},(_,index)=>({index}));
  if(!bags.length&&!Number.isSafeInteger(d.bagIndex))return "";
- if(id===apparatusId)return '<p>大型 500 磅裝置的實際停放及收納需由 GM 裁定；不自動計入次元袋的減重。'+(d.bagIndex!==null?'<label class="pr-inv-field">清除舊收納紀錄<select data-inv-field="bagIndex"><option value="">不放入</option></select></label>':"")+'</p>';
  if(extraDimensional.has(id))return '<p>禁止將異次元容器放入另一異次元容器；由 DM 處理其特殊效果。</p>';
  return '<label class="pr-inv-field">收納於次元袋（確認可以放入後選擇）<select data-inv-field="bagIndex"><option value="">不放入</option>'+(d.bagIndex!=null&&!bags[d.bagIndex]?'<option selected value="'+d.bagIndex+'">失效容器（請重新選擇）</option>':"")+bags.map(b=>'<option value="'+b.index+'"'+(d.bagIndex===b.index?' selected':'')+'>第 '+(b.index+1)+' 件次元袋</option>').join("")+'</select></label>'+field("單件體積（立方呎，未知留空）","volumeFt3",d.volumeFt3,'type="number" min="0" max="100000" step="any"')+'<p>取出物品需要使用動作；請由 DM 確認尺寸及其他異次元物品限制。未確認容量時不扣除重量。</p>';
 }
@@ -716,7 +716,7 @@ window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attune
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;
- for(const input of el.querySelectorAll("[data-inv-field]")){const value=input.dataset.invField==="reviewMiscAC"?d.miscACReview===miscAcSignature(S)&&!miscProtectionDuplicate(S,el.dataset.magicCopyEditor):d[input.dataset.invField];if(input.type==="checkbox")input.checked=value===true;else input.value=value??""}
+ for(const input of el.querySelectorAll("[data-inv-field]")){const value=el.dataset.magicCopyEditor===apparatusId&&input.dataset.invField==="bagIndex"?"":input.dataset.invField==="reviewMiscAC"?d.miscACReview===miscAcSignature(S)&&!miscProtectionDuplicate(S,el.dataset.magicCopyEditor):d[input.dataset.invField];if(input.type==="checkbox")input.checked=value===true;else input.value=value??""}
 }
 document.addEventListener("change",e=>{const el=e.target.closest?.("[data-magic-copy-choice]")?.closest("[data-magic-copy-editor]");if(el&&document.getElementById("finalSheet")?.contains(el))fillCopyEditor(el)});
 document.addEventListener("click",e=>{

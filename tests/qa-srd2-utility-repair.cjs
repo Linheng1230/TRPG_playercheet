@@ -21,6 +21,15 @@ const reload=JSON.parse(JSON.stringify(s));
 assert.equal(imp.copyDetails(reload,app,0).weightLb,500);
 assert(imp.setCopyDetails(reload,app,0,{bagIndex:null}).ok,"legacy placement can clear");
 assert.equal(imp.carriedSummary(reload).excludedLb,0);
+// First copy has no placement, second carries a stale orphan. Rendered editor must
+// always expose one empty selector; changing copy in the UI does not rebuild it.
+const multi={ruleset:"2024",cls:{n:"戰士"},gear:{magicItems:[{id:app,qty:2}],magicItemDetails:{[app]:[{}, {bagIndex:7,volumeFt3:1}]} }};
+assert.equal(imp.copyDetails(multi,app,0).bagIndex,null);
+assert.equal(imp.copyDetails(multi,app,1).bagIndex,7);assert.equal(imp.bagSummary(multi).orphanQty,1);
+const multiHTML=imp.render(multi,"weapon"),select=multiHTML.match(/<select data-inv-field="bagIndex">([\s\S]*?)<\/select>/);
+assert(select,"fixed empty selector available when first copy clean/no bags");
+assert.equal(select[1],'<option value="">不放入</option>');
+assert(imp.setCopyDetails(multi,app,1,{bagIndex:""}).ok);assert.equal(imp.copyDetails(multi,app,1).bagIndex,null);assert.equal(imp.bagSummary(multi).orphanQty,0);assert.equal(imp.weightSummary(multi).knownLb,1000);
 const en=cx.window.ZIZI_5R_MAGIC_ITEMS.find(x=>x.id===horn),zh=cx.window.ZIZI_5R_MAGIC_ITEMS_ZH[horn];
 assert.equal(en.baseItem,"horn|xphb");assert.match(en.sections[0].t,/20 percent chance/);
 for(const rule of [zh.sectionsZh[0].t,zh.bodyZh]){
