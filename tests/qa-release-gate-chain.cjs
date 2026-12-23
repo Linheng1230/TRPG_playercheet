@@ -39,6 +39,7 @@ const GROUPS = {
     "qa-srd-plus23-armors.cjs",
     "qa-srd26-magic-craft.cjs",
     "qa-srd-named-gear-craft.cjs",
+    "qa-srd30-magic-craft.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
     // 2026-12-22 擴充：既有純 Node QA 逐支本機實跑全綠後納入（無瀏覽器/伺服器依賴）
