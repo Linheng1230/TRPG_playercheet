@@ -366,4 +366,3 @@ globalThis.SPELL_EXPANSION_2024 = Object.freeze({
   }
 }
 main();
-

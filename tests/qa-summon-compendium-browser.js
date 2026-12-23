@@ -23,14 +23,14 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
     }
    }
    const noCost=SPELLS.find(sp=>sp.eng==="Fire Bolt");
-   return {count:priced.length,coreCount:priced.filter(sp=>CORE_SPELLS_2024_RUNTIME.some(core=>core.identifier===sp.identifier)).length,expansionIds:priced.filter(sp=>!CORE_SPELLS_2024_RUNTIME.some(core=>core.identifier===sp.identifier)).map(sp=>sp.identifier).sort(),failures,noCost:spellSheetEntry({n:noCost.n,lv:0}).includes("ci-material-price")};
+   return {count:priced.length,totalSpells:SPELLS.length,coreCount:priced.filter(sp=>!sp.expansion).length,expansionIds:priced.filter(sp=>sp.expansion).map(sp=>sp.identifier).sort(),sourceMismatches:priced.filter(sp=>(globalThis.SPELL_EXPANSION_2024?.sourceById?.[sp.identifier]||"")!==sp.expansion).map(sp=>sp.identifier),failures,noCost:spellSheetEntry({n:noCost.n,lv:0}).includes("ci-material-price")};
   });
   // Keep the 67 PHB priced spells and verify all 13 new stable IDs through
   // the same sheet/tooltip renderer, rather than simply raising a count.
-  assert.deepEqual(materialAudit,{count:80,coreCount:67,expansionIds:[
-   "exp-au-battle-familiar","exp-au-dueling-ground","exp-au-summon-plant","exp-au-summon-dinosaur","exp-au-iron-body","exp-au-hindsight","exp-au-invulnerability",
-   "exp-frhof-death-armor","exp-frhof-deryans-helpful-homunculi","exp-frhof-laerals-silver-lance","exp-frhof-alustriels-mooncloak","exp-frhof-songals-elemental-suffusion","exp-frhof-elminsters-effulgent-spheres"
-  ].sort(),failures:[],noCost:false});
+  assert.deepEqual(materialAudit,{count:80,totalSpells:443,coreCount:67,expansionIds:[
+   "battle-familiar","dueling-ground","summon-plant","summon-dinosaur","iron-body","hindsight","invulnerability",
+   "death-armor","deryans-helpful-homunculi","laerals-silver-lance","alustriels-mooncloak","songals-elemental-suffusion","elminsters-effulgent-spheres"
+  ].sort(),sourceMismatches:[],failures:[],noCost:false});
   const save=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-wizard.json"),"utf8")).save;
   save.id="QA_SUMMON_"+width+"_"+Date.now();save.meta={...(save.meta||{}),name:save.id};save.creatureLibrary={wildShape:[],mounts:[],summons:[]};
   await page.locator("#fileInput").setInputFiles({name:save.id+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(save),"utf8")});

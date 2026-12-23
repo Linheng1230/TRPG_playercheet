@@ -14,17 +14,17 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
  await page.evaluate(()=>{S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.level=4;S.classLevels={"\u6cd5\u5e2b":4};S.asi={};S.base={str:10,dex:14,con:13,int:15,wis:12,cha:15};S.sub=0;go(5)});
  const coverage=await page.evaluate(()=>({core:Object.keys(window.ZIZI_5R_FEAT_RULES).length,meta:Object.keys(window.ZIZI_FEAT_PURPOSE_5R).length,match:Object.keys(window.ZIZI_5R_FEAT_RULES).every(k=>k in window.ZIZI_FEAT_PURPOSE_5R),coreCount:GFEATS_2024.length,groups:Object.groupBy(Object.keys(window.ZIZI_FEAT_PURPOSE_5R),featPurpose5R)}));
- assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,97); // 43 PHB + 54 expansion general
+ assert.equal(coverage.core,75);assert.equal(coverage.meta,75);assert(coverage.match);assert.equal(coverage.coreCount,102); // 43 PHB + 59 expansion general, including 5 public WoW
  const expansion=await page.evaluate(()=>{const rows=FeatExpansion2024.catalog();return {
-  official:rows.filter(f=>f.source==="frhof-2025").length,au:rows.filter(f=>f.source==="arcana-unleashed").length,doki:rows.filter(f=>f.source==="doki-v9.1").length,
+  official:rows.filter(f=>f.source==="frhof-2025").length,au:rows.filter(f=>f.source==="arcana-unleashed").length,doki:rows.filter(f=>f.source==="doki-v9.1").length,wow:rows.filter(f=>f.source==="wow").length,au2026:rows.filter(f=>f.source==="au-2026").length,rthw:rows.filter(f=>f.source==="rthw-2026").length,wowIds:rows.filter(f=>f.source==="wow").map(f=>f.id).sort(),wowBoundary:rows.every(f=>FeatExpansion2024.modeAllowed(f,{ruleset:"2024",house:false,wow:true})===(f.source==="wow"&&!f.hold&&!f.presumed)),wowPurpose:rows.filter(f=>f.source==="wow").every(f=>f.category==="general"&&featPurpose5R(f.id)==="combat"&&!f.lifeSlotAllowed&&/WoW/.test(FeatExpansion2024.sourceLabel(f))),
   life:rows.filter(f=>featPurpose5R(f.id)==="life").length,
   combat:rows.filter(f=>featPurpose5R(f.id)==="combat").length,
   general:GFEATS_2024.filter(f=>f.expansion).map(f=>f.id).sort(),
   expected:rows.filter(f=>f.category==="general").map(f=>f.id).sort(),
   blocked:rows.filter(f=>f.hold&&FeatExpansion2024.modeAllowed(f,{ruleset:"2024",house:true})).map(f=>f.id)
  }});
- assert.deepEqual({official:expansion.official,au:expansion.au,doki:expansion.doki,life:expansion.life,combat:expansion.combat},{official:34,au:16,doki:26,life:8,combat:68});
- assert.equal(expansion.general.length,54);assert.deepEqual(expansion.general,expansion.expected);assert.deepEqual(expansion.blocked,[]);
+ assert.deepEqual({official:expansion.official,au:expansion.au,doki:expansion.doki,wow:expansion.wow,au2026:expansion.au2026,rthw:expansion.rthw,life:expansion.life,combat:expansion.combat},{official:34,au:0,doki:26,wow:5,au2026:25,rthw:2,life:14,combat:78});
+ const wowIds=["wow/clearcasting","wow/elusive-brawler","wow/fingers-of-frost","wow/fists-of-fury","wow/hot-streak"];assert.deepEqual(expansion.wowIds,wowIds);assert(expansion.wowBoundary);assert(expansion.wowPurpose);assert.equal(expansion.general.length,59);assert.deepEqual(expansion.general,expansion.expected);assert.deepEqual(expansion.blocked,[]);
  const binary=await page.evaluate(()=>{
   const ids=Object.keys(window.ZIZI_5R_FEAT_RULES),roles=window.ZIZI_FEAT_PURPOSE_5R;
   const counts=ids.reduce((acc,id)=>(acc[roles[id]]=(acc[roles[id]]||0)+1,acc),{});
@@ -54,7 +54,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  await page.locator('[data-feat-browse="4"]').click();
  assert.equal(await page.locator('[data-gfeat-edition="official"].active').count(),1);
  await page.locator('[data-gfeat-edition="house"]').click();
- await page.evaluate(()=>{Object.assign(gfeatRefFilter,{category:"all",purpose:"all",q:"",eligibleOnly:false});gfeatRefFilter.abilities.clear();renderRef()});
+ await page.evaluate(()=>{Object.assign(gfeatRefFilter,{category:"all",purpose:"all",source:"all",q:"",eligibleOnly:false});gfeatRefFilter.abilities.clear();renderRef()});
  assert.equal(await page.locator('[data-gfeat-quick="1"]').count(),1);
  const visibleLabels=await page.locator('[data-gf-purpose]').allTextContents();
  assert.deepEqual(visibleLabels,["全部","生活專長","戰鬥專長"],"main feat classification must be Life and Combat only");
@@ -72,6 +72,7 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  const officialOrigin=page.locator('[data-gfeat-id="crafter"] [data-feat-source]');
  assert((await officialOrigin.textContent()).includes("官方"),"visible feat source needed");
  assert((await officialOrigin.textContent()).includes("2024"));
+ await page.locator('[data-gf-source="wow"]').click();assert.deepEqual((await page.locator('tr[data-gfeat-id]').evaluateAll(rows=>rows.map(e=>e.dataset.gfeatId))).sort(),wowIds);const wowLabels=await page.locator('tr[data-gfeat-id] [data-feat-source]').allTextContents();assert.equal(wowLabels.length,5);assert(wowLabels.every(t=>/WoW/.test(t)));await page.locator('[data-gf-purpose="life"]').click();assert.equal(await page.locator('tr[data-gfeat-id]').count(),0);await page.locator('[data-gf-purpose="combat"]').click();assert.deepEqual((await page.locator('tr[data-gfeat-id]').evaluateAll(rows=>rows.map(e=>e.dataset.gfeatId))).sort(),wowIds);await page.locator('[data-gf-purpose="all"]').click();await page.locator('[data-gf-source="all"]').click();
  await page.locator('[data-gf-purpose="life"]').click();
  assert.equal(await page.locator('[data-gfeat-id="chef"]').count(),1,"Chef is life");
  assert.equal(await page.locator('[data-gfeat-id="actor"]').count(),1,"Actor is life, not a third main category");
@@ -134,7 +135,13 @@ fs.mkdirSync(QA_SCREENSHOT_DIR,{recursive:true});
  assert.deepEqual(all.groups,["生活專長","戰鬥專長"],"upgrade feat chooser must have exactly two life/combat groups");
  assert.equal(all.values.length,new Set(all.values).size);
  // 官方模式：PHB+費倫擴充全在下拉；Doki 第三方不出現（房規限定）
- assert.equal(await page.evaluate(values=>GFEATS_2024.filter(f=>f.source!=="doki-v9.1").every(f=>values.includes(f.n))&&GFEATS_2024.filter(f=>f.source==="doki-v9.1").every(f=>!values.includes(f.n)),all.values),true);
+ const missing=await page.evaluate(values=>({missing:GFEATS_2024.filter(f=>f.source!=="doki-v9.1"&&!values.includes(f.n)).map(f=>[f.id,f.n]),unexpected:GFEATS_2024.filter(f=>f.source==="doki-v9.1"&&values.includes(f.n)).map(f=>[f.id,f.n])}),all.values);assert.deepEqual(missing,{missing:[],unexpected:[]});
+ const normalModeChecks=await select.evaluate(e=>({actual:[...e.options].filter(o=>o.value).map(o=>[o.value,o.disabled]),expected:GFEATS_2024.filter(f=>!f.expansion||f.source!=="doki-v9.1").map(f=>[f.n,!!featEligibility2024(f,4)&&S.asi[4]?.feat!==f.n])}));for(const [n,disabled] of normalModeChecks.expected)assert.deepEqual(normalModeChecks.actual.find(x=>x[0]===n),[n,disabled],n);
+ const sourceIsolation=await page.evaluate(()=>{
+  const prior=location.href;try{const u=new URL(prior);u.searchParams.set("wow-private","1");history.replaceState(null,"",u);renderLevel();const el=document.querySelector('[data-asilv="4"] [data-role="feat"]'),values=[...el.options].map(o=>o.value);return {wow:expansionModeContext5R().wow,expansions:GFEATS_2024.filter(f=>f.expansion&&values.includes(f.n)).map(f=>f.id).sort(),disabledWrong:[...el.options].filter(o=>o.value&&o.value!==S.asi[4]?.feat&&o.disabled!==!!featEligibility2024(GFEATS_2024.find(f=>f.n===o.value),4)).map(o=>o.value)}}finally{history.replaceState(null,"",prior);renderLevel()}
+ });
+ assert.deepEqual(sourceIsolation,{wow:true,expansions:wowIds,disabledWrong:[]});
+
  let save=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
  await page.evaluate(x=>{deserialize(x);renderLevel()},save);
  assert.equal(await page.evaluate(()=>S.asi[4]?.feat),"\u6f14\u54e1");

@@ -79,16 +79,19 @@ function leak(text,legacy){
       const expectedImports={
        phb:"actor athlete charger chef crossbow-expert crusher defensive-duelist dual-wielder durable elemental-adept fey-touched grappler great-weapon-master heavily-armored heavy-armor-master inspiring-leader keen-mind lightly-armored mage-slayer martial-weapon-training medium-armor-master moderately-armored mounted-combatant observant piercer poisoner polearm-master resilient ritual-caster sentinel shadow-touched sharpshooter shield-master skill-expert skulker slasher speedy spell-sniper telekinetic telepathic war-caster weapon-master".split(" "),
        frhof:"cold-caster dragonscarred enclave-magic fairy-trickster genie-magic harper-teamwork lordly-resolve mythal-touched orders-resilience purple-dragon-commandant spellfire-adept street-justice zhentarim-tactics".split(" ").map(x=>"frhof-2025/"+x),
-       au:"abjuration-adept conjuration-adept divination-adept enchantment-adept evocation-adept illusion-adept necromancy-adept transmutation-adept elemental-familiar otherworldly-familiar soothing-familiar warlike-familiar magic-connoisseur spell-resistant spell-subterfuge".split(" ").map(x=>"au-2026/"+x)
+       au:"abjuration-adept conjuration-adept divination-adept enchantment-adept evocation-adept illusion-adept necromancy-adept transmutation-adept elemental-familiar otherworldly-familiar soothing-familiar warlike-familiar magic-connoisseur spell-resistant spell-subterfuge".split(" ").map(x=>"au-2026/"+x),
+       wow:"fingers-of-frost fists-of-fury hot-streak elusive-brawler clearcasting".split(" ").map(x=>"wow/"+x)
       };
       const imports=await surface.locator('tr[data-gfeat-id] [data-feat-import]').evaluateAll(buttons=>buttons.map(b=>{
        const row=b.closest("tr");return {id:b.dataset.featImport,rowId:row.dataset.gfeatId,source:row.dataset.featSourceKey||"phb",category:row.dataset.featCategory};
       }));
-      assert.equal(imports.length,70,label+": 42 PHB + 13 FRHoF + 15 AU official general feat imports");
+      assert.equal(imports.length,75,label+": 42 PHB + 13 FRHoF + 15 AU + 5 distinct public WoW general feat imports");
       assert(imports.every(x=>x.id===x.rowId&&x.category==="general"&&Object.hasOwn(expectedImports,x.source)),label+": no mismatched rows, origin/boon or third-party imports");
       for(const [source,ids] of Object.entries(expectedImports)){
        assert.deepEqual(imports.filter(x=>x.source===source).map(x=>x.id).sort(),ids.sort(),label+": exact official import identities for "+source);
       }
+      const compatibility=await page.evaluate(()=>{const api=window.FeatExpansion2024,legacy=api.byId("au-2026/warlike-familiar"),fresh=api.byId("arcana-unleashed/warlike-familiar"),familiar=api.byId("arcana-unleashed/familiar-friend");return {same:legacy.id===fresh.id&&legacy.id==="au-2026/warlike-familiar",familiar:familiar.id,spell:legacy.grants[0].spell,resource:legacy.resources[0].id,normal:api.modeAllowed(legacy,{ruleset:"2024"}),wow:api.modeAllowed(legacy,{ruleset:"2024",wow:true}),doki:api.modeAllowed(api.byId("third-party/doki-v9.1/natural-climber"),{ruleset:"2024"}),publicWow:api.modeAllowed(api.byId("wow/fingers-of-frost"),{ruleset:"2024",wow:true})}});
+      assert.deepEqual(compatibility,{same:true,familiar:"au-2026/familiar-friend",spell:"battle-familiar",resource:"exp-au-battle-familiar",normal:true,wow:false,doki:false,publicWow:true},label+": stable feat IDs, prior free-cast ledger, canonical AU spell and mode isolation");
       // 104 = 130 third-party source rows - 26 approved Doki moved into the main catalog.
       assert.equal(await surface.locator('tr[data-house-feat-id]').count(),104,label+": house source catalog provenance count");
       const ancient=Object.fromEntries(Object.entries(model.migration).filter(([old])=>old.length>=4));

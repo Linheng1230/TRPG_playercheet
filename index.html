@@ -1967,7 +1967,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 <script src="assets/data/feat-house-2024-catalog.js"></script>
 <script src="assets/data/feat-expansion-2024-catalog.js?v=20261223-wow-expansion"></script>
 <script src="assets/data/feat-expansion-au-rhw-2024.js?v=20261223-01"></script>
-<script src="assets/feat-expansion-2024.js?v=20261223-wow-expansion-f9325bbc"></script>
+<script src="assets/feat-expansion-2024.js?v=20261223-au-stable-wow"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
 <script src="assets/data/magic-items-5r.js?v=50569d2c106b7b09-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=baf19f560539cd93"></script>
@@ -2157,7 +2157,7 @@ function displayFeatureLabel5R(cls,sub,name,lv){
 }
 function featId5R(name){
  const base=String(name||"").split("(")[0].trim();
- const expansion=window.FeatExpansion2024?.byName(base);if(expansion)return expansion.id;
+ const expansion=window.FeatExpansion2024?.byId(base)||window.FeatExpansion2024?.byName(base);if(expansion)return expansion.id;
  const originMap=typeof ORIGIN_FEAT_IDENTIFIER_2024!=="undefined"?ORIGIN_FEAT_IDENTIFIER_2024:{};
  const origin=originMap[base];if(origin)return origin;
  // Origin-feat storage names remain stable; accept canonical display names when resolving IDs.
@@ -3045,7 +3045,7 @@ const BOON_ENERGY_2024=["酸蝕","寒冷","火焰","閃電","黯蝕","毒素","�
  }
 })();
 function expansionFeatOf(nameOrId){return window.FeatExpansion2024?.byId(nameOrId)||window.FeatExpansion2024?.byName(nameOrId)||null}
-function expansionModeContext5R(){return {ruleset:S.ruleset,house:houseP0Enabled(),wow:houseP0DlcBlocked(S)}}
+function expansionModeContext5R(){return {ruleset:S.ruleset,house:houseP0Enabled(),wow:houseP0DlcBlocked(S)||S.ruleset==="2024"&&new URLSearchParams(location.search).get("wow-private")==="1"}}
 function expansionModeReason5R(name){const f=expansionFeatOf(name);return f?window.FeatExpansion2024.modeBlockReason(f,expansionModeContext5R()):""}
 function expansionEffectAllowed5R(name){return !expansionModeReason5R(name)}
 function expansionOwnedFeats(){
@@ -3615,7 +3615,7 @@ function originFeatChoiceSpec2024(feat){
  if(fid==="frhof-2025/harper-agent")return {key:"picks",label:"樂器熟練",max:1,opts:INSTRUMENTS_2014};
  if(fid==="frhof-2025/purple-dragon-rook")return {key:"picks",label:"技能熟練",max:1,opts:["洞悉","表演","說服"]};
  if(fid==="frhof-2025/spellfire-spark")return {key:"picks",label:"聖火術施法屬性",max:1,opts:["智力","感知","魅力"]};
- if(fid==="arcana-unleashed/familiar-friend")return {key:"picks",label:"尋獲魔寵施法屬性",max:1,opts:["智力","感知","魅力"]};
+ if(fid==="au-2026/familiar-friend")return {key:"picks",label:"尋獲魔寵施法屬性",max:1,opts:["智力","感知","魅力"]};
  const expansion=expansionFeatOf(feat);
  if(expansion?.originChoice==="casting-necromancy"){const groups=[["智力","感知","魅力"],SPELLS.filter(sp=>sp.lv===0&&sp.school==="N"&&/[CW]/.test(sp.cls)).map(sp=>sp.n)];return {key:"picks",label:"施法屬性及死靈戲法（各一）",max:2,opts:groups.flat(),groups}}
  if(expansion?.originChoice==="casting")return {key:"picks",label:"施法屬性",max:1,opts:["智力","感知","魅力"]};
@@ -5825,13 +5825,14 @@ function featGrantedSpells(options={}){
     for(const g of feat.grants||[]){
      if(g.kind!=="spell"||!g.spell||g.spell.startsWith("any-"))continue;
      if(g.fromLevel&&S.level<g.fromLevel)continue;
+     if(g.minSlot&&!playStatusSlots().some(row=>row.max>0&&row.level>=g.minSlot))continue;
      const sp=SPELLS.find(x=>x.identifier===g.spell);
      if(!sp)continue;
      const notes=[];
      if(g.cantrip)notes.push("戲法");
      if(g.freeCasts){
       const same=(feat.resources||[]).filter(r=>String(r.uses)===String(g.freeCasts));
-      const resource=same.find(r=>r.id===g.spell)||(same.length===1?same[0]:null);
+      const resource=same.find(r=>r.id===g.spell||(g.spell==="battle-familiar"&&r.id==="exp-au-battle-familiar"))||(same.length===1?same[0]:null);
       const recharge={"long-rest":"每長休","short-or-long-rest":"每短休或長休","short-rest":"每短休"}[resource?.recharge];
       const uses=g.freeCasts==="proficiency-bonus"?"熟練加值次數":g.freeCasts+" 次";
       notes.push(recharge?recharge+"可不耗法術位施展 "+uses:"免費施展 "+uses+"；回復依專長規則確認");
@@ -8683,7 +8684,7 @@ function renderLevel(){
        const houseLife=isHouseLifeFeatChoice5R(v);
        const effect=gf?(houseLife?houseLifeFeatEffectText5R(gf.d):gf.d):sf?.d;
        html+=`<select data-role="feat" ${locked?"disabled":""}><option value="">— 選擇專長 —</option>
-         ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS.filter(x=>!x.expansion||x.source==="frhof-2025"||x.source==="arcana-unleashed"||houseP0Enabled()||v.feat===x.n),rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
+         ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS.filter(x=>!x.expansion||v.feat===x.n||window.FeatExpansion2024?.modeAllowed({...expansionFeatOf(x.id||x.n),hold:false,presumed:false},expansionModeContext5R())),rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${featureSemanticHTML5R(effect)}`:sf?featureSemanticHTML5R(effect):"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}${gf?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(gf))} · ${featPurposeLabel5R(gf.id)}${window.FeatExpansion2024.pendingCheck(gf)?' · <span data-expansion-pending="1">待核</span>':""}</div>`:""}${gf?.expansion?expansionGrantNotes(gf,v).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}${gf?.expansion?window.FeatExpansion2024.eligibility(gf,expansionGuardContext2024(lv)).warnings.map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>`;
@@ -13345,6 +13346,6 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
 <script src="assets/global-search-5r.js?v=20261223-wow-expansion-5bcafb5a" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
-<script defer src="assets/wow-dlc-entry.js?v=20261223-wow-expansion"></script>
+<script defer src="assets/wow-dlc-entry.js?v=dd3e492a3eb534b0"></script>
 </body>
 </html>
