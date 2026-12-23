@@ -1,0 +1,37 @@
+"use strict";
+const assert=require("node:assert/strict"),api=require("../assets/house-rules-p0-5r.js"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const root=path.resolve(__dirname,".."),rows=[["fire-bolt","火焰箭","Fire Bolt",0,8,15,"common",132],["magic-missile","魔法飛彈","Magic Missile",1,8,25,"common",146],["misty-step","迷蹤步","Misty Step",2,24,100,"uncommon",150],["counterspell","法術反制","Counterspell",3,40,150,"uncommon",120],["dimension-door","任意門","Dimension Door",4,80,1000,"rare",123],["telekinesis","心靈遙控","Telekinesis",5,200,1500,"rare",167],["heal","醫療術","Heal",6,320,10000,"veryRare",139],["teleport","傳送術","Teleport",7,400,12500,"veryRare",168],["power-word-stun","律令震懾","Power Word Stun",8,480,15000,"veryRare",154],["power-word-kill","律令死亡","Power Word Kill",9,960,50000,"legendary",154]];
+let seq=0;const cx={window:{HouseRulesP0:api},document:{addEventListener(){},createElement(){return {}},head:{appendChild(){}}},crypto:{randomUUID:()=>"test-"+(++seq)}};
+vm.createContext(cx);
+for(const f of ["assets/data/spells-phb-2024.js","assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.js","assets/magic-item-import-5r.js"])vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),cx);
+const mi=cx.window.MagicItemImport5R,json=x=>JSON.parse(JSON.stringify(x));
+assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&r.category==="法術卷軸").length,10);
+assert(!api.professionOfficialMaterials.some(m=>m.id.startsWith("srd52.scribe-fee.")));
+for(const [slug,name,english,rank,hours,cost,rarity] of rows){
+ const r=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe."+slug);assert(r,slug);assert.deepEqual(r.output.scribe,{spellId:slug,spell:name,rank});assert.equal(r.rarity,rarity);assert.equal(r.hours,hours);
+ const spell=cx.SPELLS_2024_TUPLES.find(x=>x[0]===slug);assert(spell);assert.equal(spell[4],rank);assert.equal(spell[14].c[2],false);
+ const m=api.professionOfficialMaterials.find(x=>x.id===r.ingredients[0].id);assert.equal(m.id,"srd52.raw-materials.spell-scroll-"+rank);assert.equal(m.gpValue,cost);assert.equal(mi.scrollRank(r.output.id),rank);
+ const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear:{professionMaterials24:{[m.id]:1}},recipeId:r.id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:[slug],preparedDaysConfirmed:true,scribeStats:{spellId:slug,casterLevel:20,dc:19,attack:11},timeConfirmed:true,completedHours:hours};
+ assert.equal(api.planProfessionCraft({...args,gear:{professionMaterials24:{["srd52.raw-materials.spell-scroll-"+(rank===9?8:rank+1)]:1}}}).reason,"materials-required");
+ assert(api.planProfessionCraft(args).ok);assert(api.planProfessionCraft({...args,skillProficiencies:[],toolProficiencies:["書法工具"]}).ok);
+ assert.equal(api.planProfessionCraft({...args,skillProficiencies:[],toolProficiencies:[]}).reason,"scribe-proficiency-required");
+ assert.equal(api.planProfessionCraft({...args,preparedSpellIds:[]}).reason,"prepared-spell-required");
+ assert.equal(api.planProfessionCraft({...args,scribeStats:{...args.scribeStats,casterLevel:99}}).reason,"scribe-profile-required");
+ const start=api.updateProfessionWork(args,"start");assert(start);assert.equal(api.updateProfessionWork({...args,gear:start,loggedHours:hours,preparedSpellIds:[]},"hours"),null);
+ assert.equal(api.updateProfessionWork({...args,gear:start,loggedHours:hours,preparedDaysConfirmed:false},"hours"),null);
+ const work=api.updateProfessionWork({...args,gear:start,loggedHours:hours},"hours");assert(work);
+ const done=api.finishProfessionWork({...args,gear:json(work)});assert(done.ok);assert.deepEqual(done.gear.professionMaterials24,{});assert.deepEqual(done.output.scribe,{...r.output.scribe,casterLevel:20,dc:19,attack:11});
+ const state={ruleset:"2024",cls:{n:"法師"},gear:{...done.gear,magicItems:[{id:r.output.id,qty:1}],purchases:{["magic:"+r.output.id]:1},shopLedger:[{id:"magic:"+r.output.id,cp:50}],magicItemDetails:{[r.output.id]:[{notes:"generic purchased"}]}},play:{hp:10},slotsUsed:{1:1}};
+ const initial=json(state),wrong=mi.addScribedScroll(state,r.output.id,{...done.output.scribe,spellId:"wrong"});assert(!wrong.ok);assert.deepEqual(json(state),initial);
+ const a=mi.addScribedScroll(state,r.output.id,done.output.scribe);assert(a.ok);assert.equal(a.index,1);
+ const b=mi.addScribedScroll(state,r.output.id,{...done.output.scribe,dc:17,attack:9});assert(b.ok);assert.equal(b.index,2);
+ const reloaded=json(state);assert.equal(mi.scribeRecord(reloaded,r.output.id,1).uid,a.uid);assert.equal(mi.copyDetails(reloaded,r.output.id,2).scribeScroll.dc,17);
+ assert.equal(mi.scrollRecord(reloaded,r.output.id,1).spellId,slug);
+ assert(!mi.consumeScribedScroll(reloaded,{id:r.output.id,index:1,spellId:"wrong",confirmed:true}).ok);
+ assert(!mi.consumeScribedScroll(reloaded,{id:r.output.id,index:1,spellId:slug,confirmed:false}).ok);
+ assert(mi.consumeScribedScroll(reloaded,{id:r.output.id,index:1,spellId:slug,confirmed:true}).ok);
+ assert.equal(reloaded.gear.magicItems[0].qty,2);assert.equal(mi.copyDetails(reloaded,r.output.id,0).notes,"generic purchased");assert.equal(mi.scribeRecord(reloaded,r.output.id,1).uid,b.uid);
+ assert.deepEqual(json(reloaded.gear.purchases),initial.gear.purchases);assert.deepEqual(json(reloaded.gear.shopLedger),initial.gear.shopLedger);assert.deepEqual(json(reloaded.play),{hp:10});assert.deepEqual(reloaded.slotsUsed,initial.slotsUsed);
+ assert(!mi.addScribedScroll({...state,ruleset:"2014"},r.output.id,done.output.scribe).ok);
+}
+console.log("PASS 10 source-pinned no-M selected scrolls; OR qualification, daily preparation, costs, creator stats, exact copy/receipt and isolation");

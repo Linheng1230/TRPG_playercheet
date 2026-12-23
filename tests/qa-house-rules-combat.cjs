@@ -59,6 +59,19 @@ check("scroll cooldown and illegal cast do not roll; original mode untouched",()
  assert.deepEqual(h.crossListScroll(official,scroll,options),{status:"not-applicable"});
  const x=h.crossListScroll(house,{...scroll,spellLevel:0,arcanaModifier:0},{rng:()=>10});assert.equal(x.dc,10);assert(x.castAllowed);
 });
+const collisionBase={eligible:true,obstacle:"wall",remainingFeet:10,pushedUsedThisRound:false};
+const collisionFailRng=()=>{throw Error("unexpected RNG")};
+check("collision wall remaining distance and 3d6 cap",()=>{let a=[2,3,4];let r=h.pushCollision(house,{...collisionBase,remainingFeet:25},{rng:()=>a.shift()});assert.equal(r.expression,"3d6");assert.equal(r.pushedDamage,9);assert.equal(r.blockerDamage,0);assert.equal(a.length,0);assert.equal(r.stopBeforeBlocker,true)});
+check("collision creature both receive one identical roll",()=>{let n=0;let r=h.pushCollision(house,{...collisionBase,obstacle:"creature",blockerUsedThisRound:false,saveSucceeded:false,effectDC:16},{rng:()=>{n++;return 4}});assert.equal(r.dc,16);assert.equal(r.pushedDamage,8);assert.equal(r.blockerDamage,8);assert.equal(n,2);assert.equal(r.receipt.total,8)});
+check("collision save success no damage or RNG",()=>{let r=h.pushCollision(house,{...collisionBase,obstacle:"creature",blockerUsedThisRound:false,saveSucceeded:true},{rng:collisionFailRng});assert.equal(r.dc,13);assert.equal(r.status,"saved");assert.equal(r.pushedDamage,0);assert.equal(r.blockerDamage,0);assert.equal(r.stopBeforeBlocker,true)});
+check("collision pending save default DC and no damage roll",()=>{let r=h.pushCollision(house,{...collisionBase,obstacle:"creature",blockerUsedThisRound:false},{rng:collisionFailRng});assert.equal(r.status,"needs-save");assert.equal(r.dc,13)});
+check("collision round cap independent participants",()=>{for(const [p,b] of [[true,false],[false,true]]){let r=h.pushCollision(house,{...collisionBase,obstacle:"creature",pushedUsedThisRound:p,blockerUsedThisRound:b,saveSucceeded:false},{rng:()=>2});assert.equal(r.pushedDamage,p?0:4);assert.equal(r.blockerDamage,b?0:4)}});
+check("collision both capped and wall capped no RNG",()=>{assert.equal(h.pushCollision(house,{...collisionBase,pushedUsedThisRound:true},{rng:collisionFailRng}).status,"round-cap");assert.equal(h.pushCollision(house,{...collisionBase,obstacle:"creature",pushedUsedThisRound:true,blockerUsedThisRound:true,saveSucceeded:false},{rng:collisionFailRng}).status,"round-cap")});
+check("collision floor remaining distance, under five no damage",()=>{assert.equal(h.pushCollision(house,{...collisionBase,remainingFeet:4},{rng:collisionFailRng}).status,"no-impact");assert.equal(h.pushCollision(house,{...collisionBase,remainingFeet:9},{rng:()=>5}).expression,"1d6")});
+check("collision official legacy illegal fall or chain isolated",()=>{for(const c of [official,legacy])assert.equal(h.pushCollision(c,collisionBase,{rng:collisionFailRng}).status,"not-applicable");for(const i of [{eligible:false},{fallAlreadyCounted:true},{chain:true}])assert.equal(h.pushCollision(house,{...collisionBase,...i},{rng:collisionFailRng}).status,"not-legal")});
+check("collision refuses unknown tracking and unexpected input",()=>{for(const i of [{pushedUsedThisRound:undefined},{remainingFeet:-1},{obstacle:"other"},{obstacle:"creature",blockerUsedThisRound:undefined},{obstacle:"creature",blockerUsedThisRound:false,effectDC:1.1}])assert.throws(()=>h.pushCollision(house,{...collisionBase,...i},{rng:collisionFailRng}))});
+check("collision uses exactly one shared callback receipt",()=>{let n=0;let r=h.pushCollision(house,{...collisionBase,obstacle:"creature",blockerUsedThisRound:false,saveSucceeded:false},{rollReceipt:e=>{n++;assert.equal(e,"2d6");return {expression:e,total:7}}});assert.equal(n,1);assert.equal(r.pushedDamage,7);assert.equal(r.blockerDamage,7);assert.throws(()=>h.pushCollision(house,collisionBase,{rollReceipt:()=>({total:13})}))});
+
 console.log("HOUSE COMBAT POLICY "+count+"/"+count+" PASS (no website activation)");
 
 if(process.argv.includes("--deck-browser")){
@@ -160,8 +173,38 @@ if(process.argv.includes("--deck-browser")){
    await page.evaluate(()=>{window.crypto.getRandomValues=buf=>{buf.fill(2);return buf}});
    await spellCrit("Eldritch Blast").click();
    assert.equal(await page.locator(".sd-history .sd-result").first().locator("b").innerText(),"13");
+
+   // House forced-push helper uses the existing dock; GM confirms per-creature
+   // eligibility. No auto-measure, HP update, target state or extra history.
+   await page.locator("[data-sd-close]").click();
+   await page.locator("[data-house-collision] summary").click();
+   const collision=page.locator('form[data-house-push-collision]');
+   const collisionResult=collision.locator("[data-house-collision-result]");
+   await collision.locator('[name="remaining"]').fill("25");
+   await page.evaluate(()=>{window.qaCollisionCalls=0;window.crypto.getRandomValues=buf=>{window.qaCollisionCalls++;buf.fill(2);return buf}});
+   await collision.locator('[name="confirmed"]').check();
+   await collision.locator('button[type="submit"]').click();
+   assert.match(await collisionResult.innerText(),/被推者 9 點.*鈍擊.*最後一個空位/);
+   assert.equal(await page.evaluate(()=>window.qaCollisionCalls),3);
+   assert(!(await collision.locator('[name="confirmed"]').isChecked()),"must re-confirm each collision");
+   await page.locator("[data-sd-close]").click();
+   await collision.locator('[name="obstacle"]').selectOption("creature");
+   await collision.locator('[name="remaining"]').fill("10");
+   await collision.locator('[name="save"]').selectOption("success");
+   await collision.locator('[name="confirmed"]').check();
+   await collision.locator('button[type="submit"]').click();
+   assert.match(await collisionResult.innerText(),/豁免成功.*無碰撞傷害/);
+   assert.equal(await page.evaluate(()=>window.qaCollisionCalls),3);
+   await collision.locator('[name="save"]').selectOption("failure");
+   await collision.locator('[name="blockerUsed"]').check();
+   await collision.locator('[name="confirmed"]').check();
+   await collision.locator('button[type="submit"]').click();
+   assert.match(await collisionResult.innerText(),/被推者 6 點／阻擋者 0 點/);
+   assert.equal(await page.evaluate(()=>window.qaCollisionCalls),5);
+   await page.locator("[data-sd-close]").click();
+
    await page.evaluate(()=>{document.getElementById("actions").innerHTML=window.PlayActionDeck5R.render(window.qaSpells,{edition:"2024"})});
-   assert.equal(await page.locator('[data-house-judge],#actions button[data-sd-label$="房規重擊（基礎骰）"]').count(),0);
+   assert.equal(await page.locator('[data-house-judge],[data-house-collision],#actions button[data-sd-label$="房規重擊（基礎骰）"]').count(),0);
    assert.deepEqual(errors,[]);
    console.log("PASS contextual AC/DC natural 20/1, flank +2, explicit advantage, illegal no-roll and canonical spell crit browser fixture");
    console.log("PASS action deck fixture: actual shared dice dock click, house/official/2014, missing-module safety, negative modifier; no creator routing claim");

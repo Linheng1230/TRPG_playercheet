@@ -18,6 +18,8 @@
   // Gentle Repose 2 copper coins, consumed). Presentation text is mirrored
   // in scripts/build-5r-spell-data.js verifiedCompoundMaterials.
   const OVERRIDES = Object.freeze({
+    // SRD 5.2.1 p.113: actual Holy Symbol, not a generic material substitution.
+    "bless": { label: "聖徽", costCp: 500, consumed: false, ordinaryGear: true, detail: "聖徽（價值至少 5 金幣）（不消耗）；請在冒險用品選購聖徽" },
     "chromatic-orb": { label: "鑽石", costCp: 5000, consumed: false, detail: "一顆鑽石、價值至少 50 金幣（不消耗）" },
     "gentle-repose": { label: "銅幣", costCp: 2, consumed: true, coins: true, detail: "2 枚銅幣（會消耗）" }
   });
@@ -62,7 +64,7 @@ const CLASS_FOCUS = Object.freeze({
     if (OVERRIDES[id]) {
       const o = OVERRIDES[id];
       return { kind: o.coins ? "coins" : "priced", spellId: id, name, label: o.label, key: "mat:" + family(o.label),
-        costCp: o.costCp, consumed: o.consumed, detail: o.detail };
+        costCp: o.costCp, consumed: o.consumed, detail: o.detail, ...(o.ordinaryGear ? { ordinaryGear: true } : {}) };
     }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
@@ -175,7 +177,9 @@ const CLASS_FOCUS = Object.freeze({
     }
     const held = findStock(gear, req);
     // Holy water / ink bought as ordinary gear also count as material stock.
-    const gearHeld = !held && req.key === "mat:聖水" && (gear.purchases?.["g:聖水"] || 0) > 0 && req.costCp <= 2500
+    const gearHeld = !held && req.ordinaryGear && heldFocus(gear,req.label)
+      ? { valueCp: req.costCp, qty: 1, ordinaryGear: true }
+      : !held && req.key === "mat:聖水" && (gear.purchases?.["g:聖水"] || 0) > 0 && req.costCp <= 2500
       ? { valueCp: 2500, qty: gear.purchases["g:聖水"], fromGear: "g:聖水" }
       : !held && req.key === "mat:墨水" && (gear.purchases?.["mkt:墨水"] || 0) > 0 && req.costCp <= 1000
       ? { valueCp: 1000, qty: gear.purchases["mkt:墨水"], fromGear: "mkt:墨水" } : null;
@@ -240,7 +244,7 @@ const CLASS_FOCUS = Object.freeze({
     const byId = new Map();
     for (const spell of spells || []) {
       const req = requirement(spell);
-      if (req.kind !== "priced" || !req.label) continue;
+      if (req.kind !== "priced" || !req.label || req.ordinaryGear) continue;
       const id = "mat:" + req.key + "|" + req.costCp;
       const row = byId.get(id) || { id, n: "施法材料：" + reqLabel(req) + "（至少 " + coinText(req.costCp) + "）",
         cat: "施法材料", cp: req.costCp, materialKey: req.key, valueCp: req.costCp,

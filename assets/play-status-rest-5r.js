@@ -156,11 +156,18 @@
     if(preview.exhaustionAfter < preview.exhaustionBefore) labels.push("不倦：力竭降低 1 級");
     const applicable=labels.length ? labels.join("、") : "目前沒有已消耗且可自動恢復的資源";
     const notes=preview.reminders.length?'<p class="ps-rest-notes">'+preview.reminders.map(safe).join("<br>")+"</p>":"";
+    let finished=false;
     const perform=(count,setupDialog,choice)=>{
+      if(finished)return;
+      if(kind==="short"&&data.shortRestChoice&&data.beforeShortRest?.(choice)!==true){data.notify("角色或資源已變更，請關閉後重新開始短休");return;}
       try {
         const result=apply(state,kind,{diceCount:count,hitDie:data.hitDie,conMod:data.conMod,originDieBonus:data.originDieBonus,originMaxDie:data.originMaxDie,diceTypes:data.diceTypes,resources:data.resources,slots:data.slots,maxHP:data.maxHP});
-        if(setupDialog?.open)setupDialog.close();
-        data.onUpdate(choice);
+        if(data.shortRestChoice&&kind==="short"){
+          finished=true;
+          const ok=data.onUpdate(choice,result);
+          if(setupDialog?.open)setupDialog.close();
+          if(ok===false)return;
+        }else{if(setupDialog?.open)setupDialog.close();data.onUpdate(choice,result);}
         showDialog(kindLabel(kind)+"完成",summaryHTML(result),null,null);
       } catch(e) {data.notify(e.message);}
     };
@@ -176,8 +183,9 @@
        + '<input id="psRestDiceCount" type="number" inputmode="numeric" min="1" max="'+remain+'" value="1" step="1" disabled>'
        + '<small>剩餘 '+remain+' 枚'+(showGain?'':' · 每枚 d'+clamp(data.hitDie,1,20)+'＋體質調整值 '+(data.conMod>=0?"+":"")+data.conMod+'（至少恢復 1 HP）')+'</small></label>'
        + (remain===0?'<p class="ps-rest-notes">目前已無生命骰，仍可正常完成短休。</p>':'');
+    const c=data.shortRestChoice,shortChoice=c?.options?.length?'<label>'+safe(c.label)+'<select id="psShortRestChoice"><option value="">不換位</option>'+c.options.map(o=>'<option value="'+safe(o.key)+'">'+safe(o.label)+'</option>').join("")+'</select></label>':"";
     showDialog("短休 · 1 小時",'<p class="ps-rest-desc">'+(showGain?gainHelp:'可選擇不使用生命骰；完成短休仍會恢復符合條件的能力。')+'</p>' + diceField +
-      '<p class="ps-rest-desc"><b>本次可恢復：</b>'+applicable+'</p>'+notes,
+      '<p class="ps-rest-desc"><b>本次可恢復：</b>'+applicable+'</p>'+notes+shortChoice,
       "完成短休",dlg=>{
         let count=0;
         if(!mix && dlg.querySelector('input[name="psRestUse"]:checked')?.value==="yes") {
@@ -185,7 +193,9 @@
           if(!input.value.trim()||!Number.isInteger(n)||n<1||n>remain){data.notify("請輸入 1～"+remain+" 的整數生命骰數量");return;}
           count=n;
         }
-        perform(count,dlg);
+        const choice=dlg.querySelector("#psShortRestChoice")?.value||"";
+        if(choice&&!c?.options?.some(o=>o.key===choice)){data.notify("短休換位選擇無效");return;}
+        perform(count,dlg,choice);
       });
     if(!mix) {
       const dlg=document.querySelector("#psRestDialog");

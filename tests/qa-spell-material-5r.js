@@ -26,6 +26,30 @@ assert.equal(M.requirement(by("acid-splash")).kind, "none");
 assert.equal(by("chromatic-orb")[11], "聲語、姿勢、材料（一顆鑽石、價值至少 50 金幣）");
 assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、會消耗）");
 
+// SRD 5.2.1 p.113: Bless specifically needs a Holy Symbol worth >=5 gp.
+// Owning the actual equipment is enough; a generic pouch or focus is not.
+{
+ const spell=by("bless"), req=M.requirement(spell);
+ assert.equal(req.kind,"priced","Bless must not accept a generic focus or pouch");
+ assert.equal(req.costCp,500);assert.equal(req.consumed,false);
+ assert.match(req.detail,/\u8056\u5fbd.*5.*\u4e0d\u6d88\u8017/);
+ assert.match(spell[11],/\u8056\u5fbd.*5 \u91d1\u5e63.*\u4e0d\u6d88\u8017/);
+ const pouch=state({purchases:{"g:\u6750\u6599\u5305":1}}),before=snap(pouch);
+ assert.equal(M.check(pouch,spell).ok,false);
+ assert.equal(M.cast(pouch,spell,{castId:"bless-pouch",confirmed:true,manualConfirmed:true}).ok,false);
+ assert.equal(snap(pouch),before);
+ for(const gear of [{purchases:{"g:\u8056\u5fbd":1}},{purchases:{"mkt:\u8056\u5fbd\uff08\u8b77\u7b26\uff09":1}},{items:"\u8056\u5fbd"}]){
+  const c=state(gear),items=JSON.stringify(c.gear.purchases);
+  assert(M.check(c,spell).ok);
+  assert(M.cast(c,spell,{castId:"bless-symbol",confirmed:true}).ok);
+  assert.equal(JSON.stringify(c.gear.purchases),items);
+  assert.equal(c.gear.materialLog[0].deducted,null);
+ }
+ assert(!M.check(state({items:"\u6c92\u6709\u8056\u5fbd"}),spell).ok);
+ assert(!M.catalog(T).some(x=>x.spells.includes(spell[3])),"Holy Symbol remains in the ordinary gear catalog");
+ assert.match(M.shopHTML(pouch,[spell],M.catalog(T)),/\u8056\u5fbd.*5 gp|\u8056\u5fbd.*5 \u91d1\u5e63/);
+}
+
 // True Strike requires the actual proficient weapon; never convert copper
 // value into a coin payment or treat a pouch/focus as the weapon.
 {
@@ -45,7 +69,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
 // Complete 2024 level 1–3 non-substitutable material facts (PHB + AU/Faerûn expansion).
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
-  assert.equal(rows.length,25);assert.equal(rows.filter(r=>r.consumed).length,12); // +5 expansion (Battle Familiar/Dueling Ground/Death Armor/Deryan compound/Laeral)
+  assert.equal(rows.length,26);assert.equal(rows.filter(r=>r.consumed).length,12); // +5 expansion (Battle Familiar/Dueling Ground/Death Armor/Deryan compound/Laeral)
   assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"every low-level priced material has its verified name");
   for(const [id,re] of [["augury",/占卜.*25 金幣/],["clairvoyance",/角笛.*玻璃眼.*100 金幣/],["conjure-barrage",/近戰或遠程武器.*1 銅幣/]]){
    const r=M.requirement(by(id));assert.equal(r.manual,true);assert.equal(r.consumed,false);assert.match(r.detail,re);

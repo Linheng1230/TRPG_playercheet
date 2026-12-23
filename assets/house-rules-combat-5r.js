@@ -89,6 +89,28 @@ function crossListScroll(c,input,options){
  const success=result.status==="success",destroyed=result.face===1;
  return {...result,dc:10+level,rollState,consumeScroll:success||destroyed,destroyed,scrollLongRestCooldown:!success&&!destroyed,castAllowed:success};
 }
-const api=Object.freeze({flankBonus,evaluateD20,rollD20,damagePlan,rollDamage,potionHealing,crossListScroll});
+// House forced-push collision. The caller/GM establishes the actual blocked distance,
+// legal collision (not fall or chain), save outcome and per-creature round usage.
+function pushCollision(c,input={},options){
+ if(!active(c))return {status:"not-applicable"};
+ if(input.eligible!==true||input.fallAlreadyCounted===true||input.chain===true)return {status:"not-legal"};
+ const {obstacle,remainingFeet,pushedUsedThisRound,blockerUsedThisRound,saveSucceeded}=input;
+ if(!["wall","creature"].includes(obstacle)||!Number.isFinite(remainingFeet)||remainingFeet<0||remainingFeet>1000000||typeof pushedUsedThisRound!=="boolean"||(obstacle==="creature"&&typeof blockerUsedThisRound!=="boolean"))throw new RangeError("Invalid collision input or round tracking");
+ const creature=obstacle==="creature",dc=creature?integer(input.effectDC??13,"collision save DC"):null;
+ if(creature&&(dc<0||dc>1000||!(saveSucceeded===undefined||typeof saveSucceeded==="boolean")))throw new RangeError("Invalid collision save");
+ const count=Math.min(3,Math.floor(remainingFeet/5));
+ const base={stopBeforeBlocker:true,remainingFeet,dc,pushedDamage:0,blockerDamage:0};
+ if(!count)return {...base,status:"no-impact"};
+ if(creature&&saveSucceeded===undefined)return {...base,status:"needs-save"};
+ if(creature&&saveSucceeded)return {...base,status:"saved"};
+ const pushed=!pushedUsedThisRound,blocker=creature&&!blockerUsedThisRound;
+ if(!pushed&&!blocker)return {...base,status:"round-cap"};
+ const expression=damagePlan(c,{kind:"nonattack",base:[{count,faces:6}]}).expression;
+ const receipt=typeof options?.rollReceipt==="function"?options.rollReceipt(expression):dice.roll(expression,options);
+ if(!receipt||!Number.isSafeInteger(receipt.total)||receipt.total<count||receipt.total>count*6)throw new Error("Invalid collision dice receipt");
+ return {...base,status:"resolved",expression,receipt,damageType:"bludgeoning",pushedDamage:pushed?receipt.total:0,blockerDamage:blocker?receipt.total:0};
+}
+
+const api=Object.freeze({flankBonus,evaluateD20,rollD20,damagePlan,rollDamage,potionHealing,crossListScroll,pushCollision});
 if(node)module.exports=api;else root.HouseRulesCombat5R=api;
 })(globalThis);
