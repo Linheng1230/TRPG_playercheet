@@ -40,7 +40,26 @@ const supported=s=>s?.ruleset==="2024"&&!(s.dlcId==="wow-2026"||s.wowClassId||s.
 const bodyZh="使用這把魔法武器進行攻擊時，攻擊檢定和傷害擲骰均獲得 +1 加值。";
 const items=Object.freeze(rows.map(x=>Object.freeze({id:x.id,name:"+1 "+x.english,source:"SRD52",page:253,type:x.type,rarity:"uncommon",attunement:false,attunementText:"",baseItem:x.slug+"|xphb",baseEquipmentId:"w:"+x.baseName,charges:null,bonusAc:null,bonusWeapon:"+1",bonusSpellAttack:null,bonusSpellSaveDc:null,sections:Object.freeze([Object.freeze({h:"",t:"Attacks made with this magic weapon gain +1 to their attack and damage rolls."})])})));
 const zh=Object.freeze(Object.fromEntries(rows.map(x=>[x.id,Object.freeze({nameZh:x.name,bodyZh,attunementTextZh:"不需同調",sectionsZh:Object.freeze([Object.freeze({h:"",t:bodyZh})])})])));
-const api=Object.freeze({rows,find,supported,items,zh});
+// SRD 5.2.1 pp. 91–94, 207, 210: +1 body armor only, no shield tool assumption.
+const armorRows=Object.freeze([
+ ["padded-armor","襯墊甲","Padded Armor",500,"織布工具","LA",8],
+ ["leather-armor","皮甲","Leather Armor",1000,"皮匠工具","LA",10],
+ ["studded-leather-armor","鑲釘皮甲","Studded Leather Armor",4500,"皮匠工具","LA",13],
+ ["hide-armor","獸皮甲","Hide Armor",1000,"皮匠工具","MA",12],
+ ["chain-shirt","鍊甲衫","Chain Shirt",5000,"鐵匠工具","MA",20],
+ ["scale-mail","鱗甲","Scale Mail",5000,"鐵匠工具","MA",45],
+ ["breastplate","胸甲","Breastplate",40000,"鐵匠工具","MA",20],
+ ["half-plate","半身板甲","Half Plate Armor",75000,"鐵匠工具","MA",40],
+ ["ring-mail","環甲","Ring Mail",3000,"鐵匠工具","HA",40],
+ ["chain-mail","鍊甲","Chain Mail",7500,"鐵匠工具","HA",55],
+ ["splint-armor","板條甲","Splint Armor",20000,"鐵匠工具","HA",60],
+ ["plate-armor","全身板甲","Plate Armor",150000,"鐵匠工具","HA",65]
+].map(([slug,baseName,english,baseCp,tool,type,weightLb])=>Object.freeze({slug,baseName,english,baseCp,tool,type,weightLb,id:"armor-plus-1-"+slug+"|srd52",recipeId:"srd52.armor-plus-1-"+slug,paidId:"srd52.paid-base.armor-plus-1-"+slug,name:baseName+" +1"})));
+const armorFind=id=>armorRows.find(x=>x.id===id);
+const armorBodyZh="穿著這件魔法護甲時，你的護甲等級（AC）獲得 +1 加值。";
+const armorItems=Object.freeze(armorRows.map(x=>Object.freeze({id:x.id,name:"+1 "+x.english,source:"SRD52",page:210,type:x.type,rarity:"rare",attunement:false,attunementText:"",baseItem:x.slug+"|xphb",baseEquipmentId:"a:"+x.baseName,charges:null,bonusAc:"+1",bonusWeapon:null,bonusSpellAttack:null,bonusSpellSaveDc:null,sections:Object.freeze([Object.freeze({h:"",t:"While wearing this magic armor, you gain a +1 bonus to Armor Class."})])})));
+const armorZh=Object.freeze(Object.fromEntries(armorRows.map(x=>[x.id,Object.freeze({nameZh:x.name,bodyZh:armorBodyZh,attunementTextZh:"不需同調",sectionsZh:Object.freeze([Object.freeze({h:"",t:armorBodyZh})])})])));
+const api=Object.freeze({rows,find,supported,items,zh,armorRows,armorFind,armorItems,armorZh});
 if(typeof module==="object"&&module.exports)module.exports=api;
-else{root.SRD52PlusOneWeapons=api;if(Array.isArray(root.ZIZI_5R_MAGIC_ITEMS))root.ZIZI_5R_MAGIC_ITEMS=Object.freeze([...root.ZIZI_5R_MAGIC_ITEMS,...items]);if(root.ZIZI_5R_MAGIC_ITEMS_ZH)root.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze({...root.ZIZI_5R_MAGIC_ITEMS_ZH,...zh})}
+else{root.SRD52PlusOneWeapons=api;if(Array.isArray(root.ZIZI_5R_MAGIC_ITEMS))root.ZIZI_5R_MAGIC_ITEMS=Object.freeze([...root.ZIZI_5R_MAGIC_ITEMS,...items,...armorItems]);if(root.ZIZI_5R_MAGIC_ITEMS_ZH)root.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze({...root.ZIZI_5R_MAGIC_ITEMS_ZH,...zh,...armorZh})}
 })(typeof window==="object"?window:globalThis);

@@ -81,7 +81,7 @@ function prMagicItemPopoverHTML(id){
  return '<div class="ft-tip-head">'+prName(z.nameZh,x.name)+'</div><div class="ft-tip-body"><p class="ft-rule-key">'+prEsc(meta)+'</p>'+prMagicItemRulesHTML(x)+'</div>';
 }
 function renderMagicItemRef(){
- var a=(window.ZIZI_5R_MAGIC_ITEMS||[]).filter(x=>!window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons.supported(S)),q=itemRefState.q.trim().toLowerCase();
+ var a=(window.ZIZI_5R_MAGIC_ITEMS||[]).filter(x=>!(window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons?.armorFind(x.id))||window.SRD52PlusOneWeapons.supported(S)),q=itemRefState.q.trim().toLowerCase();
  var rows=a.filter(function(x){var z=prItemZh(x),blob=(x.name+" "+(z.nameZh||"")+" "+(z.bodyZh||"")+" "+x.type).toLowerCase();return (!q||blob.includes(q))&&(itemRefState.rarity==="all"||x.rarity===itemRefState.rarity)&&(itemRefState.attune==="all"||(itemRefState.attune==="yes")===!!x.attunement)});
  var rarityOrder=["common","uncommon","rare","very rare","legendary","artifact"];var present=new Set(a.map(function(x){return x.rarity}).filter(Boolean));var rar=rarityOrder.filter(function(v){return present.has(v)});
  var tools='<div class="pr-tools"><input id="itemRefQ" placeholder="搜尋魔法物品中文或英文名稱…" value="'+prEsc(itemRefState.q)+'">'+prFilterButtons("rarity","稀有度",[["all","全部"]].concat(rar.map(function(v){return [v,PR_RARITY[v]||v]})),itemRefState.rarity)+prFilterButtons("attune","同調",[["all","全部"],["yes","需要同調"],["no","不需同調"]],itemRefState.attune)+'</div>';

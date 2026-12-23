@@ -47,7 +47,7 @@ function setAttuned(s,id,on){
  s.gear.magicAttuned=current;s.gear.magicAttunedCopy=copy;
  return {ok:true,message:on?"已標記同調；請依規則完成短休與 DM 裁定":"已標記解除同調；請依規則確認解除條件"};
 }
-const plus=id=>window.SRD52PlusOneWeapons?.find(id),allowed=(s,id)=>!plus(id)||window.SRD52PlusOneWeapons.supported(s);
+const plus=id=>window.SRD52PlusOneWeapons?.find(id),plusArmor=id=>window.SRD52PlusOneWeapons?.armorFind(id),fixedPlus=id=>plus(id)||plusArmor(id),allowed=(s,id)=>!fixedPlus(id)||window.SRD52PlusOneWeapons.supported(s);
 function rows(s){const items=new Map(catalog().map(x=>[x.id,x]));return owned(s).map(e=>{const x=items.get(e.id);return x&&allowed(s,e.id)?{id:e.id,qty:e.qty,x,group:kind(x)}:null}).filter(Boolean)}
 const bagId="bag-of-holding|xdmg",cloakId="cloak-of-protection|xdmg";
 const miscAcSignature=s=>JSON.stringify([Number(s?.gear?.miscAC)||0,String(s?.gear?.miscLabel||"").trim()]);
@@ -72,7 +72,7 @@ function projectCopy(x,id,index,list){
  const raw=Array.isArray(list)?list[index]||{}:{};
  const max=Number.isSafeInteger(x.charges)&&x.charges>0?x.charges:null;
  const current=max!==null&&numeric(raw.charges)&&Number.isInteger(Number(raw.charges))&&Number(raw.charges)>=0&&Number(raw.charges)<=max?Number(raw.charges):null;
- return {index,weightLb:id===bagId?5:plus(id)?.weightLb??weight(raw.weightLb),fixedWeight:id===bagId||!!plus(id),container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
+ return {index,weightLb:id===bagId?5:fixedPlus(id)?.weightLb??weight(raw.weightLb),fixedWeight:id===bagId||!!fixedPlus(id),container:text(raw.container,80),bagIndex:bagIndex(raw.bagIndex),volumeFt3:volume(raw.volumeFt3),notes:text(raw.notes,500),worn:raw.worn===true,effectMode:effectMode(id,raw.effectMode),miscACReview:typeof raw.miscACReview==="string"?raw.miscACReview:"",charges:current,maxCharges:max};
 }
 function copyDetails(s,id,index){
  const entry=owned(s).find(v=>v.id===id),x=catalog().find(v=>v.id===id);
@@ -83,8 +83,49 @@ function copyRecords(s,x,qty){
  const m=detailMap(s),list=Object.hasOwn(m,x.id)?m[x.id]:null;
  const chosen=resolvedAttunedCopy(s,x.id,qty);return Array.from({length:qty},(_,i)=>({...projectCopy(x,x.id,i,list),attunedCopy:chosen===i}));
 }
+function commitArmorCopy(s,id,index,raw,save,stale){
+ if(!s?.gear||!plusArmor(id)||typeof save!=="function")return {ok:false,message:"找不到護甲存檔"};
+ if(typeof stale==="function"&&stale())return {ok:false,message:"角色已在其他分頁更新，請重新開啟；本次未修改護甲"};
+ const before=JSON.parse(JSON.stringify(s.gear));
+ const result=setCopyDetails(s,id,index,raw);
+ if(!result.ok)return result;
+ try{if(save())return result;}catch(e){}
+ s.gear=before;return {ok:false,message:"護甲存檔未完成，已恢復原本裝備"};
+}
+function equippedArmor(s){
+ if(!window.SRD52PlusOneWeapons?.supported(s)||!s?.gear?.armor)return null;
+ const candidates=rows(s).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(s,r.x,r.qty).filter(d=>d.worn).map(d=>({id:r.id,index:d.index,bagIndex:d.bagIndex,baseName:plusArmor(r.id).baseName,name:plusArmor(r.id).name,bonus:1})));
+ return candidates.length===1&&candidates[0].bagIndex===null&&candidates[0].baseName===s.gear.armor?candidates[0]:null;
+}
+function retainGrantedArmor(s,next){
+ const g=s?.gear,grant=g?.classGearGrant24;
+ if(!g||!grant||grant.owner!==g.classPackage24||grant.mode!==g.classPackage24Mode||!grant.armorSet||g.armor!==grant.armorSet||next===g.armor||equippedArmor(s)||g.shopWorn==="a:"+g.armor)return true;
+ const split=v=>String(v||"").split("、").filter(Boolean),items=split(g.items),original=split(grant.items),backup="備用護甲："+g.armor;
+ if(items.includes(backup))return true;
+ let at=items.length;
+ if(original.length){at=items.findIndex((_,i)=>original.every((x,j)=>items[i+j]===x));if(at<0)return false;at+=original.length;}
+ items.splice(at,0,backup);g.items=items.join("、");g.classGearGrant24={...grant,items:[...original,backup].join("、")};return true;
+}
+function clearEquippedArmor(s){
+ if(!s?.gear)return false;
+ const m=detailMap(s);let changed=false,clearBase=false;const next={...m};
+ for(const [id,list] of Object.entries(m)){
+  const armor=plusArmor(id);if(!armor||!Array.isArray(list))continue;
+  const qty=owned(s).find(x=>x.id===id)?.qty||0;
+  next[id]=list.map((d,i)=>{if(!d||d.worn!==true)return d;changed=true;if(i<qty&&s.gear.armor===armor.baseName)clearBase=true;return {...d,worn:false}});
+ }
+ if(changed)s.gear.magicItemDetails=next;
+ if(clearBase)s.gear.armor="";
+ return changed;
+}
+function reconcileArmor(s){
+ if(!s?.gear)return false;
+ if(equippedArmor(s))return false;
+ return clearEquippedArmor(s);
+}
 function setCopyDetails(s,id,index,raw){
  const prev=copyDetails(s,id,index);if(!prev)return {ok:false,message:"找不到此物品副本"};
+ const armor=plusArmor(id),active=equippedArmor(s);if(armor&&!allowed(s,id))return {ok:false,message:"目前模式不支援此護甲"};
  const w=raw.weightLb,charges=raw.charges;
  let mode=s.ruleset==="2024"?effectMode(id,Object.hasOwn(raw,"effectMode")?raw.effectMode:prev.effectMode):prev.effectMode;
  if(!validContainerInput(raw))return {ok:false,message:"請填寫有效容器及非負體積"};
@@ -101,10 +142,21 @@ function setCopyDetails(s,id,index,raw){
   else if(prev.attunedCopy)selected[id]=null;
  }
  const candidate={...s,gear:{...s.gear,magicItemDetails:{...m,[id]:old},magicAttunedCopy:selected}};
+ if(armor){
+  const wasActive=active?.id===id&&active.index===index;
+  const wear=old[index].worn&&nextBag===null;
+  old[index].worn=wear;
+  if(wear){
+   if(s.gear.armor&&!wasActive)return {ok:false,message:"請先卸下目前護甲，再穿戴魔法護甲"};
+   if(rows(candidate).filter(r=>plusArmor(r.id)).flatMap(r=>copyRecords(candidate,r.x,r.qty).filter(d=>d.worn&&d.bagIndex===null)).length!==1)return {ok:false,message:"同時只能穿戴一件護甲"};
+   candidate.gear.armor=armor.baseName;
+  }else if(wasActive)candidate.gear.armor="";
+ }
+
  if(s.ruleset==="2024"&&mode==="orbit"){if(!attuned(candidate).includes(id)||resolvedAttunedCopy(candidate,id)!==index)return {ok:false,message:"請先確認此副本已同調"};const count=rows(candidate).filter(r=>r.id.startsWith("ioun-stone-")).flatMap(r=>copyRecords(candidate,r.x,r.qty)).filter(d=>d.worn&&d.attunedCopy&&d.bagIndex===null).length;if(count>3)return {ok:false,message:"最多三顆艾恩石同時環繞"};}
  const err=validateBag(candidate,old[index].bagIndex);
  if(err)return {ok:false,message:err};
- s.gear.magicItemDetails=candidate.gear.magicItemDetails;s.gear.magicAttunedCopy=selected;
+ s.gear.magicItemDetails=candidate.gear.magicItemDetails;s.gear.magicAttunedCopy=selected;if(armor){s.gear.armor=candidate.gear.armor;if(equippedArmor(candidate)?.id===id&&equippedArmor(candidate)?.index===index&&s.gear.shopWorn&&s.gear.shopWorn!=="a:盾牌")s.gear.shopWorn="";}
  return {ok:true,message:"已更新此物品的獨立紀錄"};
 }
 // Explicit bookkeeping only: never roll, refill on rest, or destroy an item automatically.
@@ -171,7 +223,7 @@ function removeCustom(s,id){
 function weightSummary(s){
  let knownLb=0,unknownQty=0;
  const byId=new Map(catalog().map(x=>[x.id,x]));
- for(const e of owned(s)){const x=byId.get(e.id);if(!x){unknownQty+=e.qty;continue}for(const d of copyRecords(s,x,e.qty)){if(d.weightLb==null)unknownQty++;else knownLb+=d.weightLb}}
+ for(const e of owned(s)){if(!allowed(s,e.id))continue;const x=byId.get(e.id);if(!x){unknownQty+=e.qty;continue}for(const d of copyRecords(s,x,e.qty)){if(d.weightLb==null)unknownQty++;else knownLb+=d.weightLb}}
  for(const e of customRows(s)){if(e.weightLb===null)unknownQty+=e.qty;else knownLb+=e.qty*e.weightLb}
  return {knownLb,unknownQty,complete:unknownQty===0};
 }
@@ -197,8 +249,8 @@ function normalWeightSummary(s){
   if(!Number.isSafeInteger(qty)||qty<1){review.push("購買數量待核對："+id);continue}
   const weapon=window.ShopGearLink5R?.weaponName(s,id)||(id.startsWith("w:")?name:null);
   const linkedWeapon=!!weapon&&((Number(g.shopEquipped?.[id])||0)>0||id.startsWith("w:")&&held[weapon]>0);
-  const equippedArmor=id.startsWith("a:")&&(name===g.armor||name==="盾牌"&&g.shield);
-  add(name,qty,"購買","buy:"+id,!linkedWeapon&&!equippedArmor);
+  const wornArmor=id.startsWith("a:")&&(name===g.armor&&!equippedArmor(s)||name==="盾牌"&&g.shield);
+  add(name,qty,"購買","buy:"+id,!linkedWeapon&&!wornArmor);
   if(weapon&&held[weapon]){
    const linked=Math.max(0,Math.min(qty,held[weapon],Number(g.shopEquipped?.[id])||0));
    held[weapon]-=linked;
@@ -214,12 +266,12 @@ function normalWeightSummary(s){
   for(const t of grantItems){const [name,qty]=parse(t);if(qty>1&&(grant.weapons||[]).includes(name))grantQty.set(t,(grantQty.get(t)||0)+1)}
  }
  for(const [index,t] of items.entries()){
-  const [name,qty]=parse(t);add(name,qty,"裝備文字","text:"+index+":"+t,!held[name]&&name!==g.armor&&!(name==="盾牌"&&g.shield));
+  const [name,qty]=parse(t);add(name,qty,"裝備文字","text:"+index+":"+t,!held[name]&&(name!==g.armor||!!equippedArmor(s))&&!(name==="盾牌"&&g.shield));
   if(held[name]>0&&!grantQty.get(t))review.push("裝備文字與配置武器同名，請核對數量："+name);
   if(grantQty.get(t)>0&&held[name]>0){held[name]--;grantQty.set(t,grantQty.get(t)-1)}
  }
  for(const [name,qty] of Object.entries(held))add(name,qty,"配置武器","held:"+name,false);
- if(g.armor&&g.shopWorn!=="a:"+g.armor){add(g.armor,1,"目前護甲","worn:armor:"+g.armor,false);if(purchases["a:"+g.armor])review.push("護甲購買／穿戴來源待核對")}
+ if(g.armor&&!equippedArmor(s)&&g.shopWorn!=="a:"+g.armor){add(g.armor,1,"目前護甲","worn:armor:"+g.armor,false);if(purchases["a:"+g.armor])review.push("護甲購買／穿戴來源待核對")}
  if(g.shield&&g.shopWorn!=="a:盾牌"){add("盾牌",1,"目前盾牌","worn:shield",false);if(purchases["a:盾牌"])review.push("盾牌購買／穿戴來源待核對")}
  if(grant?.armorSet&&grant.armorSet!==g.armor&&!items.includes("備用護甲："+grant.armorSet))review.push("起始護甲已更換，確認舊護甲是否仍持有");
  if(grant?.shieldSet&&!g.shield)review.push("起始盾牌未配置，確認是否仍持有");
@@ -354,7 +406,7 @@ function add(s,id){
  if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};entry.qty++}else list.push({id,qty:1});
  s.gear.magicItems=list;return {ok:true,message:"已導入"+titles[kind(x)]+"欄："+(zh(x).nameZh||x.name)};
 }
-function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find(x=>x.id===id);if(!row||scrollRecord(s,id,row.qty-1)?.locked)return false;const chosen=resolvedAttunedCopy(s,id,row.qty),wasAttuned=attuned(s).includes(id);row.qty--;
+function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find(x=>x.id===id);if(!row||scrollRecord(s,id,row.qty-1)?.locked)return false;const chosen=resolvedAttunedCopy(s,id,row.qty),wasAttuned=attuned(s).includes(id),armor=equippedArmor(s);row.qty--;if(armor?.id===id&&armor.index===row.qty)s.gear.armor="";
  const copy={...attunedCopyMap(s)};
  if(wasAttuned&&chosen===row.qty){s.gear.magicAttuned=attuned(s).filter(x=>x!==id);delete copy[id]}
  else if(row.qty===0)delete copy[id];
@@ -515,7 +567,7 @@ const modeLabel=(id,v)=>v==="orbit"?"已完成魔法動作，環繞頭部（最�
  const d=copyDetails(s,r.id,0);
  const options=Array.from({length:r.qty},(_,i)=>'<option value="'+i+'">第 '+(i+1)+' 件</option>').join("");
  return '<details class="pr-inv-copy"><summary>個別穿戴、重量與充能紀錄</summary><div data-magic-copy-editor="'+esc(r.id)+'"><label class="pr-inv-field">選擇副本<select data-magic-copy-choice>'+options+'</select></label>'+field("重量（磅，未知可留空）","weightLb",d.weightLb,'type="number" min="0" max="100000" step="any"'+(d.fixedWeight?' readonly':""))+
- (d.fixedWeight&&r.id!==bagId?'<p>依原武器重量，固定 '+d.weightLb+' 磅。</p>':d.fixedWeight?'<p>次元袋本身固定重 5 磅，容量上限 500 磅且 64 立方呎；容量紀錄請見背包區；移除次元袋會解除其內容物收納標記，不會擅自刪除內容物。</p>':"")+
+ (d.fixedWeight&&r.id!==bagId?'<p>依原裝備重量，固定 '+d.weightLb+' 磅。</p>':d.fixedWeight?'<p>次元袋本身固定重 5 磅，容量上限 500 磅且 64 立方呎；容量紀錄請見背包區；移除次元袋會解除其內容物收納標記，不會擅自刪除內容物。</p>':"")+
  field("其他收納位置（備註）","container",d.container,'maxlength="80"')+bagFields(s,d,r.id)+field("備註","notes",d.notes,'maxlength="500"')+modeEditor(s,r,d)+
  (attuned(s).includes(r.id)&&(r.qty>1||resolvedAttunedCopy(s,r.id)===null)?'<label class="pr-inv-field"><span><input data-inv-field="attunedCopy" type="checkbox"'+(d.attunedCopy?' checked':"")+'> 確認此件為已同調副本（同種只能同調一件；切換須符合 DM 裁定）</span></label>':"")+
  (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].mode?'請明確確認實際持用／環繞，並依規則處理同調及充能。':protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
@@ -600,7 +652,7 @@ function weaponRows(s){
  }
  return out;
 }
-window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,playScrollHTML,attemptScroll,unlockScroll,scrollRecord,scrollRank,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows});
+window.MagicItemImport5R=Object.freeze({normalize,rows,add,remove,attuned,attuneLimit,setAttuned,resolvedAttunedCopy,copyDetails,setCopyDetails,customRows,setCustom,removeCustom,setOrdinaryDetails,reconcileOrdinaryDetails,weightSummary,normalWeightSummary,bagSummary,carriedSummary,carriedText,ordinaryPlacementText,inventoryReadable,protectionModifiers,adjustCharges,playChargeHTML,playPotionHTML,consumeHealingPotion,playScrollHTML,attemptScroll,unlockScroll,scrollRecord,scrollRank,actionHTML,render,readable,equipmentText,configuredWeaponLines,weaponRows,equippedArmor,clearEquippedArmor,reconcileArmor,commitArmorCopy,retainGrantedArmor});
 function editorValues(el){return Object.fromEntries([...el.querySelectorAll("[data-inv-field]")].map(x=>[x.dataset.invField,x.type==="checkbox"?x.checked:x.value]))}
 function fillCopyEditor(el){
  const d=copyDetails(S,el.dataset.magicCopyEditor,Number(el.querySelector("[data-magic-copy-choice]").value));if(!d)return;
@@ -647,8 +699,9 @@ document.addEventListener("click",e=>{
   if(inv.hasAttribute("data-inv-remove-custom")&&!confirm("確定移除此自訂物品？"))return;
   const values=copy?editorValues(copy):null;
   if(copy&&values.attunedCopy===true&&resolvedAttunedCopy(S,id)!==i&&!confirm("確認已依規則完成此副本的同調，或經 DM 裁定切換？"))return;
-  const result=copy?setCopyDetails(S,id,i,values):inv.hasAttribute("data-inv-remove-custom")?{ok:removeCustom(S,id),message:"已移除自訂物品"}:setCustom(S,id,editorValues(custom));
-  if(result.ok){if(typeof renderFinal==="function")renderFinal();if(typeof update==="function")update();if(typeof autoSave==="function")autoSave();
+  const armorCommit=!!copy&&!!plusArmor(id);
+  const result=copy?(armorCommit?commitArmorCopy(S,id,i,values,()=>typeof saveCurrent==="function"&&saveCurrent(true),()=>typeof playSaveConflict5R==="function"&&playSaveConflict5R(newestPlaySave5R())):setCopyDetails(S,id,i,values)):inv.hasAttribute("data-inv-remove-custom")?{ok:removeCustom(S,id),message:"已移除自訂物品"}:setCustom(S,id,editorValues(custom));
+  if(result.ok){if(typeof renderFinal==="function")renderFinal();if(typeof update==="function")update();if(!armorCommit&&typeof autoSave==="function")autoSave();
    if(copy){const next=[...document.querySelectorAll("[data-magic-copy-editor]")].find(x=>x.dataset.magicCopyEditor===id);if(next){next.closest(".pr-inv-copy").open=true;next.closest(".pr-magic-owned").open=true;next.querySelector("[data-magic-copy-choice]").value=String(i);fillCopyEditor(next)}}
   }
   if(typeof toast==="function")toast(result.message);return;

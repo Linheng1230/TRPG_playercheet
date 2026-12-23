@@ -76,9 +76,9 @@ console.log("PASS needs deduplication, locked exclusion, read-only and same-tool
 const oMat=h.professionOfficialMaterials[0].id,oRecipe=h.professionOfficialRecipes[0].id;
 assert.notEqual(oRecipe,r1);assert.equal(h.professionOfficialRecipes[0].hours,8);assert.equal(h.professionOfficialRecipes[0].mode,"official");
 const generalCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials});
-assert.equal(h.professionOfficialRecipes.length,298);
+assert.equal(h.professionOfficialRecipes.length,310);
 assert.deepEqual(generalCatalog.recipes.map(x=>x.id),h.professionOfficialRecipes.map(x=>x.id));
-assert.equal(generalCatalog.materials.length,299);assert.equal(h.professionOfficialReferenceRecipes.length,309);
+assert.equal(generalCatalog.materials.length,312);assert.equal(h.professionOfficialReferenceRecipes.length,321);
 assert(generalCatalog.recipes.every(x=>x.mode==="official"));assert(generalCatalog.recipes.some(x=>x.id===oRecipe)&&generalCatalog.recipes.some(x=>x.id==="srd52.antitoxin"));
 const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
 assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
