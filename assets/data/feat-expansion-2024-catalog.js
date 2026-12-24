@@ -4,7 +4,7 @@
    功效為本站自撰精簡摘要（非逐字翻譯）；2026-12-20 已以公開來源逐項核對數字；原 3 項待核已於 2026-12-21 以公開來源（dnd2024.wikidot 對應頁，Pocket DM／Dungeon Mister 交叉一致）補齊解除。
    guard AST 節點：all/any/ability/level_at_least/trait/feature/proficiency；前置專長、體型、速度等無法表達者以 trait 標記並註明。
    lifeSlotAllowed 僅 Doki 生活 4 項為 true（房規生活槽、零 ASI）；費倫生活用途 4 項走官方槽並保留官方 ASI。
-   費倫官方與房規皆可選；Doki 僅房規模式。原 #230 名單已對齊；李歐蒙小屋與五項消費／施法／選擇接線尚 hold；魚類突變與優雅身姿已對照原採用裁決，保留手動條件及固定技能熟練。
+   費倫官方與房規皆可選；Doki 僅房規模式。原 #230 名單已對齊；李歐蒙小屋與四項施法／選擇接線尚 hold；魚類突變與優雅身姿已對照原採用裁決，保留手動條件及固定技能熟練。
    本檔由 index.html 載入，執行期併入起源/一般/恩惠選項池（assets/feat-expansion-2024.js）。 */
 window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
 [
@@ -2272,12 +2272,10 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "附贈動作從容器取出可容納的普通冒險用品；須實際付款，特殊物品須GM核准。使用額度為熟練加值一半（向下取整），長休重置。",
+ "d": "以附贈動作，用空出的一隻手從有足夠空間的容器取出普通冒險用品，並扣除該物品的2024版標價。特殊物品由GM裁定，網站不自動取得。每長休可使用等於熟練加值一半（向下取整）的次數。",
  "grants": [],
- "resources": [],
- "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "hold": true,
- "holdReason": "原背包扣款與資源交易接線待核對"
+ "resources": [{"id":"acquire","name":"取得冒險用品","uses":"half-proficiency-bonus","recharge":"long-rest"}],
+ "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）"
 },
 {
  "id": "third-party/doki-v9.1/graceful",

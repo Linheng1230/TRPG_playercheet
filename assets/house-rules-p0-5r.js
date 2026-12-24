@@ -773,21 +773,41 @@ const professionTrialRecipes=Object.freeze([
  * house-only effects are marked 房規 in the text. */
 const houseMat=(id,name,category,rarity,region,monster)=>Object.freeze({id:"house.mat."+id,name,category,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",acquisition:"取得方式、數量與檢定由 DM 裁定。",region,...(monster?{monster}:{})});
 const professionHouseMaterials=Object.freeze([
- houseMat("moonmoss","月光苔","草藥","common","幽暗森林、潮濕林地"),houseMat("marigold","金盞花","草藥","common","草地、村落藥圃"),houseMat("wormwood","苦艾葉","草藥","common","山坡、乾燥草地"),houseMat("wildberry","野莓","草藥","common","森林邊緣、灌木叢"),houseMat("mint","薄荷葉","草藥","common","河岸、藥圃"),
+ houseMat("moonmoss","月光苔","草藥","common","幽暗森林、潮濕林地、沼澤林緣"),houseMat("marigold","金盞花","草藥","common","草地、村落藥圃"),houseMat("wormwood","苦艾葉","草藥","common","山坡、乾燥草地"),houseMat("wildberry","野莓","草藥","common","森林邊緣、灌木叢"),houseMat("mint","薄荷葉","草藥","common","河岸、藥圃"),
  houseMat("emberpepper","赤焰椒","草藥","uncommon","火山丘陵、溫暖地區"),houseMat("frostgrass","霜結草","草藥","uncommon","雪地、高山"),houseMat("starflower","星輝花","草藥","uncommon","偏遠高地、星光林間"),houseMat("shadowshroom","影霧菇","草藥","uncommon","陰暗洞穴、幽暗地域"),houseMat("dragonorchid","龍息蘭","草藥","uncommon","龍巢周圍、魔力濃郁山谷"),
  houseMat("phoenixgrass","鳳凰羽草","草藥","rare","火山遺跡、元素火域"),houseMat("dreamlotus","夢境蓮","草藥","rare","夢境魔力池沼、妖精荒野"),houseMat("bloodginseng","血玉參","草藥","rare","古老森林、受魔力侵染土壤"),
- houseMat("copper-ore","銅礦石","礦石","common","丘陵礦脈、銅礦場"),houseMat("iron-ore","鐵礦石","礦石","common","山脈、鐵礦場"),houseMat("coal","煤炭","礦石","common","礦坑、沉積岩層"),houseMat("quartz","石英晶簇","礦石","common","洞穴、石英礦脈"),
+ houseMat("copper-ore","銅礦石","礦石","common","丘陵礦脈、銅礦場"),houseMat("iron-ore","鐵礦石","礦石","common","山脈、鐵礦場"),houseMat("coal","煤炭","礦石","common","礦坑、沉積岩層"),houseMat("quartz","石英晶簇","礦石","common","洞穴、石英礦脈、岩漠露頭"),
  houseMat("silver-ore","銀礦石","礦石","uncommon","深山銀礦脈"),houseMat("obsidian","黑曜石","礦石","uncommon","火山、熔岩冷卻區"),houseMat("mithral-ore","秘銀礦石","礦石","uncommon","深層礦坑、秘銀礦脈"),
  houseMat("adamantine-ore","精金礦石","礦石","rare","深層礦坑、稀有礦脈"),houseMat("stargold","星辰金","礦石","rare","隕石坑、魔法遺跡"),houseMat("dragoncrystal","龍晶","礦石","rare","龍巢晶簇、魔力晶洞"),
- houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
+ houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、海岸鹽田、鹽漠、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
  houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon","魔法遺跡、晶洞、材料商"),houseMat("arcanedust","奧術塵","附魔素材","uncommon","附魔工坊、魔法遺跡"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon","礦區、鍊金材料商"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon","附魔工坊、精靈商人"),
  houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
  houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等可取得厚皮的野獸"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
  houseMat("ironwood","鐵木","木材皮革","uncommon","古老硬木林、稀有木材商"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon","精靈聚落、特殊紡織工坊"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon","荒野、魔獸棲地","梟熊等有適合皮革的魔獸"),
  houseMat("worldtree-branch","世界樹枝","木材皮革","rare","古老神木林、妖精荒野（自然掉落枝條）"),houseMat("starwood","星辰木","木材皮革","rare","受星光魔力影響的古老林地"),
- houseMat("game-meat","野味肉","食材","common","森林獵場、草原、肉商","鹿、野豬等可食用野獸"),houseMat("river-fish","河魚","食材","common","河流、湖泊、魚市"),houseMat("flour","穀粉","食材","common","農村磨坊、穀物商"),houseMat("honey","蜂蜜","食材","common","蜂場、林地蜂巢"),houseMat("spices","香料包","食材","common","香料市場、農場"),houseMat("mushroom","蘑菇","食材","common","林地、洞穴、農場"),houseMat("nuts","堅果","食材","common","森林、果園"),houseMat("cheese","起司","食材","common","牧場、乳品商"),
+ houseMat("game-meat","野味肉","食材","common","森林獵場、草原、肉商","鹿、野豬等可食用野獸"),houseMat("river-fish","河魚","食材","common","河流、湖泊、魚市"),houseMat("flour","穀粉","食材","common","農村磨坊、穀物商"),houseMat("honey","蜂蜜","食材","common","蜂場、林地蜂巢"),houseMat("spices","香料包","食材","common","香料市場、農場"),houseMat("mushroom","蘑菇","食材","common","林地、洞穴、濕地、農場"),houseMat("nuts","堅果","食材","common","森林、果園"),houseMat("cheese","起司","食材","common","牧場、乳品商"),
  houseMat("spirit-fruit","靈果","食材","uncommon","妖精荒野、魔法果園"),houseMat("snow-trout","雪山鱒","食材","uncommon","雪山溪流、冷水湖"),houseMat("truffle","松露","食材","uncommon","林地樹根、菇類商"),
- houseMat("golden-honey","黃金蜂蜜","食材","rare","魔法花田、特殊蜂場"),houseMat("starfruit","星輝果","食材","rare","魔力果園、妖精荒野")
+ houseMat("golden-honey","黃金蜂蜜","食材","rare","魔法花田、特殊蜂場"),houseMat("starfruit","星輝果","食材","rare","魔力果園、妖精荒野"),
+ // 怪物及地區素材擴充：可用性、品質與取得方式由 DM 裁定。
+ houseMat("spider-silk","巨蛛絲","木材皮革","uncommon","森林、洞穴、蜘蛛巢穴","巨蜘蛛、巨狼蛛、相位蜘蛛、伊特怪留下的蛛網"),
+ houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛"),
+ houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲"),
+ houseMat("chitin","魔物甲殼","魔物素材","uncommon","洞穴、荒野、沙漠、海岸","掘地蟲、巨蟹、巨火甲蟲、巨蠍、鯊蜥"),
+ houseMat("water-essence","元素水精華","附魔素材","rare","水元素位面、河流、湖泊、海洋","水元素、水詭留下的魔法精華"),
+ houseMat("coastal-kelp","潮汐海藻","草藥","common","海岸潮間帶、海洋淺灘、漁村市場"),
+ houseMat("desert-crystal","乾燥砂晶","礦石","uncommon","沙漠、鹽漠、岩漠露頭"),
+ houseMat("earth-essence","元素土精華","附魔素材","rare","土元素位面、山脈、礦坑、魔力遺跡","土元素、石鼎獸、石人留下的魔法精華"),
+ houseMat("giant-feather","巨禽羽毛","魔物素材","uncommon","森林、草原、山脈、高地巢穴","巨鷹、巨禿鷲、鵬鳥自然脫落的羽毛"),
+ houseMat("black-dragon-scale","黑龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","黑龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("blue-dragon-scale","藍龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","藍龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("brass-dragon-scale","黃銅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","黃銅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("bronze-dragon-scale","青銅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","青銅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("copper-dragon-scale","赤銅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","赤銅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("gold-dragon-scale","金龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","金龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("green-dragon-scale","綠龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","綠龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("red-dragon-scale","紅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","紅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("silver-dragon-scale","銀龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","銀龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("white-dragon-scale","白龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","白龍自然脫落、贈與或由 DM 裁定取得的鱗片")
 ]);
 const houseRecipe=(id,name,profession,rarity,hours,tools,ingredients,effect,output)=>Object.freeze({id:"house.recipe."+id,name,profession,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",hours,effect,tools:Object.freeze(tools),ingredients:Object.freeze(ingredients.map(([mid,quantity])=>Object.freeze({id:mid.startsWith("classic-")?mid:"house.mat."+mid,quantity}))),output:Object.freeze(output.startsWith("custom:")?{kind:"custom",name:output.slice(7),quantity:1,notes:effect}:{kind:"magic",id:output,name,quantity:1})});
 const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工工具"],CRA=["木工工具"],COO=["炊具"];
@@ -899,7 +919,30 @@ const professionHouseRecipes=Object.freeze([
  houseRecipe("bead-refreshment","清爽珠","cooking","common",16,COO,[["wildberry",2],["mint",1],["arcanedust",1]],"食用後提供一整天所需水分","bead-of-refreshment|xdmg"),
  houseRecipe("starfruit-tart","星輝果塔","cooking","rare",24,COO,[["starfruit",2],["flour",2],["golden-honey",1]],"房規：食用後 8 小時法術豁免具有優勢","custom:星輝果塔"),
  houseRecipe("phoenix-tea","鳳凰羽草茶","cooking","rare",24,COO,[["phoenixgrass",1],["honey",1],["mint",1]],"房規：飲用後恢復 4d4＋4 點生命值，並移除中毒狀態","custom:鳳凰羽草茶"),
- houseRecipe("dragon-hotpot","龍息蘭辣鍋","cooking","rare",24,COO,[["dragonorchid",2],["game-meat",3],["emberpepper",2]],"房規：食用後 8 小時火焰傷害抗性，力量檢定具有優勢","custom:龍息蘭辣鍋")
+ houseRecipe("dragon-hotpot","龍息蘭辣鍋","cooking","rare",24,COO,[["dragonorchid",2],["game-meat",3],["emberpepper",2]],"房規：食用後 8 小時火焰傷害抗性，力量檢定具有優勢","custom:龍息蘭辣鍋"),
+ // 地區及怪物素材配方：房規材料與工時，成品沿用既有 5R 道具規則。
+ houseRecipe("spider-slippers","蛛行便鞋","crafting","uncommon",80,CRA,[["spider-silk", 3], ["beast-hide", 1], ["arcanecrystal", 1]],"獲得攀爬速度，可徒手沿垂直表面及天花板移動，限制見成品規則。","slippers-of-spider-climbing|xdmg"),
+ houseRecipe("web-wand","蛛網魔杖","enchanting","uncommon",80,ENC,[["spider-silk", 4], ["hardwood", 1], ["arcanecrystal", 1]],"使用魔杖充能施放蛛網術。","wand-of-web|xdmg"),
+ houseRecipe("venom-periapt","闢毒護符","enchanting","rare",160,ENC,[["venom-gland", 3], ["silver-ore", 2], ["magic-essence", 1]],"佩戴時免疫中毒狀態及毒素傷害。","periapt-of-proof-against-poison|xdmg"),
+ houseRecipe("acid-resistance-potion","強酸抗性藥水","alchemy","uncommon",24,ALC,[["acid-residue", 2], ["saltcrystal", 1], ["classic-wow.item.3371", 1]],"飲用後 1 小時具有強酸傷害抗性。","potion-of-acid-resistance|xdmg"),
+ houseRecipe("striding-boots","跑跳之靴","crafting","uncommon",80,CRA,[["chitin", 3], ["thick-hide", 2], ["arcanecrystal", 1]],"提供移動速度與跳躍效益，詳見成品規則。","boots-of-striding-and-springing|xdmg"),
+ houseRecipe("water-breathing-cap","水下呼吸帽","crafting","uncommon",80,CRA,[["water-essence", 1], ["cloth", 2], ["coastal-kelp", 2]],"在水下創造供呼吸的空氣泡。","cap-of-water-breathing|xdmg"),
+ houseRecipe("manta-cloak","蝠鱝斗篷","crafting","uncommon",80,CRA,[["water-essence", 1], ["elven-silk", 3], ["coastal-kelp", 3]],"水下呼吸，游泳速度 60 呎。","cloak-of-the-manta-ray|xdmg"),
+ houseRecipe("deep-candle","淵海蠟燭","crafting","common",16,CRA,[["coastal-kelp", 2], ["wax", 2], ["arcanedust", 1]],"浸入水中仍能燃燒發光。","candle-of-the-deep|xdmg"),
+ houseRecipe("swimming-ring","善泳戒指","enchanting","uncommon",80,ENC,[["water-essence", 1], ["silver-ore", 2], ["coastal-kelp", 1]],"佩戴時游泳速度 40 呎。","ring-of-swimming|xdmg"),
+ houseRecipe("dryness-dust","乾燥粉","alchemy","uncommon",24,ALC,[["desert-crystal", 3], ["saltcrystal", 2]],"粉末能將指定範圍的水封成彈珠，詳細限制見成品。","dust-of-dryness|xdmg"),
+ houseRecipe("brightness-gem","光彩奪目寶石","enchanting","uncommon",80,ENC,[["earth-essence", 1], ["quartz", 3], ["arcanecrystal", 1]],"消耗寶石充能產生光亮或目盲效果。","gem-of-brightness|xdmg"),
+ houseRecipe("feather-fan","夸爾羽符，扇","enchanting","uncommon",80,ENC,[["giant-feather", 2], ["starwood", 1], ["arcanecrystal", 1]],"在船上使用時召出能推動船隻的魔法扇。","quaal-s-feather-token-fan|xdmg"),
+ houseRecipe("black-dragon-scale-mail","黑龍鱗甲","smithing","veryRare",320,SMI,[["black-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","black-dragon-scale-mail|xdmg"),
+ houseRecipe("blue-dragon-scale-mail","藍龍鱗甲","smithing","veryRare",320,SMI,[["blue-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","blue-dragon-scale-mail|xdmg"),
+ houseRecipe("brass-dragon-scale-mail","黃銅龍鱗甲","smithing","veryRare",320,SMI,[["brass-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","brass-dragon-scale-mail|xdmg"),
+ houseRecipe("bronze-dragon-scale-mail","青銅龍鱗甲","smithing","veryRare",320,SMI,[["bronze-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","bronze-dragon-scale-mail|xdmg"),
+ houseRecipe("copper-dragon-scale-mail","赤銅龍鱗甲","smithing","veryRare",320,SMI,[["copper-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","copper-dragon-scale-mail|xdmg"),
+ houseRecipe("gold-dragon-scale-mail","金龍鱗甲","smithing","veryRare",320,SMI,[["gold-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","gold-dragon-scale-mail|xdmg"),
+ houseRecipe("green-dragon-scale-mail","綠龍鱗甲","smithing","veryRare",320,SMI,[["green-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","green-dragon-scale-mail|xdmg"),
+ houseRecipe("red-dragon-scale-mail","紅龍鱗甲","smithing","veryRare",320,SMI,[["red-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","red-dragon-scale-mail|xdmg"),
+ houseRecipe("silver-dragon-scale-mail","銀龍鱗甲","smithing","veryRare",320,SMI,[["silver-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","silver-dragon-scale-mail|xdmg"),
+ houseRecipe("white-dragon-scale-mail","白龍鱗甲","smithing","veryRare",320,SMI,[["white-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","white-dragon-scale-mail|xdmg")
 ]);
 
 const professionMaterials=Object.freeze([...professionOfficialMaterials,...professionTrialMaterials,...professionHouseMaterials]);
@@ -970,7 +1013,7 @@ function projectProfessionGatheringNeeds(gear,visibleRecipes){
 /* Catalog visibility: house trial recipes derive from the selected profession
  * and rank; official recipes are visible to every 2024 character (house or
  * not) regardless of profession choice. No new saved knowledge state. */
-function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials}={}){
+function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes,materials,referenceOnly=false}={}){
  const empty=()=>({ok:false,recipes:[],materials:[],professionTiers:[]});
  const house=enabled(ruleset,profile);
  if(ruleset!=="2024"||(!house&&profile!=null))return empty();
@@ -993,12 +1036,81 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
   if(!x.ingredients.every(m=>m&&validMats.has(m.id)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&m.quantity<=9999))return false;
   if(x.mode==="official")return true;
   if(x.mode==="trial"&&!house)return false;
+  if(referenceOnly===true&&house)return true; // display-only; craft plan never passes this flag
   return !!capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession));
  }).map(x=>({id:x.id,name:x.name,english:x.english||null,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,mode:x.mode||null,sourceLabel:x.sourceLabel||null,sourceRef:x.sourceRef||null,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],skills:Array.isArray(x.skills)?[...x.skills]:[],...(x.requiredPreparedSpell?{requiredPreparedSpell:x.requiredPreparedSpell}:{}),...(x.scribeSuppliedMaterials?{scribeSuppliedMaterials:x.scribeSuppliedMaterials}:{}),...(x.scribePricedMaterial?{scribePricedMaterial:{...x.scribePricedMaterial}}:{}),...(x.requiredPreparedSpells?{requiredPreparedSpells:[...x.requiredPreparedSpells]}:{}),...(x.requiresGMTool?{requiresGMTool:true}:{}),...(x.requiresGMVariant?{requiresGMVariant:true}:{}),...(x.skillOrTool?{skillOrTool:{...x.skillOrTool}}:{}),...(x.requiresPreparedSpellChoice?{requiresPreparedSpellChoice:true,spellLevel:x.spellLevel}:{}),output:x.output?{...x.output}:null,ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
  const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
  return {ok:true,recipes:visible,materials:projected,professionTiers};
 }
 
+
+/* GM preparation view: derived from the same public house materials, recipe IDs
+ * and existing creature catalog. These are optional setting suggestions, not
+ * official drops, automated loot, or a new character/permission state. */
+const GM_REGION_RULES=Object.freeze([
+ ["forest","森林／林地",/森林|林地|松林|林間|神木林|硬木林|樹根|灌木叢|果園|蜂巢/],
+ ["grass","草原／丘陵",/草地|草原|丘陵|山坡|灌木叢/],
+ ["water","河流／湖沼",/河岸|河流|湖泊|鹽湖|溪流|冷水湖|池沼/],
+ ["swamp","沼澤／濕地",/沼澤|濕地|池沼/],
+ ["coast","海岸／海洋周邊",/海岸|海洋/],
+ ["desert","沙漠／乾旱地帶",/鹽漠|岩漠|乾燥草地/],
+ ["wild","荒野／獵場",/(?:^|、)荒野|魔獸棲地|獵場/],
+ ["mountain","山脈／礦區",/山脈|山坡|礦|高山|深山|高地|隕石坑|沉積岩/],
+ ["cave","洞穴／幽暗地域",/洞穴|冰洞|晶洞|礦坑|幽暗地域/],
+ ["cold","冰雪／寒冷",/雪地|高山|雪山|冰洞|冷水湖|寒冷/],
+ ["fire","火山／地熱",/火山|熔岩|地熱|元素火域/],
+ ["ruin","遺跡／魔力地帶",/遺跡|魔力|魔法|星光|符文|晶洞|隕石坑/],
+ ["planes","妖精荒野／元素位面",/妖精荒野|元素火域|元素氣域|元素寒冷地帶|元素位面|夢境/],
+ ["settlement","城鎮／商店／工坊",/村|聚落|商|工坊|市場|魚市|藥圃|磨坊|工廠/],
+ ["farm","農田／牧場／蜂場",/農|藥圃|蜂場|牧場|花田|果園/],
+ ["dragon","龍巢／龍類棲地",/龍巢/]
+]);
+const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ ["thick-hide","harvest",["black-bear","brown-bear","polar-bear","boar","giant-boar","wolf","dire-wolf","crocodile","giant-crocodile","rhinoceros","elephant","hippopotamus","mammoth","giant-lizard","ankylosaurus","triceratops","saber-toothed-tiger"],"皮毛或皮革經處理後是否符合厚皮品質，由 DM 判定。"],
+ ["game-meat","harvest",["deer","elk","boar","giant-boar","goat","giant-goat"],"僅限可食用、未腐壞的野味；數量及取得方式由 DM 判定。"],
+ ["beast-hide","harvest",["owlbear","primeval-owlbear","displacer-beast","basilisk","chimera","griffon","hippogriff","bulette","bulette-pup","manticore","behir","hydra","winter-wolf","yeti","abominable-yeti","death-dog","cockatrice","cockatrice-regent","axe-beak","giant-axe-beak"],"可加工的皮毛或皮革只是房規候選，非每次擊敗必有。"],
+ ["fire-core","residue",["fire-elemental","magma-mephit","magmin","salamander-fire-snake","salamander","salamander-inferno-master"],"若元素消散前留下可保存的火之精華，DM 可裁定取得；並非固定核心。"],
+ ["ice-core","residue",["ice-mephit"],"若留下可保存的寒冷精華，由 DM 裁定。"],
+ ["storm-core","residue",["air-elemental"],"若留下可保存的風暴精華，由 DM 裁定。"],
+ ["magic-essence","residue",["air-elemental","earth-elemental","fire-elemental","water-elemental","mud-mephit","smoke-mephit","steam-mephit","dust-mephit","ice-mephit","magma-mephit","magmin","gargoyle","water-weird","xorn","galeb-duhr","invisible-stalker","elemental-cataclysm"],"只有真的留下可收集魔法精華時才登記；召喚物不產生素材。"],
+ ["spider-silk", "lair", ["giant-spider", "giant-wolf-spider", "phase-spider", "ettercap"], "尋找留下的可保存蛛網；不需擊殺生物，品質與數量由 DM 裁定。"],
+ ["venom-gland", "harvest", ["venomous-snake", "giant-venomous-snake", "giant-centipede", "giant-scorpion", "wyvern", "giant-wolf-spider", "giant-spider"], "僅在 DM 確認能取得完好魔物素材時登記，不等同可直接使用的毒藥。"],
+ ["acid-residue", "residue", ["gray-ooze", "psychic-gray-ooze", "gelatinous-cube", "ochre-jelly", "black-pudding", "ankheg"], "僅在異常生物留下可保存酸蝕殘質時登記；沒有固定掉落。"],
+ ["chitin", "harvest", ["ankheg", "giant-crab", "giant-fire-beetle", "giant-scorpion", "bulette", "bulette-pup"], "可加工的甲殼是候選，DM 判定品質。"],
+ ["water-essence", "residue", ["water-elemental", "water-weird"], "若元素消散前留下可保存水精華，DM 可裁定收集；召喚物不產生素材。"],
+ ["earth-essence", "residue", ["earth-elemental", "xorn", "galeb-duhr"], "僅限真正遺留的元素土精華，非固定掉落。"],
+ ["giant-feather", "lair", ["giant-eagle", "giant-vulture", "roc"], "可尋找自然脫落或生物贈與的羽毛，不要求擊殺。"],
+ ["arcanedust","residue",["animated-broom","animated-flying-sword","animated-armor","animated-rug-of-smothering","helmed-horror","shield-guardian","clay-golem","stone-golem","iron-golem","colossus"],"既有魔法造物失效後若留下可回收的附魔殘渣，DM 可裁定取得。"]
+]);
+function projectProfessionGMReference({ruleset,profile,selection,totalLevel,proficiencyBonus,creatures,creatureZh}={}){
+ const empty=()=>({ok:false,recipes:[],materials:[],regionGroups:[],creatures:[]});
+ if(!enabled(ruleset,profile)||!Array.isArray(creatures))return empty();
+ const view=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionRecipes,materials:professionMaterials,referenceOnly:true});
+ if(!view.ok)return empty();
+ const materials=new Map(view.materials.map(m=>[m.id,m]));
+ const sourceMats=view.materials.filter(m=>m.mode==="trial"&&m.region);
+ const assigned=new Set();
+ const regionGroups=GM_REGION_RULES.map(([id,name,pattern])=>({id,name,materialIds:sourceMats.filter(m=>pattern.test(m.region)).map(m=>{assigned.add(m.id);return m.id})})).filter(g=>g.materialIds.length);
+ const other=sourceMats.filter(m=>!assigned.has(m.id));if(other.length)regionGroups.push({id:"other",name:"其他地區／由 DM 裁定",materialIds:other.map(m=>m.id)});
+ const add=(out,slug,kind,note)=>{const id="house.mat."+slug;if(materials.has(id)&&!out.some(x=>x.materialId===id&&x.kind===kind))out.push({materialId:id,kind,note})};
+ const rows=creatures.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string").map(c=>{
+  const id=c.id,base=id.split("|")[0],candidates=[];
+  const ephemeral=!!c.summonedBySpell||!!c.summonedByClass||c.isSwarm===true||!Number.isFinite(c.crValue);
+  if(!ephemeral){
+   for(const [slug,kind,ids,note] of GM_HARVEST_SUGGESTIONS)if(c.source==="XMM"&&ids.includes(base))add(candidates,slug,kind,note);
+   // True dragon lairs are habitat suggestions; never a guaranteed corpse drop,
+   // and living kobolds/faerie dragons are not matched by the same type alone.
+   if(c.source==="XMM"&&c.type==="dragon"&&/^(?:(?:ancient|adult|young)-(?:brass|copper|bronze|silver|gold|black|white|blue|green|red)-dragon|(?:brass|copper|bronze|silver|gold|black|white|blue|green|red)-dragon-wyrmling)$/.test(base)){
+    add(candidates,"dragoncrystal","lair","巢穴周圍若形成龍晶才採集，不是從龍的屍體固定取得。");
+    add(candidates,"dragonorchid","lair","只在適合植株生長的龍巢周圍尋找，由 DM 裁定。");
+    const color=base.match(/(?:^|-)(brass|copper|bronze|silver|gold|black|white|blue|green|red)-dragon(?:-|$)/)?.[1];
+    if(color)add(candidates,color+"-dragon-scale","harvest","自然脫落、龍親自贈與或 DM 裁定取得的完整鱗片；依龍種與品質判定，不保證每次取得。");
+   }
+  }
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,source:c.source,ephemeral,candidates};
+ });
+ return {ok:true,recipes:view.recipes,materials:view.materials,regionGroups,creatures:rows};
+}
 
 /* Craft execution plan. Trial: GM confirmation plus completed hours.
  * Official: the player confirms the completed work hours only. Materials are
@@ -1079,6 +1191,6 @@ function finishProfessionWork(args){
  return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
 }
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,validateProfessionGear,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,projectProfessionGMReference,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,validateProfessionGear,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);
