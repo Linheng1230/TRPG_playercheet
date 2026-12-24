@@ -118,7 +118,7 @@ assert(gmon("commoner|xmm").sourceStatus==="equipment");
 assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
 assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
 assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":168,"equipment":110,"no-harvest":56,"unconfigured":186});
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":168,"equipment":118,"no-harvest":56,"unconfigured":178});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -139,10 +139,21 @@ for(const id of ["lemure","spirit-naga","guardian-naga","revenant","mummy-lord",
 for(const id of ["empyrean","empyrean-iota"])assert.equal(gmon(id+"|xmm").typeLabel,"天界生物／邪魔（依個體而定）");
 // Named setting presets derive only the already-existing house terrain material IDs.
 const locations=gm.locationTemplates;
-assert.equal(locations.length,7);
+assert.equal(locations.length,12);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
+assert(locations.find(l=>l.id==="place-wave-echo-cave").materialIds.includes("house.mat.iron-ore"));
+assert(locations.find(l=>l.id==="place-firehammer-hold").materialIds.includes("house.mat.coal"));
+assert(gm.materials.filter(m=>m.mode==="trial").every(m=>typeof m.gmHint==="string"&&m.gmHint.length>5));
+assert(gm.materials.filter(m=>m.mode==="official").every(m=>!m.gmHint));
+assert.match(gmat("house.mat.moonmoss").gmHint,/自然.*求生/);
+assert.match(gmat("house.mat.iron-ore").gmHint,/礦脈/);
+assert.match(gmat("house.mat.venom-gland").gmHint,/DM.*核准/);
+for(const [id,weapon] of [["skeleton","短劍"],["centaur-trooper","長弓"],["merrow","魚叉"],["wererat","手弩"],["werewolf","長弓"],["wereboar","標槍"],["weretiger","長弓"],["werebear","手斧"]]){const c=gmon(id+"|xmm");assert.equal(c.sourceStatus,"equipment");assert.match(c.sourceNote,new RegExp(weapon));assert.match(c.sourceNote,/不保證|不等於/);}
+assert.match(gmon("werewolf|xmm").sourceNote,/人形或混合形態/);
+assert.equal(gmon("wight|xmm").sourceStatus,"unconfigured","monster innate magic attack isn't a guaranteed physical magic item");
+
 assert(gmat("house.mat.spectral-essence").recipeIds.includes("house.recipe.spectral-oil"));
 assert(gmat("house.mat.fungal-spore").recipeIds.includes("house.recipe.sneezing-dust"));
 
@@ -378,6 +389,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
   await cat.locator('#hpcSearch5R').fill('月光苔');
   assert.match(await gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]').innerText(),/森林/);
+  assert.match(await gm.locator('[data-hpc-gm-material="house.mat.moonmoss"] [data-hpc-gm-acquisition]').innerText(),/自然.*求生/);
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-wave-echo-cave');
+  await cat.locator('#hpcSearch5R').fill('鐵礦石');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/波浪回音洞.*房規/);
+  assert.match(await gm.locator('[data-hpc-gm-material="house.mat.iron-ore"] [data-hpc-gm-acquisition]').innerText(),/礦脈/);
   await gm.locator('[data-hpc-gm-region]').selectOption('');
   await cat.locator('#hpcSearch5R').fill('劍灣');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/劍灣.*海岸.*房規/);
@@ -388,6 +404,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-monster="modron-monodrone|xmm"]').innerText(),/塵土.*穿戴.*攜帶/);
   await cat.locator('#hpcSearch5R').fill('Dao');
   assert.match(await gm.locator('[data-hpc-gm-monster="dao|xmm"]').innerText(),/元素土位面.*不提供固定屍體素材/);
+  await cat.locator('#hpcSearch5R').fill('Skeleton');
+  assert.match(await gm.locator('[data-hpc-gm-monster="skeleton|xmm"]').innerText(),/短劍.*短弓.*不保證/);
   await cat.locator('#hpcSearch5R').fill('梟熊');
   const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
   assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
