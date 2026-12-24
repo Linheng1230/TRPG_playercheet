@@ -2038,7 +2038,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=791bd6d3b793da18"></script>
+<script src="assets/house-rules-p0-5r.js?v=495e7f8b1a1b477d"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -3959,6 +3959,26 @@ function arcanaRecoveryCommit2024(action,slotKey,confirmed,maxHP,undo,save){
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;return false;}
+}
+function enchanterRecordedState2024(maxHP,undo){
+ if(S.subConfirmed!==true||!frSubclass("法師","惑控系",10)||!S.play?.res)return null;
+ const k=frKey("法師","惑控系","au-enchanter-reflect"),r=classResources().find(x=>x.k===k),used=S.play.res[k]??0;
+ if(r?.max!==1||![0,1].includes(used))return null;
+ const slot=playStatusSlots().find(x=>arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo));
+ const names=new Set([...(S.prepared||[]),...alwaysPrepared().map(x=>x.n)].map(normalizeSpellName2024));
+ const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="E"&&names.has(x.n)):[];
+ return {k,used,slot,spells};
+}
+function enchanterRecordedCommit2024(spellId,confirmed,maxHP,undo,save){
+ const a=enchanterRecordedState2024(maxHP,undo);
+ if(confirmed!==true||a?.used!==1||!a.slot||!a.spells.some(x=>x.identifier===spellId)||!undo||typeof save!=="function")return false;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ try{
+  const before=undo.snapshot(S);S.play.res[a.k]=0;
+  const msg="本能魅惑：惑控法術已扣位，恢復一次";
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
+  return msg;
+ }catch(_){S.play=previous;return false;}
 }
 function expansionRechargeRule2024(id){
  const rules={"au-conjurer-transpose":{at:6,min:3,label:"善意傳送"},"au-conjurer-double":{at:14,min:5,label:"雙重召喚"}};
@@ -10220,7 +10240,7 @@ function playStatusClassLimitedUseGrants2024(){
    const prior=S.play.resMax[key];
    if(prior!==max){const held=Number.isInteger(prior)?Math.max(0,Math.min(prior,prior-(S.play.res[key]||0))):2;S.play.res[key]=max-Math.min(max,held);S.play.resMax[key]=max;}
   }
-  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","uncanny-metabolism"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
   return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{})};
  });
@@ -10781,6 +10801,10 @@ function renderPlayStatusTab(){
     <label>原法術位已扣除（最近一次扣位）<select data-au-arcana-recorded><option value="">選擇環階</option>${recorded.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-arcana-recorded" ${a.used!==0||!recorded.length?"disabled":""}>僅記錄免費解除魔法</button>
     <button type="button" data-ps-action="au-arcana-reset" ${a.used!==1||a.cdUsed>=a.cdMax?"disabled":""}>耗1次引導神力恢復</button><small>不另耗法術位或動作；原施法動作依原流程記錄。若最近扣位紀錄已被其他操作取代，請 DM 手動裁定，不要重扣位。目標與效果由 DM 結算。</small></div>`;
   }
+  if(x.k===frKey("法師","惑控系","au-enchanter-reflect")){
+   const a=enchanterRecordedState2024(maxHP,window.PlayStatusUndo5R);if(!a)return "";
+   return `<div class="ps-counter-help"><label>剛施放的惑控法術<select data-au-enchanter-spell><option value="">選擇已準備法術</option>${a.spells.map(s=>`<option value="${safe(s.identifier)}">${safe(s.n)}（${s.lv}環）</option>`).join("")}</select></label><label><input type="checkbox" data-au-enchanter-confirm>確認最近一次扣位確為上列法術的施放。</label><button type="button" data-ps-action="au-enchanter-recorded" ${a.used!==1||!a.spells.length?"disabled":""}>恢復本能魅惑</button><small>先記錄原法術位消耗，再恢復次數；不會重複扣位。其他合法法術來源或已有其他操作時，請由 DM 核定手動恢復。</small></div>`;
+  }
   const id=["au-conjurer-transpose","au-conjurer-double"].find(id=>x.k===frKey("法師","咒法系",id)),rule=expansionRechargeRule2024(id);
   if(!rule)return "";
   const available=slots.filter(s=>s.key!=="pact"&&s.level>=rule.min&&(S.slotsUsed[s.key]??0)<s.max);
@@ -11090,6 +11114,12 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const slot=resource?.querySelector(kind==="cast-new"?"[data-au-arcana-new]":"[data-au-arcana-recorded]")?.value,confirmed=resource?.querySelector("[data-au-arcana-confirm]")?.checked===true;
    const msg=arcanaRecoveryCommit2024(kind,slot,confirmed,maxHP,undo,()=>saveCurrent(true));
    if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源均未變更");return;}
+   renderPlayStatusTab();toast(msg);return;
+  }
+  if(action==="au-enchanter-recorded"){
+   const resource=b.closest(".ps-resource-entry");
+   const msg=enchanterRecordedCommit2024(resource?.querySelector("[data-au-enchanter-spell]")?.value,resource?.querySelector("[data-au-enchanter-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源不變");return;}
    renderPlayStatusTab();toast(msg);return;
   }
   if(action==="au-recharge"){
@@ -12757,7 +12787,7 @@ function renderCraftCatalog5R(host){
    const recipes=m.recipeIds.map(id=>rById.get(id)).filter(Boolean);
    return '<'+(inside?'div':'article')+' class="'+(inside?'hpc-gm-mat5r':'hp-card5r')+'" data-hpc-gm-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p class="hpc-source5r">'+esc(m.sourceLabel||"")+'｜'+esc(m.category||"素材")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"未定階級")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區或怪物；由 DM 裁定。":m.region?"地區／商店建議："+m.region:"地區由 DM 裁定。")+'</p><p data-hpc-gm-acquisition>'+esc(m.gmHint? "建議行動："+m.gmHint : m.acquisition||"取得方式由 DM 裁定。")+'</p><details class="hp-details5r"'+(q?' open':'')+'><summary>可製作配方（'+recipes.length+'）</summary>'+(recipes.length?recipes.map(r=>'<details class="hpc-gm-recipe-ref5r hp-details5r" data-hpc-gm-recipe-ref="'+esc(r.id)+'"><summary><b>'+esc(r.name)+'</b><small>｜'+esc(houseProfessionRarityLabels5R[r.rarity]||"稀有度待核")+'｜'+esc(r.hours)+' 小時</small></summary><p class="hpc-source5r">'+esc(rlabel(r))+'</p>'+rbody(r)+'</details>').join(""):'<p>目前未收錄相關配方。</p>')+'</details></'+(inside?'div':'article')+'>';
   };
-  const monsterCard=c=>'<article class="hp-card5r" data-hpc-gm-monster="'+esc(c.id)+'"><h4>'+esc(c.nameZh)+'</h4><p class="hpc-source5r">'+esc(c.name)+'｜'+esc(c.typeLabel||gmTypes[c.type]||c.type||"類型待核")+'</p>'+(c.candidates.length?c.candidates.map(x=>'<div class="hpc-gm-candidate5r"><b class="rule-em">'+esc(gmKindLabel[x.kind])+'</b><p>'+esc(x.note)+'</p>'+matCard(mById.get(x.materialId),true)+'</div>').join(""):'<p>'+esc(c.sourceNote|| (c.sourceStatus==="no-harvest"?"召喚、群聚或特殊模板：不提供採集素材。":c.sourceStatus==="equipment"?"以可回收裝備、戰利品等為主；實際物件與狀態由 DM 裁定，不是固定屍體素材。":"目前尚未建立特殊素材來源；可由 DM 裁定。"))+'</p>')+'</article>';
+  const monsterCard=c=>'<article class="hp-card5r" data-hpc-gm-monster="'+esc(c.id)+'"><h4>'+esc(c.nameZh)+'</h4><p class="hpc-source5r">'+esc(c.name)+'｜'+esc(c.typeLabel||gmTypes[c.type]||c.type||"類型待核")+'</p>'+(c.contextNote?'<p data-hpc-gm-context><b class="rule-em">來源限制：</b>'+esc(c.contextNote)+'</p>':'')+(c.candidates.length?c.candidates.map(x=>'<div class="hpc-gm-candidate5r"><b class="rule-em">'+esc(gmKindLabel[x.kind])+'</b><p>'+esc(x.note)+'</p>'+matCard(mById.get(x.materialId),true)+'</div>').join(""):'<p>'+esc(c.sourceNote|| (c.sourceStatus==="no-harvest"?"召喚、群聚或特殊模板：不提供採集素材。":c.sourceStatus==="equipment"?"以可回收裝備、戰利品等為主；實際物件與狀態由 DM 裁定，不是固定屍體素材。":"目前尚未建立特殊素材來源；可由 DM 裁定。"))+'</p>')+'</article>';
   const places=ref.locationTemplates||[],selectedPlace=places.find(l=>l.id===gmRegion);
   const matchedPlaces=q&&gmKind==="region"?places.filter(l=>[l.name,l.english].some(v=>v.toLowerCase().includes(q))):[];
   const placeMaterialIds=new Set(matchedPlaces.flatMap(l=>l.materialIds));

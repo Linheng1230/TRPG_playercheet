@@ -118,7 +118,7 @@ assert(gmon("commoner|xmm").sourceStatus==="equipment");
 assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
 assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
 assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":168,"equipment":118,"no-harvest":56,"unconfigured":178});
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":168,"equipment":118,"no-harvest":57,"unconfigured":177});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -152,6 +152,48 @@ assert.match(gmat("house.mat.iron-ore").gmHint,/礦脈/);
 assert.match(gmat("house.mat.venom-gland").gmHint,/DM.*核准/);
 for(const [id,weapon] of [["skeleton","短劍"],["centaur-trooper","長弓"],["merrow","魚叉"],["wererat","手弩"],["werewolf","長弓"],["wereboar","標槍"],["weretiger","長弓"],["werebear","手斧"]]){const c=gmon(id+"|xmm");assert.equal(c.sourceStatus,"equipment");assert.match(c.sourceNote,new RegExp(weapon));assert.match(c.sourceNote,/不保證|不等於/);}
 assert.match(gmon("werewolf|xmm").sourceNote,/人形或混合形態/);
+// Item-origin forms are distinct from naturally occurring creatures.
+const ebonyFly=gmon("giant-fly|xdmg");
+assert.equal(ebonyFly.sourceStatus,"no-harvest","the XDMG item-form stat block does not leave fixed remains");
+assert.equal(ebonyFly.candidates.length,0);
+assert.match(ebonyFly.contextNote,/黑檀.*0.*還原/);
+for(const id of ["griffon","lion","giant-goat","riding-horse","elephant","mastiff","giant-owl","raven","nightmare"]){
+ const c=gmon(id+"|xmm");assert.match(c.contextNote,/塑像.*0.*還原.*自然/);
+}
+assert.match(gmon("giant-goat|xmm").contextNote,/號角|羊角/);
+assert.match(gmon("giant-goat|xmm").contextNote,/武器.*消失/);
+assert.equal(gmon("griffon|xmm").sourceStatus,"suggested");
+assert(gmon("griffon|xmm").candidates.some(x=>x.materialId==="house.mat.beast-hide"));
+assert(!gmon("owlbear|xmm").contextNote,"unrelated creatures must not inherit item restrictions");
+assert.match(gmon("balor|xmm").contextNote,/爆炸.*無底深淵.*復生/);
+const recoveryContext=[
+ ["lemure",/九層地獄.*1d10.*聖水/],
+ ["flameskull",/1 小時.*聖水/],
+ ["revenant",/24 小時.*另一具.*屍體/],
+ ["graveyard-revenant",/24 小時.*另一批.*屍體/],
+ ["haunting-revenant",/24 小時.*另一.*物件或建築/],
+ ["spirit-naga",/1d6.*祈願/],
+ ["guardian-naga",/1d6.*遺骸/],
+ ["aboleth",/5d10.*新身體/],
+ ["mummy-lord",/心臟.*24 小時/],
+ ["death-knight",/贖罪.*1d10/],
+ ["demilich",/1d10.*祈願/],
+ ["vampire",/霧.*2 小時/],
+ ["vampire-umbral-lord",/棲所.*流水.*陽光/],
+ ["arch-hag",/30 呎.*1 HP/],
+ ["blob-of-annihilation",/消失.*黏液.*非固定/],
+ ["flaming-skeleton",/爆炸.*不保證/]
+];
+for(const [id,pattern] of recoveryContext){
+ const c=gmon(id+"|xmm");assert.match(c.contextNote,pattern,id+" exact encounter source context");
+ assert.equal(c.sourceStatus,"unconfigured",id+" no fabricated fixed drop");
+ assert.equal(c.candidates.length,0);
+}
+for(const id of ["mud-mephit","smoke-mephit","steam-mephit","dust-mephit","ice-mephit","magma-mephit","magmin","gas-spore-fungus"]){
+ const c=gmon(id+"|xmm");assert.match(c.contextNote,/爆炸|爆裂/);assert.equal(c.sourceStatus,"suggested");assert(c.candidates.length);
+}
+
+
 assert.equal(gmon("wight|xmm").sourceStatus,"unconfigured","monster innate magic attack isn't a guaranteed physical magic item");
 
 assert(gmat("house.mat.spectral-essence").recipeIds.includes("house.recipe.spectral-oil"));
@@ -164,6 +206,12 @@ assert(gm.regionGroups.find(x=>x.id==='coast').materialIds.includes('house.mat.c
 assert(gm.regionGroups.find(x=>x.id==='desert').materialIds.includes('house.mat.desert-crystal'));
 global.window={}; require('../assets/data/magic-items-5r.js');
 const magicOutput=global.window.ZIZI_5R_MAGIC_ITEMS;
+for(const row of gm.creatures.filter(c=>c.sourceItemId)){
+ const source=magicOutput.find(x=>x.id===row.sourceItemId);
+ assert(source&&source.sections.some(x=>/reverts to a figurine early.*0 Hit Points/.test(x.t)),row.id+" has an actual canonical item-source property");
+}
+assert.equal(gm.creatures.filter(c=>c.sourceItemId).length,10);
+
 for(const color of ['black','blue','brass','bronze','copper','gold','green','red','silver','white']){
  const mat='house.mat.'+color+'-dragon-scale', recipe='house.recipe.'+color+'-dragon-scale-mail';
  const c=gmon('adult-'+color+'-dragon|xmm').candidates;
@@ -404,6 +452,18 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-monster="modron-monodrone|xmm"]').innerText(),/塵土.*穿戴.*攜帶/);
   await cat.locator('#hpcSearch5R').fill('Dao');
   assert.match(await gm.locator('[data-hpc-gm-monster="dao|xmm"]').innerText(),/元素土位面.*不提供固定屍體素材/);
+  await cat.locator('#hpcSearch5R').fill('Giant Fly');
+  assert.match(await gm.locator('[data-hpc-gm-monster="giant-fly|xdmg"] [data-hpc-gm-context]').innerText(),/塑像.*0.*還原/);
+  await cat.locator('#hpcSearch5R').fill('Griffon');
+  const griffon=gm.locator('[data-hpc-gm-monster="griffon|xmm"]');
+  assert.match(await griffon.locator('[data-hpc-gm-context]').innerText(),/塑像.*自然/);
+  assert.match(await griffon.innerText(),/魔獸皮革/);
+  await cat.locator('#hpcSearch5R').fill('Flameskull');
+  assert.match(await gm.locator('[data-hpc-gm-monster="flameskull|xmm"] [data-hpc-gm-context]').innerText(),/1 小時.*聖水/);
+  await cat.locator('#hpcSearch5R').fill('Blob of Annihilation');
+  const blob=gm.locator('[data-hpc-gm-monster="blob-of-annihilation|xmm"]');
+  assert.match(await blob.locator('[data-hpc-gm-context]').innerText(),/消失.*黏液.*非固定/);
+  assert.equal(await blob.locator('[data-hpc-gm-material]').count(),0);
   await cat.locator('#hpcSearch5R').fill('Skeleton');
   assert.match(await gm.locator('[data-hpc-gm-monster="skeleton|xmm"]').innerText(),/短劍.*短弓.*不保證/);
   await cat.locator('#hpcSearch5R').fill('梟熊');
