@@ -94,7 +94,25 @@ const parseFrozen=(name,open,close)=>{const s=fs.readFileSync(path.join(__dirnam
 const creatureRows=parseFrozen('creatures-5r.js','[',']'),creatureZh=parseFrozen('creatures-5r-zh.js','{','}');
 assert.equal(typeof h.projectProfessionGMReference,'function','GM needs a complete separate read-only projection of existing data');
 const gm=h.projectProfessionGMReference({ruleset:'2024',profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,creatures:creatureRows,creatureZh});
-assert(gm.ok);assert.equal(gm.recipes.length,989);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,859);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,130);
+assert(gm.ok);
+const finalMaterialLinks=[
+ ["ice-core","cold-resistance-ring","ring-of-cold-resistance|xdmg","enchanting"],
+ ["ironwood","ironwood-python-staff","staff-of-the-python|xdmg","crafting"],
+ ["worldtree-branch","worldtree-woodlands-staff","staff-of-the-woodlands|xdmg","crafting"]
+];
+for(const [mat,id,out,prof] of finalMaterialLinks){
+ const r=h.professionHouseRecipes.find(x=>x.id==="house.recipe."+id);
+ assert(r,"unlinked material has no actual recipe: "+mat);
+ assert.equal(r.output.id,out);assert.equal(r.profession,prof);
+ assert(r.ingredients.some(x=>x.id==="house.mat."+mat));
+ assert(gm.materials.find(x=>x.id==="house.mat."+mat).recipeIds.includes(r.id));
+ const args={ruleset:"2024",profile:h.PROFILE,selection:{primary:prof},totalLevel:9,proficiencyBonus:4,gear:{professionMaterials24:Object.fromEntries(r.ingredients.map(x=>[x.id,x.quantity]))},recipeId:r.id,toolProficiencies:r.tools,heldTools:r.tools,gmConfirmed:true,completedHours:r.hours};
+ const plan=h.planProfessionCraft(args);assert(plan.ok,JSON.stringify(plan));
+ assert.equal(plan.output.id,out);assert.deepEqual(plan.gear.professionMaterials24,{});
+ assert.equal(h.planProfessionCraft({...args,profile:null}).reason,"recipe-locked");
+}
+assert(h.professionHouseMaterials.every(m=>gm.materials.find(x=>x.id===m.id)?.recipeIds.length),"each existing room-rule material links to craftable recipe");
+assert.equal(gm.recipes.length,992);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,859);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,133);
 assert.equal(gm.materials.length,634);assert.equal(gm.creatures.length,520);
 assert.deepEqual([...new Set(gm.regionGroups.flatMap(x=>x.materialIds))].sort(),h.professionHouseMaterials.map(x=>x.id).sort());
 const gmon=id=>gm.creatures.find(x=>x.id===id),gmat=id=>gm.materials.find(x=>x.id===id);
@@ -139,7 +157,26 @@ for(const id of ["lemure","spirit-naga","guardian-naga","revenant","mummy-lord",
 for(const id of ["empyrean","empyrean-iota"])assert.equal(gmon(id+"|xmm").typeLabel,"天界生物／邪魔（依個體而定）");
 // Named setting presets derive only the already-existing house terrain material IDs.
 const locations=gm.locationTemplates;
-assert.equal(locations.length,12);
+const phandelverLocations=[
+ ["place-neverwinter","Neverwinter",["settlement","coast"]],
+ ["place-neverwinter-wood","Neverwinter Wood",["forest"]],
+ ["place-triboar-trail","Triboar Trail",["grass","forest"]],
+ ["place-sword-mountains","Sword Mountains",["mountain","cold"]],
+ ["place-cragmaw-hideout","Cragmaw Hideout",["cave","forest"]],
+ ["place-redbrand-hideout","Redbrand Hideout",["cave"]],
+ ["place-cragmaw-castle","Cragmaw Castle",["forest","ruin"]],
+ ["place-thundertree","Thundertree",["forest","ruin"]],
+ ["place-old-owl-well","Old Owl Well",["grass","ruin"]],
+ ["place-conyberry","Conyberry",["grass","ruin"]],
+ ["place-agatha-lair","Agatha's Lair",["forest"]],
+ ["place-wyvern-tor","Wyvern Tor",["grass","mountain"]]
+];
+for(const [id,en,terrain] of phandelverLocations){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing campaign waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);
+ assert(l.name&&l.name!==en,"Chinese location descriptor required");
+}
+assert.equal(locations.length,24);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -222,7 +259,7 @@ for(const color of ['black','blue','brass','bronze','copper','gold','green','red
  assert(r.ingredients.some(x=>x.id===mat));
  assert(gmat(mat).recipeIds.includes(recipe));assert.equal(r.rarity,'veryRare');
 }
-const newRecipes=h.professionHouseRecipes.slice(-26);
+const newRecipes=h.professionHouseRecipes.slice(-29);
 for(const r of newRecipes){const item=magicOutput.find(x=>x.id===r.output.id);assert(item,r.id+' native item');assert.equal(r.rarity,item.rarity.replace('very rare','veryRare'));assert(r.ingredients.every(x=>h.professionMaterials.some(m=>m.id===x.id)));}
 const craftNew=h.professionHouseRecipes.find(x=>x.id==='house.recipe.spider-slippers');
 const craftArgs={ruleset:'2024',profile:h.PROFILE,selection:{primary:'crafting'},totalLevel:5,proficiencyBonus:3,gear:{professionMaterials24:Object.fromEntries(craftNew.ingredients.map(x=>[x.id,x.quantity]))},recipeId:craftNew.id,toolProficiencies:craftNew.tools,heldTools:craftNew.tools,gmConfirmed:true,completedHours:craftNew.hours};
@@ -442,7 +479,24 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('鐵礦石');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/波浪回音洞.*房規/);
   assert.match(await gm.locator('[data-hpc-gm-material="house.mat.iron-ore"] [data-hpc-gm-acquisition]').innerText(),/礦脈/);
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-cragmaw-hideout');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Cragmaw Hideout.*洞穴.*房規/);
+  await cat.locator('#hpcSearch5R').fill('巨蛛絲');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.spider-silk"]').count(),1);
   await gm.locator('[data-hpc-gm-region]').selectOption('');
+  await cat.locator('#hpcSearch5R').fill('Thundertree');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Thundertree.*森林.*遺跡.*房規/);
+  assert(await gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]').count());
+  await cat.locator('#hpcSearch5R').fill('Old Owl Well');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Old Owl Well.*遺跡.*房規/);
+  for(const [id,name,output] of [["ice-core","元素冰核","寒冷抗性戒指"],["ironwood","鐵木","巨蟒法杖"],["worldtree-branch","世界樹枝","叢林法杖"]]){
+   await cat.locator('#hpcSearch5R').fill(name);
+   const row=gm.locator('[data-hpc-gm-material="house.mat.'+id+'"]');
+   assert.equal(await row.count(),1);assert.match(await row.innerText(),new RegExp(output));
+   await row.locator("[data-hpc-gm-recipe-ref] > summary").click();
+   assert.match(await row.innerText(),/成品效果（5R 原規則）/);
+   assert.match(await row.innerText(),/房規.*DM/);
+  }
   await cat.locator('#hpcSearch5R').fill('劍灣');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/劍灣.*海岸.*房規/);
   await gm.locator('[data-hpc-gm-kind="monster"]').click();
@@ -484,6 +538,16 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const gmSpider=gm.locator('[data-hpc-gm-monster="giant-spider|xmm"]');
   assert.match(await gmSpider.innerText(),/巨蛛絲/);assert.match(await gmSpider.innerText(),/蛛行便鞋/);
   assert.match(await gmSpider.innerText(),/蛛網魔杖/);const spiderBoots=gmSpider.locator('[data-hpc-gm-recipe-ref="house.recipe.spider-slippers"]');assert.equal(await spiderBoots.evaluate(e=>e.open),false);await spiderBoots.locator("summary").click();assert.match(await spiderBoots.innerText(),/攀爬速度/);await spiderBoots.locator("summary").click();assert.equal(await spiderBoots.evaluate(e=>e.open),false);
+  const webWand=gmSpider.locator('[data-hpc-gm-recipe-ref="house.recipe.web-wand"]');
+  await webWand.locator("summary").click();
+  assert.match(await webWand.innerText(),/需要同調.*施法者/,"GM must see spellcaster attunement prerequisite");
+  const productLink=webWand.locator('[data-market-item-id="wand-of-web|xdmg"]');
+  assert.equal(await productLink.count(),1);
+  const gmBefore=await page.evaluate(()=>({step:S.step,gear:JSON.stringify(S.gear)}));
+  await productLink.click();assert(await page.locator('#featureTip').isVisible());
+  assert.match(await page.locator('#featureTip').innerText(),/蛛網魔杖|Wand of Web/);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await page.evaluate(()=>({step:S.step,gear:JSON.stringify(S.gear)})),gmBefore);
   await cat.locator('#hpcSearch5R').fill('Adult Red Dragon');
   const red=gm.locator('[data-hpc-gm-monster="adult-red-dragon|xmm"]');
   assert.match(await red.innerText(),/紅龍鱗片/);assert.match(await red.innerText(),/紅龍鱗甲/);
@@ -495,6 +559,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('防護戒指');
   const rings=gm.locator('[data-hpc-gm-recipe]').filter({hasText:'防護戒指'});
   assert(await rings.count()>=1);assert.match(await rings.first().innerText(),/AC|護甲等級/);
+  assert.match(await gm.locator('[data-hpc-gm-recipe="house.recipe.ring-protection"]').innerText(),/需要同調/);
+  await cat.locator('#hpcSearch5R').fill('火焰抗性戒指');
+  assert.match(await gm.locator('[data-hpc-gm-recipe="house.recipe.remorhaz-fire-ring"]').innerText(),/無須同調/);
+  await cat.locator('#hpcSearch5R').fill('寒冷抗性戒指');
+  assert.match(await gm.locator('[data-hpc-gm-recipe="house.recipe.cold-resistance-ring"]').innerText(),/無須同調/);
   await cat.locator('#hpcSearch5R').fill('火焰箭卷軸');
   const fireScroll=gm.locator('[data-hpc-gm-recipe="srd52.scribe.fire-bolt"]');
   assert.match(await fireScroll.innerText(),/火焰傷害/,'GM sees canonical spell effect as well as scribing requirements');
@@ -503,6 +572,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('水下呼吸藥水');
   const water=gm.locator('[data-hpc-gm-recipe]').filter({hasText:'水下呼吸藥水'});
   assert.equal(await water.count(),1);assert.match(await water.innerText(),/24\s*小時/);assert.doesNotMatch(await water.innerText(),/1\s*小時內/);
+  await cat.locator('#hpcSearch5R').fill('1 小時能在水下呼吸');
+  assert.equal(await gm.locator('[data-hpc-gm-recipe="house.recipe.potion-water-breathing"]').count(),0,"legacy summary must not index an incorrect duration");
+  await cat.locator('#hpcSearch5R').fill('24小時內，你可以在水下呼吸');
+  assert.equal(await gm.locator('[data-hpc-gm-recipe="house.recipe.potion-water-breathing"]').count(),1);
+
   await gm.locator('[data-hpc-gm-profession]').selectOption('enchanting');await gm.locator('[data-hpc-gm-source]').selectOption('all');
   await cat.locator('#hpcSearch5R').fill('護甲等級和豁免');
   assert(await gm.locator('[data-hpc-gm-recipe]').filter({hasText:'防護戒指'}).count()>=1,'effect search includes native magic item canonical rules');

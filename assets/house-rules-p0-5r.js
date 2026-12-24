@@ -818,15 +818,15 @@ const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工�
 const professionHouseRecipes=Object.freeze([
  // 煉金
  houseRecipe("potion-climbing","攀爬藥水","alchemy","common",8,ALC,[["moonmoss",2],["resin",1],["classic-wow.item.3371",1]],"飲用後 1 小時攀爬速度等於步行速度","potion-of-climbing|xdmg"),
- houseRecipe("potion-comprehension","理解藥水","alchemy","common",8,ALC,[["mint",2],["saltcrystal",1],["classic-wow.item.3371",1]],"飲用後 1 小時能理解任何語言（不能說或讀寫）","potion-of-comprehension|xdmg"),
+ houseRecipe("potion-comprehension","理解藥水","alchemy","common",8,ALC,[["mint",2],["saltcrystal",1],["classic-wow.item.3371",1]],"飲用後獲得通曉語言效果，持續 1 小時。","potion-of-comprehension|xdmg"),
  houseRecipe("styptic-powder","止血粉","alchemy","common",4,ALC,[["marigold",2],["charcoal",1]],"房規：以附贈動作撒在自己或相鄰生物傷口，恢復 1d4 點生命值；每包一次","custom:止血粉"),
  houseRecipe("focus-tonic","提神藥劑","alchemy","common",4,ALC,[["mint",1],["wildberry",2],["classic-wow.item.3371",1]],"房規：飲用後 1 小時，感知（察覺）檢定具有優勢；效果結束後力竭不增加","custom:提神藥劑"),
  houseRecipe("purify-drops","淨水藥劑","alchemy","common",4,ALC,[["saltcrystal",2],["charcoal",1],["classic-wow.item.3371",1]],"房規：倒入一加侖水中，淨化一般病菌與沉澱（魔法毒素與疾病不解除）","custom:淨水藥劑"),
  houseRecipe("smoke-bomb","煙霧彈","alchemy","common",4,ALC,[["charcoal",2],["sulfur",1],["cloth",1]],"房規：以動作投擲至 30 呎內一點，產生 10 呎半徑煙霧，持續 1 分鐘或強風吹散","custom:煙霧彈"),
  houseRecipe("potion-greater-healing","強效治療藥水","alchemy","uncommon",24,ALC,[["classic-wow.item.2447",4],["classic-wow.item.765",2],["marigold",2],["classic-wow.item.3371",1]],"以附贈動作飲用，恢復 4d4＋4 點生命值","potion-of-greater-healing|xdmg"),
- houseRecipe("potion-fire-breath","火息藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["sulfur",2],["classic-wow.item.3371",1]],"飲用後 1 小時可用附贈動作吐出 30 呎錐形火焰，目標敏捷豁免（DC 13）失敗受 4d6 火焰傷害，成功減半；最多 3 次","potion-of-fire-breath|xdmg"),
- houseRecipe("potion-growth","成長藥水","alchemy","uncommon",24,ALC,[["starflower",2],["resin",2],["classic-wow.item.3371",1]],"飲用後 1d4 小時體型增大一級，力量檢定與力量豁免具有優勢，武器傷害額外 1d4","potion-of-growth|xdmg"),
- houseRecipe("potion-water-breathing","水下呼吸藥水","alchemy","uncommon",24,ALC,[["moonmoss",3],["saltcrystal",2],["classic-wow.item.3371",1]],"飲用後 1 小時能在水下呼吸","potion-of-water-breathing|xdmg"),
+ houseRecipe("potion-fire-breath","火息藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["sulfur",2],["classic-wow.item.3371",1]],"飲用後 1 小時內以附贈動作向 30 呎內一名目標噴火，敏捷豁免 DC13，失敗受 4d6 火焰傷害、成功減半；最多三次。","potion-of-fire-breath|xdmg"),
+ houseRecipe("potion-growth","成長藥水","alchemy","uncommon",24,ALC,[["starflower",2],["resin",2],["classic-wow.item.3371",1]],"飲用後獲得變巨／縮小術的變巨效果，持續 10 分鐘，不需專注。","potion-of-growth|xdmg"),
+ houseRecipe("potion-water-breathing","水下呼吸藥水","alchemy","uncommon",24,ALC,[["moonmoss",3],["saltcrystal",2],["classic-wow.item.3371",1]],"飲用後可在水下呼吸 24 小時。","potion-of-water-breathing|xdmg"),
  houseRecipe("potion-fire-resistance","抗火藥水","alchemy","uncommon",24,ALC,[["frostgrass",3],["emberpepper",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有火焰傷害抗性","potion-of-fire-resistance|xdmg"),
  houseRecipe("potion-cold-resistance","抗寒藥水","alchemy","uncommon",24,ALC,[["emberpepper",3],["frostgrass",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有寒冷傷害抗性","potion-of-cold-resistance|xdmg"),
  houseRecipe("potion-lightning-resistance","抗電藥水","alchemy","uncommon",24,ALC,[["quartz",3],["quicksilver",1],["classic-wow.item.3371",1]],"飲用後 1 小時具有閃電傷害抗性","potion-of-lightning-resistance|xdmg"),
@@ -950,7 +950,10 @@ const professionHouseRecipes=Object.freeze([
  houseRecipe("spectral-oil","以太化之油","alchemy","rare",160,ALC,[["spectral-essence",2],["oil",2],["classic-wow.item.3371",1]],"塗抹後暫時獲得以太化效果；使用耗時、體型和持續時間見成品。","oil-of-etherealness|xdmg"),
  houseRecipe("mimic-entangling-rope","糾纏繩","crafting","rare",160,CRA,[["mimic-adhesive",3],["flax-thread",4],["magic-essence",1]],"使用命令讓魔法繩束縛目標，豁免、距離與解除條件見成品。","rope-of-entanglement|xdmg"),
  houseRecipe("sneezing-dust","噴嚏粉","alchemy","uncommon",40,ALC,[["fungal-spore",3],["arcanedust",1]],"使附近生物受到魔法噴嚏效果，豁免及解除條件見成品。","dust-of-sneezing-and-choking|xdmg"),
- houseRecipe("remorhaz-fire-ring","火焰抗性戒指","enchanting","rare",160,ENC,[["remorhaz-heat",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有火焰傷害抗性。","ring-of-fire-resistance|xdmg")
+ houseRecipe("remorhaz-fire-ring","火焰抗性戒指","enchanting","rare",160,ENC,[["remorhaz-heat",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有火焰傷害抗性。","ring-of-fire-resistance|xdmg"),
+ houseRecipe("cold-resistance-ring","寒冷抗性戒指","enchanting","rare",160,ENC,[["ice-core",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有寒冷傷害抗性，無須同調。","ring-of-cold-resistance|xdmg"),
+ houseRecipe("ironwood-python-staff","巨蟒法杖","crafting","uncommon",40,CRA,[["ironwood",3],["beast-hide",1],["arcanecrystal",1]],"將法杖化為巨型蟒蛇；同調、控制、變回與破壞條件見成品。","staff-of-the-python|xdmg"),
+ houseRecipe("worldtree-woodlands-staff","叢林法杖","crafting","rare",160,CRA,[["worldtree-branch",2],["starwood",2],["magic-essence",2]],"德魯伊用魔法木杖，攻擊及傷害+2；充能、施法、樹形及同調限制見成品。","staff-of-the-woodlands|xdmg")
 ]);
 
 const professionMaterials=Object.freeze([...professionOfficialMaterials,...professionTrialMaterials,...professionHouseMaterials]);
@@ -1086,7 +1089,24 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-wave-echo-cave","波浪回音洞","Wave Echo Cave",["mountain","cave"]],
  ["place-laughing-hollow","笑谷","Laughing Hollow",["forest","grass"]],
  ["place-qunlin","群林鎮","",["settlement"]],
- ["place-north-hills","北方丘陵","",["grass"]]
+ ["place-north-hills","北方丘陵","",["grass"]],
+ // Phandelver waypoints: names from public WotC adventure indexes and overview.
+ // https://www.dndbeyond.com/sources/dnd/lmop
+ // https://www.dndbeyond.com/sources/dnd/pbtso
+ // https://www.dndbeyond.com/posts/1558-guide-running-the-1st-chapter-of-phandelver-and
+ // Chinese descriptions are quick navigation labels, not a new official translation.
+ ["place-neverwinter","無冬城","Neverwinter",["settlement","coast"]],
+ ["place-neverwinter-wood","無冬森林","Neverwinter Wood",["forest"]],
+ ["place-triboar-trail","三野豬小徑","Triboar Trail",["grass","forest"]],
+ ["place-sword-mountains","劍山山脈","Sword Mountains",["mountain","cold"]],
+ ["place-cragmaw-hideout","哥布林藏身洞穴","Cragmaw Hideout",["cave","forest"]],
+ ["place-redbrand-hideout","紅標幫藏身處","Redbrand Hideout",["cave"]],
+ ["place-cragmaw-castle","哥布林古堡","Cragmaw Castle",["forest","ruin"]],
+ ["place-thundertree","雷樹鎮遺跡","Thundertree",["forest","ruin"]],
+ ["place-old-owl-well","老梟井","Old Owl Well",["grass","ruin"]],
+ ["place-conyberry","康尼莓村遺跡","Conyberry",["grass","ruin"]],
+ ["place-agatha-lair","阿加莎的住所","Agatha's Lair",["forest"]],
+ ["place-wyvern-tor","雙足飛龍岩","Wyvern Tor",["grass","mountain"]]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
 // Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.
