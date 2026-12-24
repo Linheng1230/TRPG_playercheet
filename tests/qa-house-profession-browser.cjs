@@ -197,7 +197,32 @@ for(const [id,en,terrain] of phandelverLocations){
  assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);
  assert(l.name&&l.name!==en,"Chinese location descriptor required");
 }
-assert.equal(locations.length,24);
+const realmsLocations=[
+ ["place-waterdeep","Waterdeep",["settlement","coast"]],
+ ["place-baldurs-gate","Baldur's Gate",["settlement","coast","water"]],
+ ["place-candlekeep","Candlekeep",["settlement","coast"]],
+ ["place-mount-hotenow","Mount Hotenow",["mountain","fire"]],
+ ["place-icewind-dale","Icewind Dale",["cold","mountain","water","settlement"]],
+ ["place-ten-towns","Ten-Towns",["settlement","cold","water"]],
+ ["place-sea-moving-ice","Sea of Moving Ice",["cold","coast"]],
+ ["place-calimshan","Calimshan",["desert","coast","settlement"]],
+ ["place-calimport","Calimport",["settlement"]],
+ ["place-dalelands","Dalelands",["grass","forest","farm","ruin","settlement"]],
+ ["place-cormanthor","Cormanthor",["forest","ruin"]],
+ ["place-myth-drannor","Myth Drannor",["ruin","forest"]],
+ ["place-chult","Chult",["forest","coast","ruin","wild"]],
+ ["place-port-nyanzaru","Port Nyanzaru",["settlement","coast"]],
+ ["place-moonshae","Moonshae Isles",["coast","forest","settlement","ruin"]],
+ ["place-underdark","Underdark",["cave"]],
+ ["place-menzoberranzan","Menzoberranzan",["cave","settlement"]],
+ ["place-stormwreck-isle","Stormwreck Isle",["coast","ruin"]]
+];
+for(const [id,en,terrain] of realmsLocations){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing Faerûn waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);
+ assert(l.name&&l.name!==en);assert.match(l.geographySource,/^https:\/\/www\.dndbeyond\.com\/(?:posts|resources)\//);
+}
+assert.equal(locations.length,42);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -535,6 +560,17 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(gmLayout.scroll<=gmLayout.width+2,'GM material effect cards must stay within the mobile/desktop view');
   await gm.locator('[data-hpc-gm-region]').selectOption('coast');await cat.locator('#hpcSearch5R').fill('鹽晶');
   assert.match(await gm.locator('[data-hpc-gm-material="house.mat.saltcrystal"]').innerText(),/海岸鹽田/);
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-calimshan');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Calimshan.*沙漠.*海岸.*房規/);
+  assert.match(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),/^https:\/\/www\.dndbeyond\.com\/posts\/2079/);
+  await cat.locator('#hpcSearch5R').fill('鹽晶');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.saltcrystal"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-region]').selectOption('');
+  await cat.locator('#hpcSearch5R').fill('Underdark');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Underdark.*洞穴.*房規/);
+  assert(await gm.locator('[data-hpc-gm-geography-source]').count());
   await cat.locator('#hpcSearch5R').fill('');
   await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);

@@ -2038,7 +2038,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=76cd4acf270edd96"></script>
+<script src="assets/house-rules-p0-5r.js?v=449d3da77cd1331a"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -12823,7 +12823,7 @@ function renderCraftCatalog5R(host){
   const placeMaterialIds=new Set(matchedPlaces.flatMap(l=>l.materialIds));
   const placeNotes=gmKind==="region"?[...new Set(selectedPlace?[selectedPlace]:matchedPlaces)]:[];
   const placeDisplay=l=>l.name+(l.english?"（"+l.english+"）":"");
-  const placeHint=placeNotes.length?'<p class="hp-note5r" data-hpc-gm-location-note>'+placeNotes.map(l=>esc(placeDisplay(l)+'：'+l.terrainNames.join("、"))).join("；")+'。房規地形速查，非官方固定分布；請依所在場景裁定。</p>':"";
+  const placeHint=placeNotes.length?'<p class="hp-note5r" data-hpc-gm-location-note>'+placeNotes.map(l=>esc(placeDisplay(l)+'：'+l.terrainNames.join("、"))+(l.geographySource?' <a data-hpc-gm-geography-source href="'+esc(l.geographySource)+'" target="_blank" rel="noopener noreferrer">地理來源</a>':'')).join("；")+'。房規地形速查，非官方固定分布；請依所在場景裁定。</p>':"";
   const controls='<div class="method-tabs" aria-label="GM備團查閱方向">'+gmKinds.map(([id,label])=>'<button type="button" data-hpc-gm-kind="'+id+'" class="'+(gmKind===id?'active':'')+'" aria-pressed="'+(gmKind===id)+'">'+label+'</button>').join("")+'</div><div class="hp-catalog-controls5r">'+(gmKind==="region"?'<label>地區分類<select data-hpc-gm-region>'+makeOpts([["","全部地區"]],gmRegion)+'<optgroup label="常用冒險地點">'+makeOpts(places.map(l=>[l.id,placeDisplay(l)]),gmRegion)+'</optgroup><optgroup label="地形分類">'+makeOpts(ref.regionGroups.map(g=>[g.id,g.name]),gmRegion)+'</optgroup>'+'</select></label>':'')+(gmKind==="monster"?'<label>怪物來源狀態<select data-hpc-gm-monster-status>'+makeOpts([["","全部怪物"]],gmMonsterStatus)+'<optgroup label="素材與戰利品">'+makeOpts([["suggested","已收錄採集建議"],["equipment","裝備／戰利品"],["no-harvest","不提供採集素材"],["unconfigured","待補特殊來源"]],gmMonsterStatus)+'</optgroup><optgroup label="官方裝備欄">'+makeOpts([["gear-verified","已確認有裝備"],["gear-none","官方未列裝備"],["gear-pending","官方裝備待核"]],gmMonsterStatus)+'</optgroup></select></label>':"")+(gmKind==="recipe"?'<label>製作專業<select data-hpc-gm-profession>'+makeOpts([["","全部專業"],...api.professionOptions.filter(p=>p.id!=="gathering").map(p=>[p.id,p.name])],gmProfession)+'</select></label>':'')+((gmKind==="recipe"||gmKind==="material")?'<label>來源<select data-hpc-gm-source>'+makeOpts([["all","全部來源"],["official","5R 官方"],["trial","房規"]],gmSource)+'</select></label>':'')+'</div>';
   let rows=[],card=matCard;
   if(gmKind==="region"){
