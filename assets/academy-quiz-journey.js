@@ -223,21 +223,34 @@ function renderQuestion() {
  questionHead.append(questionCopy);panel.append(questionHead);
  if(tone)panel.append(make("p","academy-caption","原題意："+q.prompt+"。趣味台詞只是角色想法，不代表職業一定能做到。"));
  const choices=make("div","academy-choice-list");
- const next=btn(state.q===questions.length-1?"查看三種職業推薦 →":"下一題 →",()=>{
+ const nextLabel=state.q===questions.length-1?"查看三種職業推薦":"下一題";
+ const answerHint=make("p","academy-caption academy-quiz-answer-status");
+ answerHint.id="academyQuizAnswerHint";
+ answerHint.setAttribute("role","status");
+ answerHint.setAttribute("aria-live","polite");
+ const updateAnswerHint=()=>{
+  const selected=q.options.findIndex(opt=>opt.id===state.answers[q.id]);
+  answerHint.textContent=selected<0
+   ?"請先選一個答案。"
+   :"已選擇 "+String.fromCharCode(65+selected)+"，可按「"+nextLabel+"」。";
+ };
+ updateAnswerHint();
+ const next=btn(nextLabel+" →",()=>{
   state.q=Math.min(questions.length,state.q+1);save();render(true);
  });
  next.disabled=!state.answers[q.id];
+ next.setAttribute("aria-describedby",answerHint.id);
  q.options.forEach((opt,i)=>{
   const choice=btn(String.fromCharCode(65+i)+"．"+(tone?.lines[i]||opt.text),()=>{
    state.answers[q.id]=opt.id;
    choices.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===choice)));
-   next.disabled=false;save();
+   next.disabled=false;updateAnswerHint();save();
   },"academy-choice");
   choice.setAttribute("aria-pressed",String(state.answers[q.id]===opt.id));
   if(tone)choice.append(make("span","academy-quiz-meaning","玩法偏好："+opt.text));
   choices.append(choice);
  });
- panel.append(choices);
+ panel.append(choices,answerHint);
  const nav=make("div","academy-nav");
  const back=btn("← 上一題",()=>{state.q=Math.max(0,state.q-1);save();render(true);},"academy-button secondary");
  back.disabled=state.q===0;
@@ -401,11 +414,19 @@ function renderPractice(){
   practiceState.choice=null;render(true);
  });
  next.id="academyPracticeNext";next.disabled=practiceState.choice===null;
+ const practiceHint=make("p","academy-caption academy-practice-next-hint",
+  practiceState.choice===null
+   ?"請先選擇一個行動。"
+   :"已選擇一個行動，請閱讀下方回饋。");
+ practiceHint.id="academyPracticeNextHint";
+ practiceHint.setAttribute("role","status");
+ practiceHint.setAttribute("aria-live","polite");
+ next.setAttribute("aria-describedby",practiceHint.id);
  for(const choice of step.choices){
   const b=btn(choice.label,()=>{practiceState.choice=choice.id;render(false);document.getElementById("academyPracticeFeedback")?.focus();},"academy-choice");
   b.setAttribute("aria-pressed",String(practiceState.choice===choice.id));choices.append(b);
  }
- panel.append(choices);
+ panel.append(choices,practiceHint);
  if(practiceState.choice!==null){
   const f=practice.getFeedback(scenario.id,step.id,practiceState.choice);
   if(f){const feedback=make("section","academy-foundations-card");feedback.id="academyPracticeFeedback";feedback.tabIndex=-1;feedback.setAttribute("role","status");feedback.append(make("h3","",f.title),make("p","",f.body));paragraph(feedback,"角色卡位置",f.sheetFields.join("、"));panel.append(feedback);}
