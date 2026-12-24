@@ -12939,7 +12939,7 @@ function renderCraftCatalog5R(host){
   search.placeholder="搜尋地區、怪物、素材或配方";
   const gearSummary=gmKind==="monster"?'<p class="hpc-source5r" data-hpc-gm-gear-summary>官方裝備欄：'+ref.creatures.filter(c=>c.gearStatus==="verified").length+' 有裝備｜'+ref.creatures.filter(c=>c.gearStatus==="none").length+' 未列｜'+ref.creatures.filter(c=>c.gearStatus==="pending").length+' 待核</p>':'';
 
-  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4><p>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜待補特殊來源 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured").length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+(gmReturn?'<div class="hpc-record5r"><button type="button" data-hpc-gm-return>← 返回原配方查閱</button></div>':'')+customTerrainHint+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
+  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4><p>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜待補特殊來源 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured").length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+(gmReturn?'<div class="hpc-record5r"><button type="button" data-hpc-gm-return>← 返回'+(gmReturn.sourceLink?"原素材查閱":"原配方查閱")+'</button></div>':'')+customTerrainHint+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
  }
  const tierUnlocked=id=>{
   if(!house)return true;
@@ -12994,20 +12994,27 @@ function renderCraftCatalog5R(host){
   else if(view==="gm"&&b.dataset.hpcGmIngredient){
    const m=gmRef?.materials.find(x=>x.id===b.dataset.hpcGmIngredient);if(!m)return;
    // Preserve the original browsing position, not character state.
-   if(!gmReturn){const ancestor=b.closest("[data-hpc-gm-monster],article[data-hpc-gm-material],article[data-hpc-gm-recipe]"),recipe=b.closest("[data-hpc-gm-recipe-ref],[data-hpc-gm-recipe]");gmReturn={kind:gmKind,source:gmSource,profession:gmProfession,region:gmRegion,status:gmMonsterStatus,creature:gmCreatureId,material:gmMaterialId,page:gmPage,q:search.value,ingredient:m.id,originMonster:ancestor?.dataset.hpcGmMonster,originMaterial:ancestor?.dataset.hpcGmMaterial,originRecipe:recipe?.dataset.hpcGmRecipeRef||recipe?.dataset.hpcGmRecipe};}
+   if(gmKind!=="material"||gmMaterialId!==m.id){const ancestor=b.closest("[data-hpc-gm-monster],article[data-hpc-gm-material],article[data-hpc-gm-recipe]"),recipe=b.closest("[data-hpc-gm-recipe-ref],[data-hpc-gm-recipe]");gmReturn={parent:gmReturn,kind:gmKind,source:gmSource,profession:gmProfession,region:gmRegion,status:gmMonsterStatus,creature:gmCreatureId,material:gmMaterialId,page:gmPage,q:search.value,ingredient:m.id,originMonster:ancestor?.dataset.hpcGmMonster,originMaterial:ancestor?.dataset.hpcGmMaterial,originRecipe:recipe?.dataset.hpcGmRecipeRef||recipe?.dataset.hpcGmRecipe};}
    gmKind="material";gmMaterialId=m.id;gmCreatureId="";gmSource=m.mode;gmPage=0;search.value=m.name;render();
    const h=results.querySelector("[data-hpc-gm-material] h4");if(h){h.tabIndex=-1;h.focus({preventScroll:true});h.scrollIntoView({block:"nearest"})}
   }
   else if(view==="gm"&&b.hasAttribute("data-hpc-gm-return")&&gmReturn){
-   const prev=gmReturn;gmReturn=null;gmKind=prev.kind;gmSource=prev.source;gmProfession=prev.profession;gmRegion=prev.region;gmMonsterStatus=prev.status;gmCreatureId=prev.creature;gmMaterialId=prev.material;gmPage=prev.page;search.value=prev.q;render();
+   const prev=gmReturn;gmReturn=prev.parent||null;gmKind=prev.kind;gmSource=prev.source;gmProfession=prev.profession;gmRegion=prev.region;gmMonsterStatus=prev.status;gmCreatureId=prev.creature;gmMaterialId=prev.material;gmPage=prev.page;search.value=prev.q;render();
    const eq=(selector,key,value,within=results)=>[...within.querySelectorAll(selector)].find(el=>el.dataset[key]===value);
    const card=prev.originMonster?eq("[data-hpc-gm-monster]","hpcGmMonster",prev.originMonster):prev.originMaterial?eq("article[data-hpc-gm-material]","hpcGmMaterial",prev.originMaterial):results;
    const recipe=card&&(eq("[data-hpc-gm-recipe-ref]","hpcGmRecipeRef",prev.originRecipe,card)||eq("[data-hpc-gm-recipe]","hpcGmRecipe",prev.originRecipe,card));
-   const link=recipe&&eq("[data-hpc-gm-ingredient]","hpcGmIngredient",prev.ingredient,recipe);
+   const link=prev.sourceLink&&card?eq(prev.sourceLink==="place"?"[data-hpc-gm-source-place]":"[data-hpc-gm-source-monster]",prev.sourceLink==="place"?"hpcGmSourcePlace":"hpcGmSourceMonster",prev.sourceId,card):recipe&&eq("[data-hpc-gm-ingredient]","hpcGmIngredient",prev.ingredient,recipe);
    if(link){for(let a=link.parentElement;a&&a!==results;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;link.focus({preventScroll:true});link.scrollIntoView({block:"nearest"})}else search.focus();
   }
-  else if(view==="gm"&&b.dataset.hpcGmSourcePlace){const l=gmRef?.locationTemplates?.find(x=>x.id===b.dataset.hpcGmSourcePlace);if(!l)return;gmKind="region";gmRegion=l.id;gmMaterialId="";gmCreatureId="";gmPage=0;search.value="";render();results.querySelector("[data-hpc-gm-region]")?.focus({preventScroll:true});results.querySelector("[data-hpc-gm-reference] h4")?.scrollIntoView({block:"nearest"})}
-  else if(view==="gm"&&b.dataset.hpcGmSourceMonster){const c=gmRef?.creatures.find(x=>x.id===b.dataset.hpcGmSourceMonster);if(!c)return;gmKind="monster";gmMaterialId="";gmCreatureId=c.id;gmMonsterStatus="";gmPage=0;search.value=c.name;render();results.querySelector('[data-hpc-gm-reference] h4')?.scrollIntoView({block:"nearest"})}
+  else if(view==="gm"&&(b.dataset.hpcGmSourcePlace||b.dataset.hpcGmSourceMonster)){
+   const placeId=b.dataset.hpcGmSourcePlace,sourceId=placeId||b.dataset.hpcGmSourceMonster;
+   const target=placeId?gmRef?.locationTemplates?.find(x=>x.id===sourceId):gmRef?.creatures.find(x=>x.id===sourceId);if(!target)return;
+   const origin=b.closest("article[data-hpc-gm-material]");if(gmKind==="material"&&origin)gmReturn={parent:gmReturn,kind:gmKind,source:gmSource,profession:gmProfession,region:gmRegion,status:gmMonsterStatus,creature:gmCreatureId,material:gmMaterialId,page:gmPage,q:search.value,originMaterial:origin.dataset.hpcGmMaterial,sourceLink:placeId?"place":"monster",sourceId};
+   gmMaterialId="";gmPage=0;
+   if(placeId){gmKind="region";gmRegion=target.id;gmCreatureId="";search.value=""}
+   else{gmKind="monster";gmCreatureId=target.id;gmMonsterStatus="";search.value=target.name}
+   render();if(placeId)results.querySelector("[data-hpc-gm-region]")?.focus({preventScroll:true});results.querySelector("[data-hpc-gm-reference] h4")?.scrollIntoView({block:"nearest"})
+  }
   else if(view==="gm"&&gmKind==="region"&&gmRegion==="custom"&&b.dataset.hpcGmTerrain){const id=b.dataset.hpcGmTerrain;if(!gmRef?.regionGroups?.some(g=>g.id===id))return;if(gmTerrainIds.has(id))gmTerrainIds.delete(id);else gmTerrainIds.add(id);gmPage=0;render();results.querySelector('[data-hpc-gm-terrain="'+id+'"]')?.focus({preventScroll:true})}
   else if(view==="gm"&&b.dataset.hpcGmPage){gmPage+=Number(b.dataset.hpcGmPage);render();results.querySelector('[data-hpc-gm-page="'+b.dataset.hpcGmPage+'"]')?.focus()}
   else if(b.dataset.hpcTier){if(tierUnlocked(b.dataset.hpcTier)){tier=b.dataset.hpcTier;render();tierHost.querySelector('[data-hpc-tier="'+tier+'"]')?.focus()}}

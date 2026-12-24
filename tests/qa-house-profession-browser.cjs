@@ -794,7 +794,12 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await gm.locator('[data-hpc-gm-region]').inputValue(),'place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*房規/);
   assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'');
-  await gm.locator('[data-hpc-gm-kind="material"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-return]').count(),1,'source place must provide a return to the original material');
+  assert.match(await gm.locator('[data-hpc-gm-return]').innerText(),/返回.*素材/);
+  await gm.locator('[data-hpc-gm-return]').click();
+  assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'月光苔');
+  assert.equal(await gm.locator('[data-hpc-gm-source]').inputValue(),'trial');
+  assert.equal(await reverseMoss.locator('[data-hpc-gm-source-place="place-misty-forest"]').evaluate(e=>e===document.activeElement),true,'returns focus to exact place link');
   await cat.locator('#hpcSearch5R').fill('Misty Forest');
   assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-misty-forest').materialIds.length+' 項');
   await cat.locator('#hpcSearch5R').fill('迷霧森林');
@@ -821,6 +826,9 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await gm.locator('[data-hpc-gm-monster]').count(),1);
   assert.equal(await gm.locator('[data-hpc-gm-monster="drider|xmm"]').count(),1);
   assert.match(await gm.locator('[data-hpc-gm-monster="drider|xmm"]').innerText(),/自然巢穴|天然/);
+  await gm.locator('[data-hpc-gm-return]').click();
+  assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'巨蛛絲');
+  assert.equal(await silkReverse.locator('[data-hpc-gm-source-monster="drider|xmm"]').evaluate(e=>e===document.activeElement),true,'returns focus to exact creature link');
   await gm.locator('[data-hpc-gm-kind="material"]').click();
   await gm.locator('[data-hpc-gm-kind="monster"]').click();
   assert(await gm.locator('[data-hpc-gm-monster]').count()>1,'tab switch removes exact creature focus');
@@ -848,6 +856,12 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await exactSilk.locator('[data-hpc-gm-source-monster="giant-spider|xmm"]').count(),1);
   assert.equal(await exactSilk.locator('[data-hpc-gm-source-monster="drider|xmm"]').count(),1);
   assert.equal(await exactSilk.locator('[data-hpc-gm-recipe-ref="house.recipe.web-wand"]').count(),1);
+  await exactSilk.locator('[data-hpc-gm-source-monster="giant-spider|xmm"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-monster="giant-spider|xmm"]').count(),1);
+  await gm.locator('[data-hpc-gm-return]').click();
+  assert.equal(await exactSilk.count(),1);
+  assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'巨蛛絲');
+  assert.match(await gm.locator('[data-hpc-gm-return]').innerText(),/返回.*配方/);
   await gm.locator('[data-hpc-gm-return]').click();
   assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'蛛網魔杖');
   assert.equal(await gm.locator('[data-hpc-gm-profession]').inputValue(),'enchanting');
