@@ -123,6 +123,34 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.match(official.dokiBlocked, /房規/);
     assert.ok(official.playCards.includes('紫龍新兵') && official.playCards.includes('寒霜施法者'));
 
+    // Pending Doki feat prerequisites must use the same native skill state as the sheet.
+    // Keep the six held entries unavailable; a skill prerequisite is a separate gate.
+    const pendingSkillGuard = await page.evaluate(() => {
+      const prior = { bg:S.bg, skills:S.skills, spChoices:S.spChoices };
+      S.bg = BACKGROUNDS.find(b => b.n === '士兵');
+      S.spChoices = {...S.spChoices,hSkill:'察覺'};
+      const result = (skills) => {
+        S.skills = new Set(skills);
+        const ctx=expansionGuardContext2024(4);
+        const skillNames=['歷史','巧手','欺瞞'];
+        const keys=['skill:history','skill:sleight-of-hand','skill:deception'];
+        const defs=['third-party/doki-v9.1/archaeomancer','third-party/doki-v9.1/hat-trick'];
+        return {trained:skillNames.map(n=>allSkills().has(n)),projected:keys.map(k=>ctx.proficiencies.has(k)),
+          guards:defs.map(id=>window.FeatExpansion2024.eligibility(window.FeatExpansion2024.byId(id),{...ctx,house:true}).reasons)};
+      };
+      const have=result(['歷史','巧手','欺瞞']),lack=result([]);
+      Object.assign(S,prior);
+      return {have,lack};
+    });
+    assert.deepEqual(pendingSkillGuard.have.trained,[true,true,true]);
+    assert.deepEqual(pendingSkillGuard.have.projected,[true,true,true],'native trained History and Sleight of Hand must reach expansion guard');
+    assert.deepEqual(pendingSkillGuard.lack.trained,[false,false,false]);
+    assert.deepEqual(pendingSkillGuard.lack.projected,[false,false,false]);
+    for (const reasons of pendingSkillGuard.have.guards) assert.equal(reasons.filter(r=>r.includes('尚未具有')).length,0);
+    assert.match(pendingSkillGuard.lack.guards[0].join('；'),/歷史熟練/);
+    assert.match(pendingSkillGuard.lack.guards[1].join('；'),/巧手熟練/);
+    for (const reasons of pendingSkillGuard.have.guards) assert.ok(reasons.some(r=>r.includes('暫停選取')),'held effect must not become selectable');
+
     // 恩惠槽：溝通恩惠 ASI + 語言；狂嵐需施法（法師可、戰士不可）
     const boon = await page.evaluate(() => {
       S.level = 19; S.classLevels = { '法師': 19 };
@@ -194,6 +222,42 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.deepEqual(house.after.lifeSlots12,
       ['house-life-level-4', 'house-life-level-8', 'house-life-level-12']);
     assert.match(house.after.slotsHTML12, /data-house-life-choice="house-life-level-12"/);
+
+    // Exact numeric expansion resource caps must not be coerced to the default one-use cap.
+    const lightbringer = await page.evaluate(() => {
+      const prior=S.asi;
+      S.asi={4:{t:'feat',feat:'引光者'}};
+      const row=playStatusFeatResources().find(r=>r.label.includes('引光者')&&r.label.includes('晝明術'));
+      S.asi=prior;
+      return row&&{max:row.max,rest:row.rest};
+    });
+    assert.deepEqual(lightbringer,{max:2,rest:'long'},'引光者 every long rest grants two uses, not one');
+    const lightFixture=await page.evaluate(()=>{
+      const original=JSON.parse(JSON.stringify(serialize()));
+      S.asi={4:{t:'feat',feat:'引光者'}};S.play={hp:12,hpMax:null,thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};
+      go(11);renderPlayStatusTab();
+      return {original,key:playStatusFeatResources().find(r=>r.label.includes('引光者')&&r.label.includes('晝明術')).k};
+    });
+    const lightRow=page.locator('#psResources [data-ps-resource="'+lightFixture.key+'"]');
+    assert.equal(await lightRow.count(),1);
+    assert.match(await lightRow.innerText(),/剩餘 2/);
+    const spend=lightRow.locator('[data-ps-action="res"][data-ps-delta="1"]');
+    await spend.click();await spend.click();
+    assert.equal(await page.evaluate(key=>S.play.res[key],lightFixture.key),2);
+    assert.equal(await spend.isEnabled(),false);
+    const lightSaved=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
+    assert.equal(lightSaved.play.res[lightFixture.key],2);
+    assert.equal(await page.evaluate(o=>{const r=deserialize(o);go(11);renderPlayStatusTab();return r.ok;},lightSaved),true);
+    assert.equal(await page.evaluate(key=>S.play.res[key],lightFixture.key),2);
+    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();
+    await page.locator('#psRestDialog [data-rest-submit]').click();
+    assert.equal(await page.evaluate(key=>S.play.res[key],lightFixture.key),2);
+    await page.locator('#psRestDialog [data-rest-close]').click();
+    await page.locator('#playStatusBody [data-ps-action="rest-long"]').click();
+    assert.equal(await page.evaluate(key=>S.play.res[key],lightFixture.key),0);
+    await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal(await page.evaluate(o=>deserialize(o).ok,lightFixture.original),true);
+
 
     // 未知值保留：恩惠與生活槽未知 ID 不被清除
     const unknown = await page.evaluate(() => {
