@@ -1081,9 +1081,30 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-daggerford","匕首灘","Daggerford",["settlement"]],
  ["place-julkoun","朱爾坤","Julkoun",["settlement","farm"]],
  ["place-phandalin","凡達林","Phandalin",["settlement"]],
- ["place-sword-coast","劍灣","Sword Coast",["coast"]]
+ ["place-sword-coast","劍灣","Sword Coast",["coast"]],
+ ["place-firehammer-hold","火錘堡","Firehammer Hold",["mountain","cave"]],
+ ["place-wave-echo-cave","波浪回音洞","Wave Echo Cave",["mountain","cave"]],
+ ["place-laughing-hollow","笑谷","Laughing Hollow",["forest","grass"]],
+ ["place-qunlin","群林鎮","",["settlement"]],
+ ["place-north-hills","北方丘陵","",["grass"]]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
+// Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.
+const GM_MATERIAL_HINTS=Object.freeze({
+ "草藥":"自然辨識、求生尋找；確認適合生長的環境。",
+ "礦石":"調查礦脈或露頭；由合適工具或工坊採集。",
+ "鍊金試劑":"找材料商或已存在的殘留物；由 DM 確認可用性。",
+ "附魔素材":"奧秘辨識魔力；確認可保存的遺留物或交易來源。",
+ "木材皮革":"尋找自然脫落或可利用的完整原料；依工坊處理。",
+ "食材":"求生尋找食材，或向商店購入；先確認可食用性。",
+ "魔物素材":"核對怪物來源，只登記 DM 核准的實際素材。"
+});
+const GM_EQUIPMENT_HINTS=Object.freeze({
+ "skeleton":"短劍、短弓",
+ "centaur-trooper":"長弓",
+ "merrow":"魚叉",
+ "wererat":"手弩","werewolf":"長弓","wereboar":"標槍","weretiger":"長弓","werebear":"手斧"
+});
 const GM_OFF_PLANE_REMAINS=Object.freeze([
  ["無底深淵","溶解",["shadow-demon","barlgura","chasme","vrock","hezrou","glabrezu","yochlol","nalfeshnee","marilith","goristro"]],
  ["九層地獄","消失",["ice-devil","barbed-devil","chain-devil","bone-devil","horned-devil","erinyes","pit-fiend"]],
@@ -1149,12 +1170,14 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const equipment=c.type==="humanoid"||/^(?:goblin|hobgoblin|bugbear|kobold|gnoll|sahuagin|githyanki|githzerai|merfolk|aarakocra|lizardfolk|kuo-toa|thri-kreen|bullywug|quaggoth|kenku|troglodyte|yuan-ti|winged-kobold|ogrillon-ogre|cyclops|fomorian|ogre|ettin|hill-giant|stone-giant|frost-giant|cloud-giant|fire-giant|storm-giant)(?:-|$)/.test(base);
   const restoration=c.source==="XMM"?GM_OFF_PLANE_REMAINS.find(x=>x[2].includes(base)):null;
   const modron=c.source==="XMM"&&GM_MODRON_IDS.includes(base);
-  const sourceNote=restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":"";
-  const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":equipment||modron?"equipment":"unconfigured";
+  const weapon=c.source==="XMM"&&Object.hasOwn(GM_EQUIPMENT_HINTS,base)?GM_EQUIPMENT_HINTS[base]:null;
+  const weaponNote=weapon?"攻擊條目："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；只確認現場是否有實體裝備可回收，不保證掉落，也不等於能取得怪物的特殊傷害效果。":"";
+  const sourceNote=restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
+  const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":equipment||modron||weapon?"equipment":"unconfigured";
   const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
   return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote};
  });
- return {ok:true,recipes:view.recipes,materials:view.materials,regionGroups,locationTemplates,creatures:rows};
+ return {ok:true,recipes:view.recipes,materials:view.materials.map(m=>m.mode==="trial"?{...m,gmHint:GM_MATERIAL_HINTS[m.category]||"依實際環境確認可用來源，DM 核准後登記。"}:m),regionGroups,locationTemplates,creatures:rows};
 }
 
 /* Craft execution plan. Trial: GM confirmation plus completed hours.

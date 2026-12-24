@@ -2038,7 +2038,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=4fc83bb0b6c1bc04"></script>
+<script src="assets/house-rules-p0-5r.js?v=791bd6d3b793da18"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -4039,8 +4039,38 @@ function uncannyInitiativeAfterRoll2024(name,receipt){
  if(!msg){renderPlayStatusTab();toast("先攻有效，非凡代謝未保存；原有資源未變更");return;}
  renderPlayStatusTab();toast(msg);
 }
+// AU Ever-Ready Shot: the published overview confirms one expended Arcane Shot returns at initiative.
+function archerInitiativeState2024(){
+ if(S.subConfirmed!==true||!frSubclass("戰士","奧術射手",10)||!S.id||!S.play?.res||!S.play?.resMax)return null;
+ const key=frKey("戰士","奧術射手","au-archer-shot"),r=classResources().find(r=>r.k===key),used=S.play.res[key]??0,cap=S.play.resMax[key]??r?.max;
+ if(!r||!Number.isSafeInteger(cap)||cap<1||!Number.isSafeInteger(used)||used<1||used>cap)return null;
+ return {key,used};
+}
+function archerInitiativeCommit2024(event,maxHP,undo,save){
+ if(!event||event.used||!uncannyInitiativeReceipt2024(event.receipt)||!undo||typeof save!=="function")return false;
+ const a=archerInitiativeState2024();if(!a)return false;
+ event.used=true;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ try{
+  const before=undo.snapshot(S);S.play.res[a.key]=a.used-1;
+  if(!undo.record(S,"不竭射擊：恢復1次奧術射擊",before,maxHP)||!save())throw Error("save");
+  return true;
+ }catch(_){S.play=previous;return false;}
+}
+function archerInitiativeAfterRoll2024(name,receipt){
+ if(name!=="先攻"||!uncannyInitiativeReceipt2024(receipt))return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
+ const a=archerInitiativeState2024(),undo=window.PlayStatusUndo5R,maxHP=hpTotal();
+ if(!a||!undo||maxHP==null)return;
+ const role=S,roleId=S.id,before=undo.snapshot(S);
+ if(!confirm("本次是新戰鬥的先攻？恢復1次奧術射擊。"))return;
+ if(S!==role||S.id!==roleId||JSON.stringify(undo.snapshot(S))!==JSON.stringify(before)||(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))){toast("先攻有效，角色已有更新，未恢復奧術射擊");return;}
+ const ok=archerInitiativeCommit2024({receipt,used:false},maxHP,undo,()=>saveCurrent(true));
+ renderPlayStatusTab();toast(ok?"先攻：恢復1次奧術射擊":"先攻有效，未保存奧術射擊變更");
+}
 function expansionDiceAfterRoll2024(name,receipt){
  if(S.cls?.n==="武僧"){uncannyInitiativeAfterRoll2024(name,receipt);return;}
+ if(S.cls?.n==="戰士"){archerInitiativeAfterRoll2024(name,receipt);return;}
  if(name!=="先攻"||S.level<17||phantomSoulHeld2024()?.held!==0)return;
  if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
  const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S),maxHP=hpTotal();
@@ -10192,7 +10222,7 @@ function playStatusClassLimitedUseGrants2024(){
   }
   const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
-  return {k:key,label,max,effect,recovery,rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{})};
+  return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{})};
  });
 }
 
@@ -12725,7 +12755,7 @@ function renderCraftCatalog5R(host){
   const matCard=(m,inside=false)=>{
    if(!m)return "";
    const recipes=m.recipeIds.map(id=>rById.get(id)).filter(Boolean);
-   return '<'+(inside?'div':'article')+' class="'+(inside?'hpc-gm-mat5r':'hp-card5r')+'" data-hpc-gm-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p class="hpc-source5r">'+esc(m.sourceLabel||"")+'｜'+esc(m.category||"素材")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"未定階級")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區或怪物；由 DM 裁定。":m.region?"地區／商店建議："+m.region:"地區由 DM 裁定。")+'</p><p>'+esc(m.acquisition||"取得方式由 DM 裁定。")+'</p><details class="hp-details5r"'+(q?' open':'')+'><summary>可製作配方（'+recipes.length+'）</summary>'+(recipes.length?recipes.map(r=>'<details class="hpc-gm-recipe-ref5r hp-details5r" data-hpc-gm-recipe-ref="'+esc(r.id)+'"><summary><b>'+esc(r.name)+'</b><small>｜'+esc(houseProfessionRarityLabels5R[r.rarity]||"稀有度待核")+'｜'+esc(r.hours)+' 小時</small></summary><p class="hpc-source5r">'+esc(rlabel(r))+'</p>'+rbody(r)+'</details>').join(""):'<p>目前未收錄相關配方。</p>')+'</details></'+(inside?'div':'article')+'>';
+   return '<'+(inside?'div':'article')+' class="'+(inside?'hpc-gm-mat5r':'hp-card5r')+'" data-hpc-gm-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p class="hpc-source5r">'+esc(m.sourceLabel||"")+'｜'+esc(m.category||"素材")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"未定階級")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區或怪物；由 DM 裁定。":m.region?"地區／商店建議："+m.region:"地區由 DM 裁定。")+'</p><p data-hpc-gm-acquisition>'+esc(m.gmHint? "建議行動："+m.gmHint : m.acquisition||"取得方式由 DM 裁定。")+'</p><details class="hp-details5r"'+(q?' open':'')+'><summary>可製作配方（'+recipes.length+'）</summary>'+(recipes.length?recipes.map(r=>'<details class="hpc-gm-recipe-ref5r hp-details5r" data-hpc-gm-recipe-ref="'+esc(r.id)+'"><summary><b>'+esc(r.name)+'</b><small>｜'+esc(houseProfessionRarityLabels5R[r.rarity]||"稀有度待核")+'｜'+esc(r.hours)+' 小時</small></summary><p class="hpc-source5r">'+esc(rlabel(r))+'</p>'+rbody(r)+'</details>').join(""):'<p>目前未收錄相關配方。</p>')+'</details></'+(inside?'div':'article')+'>';
   };
   const monsterCard=c=>'<article class="hp-card5r" data-hpc-gm-monster="'+esc(c.id)+'"><h4>'+esc(c.nameZh)+'</h4><p class="hpc-source5r">'+esc(c.name)+'｜'+esc(c.typeLabel||gmTypes[c.type]||c.type||"類型待核")+'</p>'+(c.candidates.length?c.candidates.map(x=>'<div class="hpc-gm-candidate5r"><b class="rule-em">'+esc(gmKindLabel[x.kind])+'</b><p>'+esc(x.note)+'</p>'+matCard(mById.get(x.materialId),true)+'</div>').join(""):'<p>'+esc(c.sourceNote|| (c.sourceStatus==="no-harvest"?"召喚、群聚或特殊模板：不提供採集素材。":c.sourceStatus==="equipment"?"以可回收裝備、戰利品等為主；實際物件與狀態由 DM 裁定，不是固定屍體素材。":"目前尚未建立特殊素材來源；可由 DM 裁定。"))+'</p>')+'</article>';
   const places=ref.locationTemplates||[],selectedPlace=places.find(l=>l.id===gmRegion);
