@@ -1086,6 +1086,9 @@ const GM_REGION_RULES=Object.freeze([
  ["dragon","龍巢／龍類棲地",/龍巢/]
 ]);
 // Named campaign waypoints are terrain shortcuts, not official flora/loot tables.
+const GM_REALMS_OVERVIEW="https://www.dndbeyond.com/resources/2037-the-forgotten-realms";
+const GM_REALMS_TOUR="https://www.dndbeyond.com/posts/1485-take-a-tour-of-these-popular-locations-in-the";
+const GM_REALMS_GAZETTEER="https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of";
 const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
  ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
@@ -1115,7 +1118,26 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-old-owl-well","老梟井","Old Owl Well",["grass","ruin"]],
  ["place-conyberry","康尼莓村遺跡","Conyberry",["grass","ruin"]],
  ["place-agatha-lair","阿加莎的住所","Agatha's Lair",["forest"]],
- ["place-wyvern-tor","雙足飛龍岩","Wyvern Tor",["grass","mountain"]]
+ ["place-wyvern-tor","雙足飛龍岩","Wyvern Tor",["grass","mountain"]],
+ // Official geography names only; material projections remain GM house suggestions.
+ ["place-waterdeep","深水城","Waterdeep",["settlement","coast"],GM_REALMS_TOUR],
+ ["place-baldurs-gate","博德之門","Baldur's Gate",["settlement","coast","water"],GM_REALMS_GAZETTEER],
+ ["place-candlekeep","燭堡","Candlekeep",["settlement","coast"],GM_REALMS_TOUR],
+ ["place-mount-hotenow","霍特諾山","Mount Hotenow",["mountain","fire"],GM_REALMS_TOUR],
+ ["place-icewind-dale","冰風谷","Icewind Dale",["cold","mountain","water","settlement"],GM_REALMS_GAZETTEER],
+ ["place-ten-towns","十鎮","Ten-Towns",["settlement","cold","water"],GM_REALMS_GAZETTEER],
+ ["place-sea-moving-ice","移動冰海","Sea of Moving Ice",["cold","coast"],GM_REALMS_GAZETTEER],
+ ["place-calimshan","卡林珊","Calimshan",["desert","coast","settlement"],GM_REALMS_GAZETTEER],
+ ["place-calimport","卡林港","Calimport",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-dalelands","谷地","Dalelands",["grass","forest","farm","ruin","settlement"],GM_REALMS_GAZETTEER],
+ ["place-cormanthor","科曼索森林","Cormanthor",["forest","ruin"],GM_REALMS_GAZETTEER],
+ ["place-myth-drannor","密斯卓諾","Myth Drannor",["ruin","forest"],GM_REALMS_GAZETTEER],
+ ["place-chult","楚爾特","Chult",["forest","coast","ruin","wild"],GM_REALMS_OVERVIEW],
+ ["place-port-nyanzaru","尼安薩魯港","Port Nyanzaru",["settlement","coast"],GM_REALMS_OVERVIEW],
+ ["place-moonshae","月影群島","Moonshae Isles",["coast","forest","settlement","ruin"],GM_REALMS_GAZETTEER],
+ ["place-underdark","幽暗地域","Underdark",["cave"],GM_REALMS_OVERVIEW],
+ ["place-menzoberranzan","魔索布萊城","Menzoberranzan",["cave","settlement"],GM_REALMS_OVERVIEW],
+ ["place-stormwreck-isle","風暴沉船島","Stormwreck Isle",["coast","ruin"],GM_REALMS_TOUR]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
 // Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.
@@ -1311,7 +1333,7 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
  const regionGroups=GM_REGION_RULES.map(([id,name,pattern])=>({id,name,materialIds:sourceMats.filter(m=>pattern.test(m.region)).map(m=>{assigned.add(m.id);return m.id})})).filter(g=>g.materialIds.length);
  const other=sourceMats.filter(m=>!assigned.has(m.id));if(other.length)regionGroups.push({id:"other",name:"其他地區／由 DM 裁定",materialIds:other.map(m=>m.id)});
  const groupById=new Map(regionGroups.map(g=>[g.id,g]));
- const locationTemplates=GM_LOCATION_TEMPLATES.map(([id,name,english,terrainIds])=>({id,name,english,terrainIds,terrainNames:terrainIds.map(k=>groupById.get(k)?.name).filter(Boolean),materialIds:[...new Set(terrainIds.flatMap(k=>groupById.get(k)?.materialIds||[]))]}));
+ const locationTemplates=GM_LOCATION_TEMPLATES.map(([id,name,english,terrainIds,geographySource])=>({id,name,english,terrainIds,geographySource:geographySource||null,terrainNames:terrainIds.map(k=>groupById.get(k)?.name).filter(Boolean),materialIds:[...new Set(terrainIds.flatMap(k=>groupById.get(k)?.materialIds||[]))]}));
  const add=(out,slug,kind,note)=>{const id="house.mat."+slug;if(materials.has(id)&&!out.some(x=>x.materialId===id&&x.kind===kind))out.push({materialId:id,kind,note})};
  const rows=creatures.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string").map(c=>{
   const id=c.id,base=id.split("|")[0],candidates=[];

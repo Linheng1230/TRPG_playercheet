@@ -36,6 +36,8 @@ jobs:
           node -e "require('playwright').chromium.launch({headless:true}).then(browser=>browser.close())"
           python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-release-translation-http.log 2>&1 &
           sleep 2
+      - name: Install locked cloud dependencies for WebView bundle QA
+        run: npm ci --prefix cloud-free --include=dev --no-audit --no-fund
       - name: Prepare PDF raster verifier
         run: |
           python3 -m venv "$RUNNER_TEMP/pdf-skill-venv"

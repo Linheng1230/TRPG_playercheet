@@ -31,6 +31,12 @@ for(const variant of [matrix.replace("shard: [0, 1, 2]","shard: [0, 2]"),matrix.
  assert.equal(matrixWiringVerdict(pages,variant),false);
 }
 console.log("PASS Pages cannot publish without exact successful matrix dependency");
+const cloudInstall = "npm ci --prefix cloud-free --include=dev --no-audit --no-fund";
+const cloudInstallAt = matrix.indexOf(cloudInstall);
+const gateAt = matrix.indexOf('name: Run exact browser release shard');
+assert.ok(cloudInstallAt >= 0 && cloudInstallAt < gateAt, "release browser matrix must install locked cloud dependencies before the WebView bundle test");
+console.log("PASS locked cloud dependencies installed before the browser gate");
+
 const {selectScribeEntry}=require("./qa-release-gate-chain.cjs");
 const files=["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"];
 const widths=["390","1440"],parts=["core","alias"],actual=[];
