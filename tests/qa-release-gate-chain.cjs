@@ -304,6 +304,13 @@ function selectGroup(group, shardIndex, shardTotal) {
     throw new Error("invalid browser shard bounds");
   return files.filter((entry, i) => i % total === index);
 }
+function selectScribeEntry(file, width, part) {
+  const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
+    entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
+  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
+      !["390","1440"].includes(width) || !["core","alias"].includes(part)) throw new Error("invalid exact scribe shard");
+  return entries[0];
+}
 function assertMatrixResult(env) {
   if (env.GITHUB_ACTIONS !== "true" || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA || "") ||
       env.QA_RELEASE_MATRIX_RESULT !== "success") throw new Error("release browser matrix did not succeed");
@@ -402,4 +409,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { runGroup, GROUPS, selectGroup, assertMatrixResult, matrixWiringVerdict };
+module.exports = { runGroup, GROUPS, selectGroup, assertMatrixResult, matrixWiringVerdict, selectScribeEntry };

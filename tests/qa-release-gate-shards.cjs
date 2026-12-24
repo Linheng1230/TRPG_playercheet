@@ -31,3 +31,18 @@ for(const variant of [matrix.replace("shard: [0, 1, 2]","shard: [0, 2]"),matrix.
  assert.equal(matrixWiringVerdict(pages,variant),false);
 }
 console.log("PASS Pages cannot publish without exact successful matrix dependency");
+const {selectScribeEntry}=require("./qa-release-gate-chain.cjs");
+const files=["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"];
+const widths=["390","1440"],parts=["core","alias"],actual=[];
+for(const file of files)for(const width of widths)for(const part of parts){
+ const e=selectScribeEntry(file,width,part);
+ assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});
+ actual.push(e);
+}
+assert.equal(new Set(actual).size,8,"all existing scroll shards exercised once");
+for(const args of [[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
+const regression=fs.readFileSync(path.join(workflows,"qa-release-guard-regression.yml"),"utf8");
+assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression must run both parts");
+assert.ok(regression.includes("QA_SCRIBE_WIDTH: $"+ "{{ matrix.width }}")&&regression.includes("QA_SCRIBE_PART: $"+ "{{ matrix.part }}"));
+assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.includes("env:{...process.env,...entry.env},timeout:300000"));
+console.log("PASS exact eight existing scroll regression shards and 300s budget");
