@@ -789,9 +789,9 @@ const professionHouseMaterials=Object.freeze([
  houseMat("spirit-fruit","靈果","食材","uncommon","妖精荒野、魔法果園"),houseMat("snow-trout","雪山鱒","食材","uncommon","雪山溪流、冷水湖"),houseMat("truffle","松露","食材","uncommon","林地樹根、菇類商"),
  houseMat("golden-honey","黃金蜂蜜","食材","rare","魔法花田、特殊蜂場"),houseMat("starfruit","星輝果","食材","rare","魔力果園、妖精荒野"),
  // 怪物及地區素材擴充：可用性、品質與取得方式由 DM 裁定。
- houseMat("spider-silk","巨蛛絲","木材皮革","uncommon","森林、洞穴、蜘蛛巢穴","巨蜘蛛、巨狼蛛、相位蜘蛛、伊特怪留下的蛛網"),
- houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛"),
- houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲"),
+ houseMat("spider-silk","巨蛛絲","木材皮革","uncommon","森林、洞穴、蜘蛛巢穴","巨蜘蛛、巨狼蛛、相位蜘蛛、伊特怪、蛛化卓爾巢穴中可保存的自然蛛網"),
+ houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛、巨蟾（由 DM 確認可兼容的毒性樣本）"),
+ houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲、巨蟾（可保存胃酸殘質）"),
  houseMat("chitin","魔物甲殼","魔物素材","uncommon","洞穴、荒野、沙漠、海岸","掘地蟲、巨蟹、巨火甲蟲、巨蠍、鯊蜥"),
  houseMat("water-essence","元素水精華","附魔素材","rare","水元素位面、河流、湖泊、海洋","水元素、水詭留下的魔法精華"),
  houseMat("coastal-kelp","潮汐海藻","草藥","common","海岸潮間帶、海洋淺灘、漁村市場"),
@@ -1156,6 +1156,16 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ // 2024/2025 public stat blocks: distinguish monster traits from persistent harvests.
+ // https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
+ // https://www.dndbeyond.com/monsters/5194975-drider
+ "giant-toad|xmm":"巨蟾的啃咬含毒素傷害，吞嚥造成胃酸傷害；官方未指定可採量或保存方式，故不保證存在可用樣本。",
+ "drider|xmm":"蛛化卓爾能施展蛛網術；法術蛛網在失效後並不是可入庫的蛛絲。僅自然巢穴中已存在的實際蛛網可由 DM 裁定。",
+ "giant-fire-beetle|xmm":"巨火甲蟲具有發光特性；2024/2025 數值沒有明訂死亡後繼續發光，不保證能取得發光器官或永久光源。",
+ "rust-monster|xmm":"鏽蝕怪的觸角造成金屬裝備鏽蝕，不是酸蝕傷害；不可把已斷下的觸角當成可反覆使用的腐蝕道具或固定酸蝕原料。",
+ "roper|xmm":"石繩怪受損的觸手可在下回合開始再生；不反覆採集觸手來增加固定素材。實際可保存殘餘由 DM 裁定。",
+ "hydra|xmm":"多頭蛇頭部死亡時可能再生更多頭，火焰傷害可阻止本次再生；不反覆採集頭部刷出固定材料。真正死亡後的皮革仍由 DM 確認。",
+
  "troll|xmm":"巨魔只有在回合開始為 0 HP 且沒有再生時才真正死亡；酸蝕或火焰可暫停下回合再生。可活動的巨魔斷肢是另一個生物，不是已入庫素材。",
  "troll-limb|xmm":"巨魔斷肢同樣會再生，須確認真正死亡；若 24 小時內未被摧毀，可能變成新巨魔，否則枯萎。並非可反覆採集的固定素材。",
  "cloaker|xmm":"斗篷怪能施展鏡影術，幻象會提前於明亮光照下結束；幻象並不是可保存的實體皮膜。",
@@ -1193,6 +1203,10 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ ["venom-gland","harvest",["giant-toad"],"僅 DM 確認毒性樣本可保存且適用既有配方時採集；不保證巨蟾具有可拆卸的毒腺，也不是可直接塗抹的毒藥。"],
+ ["acid-residue","residue",["giant-toad"],"確認殘留胃酸實際可保存且適用煉金配方，數量由 DM 裁定，不固定掉落。"],
+ ["spider-silk","lair",["drider"],"只尋找巢穴中原有的天然、實體蛛網；蛛網術的暫時法術效果不會變成永久材料。"],
+
  ["troll-regeneration","harvest",["troll","troll-limb"],"先確認真正死亡及樣本可保存，由 DM 核准；酸火毀損、枯萎或仍在再生者不保證有素材。"],
  ["cloaker-membrane","harvest",["cloaker"],"只有實際留下可加工薄膜且 DM 核准才取得；鏡影術的幻象不是素材。"],
  ["nothic-eye-residue","residue",["nothic"],"僅 DM 核准且能保存的殘餘魔力或交換所得；不保證眼部能保留真視能力，不要求傷害活體。"],

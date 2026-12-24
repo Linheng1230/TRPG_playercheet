@@ -13,6 +13,27 @@ await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.deepE
 await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await nHP(),necroHP);
 await p.locator('#psHPAmount').fill('1');await necroButton.click();assert.deepEqual(await nHP(),necroHP);
 await necroButton.evaluate(el=>el.dataset.psDamageType='火焰');await p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="火焰"]').click();assert.deepEqual(await nHP(),necroHP);
+
+// Existing familiar card, actual same-character save and play projection; no slot/free cast.
+await p.evaluate(()=>{go(7);renderFinal()});
+const familiar=p.locator('#warlockFamiliar');
+assert.equal(await familiar.count(),1,'confirmed Necromancer has familiar importer');
+await familiar.locator('#wfSearch').fill('Zombie');
+assert.equal(await familiar.locator('[data-wf-choose="zombie|xmm"]').count(),1);
+const slotsBefore=await p.evaluate(()=>JSON.stringify(S.slotsUsed));
+await familiar.locator('[data-wf-choose="zombie|xmm"]').click();
+const imported=await p.evaluate(()=>({record:S.familiar,stats:WarlockFamiliar.selectedStats(S),slots:JSON.stringify(S.slotsUsed),saved:serialize().familiar}));
+assert.equal(imported.record.spirit,'undead');assert.equal(imported.record.necroFamiliar,true);assert.deepEqual(imported.record,imported.saved);assert.equal(imported.slots,slotsBefore);assert.match(imported.stats,/不死生物.*放棄一次攻擊.*反應/s);
+assert.equal(await familiar.locator('[data-wf-spirit]').count(),0);
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});
+const undead=p.locator('[data-psc-kind="familiar"][data-psc-id="zombie|xmm"]');
+assert.equal(await undead.count(),1);assert.equal(await undead.locator('[data-psc-op="damage"]').count(),1);
+await undead.locator('[data-psc-amount]').fill('3');await undead.locator('[data-psc-op="damage"]').click();
+assert.match(await undead.locator('[data-psc-hp-key]').innerText(),/12 \/ 15/);
+await p.evaluate(()=>{S.sub=PROG_2024['法師'].subs.findIndex(x=>x.n==='咒法系');renderPlayStatusTab()});
+assert.equal(await undead.locator('[data-psc-op="damage"]').count(),0);
+assert.match(await undead.innerText(),/不符合/);
+assert.equal(await p.evaluate(()=>PlayStatusCreatures5R.adjust(S,'familiar','zombie|xmm','','damage',3)),false);
 await setup('法師','死靈系',2);assert.equal(await necroButton.count(),0);
 await setup('法師','咒法系',3);assert.equal(await necroButton.count(),0);
 await setup('法師','變化系',10);

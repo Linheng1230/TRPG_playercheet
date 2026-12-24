@@ -157,7 +157,7 @@ assert(gmon("commoner|xmm").sourceStatus==="equipment");
 assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
 assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
 assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":174,"equipment":116,"no-harvest":57,"unconfigured":173});
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":176,"equipment":116,"no-harvest":57,"unconfigured":171});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -210,6 +210,20 @@ assert.match(gmat("house.mat.iron-ore").gmHint,/礦脈/);
 assert.match(gmat("house.mat.venom-gland").gmHint,/DM.*核准/);
 for(const [id,weapon] of [["skeleton","短劍"],["centaur-trooper","長弓"],["wererat","手弩"],["werewolf","長弓"],["wereboar","標槍"],["weretiger","長弓"],["werebear","手斧"]]){const c=gmon(id+"|xmm");assert.equal(c.sourceStatus,"equipment");assert.match(c.sourceNote,new RegExp(weapon));assert.match(c.sourceNote,/不保證|不等於/);}
 assert.match(gmon("werewolf|xmm").sourceNote,/人形或混合形態/);
+for(const [monster,material,kind,recipe] of [
+ ["giant-toad","venom-gland","harvest","venom-periapt"],
+ ["giant-toad","acid-residue","residue","acid-resistance-potion"],
+ ["drider","spider-silk","lair","web-wand"]
+]){
+ const c=gmon(monster+"|xmm"),m=gmat("house.mat."+material);assert(c.candidates.some(x=>x.materialId===m.id&&x.kind===kind),monster+" lacks actual linked material "+material);assert(m.recipeIds.includes("house.recipe."+recipe));assert(m.monster.includes(monster==="giant-toad"?"巨蟾":"蛛化卓爾"));
+}
+assert.match(gmon("giant-toad|xmm").contextNote,/毒素.*胃酸.*不保證/);
+assert.match(gmon("drider|xmm").contextNote,/蛛網術.*失效.*不是/);
+for(const [id,pattern] of [["giant-fire-beetle",/發光.*死亡後.*不保證/],["rust-monster",/鏽蝕.*不是酸蝕.*不可/],["roper",/觸手.*再生.*不反覆/],["hydra",/頭部.*再生.*不反覆/]]){
+ assert.match(gmon(id+"|xmm").contextNote,pattern,id+" lacks harvest limit");
+}
+assert.equal(gmon("rust-monster|xmm").candidates.length,0);assert.equal(gmon("roper|xmm").candidates.length,0);
+
 const verifiedGear=[["goblin-minion",/匕首.*3/],["goblin-warrior",/皮甲.*彎刀.*盾牌.*短弓/],["goblin-boss",/鍊.*彎刀.*盾牌.*短弓/],["hobgoblin-warrior",/半身.*長弓.*長劍.*盾牌/],["hobgoblin-captain",/巨劍.*半身.*長弓/],["bugbear-warrior",/獸皮甲.*輕錘.*3/],["bugbear-stalker",/鍊.*標槍.*6.*晨星/],["centaur-trooper",/胸甲.*長弓.*長槍/],["skeleton",/短弓.*短劍/],["wereboar",/標槍.*6/],["werebear",/手斧.*4/],["bandit",/皮甲.*輕弩.*彎刀/],["bandit-captain",/手槍.*彎刀.*鑲釘皮甲/],["guard",/鍊.*盾牌.*矛/],["guard-captain",/胸甲.*標槍.*6.*長劍.*盾牌/],["scout",/皮甲.*長弓.*短劍/]];
 for(const [id,pattern] of verifiedGear){
  const c=gmon(id+"|xmm");assert.equal(c.gearStatus,"verified",id+" exact official Gear field is missing");
@@ -560,6 +574,19 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-monster="fire-giant|xmm"]').innerText(),/火焰劍.*未列於裝備欄.*無法使用/);
   await cat.locator('#hpcSearch5R').fill('半身板甲');
   assert(await gm.locator('[data-hpc-gm-monster="hobgoblin-warrior|xmm"]').count() || await gm.locator('[data-hpc-gm-monster="hobgoblin-captain|xmm"]').count(),"verified Gear searchable by equipment name");
+  await cat.locator('#hpcSearch5R').fill('Giant Toad');
+  const toad=gm.locator('[data-hpc-gm-monster="giant-toad|xmm"]');
+  assert.match(await toad.innerText(),/毒素.*胃酸.*不保證/);
+  assert.equal(await toad.locator('[data-hpc-gm-material="house.mat.venom-gland"]').count(),1);
+  assert.equal(await toad.locator('[data-hpc-gm-material="house.mat.acid-residue"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Drider');
+  const drider=gm.locator('[data-hpc-gm-monster="drider|xmm"]');
+  assert.match(await drider.innerText(),/蛛網術.*失效.*不是/);
+  assert.equal(await drider.locator('[data-hpc-gm-material="house.mat.spider-silk"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Rust Monster');
+  const rust=gm.locator('[data-hpc-gm-monster="rust-monster|xmm"]');
+  assert.match(await rust.innerText(),/鏽蝕.*不是酸蝕.*不可/);
+  assert.equal(await rust.locator('[data-hpc-gm-material]').count(),0);
   await cat.locator('#hpcSearch5R').fill('梟熊');
   const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
   assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
