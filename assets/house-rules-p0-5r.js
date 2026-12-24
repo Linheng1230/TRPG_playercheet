@@ -771,23 +771,23 @@ const professionTrialRecipes=Object.freeze([
  * under DM approval. Magic outputs reuse existing catalog IDs; mundane and
  * food outputs enter the custom inventory. Effects are concise summaries;
  * house-only effects are marked 房規 in the text. */
-const houseMat=(id,name,category,rarity)=>Object.freeze({id:"house.mat."+id,name,category,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",acquisition:"採集、購買或任務取得，須由 DM 確認；地區／怪物來源待核，依 GM 裁定"});
+const houseMat=(id,name,category,rarity,region,monster)=>Object.freeze({id:"house.mat."+id,name,category,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",acquisition:"取得方式、數量與檢定由 DM 裁定。",region,...(monster?{monster}:{})});
 const professionHouseMaterials=Object.freeze([
- houseMat("moonmoss","月光苔","草藥","common"),houseMat("marigold","金盞花","草藥","common"),houseMat("wormwood","苦艾葉","草藥","common"),houseMat("wildberry","野莓","草藥","common"),houseMat("mint","薄荷葉","草藥","common"),
- houseMat("emberpepper","赤焰椒","草藥","uncommon"),houseMat("frostgrass","霜結草","草藥","uncommon"),houseMat("starflower","星輝花","草藥","uncommon"),houseMat("shadowshroom","影霧菇","草藥","uncommon"),houseMat("dragonorchid","龍息蘭","草藥","uncommon"),
- houseMat("phoenixgrass","鳳凰羽草","草藥","rare"),houseMat("dreamlotus","夢境蓮","草藥","rare"),houseMat("bloodginseng","血玉參","草藥","rare"),
- houseMat("copper-ore","銅礦石","礦石","common"),houseMat("iron-ore","鐵礦石","礦石","common"),houseMat("coal","煤炭","礦石","common"),houseMat("quartz","石英晶簇","礦石","common"),
- houseMat("silver-ore","銀礦石","礦石","uncommon"),houseMat("obsidian","黑曜石","礦石","uncommon"),houseMat("mithral-ore","秘銀礦石","礦石","uncommon"),
- houseMat("adamantine-ore","精金礦石","礦石","rare"),houseMat("stargold","星辰金","礦石","rare"),houseMat("dragoncrystal","龍晶","礦石","rare"),
- houseMat("sulfur","硫磺粉","鍊金試劑","common"),houseMat("saltcrystal","鹽晶","鍊金試劑","common"),houseMat("resin","樹脂","鍊金試劑","common"),houseMat("wax","蠟塊","鍊金試劑","common"),houseMat("charcoal","炭粉","鍊金試劑","common"),houseMat("oil","油脂","鍊金試劑","common"),
- houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon"),houseMat("arcanedust","奧術塵","附魔素材","uncommon"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon"),
- houseMat("magic-essence","魔法精華","附魔素材","rare"),houseMat("fire-core","元素火核","附魔素材","rare"),houseMat("ice-core","元素冰核","附魔素材","rare"),houseMat("storm-core","元素雷核","附魔素材","rare"),houseMat("runestone","符文石","附魔素材","rare"),
- houseMat("hardwood","硬木原木","木材皮革","common"),houseMat("thick-hide","厚皮革","木材皮革","common"),houseMat("flax-thread","麻線","木材皮革","common"),houseMat("cloth","布料","木材皮革","common"),
- houseMat("ironwood","鐵木","木材皮革","uncommon"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon"),
- houseMat("worldtree-branch","世界樹枝","木材皮革","rare"),houseMat("starwood","星辰木","木材皮革","rare"),
- houseMat("game-meat","野味肉","食材","common"),houseMat("river-fish","河魚","食材","common"),houseMat("flour","穀粉","食材","common"),houseMat("honey","蜂蜜","食材","common"),houseMat("spices","香料包","食材","common"),houseMat("mushroom","蘑菇","食材","common"),houseMat("nuts","堅果","食材","common"),houseMat("cheese","起司","食材","common"),
- houseMat("spirit-fruit","靈果","食材","uncommon"),houseMat("snow-trout","雪山鱒","食材","uncommon"),houseMat("truffle","松露","食材","uncommon"),
- houseMat("golden-honey","黃金蜂蜜","食材","rare"),houseMat("starfruit","星輝果","食材","rare")
+ houseMat("moonmoss","月光苔","草藥","common","幽暗森林、潮濕林地"),houseMat("marigold","金盞花","草藥","common","草地、村落藥圃"),houseMat("wormwood","苦艾葉","草藥","common","山坡、乾燥草地"),houseMat("wildberry","野莓","草藥","common","森林邊緣、灌木叢"),houseMat("mint","薄荷葉","草藥","common","河岸、藥圃"),
+ houseMat("emberpepper","赤焰椒","草藥","uncommon","火山丘陵、溫暖地區"),houseMat("frostgrass","霜結草","草藥","uncommon","雪地、高山"),houseMat("starflower","星輝花","草藥","uncommon","偏遠高地、星光林間"),houseMat("shadowshroom","影霧菇","草藥","uncommon","陰暗洞穴、幽暗地域"),houseMat("dragonorchid","龍息蘭","草藥","uncommon","龍巢周圍、魔力濃郁山谷"),
+ houseMat("phoenixgrass","鳳凰羽草","草藥","rare","火山遺跡、元素火域"),houseMat("dreamlotus","夢境蓮","草藥","rare","夢境魔力池沼、妖精荒野"),houseMat("bloodginseng","血玉參","草藥","rare","古老森林、受魔力侵染土壤"),
+ houseMat("copper-ore","銅礦石","礦石","common","丘陵礦脈、銅礦場"),houseMat("iron-ore","鐵礦石","礦石","common","山脈、鐵礦場"),houseMat("coal","煤炭","礦石","common","礦坑、沉積岩層"),houseMat("quartz","石英晶簇","礦石","common","洞穴、石英礦脈"),
+ houseMat("silver-ore","銀礦石","礦石","uncommon","深山銀礦脈"),houseMat("obsidian","黑曜石","礦石","uncommon","火山、熔岩冷卻區"),houseMat("mithral-ore","秘銀礦石","礦石","uncommon","深層礦坑、秘銀礦脈"),
+ houseMat("adamantine-ore","精金礦石","礦石","rare","深層礦坑、稀有礦脈"),houseMat("stargold","星辰金","礦石","rare","隕石坑、魔法遺跡"),houseMat("dragoncrystal","龍晶","礦石","rare","龍巢晶簇、魔力晶洞"),
+ houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
+ houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon","魔法遺跡、晶洞、材料商"),houseMat("arcanedust","奧術塵","附魔素材","uncommon","附魔工坊、魔法遺跡"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon","礦區、鍊金材料商"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon","附魔工坊、精靈商人"),
+ houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
+ houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等可取得厚皮的野獸"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
+ houseMat("ironwood","鐵木","木材皮革","uncommon","古老硬木林、稀有木材商"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon","精靈聚落、特殊紡織工坊"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon","荒野、魔獸棲地","梟熊等有適合皮革的魔獸"),
+ houseMat("worldtree-branch","世界樹枝","木材皮革","rare","古老神木林、妖精荒野（自然掉落枝條）"),houseMat("starwood","星辰木","木材皮革","rare","受星光魔力影響的古老林地"),
+ houseMat("game-meat","野味肉","食材","common","森林獵場、草原、肉商","鹿、野豬等可食用野獸"),houseMat("river-fish","河魚","食材","common","河流、湖泊、魚市"),houseMat("flour","穀粉","食材","common","農村磨坊、穀物商"),houseMat("honey","蜂蜜","食材","common","蜂場、林地蜂巢"),houseMat("spices","香料包","食材","common","香料市場、農場"),houseMat("mushroom","蘑菇","食材","common","林地、洞穴、農場"),houseMat("nuts","堅果","食材","common","森林、果園"),houseMat("cheese","起司","食材","common","牧場、乳品商"),
+ houseMat("spirit-fruit","靈果","食材","uncommon","妖精荒野、魔法果園"),houseMat("snow-trout","雪山鱒","食材","uncommon","雪山溪流、冷水湖"),houseMat("truffle","松露","食材","uncommon","林地樹根、菇類商"),
+ houseMat("golden-honey","黃金蜂蜜","食材","rare","魔法花田、特殊蜂場"),houseMat("starfruit","星輝果","食材","rare","魔力果園、妖精荒野")
 ]);
 const houseRecipe=(id,name,profession,rarity,hours,tools,ingredients,effect,output)=>Object.freeze({id:"house.recipe."+id,name,profession,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",hours,effect,tools:Object.freeze(tools),ingredients:Object.freeze(ingredients.map(([mid,quantity])=>Object.freeze({id:mid.startsWith("classic-")?mid:"house.mat."+mid,quantity}))),output:Object.freeze(output.startsWith("custom:")?{kind:"custom",name:output.slice(7),quantity:1,notes:effect}:{kind:"magic",id:output,name,quantity:1})});
 const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工工具"],CRA=["木工工具"],COO=["炊具"];
