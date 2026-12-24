@@ -12715,7 +12715,7 @@ function renderCraftCatalog5R(host){
    results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':"<p>目前沒有符合篩選的追蹤配方。</p>";
   }else{
    const rows=data.materials.filter(m=>(source.value==="all"||m.mode===source.value)&&(materialTier.value==="all"||mt(m)===materialTier.value)&&(view!=="bag"||stock(m.id)>0)&&(view!=="region"||m.region)&&(view!=="monster"||m.monster)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel].filter(Boolean).join(" ")));
-   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 DM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":"沒有符合的素材。")+'</p>';
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":"沒有符合的素材。")+'</p>';
   }
  }
  root.addEventListener("click",e=>{
