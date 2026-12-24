@@ -1996,7 +1996,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/feat-house-2024-catalog.js"></script>
 <script src="assets/data/feat-expansion-2024-catalog.js?v=20261223-wow-expansion"></script>
 <script src="assets/data/feat-expansion-au-rhw-2024.js?v=20261223-01"></script>
-<script src="assets/feat-expansion-2024.js?v=20261223-au-stable-wow"></script>
+<script src="assets/feat-expansion-2024.js?v=20261224-native-skill-guards"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
 <script src="assets/data/magic-items-5r.js?v=50569d2c106b7b09-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=baf19f560539cd93"></script>
@@ -10521,7 +10521,7 @@ function playStatusFeatResources(){
   seen.add(id);
   const source=feat.spellKey||feat.originKey||("boon:"+id);
   for(const [part,label,cap,rest,selectedSpell] of meta){
-   const max=cap==="pb"?pb():cap==="three"?3:cap==="ten"?10:1;
+   const max=Number.isSafeInteger(cap)&&cap>0?cap:cap==="pb"?pb():cap==="three"?3:cap==="ten"?10:1;
    const spell=selectedSpell?String(S.featSpells?.[feat.spellKey]?.s1||"").trim():"";
    const display=spell?label.replace("自選一環法術",spell).replace("一環法術",spell):label;
    const k="feat-use:"+[S.ruleset,source,id,part].map(encodeURIComponent).join("|");
@@ -12335,7 +12335,7 @@ function expansionGuardContext2024(lv){
  const armor=armorProf(lv),proficiencies=new Set();
  if(armor["盾牌"])proficiencies.add("shield-training");
  if(WEAPONS.some(w=>w[0].startsWith("軍用")&&weaponProf(w)))proficiencies.add("martial-weapons");
- if(allSkills().has("欺瞞"))proficiencies.add("skill:deception");
+ const skills=allSkills();for(const [name,id] of [["欺瞞","deception"],["歷史","history"],["巧手","sleight-of-hand"]])if(skills.has(name))proficiencies.add("skill:"+id);
  return {...expansionModeContext5R(),level:lv,
   score:k=>featPrerequisiteScore2024(k,lv),ownedFeatIds:ownedFeatIds2024(lv),
   canCast:!!castInfo(),proficiencies};
