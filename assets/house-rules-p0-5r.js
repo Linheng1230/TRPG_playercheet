@@ -1105,6 +1105,40 @@ const GM_EQUIPMENT_HINTS=Object.freeze({
  "merrow":"魚叉",
  "wererat":"手弩","werewolf":"長弓","wereboar":"標槍","weretiger":"長弓","werebear":"手斧"
 });
+// DMG item forms use existing creature stat blocks but revert instead of leaving remains.
+const GM_FIGURINE_FORMS=Object.freeze({
+ "giant-fly|xdmg":["figurine-of-wondrous-power-ebony-fly|xdmg","黑檀蒼蠅"],
+ "griffon|xmm":["figurine-of-wondrous-power-bronze-griffon|xdmg","青銅獅鷲"],
+ "lion|xmm":["figurine-of-wondrous-power-golden-lions|xdmg","黃金獅子"],
+ "giant-goat|xmm":["figurine-of-wondrous-power-ivory-goats|xdmg","象牙山羊"],
+ "riding-horse|xmm":["figurine-of-wondrous-power-ivory-goats|xdmg","象牙山羊（旅行形態沿用騎乘馬數值）"],
+ "elephant|xmm":["figurine-of-wondrous-power-marble-elephant|xdmg","大理石象"],
+ "mastiff|xmm":["figurine-of-wondrous-power-onyx-dog|xdmg","瑪瑙狗狗"],
+ "giant-owl|xmm":["figurine-of-wondrous-power-serpentine-owl|xdmg","蛇紋石鴞"],
+ "raven|xmm":["figurine-of-wondrous-power-silver-raven|xdmg","白銀渡鴉"],
+ "nightmare|xmm":["figurine-of-wondrous-power-obsidian-steed|xdmg","黑曜石駒"]
+});
+// Encounter-specific aftermath; revival alone never proves that a corpse disappears.
+const GM_AFTERMATH_CONTEXT=Object.freeze({
+ "lemure|xmm":"在九層地獄死亡後 1d10 日復生；由受祝福術影響的生物擊殺，或以聖水灑在遺骸上，才阻止此特性。不要將仍待處理的遺骸視為固定素材。",
+ "flameskull|xmm":"被摧毀後 1 小時可復原；聖水或對遺骸使用驅散善惡術可阻止。先確認已真正處理遺骸。",
+ "revenant|xmm":"死亡後 24 小時會附身同位面的另一具類人生物屍體；對原屍體使用驅散善惡術可阻止復生。",
+ "graveyard-revenant|xmm":"死亡後 24 小時會附身同位面的另一批屍體；對遺骸使用驅散善惡術可阻止復生。",
+ "haunting-revenant|xmm":"死亡後 24 小時會附身同位面的另一個巨型物件或建築；對遺留物使用驅散善惡術可阻止復生。",
+ "spirit-naga|xmm":"死亡後 1d6 日復生，只有祈願術可阻止此特性；不等於身體一定消失或留下固定原料。",
+ "guardian-naga|xmm":"死亡後 1d6 日復生，對遺骸使用驅散善惡術可阻止；沒有固定採集素材。",
+ "aboleth|xmm":"被摧毀後 5d10 日會在遙遠界域或 DM 指定地點取得新身體；不假定原身體可加工成固定素材。",
+ "mummy-lord|xmm":"心臟完整時，被摧毀後 24 小時於巢穴復生；這顆心是遭遇的重要物件，不是既定製作原料。",
+ "death-knight|xmm":"在贖罪前被摧毀會於 1d10 日後在重要地點取得新身體；沒有固定採集素材。",
+ "demilich|xmm":"被摧毀後 1d10 日重組；對遺骸使用祈願術可阻止。不要視為可反覆取得的固定素材。",
+ "vampire|xmm":"在棲所之外到 0 HP 時可能變成霧，須在 2 小時內回棲所；先判定是否真正被摧毀。",
+ "vampire-umbral-lord|xmm":"在棲所之外到 0 HP 時可能傳送回棲所；流水或陽光可阻止此逃脫。先判定是否真正被摧毀。",
+ "arch-hag|xmm":"只有在 DM 指定的憎惡之物 30 呎內到 0 HP 才死亡；否則回到 1 HP 並逃往半位面，並非留下屍體。",
+ "blob-of-annihilation|xmm":"0 HP 時本體內爆消失，周圍留下黏液；尚無對應製作配方，此黏液非固定可用素材。",
+ "flaming-skeleton|xmm":"死亡時爆炸；不保證留有可加工的骨骼或附魔殘質。",
+ "gas-spore-fungus|xmm":"死亡時爆裂並散播危險孢子；上列房規建議只指 DM 判定安全且可保存的自然散落孢粉。"
+});
+const GM_DEATH_BURST_IDS=Object.freeze(["mud-mephit","smoke-mephit","steam-mephit","dust-mephit","ice-mephit","magma-mephit","magmin"]);
 const GM_OFF_PLANE_REMAINS=Object.freeze([
  ["無底深淵","溶解",["shadow-demon","barlgura","chasme","vrock","hezrou","glabrezu","yochlol","nalfeshnee","marilith","goristro"]],
  ["九層地獄","消失",["ice-devil","barbed-devil","chain-devil","bone-devil","horned-devil","erinyes","pit-fiend"]],
@@ -1155,7 +1189,10 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
  const add=(out,slug,kind,note)=>{const id="house.mat."+slug;if(materials.has(id)&&!out.some(x=>x.materialId===id&&x.kind===kind))out.push({materialId:id,kind,note})};
  const rows=creatures.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string").map(c=>{
   const id=c.id,base=id.split("|")[0],candidates=[];
-  const ephemeral=!!c.summonedBySpell||!!c.summonedByClass||c.isSwarm===true||!Number.isFinite(c.crValue);
+  const itemForm=Object.hasOwn(GM_FIGURINE_FORMS,id)?GM_FIGURINE_FORMS[id]:null;
+  const itemOnly=id==="giant-fly|xdmg";
+  const contextNote=itemForm?"異能塑像（"+itemForm[1]+"）：若是此道具變出的生物，0 HP 或持續時間結束會還原為塑像，不視為採集來源。"+(itemOnly?"這筆 DMG 數值用於道具形態。":"自然存在的同種生物仍按下方房規建議及 DM 裁定。")+(id==="giant-goat|xmm"?"恐懼山羊的羊角形成的武器也在還原時消失。":""):id==="balor|xmm"?"死亡時爆炸；若在無底深淵之外死亡，會在深淵復生。不預設可回收的固定屍體素材。":Object.hasOwn(GM_AFTERMATH_CONTEXT,id)?GM_AFTERMATH_CONTEXT[id]:c.source==="XMM"&&GM_DEATH_BURST_IDS.includes(base)?"死亡時爆炸；只有確實留下可保存的殘質，DM 才能依下方房規建議裁定。":"";
+  const ephemeral=itemOnly||!!c.summonedBySpell||!!c.summonedByClass||c.isSwarm===true||!Number.isFinite(c.crValue);
   if(!ephemeral){
    for(const [slug,kind,ids,note] of GM_HARVEST_SUGGESTIONS)if(c.source==="XMM"&&ids.includes(base))add(candidates,slug,kind,note);
    // True dragon lairs are habitat suggestions; never a guaranteed corpse drop,
@@ -1172,10 +1209,10 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const modron=c.source==="XMM"&&GM_MODRON_IDS.includes(base);
   const weapon=c.source==="XMM"&&Object.hasOwn(GM_EQUIPMENT_HINTS,base)?GM_EQUIPMENT_HINTS[base]:null;
   const weaponNote=weapon?"攻擊條目："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；只確認現場是否有實體裝備可回收，不保證掉落，也不等於能取得怪物的特殊傷害效果。":"";
-  const sourceNote=restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
+  const sourceNote=itemOnly?"特殊道具形態：不提供固定採集素材。":restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
   const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":equipment||modron||weapon?"equipment":"unconfigured";
   const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
-  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote};
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,contextNote,sourceItemId:itemForm?.[0]||null};
  });
  return {ok:true,recipes:view.recipes,materials:view.materials.map(m=>m.mode==="trial"?{...m,gmHint:GM_MATERIAL_HINTS[m.category]||"依實際環境確認可用來源，DM 核准後登記。"}:m),regionGroups,locationTemplates,creatures:rows};
 }
