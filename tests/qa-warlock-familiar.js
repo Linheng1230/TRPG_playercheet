@@ -38,4 +38,21 @@ const html=wf.render(s);
 assert(html.includes("貓頭鷹")&&html.includes("Owl")&&html.includes("100 呎")&&html.includes("鎖鏈大師之資"),"rendered bilingual species and mechanics");
 assert(!html.includes("暱稱")&&!html.includes("data-wf-edit=\"nickname\"")&&!html.includes("小羽"),"nickname not rendered");
 assert(!html.includes("data-wf-choose=\"not-present\""),"no nonexistent creature");
+
+const necro={ruleset:"2024",cls:{n:"法師"},level:3,subConfirmed:true,familiar:null};
+ctx.S=necro;ctx.frSubclass=(cls,sub,lv)=>ctx.S.cls.n===cls&&ctx.S.level>=lv&&sub==="死靈系";
+const zombie=ctx.window.ZIZI_5R_CREATURES.find(x=>x.id==="zombie|xmm"),skeleton=ctx.window.ZIZI_5R_CREATURES.find(x=>x.id==="skeleton|xmm");
+assert(zombie&&skeleton);
+assert(wf.render(necro).includes('data-wf-choose="zombie|xmm"'),"confirmed Necromancer may choose Zombie");
+assert(wf.render(necro).includes('data-wf-choose="skeleton|xmm"'));
+assert(!wf.render(necro).includes('data-wf-choose="imp|xmm"'));
+assert(wf.isStoredEligible(zombie,necro,{creatureId:zombie.id,necroFamiliar:true,spirit:"undead"}));
+const record=wf.normalize({creatureId:zombie.id,necroFamiliar:true,spirit:"fey",status:"present"});
+assert.equal(record.spirit,"undead");assert.equal(record.necroFamiliar,true);
+assert.equal(wf.normalize({creatureId:owl.id,necroFamiliar:true,spirit:"undead"}),null,"special marker cannot convert arbitrary creatures");
+necro.familiar=record;assert.match(wf.selectedStats(necro),/不死生物.*放棄一次攻擊.*反應/s);
+for(const state of [{level:2},{subConfirmed:false},{dlcId:"wow"},{ruleset:"2014"}]){
+ const v={...necro,...state};ctx.S=v;assert.equal(wf.isStoredEligible(zombie,v,record),false);assert.equal(wf.selectedStats(v),"");
+}
+ctx.S=necro;assert(!wf.eligible(zombie,true),"Pact of Chain still cannot choose Zombie");
 console.log("PASS qa-warlock-familiar: permission, 8 options, investment, owl, legacy, JSON, 2014 isolation, render");

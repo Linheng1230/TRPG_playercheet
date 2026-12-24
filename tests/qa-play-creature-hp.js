@@ -55,4 +55,16 @@ assert.equal(api.hpStatus(restored,"summon",animals[3],null,"Summon Beast").curr
 restored.level=4;
 assert.equal(api.hpStatus(restored,"companion",animals[0],{ready:true,hp:25}).current,20);
 assert.match(api.render(restored),/23 \/ 30/);
+// Mixed cache: older familiar module still exports eligible/permission rather than isStoredEligible.
+// Keep regular familiars usable, fail closed for a Necromancer record without the new validator.
+const staleNecro=JSON.parse(JSON.stringify(state));staleNecro.familiar.necroFamiliar=true;
+const staleBefore=JSON.stringify(staleNecro);
+const staleHtml=api.render(staleNecro).match(/<article[^>]*data-psc-kind="familiar"[\s\S]*?<\/article>/)?.[0];
+assert(staleHtml);assert.match(staleHtml,/不符合/);
+assert.doesNotMatch(staleHtml,/data-psc-op=|shared-familiar-fixture/);
+assert.equal(api.adjust(staleNecro,"familiar","cat","","damage",1),false);
+assert.equal(JSON.stringify(staleNecro),staleBefore);
+const missingDeck=context.window.WarlockFamiliar;delete context.window.WarlockFamiliar;
+assert.doesNotThrow(()=>api.render(staleNecro));assert.equal(api.adjust(staleNecro,"familiar","cat","","damage",1),false);
+context.window.WarlockFamiliar=missingDeck;
 console.log("PASS creature HP: calculated max, independent entries, clamps, invalid input, manual max, save roundtrip, level scale");
