@@ -812,6 +812,41 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await gm.locator('[data-hpc-craft],[data-hpc-add],[data-hpc-track],[data-hpc-work]').count(),0,'GM reference never exposes player mutation controls');
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
 
+  // GM ingredient drill-down stays read-only and restores the exact search.
+  await gm.locator('[data-hpc-gm-kind="recipe"]').click();
+  await gm.locator('[data-hpc-gm-profession]').selectOption('enchanting');
+  await gm.locator('[data-hpc-gm-source]').selectOption('trial');
+  await cat.locator('#hpcSearch5R').fill('蛛網魔杖');
+  const wandRecipe=gm.locator('[data-hpc-gm-recipe="house.recipe.web-wand"]');
+  const silkLink=wandRecipe.locator('[data-hpc-gm-ingredient="house.mat.spider-silk"]');
+  assert.equal(await silkLink.count(),1,'GM ingredients must be clickable');
+  assert.match(await silkLink.innerText(),/巨蛛絲.*×4/);
+  assert(await silkLink.evaluate(e=>e.getBoundingClientRect().height>=44),'GM ingredient link touch target');
+  await silkLink.click();
+  const exactSilk=gm.locator('[data-hpc-gm-material="house.mat.spider-silk"]');
+  assert.equal(await gm.locator('[data-hpc-gm-material]').count(),1,'exact ingredient focus');
+  assert.match(await exactSilk.innerText(),/地區／商店建議/);
+  assert.equal(await exactSilk.locator('[data-hpc-gm-source-monster="giant-spider|xmm"]').count(),1);
+  assert.equal(await exactSilk.locator('[data-hpc-gm-source-monster="drider|xmm"]').count(),1);
+  assert.equal(await exactSilk.locator('[data-hpc-gm-recipe-ref="house.recipe.web-wand"]').count(),1);
+  await gm.locator('[data-hpc-gm-return]').click();
+  assert.equal(await cat.locator('#hpcSearch5R').inputValue(),'蛛網魔杖');
+  assert.equal(await gm.locator('[data-hpc-gm-profession]').inputValue(),'enchanting');
+  assert.equal(await gm.locator('[data-hpc-gm-source]').inputValue(),'trial');
+  assert.equal(await wandRecipe.count(),1);
+  assert.equal(await silkLink.evaluate(e=>e===document.activeElement),true,'return focuses original ingredient');
+  await gm.locator('[data-hpc-gm-profession]').selectOption('');
+  await gm.locator('[data-hpc-gm-source]').selectOption('official');
+  await cat.locator('#hpcSearch5R').fill('火焰箭卷軸');
+  await gm.locator('[data-hpc-gm-recipe="srd52.scribe.fire-bolt"] [data-hpc-gm-ingredient="srd52.raw-materials.spell-scroll-0"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-material]').count(),1);
+  assert.match(await gm.locator('[data-hpc-gm-material="srd52.raw-materials.spell-scroll-0"]').innerText(),/官方未指定固定地區或怪物/);
+  assert.equal(await gm.locator('[data-hpc-gm-source-monster]').count(),0);
+  await cat.locator('#hpcSearch5R').fill('巨蛛絲');
+  assert.equal(await gm.locator('[data-hpc-gm-return]').count(),0,'manual search releases drill-down');
+  assert.equal(await gm.locator('[data-hpc-gm-material="srd52.raw-materials.spell-scroll-0"]').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+
   // Native creature encyclopedia deep link is a read-only route into the same reference.
   await page.getByRole("button",{name:"生物圖鑑",exact:true}).click();
   await page.locator("#creatureRefQ").fill("Giant Spider");
@@ -826,6 +861,18 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await sourceResult.locator('[data-hpc-gm-monster="giant-spider|xmm"]').count(),1);
   assert.match(await sourceResult.innerText(),/巨蛛絲/);
   assert.equal(await page.locator("#hpcSearch5R").inputValue(),"Giant Spider");
+  const nestedRecipe=sourceResult.locator('[data-hpc-gm-recipe-ref="house.recipe.web-wand"]');
+  const recipeList=nestedRecipe.locator('xpath=ancestor::details[1]');
+  if(!await recipeList.evaluate(e=>e.open))await recipeList.locator(':scope > summary').click();
+  await nestedRecipe.locator(':scope > summary').click();
+  const nestedSilk=nestedRecipe.locator('[data-hpc-gm-ingredient="house.mat.spider-silk"]');
+  await nestedSilk.click();
+  assert.equal(await sourceResult.locator('[data-hpc-gm-material="house.mat.spider-silk"]').count(),1);
+  await sourceResult.locator('[data-hpc-gm-return]').click();
+  assert.equal(await sourceResult.locator('[data-hpc-gm-monster="giant-spider|xmm"]').count(),1);
+  assert.equal(await nestedRecipe.evaluate(e=>e.open),true,'return reopens monster recipe details');
+  assert.equal(await nestedSilk.evaluate(e=>e===document.activeElement),true);
+
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
   await page.locator("#hpcSearch5R").fill("Goblin Warrior");
   assert.equal(await sourceResult.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
