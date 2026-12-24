@@ -369,9 +369,9 @@ fs.mkdirSync(output,{recursive:true});
    const actionSearch=panel.locator(".ps-action-search");
    if(width>=1280){
     await page.evaluate(()=>openRoster());
-    await page.locator("#actCloudVault").focus();
+    await page.locator("#actImport").focus();
     await page.keyboard.press("/");
-    assert(await page.locator("#actCloudVault").evaluate(el=>document.activeElement===el),"slash must not take focus from an open roster");
+    assert(await page.locator("#actImport").evaluate(el=>document.activeElement===el),"slash must not take focus from an open roster");
     await page.evaluate(()=>closeRoster());
     await panel.locator('.ps-workspace-views [data-ps-workspace-view="resources"]').focus();
     await page.evaluate(()=>document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"/",bubbles:true,cancelable:true,isComposing:true})));

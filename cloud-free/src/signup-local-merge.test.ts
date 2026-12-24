@@ -145,8 +145,8 @@ describe("one-time new account local->cloud additive merge",()=>{
   });
 });
 
-describe("Cloud release mode integration excludes local-only saves before network",()=>{
- const privateSaves=()=>{
+describe("Cloud release gate admits every native Save before network (2026-12-24 ruling)",()=>{
+ const nativeSaves=()=>{
   const base=JSON.parse(save("cHouseLocal"));
   return [
    JSON.stringify({...base,id:"cLifeLocal",v:11,houseBoonLifeNoAsi:true}),
@@ -156,24 +156,19 @@ describe("Cloud release mode integration excludes local-only saves before networ
   ];
  };
  const releaseAllowed=(st:RosterStorage)=>(id:string)=>isNativeCloudSyncEligible(st.getItem(characterStorageKey(id))??"");
- it("no eligible local-only saves: no Cloud list, upload or owner binding",async()=>{
-  const raws=privateSaves(),x=setup(...raws),before=[...x.storage.data.entries()];
-  const api:MergeOperations={
-   listMine:async()=>{throw Error("MUST_NOT_QUERY")},
-   getJson:async()=>{throw Error("MUST_NOT_READ")},
-   createOnly:async()=>{throw Error("MUST_NOT_UPLOAD")},
-  };
-  const result=await mergeLocalIntoCloud(x.storage,api,releaseAllowed(x.storage));
-  expect(result).toEqual({eligible:0,added:0,identical:0,conflicts:[],failed:[],unsupported:4});
-  expect([...x.storage.data.entries()]).toEqual(before);
-  expect(x.mutations).toHaveLength(0);
- });
- it("mixed roster: only original v9/v10 source uploads and private/House JSON stays local",async()=>{
-  const original=save("cSafe2024"),old2014=save("cSafe2014","2014");
-  const x=setup(original,old2014,...privateSaves()),before=[...x.storage.data.entries()];
+ it("Life/House/WoW local saves all pass the release gate and merge byte-for-byte",async()=>{
+  const raws=nativeSaves(),x=setup(...raws),before=[...x.storage.data.entries()];
   const result=await mergeLocalIntoCloud(x.storage,x.api,releaseAllowed(x.storage));
-  expect(result).toMatchObject({eligible:2,added:2,unsupported:4,failed:[]});
-  expect(x.mutations).toEqual([original,old2014]);
+  expect(result).toEqual({eligible:4,added:4,identical:0,conflicts:[],failed:[],unsupported:0});
+  expect(x.mutations).toEqual(raws);
+  expect([...x.storage.data.entries()]).toEqual(before);
+ });
+ it("mixed roster: original and Life/House/WoW saves all upload through the same gate",async()=>{
+  const original=save("cSafe2024"),old2014=save("cSafe2014","2014");
+  const x=setup(original,old2014,...nativeSaves()),before=[...x.storage.data.entries()];
+  const result=await mergeLocalIntoCloud(x.storage,x.api,releaseAllowed(x.storage));
+  expect(result).toMatchObject({eligible:6,added:6,unsupported:0,failed:[]});
+  expect(x.mutations).toEqual([original,old2014,...nativeSaves()]);
   expect([...x.storage.data.entries()]).toEqual(before);
  });
 });

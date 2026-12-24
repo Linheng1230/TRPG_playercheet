@@ -6,12 +6,9 @@ import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
 import {AuthPanel} from "./shared-auth-panel";
 import {SiteAccountLinks} from "./site-account-links";
 import {client,connected,syncEnabled} from "./cloud-client";
-import { extractNativeSave, importCloudSaveToLocal, readLocalCharacters, readLocalRaw, type LocalCharacter } from "./local-roster";
+import { readLocalCharacters, readLocalRaw } from "./local-roster";
 import { mergeLocalIntoCloud, type LocalMergeResult } from "./signup-local-merge";
 import { makeInviteCode, normalizeInviteCode } from "../convex/lib/inviteCodes";
-import { stageCloudCharacterForOpen } from "./vault-actions";
-import { readWowCharacterScope, assertWowProviderBinding } from "../convex/lib/wowCharacterScope";
-import { WOW_PRIVATE_RULE_STAGE_KEY, type WowPrivateRuleProviderRow } from "./wow-private-rules";
 import { WOW_PRIVATE_LV1_3_CONTENT_BUNDLE_SHA256, WOW_PRIVATE_LV1_3_MANIFEST_SHA256, WOW_PRIVATE_LV1_3_SOURCE_SNAPSHOT_SHA256, stageWowPrivateRulesForCreator, verifyWowPrivateRuleProvider } from "./wow-private-rules";
 import { sha256Text } from "../convex/lib/wowPrivateManifest";
 import {WowRenownPanel} from "./wow-renown-panel";
@@ -19,9 +16,8 @@ import {CampaignTable,TableBoundary} from "./campaign-table";
 import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-sheet-projection";
 import {DmCharacterSheet} from "./dm-character-sheet";
 import {DmNativeSheet,type DmCanonicalStats} from "./dm-native-sheet";
-import {clearSyncSession,rememberSyncSession} from "./creator-cloud-sync-panel";
-import {canUseLocalCharacter,isNativeCloudSyncEligible,readNativeCloudSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
-import {isManualCloudUploadEligible,assertManualCloudUpdateCompatible} from "./manual-cloud-upload";
+import {clearSyncSession} from "./creator-cloud-sync-panel";
+import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
 import {validateCharacterJson} from "../convex/lib/characterPayload";
 import {makeInviteQrMatrix} from "./invite-qr";
 import "./style.css";
@@ -35,13 +31,6 @@ function decodeSave(raw:string):{id:string;ruleset:string;version:number;name:st
   const o=JSON.parse(raw) as Record<string,any>;
   return {id:parsed.characterId,ruleset:parsed.ruleset,version:parsed.saveVersion,
     name:String(o.meta?.name||o.cls||"未命名角色").slice(0,80)};
-}
-function downloadJson(raw: string, name: string) {
-  const blob = new Blob([raw], {type:"application/json;charset=utf-8"});
-  const uri = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href=uri; a.download = name.replace(/[^\w\u4e00-\u9fff-]/g,"_").slice(0,60)+".json";
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),1000);
 }
 async function sha256(value:string) {
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
@@ -83,10 +72,8 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   };
   // Shared canonical release policy also covers manual uploads and signup merge.
   const cloudUploadEligible=(id:string)=>{try{return isNativeCloudSyncEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
-  const manualUploadEligible=(id:string)=>{try{return isManualCloudUploadEligible(readLocalRaw(window.localStorage,id));}catch{return false;}};
   const list=useQuery(anyApi.characters.listMine) as AnyDoc[] | undefined;
   const upload=useMutation(anyApi.characters.upload);
-  const remove=useMutation(anyApi.characters.remove);
   const campaigns=useQuery(anyApi.campaigns.myCampaigns) as {owned:AnyDoc[];joined:AnyDoc[]}|undefined;
   // Read intent only: permissions and private records continue to come from
   // the authenticated campaign queries; query parameters grant no entitlement.
@@ -106,14 +93,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   const [pending,setPending]=useState(false);
   const autoMergeStarted=useRef(false);
   const [mergeSummary,setMergeSummary]=useState<LocalMergeResult|null>(null);
-  const [allLocalCharacters,setLocalCharacters]=useState<LocalCharacter[]>(()=>readLocalCharacters(window.localStorage));
-  const localCharacters=syncEnabled?allLocalCharacters.filter(c=>owner&&canUseLocalCharacter(localStorage,c.id,owner)):allLocalCharacters;
-  useEffect(()=>{
-    const update=()=>setLocalCharacters(readLocalCharacters(window.localStorage));
-    window.addEventListener("storage",update);
-    return ()=>window.removeEventListener("storage",update);
-  },[]);
-  const refreshLocal=()=>setLocalCharacters(readLocalCharacters(window.localStorage));
   const [campaignName,setCampaignName]=useState("");
   const inviteFromUrl=useMemo(()=>normalizeInviteCode(new URLSearchParams(window.location.search).get("invite")??""),[]);
   const [inviteCode,setInviteCode]=useState(()=>inviteFromUrl??"");
@@ -157,7 +136,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     if(pending)return;
     setPending(true);setMergeSummary(null);setMessage("正在將本機角色安全合併至雲端…");
     try{
-      // If every local Save is House/WoW, don't query identity or any Cloud endpoint.
+      // If no local Save is a valid native Save, don't query identity or any Cloud endpoint.
       // Otherwise resolve the signed-in owner before merge, preserving signup timing.
       const haveEligible=readLocalCharacters(window.localStorage).some(c=>cloudUploadEligible(c.id));
       const expectedOwner=haveEligible?await ownerNow():undefined;
@@ -186,119 +165,6 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
     // Signup intent is consumed once; login never starts a merge by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[autoMergeAfterSignup]);
-  const uploadChecked=async(raw:string)=>{
-    const native=extractNativeSave(raw);
-    // Protect both uploaded JSON files and the local roster before any Cloud read or mutation.
-    if(!isManualCloudUploadEligible(native))throw Error("UNSUPPORTED_CLOUD_SAVE_MODE");
-    const meta=decodeSave(native);
-    const expectedOwner=await ownerNow();
-    guardLocal(meta.id,expectedOwner);
-    const scope=readWowCharacterScope(native);
-    if(scope){
-      // A client cannot self-grant a paid DLC; authenticate campaign membership
-      // and verify the original private source bytes before every manual upload.
-      const row=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
-      assertWowProviderBinding(scope,row&&{...row,campaignId:scope.campaignId});
-      await verifyWowPrivateRuleProvider(row!);
-      if((await ownerNow())!==expectedOwner)throw Error("ACCOUNT_CHANGED");
-    }
-    const existing=itemList.find(x=>x.characterId===meta.id);
-    if(existing){
-      const current=await client!.query(anyApi.characters.getMineForDownload,{id:existing._id}) as AnyDoc;
-      // A manual JSON upload must not downgrade a cloud row created in a newer/entitled mode.
-      assertManualCloudUpdateCompatible(String(current.originalJson),native);
-      if(current.originalJson===native)throw Error("雲端已經有相同存檔，不需要再次上傳。");
-      if(!window.confirm("雲端已有這位角色的另一個版本，確定要以本機版本覆寫？建議先下載雲端 JSON 備份。"))throw Error("已取消覆寫，雲端資料未變更。");
-      guardLocal(meta.id,expectedOwner);
-      await upload({originalJson:native,expectedRevision:current.revision,...(expectedOwner?{expectedOwnerId:expectedOwner}:{})});
-    }else{
-      await upload({originalJson:native,expectedRevision:null,...(expectedOwner?{expectedOwnerId:expectedOwner}:{})});
-    }
-  };
-  const loadFile=async(file?:File)=>{
-    if(!file)return;
-    await run(async()=>uploadChecked(await file.text()),"角色已儲存至雲端，原始角色 JSON 保持不變。");
-  };
-  const uploadFromLocal=async(character:LocalCharacter)=>{
-    await run(async()=>uploadChecked(readLocalRaw(window.localStorage,character.id)),"已從本機角色庫儲存到雲端。");
-  };
-  const saveCloudToLocal=async(id:string)=>{
-    await run(async()=>{
-      const cloud=await client!.query(anyApi.characters.getMineForDownload,{id}) as AnyDoc;
-      const raw=String(cloud.originalJson);
-      const expectedOwner=await ownerNow();
-      if(expectedOwner&&String(cloud.ownerId)!==expectedOwner)throw Error("帳號已切換，已取消讀回。");
-      guardLocal(decodeSave(raw).id,expectedOwner);
-      const result=importCloudSaveToLocal(window.localStorage,raw);
-      if(result.status==="conflict"){
-        if(!window.confirm("本機已存在相同角色 ID 的不同存檔。為避免覆蓋本機角色，是否將雲端角色另存成副本？"))throw Error("已取消，本機角色保持不變。");
-        const copy=importCloudSaveToLocal(window.localStorage,raw,"copy",()=>{
-          return newCharacterCopyId();
-        });
-        if(copy.status!=="copied")throw Error("副本建立失敗");
-      }else if(result.status==="identical"){
-        throw Error("這位角色已存在於此裝置，本機資料沒有變更。");
-      }
-      refreshLocal();
-    },"角色已存回本機角色庫。請回到同網域的創角頁重新整理並開啟角色庫讀取。");
-  };
-  const openCloudCharacter=async(id:string)=>{
-    if(pending)return;
-    setPending(true);setMessage("");
-    try {
-      const cloud=await client!.query(anyApi.characters.getMineForDownload,{id}) as AnyDoc;
-      const raw=String(cloud.originalJson);
-      const expectedOwner=await ownerNow();
-      if(expectedOwner&&String(cloud.ownerId)!==expectedOwner)throw Error("帳號已切換，已取消開啟。");
-      guardLocal(decodeSave(String(cloud.originalJson)).id,expectedOwner);
-
-      if(syncEnabled&&expectedOwner&&isNativeCloudSyncEligible(raw)){
-        // Open the authoritative character, not a duplicate. A conflict must
-        // preserve the local and cloud saves and require deliberate resolution.
-        const api:CloudApi={
-          list:async()=>await client!.query(anyApi.characters.listMine,{}) as any,
-          read:async recordId=>await client!.query(anyApi.characters.getMineForDownload,{id:recordId}) as CloudRecord,
-          upload:async args=>await client!.mutation(anyApi.characters.upload,args) as {id:string;revision:number}
-        };
-        const opened=await readNativeCloudSave(localStorage,api,expectedOwner, id,()=>ownerRef.current===expectedOwner);
-        if(ownerRef.current!==expectedOwner)throw Error("ACCOUNT_CHANGED");
-        rememberSyncSession(expectedOwner,opened.characterId);
-        sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
-        location.assign("../index.html?view=sheet");
-        return;
-      }
-
-      const scope=readWowCharacterScope(raw);
-      if(scope){
-        const provider=await client!.query(anyApi.wowRules.getForCampaign,{campaignId:scope.campaignId}) as WowPrivateRuleProviderRow|null;
-        assertWowProviderBinding(scope,provider&&{...provider,campaignId:scope.campaignId});
-        await stageWowPrivateRulesForCreator(window.sessionStorage,scope.campaignId,provider!);
-      }else{
-        window.sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
-      }
-      const opened=stageCloudCharacterForOpen(
-        window.localStorage, raw,
-        ()=>window.confirm("本機已有這位角色的其他版本。為保留雙方資料，是否將雲端角色另存成副本並開啟？"),
-        newCharacterCopyId,
-      );
-      if(!opened.id)throw Error("角色無法開啟");
-      window.location.assign(scope?"../index.html?view=sheet&wow-private=1":"../index.html?view=sheet");
-    }catch(e){
-      window.sessionStorage.removeItem(WOW_PRIVATE_RULE_STAGE_KEY);
-      setMessage(String(e).includes("LOCAL_REVISION_CONFLICT")?"\u6b64\u89d2\u8272\u6709\u672c\u6a5f\u8207\u96f2\u7aef\u4e0d\u540c\u7684\u7de8\u8f2f\uff0c\u96d9\u65b9\u5df2\u4fdd\u7559\uff0c\u8acb\u5148\u5099\u4efd\u4e26\u78ba\u8a8d\u7248\u672c\u3002":e instanceof Error?e.message:"無法開啟雲端角色");
-    }
-    finally{setPending(false);}
-  };
-  const download=async(id:string,name:string)=>{
-    await run(async()=>{
-      const raw=await new Promise<string>((resolve,reject)=>{
-        // useQuery data is deliberately metadata-only. User JSON download via protected query below.
-        const clientRef=client;if(!clientRef){reject(Error("尚未連線"));return;}
-        clientRef.query(anyApi.characters.getMineForDownload,{id}).then((r:any)=>resolve(r.originalJson),reject);
-      });
-      downloadJson(raw,name);
-    },"角色 JSON 已準備下載。");
-  };
   const joinByInvite=async()=>{
     if(pending)return;
     const normalized=normalizeInviteCode(inviteCode);
@@ -322,7 +188,7 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
   };
   return <><header className="topbar"><span className="eyebrow">D&D 5R｜雲端卷宗</span><SiteAccountLinks root="../" current="vault"/><div className="topbar-actions"><a href="../index.html?view=sheet" aria-label="返回角色卡">返回角色卡</a><button type="button" disabled={pending} onClick={()=>{clearSyncSession();void signOut();}}>登出</button></div></header>
     <main>
-      <section className="hero"><h1>我的冒險角色庫</h1><p>換裝置時，用同一個帳號登入，在「我的角色」按「開啟角色」就能接著玩。編輯後會先存到本機。{import.meta.env.VITE_ENABLE_GOOGLE_AUTH==="true"?"只有已啟用自動同步的角色會自動更新。其他角色請手動儲存到雲端。":"請手動儲存到雲端，讓其他裝置讀到最新版本。"}</p></section>
+      <section className="hero"><h1>戰役與跑團桌</h1><p>角色在創角器的「角色庫」面板統一管理：登入後自動同步到雲端，換裝置登入同一個帳號就能接著玩。這一頁用來加入或主持戰役、使用跑團桌，以及處理 WoW 戰役授權。</p></section>
       {wantWowCreator&&<section className="panel" id="wow-campaign-setup">
         <h2>魔獸世界 DLC｜檢查戰役授權</h2>
         {campaigns===undefined&&<p role="status">正在檢查此帳號可使用的戰役…</p>}
@@ -332,30 +198,9 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         <a href="#wow-campaign-list">查看戰役與授權操作</a>
       </section>}
       {message&&<p className="message" role="status">{message}</p>}
-      {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。可手動選擇角色上傳；遇到雲端版本不同時，系統會先要求確認。</p>}
-      <section className="panel vault-characters"><div className="vault-section-head"><div><h2>我的角色 <small>{itemList.length} 位</small></h2><p>平常只要按「開啟角色」。2014／2024 原版角色啟用同步後，其他裝置會自動收到完整更新。</p></div><span className="vault-sync-badge">同帳號・同一份角色</span></div>
-        {list===undefined?<p>讀取角色清單中…</p>:itemList.length===0?<div className="vault-empty-start"><strong>雲端還沒有角色</strong><p>{localCharacters.length>0?("這台裝置找到 "+localCharacters.length+" 位本機角色，可以先把可支援的角色加入雲端。"):"先回角色卡建立或開啟角色，再從角色卡啟用跨裝置同步。"}</p>{localCharacters.length>0&&<button type="button" className="primary-action" disabled={pending} onClick={()=>void mergeAllLocal()}>把本機角色加入雲端</button>}<a href="../index.html?view=sheet">回角色卡</a></div>:<div className="items vault-character-list">
-          {itemList.map((x:AnyDoc)=><article className="item vault-character-card" key={String(x._id)}><div><strong>{x.displayName || "未命名冒險者"}</strong><span>{x.ruleset} 規則・Save v{x.saveVersion}</span></div><div className="actions vault-primary-actions">
-            <button className="primary-action" disabled={pending} onClick={()=>void openCloudCharacter(x._id)}>{pending?"處理中…":"開啟角色"}</button>
-            <details className="character-more"><summary>更多操作</summary><div className="character-more-actions">
-              <button disabled={pending} onClick={()=>void download(x._id,x.displayName || "角色")}>下載 JSON 備份</button>
-              <button disabled={pending} onClick={()=>void saveCloudToLocal(x._id)}>存回這台裝置</button>
-              <button className="danger" disabled={pending} onClick={()=>{if(confirm("確認刪除雲端角色？本機 JSON 不會受影響。"))void run(()=>remove({id:x._id,expectedRevision:x.revision}),"已刪除雲端角色");}}>刪除雲端角色</button>
-              <small>雲端版本 {x.revision}</small>
-            </div></details>
-          </div></article>)}
-        </div>}
-        <details className="advanced-tools">
-          <summary>備份、匯入與手動同步</summary>
-          <p className="hint">一般跨裝置使用不需要這裡。JSON、房規／生活專長、WoW 或救援資料時再展開。</p>
-          <label className="upload-label">選擇原生角色 JSON，儲存至雲端
-            <input type="file" accept=".json,application/json" disabled={pending} onChange={e=>{const f=e.target.files?.[0];void loadFile(f);e.target.value="";}}/>
-          </label>
-          <div className="local-roster"><p className="hint" role="note">2014／2024 原版可使用自動同步；2024 生活專長／房規與 WoW DLC 仍由此頁明確手動儲存。不同模式不得覆寫同一角色 ID；WoW 必須先具備戰役授權。</p><div className="local-heading"><h3>這台裝置的本機角色 <small>{localCharacters.length} 位</small></h3><button type="button" disabled={pending} onClick={refreshLocal}>重新掃描</button><button type="button" disabled={pending||localCharacters.length===0} onClick={()=>void mergeAllLocal()}>加入可支援角色</button></div>
-            {localCharacters.length===0?<p className="empty">此網域尚未找到可直接讀取的 v9-v12 角色，本機資料不受影響。</p>:
-            <div className="items">{localCharacters.map(c=><article className="item" key={c.id}><div><strong>{c.name}</strong><span>{c.ruleset} 規則・Save v{c.saveVersion}</span></div><div className="actions"><button type="button" disabled={pending||!manualUploadEligible(c.id)} title={!manualUploadEligible(c.id)?"此角色僅支援本機存檔；請匯出 JSON 備份":undefined} onClick={()=>void uploadFromLocal(c)}>手動儲存到雲端</button></div></article>)}</div>}
-          </div>
-        </details>
+      {mergeSummary&&(mergeSummary.conflicts.length>0||mergeSummary.failed.length>0)&&<p className="notice" role="status">尚需處理：{mergeSummary.conflicts.map(x=>x.name).join("、")||"無衝突"}；失敗：{mergeSummary.failed.map(x=>x.name).join("、")||"無"}。請到創角器的「角色庫」面板逐位確認；遇到雲端版本不同時，系統會先要求確認。</p>}
+      <section className="panel vault-characters"><div className="vault-section-head"><div><h2>角色庫</h2><p>角色庫已合併到創角器的「角色庫」面板：雲端與本機角色在同一份清單，登入後自動同步。在那裡可以開啟、匯入、匯出與刪除角色；這一頁只保留戰役與跑團桌功能。</p></div></div>
+        <a href="../index.html?view=sheet">回角色卡</a>
       </section>
       <section className="panel campaign-hub" id="wow-campaign-list"><div className="campaign-hub-head"><div><h2>跑團戰役與 DM</h2><p>玩家用邀請碼加入；GM 在自己的戰役卡產生一組碼，就可以直接分享給整桌玩家。</p></div></div>
         <div className="campaign-join-card" id="campaign-join">
@@ -770,5 +615,5 @@ function ConnectedApp(){
       return target.href;
     }} onSignupAutoMerge={()=>setSignupAutoMerge(true)}/></main>;
 }
-function App(){return connected&&client?<ConvexAuthProvider client={client} api={anyApi.auth as any}><ConnectedApp/></ConvexAuthProvider>:<main className="offline"><h1>D&D 5R｜雲端角色庫</h1><h2>尚未啟用雲端連線</h2><p>此版本尚未連接免費 Convex 專案，不能註冊或上傳角色。你仍可使用原本的創角網站與 JSON 存檔。</p><a href="../index.html">返回創角</a></main>;}
+function App(){return connected&&client?<ConvexAuthProvider client={client} api={anyApi.auth as any}><ConnectedApp/></ConvexAuthProvider>:<main className="offline"><h1>D&D 5R｜戰役與跑團桌</h1><h2>尚未啟用雲端連線</h2><p>此版本尚未連接免費 Convex 專案，不能登入或使用戰役功能。你仍可使用原本的創角網站與 JSON 存檔。</p><a href="../index.html">返回創角</a></main>;}
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);

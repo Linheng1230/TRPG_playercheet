@@ -18,30 +18,36 @@ const wow=(campaignId="qaCampaignABC")=>JSON.stringify({
   wowSpecializationId:"monk.brewmaster",subConfirmed:true,
   wowProvider:{campaignId,manifestSha,contentBundleSha,sourceSnapshotSha,revision:1},
 });
-describe("explicit manual Cloud upload after authorized backend release",()=>{
-  it("preserves existing narrowly scoped auto-sync for original 2014 and 2024",()=>{
+describe("manual Cloud upload shares the all-modes sync policy (2026-12-24 ruling)",()=>{
+  it("preserves existing auto-sync for original 2014 and 2024",()=>{
     expect(isManualCloudUploadEligible(core())).toBe(true);
     expect(isManualCloudUploadEligible(JSON.stringify(character(9,"2014")))).toBe(true);
     expect(isNativeCloudSyncEligible(core())).toBe(true);
   });
-  it("accepts Life v11 and House v12 only for explicit manual upload, never auto-sync",()=>{
+  it("accepts Life v11 and House v12 for manual upload and auto-sync alike",()=>{
     expect(isManualCloudUploadEligible(life())).toBe(true);
     expect(isManualCloudUploadEligible(house())).toBe(true);
-    expect(isNativeCloudSyncEligible(life())).toBe(false);
-    expect(isNativeCloudSyncEligible(house())).toBe(false);
+    expect(isNativeCloudSyncEligible(life())).toBe(true);
+    expect(isNativeCloudSyncEligible(house())).toBe(true);
   });
-  it("accepts pinned Level3 WoW only in manual flow; entitlement remains server-owned",()=>{
+  it("accepts WoW in both flows; campaign entitlement remains server-owned",()=>{
     expect(isManualCloudUploadEligible(wow())).toBe(true);
-    expect(isNativeCloudSyncEligible(wow())).toBe(false);
-    expect(isManualCloudUploadEligible(JSON.stringify({...JSON.parse(wow()),wowProvider:{...JSON.parse(wow()).wowProvider,manifestSha:"a".repeat(64)}}))).toBe(false);
-    expect(isManualCloudUploadEligible(JSON.stringify({...JSON.parse(wow()),wowProvider:null}))).toBe(false);
+    expect(isNativeCloudSyncEligible(wow())).toBe(true);
+    // Eligibility no longer duplicates provider verification: a WoW Save with
+    // an unverifiable provider pair still passes this byte-level gate, and is
+    // rejected later by uploadChecked's provider check and by the server.
+    expect(isManualCloudUploadEligible(JSON.stringify({...JSON.parse(wow()),wowProvider:{...JSON.parse(wow()).wowProvider,manifestSha:"a".repeat(64)}}))).toBe(true);
+    expect(isManualCloudUploadEligible(JSON.stringify({...JSON.parse(wow()),wowProvider:null}))).toBe(true);
   });
-  it("rejects future, mixed, malformed, unknown private DLC and incorrect 2014 modes",()=>{
+  it("accepts the double-ordered house method and opaque non-WoW DLC markers as native Saves",()=>{
+    expect(isManualCloudUploadEligible(JSON.stringify({...character(10),method:"double-ordered"}))).toBe(true);
+    expect(isNativeCloudSyncEligible(JSON.stringify({...character(10),method:"double-ordered"}))).toBe(true);
+    expect(isManualCloudUploadEligible(JSON.stringify({...character(10),dlcId:"unknown"}))).toBe(true);
+  });
+  it("rejects future, mixed, malformed and incorrect 2014 modes",()=>{
     expect(isManualCloudUploadEligible(JSON.stringify(character(13)))).toBe(false);
     expect(isManualCloudUploadEligible(JSON.stringify(character(11,"2014")))).toBe(false);
     expect(isManualCloudUploadEligible(JSON.stringify({...JSON.parse(house()),dlcId:"wow-2026"}))).toBe(false);
-    expect(isManualCloudUploadEligible(JSON.stringify({...character(10),dlcId:"unknown"}))).toBe(false);
-    expect(isManualCloudUploadEligible(JSON.stringify({...character(10),method:"double-ordered"}))).toBe(false);
     expect(isManualCloudUploadEligible("{")).toBe(false);
   });
   it("updates the same House or pinned WoW campaign only, never downgrades mode",()=>{

@@ -1,29 +1,14 @@
-import {validateCharacterJson,assertCloudSaveModeUpdateAllowed} from "../convex/lib/characterPayload";
-import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
-import {wowPrivateCanonicalPair} from "../convex/lib/wowPrivateManifest";
+import {assertCloudSaveModeUpdateAllowed} from "../convex/lib/characterPayload";
 import {isNativeCloudSyncEligible} from "./creator-cloud-sync";
 
-/** Manual user-initiated upload only. Automated 2014/2024 sync retains its original narrow guard.
- * The Convex server still re-verifies user identity, campaign membership, source pair and CAS.
- */
+/** Manual user-initiated upload. Since the 2026-12-24 owner ruling, manual
+ * upload and automated sync share one eligibility policy: every Save the
+ * canonical contract accepts (v9–v12 — core, Life, House P0 and WoW alike)
+ * may be stored. WoW campaign membership and provider binding are still
+ * verified before the mutation (see uploadChecked in main.tsx) and again
+ * server-side on every upload; this gate no longer duplicates them. */
 export function isManualCloudUploadEligible(raw:string):boolean{
-  try{
-    const parsed=validateCharacterJson(raw);
-    if(isNativeCloudSyncEligible(raw))return true;
-    if(parsed.ruleset!=="2024")return false;
-    const save=JSON.parse(raw) as Record<string,unknown>;
-    const scope=readWowCharacterScope(raw);
-    if(scope){
-      return parsed.saveVersion===10 &&
-        !!wowPrivateCanonicalPair(scope.manifestSha,scope.contentBundleSha,scope.sourceSnapshotSha);
-    }
-    if(save.dlcId!=null)return false;
-    if(parsed.saveVersion===11)
-      return save.houseP0==null&&save.method!=="double-ordered";
-    if(parsed.saveVersion===12)
-      return save.houseP0!=null;
-    return false;
-  }catch{return false;}
+  return isNativeCloudSyncEligible(raw);
 }
 
 /** Never update a Cloud row across modes under one ID, even with a matching CAS revision. */

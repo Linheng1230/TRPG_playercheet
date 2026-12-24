@@ -1,6 +1,11 @@
 import { importCloudSaveToLocal, type RosterStorage } from "./local-roster";
 
 export const LEGACY_CURRENT_CHARACTER_KEY = "dnd5r:current";
+/** Copy-id generator shared by the vault page and the creator sync panel. */
+export function newCharacterCopyId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return "c" + Date.now().toString(36) + Array.from(bytes, v => v.toString(16).padStart(2, "0")).join("");
+}
 export type CloudOpenResult = { id: string; status: "created" | "copied" | "identical" };
 
 /** Thin cross-page handoff to the existing v9?v12 creator; no explicit second import step.

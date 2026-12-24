@@ -60,8 +60,13 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
    const d=p.locator(".site-cloud-sync-dialog");
    await d.getByRole("heading",{name:"跨裝置同步"}).waitFor();
    await d.getByText("尚未同步",{exact:true}).waitFor();
-   await d.getByRole("button",{name:"在此裝置開啟",exact:true}).click();
+   await d.getByRole("button",{name:"\u95dc\u9589\u540c\u6b65\u8996\u7a97"}).click();
+   // The merged roster panel is the only character list now: the cloud
+   // character is opened from its cloud row inside the roster modal.
+   await p.locator("#btnRoster").click();
+   await p.locator("#rosterModal [data-cloud-open]").click();
    await p.waitForFunction(()=>serialize().id==="qa-sync-wizard");
+   await p.locator(".site-cloud-sync-trigger").click();
    await d.getByText("已同步",{exact:true}).waitFor();
    await d.getByText(/其他裝置會自動收到完整角色更新/).waitFor();
    await d.getByRole("button",{name:"\u95dc\u9589\u540c\u6b65\u8996\u7a97"}).click();
@@ -169,7 +174,70 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   assert.equal(JSON.parse(row.originalJson).play.hp,7);
   assert.equal(row.revision,previousRevision+1);
   console.log("CONCURRENT UNSAVED EDIT PRESERVED PASS");
+
+  // House P0 (Save v12) characters sync under the 2026-12-24 owner ruling.
+  // Build one through the creator's own house-mode state so the bytes are
+  // canonical, then prove the panel opens it from the cloud and an edit
+  // uploads with the house profile and receipts intact.
+  const hseed=await desktop.newPage();
+  await hseed.goto(base+"/index.html?qa-seed=1");
+  await hseed.waitForFunction(()=>typeof window.serialize==="function");
+  const houseRaw=await hseed.evaluate(f=>{
+   const r=deserialize({...f,v:10,id:"qa-house-wizard",meta:{...f.meta,name:"QA House Wizard"},play:{...f.play,hp:15}});
+   if(!r.ok)throw Error("house fixture invalid");
+   S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};
+   S.hpRolls={};S.hpRollsByClass={};
+   S.step=7;renderFinal();
+   if(!saveCurrent(true))throw Error("house fixture save failed");
+   return localStorage.getItem("dnd5r:char:"+S.id);
+  },fixture);
+  await hseed.close();
+  const houseParsed=JSON.parse(houseRaw);
+  assert.equal(houseParsed.v,12,"creator must serialize the house character as Save v12");
+  assert.match(houseParsed.houseP0.profile,/^house-2024-v[0-9]+\.[0-9]+$/);
+  assert.ok(houseParsed.houseP0.hp&&typeof houseParsed.houseP0.hp==="object");
+  // Open the house character on a fresh device context where it exists only
+  // in the cloud: the merged roster lists it as a cloud-only row, and opening
+  // it there is what binds it and reaches the synced state. (Reusing the
+  // desktop context would leave the identical local bytes in place, which
+  // the merged roster renders as a local row with no open/import action.)
+  const houseContext=await browser.newContext({viewport:{width:1440,height:900}});
+  await houseContext.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  row={_id:"cloudRow",ownerId:"ownerA",characterId:"qa-house-wizard",revision:1,originalJson:houseRaw};
+  const houseWritesBase=writes;
+  const c=await houseContext.newPage();
+  c.on("pageerror",e=>errors.push(e.message));
+  await c.goto(base+"/index.html?view=sheet");
+  await c.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
+  await c.locator("#btnRoster").click();
+  await c.locator("#rosterModal [data-cloud-open]").click();
+  await c.waitForFunction(()=>serialize().id==="qa-house-wizard");
+  await c.locator(".site-cloud-sync-trigger").click();
+  const hd=c.locator(".site-cloud-sync-dialog");
+  await hd.getByRole("heading",{name:"跨裝置同步"}).waitFor();
+  await hd.getByText("已同步",{exact:true}).waitFor();
+  assert.equal(writes,houseWritesBase,"opening the house role must not create or overwrite a cloud row");
+  await c.evaluate(()=>{S.play.hp=6;S.step=7;renderFinal();autoSave();});
+  for(let i=0;i<60&&JSON.parse(row.originalJson).play.hp!==6;i++)await new Promise(r=>setTimeout(r,300));
+  if(JSON.parse(row.originalJson).play.hp!==6){
+   console.log("HOUSE SYNC DIAG",await c.evaluate(()=>({
+    storedHp:JSON.parse(localStorage.getItem("dnd5r:char:qa-house-wizard")).play.hp,
+    serHp:serialize().play.hp,
+    binding:localStorage.getItem("dnd5r:convex-sync:qa-house-wizard"),
+    marker:document.querySelector(".site-cloud-sync-trigger")?.getAttribute("data-sync-status"),
+    dialog:(document.querySelector(".site-cloud-sync-dialog")?.textContent||"").slice(0,500),
+   })),"writes",writes,"houseWritesBase",houseWritesBase);
+  }
+  const storedHouse=JSON.parse(row.originalJson);
+  assert.equal(storedHouse.play.hp,6);
+  assert.equal(storedHouse.v,12,"cloud bytes must stay Save v12 after autosave");
+  assert.deepEqual(storedHouse.houseP0,houseParsed.houseP0,"house profile must survive the sync round-trip");
+  assert.equal(writes,houseWritesBase+1,"exactly one CAS upload for the house edit");
+  const houseCache=JSON.parse(await c.evaluate(()=>localStorage.getItem("dnd5r:char:qa-house-wizard")));
+  delete houseCache.ts;const storedHouseNoTs={...storedHouse};delete storedHouseNoTs.ts;
+  assert.deepEqual(houseCache,storedHouseNoTs,"house local cache matches cloud bytes (except timestamp)");
+  console.log("HOUSE V12 OPEN AND AUTOSAVE SYNC PASS");
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,writes,errors}));
+  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,houseV12Sync:true,writes,errors}));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

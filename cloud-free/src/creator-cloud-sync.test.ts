@@ -17,7 +17,8 @@ function backend(){
  read:async()=>{if(!row)throw Error("MISSING");return {...row}},
  upload:async(args)=>{if(args.expectedOwnerId!=="ownerA")throw Error("ACCOUNT_CHANGED");
  if((row?.revision??null)!==args.expectedRevision)throw Error("REVISION_CONFLICT");
- row={_id:"cloudRow",ownerId:"ownerA",characterId:id,originalJson:args.originalJson,revision:(row?.revision??0)+1};return{id:row._id,revision:row.revision}}};
+ row={_id:"cloudRow",ownerId:"ownerA",characterId:id,originalJson:args.originalJson,revision:(row?.revision??0)+1};return{id:row._id,revision:row.revision}},
+ remove:async(_id:string,expectedRevision:number)=>{if(!row||row._id!==_id||row.revision!==expectedRevision)throw Error("REVISION_CONFLICT");row=null}};
  return {api,get row(){return row}};
 }
 const current=()=>true;
@@ -141,9 +142,9 @@ describe("actual Convex handlers, synthetic transaction stubs",()=>{
  });
 });
 
-describe("four-mode local-only fail-closed source gate",()=>{
+describe("all native modes sync under the 2026-12-24 owner ruling",()=>{
  const entry=(ext:Record<string,unknown>)=>JSON.stringify({...JSON.parse(raw()),...ext});
- const blocked=[
+ const modes=[
   ["House v12",{v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}}],
   ["Life v11",{v:11,houseBoonLifeNoAsi:true}],
   ["WoW class v10",{v:10,dlcId:"wow-2026",wowClassId:"monk",wowSpecializationId:"monk.brewmaster"}],
@@ -151,30 +152,36 @@ describe("four-mode local-only fail-closed source gate",()=>{
   ["Legacy House marker v10",{v:10,asi:{"4":{t:"feat",houseFeatMode:"house-2024-life-no-ability-increase"}}}],
   ["WoW lineage v10",{v:10,spChoices:{wowOriginId:"elf:wowsptBloodElf00"}}],
  ] as const;
- for(const [mode,ext] of blocked){
-  it(mode+" never lists, uploads, binds, or resumes even with a stale opt-in",async()=>{
-   const json=entry(ext),s=storage(json);
-   const calls={list:vi.fn(async()=>[]),upload:vi.fn(async()=>({id:"x",revision:1})),
-     read:vi.fn(async()=>{throw Error("MUST_NOT_READ");})};
-   expect(isNativeCloudSyncEligible(json)).toBe(false);
-   await expect(syncNativeSave(s,calls,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
-   await expect(resumeNativeCloudSave(s,calls,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
-   expect(boundOwner(s,id)).toBeNull();
-   // Simulate an opt-in token left by an old client; F5 must still make zero Cloud calls.
-   s.setItem("dnd5r:convex-sync:"+id,JSON.stringify({ownerId:"ownerA"}));
-   await expect(resumeNativeCloudSave(s,calls,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
-   expect(calls.list).not.toHaveBeenCalled();expect(calls.upload).not.toHaveBeenCalled();
-   expect(calls.read).not.toHaveBeenCalled();expect(readLocalRaw(s,id)).toBe(json);
+ for(const [mode,ext] of modes){
+  it(mode+" is eligible, uploads, binds and resumes like any other Save",async()=>{
+   const json=entry(ext),s=storage(json),server=backend();
+   expect(isNativeCloudSyncEligible(json)).toBe(true);
+   expect((await syncNativeSave(s,server.api,"ownerA",id,current)).revision).toBe(1);
+   expect(server.row?.originalJson).toBe(json);
+   expect(boundOwner(s,id)).toBe("ownerA");
+   expect(readLocalRaw(s,id)).toBe(json);
+   const resumed=await resumeNativeCloudSave(s,server.api,"ownerA",id,current);
+   expect(resumed.refreshed).toBe(false);
+   expect(resumed.record.revision).toBe(1);
   });
  }
- it("remote private/House record cannot import or bind into an original local roster",async()=>{
+ it("remote House v12 record imports and binds into a local roster",async()=>{
   const s=storage(),json=entry({v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
   const calls={list:vi.fn(async()=>[]),upload:vi.fn(async()=>({id:"x",revision:1})),
-   read:vi.fn(async()=>({_id:"remote",characterId:id,ownerId:"ownerA",revision:1,originalJson:json}))};
-  await expect(readNativeCloudSave(s,calls,"ownerA","remote",current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
-  expect(s.getItem(characterStorageKey(id))).toBeNull();expect(boundOwner(s,id)).toBeNull();
+   read:vi.fn(async()=>({_id:"remote",characterId:id,ownerId:"ownerA",revision:1,originalJson:json})),remove:vi.fn(async()=>{})};
+  const record=await readNativeCloudSave(s,calls,"ownerA","remote",current);
+  expect(record.originalJson).toBe(json);
+  expect(readLocalRaw(s,id)).toBe(json);expect(boundOwner(s,id)).toBe("ownerA");
   expect(calls.upload).not.toHaveBeenCalled();expect(calls.list).not.toHaveBeenCalled();
-  expect(calls.read).toHaveBeenCalledOnce();
+ });
+ it("a mode change under the same ID still fails closed instead of overwriting the Cloud row",async()=>{
+  const s=storage(raw()),server=backend();
+  await syncNativeSave(s,server.api,"ownerA",id,current);
+  const house=entry({v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
+  s.setItem(characterStorageKey(id),house);
+  await expect(syncNativeSave(s,server.api,"ownerA",id,current)).rejects.toThrow("CLOUD_MODE_CHANGE_REQUIRES_COPY");
+  expect(server.row?.originalJson).toBe(raw());
+  expect(readLocalRaw(s,id)).toBe(house);
  });
  it("2014 v9 and 2024 v10 original Saves keep normal Cloud upload, readback and ownership",async()=>{
   for(const [v,ruleset] of [[9,"2014"],[10,"2024"]] as const){
@@ -189,7 +196,7 @@ describe("four-mode local-only fail-closed source gate",()=>{
  it("a rejected original upload never creates an unacknowledged local owner binding",async()=>{
   const json=raw(),s=storage(json);
   const calls={list:vi.fn(async()=>[]),upload:vi.fn(async()=>{throw Error("MOCK_BACKEND_REJECTS");}),
-   read:vi.fn(async()=>{throw Error("UNEXPECTED_READ");})};
+   read:vi.fn(async()=>{throw Error("UNEXPECTED_READ");}),remove:vi.fn(async()=>{})};
   await expect(syncNativeSave(s,calls,"ownerA",id,current)).rejects.toThrow("MOCK_BACKEND_REJECTS");
   expect(calls.upload).toHaveBeenCalledOnce();
   expect(boundOwner(s,id)).toBeNull();
@@ -203,7 +210,7 @@ describe("owner binding only after acknowledged remote import",()=>{
   const s=storage(),json=raw();
   s.setItem("dnd5r:roster","{malformed");
   const calls={list:vi.fn(async()=>[]),upload:vi.fn(async()=>{throw Error("MUST_NOT_UPLOAD");}),
-   read:vi.fn(async()=>({_id:"remote",characterId:id,ownerId:"ownerA",revision:1,originalJson:json}))};
+   read:vi.fn(async()=>({_id:"remote",characterId:id,ownerId:"ownerA",revision:1,originalJson:json})),remove:vi.fn(async()=>{})};
   await expect(readNativeCloudSave(s,calls,"ownerA","remote",current)).rejects.toThrow("ROSTER_CORRUPT");
   expect(boundOwner(s,id)).toBeNull();
   expect(s.getItem(characterStorageKey(id))).toBeNull();
@@ -213,7 +220,7 @@ describe("owner binding only after acknowledged remote import",()=>{
 });
 
 
-describe("legacy local v10 must never downgrade a newer Cloud mode",()=>{
+describe("a different-mode local tab must never downgrade a newer Cloud mode",()=>{
  it("a previously bound original v10 tab cannot overwrite a later-mode remote revision",async()=>{
   const local=raw(),s=storage(local);
   const later=JSON.stringify({...JSON.parse(raw()),v:12,houseP0:{profile:"house-2024-v0.48",hp:{}}});
@@ -223,9 +230,10 @@ describe("legacy local v10 must never downgrade a newer Cloud mode",()=>{
    list:vi.fn(async()=>[{_id:"newerHouseRow",characterId:id,revision:2}]),
    read:vi.fn(async()=>({_id:"newerHouseRow",ownerId:"ownerA",characterId:id,revision:2,originalJson:later})),
    upload:vi.fn(async()=>({id:"newerHouseRow",revision:3})),
+   remove:vi.fn(async()=>{}),
   };
-  await expect(syncNativeSave(s,api,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
-  await expect(resumeNativeCloudSave(s,api,"ownerA",id,current)).rejects.toThrow("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+  await expect(syncNativeSave(s,api,"ownerA",id,current)).rejects.toThrow("CLOUD_MODE_CHANGE_REQUIRES_COPY");
+  await expect(resumeNativeCloudSave(s,api,"ownerA",id,current)).rejects.toThrow("CLOUD_MODE_CHANGE_REQUIRES_COPY");
   expect(api.upload).not.toHaveBeenCalled();
   expect(readLocalRaw(s,id)).toBe(local);
   expect(boundOwner(s,id)).toBe("ownerA");

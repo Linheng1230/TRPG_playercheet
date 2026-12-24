@@ -1,34 +1,75 @@
 import {useEffect,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,clearVerifiedLocalCopies,createAutosaveDebounceGate,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,createAutosaveDebounceGate,deleteCloudCharacter,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
-import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
+import {LEGACY_CURRENT_CHARACTER_KEY,newCharacterCopyId,stageCloudCharacterForOpen} from "./vault-actions";
+import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
 
-type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string};
+type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string;updatedAt?:number};
 type Active={id:string;revision:number;raw:string};
 const sessionKey="dnd5r:convex-sync-session";
 export function rememberSyncSession(owner:string,id:string){sessionStorage.setItem(sessionKey,JSON.stringify({owner,id}));}
 export function clearSyncSession(){try{sessionStorage.removeItem(sessionKey);}catch{/* No persistent resume. */}}
 type SyncStatus="idle"|"active"|"attention";
 type NativeSnapshot={id:string|null;content:string};
+
+/* ------------------------------------------------------------------ */
+/* Merged character library bridge: the creator's single roster panel  */
+/* (index.html #rosterModal) renders ONE list — cloud characters plus   */
+/* local-only characters — and calls these actions for the cloud side. */
+/* The sync engine itself is unchanged; the panel only republishes its */
+/* state and reuses activate/import/delete paths.                      */
+/* ------------------------------------------------------------------ */
+export type CloudRosterRow={recordId:string;characterId:string;revision:number;displayName:string;updatedAt:number};
+export type CloudRosterSnapshot={authenticated:boolean;busy:boolean;rows:CloudRosterRow[];importCandidateIds:string[]};
+export type CloudRosterActionResult={ok:boolean;message?:string};
+export type CloudRosterBridge={
+  version:1;
+  getSnapshot:()=>CloudRosterSnapshot;
+  refresh:()=>void;
+  openCloud:(recordId:string)=>Promise<CloudRosterActionResult>;
+  importOne:(characterId:string)=>Promise<CloudRosterActionResult>;
+  downloadCloud:(recordId:string)=>Promise<CloudRosterActionResult>;
+  deleteCloud:(recordId:string)=>Promise<CloudRosterActionResult>;
+};
+declare global{interface Window{__dnd5rCloudRosterBridge?:CloudRosterBridge}}
+export const CLOUD_ROSTER_EVENT="dnd5r:cloud-roster-changed";
+function publishRosterBridge(bridge:CloudRosterBridge|null){
+  if(bridge)window.__dnd5rCloudRosterBridge=bridge;
+  else if(window.__dnd5rCloudRosterBridge)delete window.__dnd5rCloudRosterBridge;
+  window.dispatchEvent(new CustomEvent(CLOUD_ROSTER_EVENT));
+}
+const guestRosterResult:CloudRosterActionResult={ok:false,message:"請先登入。"};
+function makeGuestRosterBridge():CloudRosterBridge{
+  return {version:1,getSnapshot:()=>({authenticated:false,busy:false,rows:[],importCandidateIds:[]}),refresh:()=>{},
+    openCloud:async()=>guestRosterResult,importOne:async()=>guestRosterResult,
+    downloadCloud:async()=>guestRosterResult,deleteCloud:async()=>guestRosterResult};
+}
 // Convex Free plan database storage ceiling (plan-wide reference value shown
 // to the user; the panel only measures this account's own stored bytes).
 const FREE_DB_STORAGE_BYTES=512*1024*1024;
 function formatBytes(n:number){if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/(1024*1024)).toFixed(1)+" MB";}
-export function CreatorCloudSyncEntry({rows,openNative,prepareNative,snapshotNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
+export function CreatorCloudSyncEntry({rows,openNative,prepareNative,snapshotNative,resetNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;resetNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const auth=useConvexAuth();
   const id=useQuery(anyApi.users.myIdentity,auth.isAuthenticated?{}:"skip") as string|undefined;
   const owner=auth.isAuthenticated?id:undefined;
   const current=useRef(owner);
   current.current=owner;
   useEffect(()=>{if(!auth.isLoading&&!auth.isAuthenticated)clearSyncSession();},[auth.isLoading,auth.isAuthenticated]);
-  return owner?<CreatorCloudSyncPanel key={owner} owner={owner} rows={rows.filter(r=>r.ownerId===owner)} isOwner={()=>current.current===owner} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} onSyncStatus={onSyncStatus} refreshVersion={refreshVersion}/>:null;
+  // Logged out, the merged roster panel still needs a bridge so it can show
+  // the local cache list with a login prompt instead of a dead panel.
+  useEffect(()=>{
+    if(owner)return;
+    const guest=makeGuestRosterBridge();
+    publishRosterBridge(guest);
+    return ()=>{if(window.__dnd5rCloudRosterBridge===guest)publishRosterBridge(null);};
+  },[owner]);
+  return owner?<CreatorCloudSyncPanel key={owner} owner={owner} rows={rows.filter(r=>r.ownerId===owner)} isOwner={()=>current.current===owner} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} resetNative={resetNative} onSyncStatus={onSyncStatus} refreshVersion={refreshVersion}/>:null;
 }
-export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,snapshotNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
+export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNative,snapshotNative,resetNative,onSyncStatus,refreshVersion}:{owner:string;rows:Meta[];isOwner:()=>boolean;openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;resetNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const client=useConvex();
   const [local,setLocal]=useState<LocalCharacter[]>([]);
-  const [selected,setSelected]=useState("");
   const [active,setActive]=useState<Active|null>(null);
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -38,7 +79,6 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const debounceGate=useRef(createAutosaveDebounceGate(1500));
   const draining=useRef(false),attemptId=useRef<string|null>(null);
   const [conflictId,setConflictId]=useState<string|null>(null);
-  const [importReport,setImportReport]=useState("");
   // Fetched imperatively (not useQuery) so a not-yet-deployed backend function
   // can never crash the panel: any failure simply hides the usage line.
   const [usage,setUsage]=useState<{characterCount:number;totalBytes:number;latestUpdatedAt:number}|null>(null);
@@ -67,11 +107,13 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const api:CloudApi={
     list:async()=>await client.query(anyApi.characters.listMine,{}) as Meta[],
     read:async id=>await client.query(anyApi.characters.getMineForDownload,{id}) as CloudRecord,
-    upload:async args=>await client.mutation(anyApi.characters.upload,args) as {id:string;revision:number}
+    upload:async args=>await client.mutation(anyApi.characters.upload,args) as {id:string;revision:number},
+    remove:async(id,expectedRevision)=>{await client.mutation(anyApi.characters.remove,{id,expectedRevision});}
   };
   const refresh=()=>{if(current())setLocal(readLocalCharacters(localStorage).filter(c=>{
     try{
-      // Disabled private/House modes must not be offered in the Cloud opt-in selector.
+      // Every valid native Save may opt in (2026-12-24 ruling, House/WoW
+      // included); only foreign-owned bindings stay out of the selector.
       if(!isNativeCloudSyncEligible(localStorage.getItem(characterStorageKey(c.id))??""))return false;
       const o=boundOwner(localStorage,c.id);return o===null||o===owner;
     }catch{return false;}
@@ -89,7 +131,8 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     paused.current=true;setBinding(null);
     const m=String(e);
     if(m.includes("CONFLICT")&&attemptId.current)setConflictId(attemptId.current);
-    setNotice(m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色使用尚未開放自動同步的規則，已停止同步。本機資料仍保留；可至雲端角色庫使用「存回本機角色庫」備份，再使用手動儲存。":
+    setNotice(m.includes("CLOUD_MODE_CHANGE_REQUIRES_COPY")?"此角色已改用不同的規則模式，雲端版本仍是原模式，不能直接覆寫；請另存為新角色再同步。本機與雲端資料都保留。":
+      m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色存檔格式不符合同步契約，已停止同步。本機資料仍保留。":
       m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
       m.includes("ACCOUNT")?"帳號或角色歸屬不一致，已停止同步。":"同步尚未確認，本機角色仍保留。");
   };
@@ -178,31 +221,104 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     if(rows.some(r=>r.characterId===c.id))return false;
     try{return boundOwner(localStorage,c.id)===null;}catch{return false;}
   });
-  const runImport=async()=>{
-    if(run.current||!current()||!importCandidates.length)return;
-    const names=importCandidates.map(c=>c.name).join("、");
-    if(!window.confirm("將把以下本機角色匯入雲端："+names+"。每位都會上傳並回讀驗證，繼續？"))return;
-    const ids=importCandidates.map(c=>c.id);
+  /* -------- Merged roster panel bridge actions (see bridge types) -------- */
+  const bridgeImportOne=async(characterId:string):Promise<CloudRosterActionResult>=>{
+    if(run.current||!current())return {ok:false,message:"同步忙碌中，請稍後再試。"};
+    const candidate=importCandidates.find(c=>c.id===characterId);
+    if(!candidate)return {ok:false,message:"此角色目前不能匯入雲端。"};
     run.current=true;setBusy(true);
     try{
-      const {results,allOk}=await importLocalCharactersToCloud(localStorage,api,owner,ids,current);
-      if(!current())return;
-      if(!allOk){
-        const failedNames=results.filter(r=>r.status==="failed").map(f=>local.find(x=>x.id===f.id)?.name??f.id);
-        setImportReport("匯入未全部完成（"+failedNames.join("、")+"失敗），已保留全部本機資料，未清除任何本機副本。");
-        return;
-      }
-      const openId=localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY);
-      const clearIds=ids.filter(id=>id!==openId);
-      if(clearIds.length&&window.confirm("全部角色已上傳並回讀驗證通過。要清除這些角色的本機正式副本嗎？清除後雲端是唯一正式來源，需要時可從「我的雲端角色」重新開啟；JSON 匯出仍可作緊急備份。")){
-        clearVerifiedLocalCopies(localStorage,clearIds);
-        setImportReport("已匯入 "+ids.length+" 位角色至雲端並清除本機正式副本"+(clearIds.length!==ids.length?"（開啟中的角色保留本機工作快取）":"")+"。");
-      }else{
-        setImportReport("已匯入 "+ids.length+" 位角色至雲端並驗證通過，本機副本保留為快取。");
-      }
-    }catch{ if(current())setImportReport("匯入中斷，本機資料未清除。"); }
+      const {allOk}=await importLocalCharactersToCloud(localStorage,api,owner,[characterId],current);
+      if(!current())return {ok:false};
+      if(!allOk){setNotice("匯入「"+candidate.name+"」失敗，本機資料未變更。");return {ok:false,message:"匯入失敗，本機資料未變更。"};}
+      setNotice("已匯入「"+candidate.name+"」至雲端並回讀驗證通過，之後會自動同步。");
+      return {ok:true};
+    }catch{ if(current())setNotice("匯入中斷，本機資料未變更。"); return {ok:false,message:"匯入中斷，本機資料未變更。"}; }
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
+  const bridgeDownloadCloud=async(recordId:string):Promise<CloudRosterActionResult>=>{
+    if(!current())return {ok:false};
+    try{
+      const record=await api.read(recordId);
+      if(!current())return {ok:false};
+      const row=latestRows.current.find(r=>r._id===recordId);
+      const name=(row?.displayName||"雲端角色").replace(/[^\w\u4e00-\u9fff-]/g,"_").slice(0,60);
+      const url=URL.createObjectURL(new Blob([record.originalJson],{type:"application/json;charset=utf-8"}));
+      const a=document.createElement("a");a.href=url;a.download=name+".json";document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      return {ok:true};
+    }catch{ return {ok:false,message:"下載失敗，請稍後再試。"}; }
+  };
+  const bridgeOpenCloud=async(recordId:string):Promise<CloudRosterActionResult>=>{
+    if(run.current||!current())return {ok:false,message:"同步忙碌中，請稍後再試。"};
+    const row=latestRows.current.find(r=>r._id===recordId);
+    if(!row)return {ok:false,message:"找不到這位雲端角色。"};
+    if(binding.current?.id===row.characterId)return {ok:true};
+    try{
+      const record=await api.read(recordId);
+      if(!current())return {ok:false};
+      if(isNativeCloudSyncEligible(record.originalJson)){
+        await activate(recordId,true);
+        return binding.current?.id===row.characterId?{ok:true}:{ok:false,message:"開啟未完成，請查看同步狀態。"};
+      }
+      // Modes outside the auto-sync contract keep the vault page's staging
+      // semantics: write the cloud save into the local roster, then open it
+      // natively. WoW saves additionally need their campaign authorization
+      // staged first, so they are not opened from this panel.
+      if(readWowCharacterScope(record.originalJson))
+        return {ok:false,message:"WoW 角色需要所屬戰役的授權流程才能開啟；可先用「下載備份」保存 JSON。"};
+      const staged=stageCloudCharacterForOpen(localStorage,record.originalJson,
+        ()=>window.confirm("本機已有這位角色的其他版本。為保留雙方資料，是否將雲端版本另存成副本並開啟？"),
+        newCharacterCopyId);
+      openNative?.(staged.id);
+      refresh();
+      return {ok:true};
+    }catch(e){ return {ok:false,message:e instanceof Error?e.message:"無法開啟雲端角色。"}; }
+  };
+  const bridgeDeleteCloud=async(recordId:string):Promise<CloudRosterActionResult>=>{
+    if(run.current||!current())return {ok:false,message:"同步忙碌中，請稍後再試。"};
+    const row=latestRows.current.find(r=>r._id===recordId);
+    if(!row)return {ok:false,message:"找不到這位雲端角色。"};
+    const wasBinding=binding.current?.id===row.characterId;
+    const wasCurrent=localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY)===row.characterId;
+    run.current=true;setBusy(true);
+    try{
+      // Detach the live binding first: after the local cache is cleared, no
+      // sync tick may re-upload the deleted character from this device.
+      if(wasBinding){paused.current=true;setBinding(null);}
+      await deleteCloudCharacter(localStorage,api,owner,recordId,row.characterId,current);
+      if(!current())return {ok:false};
+      if(wasCurrent)resetNative?.();
+      setNotice("已刪除「"+(row.displayName||"雲端角色")+"」：雲端與這台裝置的副本都已清除。");
+      return {ok:true};
+    }catch{
+      if(current())setNotice("刪除未完全完成，請重新整理角色庫確認。");
+      return {ok:false,message:"刪除未完全完成，請重新整理角色庫確認。"};
+    }
+    finally{run.current=false;if(current()){setBusy(false);refresh();}}
+  };
+  const rosterSnapshotRef=useRef<CloudRosterSnapshot>({authenticated:true,busy:false,rows:[],importCandidateIds:[]});
+  rosterSnapshotRef.current={authenticated:true,busy,
+    rows:rows.map(r=>({recordId:r._id,characterId:r.characterId,revision:r.revision,displayName:r.displayName??"",updatedAt:r.updatedAt??0})),
+    importCandidateIds:importCandidates.map(c=>c.id)};
+  const rosterActionsRef=useRef({refresh,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud});
+  rosterActionsRef.current={refresh,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud};
+  const rosterBridgeRef=useRef<CloudRosterBridge|null>(null);
+  if(!rosterBridgeRef.current){
+    rosterBridgeRef.current={version:1,
+      getSnapshot:()=>rosterSnapshotRef.current,
+      refresh:()=>rosterActionsRef.current.refresh(),
+      openCloud:id=>rosterActionsRef.current.bridgeOpenCloud(id),
+      importOne:id=>rosterActionsRef.current.bridgeImportOne(id),
+      downloadCloud:id=>rosterActionsRef.current.bridgeDownloadCloud(id),
+      deleteCloud:id=>rosterActionsRef.current.bridgeDeleteCloud(id)};
+  }
+  useEffect(()=>{
+    const bridge=rosterBridgeRef.current!;
+    publishRosterBridge(bridge);
+    return ()=>{if(window.__dnd5rCloudRosterBridge===bridge)publishRosterBridge(null);};
+  },[]);
+  useEffect(()=>{publishRosterBridge(rosterBridgeRef.current!);},[rows,local,active,busy,importCandidates]);
   useEffect(()=>{
     live.current=true;refresh();
     const tick=async()=>{
@@ -324,27 +440,9 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       {newer>active.revision&&<p className="sync-info" role="status">另一台裝置有新版本，正在安全讀取；尚未送出的編輯不會被直接覆蓋。</p>}
       <details className="sync-settings"><summary>同步設定與狀態</summary><p>雲端版本 {active.revision}</p>{!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟角色卡（新分頁）</a>}<button type="button" className="sync-secondary" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("這台裝置已暫停自動同步；角色資料仍保留。");}}>暫停這台裝置的同步</button></details>
     </div>}
-    {rows.length>0&&<div className="sync-cloud-list">
-      <h3>{active?"切換雲端角色":"我的雲端角色"}</h3>
-      <div className="sync-role-list">{rows.map(r=>{
-        const isActive=active?.id===r.characterId;
-        return <div className={"sync-role "+(isActive?"is-active":"")} key={r._id}><div><strong>{r.displayName||"雲端角色"}</strong><span>{isActive?"目前正在同步":"已存於你的帳號"}</span></div><button type="button" disabled={busy||isActive} onClick={()=>void activate(r._id,true)}>{isActive?"目前開啟":"在此裝置開啟"}</button></div>;
-      })}</div>
-    </div>}
-    {!active&&<div className="sync-start">
-      <h3>第一次把這台裝置的角色加入同步</h3>
-      <p>只需要做一次。之後其他裝置登入同一帳號，直接從上方「我的雲端角色」開啟。</p>
-      {local.length>0?<div className="sync-start-controls"><select aria-label="選擇要開始跨裝置同步的本機角色" value={selected} onFocus={refresh} onChange={e=>setSelected(e.target.value)}>
-        <option value="">選擇這台裝置的角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-      </select><button className="sync-primary" type="button" disabled={busy||!selected} onClick={()=>void activate(selected)}>{busy?"正在連上雲端…":"開始跨裝置同步"}</button></div>:<p className="sync-empty">這台裝置目前沒有可自動同步的 2014／2024 原版角色。</p>}
-    </div>}
-    {importCandidates.length>0&&<div className="sync-import">
-      <h3>一次性匯入本機角色</h3>
-      <p>以下角色只存在這台裝置：{importCandidates.map(c=>c.name).join("、")}。匯入會逐位上傳並回讀驗證；全部通過後可清除本機正式副本，讓雲端成為唯一正式來源（需要時再從雲端開啟，JSON 匯出仍可作緊急備份）。</p>
-      <button className="sync-primary" type="button" disabled={busy} onClick={()=>void runImport()}>{busy?"正在匯入…":"匯入 "+importCandidates.length+" 位角色至雲端"}</button>
-    </div>}
-    {importReport&&<p className="sync-notice" role="status">{importReport}</p>}
-    <details className="sync-help"><summary>房規、生活專長或 WoW 角色怎麼辦？</summary><p>目前自動同步只開放既有 2014／2024 原版角色。其他模式仍可到「雲端角色庫」手動備份；WoW 仍需有效戰役授權，系統不會繞過模式限制。</p></details>
-    {notice&&<p className="sync-notice" role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
+    <p className="sync-info">角色清單只有一份：開啟其他雲端角色、刪除角色、把本機角色匯入雲端，都在創角器上方的「角色庫」面板完成；這裡只顯示目前角色的同步狀態。</p>
+    {!active&&<p className="sync-empty">這台裝置目前沒有正在同步的角色。要把本機角色加入同步，請開啟「角色庫」面板，對標示「僅本機・未同步」的角色按「匯入雲端」。</p>}
+    <details className="sync-help"><summary>房規、生活專長或 WoW 角色可以同步嗎？</summary><p>可以，所有角色（2014／2024 原版、生活專長、房規與 WoW）都開放自動同步。WoW 角色仍需所屬戰役的有效授權，伺服器會在每次儲存時驗證戰役成員資格；驗證未通過時會停止同步並保留本機資料。不同規則模式不能覆寫同一個角色 ID，改用其他模式時請另存為新角色。</p></details>
+    {notice&&<p className="sync-notice" role="status">{notice}{notice.startsWith("此角色存檔格式不符合同步契約")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;
 }
