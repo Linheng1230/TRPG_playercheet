@@ -807,7 +807,11 @@ const professionHouseMaterials=Object.freeze([
  houseMat("green-dragon-scale","綠龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","綠龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
  houseMat("red-dragon-scale","紅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","紅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
  houseMat("silver-dragon-scale","銀龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","銀龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
- houseMat("white-dragon-scale","白龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","白龍自然脫落、贈與或由 DM 裁定取得的鱗片")
+ houseMat("white-dragon-scale","白龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","白龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
+ houseMat("spectral-essence","幽魂殘響","附魔素材","rare","幽靈出沒的遺跡、墓穴、以太位面","幽魂、幽影等留下的可保存魔法殘響（非必然）"),
+ houseMat("mimic-adhesive","擬身怪黏質","鍊金試劑","rare","洞穴、廢棄倉庫、地城遺跡","擬身怪物件形態留下的黏質"),
+ houseMat("fungal-spore","異菌孢粉","鍊金試劑","uncommon","幽暗地域洞穴、濕地、古老森林","尖叫菌、紫腐菌周圍的自然孢粉（非食材）"),
+ houseMat("remorhaz-heat","百足魔獸熱精華","附魔素材","rare","冰洞、高山、寒冷荒野","百足魔獸、青年百足魔獸留下的熱能殘響")
 ]);
 const houseRecipe=(id,name,profession,rarity,hours,tools,ingredients,effect,output)=>Object.freeze({id:"house.recipe."+id,name,profession,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",hours,effect,tools:Object.freeze(tools),ingredients:Object.freeze(ingredients.map(([mid,quantity])=>Object.freeze({id:mid.startsWith("classic-")?mid:"house.mat."+mid,quantity}))),output:Object.freeze(output.startsWith("custom:")?{kind:"custom",name:output.slice(7),quantity:1,notes:effect}:{kind:"magic",id:output,name,quantity:1})});
 const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工工具"],CRA=["木工工具"],COO=["炊具"];
@@ -942,7 +946,11 @@ const professionHouseRecipes=Object.freeze([
  houseRecipe("green-dragon-scale-mail","綠龍鱗甲","smithing","veryRare",320,SMI,[["green-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","green-dragon-scale-mail|xdmg"),
  houseRecipe("red-dragon-scale-mail","紅龍鱗甲","smithing","veryRare",320,SMI,[["red-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","red-dragon-scale-mail|xdmg"),
  houseRecipe("silver-dragon-scale-mail","銀龍鱗甲","smithing","veryRare",320,SMI,[["silver-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","silver-dragon-scale-mail|xdmg"),
- houseRecipe("white-dragon-scale-mail","白龍鱗甲","smithing","veryRare",320,SMI,[["white-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","white-dragon-scale-mail|xdmg")
+ houseRecipe("white-dragon-scale-mail","白龍鱗甲","smithing","veryRare",320,SMI,[["white-dragon-scale", 4], ["mithral-ore", 3], ["magic-essence", 2]],"依相符龍種獲得龍鱗甲的防護效果；同調與限制見成品規則。","white-dragon-scale-mail|xdmg"),
+ houseRecipe("spectral-oil","以太化之油","alchemy","rare",160,ALC,[["spectral-essence",2],["oil",2],["classic-wow.item.3371",1]],"塗抹後暫時獲得以太化效果；使用耗時、體型和持續時間見成品。","oil-of-etherealness|xdmg"),
+ houseRecipe("mimic-entangling-rope","糾纏繩","crafting","rare",160,CRA,[["mimic-adhesive",3],["flax-thread",4],["magic-essence",1]],"使用命令讓魔法繩束縛目標，豁免、距離與解除條件見成品。","rope-of-entanglement|xdmg"),
+ houseRecipe("sneezing-dust","噴嚏粉","alchemy","uncommon",40,ALC,[["fungal-spore",3],["arcanedust",1]],"使附近生物受到魔法噴嚏效果，豁免及解除條件見成品。","dust-of-sneezing-and-choking|xdmg"),
+ houseRecipe("remorhaz-fire-ring","火焰抗性戒指","enchanting","rare",160,ENC,[["remorhaz-heat",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有火焰傷害抗性。","ring-of-fire-resistance|xdmg")
 ]);
 
 const professionMaterials=Object.freeze([...professionOfficialMaterials,...professionTrialMaterials,...professionHouseMaterials]);
@@ -1060,13 +1068,36 @@ const GM_REGION_RULES=Object.freeze([
  ["cold","冰雪／寒冷",/雪地|高山|雪山|冰洞|冷水湖|寒冷/],
  ["fire","火山／地熱",/火山|熔岩|地熱|元素火域/],
  ["ruin","遺跡／魔力地帶",/遺跡|魔力|魔法|星光|符文|晶洞|隕石坑/],
- ["planes","妖精荒野／元素位面",/妖精荒野|元素火域|元素氣域|元素寒冷地帶|元素位面|夢境/],
+ ["planes","妖精荒野／元素位面",/妖精荒野|元素火域|元素氣域|元素寒冷地帶|元素位面|以太位面|夢境/],
  ["settlement","城鎮／商店／工坊",/村|聚落|商|工坊|市場|魚市|藥圃|磨坊|工廠/],
  ["farm","農田／牧場／蜂場",/農|藥圃|蜂場|牧場|花田|果園/],
  ["dragon","龍巢／龍類棲地",/龍巢/]
 ]);
+// Named campaign waypoints are terrain shortcuts, not official flora/loot tables.
+const GM_LOCATION_TEMPLATES=Object.freeze([
+ ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
+ ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
+ ["place-lizard-marsh","蜥蜴沼澤","Lizard Marsh",["swamp"]],
+ ["place-daggerford","匕首灘","Daggerford",["settlement"]],
+ ["place-julkoun","朱爾坤","Julkoun",["settlement","farm"]],
+ ["place-phandalin","凡達林","Phandalin",["settlement"]],
+ ["place-sword-coast","劍灣","Sword Coast",["coast"]]
+]);
+// Exact XMM death/return traits: do not infer from type or revival alone.
+const GM_OFF_PLANE_REMAINS=Object.freeze([
+ ["無底深淵","溶解",["shadow-demon","barlgura","chasme","vrock","hezrou","glabrezu","yochlol","nalfeshnee","marilith","goristro"]],
+ ["九層地獄","消失",["ice-devil","barbed-devil","chain-devil","bone-devil","horned-devil","erinyes","pit-fiend"]],
+ ["九層地獄","化成液態殘質",["rakshasa"]],
+ ["Gehenna（原生位面）","溶解",["mezzoloth","nycaloth","arcanaloth","ultroloth"]],
+ ["天堂山（Mount Celestia）","消失",["deva","planetar","solar"]],
+ ["元素土位面","化為泥土",["dao"]],
+ ["元素氣位面","化為霧氣",["djinni"]],
+ ["元素火位面","化為灰燼",["efreeti"]],
+ ["元素水位面","化為鹽水",["marid"]]
+]);
+const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
- ["thick-hide","harvest",["black-bear","brown-bear","polar-bear","boar","giant-boar","wolf","dire-wolf","crocodile","giant-crocodile","rhinoceros","elephant","hippopotamus","mammoth","giant-lizard","ankylosaurus","triceratops","saber-toothed-tiger"],"皮毛或皮革經處理後是否符合厚皮品質，由 DM 判定。"],
+ ["thick-hide","harvest",["black-bear","brown-bear","polar-bear","boar","giant-boar","wolf","dire-wolf","crocodile","giant-crocodile","rhinoceros","elephant","hippopotamus","mammoth","giant-lizard","ankylosaurus","triceratops","saber-toothed-tiger","giant-hyena","panther","lion","tiger","allosaurus","tyrannosaurus-rex","giant-constrictor-snake","constrictor-snake"],"皮毛或皮革經處理後是否符合厚皮品質，由 DM 判定。"],
  ["game-meat","harvest",["deer","elk","boar","giant-boar","goat","giant-goat"],"僅限可食用、未腐壞的野味；數量及取得方式由 DM 判定。"],
  ["beast-hide","harvest",["owlbear","primeval-owlbear","displacer-beast","basilisk","chimera","griffon","hippogriff","bulette","bulette-pup","manticore","behir","hydra","winter-wolf","yeti","abominable-yeti","death-dog","cockatrice","cockatrice-regent","axe-beak","giant-axe-beak"],"可加工的皮毛或皮革只是房規候選，非每次擊敗必有。"],
  ["fire-core","residue",["fire-elemental","magma-mephit","magmin","salamander-fire-snake","salamander","salamander-inferno-master"],"若元素消散前留下可保存的火之精華，DM 可裁定取得；並非固定核心。"],
@@ -1074,16 +1105,22 @@ const GM_HARVEST_SUGGESTIONS=Object.freeze([
  ["storm-core","residue",["air-elemental"],"若留下可保存的風暴精華，由 DM 裁定。"],
  ["magic-essence","residue",["air-elemental","earth-elemental","fire-elemental","water-elemental","mud-mephit","smoke-mephit","steam-mephit","dust-mephit","ice-mephit","magma-mephit","magmin","gargoyle","water-weird","xorn","galeb-duhr","invisible-stalker","elemental-cataclysm"],"只有真的留下可收集魔法精華時才登記；召喚物不產生素材。"],
  ["spider-silk", "lair", ["giant-spider", "giant-wolf-spider", "phase-spider", "ettercap"], "尋找留下的可保存蛛網；不需擊殺生物，品質與數量由 DM 裁定。"],
- ["venom-gland", "harvest", ["venomous-snake", "giant-venomous-snake", "giant-centipede", "giant-scorpion", "wyvern", "giant-wolf-spider", "giant-spider"], "僅在 DM 確認能取得完好魔物素材時登記，不等同可直接使用的毒藥。"],
+ ["venom-gland", "harvest", ["venomous-snake", "giant-venomous-snake", "giant-centipede", "giant-scorpion", "wyvern", "giant-wolf-spider", "giant-spider", "flying-snake", "scorpion", "giant-wasp", "purple-worm", "carrion-crawler", "chuul", "grell"], "僅在 DM 確認能取得完好魔物素材時登記，不等同可直接使用的毒藥。"],
  ["acid-residue", "residue", ["gray-ooze", "psychic-gray-ooze", "gelatinous-cube", "ochre-jelly", "black-pudding", "ankheg"], "僅在異常生物留下可保存酸蝕殘質時登記；沒有固定掉落。"],
- ["chitin", "harvest", ["ankheg", "giant-crab", "giant-fire-beetle", "giant-scorpion", "bulette", "bulette-pup"], "可加工的甲殼是候選，DM 判定品質。"],
+ ["chitin", "harvest", ["ankheg", "giant-crab", "giant-fire-beetle", "giant-scorpion", "bulette", "bulette-pup", "hook-horror", "umber-hulk", "giant-wasp", "young-remorhaz", "remorhaz", "chuul"], "可加工的甲殼是候選，DM 判定品質。"],
  ["water-essence", "residue", ["water-elemental", "water-weird"], "若元素消散前留下可保存水精華，DM 可裁定收集；召喚物不產生素材。"],
  ["earth-essence", "residue", ["earth-elemental", "xorn", "galeb-duhr"], "僅限真正遺留的元素土精華，非固定掉落。"],
- ["giant-feather", "lair", ["giant-eagle", "giant-vulture", "roc"], "可尋找自然脫落或生物贈與的羽毛，不要求擊殺。"],
+ ["giant-feather", "lair", ["giant-eagle", "giant-vulture", "roc", "peryton", "giant-owl"], "可尋找自然脫落或生物贈與的羽毛，不要求擊殺。"],
+ ["spectral-essence", "residue", ["ghost", "specter", "wraith", "shadow", "banshee", "poltergeist", "will-o-wisp"], "只有確實留下可保存魔力殘響時才登記，非無形生物的固定屍體掉落。"],
+ ["mimic-adhesive", "residue", ["mimic"], "擬身怪曾經使用過的物件形態若殘留可保存黏質，DM 可裁定取得。"],
+ ["fungal-spore", "lair", ["shrieker-fungus", "violet-fungus", "violet-fungus-necrohulk", "gas-spore-fungus"], "可尋找自然散落且可保存的魔法孢粉；不是料理用蘑菇。"],
+ ["remorhaz-heat", "residue", ["young-remorhaz", "remorhaz"], "只有確實留下可保存的熱能殘響才登記，不保證擊敗就取得。"],
+ ["storm-core","residue",["shambling-mound"],"若蔓生怪留下能保存的雷電魔力殘響，DM 可裁定取得；不假定每株都有核心。"],
+ ["fire-core","residue",["brazen-gorgon","hell-hound","nightmare"],"僅在魔法火焰實際留下可保存的火之精華時，由 DM 裁定；並非固定屍體素材。"],
  ["arcanedust","residue",["animated-broom","animated-flying-sword","animated-armor","animated-rug-of-smothering","helmed-horror","shield-guardian","clay-golem","stone-golem","iron-golem","colossus"],"既有魔法造物失效後若留下可回收的附魔殘渣，DM 可裁定取得。"]
 ]);
 function projectProfessionGMReference({ruleset,profile,selection,totalLevel,proficiencyBonus,creatures,creatureZh}={}){
- const empty=()=>({ok:false,recipes:[],materials:[],regionGroups:[],creatures:[]});
+ const empty=()=>({ok:false,recipes:[],materials:[],regionGroups:[],locationTemplates:[],creatures:[]});
  if(!enabled(ruleset,profile)||!Array.isArray(creatures))return empty();
  const view=projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,proficiencyBonus,recipes:professionRecipes,materials:professionMaterials,referenceOnly:true});
  if(!view.ok)return empty();
@@ -1092,6 +1129,8 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
  const assigned=new Set();
  const regionGroups=GM_REGION_RULES.map(([id,name,pattern])=>({id,name,materialIds:sourceMats.filter(m=>pattern.test(m.region)).map(m=>{assigned.add(m.id);return m.id})})).filter(g=>g.materialIds.length);
  const other=sourceMats.filter(m=>!assigned.has(m.id));if(other.length)regionGroups.push({id:"other",name:"其他地區／由 DM 裁定",materialIds:other.map(m=>m.id)});
+ const groupById=new Map(regionGroups.map(g=>[g.id,g]));
+ const locationTemplates=GM_LOCATION_TEMPLATES.map(([id,name,english,terrainIds])=>({id,name,english,terrainIds,terrainNames:terrainIds.map(k=>groupById.get(k)?.name).filter(Boolean),materialIds:[...new Set(terrainIds.flatMap(k=>groupById.get(k)?.materialIds||[]))]}));
  const add=(out,slug,kind,note)=>{const id="house.mat."+slug;if(materials.has(id)&&!out.some(x=>x.materialId===id&&x.kind===kind))out.push({materialId:id,kind,note})};
  const rows=creatures.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string").map(c=>{
   const id=c.id,base=id.split("|")[0],candidates=[];
@@ -1107,9 +1146,15 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
     if(color)add(candidates,color+"-dragon-scale","harvest","自然脫落、龍親自贈與或 DM 裁定取得的完整鱗片；依龍種與品質判定，不保證每次取得。");
    }
   }
-  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,source:c.source,ephemeral,candidates};
+  const equipment=c.type==="humanoid"||/^(?:goblin|hobgoblin|bugbear|kobold|gnoll|sahuagin|githyanki|githzerai|merfolk|aarakocra|lizardfolk|kuo-toa|thri-kreen|bullywug|quaggoth|kenku|troglodyte|yuan-ti|winged-kobold|ogrillon-ogre|cyclops|fomorian|ogre|ettin|hill-giant|stone-giant|frost-giant|cloud-giant|fire-giant|storm-giant)(?:-|$)/.test(base);
+  const restoration=c.source==="XMM"?GM_OFF_PLANE_REMAINS.find(x=>x[2].includes(base)):null;
+  const modron=c.source==="XMM"&&GM_MODRON_IDS.includes(base);
+  const sourceNote=restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":"";
+  const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":equipment||modron?"equipment":"unconfigured";
+  const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote};
  });
- return {ok:true,recipes:view.recipes,materials:view.materials,regionGroups,creatures:rows};
+ return {ok:true,recipes:view.recipes,materials:view.materials,regionGroups,locationTemplates,creatures:rows};
 }
 
 /* Craft execution plan. Trial: GM confirmation plus completed hours.

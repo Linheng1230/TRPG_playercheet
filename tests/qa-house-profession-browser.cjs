@@ -4,8 +4,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium}=require("playwright");
 const h=require("../assets/house-rules-p0-5r.js");
 const root=path.resolve(__dirname,"..");
-assert.equal(h.professionHouseMaterials.length,79);
-assert(h.professionHouseMaterials.every(m=>m.region&&m.acquisition.includes("DM")),"all 79 house materials must have a DM-adjudicated source suggestion");
+assert.equal(h.professionHouseMaterials.length,83);
+assert(h.professionHouseMaterials.every(m=>m.region&&m.acquisition.includes("DM")),"all 83 house materials must have a DM-adjudicated source suggestion");
 assert(h.professionHouseMaterials.filter(m=>m.monster).length>=5,"monster material suggestions exist without guaranteed drops");
 assert(h.professionOfficialMaterials.every(m=>!m.region&&!m.monster),"no invented official sources");
 assert(h.professionHouseMaterials.find(m=>m.id==="house.mat.moonmoss")?.region.includes("森林"));
@@ -94,8 +94,8 @@ const parseFrozen=(name,open,close)=>{const s=fs.readFileSync(path.join(__dirnam
 const creatureRows=parseFrozen('creatures-5r.js','[',']'),creatureZh=parseFrozen('creatures-5r-zh.js','{','}');
 assert.equal(typeof h.projectProfessionGMReference,'function','GM needs a complete separate read-only projection of existing data');
 const gm=h.projectProfessionGMReference({ruleset:'2024',profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,creatures:creatureRows,creatureZh});
-assert(gm.ok);assert.equal(gm.recipes.length,985);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,859);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,126);
-assert.equal(gm.materials.length,630);assert.equal(gm.creatures.length,520);
+assert(gm.ok);assert.equal(gm.recipes.length,989);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,859);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,130);
+assert.equal(gm.materials.length,634);assert.equal(gm.creatures.length,520);
 assert.deepEqual([...new Set(gm.regionGroups.flatMap(x=>x.materialIds))].sort(),h.professionHouseMaterials.map(x=>x.id).sort());
 const gmon=id=>gm.creatures.find(x=>x.id===id),gmat=id=>gm.materials.find(x=>x.id===id);
 assert(gmon('owlbear|xmm').candidates.some(x=>x.materialId==='house.mat.beast-hide'));
@@ -108,6 +108,44 @@ assert(gmon('giant-spider|xmm').candidates.some(x=>x.materialId==='house.mat.spi
 assert(gmon('giant-venomous-snake|xmm').candidates.some(x=>x.materialId==='house.mat.venom-gland'));
 assert(gmon('gelatinous-cube|xmm').candidates.some(x=>x.materialId==='house.mat.acid-residue'));
 assert(gmon('water-elemental|xmm').candidates.some(x=>x.materialId==='house.mat.water-essence'));
+for(const id of ["flying-snake","giant-wasp","purple-worm"])assert(gmon(id+"|xmm").candidates.some(x=>x.materialId==="house.mat.venom-gland"));
+assert(gmon("remorhaz|xmm").candidates.some(x=>x.materialId==="house.mat.remorhaz-heat"));
+assert(gmon("mimic|xmm").candidates.some(x=>x.materialId==="house.mat.mimic-adhesive"));
+assert(gmon("ghost|xmm").candidates.some(x=>x.materialId==="house.mat.spectral-essence"&&x.kind==="residue"));
+assert(gmon("shrieker-fungus|xmm").candidates.some(x=>x.materialId==="house.mat.fungal-spore"&&x.kind==="lair"));
+assert(gmon("goblin-warrior|xmm").sourceStatus==="equipment","goblin equipment/treasure is not corpse crafting material");
+assert(gmon("commoner|xmm").sourceStatus==="equipment");
+assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
+assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
+assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":168,"equipment":110,"no-harvest":56,"unconfigured":186});
+for(const [id,slug,kind] of [
+ ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
+ ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
+ ["peryton","giant-feather","lair"],["giant-owl","giant-feather","lair"],["brazen-gorgon","fire-core","residue"],["hell-hound","fire-core","residue"],["nightmare","fire-core","residue"]
+])assert(gmon(id+"|xmm").candidates.some(x=>x.materialId==="house.mat."+slug&&x.kind===kind),id+" source");
+for(const id of ["winged-kobold","ogrillon-ogre","cyclops-sentry","cyclops-oracle","fomorian"])assert.equal(gmon(id+"|xmm").sourceStatus,"equipment");
+for(const id of ["ice-devil","shadow-demon"]){const c=gmon(id+"|xmm");assert.equal(c.sourceStatus,"no-harvest");assert.match(c.sourceNote,/位面|深淵|地獄/);assert.equal(c.candidates.length,0);}
+const offPlaneSources=[
+ [["barlgura","chasme","vrock","hezrou","glabrezu","yochlol","nalfeshnee","marilith","goristro"],/無底深淵/],
+ [["barbed-devil","chain-devil","bone-devil","horned-devil","erinyes","pit-fiend","rakshasa"],/九層地獄/],
+ [["mezzoloth","nycaloth","arcanaloth","ultroloth"],/Gehenna/],
+ [["deva","planetar","solar"],/Mount Celestia/],
+ [["dao"],/元素土位面/],[["djinni"],/元素氣位面/],[["efreeti"],/元素火位面/],[["marid"],/元素水位面/]
+];
+for(const [ids,place] of offPlaneSources)for(const id of ids){const c=gmon(id+"|xmm");assert.equal(c.sourceStatus,"no-harvest",id);assert.match(c.sourceNote,place);assert.match(c.sourceNote,/以外.*不提供固定屍體素材/);assert.equal(c.candidates.length,0);}
+for(const name of ["monodrone","duodrone","tridrone","quadrone","pentadrone"]){const c=gmon("modron-"+name+"|xmm");assert.equal(c.sourceStatus,"equipment");assert.match(c.sourceNote,/塵土.*穿戴.*攜帶/);}
+for(const id of ["lemure","spirit-naga","guardian-naga","revenant","mummy-lord","demilich"])assert.equal(gmon(id+"|xmm").sourceStatus,"unconfigured",id+" restoration alone does not prove lost body");
+for(const id of ["empyrean","empyrean-iota"])assert.equal(gmon(id+"|xmm").typeLabel,"天界生物／邪魔（依個體而定）");
+// Named setting presets derive only the already-existing house terrain material IDs.
+const locations=gm.locationTemplates;
+assert.equal(locations.length,7);
+for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
+assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
+assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
+assert(gmat("house.mat.spectral-essence").recipeIds.includes("house.recipe.spectral-oil"));
+assert(gmat("house.mat.fungal-spore").recipeIds.includes("house.recipe.sneezing-dust"));
+
 assert(gmat('house.mat.spider-silk').recipeIds.some(id=>id.endsWith('spider-slippers')));
 assert(gmat('house.mat.spider-silk').recipeIds.some(id=>id.endsWith('web-wand')));
 assert(gmat('house.mat.coastal-kelp').recipeIds.some(id=>id.endsWith('deep-candle')));
@@ -125,7 +163,7 @@ for(const color of ['black','blue','brass','bronze','copper','gold','green','red
  assert(r.ingredients.some(x=>x.id===mat));
  assert(gmat(mat).recipeIds.includes(recipe));assert.equal(r.rarity,'veryRare');
 }
-const newRecipes=h.professionHouseRecipes.slice(-22);
+const newRecipes=h.professionHouseRecipes.slice(-26);
 for(const r of newRecipes){const item=magicOutput.find(x=>x.id===r.output.id);assert(item,r.id+' native item');assert.equal(r.rarity,item.rarity.replace('very rare','veryRare'));assert(r.ingredients.every(x=>h.professionMaterials.some(m=>m.id===x.id)));}
 const craftNew=h.professionHouseRecipes.find(x=>x.id==='house.recipe.spider-slippers');
 const craftArgs={ruleset:'2024',profile:h.PROFILE,selection:{primary:'crafting'},totalLevel:5,proficiencyBonus:3,gear:{professionMaterials24:Object.fromEntries(craftNew.ingredients.map(x=>[x.id,x.quantity]))},recipeId:craftNew.id,toolProficiencies:craftNew.tools,heldTools:craftNew.tools,gmConfirmed:true,completedHours:craftNew.hours};
@@ -304,7 +342,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator("[data-hpc-recipe-link]").click();
   assert(await cat.locator("[data-hpc-recipe]").count()>=2,"name search shows both modes, labelled");
   await cat.locator('[data-hpc-view="region"]').click();
-  assert.equal(await cat.locator("[data-hpc-material]").count(),79);
+  assert.equal(await cat.locator("[data-hpc-material]").count(),83);
   await cat.locator("#hpcSearch5R").fill("月光苔");
   assert.equal(await cat.locator("[data-hpc-material]").count(),1);
   assert.match(await cat.locator('[data-hpc-material="house.mat.moonmoss"]').innerText(),/森林/);
@@ -335,7 +373,21 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(gmLayout.scroll<=gmLayout.width+2,'GM material effect cards must stay within the mobile/desktop view');
   await gm.locator('[data-hpc-gm-region]').selectOption('coast');await cat.locator('#hpcSearch5R').fill('鹽晶');
   assert.match(await gm.locator('[data-hpc-gm-material="house.mat.saltcrystal"]').innerText(),/海岸鹽田/);
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
+  await cat.locator('#hpcSearch5R').fill('月光苔');
+  assert.match(await gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]').innerText(),/森林/);
+  await gm.locator('[data-hpc-gm-region]').selectOption('');
+  await cat.locator('#hpcSearch5R').fill('劍灣');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/劍灣.*海岸.*房規/);
   await gm.locator('[data-hpc-gm-kind="monster"]').click();
+  await cat.locator('#hpcSearch5R').fill('冰魔');
+  assert.match(await gm.locator('[data-hpc-gm-monster="ice-devil|xmm"]').innerText(),/九層地獄.*消失/);
+  await cat.locator('#hpcSearch5R').fill('Modron Monodrone');
+  assert.match(await gm.locator('[data-hpc-gm-monster="modron-monodrone|xmm"]').innerText(),/塵土.*穿戴.*攜帶/);
+  await cat.locator('#hpcSearch5R').fill('Dao');
+  assert.match(await gm.locator('[data-hpc-gm-monster="dao|xmm"]').innerText(),/元素土位面.*不提供固定屍體素材/);
   await cat.locator('#hpcSearch5R').fill('梟熊');
   const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
   assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
@@ -343,7 +395,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const gmFire=gm.locator('[data-hpc-gm-monster="fire-elemental|xmm"]');
   assert.match(await gmFire.innerText(),/元素火核/);assert.match(await gmFire.innerText(),/爆裂頭環/);const circlet=gmFire.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]');await circlet.locator("summary").click();assert.match(await circlet.innerText(),/灼熱射線/);
   await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
-  assert.match(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').innerText(),/尚未建立|未建立/);
+  assert.match(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').innerText(),/裝備|戰利品/);
+  await gm.locator('[data-hpc-gm-monster-status]').selectOption('equipment');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
+  await gm.locator('[data-hpc-gm-monster-status]').selectOption('suggested');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),0);
+  await gm.locator('[data-hpc-gm-monster-status]').selectOption('');
+
   await cat.locator('#hpcSearch5R').fill('Giant Spider');
   const gmSpider=gm.locator('[data-hpc-gm-monster="giant-spider|xmm"]');
   assert.match(await gmSpider.innerText(),/巨蛛絲/);assert.match(await gmSpider.innerText(),/蛛行便鞋/);
@@ -376,6 +434,26 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await gm.locator('[data-hpc-craft],[data-hpc-add],[data-hpc-track],[data-hpc-work]').count(),0,'GM reference never exposes player mutation controls');
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
 
+  // Native creature encyclopedia deep link is a read-only route into the same reference.
+  await page.getByRole("button",{name:"生物圖鑑",exact:true}).click();
+  await page.locator("#creatureRefQ").fill("Giant Spider");
+  await page.waitForFunction(()=>document.querySelectorAll("details.creature-card").length<20&&document.querySelector("details.creature-card [data-gm-creature-material=\"giant-spider|xmm\"]"),{},{timeout:15000});
+  const sourceLink=page.locator('[data-gm-creature-material="giant-spider|xmm"]');
+  const creatureCard=sourceLink.locator("xpath=ancestor::details[1]");
+  await creatureCard.locator(":scope > summary").click();
+  assert(await sourceLink.evaluate(e=>e.getBoundingClientRect().height>=44),"source link meets mobile touch target");
+  await sourceLink.click();
+  const sourceResult=page.locator('[data-hpc-gm-reference]');
+  assert.equal(await sourceResult.locator('[data-hpc-gm-monster]').count(),1);
+  assert.equal(await sourceResult.locator('[data-hpc-gm-monster="giant-spider|xmm"]').count(),1);
+  assert.match(await sourceResult.innerText(),/巨蛛絲/);
+  assert.equal(await page.locator("#hpcSearch5R").inputValue(),"Giant Spider");
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+  await page.locator("#hpcSearch5R").fill("Goblin Warrior");
+  assert.equal(await sourceResult.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
+  await page.getByRole("button",{name:"生物圖鑑",exact:true}).click();
+  assert.equal(await page.locator("#creatureRefQ").inputValue(),"Giant Spider");
+  await page.getByRole("button",{name:"製作配方",exact:true}).click();
   await cat.locator('[data-hpc-view="recipes"]').click();await cat.locator("#hpcReadyOnly5R").check();assert.equal(await cat.locator("[data-hpc-recipe]").count(),0);assert.match(await cat.innerText(),/目前沒有材料與工具齊全/);await cat.locator("#hpcReadyOnly5R").uncheck();
   await cat.locator('[data-hpc-track="kcg107.alchemy.potion.potion-of-healing"]').click();await cat.locator('[data-hpc-view="tracked"]').click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);const firstNeed=cat.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-material-link="classic-wow.item.2447"]').locator("..");assert.match(await firstNeed.innerText(),/需要 2\s+持有 0\s+缺 2/);assert.equal(await firstNeed.locator('[data-hpc-stock-state="short"]').count(),1);
   const tabs=await cat.locator("[data-hpc-view]").evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(b);const tr=t.getBoundingClientRect();return {w:r.width,h:r.height,lines:t.getClientRects().length,textWidth:tr.width,client:b.clientWidth,scroll:b.scrollWidth}}));
@@ -565,6 +643,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(!(await page.locator("#houseProfessionChooser").isVisible()));
   assert.equal(await page.evaluate(()=>Object.hasOwn(serialize(),"houseP0")),false);
   await page.evaluate(()=>go(13));await page.getByRole("button",{name:"製作配方",exact:true}).click();assert.equal(await page.locator("[data-official-craft-recipe]").count(),223,"general 2024 sees initial-tier official recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial hidden for general 2024");assert.doesNotMatch(await page.locator("#houseProfessionCatalog5R").innerText(),/寧神花/);
+  await page.getByRole("button",{name:"生物圖鑑",exact:true}).click();await page.locator("#creatureRefQ").fill("Giant Spider");
+  assert.equal(await page.locator("[data-gm-creature-material]").count(),0,"official creature encyclopedia must not show house GM link");
   assert.deepEqual(errors,[],"page JS errors");
   await context.close();console.log("PASS "+width+"px actual selects, local roster reload, rank, final/play, JSON, mode isolation"+(width===390?", stale-tab guard":""));
  }

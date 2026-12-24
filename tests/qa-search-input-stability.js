@@ -21,7 +21,7 @@ assert(index.includes('document.addEventListener("compositionend"'),"composition
 // Craft catalog search: the input node is built once and render() only
 // rewrites the results host, so focus/caret/IME composition are never
 // interrupted by a rerender (no composition guard needed for this input).
-const craftSearchHandler='search.addEventListener("input",()=>{if(view==="gm")gmPage=0;render()})';
+const craftSearchHandler='search.addEventListener("input",()=>{if(view==="gm"){gmPage=0;gmCreatureId=""}render()})';
 assert(index.includes(craftSearchHandler),"craft catalog search handler missing or GM search pagination not reset");
 const catalog=index.slice(index.indexOf('id="houseProfessionCatalog5R"'),index.indexOf(craftSearchHandler));
 assert(catalog.includes('id="hpcSearch5R"'),"craft catalog search input missing");
