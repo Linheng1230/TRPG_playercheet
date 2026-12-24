@@ -35,4 +35,14 @@ console.log("PASS Pages artifact producer: exact-run visibility & bounded fail-c
 // 部署閘門串接（browser 組）：此步驟在 Prepare artifact 之前、Playwright 與
 // 127.0.0.1:18766 伺服器已備妥；新瀏覽器 QA 由此串接，清單見
 // tests/qa-release-gate-chain.cjs。本機執行需先起 18766 伺服器（或設 QA_BASE）。
-require("./qa-release-gate-chain.cjs").runGroup("browser");
+const chain=require("./qa-release-gate-chain.cjs");
+if (process.argv[2] === "--matrix-verified" && process.argv.length === 3) {
+  const matrix=fs.readFileSync(path.resolve(__dirname,"../.github/workflows/qa-release-browser-matrix.yml"),"utf8");
+  assert.equal(chain.matrixWiringVerdict(text,matrix),true,"exact release matrix dependency required");
+  chain.assertMatrixResult(process.env);
+  require("./qa-release-gate-shards.cjs");
+  console.log("PASS all same-run release matrix shards succeeded before artifact preparation");
+} else {
+  if (process.argv.length !== 2) throw new Error("unknown handoff guard argument");
+  chain.runGroup("browser");
+}

@@ -16,7 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-browser:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/qa-release-browser-matrix.yml
   deploy:
+    needs: release-browser
+    if: ${{ needs.release-browser.result == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -144,7 +150,9 @@ jobs:
           node tests/qa-final-sheet-live-ui.js
           node tests/qa-folio-value-containment-20261125.cjs
       - name: Verify Pages artifact handoff guard
-        run: node tests/qa-pages-artifact-race.cjs
+        env:
+          QA_RELEASE_MATRIX_RESULT: ${{ needs.release-browser.result }}
+        run: node tests/qa-pages-artifact-race.cjs --matrix-verified
       - name: Prepare sanitized Pages artifact
         run: node scripts/prepare-pages-site.cjs "${{ runner.temp }}/dnd5r-pages-site"
       - name: Configure Pages

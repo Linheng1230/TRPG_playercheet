@@ -1,0 +1,46 @@
+name: QA Release Browser Matrix
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/qa-release-browser-matrix.yml
+      - .github/workflows/pages.yml
+      - tests/qa-release-gate-chain.cjs
+      - tests/qa-release-gate-shards.cjs
+      - tests/qa-pages-artifact-race.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  browser-shards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and verify Traditional Chinese browser fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+          fc-match -f '%{family}\n' 'Noto Sans CJK TC:lang=zh-tw' | head -1 | grep -F 'Noto Sans CJK TC'
+      - name: Prepare 2024 translation browser gate
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install chromium
+          node -e "require('playwright').chromium.launch({headless:true}).then(browser=>browser.close())"
+          python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-release-translation-http.log 2>&1 &
+          sleep 2
+      - name: Prepare PDF raster verifier
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pdf-skill-venv"
+          "$RUNNER_TEMP/pdf-skill-venv/bin/python" -m pip install --disable-pip-version-check pymupdf==1.28.2 pypdfium2==5.15.2 pillow==13.0.0
+      - name: Verify exact release shard coverage and handoff wiring
+        run: node tests/qa-release-gate-shards.cjs
+      - name: Run exact browser release shard
+        run: node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 3

@@ -33,6 +33,7 @@ jobs:
       matrix:
         file: [qa-srd-m-scribe-craft-browser.cjs, qa-srd-priced-scribe-craft-browser.cjs]
         width: ['390', '1440']
+        part: ['core', 'alias']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,7 +43,8 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - name: Run exact release-guard shard with its existing 300s budget
         env:
-          QA_CRAFT_WIDTH: ${{ matrix.width }}
+          QA_SCRIBE_WIDTH: ${{ matrix.width }}
+          QA_SCRIBE_PART: ${{ matrix.part }}
           QA_CRAFT_FILE: ${{ matrix.file }}
         run: |
-          node -e 'const {spawnSync}=require("node:child_process");const file=process.env.QA_CRAFT_FILE;const width=process.env.QA_CRAFT_WIDTH;const entries=require("./tests/qa-release-gate-chain.cjs").GROUPS.browser.filter(x=>typeof x==="object"&&x.file===file&&x.env.QA_CRAFT_WIDTH===width);if(entries.length!==1)process.exit(2);const r=spawnSync(process.execPath,["tests/"+file],{stdio:"inherit",env:process.env,timeout:300000});if(r.error)console.error(r.error);process.exit(r.status===0?0:1)'
+          node -e 'const {spawnSync}=require("node:child_process");const file=process.env.QA_CRAFT_FILE;const width=process.env.QA_SCRIBE_WIDTH;const part=process.env.QA_SCRIBE_PART;const entry=require("./tests/qa-release-gate-chain.cjs").selectScribeEntry(file,width,part);const r=spawnSync(process.execPath,["tests/"+entry.file],{stdio:"inherit",env:{...process.env,...entry.env},timeout:300000});if(r.error)console.error(r.error);process.exit(r.status===0?0:1)'

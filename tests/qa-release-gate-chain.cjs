@@ -293,9 +293,44 @@ const GROUPS = {
   ],
 };
 
-function runGroup(group) {
+function selectGroup(group, shardIndex, shardTotal) {
   const files = GROUPS[group];
-  if (!files) throw new Error(`unknown gate chain group: ${group}`);
+  if (!Array.isArray(files)) throw new Error("unknown gate chain group: " + group);
+  if (shardIndex === undefined && shardTotal === undefined) return files;
+  if (group !== "browser" || !/^(0|[1-9]\d*)$/.test(String(shardIndex)) ||
+      !/^[1-9]\d*$/.test(String(shardTotal))) throw new Error("invalid browser shard");
+  const index = Number(shardIndex), total = Number(shardTotal);
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(total) || index >= total || total > files.length)
+    throw new Error("invalid browser shard bounds");
+  return files.filter((entry, i) => i % total === index);
+}
+function selectScribeEntry(file, width, part) {
+  const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
+    entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
+  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
+      !["390","1440"].includes(width) || !["core","alias"].includes(part)) throw new Error("invalid exact scribe shard");
+  return entries[0];
+}
+function assertMatrixResult(env) {
+  if (env.GITHUB_ACTIONS !== "true" || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA || "") ||
+      env.QA_RELEASE_MATRIX_RESULT !== "success") throw new Error("release browser matrix did not succeed");
+}
+function matrixWiringVerdict(pages, matrix) {
+  return pages.includes("uses: ./.github/workflows/qa-release-browser-matrix.yml") &&
+    pages.includes("needs: release-browser") &&
+    pages.includes("needs.release-browser.result == 'success'") &&
+    pages.includes("QA_RELEASE_MATRIX_RESULT: ${{ needs.release-browser.result }}") &&
+    pages.includes("qa-pages-artifact-race.cjs --matrix-verified") &&
+    /^  workflow_call:\s*$/m.test(matrix) &&
+    /^  contents: read\s*$/m.test(matrix) &&
+    matrix.includes("fail-fast: false") &&
+    matrix.includes("shard: [0, 1, 2]") &&
+    matrix.includes('node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 3') &&
+    !/^\s*(?:if|continue-on-error):/m.test(matrix);
+}
+function runGroup(group, shardIndex, shardTotal) {
+  const files = selectGroup(group, shardIndex, shardTotal);
+  if (shardIndex !== undefined) console.log("[gate-chain:browser] shard " + shardIndex + "/" + shardTotal + " (" + files.length + " entries)");
   const base = (process.env.QA_BASE || "http://127.0.0.1:18766").replace(/\/$/, "");
   const env = {
     ...process.env,
@@ -361,10 +396,12 @@ if (require.main === module) {
   const arg = process.argv[2] || "all";
   try {
     if (arg === "all") {
+      if (process.argv.length > 3) throw new Error("all does not accept shard arguments");
       runGroup("node");
       runGroup("browser");
     } else {
-      runGroup(arg);
+      if (process.argv.length > 5) throw new Error("unexpected shard arguments");
+      runGroup(arg, process.argv[3], process.argv[4]);
     }
   } catch (error) {
     console.error(error.message);
@@ -372,4 +409,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { runGroup, GROUPS };
+module.exports = { runGroup, GROUPS, selectGroup, assertMatrixResult, matrixWiringVerdict, selectScribeEntry };

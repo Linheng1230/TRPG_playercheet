@@ -1,0 +1,48 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {GROUPS,selectGroup,assertMatrixResult}=require("./qa-release-gate-chain.cjs");
+const full=GROUPS.browser;
+assert.deepEqual(selectGroup("browser"),full,"default must retain complete sequential gate");
+assert.deepEqual(selectGroup("node"),GROUPS.node,"node gate unchanged");
+const shards=[0,1,2].map(i=>selectGroup("browser",String(i),"3"));
+assert.deepEqual(shards.map(x=>x.length),[Math.ceil(full.length/3),Math.floor((full.length+1)/3),Math.floor(full.length/3)]);
+for(let i=0;i<full.length;i++)assert.strictEqual(shards[i%3][Math.floor(i/3)],full[i],"exact ordered original entry incl env");
+assert.equal(new Set(shards.flat()).size,full.length,"every entry appears exactly once");
+for(const args of [["browser","3","3"],["browser","-1","3"],["browser","0","0"],["browser","0","3.0"],["browser","0"],["browser",null,"3"],["node","0","3"],["unknown"],["constructor"],["toString"],["browser","0","999"]])assert.throws(()=>selectGroup(...args),/shard|group/i);
+const valid={GITHUB_ACTIONS:"true",GITHUB_SHA:"a".repeat(40),QA_RELEASE_MATRIX_RESULT:"success"};
+assert.doesNotThrow(()=>assertMatrixResult(valid));
+for(const env of [{},{...valid,GITHUB_ACTIONS:"false"},{...valid,GITHUB_SHA:""},{...valid,QA_RELEASE_MATRIX_RESULT:"failure"},{...valid,QA_RELEASE_MATRIX_RESULT:"skipped"},{...valid,QA_RELEASE_MATRIX_RESULT:"cancelled"}])assert.throws(()=>assertMatrixResult(env),/matrix/i);
+console.log("PASS "+full.length+" exact browser entries across 3 isolated shards, unchanged defaults, fail-closed matrix receipt");
+const fs=require("node:fs"),path=require("node:path");
+const {matrixWiringVerdict}=require("./qa-release-gate-chain.cjs");
+const workflows=path.join(__dirname,"../.github/workflows");
+const pages=fs.readFileSync(path.join(workflows,"pages.yml"),"utf8");
+const matrixFile=path.join(workflows,"qa-release-browser-matrix.yml");
+assert.ok(fs.existsSync(matrixFile),"reusable matrix workflow must exist");
+const matrix=fs.readFileSync(matrixFile,"utf8");
+assert.equal(matrixWiringVerdict(pages,matrix),true,"all three exact shard jobs block deployment");
+for(const variant of [pages.replace("needs: release-browser","needs: other"),pages.replace("needs.release-browser.result == 'success'","always()"),pages.replace("QA_RELEASE_MATRIX_RESULT:","UNUSED_RESULT:"),pages.replace("qa-pages-artifact-race.cjs --matrix-verified","qa-pages-artifact-race.cjs")]) {
+ assert.notEqual(variant,pages,"negative control must change input");
+ assert.equal(matrixWiringVerdict(variant,matrix),false);
+}
+const shardCommand='browser "$'+'{{ matrix.shard }}" 3';
+for(const variant of [matrix.replace("shard: [0, 1, 2]","shard: [0, 2]"),matrix.replace("fail-fast: false","fail-fast: true"),matrix.replace(shardCommand,'browser "0" 3'),matrix.replace("workflow_call:","workflow_dispatch:"),matrix.replace("contents: read","contents: write"),matrix.replace("name: Run exact browser release shard","name: Run exact browser release shard\n        if: false")]){
+ assert.notEqual(variant,matrix,"negative control must change input");
+ assert.equal(matrixWiringVerdict(pages,variant),false);
+}
+console.log("PASS Pages cannot publish without exact successful matrix dependency");
+const {selectScribeEntry}=require("./qa-release-gate-chain.cjs");
+const files=["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"];
+const widths=["390","1440"],parts=["core","alias"],actual=[];
+for(const file of files)for(const width of widths)for(const part of parts){
+ const e=selectScribeEntry(file,width,part);
+ assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});
+ actual.push(e);
+}
+assert.equal(new Set(actual).size,8,"all existing scroll shards exercised once");
+for(const args of [[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
+const regression=fs.readFileSync(path.join(workflows,"qa-release-guard-regression.yml"),"utf8");
+assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression must run both parts");
+assert.ok(regression.includes("QA_SCRIBE_WIDTH: $"+ "{{ matrix.width }}")&&regression.includes("QA_SCRIBE_PART: $"+ "{{ matrix.part }}"));
+assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.includes("env:{...process.env,...entry.env},timeout:300000"));
+console.log("PASS exact eight existing scroll regression shards and 300s budget");
