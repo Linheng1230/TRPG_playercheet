@@ -811,7 +811,13 @@ const professionHouseMaterials=Object.freeze([
  houseMat("spectral-essence","幽魂殘響","附魔素材","rare","幽靈出沒的遺跡、墓穴、以太位面","幽魂、幽影等留下的可保存魔法殘響（非必然）"),
  houseMat("mimic-adhesive","擬身怪黏質","鍊金試劑","rare","洞穴、廢棄倉庫、地城遺跡","擬身怪物件形態留下的黏質"),
  houseMat("fungal-spore","異菌孢粉","鍊金試劑","uncommon","幽暗地域洞穴、濕地、古老森林","尖叫菌、紫腐菌周圍的自然孢粉（非食材）"),
- houseMat("remorhaz-heat","百足魔獸熱精華","附魔素材","rare","冰洞、高山、寒冷荒野","百足魔獸、青年百足魔獸留下的熱能殘響")
+ houseMat("remorhaz-heat","百足魔獸熱精華","附魔素材","rare","冰洞、高山、寒冷荒野","百足魔獸、青年百足魔獸留下的熱能殘響"),
+ // Room-rule proposals grounded in SRD/XMM traits, not fixed monster drops.
+ // https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
+ // https://www.dndbeyond.com/monsters/5195146-nothic
+ houseMat("troll-regeneration","巨魔再生組織","魔物素材","veryRare","荒野、沼澤、洞穴","巨魔或巨魔斷肢：先確認真正死亡，若仍有可保存且合格的樣本才由 DM 核准"),
+ houseMat("cloaker-membrane","斗篷怪幻膜","魔物素材","rare","洞穴、幽暗地域","斗篷怪：已安全遺留的可加工薄膜或交易所得，幻象本身不是素材"),
+ houseMat("nothic-eye-residue","諾斯怪眼部殘質","附魔素材","rare","洞穴、魔法遺跡","諾斯怪：僅 DM 核准的可保存眼部魔力殘質或合法交換所得")
 ]);
 const houseRecipe=(id,name,profession,rarity,hours,tools,ingredients,effect,output)=>Object.freeze({id:"house.recipe."+id,name,profession,rarity,status:"GM_OPT_IN_TRIAL_ONLY",mode:"trial",sourceLabel:"房規（DM 核准）",hours,effect,tools:Object.freeze(tools),ingredients:Object.freeze(ingredients.map(([mid,quantity])=>Object.freeze({id:mid.startsWith("classic-")?mid:"house.mat."+mid,quantity}))),output:Object.freeze(output.startsWith("custom:")?{kind:"custom",name:output.slice(7),quantity:1,notes:effect}:{kind:"magic",id:output,name,quantity:1})});
 const ALC=["鍊金工具","草藥工具"],SMI=["鐵匠工具"],ENC=["珠寶工工具"],CRA=["木工工具"],COO=["炊具"];
@@ -953,7 +959,10 @@ const professionHouseRecipes=Object.freeze([
  houseRecipe("remorhaz-fire-ring","火焰抗性戒指","enchanting","rare",160,ENC,[["remorhaz-heat",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有火焰傷害抗性。","ring-of-fire-resistance|xdmg"),
  houseRecipe("cold-resistance-ring","寒冷抗性戒指","enchanting","rare",160,ENC,[["ice-core",2],["silver-ore",2],["magic-essence",1]],"佩戴時具有寒冷傷害抗性，無須同調。","ring-of-cold-resistance|xdmg"),
  houseRecipe("ironwood-python-staff","巨蟒法杖","crafting","uncommon",40,CRA,[["ironwood",3],["beast-hide",1],["arcanecrystal",1]],"將法杖化為巨型蟒蛇；同調、控制、變回與破壞條件見成品。","staff-of-the-python|xdmg"),
- houseRecipe("worldtree-woodlands-staff","叢林法杖","crafting","rare",160,CRA,[["worldtree-branch",2],["starwood",2],["magic-essence",2]],"德魯伊用魔法木杖，攻擊及傷害+2；充能、施法、樹形及同調限制見成品。","staff-of-the-woodlands|xdmg")
+ houseRecipe("worldtree-woodlands-staff","叢林法杖","crafting","rare",160,CRA,[["worldtree-branch",2],["starwood",2],["magic-essence",2]],"德魯伊用魔法木杖，攻擊及傷害+2；充能、施法、樹形及同調限制見成品。","staff-of-the-woodlands|xdmg"),
+ houseRecipe("troll-regeneration-ring","再生戒指","enchanting","veryRare",320,ENC,[["troll-regeneration",3],["stargold",2],["magic-essence",2]],"至少有1點生命值時，每10分鐘回復1d6生命值；斷肢再生與同調條件見成品規則。","ring-of-regeneration|xdmg"),
+ houseRecipe("cloaker-displacement-cloak","移位斗篷","crafting","rare",160,CRA,[["cloaker-membrane",2],["elven-silk",3],["magic-essence",1]],"同調後穿戴，幻象令攻擊者具有劣勢；失效期間與其他條件見成品。","cloak-of-displacement|xdmg"),
+ houseRecipe("nothic-seeing-gem","真視寶石","enchanting","rare",160,ENC,[["nothic-eye-residue",1],["dragoncrystal",2],["magic-essence",2]],"同調後消耗充能獲得真視能力；作用距離、時間、使用與充能條件見成品。","gem-of-seeing|xdmg")
 ]);
 
 const professionMaterials=Object.freeze([...professionOfficialMaterials,...professionTrialMaterials,...professionHouseMaterials]);
@@ -1119,12 +1128,19 @@ const GM_MATERIAL_HINTS=Object.freeze({
  "食材":"求生尋找食材，或向商店購入；先確認可食用性。",
  "魔物素材":"核對怪物來源，只登記 DM 核准的實際素材。"
 });
+// Only exact, checked Gear entries are recoverable candidates (not attack names).
+// https://www.dndbeyond.com/sources/dnd/br-2024/how-to-use-a-monster
+// https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
 const GM_EQUIPMENT_HINTS=Object.freeze({
- "skeleton":"短劍、短弓",
- "centaur-trooper":"長弓",
- "merrow":"魚叉",
- "wererat":"手弩","werewolf":"長弓","wereboar":"標槍","weretiger":"長弓","werebear":"手斧"
+ "goblin-minion":"匕首 ×3","goblin-warrior":"皮甲、彎刀、盾牌、短弓","goblin-boss":"鍊甲衫、彎刀、盾牌、短弓",
+ "hobgoblin-warrior":"半身板甲、長弓、長劍、盾牌","hobgoblin-captain":"巨劍、半身板甲、長弓",
+ "bugbear-warrior":"獸皮甲、輕錘 ×3","bugbear-stalker":"鍊甲衫、標槍 ×6、晨星",
+ "skeleton":"短弓、短劍","centaur-trooper":"胸甲、長弓、長槍",
+ "wererat":"手弩","werewolf":"長弓","wereboar":"標槍 ×6","weretiger":"長弓","werebear":"手斧 ×4",
+ "bandit":"皮甲、輕弩、彎刀","bandit-captain":"手槍、彎刀、鑲釘皮甲",
+ "guard":"鍊甲衫、盾牌、矛","guard-captain":"胸甲、標槍 ×6、長劍、盾牌","scout":"皮甲、長弓、短劍"
 });
+const GM_NONRETRIEVABLE_GEAR=Object.freeze({"merrow":"魚叉","fire-giant":"火焰劍、投擲鎚"});
 // DMG item forms use existing creature stat blocks but revert instead of leaving remains.
 const GM_FIGURINE_FORMS=Object.freeze({
  "giant-fly|xdmg":["figurine-of-wondrous-power-ebony-fly|xdmg","黑檀蒼蠅"],
@@ -1140,6 +1156,11 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ "troll|xmm":"巨魔只有在回合開始為 0 HP 且沒有再生時才真正死亡；酸蝕或火焰可暫停下回合再生。可活動的巨魔斷肢是另一個生物，不是已入庫素材。",
+ "troll-limb|xmm":"巨魔斷肢同樣會再生，須確認真正死亡；若 24 小時內未被摧毀，可能變成新巨魔，否則枯萎。並非可反覆採集的固定素材。",
+ "cloaker|xmm":"斗篷怪能施展鏡影術，幻象會提前於明亮光照下結束；幻象並不是可保存的實體皮膜。",
+ "nothic|xmm":"諾斯怪具有真視與特殊凝視能力；眼部殘留是否仍具有可加工魔力完全由 DM 裁定。",
+ "treant|xmm":"樹人是有智慧的生物；可收集自然掉落或由其贈與的木材。暫時被活化的樹不當作可重複採集來源。",
  "lemure|xmm":"在九層地獄死亡後 1d10 日復生；由受祝福術影響的生物擊殺，或以聖水灑在遺骸上，才阻止此特性。不要將仍待處理的遺骸視為固定素材。",
  "flameskull|xmm":"被摧毀後 1 小時可復原；聖水或對遺骸使用驅散善惡術可阻止。先確認已真正處理遺骸。",
  "revenant|xmm":"死亡後 24 小時會附身同位面的另一具類人生物屍體；對原屍體使用驅散善惡術可阻止復生。",
@@ -1172,6 +1193,10 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ ["troll-regeneration","harvest",["troll","troll-limb"],"先確認真正死亡及樣本可保存，由 DM 核准；酸火毀損、枯萎或仍在再生者不保證有素材。"],
+ ["cloaker-membrane","harvest",["cloaker"],"只有實際留下可加工薄膜且 DM 核准才取得；鏡影術的幻象不是素材。"],
+ ["nothic-eye-residue","residue",["nothic"],"僅 DM 核准且能保存的殘餘魔力或交換所得；不保證眼部能保留真視能力，不要求傷害活體。"],
+ ["hardwood","lair",["awakened-tree","treant"],"可尋找自然脫落或由生物贈與且能加工的木料，不需擊殺；暫時活化的樹及數量由 DM 裁定。"],
  ["thick-hide","harvest",["black-bear","brown-bear","polar-bear","boar","giant-boar","wolf","dire-wolf","crocodile","giant-crocodile","rhinoceros","elephant","hippopotamus","mammoth","giant-lizard","ankylosaurus","triceratops","saber-toothed-tiger","giant-hyena","panther","lion","tiger","allosaurus","tyrannosaurus-rex","giant-constrictor-snake","constrictor-snake"],"皮毛或皮革經處理後是否符合厚皮品質，由 DM 判定。"],
  ["game-meat","harvest",["deer","elk","boar","giant-boar","goat","giant-goat"],"僅限可食用、未腐壞的野味；數量及取得方式由 DM 判定。"],
  ["beast-hide","harvest",["owlbear","primeval-owlbear","displacer-beast","basilisk","chimera","griffon","hippogriff","bulette","bulette-pup","manticore","behir","hydra","winter-wolf","yeti","abominable-yeti","death-dog","cockatrice","cockatrice-regent","axe-beak","giant-axe-beak"],"可加工的皮毛或皮革只是房規候選，非每次擊敗必有。"],
@@ -1228,11 +1253,13 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const restoration=c.source==="XMM"?GM_OFF_PLANE_REMAINS.find(x=>x[2].includes(base)):null;
   const modron=c.source==="XMM"&&GM_MODRON_IDS.includes(base);
   const weapon=c.source==="XMM"&&Object.hasOwn(GM_EQUIPMENT_HINTS,base)?GM_EQUIPMENT_HINTS[base]:null;
-  const weaponNote=weapon?"攻擊條目："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；只確認現場是否有實體裝備可回收，不保證掉落，也不等於能取得怪物的特殊傷害效果。":"";
+  const nonretrievable=c.source==="XMM"&&Object.hasOwn(GM_NONRETRIEVABLE_GEAR,base)?GM_NONRETRIEVABLE_GEAR[base]:null;
+  const gearStatus=weapon?"verified":nonretrievable?"none":"pending";
+  const weaponNote=weapon?"官方裝備欄："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；依現場狀況回收，不保證完好或掉落；玩家使用一般裝備規則，不繼承怪物特殊效果。":nonretrievable?nonretrievable+"未列於裝備欄；依官方規則，這些特殊攻擊的物件在怪物被擊敗後無法使用。其他戰利品由 DM 裁定。":equipment?"官方裝備欄尚未核對；確認實際可回收裝備或其他戰利品，由 DM 裁定。不得以攻擊欄判定可取得裝備。":"";
   const sourceNote=itemOnly?"特殊道具形態：不提供固定採集素材。":restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
-  const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":equipment||modron||weapon?"equipment":"unconfigured";
+  const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":(!nonretrievable&&(equipment||modron||weapon))?"equipment":"unconfigured";
   const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
-  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,contextNote,sourceItemId:itemForm?.[0]||null};
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,gearStatus,contextNote,sourceItemId:itemForm?.[0]||null};
  });
  return {ok:true,recipes:view.recipes,materials:view.materials.map(m=>m.mode==="trial"?{...m,gmHint:GM_MATERIAL_HINTS[m.category]||"依實際環境確認可用來源，DM 核准後登記。"}:m),regionGroups,locationTemplates,creatures:rows};
 }
