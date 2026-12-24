@@ -27,6 +27,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -162,29 +164,33 @@ jobs:
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: ${{ runner.temp }}/dnd5r-pages-site
       # The Pages deploy action can observe zero artifacts immediately after a
       # successful upload. Wait for the exact run artifact rather than blindly
-      # retrying a deployment that has not passed its own release gate.
+      # retrying a deployment that has not passed its own release gate. Each
+      # rerun keeps prior artifacts, so all three steps use this attempt's name.
       - name: Wait for exact Pages artifact visibility
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 12); do
-            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || printf 0)"
-            if [ "${count}" -ge 1 ]; then
+            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=${PAGES_ARTIFACT_NAME}" 2>/dev/null | jq --arg name "$PAGES_ARTIFACT_NAME" '[.artifacts[] | select(.name == $name and .expired == false)] | length' || printf 0)"
+            if [ "${count}" = "1" ]; then
               sleep 5
-              echo 'PASS: Pages artifact visible to Actions API'
+              echo 'PASS: exactly one current-attempt Pages artifact visible to Actions API'
               exit 0
             fi
             sleep 5
           done
-          echo 'FAIL: Pages artifact not visible to Actions API within bounded checks'
+          echo 'FAIL: expected exactly one current-attempt Pages artifact within bounded checks'
           exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
       - name: Verify deployed final sheet against this run's uploaded package
         env:
           QA_BASE: ${{ steps.deployment.outputs.page_url }}
