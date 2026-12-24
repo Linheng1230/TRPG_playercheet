@@ -20,6 +20,7 @@ on:
       - tests/qa-primal-beast-portrait-browser.js
       - tests/qa-play-status-sticky-jump.js
       - tests/qa-play-5r-mobile-quick.cjs
+      - tests/qa-frhof-turn-reset.cjs
       - assets/play-status-ui-polish.css
       - tests/qa-play-selected-feats.js
       - index.html
@@ -48,6 +49,7 @@ on:
       - tests/qa-primal-beast-portrait-browser.js
       - tests/qa-play-status-sticky-jump.js
       - tests/qa-play-5r-mobile-quick.cjs
+      - tests/qa-frhof-turn-reset.cjs
       - assets/play-status-ui-polish.css
       - tests/qa-play-selected-feats.js
       - index.html
@@ -89,6 +91,10 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:18766/index.html
         run: node tests/qa-play-5r-mobile-quick.cjs
+      - name: Verify native Faerun once-per-turn tracking and round duration reset
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html
+        run: node tests/qa-frhof-turn-reset.cjs
       - name: Test selected feats and canonical effects in play status
         env:
           QA_URL: http://127.0.0.1:18766/index.html

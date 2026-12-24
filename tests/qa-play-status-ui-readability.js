@@ -87,7 +87,7 @@ fs.mkdirSync(output,{recursive:true});
    await panel.locator('[data-ps-action="undo"]').click();
    assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:true,bonus:true,reaction:false,move:10},"Undo restores the previous turn tracker snapshot");
    await turnTracker.locator('[data-ps-action="turn-reset"]').click();
-   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:false,bonus:false,reaction:false,move:0},"new turn resets manual tracking only");
+   assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:false,bonus:false,reaction:false,move:0,frScionSneak:false,frBladeCantrip:false,frSpellfireBurst:false,frCrownReduce:false,frMoonVitality:false,frWinterRime:false,frGenieSmite:false},"new turn resets manual tracking and existing per-turn feature flags");
    await panel.locator('[data-ps-action="undo"]').click();
    assert.deepEqual(await page.evaluate(()=>S.play.turn),{action:true,bonus:true,reaction:false,move:10},"Undo restores pre-reset turn state");
    await turnTracker.locator('[data-ps-action="turn-reset"]').click();
