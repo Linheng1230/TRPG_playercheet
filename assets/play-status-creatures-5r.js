@@ -6,6 +6,16 @@ const data=()=>window.ZIZI_5R_CREATURES||[];
 const find=id=>data().find(x=>x.id===id);
 const zh=x=>(window.ZIZI_5R_CREATURES_ZH||{})[x.id]||{};
 const signed=n=>(n>=0?"+":"")+n;
+// Mixed cached versions can still expose the original eligible/permission API.
+// Only the current validator can authorize a Necromancer-specific familiar.
+function familiarValid(x,s){
+ if(!x||s?.ruleset!=="2024"||s.familiar?.creatureId!==x.id)return false;
+ const deck=window.WarlockFamiliar;
+ if(typeof deck?.isStoredEligible==="function")return !!deck.isStoredEligible(x,s);
+ if(s.familiar.necroFamiliar===true)return false;
+ return typeof deck?.eligible==="function"&&!!deck.eligible(x,typeof deck.permission==="function"?deck.permission(s):false);
+}
+
 function baseHP(kind,x,s,m,spell=""){
  if(kind==="companion"&&m?.ready)return m.hp;
  if(kind==="summon"){const derived=window.CreatureImport5R?.summonStats?.(x,s,spell);if(derived)return derived.hp;}
@@ -34,7 +44,7 @@ function adjust(s,kind,id,spell,action,amount){
  kind==="mount"?(s.creatureLibrary?.mounts||[]).includes(id):
  (s.creatureLibrary?.summons||[]).some(v=>v.creatureId===id&&v.spell===spell);
  if(!exists)return false;
- if(kind==="familiar"&&s.familiar?.necroFamiliar===true&&!window.WarlockFamiliar?.isStoredEligible(x,s))return false;
+ if(kind==="familiar"&&s.familiar?.necroFamiliar===true&&!familiarValid(x,s))return false;
  const m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const hp=hpStatus(s,kind,x,m,spell);
  const n=Number(amount);
@@ -71,7 +81,7 @@ function card(kind,x,s,extra={}){
  const z=zh(x),m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const ready=!!m?.ready;
  const detail=kind==="familiar"
-  ?(window.WarlockFamiliar?.selectedStats?.(s)||"")
+  ?(extra.valid===false?"":window.WarlockFamiliar?.selectedStats?.(s)||"")
   :(window.CreatureImport5R?.stat?.(x,s,extra.spell||"")||"");
  let note="";
  if(kind==="wildShape")note=window.CreatureImport5R?.wildEligible(s,x)?"已記錄的荒野變形形態；原始 HP 為野獸資料，不取代玩家 HP。":"此形態目前不符合荒野變形資格，僅保留速查。";
@@ -95,7 +105,7 @@ function render(s){
  const companion=window.CreatureImport5R?.selectedCompanion(s);
  const isDruid=s.ruleset==="2024"&&s.cls.n==="德魯伊";
  const isRanger=s.ruleset==="2024"&&s.cls.n==="遊俠"&&s.level>=3;
- const valid=!!fam&&s.ruleset==="2024"&&!!window.WarlockFamiliar?.isStoredEligible(fam,s);
+ const valid=familiarValid(fam,s);
  const status={present:"在場",dismissed:"暫時遣返",gone:"已消失"};
  const content=[];
  if(s.ruleset==="2024"){
