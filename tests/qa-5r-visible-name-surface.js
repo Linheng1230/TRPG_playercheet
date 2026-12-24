@@ -1,13 +1,13 @@
 const {chromium}=require("playwright"),assert=require("assert");
 const expectedExpansion=require("./fixtures/expected-expansion-subclass-sources-2024.json").subclasses;
+const expectedExpansionBg=require("./fixtures/expected-expansion-background-sources-2024.json").backgrounds;
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
-const expectedFRBackgrounds=["瓊達森自由傭兵", "死魔法區居民", "拜龍教徒", "翡翠結社照護者", "焰拳傭兵", "巨靈觸碰者", "豎琴手", "冰釣者", "鐵手套騎士", "領主聯盟封臣", "月井朝聖者", "穆霍蘭德盜墓者", "迷鎖守護者", "紫龍侍從", "萊瑟曼流浪者", "影主流亡者", "咒火入門者", "散塔林傭兵"];
 (async()=>{
  const b=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})}),p=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];p.on("pageerror",e=>errors.push(String(e)));
  await p.goto(process.env.QA_URL||"http://127.0.0.1:18766/index.html",{waitUntil:"networkidle"});
  if(await p.locator("#closeRuleset").isVisible())await p.locator("#closeRuleset").click();
- const out=await p.evaluate(expectedExpansion=>{
+ const out=await p.evaluate(({expectedExpansion,expectedExpansionBg})=>{
   S.ruleset="2024";syncRulesetUI();renderClasses();renderOrigin();
   const txt=(sel,root=document)=>[...root.querySelectorAll(sel)].map(x=>x.textContent.trim()).filter(Boolean);
   const canon=globalThis.ZIZI_5R_CANONICAL_NAMES,mig=globalThis.ZIZI_5R_NAME_MIGRATIONS||{};
@@ -18,14 +18,13 @@ const expectedFRBackgrounds=["瓊達森自由傭兵", "死魔法區居民", "拜
   for(const sp of SPECIES_2024){S.sp=sp;S.spChoices={};renderOrigin();for(const el of document.querySelectorAll("#spDetail .trait-name")){const t=el.textContent.trim();if(oldTrait.has(t)&&mig.speciesTraits[t]!==t)traitLegacy.push({species:sp.n,text:t,want:mig.speciesTraits[t]})}for(const el of document.querySelectorAll("#spDetail select option")){const t=el.textContent.trim();if(oldOpt.has(t)&&mig.speciesOptions[t]!==t)optionLegacy.push({species:sp.n,text:t,want:mig.speciesOptions[t]})}}
   const visible={
    classes,backgrounds,species,subclasses,
-   wantClasses:Object.entries(canon.classes).map(([en,zh])=>zh+' '+en),wantBackgrounds:Object.entries(canon.backgrounds).map(([en,zh])=>zh+' '+en),wantSpecies:Object.entries(canon.races).map(([en,zh])=>zh+' '+en),wantSubclasses:Object.entries(canon.subclasses).map(([key,zh])=>zh+' '+key.split('|').slice(1).join('|').trim()).concat(expectedExpansion.map(x=>x.name+" "+x.en))
+   wantClasses:Object.entries(canon.classes).map(([en,zh])=>zh+' '+en),wantBackgrounds:Object.entries(canon.backgrounds).map(([en,zh])=>zh+' '+en).concat(expectedExpansionBg.map(x=>x.name+" "+x.en)),wantSpecies:Object.entries(canon.races).map(([en,zh])=>zh+' '+en),wantSubclasses:Object.entries(canon.subclasses).map(([key,zh])=>zh+' '+key.split('|').slice(1).join('|').trim()).concat(expectedExpansion.map(x=>x.name+" "+x.en))
   };
   return {visible,expansionTags,traitLegacy,optionLegacy,classOptionLegacy,bodyWidth:document.body.scrollWidth,viewport:innerWidth};
- },expectedExpansion);
+ },{expectedExpansion,expectedExpansionBg});
  assert.deepEqual(errors,[]);
  assert(same(out.visible.classes,out.visible.wantClasses),"class cards not canonical");
- assert.equal(out.visible.wantBackgrounds.length,16,"exact PHB core identities");
- assert(same(out.visible.backgrounds,out.visible.wantBackgrounds.concat(expectedFRBackgrounds)),"background cards not canonical: exact 16 core + 18 reviewed FRHoF");
+ assert(same(out.visible.backgrounds,out.visible.wantBackgrounds),"background cards not canonical");
  assert(same(out.visible.species,out.visible.wantSpecies),"species cards not canonical");
  assert.equal(out.visible.wantSubclasses.length,70,"exact 48 core + 22 reviewed expansion identities");
  assert(same(out.visible.subclasses,out.visible.wantSubclasses),"subclass cards not canonical: "+JSON.stringify(out.visible.subclasses.filter(x=>!out.visible.wantSubclasses.includes(x))));

@@ -54,6 +54,6 @@ export function AuthPanel({onSignupAutoMerge,siteRoot='./',redirectTo,onContinue
       <p className="journey-auth-note">帳密帳號沒有密碼復原功能。若沒有舊帳號，建議直接使用上方 Google 登入。</p>
     </div>}
     {message && <p role="alert" className="error">{message}</p>}
-    <div className="journey-auth-guest"><strong>只想先看角色卡？</strong><p>本機創角與規則查閱不需要登入。</p>{onContinueGuest?<button className="text-link" type="button" onClick={onContinueGuest}>先不登入，繼續使用</button>:<><a href={siteRoot+"home.html"}>回冒險首頁</a><a href={siteRoot+"index.html?view=sheet"} aria-label="返回原角色卡">查看本機角色卡</a></>}</div>
+    <div className="journey-auth-guest"><strong>只想先看角色卡？</strong><p>本機創角與規則查閱不需要登入。未登入時角色只保存在這台裝置，尚未正式存入雲端；要跨裝置同步或正式保存，請先登入。</p>{onContinueGuest?<button className="text-link" type="button" onClick={onContinueGuest}>先不登入，繼續使用</button>:<><a href={siteRoot+"home.html"}>回冒險首頁</a><a href={siteRoot+"index.html?view=sheet"} aria-label="返回原角色卡">查看本機角色卡</a></>}</div>
   </section>;
 }

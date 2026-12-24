@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,clearVerifiedLocalCopies,createAutosaveDebounceGate,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY} from "./vault-actions";
 
@@ -12,6 +12,10 @@ export function rememberSyncSession(owner:string,id:string){sessionStorage.setIt
 export function clearSyncSession(){try{sessionStorage.removeItem(sessionKey);}catch{/* No persistent resume. */}}
 type SyncStatus="idle"|"active"|"attention";
 type NativeSnapshot={id:string|null;content:string};
+// Convex Free plan database storage ceiling (plan-wide reference value shown
+// to the user; the panel only measures this account's own stored bytes).
+const FREE_DB_STORAGE_BYTES=512*1024*1024;
+function formatBytes(n:number){if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/(1024*1024)).toFixed(1)+" MB";}
 export function CreatorCloudSyncEntry({rows,openNative,prepareNative,snapshotNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const auth=useConvexAuth();
   const id=useQuery(anyApi.users.myIdentity,auth.isAuthenticated?{}:"skip") as string|undefined;
@@ -31,6 +35,13 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const live=useRef(false),run=useRef(false),binding=useRef<Active|null>(null);
   const latestRows=useRef(rows);latestRows.current=rows;
   const paused=useRef(false),tickRef=useRef<()=>void>(()=>{});
+  const debounceGate=useRef(createAutosaveDebounceGate(1500));
+  const draining=useRef(false),attemptId=useRef<string|null>(null);
+  const [conflictId,setConflictId]=useState<string|null>(null);
+  const [importReport,setImportReport]=useState("");
+  // Fetched imperatively (not useQuery) so a not-yet-deployed backend function
+  // can never crash the panel: any failure simply hides the usage line.
+  const [usage,setUsage]=useState<{characterCount:number;totalBytes:number;latestUpdatedAt:number}|null>(null);
   const retryAt=useRef(0);
   const [networkPending,setNetworkPending]=useState(false);
   const deferNetwork=()=>{
@@ -66,7 +77,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     }catch{return false;}
   }));};
   const setBinding=(b:Active|null)=>{
-    binding.current=b;setActive(b);
+    binding.current=b;setActive(b);debounceGate.current.clear();
     try{if(b)rememberSyncSession(owner,b.id);else sessionStorage.removeItem(sessionKey);}catch{/* Keep current-tab state only. */}
   };
   const failure=(e:unknown)=>{
@@ -77,12 +88,14 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     setNetworkPending(false);retryAt.current=0;
     paused.current=true;setBinding(null);
     const m=String(e);
+    if(m.includes("CONFLICT")&&attemptId.current)setConflictId(attemptId.current);
     setNotice(m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色使用尚未開放自動同步的規則，已停止同步。本機資料仍保留；可至雲端角色庫使用「存回本機角色庫」備份，再使用手動儲存。":
       m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
       m.includes("ACCOUNT")?"帳號或角色歸屬不一致，已停止同步。":"同步尚未確認，本機角色仍保留。");
   };
   const activate=async(id:string,remote=false,resuming=false)=>{
     if(run.current||!current())return;
+    attemptId.current=id;
     const previous=binding.current;
     paused.current=false;retryAt.current=0;setNetworkPending(false);run.current=true;setBusy(true);
     try{
@@ -108,6 +121,88 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     }catch(e){failure(e);}
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
+  // Replay offline edits of *other* bound characters (the active character is
+  // owned by the tick). Conflicts keep their local bytes queued and surface a
+  // notice; nothing is ever silently overwritten or dropped.
+  const drainQueue=async()=>{
+    if(draining.current||run.current||!current())return;
+    draining.current=true;
+    try{
+      const results=await drainPendingSyncQueue(localStorage,api,owner,current,binding.current?.id);
+      if(!current())return;
+      const synced=results.filter(r=>r.status==="synced").length;
+      const conflicts=results.filter(r=>r.status==="conflict").length;
+      if(conflicts){paused.current=true;setNotice("有離線編輯與雲端版本衝突，已保留本機資料並停止自動同步，請開啟該角色處理。");}
+      else if(synced)setNotice("已自動補同步 "+synced+" 位離線編輯的角色。");
+      if(synced||conflicts)refresh();
+    }catch{/* Best effort only; the per-character tick remains the fallback. */}
+    finally{draining.current=false;}
+  };
+  const resolveConflictWithCloud=async()=>{
+    if(!conflictId||run.current||!current())return;
+    const raw=localStorage.getItem(characterStorageKey(conflictId));
+    if(raw){
+      // Never discard the local side without handing the user a backup file.
+      const url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download=conflictId+"-local-backup.json";a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
+    }
+    const row=latestRows.current.find(r=>r.characterId===conflictId);
+    if(!row){setNotice("找不到雲端版本，本機資料已備份，請稍後再試。");return;}
+    run.current=true;setBusy(true);
+    try{
+      const record=await forceReplaceLocalWithCloud(localStorage,api,owner,row._id,current);
+      if(!current())return;
+      paused.current=false;setConflictId(null);
+      setBinding({id:record.characterId,revision:record.revision,raw:record.originalJson});
+      openNative?.(record.characterId);
+      setNotice("已備份本機版並改用雲端修訂 "+record.revision+"，自動同步已開啟。");
+    }catch(e){failure(e);}
+    finally{run.current=false;if(current()){setBusy(false);refresh();}}
+  };
+  const resolveConflictWithLocal=async()=>{
+    if(!conflictId||run.current||!current())return;
+    if(!window.confirm("確定要用這台裝置的版本覆寫雲端？雲端目前的版本將被取代。"))return;
+    if(!window.confirm("再次確認：覆寫後雲端舊版本無法復原（本機版仍保留在這台裝置）。確定覆寫？"))return;
+    run.current=true;setBusy(true);
+    try{
+      const record=await forceOverwriteCloudFromLocal(localStorage,api,owner,conflictId,current);
+      if(!current())return;
+      paused.current=false;setConflictId(null);
+      setBinding({id:record.characterId,revision:record.revision,raw:record.originalJson});
+      setNotice("已以本機版覆寫雲端，雲端修訂 "+record.revision+"。");
+    }catch(e){failure(e);}
+    finally{run.current=false;if(current()){setBusy(false);refresh();}}
+  };
+  const importCandidates=local.filter(c=>{
+    if(rows.some(r=>r.characterId===c.id))return false;
+    try{return boundOwner(localStorage,c.id)===null;}catch{return false;}
+  });
+  const runImport=async()=>{
+    if(run.current||!current()||!importCandidates.length)return;
+    const names=importCandidates.map(c=>c.name).join("、");
+    if(!window.confirm("將把以下本機角色匯入雲端："+names+"。每位都會上傳並回讀驗證，繼續？"))return;
+    const ids=importCandidates.map(c=>c.id);
+    run.current=true;setBusy(true);
+    try{
+      const {results,allOk}=await importLocalCharactersToCloud(localStorage,api,owner,ids,current);
+      if(!current())return;
+      if(!allOk){
+        const failedNames=results.filter(r=>r.status==="failed").map(f=>local.find(x=>x.id===f.id)?.name??f.id);
+        setImportReport("匯入未全部完成（"+failedNames.join("、")+"失敗），已保留全部本機資料，未清除任何本機副本。");
+        return;
+      }
+      const openId=localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY);
+      const clearIds=ids.filter(id=>id!==openId);
+      if(clearIds.length&&window.confirm("全部角色已上傳並回讀驗證通過。要清除這些角色的本機正式副本嗎？清除後雲端是唯一正式來源，需要時可從「我的雲端角色」重新開啟；JSON 匯出仍可作緊急備份。")){
+        clearVerifiedLocalCopies(localStorage,clearIds);
+        setImportReport("已匯入 "+ids.length+" 位角色至雲端並清除本機正式副本"+(clearIds.length!==ids.length?"（開啟中的角色保留本機工作快取）":"")+"。");
+      }else{
+        setImportReport("已匯入 "+ids.length+" 位角色至雲端並驗證通過，本機副本保留為快取。");
+      }
+    }catch{ if(current())setImportReport("匯入中斷，本機資料未清除。"); }
+    finally{run.current=false;if(current()){setBusy(false);refresh();}}
+  };
   useEffect(()=>{
     live.current=true;refresh();
     const tick=async()=>{
@@ -124,6 +219,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
         // that cache's pending upload before activating the newly opened role.
         run.current=true;
         try{
+          attemptId.current=b.id;
           if(localStorage.getItem(characterStorageKey(b.id))!==b.raw)
             await syncNativeSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current);
           if(!current()||binding.current!==b)return;
@@ -144,11 +240,15 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       const raw=localStorage.getItem(characterStorageKey(b.id));
       const newer=latestRows.current.some(r=>r.characterId===b.id&&r.revision>b!.revision);
       if(!newer&&raw===b.raw){
-        setNetworkPending(false);retryAt.current=0;
+        setNetworkPending(false);retryAt.current=0;debounceGate.current.clear();
         return;
       }
       // Let active text/number input complete before replacing the native view.
       if(newer&&activeEditor())return;
+      // Autosave debounce: only upload once the local bytes have been stable
+      // for the full window, so rapid edits merge into one CAS upload.
+      if(!newer&&raw!==null&&!debounceGate.current.observe(b.id,raw,Date.now()))return;
+      attemptId.current=b.id;
       run.current=true;
       try{
         let result:CloudRecord;
@@ -172,21 +272,28 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     };
     tickRef.current=()=>void tick();
     const storage=()=>{refresh();void tick();};
-    const online=()=>{retryAt.current=0;void tick();};
+    const online=()=>{retryAt.current=0;void tick();void drainQueue();};
     const offline=()=>{if(binding.current&&!paused.current)deferNetwork();};
     window.addEventListener("online",online);window.addEventListener("offline",offline);
     window.addEventListener("focus",storage);window.addEventListener("storage",storage);
     document.addEventListener("visibilitychange",storage);
     const timer=window.setInterval(()=>void tick(),1200);
+    // Let session resume settle first, then replay any offline queue entries.
+    const drainTimer=window.setTimeout(()=>void drainQueue(),3000);
     // A reload may resume only the explicitly bound owner and role in this tab.
     try{
       const prior=JSON.parse(sessionStorage.getItem(sessionKey)??"null");
       if(prior?.owner===owner&&typeof prior.id==="string"&&boundOwner(localStorage,prior.id)===owner&&(!openNative||localStorage.getItem(LEGACY_CURRENT_CHARACTER_KEY)===prior.id))void activate(prior.id,false,true);
       else {sessionStorage.removeItem(sessionKey);void tick();}
     }catch{sessionStorage.removeItem(sessionKey);}
-    return()=>{live.current=false;binding.current=null;clearInterval(timer);tickRef.current=()=>{};window.removeEventListener("online",online);window.removeEventListener("offline",offline);window.removeEventListener("focus",storage);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",storage);};
+    return()=>{live.current=false;binding.current=null;clearInterval(timer);clearTimeout(drainTimer);tickRef.current=()=>{};window.removeEventListener("online",online);window.removeEventListener("offline",offline);window.removeEventListener("focus",storage);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",storage);};
   },[owner]);
   useEffect(()=>{refresh();},[refreshVersion]);
+  useEffect(()=>{
+    let cancelled=false;
+    client.query(anyApi.characters.myUsage,{}).then(u=>{if(!cancelled)setUsage(u as {characterCount:number;totalBytes:number;latestUpdatedAt:number});}).catch(()=>{if(!cancelled)setUsage(null);});
+    return()=>{cancelled=true;};
+  },[rows,client]);
   useEffect(()=>{tickRef.current();},[rows]);
   const newer=active?Math.max(active.revision,...rows.filter(r=>r.characterId===active.id).map(r=>r.revision)):0;
   const activeRow=active?rows.find(r=>r.characterId===active.id):undefined;
@@ -202,6 +309,15 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       <div><h2>跨裝置同步</h2><p>同一個 Google 帳號開啟同一位角色後，<strong>等級、法術、裝備、資源與生命值</strong>都會一起更新。</p></div>
       <span className={"sync-state sync-state-"+syncState} role="status"><span aria-hidden="true"></span>{syncLabel}</span>
     </div>
+    {usage&&<p className="sync-usage">雲端用量（此帳號）：{usage.characterCount} 位角色・約 {formatBytes(usage.totalBytes)}。Convex Free 資料庫上限為 0.5 GB（全站共用，此處為此帳號概估）；系統不會自動升級付費方案。</p>}
+    {usage&&usage.totalBytes>=FREE_DB_STORAGE_BYTES*0.8&&<p className="sync-warning" role="alert">此帳號的雲端儲存量已接近 Free 上限參考值，請及早匯出備份或清理不需要的角色。</p>}
+    {conflictId&&<div className="sync-conflict" role="alert">
+      <strong>同步衝突</strong>
+      <p>這台裝置與雲端各有一份未合併的編輯，系統已停止同步，兩邊資料都還保留。請選擇處理方式：</p>
+      <button type="button" className="sync-secondary" disabled={busy} onClick={()=>void resolveConflictWithCloud()}>先備份本機版，改用雲端版</button>
+      <button type="button" className="sync-secondary" disabled={busy} onClick={()=>void resolveConflictWithLocal()}>以本機版覆寫雲端（需二次確認）</button>
+      <button type="button" className="sync-secondary" disabled={busy} onClick={()=>setConflictId(null)}>保留雙方，稍後處理</button>
+    </div>}
     {active&&<div className="sync-active-card">
       <div><strong>{activeRow?.displayName||"目前角色"}</strong><span>這台裝置已連上雲端；其他裝置會自動收到完整角色更新。</span></div>
       {networkPending&&<p className="sync-warning" role="status">目前沒有連線。你可以繼續編輯，資料會先留在這台裝置，網路恢復後自動補同步。</p>}
@@ -222,6 +338,12 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
         <option value="">選擇這台裝置的角色</option>{local.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
       </select><button className="sync-primary" type="button" disabled={busy||!selected} onClick={()=>void activate(selected)}>{busy?"正在連上雲端…":"開始跨裝置同步"}</button></div>:<p className="sync-empty">這台裝置目前沒有可自動同步的 2014／2024 原版角色。</p>}
     </div>}
+    {importCandidates.length>0&&<div className="sync-import">
+      <h3>一次性匯入本機角色</h3>
+      <p>以下角色只存在這台裝置：{importCandidates.map(c=>c.name).join("、")}。匯入會逐位上傳並回讀驗證；全部通過後可清除本機正式副本，讓雲端成為唯一正式來源（需要時再從雲端開啟，JSON 匯出仍可作緊急備份）。</p>
+      <button className="sync-primary" type="button" disabled={busy} onClick={()=>void runImport()}>{busy?"正在匯入…":"匯入 "+importCandidates.length+" 位角色至雲端"}</button>
+    </div>}
+    {importReport&&<p className="sync-notice" role="status">{importReport}</p>}
     <details className="sync-help"><summary>房規、生活專長或 WoW 角色怎麼辦？</summary><p>目前自動同步只開放既有 2014／2024 原版角色。其他模式仍可到「雲端角色庫」手動備份；WoW 仍需有效戰役授權，系統不會繞過模式限制。</p></details>
     {notice&&<p className="sync-notice" role="status">{notice}{notice.startsWith("此角色使用尚未開放自動同步")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;

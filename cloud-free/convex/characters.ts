@@ -13,9 +13,33 @@ export const listMine = query({
       .query("characters")
       .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
       .collect();
+    // Newest first so clients can rely on updatedAt ordering for display and
+    // conflict prompts. Summary only: never return originalJson here.
+    rows.sort((a, b) => b.updatedAt - a.updatedAt);
     return rows.map(({ originalJson, ...metadata }) => ({
       ...metadata, displayName: characterDisplayName(originalJson),
     }));
+  },
+});
+
+/** Read-only per-account usage for client-side Free-plan throttling warnings.
+ * Storage is the sum of this account's stored character payload bytes; no
+ * writes, no plan changes, no billing side effects. */
+export const myUsage = query({
+  args: {},
+  handler: async (ctx) => {
+    const ownerId = await requireUserId(ctx);
+    const rows = await ctx.db
+      .query("characters")
+      .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
+      .collect();
+    let totalBytes = 0;
+    let latestUpdatedAt = 0;
+    for (const row of rows) {
+      totalBytes += new TextEncoder().encode(row.originalJson).length;
+      if (row.updatedAt > latestUpdatedAt) latestUpdatedAt = row.updatedAt;
+    }
+    return { characterCount: rows.length, totalBytes, latestUpdatedAt };
   },
 });
 

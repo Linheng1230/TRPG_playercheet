@@ -158,10 +158,17 @@ const GROUPS = {
     "qa-srd10-scribe-craft-browser.cjs",
     "qa-srd45-scribe-craft-browser.cjs",
     "qa-srd91-scribe-craft-browser.cjs",
-    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_CRAFT_WIDTH:"390"}},
-    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_CRAFT_WIDTH:"1440"}},
-    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_CRAFT_WIDTH:"390"}},
-    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_CRAFT_WIDTH:"1440"}},
+    // #436 scribe 兩支全檔（6 法術 x 2 寬）在 Deploy #559 於閘門 300 秒逾時被殺
+    // （spawnSync ETIMEDOUT），比照配方分片：QA_SCRIBE_PART（core/alias）x
+    // QA_SCRIBE_WIDTH（390/1440）拆 4 片，斷言全保留；無 env 直跑仍是完整矩陣。
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"1440"}},
      "qa-phb24-no-m-scribe-craft-browser.cjs",
     "qa-craft-catalog-visual-semantic-browser.cjs",
     "qa-subclass-expansion-recharge-browser.cjs",

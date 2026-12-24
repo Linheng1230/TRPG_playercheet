@@ -2087,7 +2087,7 @@ function bilingualProperTitle5R(kind,name,ownerClass=""){
  const zh=kind==="feats"?canonicalFeatName5R(name):displayName5R(kind,raw);
  if(typeof S!=="undefined"&&S?.ruleset==="2014"&&kind!=="classes")return zh;
  const key=kind==="subclasses"?(TITLE_EN_BY_ZH_5R.classes.get(displayName5R("classes",ownerClass))||"")+"|"+zh:kind==="feats"?zh.replace(/\([^)]*\)$/,"").trim():zh;
- const en=TITLE_EN_BY_ZH_5R[kind]?.get(key)||(kind==="subclasses"?globalThis.ZIZI_5R_SUBCLASS_EXPANSION?.names?.[ownerClass+"|"+zh]?.en:"")||((kind==="feats"||kind==="subclasses"&&name?.expansion2024===true)&&typeof name==="object"?name?.en:"");
+ const en=TITLE_EN_BY_ZH_5R[kind]?.get(key)||(kind==="subclasses"?globalThis.ZIZI_5R_SUBCLASS_EXPANSION?.names?.[ownerClass+"|"+zh]?.en:"")||((kind==="feats"||kind==="backgrounds"||kind==="subclasses"&&name?.expansion2024===true)&&typeof name==="object"?name?.en:"");
  if(!en||zh===en||zh.endsWith(" "+en))return zh;
  return zh+" "+en;
 }
@@ -2282,24 +2282,24 @@ const BACKGROUNDS_2024=[
  {n:"抄寫員",ab:["dex","int","wis"],feat:"多才多藝",sk:["調查","察覺"],tool:"書法用具",desc:"謄抄文書、心細如髮的文員。"},
  {n:"士兵",ab:["str","dex","con"],feat:"蠻力攻擊者",sk:["運動","威嚇"],tool:"一種賭具",desc:"受過操練、歷經戰陣的軍人。"},
  {n:"流浪兒",ab:["dex","wis","cha"],feat:"幸運",sk:["洞悉","隱匿"],tool:"盜賊工具",desc:"在街頭巷尾自力求生的流浪者。"},
- {"n": "瓊達森自由傭兵", "ab": ["str", "dex", "wis"], "feat": "多才多藝", "sk": ["運動", "巧手"], "tool": "織布工具", "desc": "逃離瓊達斯義務兵役、投身內海劫掠的自由船員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "死魔法區居民", "ab": ["str", "con", "wis"], "feat": "治療者", "sk": ["醫藥", "求生"], "tool": "皮匠工具", "desc": "在魔法失效的死魔法區長大、自力求生的居民。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "拜龍教徒", "ab": ["dex", "con", "int"], "feat": "拜龍教入門者", "sk": ["欺瞞", "隱匿"], "tool": "書法用具", "desc": "拜龍教的基層信徒，暗中為教團的陰謀效力。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "翡翠結社照護者", "ab": ["con", "int", "wis"], "feat": "翡翠結社雛鳥", "sk": ["自然", "求生"], "tool": "草藥工具", "desc": "照護翡翠結社聖林與傷病野獸的照護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "焰拳傭兵", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "鐵匠工具", "desc": "博德之門焰拳傭兵團的雇傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "巨靈觸碰者", "ab": ["dex", "wis", "cha"], "feat": "法術新手(法師)", "sk": ["察覺", "說服"], "tool": "玻璃工具", "desc": "幼時受巨靈魔法觸碰、帶著其印記長大的人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "豎琴手", "ab": ["dex", "int", "cha"], "feat": "豎琴手特務", "sk": ["表演", "巧手"], "tool": "易容工具", "desc": "豎琴手同盟的秘密特務，以表演掩護情報工作。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "冰釣者", "ab": ["str", "dex", "con"], "feat": "警覺", "sk": ["動物馴養", "運動"], "tool": "木雕工具", "desc": "在冰風谷凍湖上鑿冰垂釣的漁人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "鐵手套騎士", "ab": ["str", "int", "wis"], "feat": "鐵手套新手", "sk": ["運動", "醫藥"], "tool": "鐵匠工具", "desc": "鐵手套騎士團的見習成員，誓言剷除邪惡。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "領主聯盟封臣", "ab": ["str", "int", "cha"], "feat": "領主聯盟特務", "sk": ["洞悉", "說服"], "tool": "書法用具", "desc": "領主聯盟的封臣，為城邦聯盟的利益奔走。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "月井朝聖者", "ab": ["con", "wis", "cha"], "feat": "法術新手(德魯伊)", "sk": ["自然", "表演"], "tool": "繪畫工具", "desc": "巡禮月海群島月井聖地的朝聖者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "穆霍蘭德盜墓者", "ab": ["dex", "con", "int"], "feat": "幸運", "sk": ["調查", "宗教"], "tool": "石工工具", "desc": "深入穆霍蘭德古墓尋寶的盜墓者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "迷鎖守護者", "ab": ["int", "wis", "cha"], "feat": "匠人", "sk": ["奧秘", "歷史"], "tool": "珠寶工具", "desc": "守護古老迷鎖結界的守護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "紫龍侍從", "ab": ["str", "wis", "cha"], "feat": "紫龍新兵", "sk": ["動物馴養", "洞悉"], "tool": "領航工具", "desc": "科米爾紫龍騎士團的侍從，志在成為紫龍騎士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "萊瑟曼流浪者", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "製圖工具", "desc": "來自萊瑟曼、在費倫各地流浪的戰士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "影主流亡者", "ab": ["dex", "int", "cha"], "feat": "蠻力攻擊者", "sk": ["雜技", "隱匿"], "tool": "盜賊工具", "desc": "被影主盜賊公會放逐的前成員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "咒火入門者", "ab": ["con", "int", "cha"], "feat": "咒火火花", "sk": ["奧秘", "察覺"], "tool": "一種賭具", "desc": "體內覺醒咒火之力的入門者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "散塔林傭兵", "ab": ["str", "dex", "cha"], "feat": "散塔林打手", "sk": ["威嚇", "察覺"], "tool": "偽造工具", "desc": "為散塔林黑網效力的傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "瓊達森自由傭兵", "en": "Chondathan Freebooter", "ab": ["str", "dex", "wis"], "feat": "多才多藝", "sk": ["運動", "巧手"], "tool": "織布工具", "desc": "逃離瓊達斯義務兵役、投身內海劫掠的自由船員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "死魔法區居民", "en": "Dead Magic Dweller", "ab": ["str", "con", "wis"], "feat": "治療者", "sk": ["醫藥", "求生"], "tool": "皮匠工具", "desc": "在魔法失效的死魔法區長大、自力求生的居民。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "拜龍教徒", "en": "Dragon Cultist", "ab": ["dex", "con", "int"], "feat": "拜龍教入門者", "sk": ["欺瞞", "隱匿"], "tool": "書法用具", "desc": "拜龍教的基層信徒，暗中為教團的陰謀效力。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "翡翠結社照護者", "en": "Emerald Enclave Caretaker", "ab": ["con", "int", "wis"], "feat": "翡翠結社雛鳥", "sk": ["自然", "求生"], "tool": "草藥工具", "desc": "照護翡翠結社聖林與傷病野獸的照護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "焰拳傭兵", "en": "Flaming Fist Mercenary", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "鐵匠工具", "desc": "博德之門焰拳傭兵團的雇傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "巨靈觸碰者", "en": "Genie Touched", "ab": ["dex", "wis", "cha"], "feat": "法術新手(法師)", "sk": ["察覺", "說服"], "tool": "玻璃工具", "desc": "幼時受巨靈魔法觸碰、帶著其印記長大的人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "豎琴手", "en": "Harper", "ab": ["dex", "int", "cha"], "feat": "豎琴手特務", "sk": ["表演", "巧手"], "tool": "易容工具", "desc": "豎琴手同盟的秘密特務，以表演掩護情報工作。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "冰釣者", "en": "Ice Fisher", "ab": ["str", "dex", "con"], "feat": "警覺", "sk": ["動物馴養", "運動"], "tool": "木雕工具", "desc": "在冰風谷凍湖上鑿冰垂釣的漁人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "鐵手套騎士", "en": "Knight of the Gauntlet", "ab": ["str", "int", "wis"], "feat": "鐵手套新手", "sk": ["運動", "醫藥"], "tool": "鐵匠工具", "desc": "鐵手套騎士團的見習成員，誓言剷除邪惡。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "領主聯盟封臣", "en": "Lords' Alliance Vassal", "ab": ["str", "int", "cha"], "feat": "領主聯盟特務", "sk": ["洞悉", "說服"], "tool": "書法用具", "desc": "領主聯盟的封臣，為城邦聯盟的利益奔走。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "月井朝聖者", "en": "Moonwell Pilgrim", "ab": ["con", "wis", "cha"], "feat": "法術新手(德魯伊)", "sk": ["自然", "表演"], "tool": "繪畫工具", "desc": "巡禮月海群島月井聖地的朝聖者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "穆霍蘭德盜墓者", "en": "Mulhorandi Tomb Raider", "ab": ["dex", "con", "int"], "feat": "幸運", "sk": ["調查", "宗教"], "tool": "石工工具", "desc": "深入穆霍蘭德古墓尋寶的盜墓者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "迷鎖守護者", "en": "Mythalkeeper", "ab": ["int", "wis", "cha"], "feat": "匠人", "sk": ["奧秘", "歷史"], "tool": "珠寶工具", "desc": "守護古老迷鎖結界的守護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "紫龍侍從", "en": "Purple Dragon Squire", "ab": ["str", "wis", "cha"], "feat": "紫龍新兵", "sk": ["動物馴養", "洞悉"], "tool": "領航工具", "desc": "科米爾紫龍騎士團的侍從，志在成為紫龍騎士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "萊瑟曼流浪者", "en": "Rashemi Wanderer", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "製圖工具", "desc": "來自萊瑟曼、在費倫各地流浪的戰士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "影主流亡者", "en": "Shadowmasters Exile", "ab": ["dex", "int", "cha"], "feat": "蠻力攻擊者", "sk": ["雜技", "隱匿"], "tool": "盜賊工具", "desc": "被影主盜賊公會放逐的前成員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "咒火入門者", "en": "Spellfire Initiate", "ab": ["con", "int", "cha"], "feat": "咒火火花", "sk": ["奧秘", "察覺"], "tool": "一種賭具", "desc": "體內覺醒咒火之力的入門者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "散塔林傭兵", "en": "Zhentarim Mercenary", "ab": ["str", "dex", "cha"], "feat": "散塔林打手", "sk": ["威嚇", "察覺"], "tool": "偽造工具", "desc": "為散塔林黑網效力的傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
 ];
 
 /* 2024 起源專長說明；stable identifier 對齊 5RTools/FVTT，顯示名稱不是唯一鍵。 */
@@ -7743,7 +7743,7 @@ function renderOrigin(){
  BACKGROUNDS.forEach(b=>{
    const e=document.createElement("button");
    e.className="pick-card"+(S.bg===b?" selected":"");
-   e.innerHTML=`<div class="name">${bilingualProperTitle5R("backgrounds",b.n)}</div><div class="tag">${S.ruleset==="2014"?b.sk.join(" · "):b.ab.map(k=>ABN[k]).join(" · ")}</div><div class="desc">${b.desc}</div>`;
+   e.innerHTML=`<div class="name">${bilingualProperTitle5R("backgrounds",b)}</div><div class="tag">${S.ruleset==="2014"?b.sk.join(" · "):b.ab.map(k=>ABN[k]).join(" · ")}</div><div class="desc">${b.desc}</div>`;
    e.onclick=()=>{if(S.bgConfirmed||S.skillsConfirmed||S.bg===b)return;if(S.ruleset==="2024"&&S.bg?.n!==b.n&&S.gear.bgPackage24&&!rollbackStartingGear24("bg"))return;S.bg=b;S.bgChoices14={};S.bgChoice2024={tool:""};S.originFeatChoices.background={};delete S.featSpells.ogbg;S.bonus={b2:"",b1:"",c1:"",c2:"",c3:""};pendingSkills=null;renderOrigin();renderBonus();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
    bg.appendChild(e);
  });
@@ -13057,7 +13057,7 @@ function renderFinal(){
  let html=`<div class="print-template-title" aria-hidden="true"></div><div class="sheet-head">${portraitBlock()}
  <div class="head-info">
    <h3 class="fs-name"><span class="versal">${first}</span><span>${restName}</span></h3>
-   <div class="fs-id">${[S.sp?((S.ruleset==="2024"?bilingualProperTitle5R("species",S.sp.n):S.sp.n)+(S.ruleset==="2024"&&S.spChoices.sizeChoice?`（${S.spChoices.sizeChoice}）`:"")):null,S.ruleset==="2014"?classSummary():(S.cls?bilingualProperTitle5R("classes",S.cls.n)+subTxt:null),S.level+" 級",S.bg?(S.ruleset==="2024"?bilingualProperTitle5R("backgrounds",S.bg.n):S.bg.n):null].filter(Boolean).join(" · ")}</div>
+   <div class="fs-id">${[S.sp?((S.ruleset==="2024"?bilingualProperTitle5R("species",S.sp.n):S.sp.n)+(S.ruleset==="2024"&&S.spChoices.sizeChoice?`（${S.spChoices.sizeChoice}）`:"")):null,S.ruleset==="2014"?classSummary():(S.cls?bilingualProperTitle5R("classes",S.cls.n)+subTxt:null),S.level+" 級",S.bg?(S.ruleset==="2024"?bilingualProperTitle5R("backgrounds",S.bg):S.bg.n):null].filter(Boolean).join(" · ")}</div>
    <div class="identity-meta final">
      <div><span class="k">玩家</span><span class="v">${$("fPlayer").value||"—"}</span></div>
      <div><span class="k">陣營</span><span class="v">${$("fAlign").value||"—"}</span></div>
