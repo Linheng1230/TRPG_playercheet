@@ -2038,7 +2038,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=f9ae11bf5dba3847"></script>
+<script src="assets/house-rules-p0-5r.js?v=3c845817f2c4fac4"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -4154,6 +4154,7 @@ const AU_STONE_BOOSTS=["黑暗視覺","酸蝕抗性","寒冷抗性","火焰抗�
 function auStoneOptions(){return S.level>=10?[...AU_STONE_BOOSTS,"力量豁免優勢／負重","震顫感知30呎"]:AU_STONE_BOOSTS}
 function auStoneOwn(){return S.ruleset==="2024"&&S.level>=3&&activeCoreSubclass2024()?.n==="變化系"&&S.classChoices2024?.["法師"]?.auStoneHolder==="自身"}
 function auStoneBonuses(){const arr=S.classChoices2024?.["法師"]?.auStoneBoosts;return auStoneOwn()&&Array.isArray(arr)&&arr.length>=1&&arr.length<=(S.level>=10?2:1)&&new Set(arr).size===arr.length&&arr.every(n=>auStoneOptions().includes(n))?arr:[]}
+function auNecroResistance2024(){return S.subConfirmed===true&&frSubclass("法師","死靈系",3)}
 function auStoneResistanceTypes2024(){return S.subConfirmed===true&&frSubclass("法師","變化系",3)?auStoneBonuses().filter(x=>["酸蝕抗性","寒冷抗性","火焰抗性","閃電抗性","毒素抗性","雷鳴抗性"].includes(x)).map(x=>x.slice(0,-2)):[]}
 const AU_SHOTS=Object.freeze(["放逐箭","迷惑箭","爆裂箭","衰弱箭","束縛箭","穿透箭","追尋箭","暗影箭"]);
 function auShotCount(lv){return 2+[7,10,15,18].filter(n=>lv>=n).length}
@@ -10901,7 +10902,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     <div class="ps-vitals-main">
      <div class="ps-line ps-vitals-summary"><b>目前 HP</b><span class="ps-count">${pl.hp} / ${maxHP}</span><span>暫時 HP：<b>${pl.thp||0}</b></span></div>
      <div class="ps-controls ps-vitals-hp"><input id="psHPAmount" type="number" min="1" max="9999" value="1" aria-label="生命值變化量">
-      <button type="button" class="ps-primary" data-ps-action="damage">受傷</button><button type="button" data-ps-action="heal">治療</button>${auStoneResistanceTypes2024().map(type=>`<button type="button" data-ps-action="au-stone-resist-damage" data-ps-damage-type="${safe(type)}">${safe(type)}傷害（變化石抗性）</button>`).join("")}${wowOriginResistance5R()?`<button type="button" data-ps-action="wow-origin-resist-damage">${safe(wowOriginResistance5R())}傷害（抗性）</button>`:""}${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?'<button type="button" data-ps-action="wow-fall-damage">墜落鈍擊（抗性）</button>':""}
+      <button type="button" class="ps-primary" data-ps-action="damage">受傷</button><button type="button" data-ps-action="heal">治療</button>${auNecroResistance2024()?`<button type="button" data-ps-action="au-necro-resist-damage" data-ps-damage-type="黯蝕">黯蝕傷害（死靈系抗性）</button>`:""}${auStoneResistanceTypes2024().map(type=>`<button type="button" data-ps-action="au-stone-resist-damage" data-ps-damage-type="${safe(type)}">${safe(type)}傷害（變化石抗性）</button>`).join("")}${wowOriginResistance5R()?`<button type="button" data-ps-action="wow-origin-resist-damage">${safe(wowOriginResistance5R())}傷害（抗性）</button>`:""}${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?'<button type="button" data-ps-action="wow-fall-damage">墜落鈍擊（抗性）</button>':""}
      </div>
     </div>
     <div class="ps-vitals-side">
@@ -11234,10 +11235,10 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    if(target.tagName==="DETAILS")target.open=true;
    target.scrollIntoView({block:"start",behavior:"auto"});return;
   }
-  if(action==="damage"||action==="heal"||action==="damage1"||action==="heal1"||action==="damage5"||action==="heal5"||action==="wow-fall-damage"||action==="wow-origin-resist-damage"||action==="au-stone-resist-damage"){
-   const stone=action==="au-stone-resist-damage",fall=action==="wow-fall-damage",resist=action==="wow-origin-resist-damage"||stone;
-   if(fall&&!(wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed)||action==="wow-origin-resist-damage"&&!wowOriginResistance5R()||stone&&(!undo||!auStoneResistanceTypes2024().includes(b.dataset.psDamageType)))return;
-   const stonePrior=stone?JSON.parse(JSON.stringify(S.play)):null;
+  if(action==="damage"||action==="heal"||action==="damage1"||action==="heal1"||action==="damage5"||action==="heal5"||action==="wow-fall-damage"||action==="wow-origin-resist-damage"||action==="au-stone-resist-damage"||action==="au-necro-resist-damage"){
+   const stone=action==="au-stone-resist-damage",necro=action==="au-necro-resist-damage",auResist=stone||necro,fall=action==="wow-fall-damage",resist=action==="wow-origin-resist-damage"||auResist;
+   if(fall&&!(wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed)||action==="wow-origin-resist-damage"&&!wowOriginResistance5R()||stone&&(!undo||!auStoneResistanceTypes2024().includes(b.dataset.psDamageType))||necro&&(!undo||!auNecroResistance2024()||b.dataset.psDamageType!=="黯蝕"))return;
+   const auPrior=auResist?JSON.parse(JSON.stringify(S.play)):null;
    const quick=action.match(/^(?:damage|heal)(1|5)$/);const raw=quick?Number(quick[1]):num("psHPAmount");const reduce=wowOriginInfo5R()?.id==="vulpera"&&S.spConfirmed&&pl.wowVulperaPending===true&&(action.startsWith("damage")||resist)&&Number.isSafeInteger(raw)&&raw>0;const base=reduce?Math.max(0,raw-S.level):raw,amt=(fall||resist)?Math.floor(base/2):base;if(reduce){pl.wowVulperaPending=false;if(amt===0){undo?.record(S,"危險嗅覺",before,maxHP);renderPlayStatusTab();autoSave();return;}}if((fall||resist)&&amt===0&&raw===1){toast("抗性結算後為 0");return;}
    if(!Number.isInteger(amt)||amt<1){toast("請輸入有效的生命值變化量");return}
    if(action.startsWith("damage")||fall||resist){
@@ -11245,7 +11246,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     let remain=amt;
     const taken=Math.min(pl.thp||0,remain);pl.thp=(pl.thp||0)-taken;remain-=taken;
     const oldHP=pl.hp;pl.hp=Math.max(0,pl.hp-remain);if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)pl.wowMechagnomePending=oldHP>maxHP/2&&pl.hp>0&&pl.hp<=maxHP/2;
-    if(stone){const msg="變化石："+b.dataset.psDamageType+"抗性，結算 "+amt+" 傷害";if(!undo.record(S,msg,before,maxHP)||!saveCurrent(true)){S.play=stonePrior;renderPlayStatusTab();toast("未保存抗性傷害，HP 不變");return;}renderPlayStatusTab();toast(msg);return;}
+    if(auResist){const msg=(stone?"變化石：":"死靈系：")+b.dataset.psDamageType+"抗性，結算 "+amt+" 傷害";if(!undo.record(S,msg,before,maxHP)||!saveCurrent(true)){S.play=auPrior;renderPlayStatusTab();toast("未保存抗性傷害，HP 不變");return;}renderPlayStatusTab();toast(msg);return;}
    }else{const vb=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R());if(vb&&pl.hp<maxHP){const raw=prompt("確認血族之裔仍有效，輸入本次額外 "+vb.slot+"d6 治療骰總和；若已到期請取消並解除。");if(raw===null)return;const extra=raw.trim()===""?NaN:Number(raw),next=window.WowPrivateCreatorProjection?.vampiricHealing?.(wowPrivateProvider5R(),amt,extra,maxHP);if(next==null){toast("額外治療骰值無效");return}pl.hp=next;}else pl.hp=Math.min(maxHP,pl.hp+amt); }
   }else if(action==="temp"){const n=num("psTempAmount");if(!Number.isInteger(n)){toast("請輸入有效的暫時生命值");return}pl.thp=Math.max(pl.thp||0,n)}
   else if(action==="tempclear")pl.thp=0;
@@ -12830,7 +12831,7 @@ function renderCraftCatalog5R(host){
    rows=ref.materials.filter(m=>m.mode==="trial"&&m.region&&(!allowedIds||allowedIds.has(m.id))&&(matches([m.name,m.category,m.region,m.monster])||placeMaterialIds.has(m.id)));
   }else if(gmKind==="monster"){
    card=monsterCard;
-   rows=ref.creatures.filter(c=>(!gmCreatureId||c.id===gmCreatureId)&&(!gmMonsterStatus||c.sourceStatus===gmMonsterStatus)&&matches([c.nameZh,c.name,c.typeLabel||gmTypes[c.type]||c.type,...c.candidates.map(x=>mById.get(x.materialId)?.name)])).sort((a,b)=>Number(b.candidates.length>0)-Number(a.candidates.length>0)||a.nameZh.localeCompare(b.nameZh,"zh-Hant"));
+   rows=ref.creatures.filter(c=>(!gmCreatureId||c.id===gmCreatureId)&&(!gmMonsterStatus||c.sourceStatus===gmMonsterStatus)&&matches([c.nameZh,c.name,c.typeLabel||gmTypes[c.type]||c.type,c.gearStatus==="verified"?c.sourceNote:"",...c.candidates.map(x=>mById.get(x.materialId)?.name)])).sort((a,b)=>Number(b.candidates.length>0)-Number(a.candidates.length>0)||a.nameZh.localeCompare(b.nameZh,"zh-Hant"));
   }else if(gmKind==="material"){
    rows=ref.materials.filter(m=>(gmSource==="all"||m.mode===gmSource)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel])).sort((a,b)=>Number(b.mode==="trial")-Number(a.mode==="trial")||a.name.localeCompare(b.name,"zh-Hant"));
   }else{

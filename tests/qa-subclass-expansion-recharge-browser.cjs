@@ -3,6 +3,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.QA_URL||`http://127.0.0.1:${server.address().port}/index.html?view=creator`,b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:['--no-sandbox']}:{})});try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});let reject=false;const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>reject?(reject=false,d.dismiss()):d.accept());await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof renderPlayStatusTab==='function'&&!!window.CreatorDiceUI);
 const setup=async(cls,sub,lv)=>p.evaluate(({cls,sub,lv})=>{for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=lv;S.classLevels={[cls]:lv};S.classConfirmed=true;S.sub=PROG_2024[cls].subs.findIndex(x=>x.n===sub);S.subConfirmed=true;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.base={str:10,dex:14,con:14,int:18,wis:14,cha:12};S.name='隔離測試角色';if(!saveCurrent(true))throw Error('fixture');go(11);renderPlayStatusTab();},{cls,sub,lv});
+await setup('法師','死靈系',3);
+const necroHP=await p.evaluate(()=>{S.play.hp=hpTotal();S.play.thp=2;if(!saveCurrent(true))throw Error('necro fixture');renderPlayStatusTab();return {hp:S.play.hp,thp:S.play.thp};});
+const necroButton=p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="黯蝕"]');
+assert.equal(await necroButton.count(),1,'confirmed level 3 Necromancer must have native necrotic resistance action');
+const nHP=()=>p.evaluate(()=>({hp:S.play.hp,thp:S.play.thp}));
+await p.locator('#psHPAmount').fill('9');await necroButton.click();assert.deepEqual(await nHP(),{hp:necroHP.hp-2,thp:0});
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.deepEqual(await nHP(),{hp:necroHP.hp-2,thp:0});
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await nHP(),necroHP);
+await p.locator('#psHPAmount').fill('1');await necroButton.click();assert.deepEqual(await nHP(),necroHP);
+await necroButton.evaluate(el=>el.dataset.psDamageType='火焰');await p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="火焰"]').click();assert.deepEqual(await nHP(),necroHP);
+await setup('法師','死靈系',2);assert.equal(await necroButton.count(),0);
+await setup('法師','咒法系',3);assert.equal(await necroButton.count(),0);
 await setup('法師','變化系',10);
 const stone=await p.evaluate(()=>{const st=classChoiceStore2024('法師');st.auStoneHolder='自身';st.auStoneBoosts=['火焰抗性','寒冷抗性'];S.play.hp=hpTotal();S.play.thp=3;if(!saveCurrent(true))throw Error('stone fixture');renderPlayStatusTab();return {hp:S.play.hp,thp:S.play.thp};});
 const fireButton=p.locator('[data-ps-action="au-stone-resist-damage"][data-ps-damage-type="火焰"]'),coldButton=p.locator('[data-ps-action="au-stone-resist-damage"][data-ps-damage-type="寒冷"]');
