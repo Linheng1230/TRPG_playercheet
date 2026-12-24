@@ -157,7 +157,7 @@ assert(gmon("commoner|xmm").sourceStatus==="equipment");
 assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
 assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
 assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":176,"equipment":116,"no-harvest":57,"unconfigured":171});
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":176,"equipment":118,"no-harvest":57,"unconfigured":169});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -232,7 +232,28 @@ for(const [id,pattern] of verifiedGear){
 for(const [id,pattern] of [["merrow",/魚叉/],["fire-giant",/火焰劍.*投擲鎚/]]){
  const c=gmon(id+"|xmm");assert.equal(c.gearStatus,"none");assert.equal(c.sourceStatus,"unconfigured");assert.match(c.sourceNote,pattern);assert.match(c.sourceNote,/未列於裝備欄.*無法使用/);
 }
-assert.equal(gmon("commoner|xmm").gearStatus,"pending");assert.match(gmon("commoner|xmm").sourceNote,/裝備欄尚未核對/);
+const srdGear=[
+ ["assassin",260,/輕弩.*短劍.*鑲釘皮甲/],["berserker",263,/巨斧.*獸皮甲/],["commoner",275,/棍棒/],["cultist",278,/皮甲.*鐮刀/],["cultist-fanatic",278,/聖徽.*皮甲/],["druid",282,/鑲釘皮甲/],["ettin",284,/戰斧.*晨星/],["gladiator",289,/盾牌.*矛.*3.*鑲釘皮甲/],["knight",302,/巨劍.*重弩.*全身板甲/],["kobold-warrior",302,/匕首.*3/],["lich",304,/材料包/],["mage",305,/魔杖/],["archmage",305,/魔杖/],["noble",312,/胸甲.*刺劍/],["ogre",312,/巨棒.*標槍.*3/],["pirate",314,/匕首.*6.*皮甲/],["pirate-captain",314,/手槍.*刺劍/],["priest-acolyte",316,/鍊甲衫.*聖徽.*釘頭錘/],["priest",316,/鍊甲衫.*聖徽.*釘頭錘/],["spy",329,/手弩.*短劍.*盜賊工具/],["tough",332,/重弩.*皮甲.*釘頭錘/],["tough-boss",332,/鍊甲.*重弩.*戰錘/],["vampire-familiar",334,/匕首.*10/],["warrior-infantry",336,/鍊甲衫.*矛/],["warrior-veteran",337,/巨劍.*重弩.*板條甲/],["wight",341,/鑲釘皮甲/]];
+for(const [id,page,pattern] of srdGear){
+ const c=gmon(id+"|xmm");assert.equal(c.gearStatus,"verified",id+" missing actual SRD Gear");
+ assert.match(c.sourceNote,pattern,id);assert.equal(c.gearSourcePage,page);assert.equal(c.gearSourceUrl,"https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page="+page);
+}
+assert.equal(gm.creatures.filter(c=>c.gearStatus==="verified").length,46,"45 SRD Gear fields plus one additional public Basic Rules Gear field");
+assert.equal(gmon("goblin-warrior|xmm").gearSourcePage,290);
+assert.equal(gmon("merrow|xmm").gearSourcePage,308);assert.equal(gmon("fire-giant|xmm").gearSourcePage,285);
+assert.equal(gm.creatures.filter(c=>c.gearStatus==="none").length,289,"285 SRD plus four additional public Basic Rules stat blocks without Gear");
+assert.equal(gm.creatures.filter(c=>c.gearStatus==="pending").length,185,"unmatched source stays pending");
+assert.equal(gmon("worg|xmm").gearStatus,"none");assert(gmon("worg|xmm").gearSourcePage>0);
+assert.equal(gmon("will-o-wisp|xmm").gearStatus,"none");assert.equal(gmon("will-o-wisp|xmm").gearSourcePage,341);
+const publicGear=[["bullywug-bog-sage","BullywugBogSage","verified",/材料包/],["bullywug-warrior","BullywugWarrior","none",/公開原文未列裝備欄/],["carrion-crawler","CarrionCrawler","none",null],["nothic","Nothic","none",null],["slaad-tadpole","SlaadTadpole","none",null]];
+for(const [id,anchor,status,pattern] of publicGear){const c=gmon(id+"|xmm");assert.equal(c.gearStatus,status);assert.equal(c.gearSourcePage,null);assert.equal(c.gearSourceLabel,"5R 公開原文");assert.equal(c.gearSourceUrl,"https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks#"+anchor);if(pattern)assert.match(c.sourceNote,pattern);}
+assert.equal(gmon("beholder|xmm").gearStatus,"pending");assert.equal(gmon("beholder|xmm").gearSourceUrl,null);
+assert.equal(gmon("giant-fly|xdmg").gearStatus,"pending");
+assert.equal(gmon("giant-toad|xmm").gearStatus,"none");assert.equal(gmon("giant-toad|xmm").candidates.length,2,"official gear absence does not remove house material options");
+assert.equal(gmon("roper|xmm").gearStatus,"none");assert.match(gmon("roper|xmm").contextNote,/觸手.*再生/);
+assert.match(gmon("worg|xmm").sourceNote,/SRD.*未列裝備欄/);
+
+
 
 // Item-origin forms are distinct from naturally occurring creatures.
 const ebonyFly=gmon("giant-fly|xdmg");
@@ -276,7 +297,7 @@ for(const id of ["mud-mephit","smoke-mephit","steam-mephit","dust-mephit","ice-m
 }
 
 
-assert.equal(gmon("wight|xmm").sourceStatus,"unconfigured","monster innate magic attack isn't a guaranteed physical magic item");
+assert.equal(gmon("wight|xmm").sourceStatus,"equipment","only the explicit armor is recoverable");assert.equal(gmon("wight|xmm").candidates.length,0);assert.match(gmon("wight|xmm").contextNote,/死靈劍.*死靈弓.*不列於裝備欄/);
 
 assert(gmat("house.mat.spectral-essence").recipeIds.includes("house.recipe.spectral-oil"));
 assert(gmat("house.mat.fungal-spore").recipeIds.includes("house.recipe.sneezing-dust"));
@@ -545,6 +566,25 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('劍灣');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/劍灣.*海岸.*房規/);
   await gm.locator('[data-hpc-gm-kind="monster"]').click();
+  // One existing filter distinguishes official Gear coverage from house harvest status.
+  await cat.locator('#hpcSearch5R').fill('');
+  const gearFilter=gm.locator('[data-hpc-gm-monster-status]');
+  for(const [value,count] of [['gear-verified',46],['gear-none',289],['gear-pending',185]]){
+   await gearFilter.selectOption(value);assert.match(await gm.getByRole('status').innerText(),new RegExp('符合 '+count+' 項'));
+  }
+  await gearFilter.selectOption('gear-verified');
+  await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
+  await gearFilter.selectOption('gear-none');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),0);
+  await cat.locator('#hpcSearch5R').fill('Giant Toad');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="giant-toad|xmm"] [data-hpc-gm-material="house.mat.venom-gland"]').count(),1);
+  await gearFilter.selectOption('gear-pending');
+  await cat.locator('#hpcSearch5R').fill('Beholder');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="beholder|xmm"]').count(),1);
+  await gearFilter.selectOption('');
+  await cat.locator('#hpcSearch5R').fill('');
+
   await cat.locator('#hpcSearch5R').fill('冰魔');
   assert.match(await gm.locator('[data-hpc-gm-monster="ice-devil|xmm"]').innerText(),/九層地獄.*消失/);
   await cat.locator('#hpcSearch5R').fill('Modron Monodrone');
@@ -568,6 +608,17 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('Hobgoblin Warrior');
   const hob=gm.locator('[data-hpc-gm-monster="hobgoblin-warrior|xmm"]');
   assert.match(await hob.innerText(),/官方裝備欄.*半身板甲.*長弓.*長劍.*盾牌.*不繼承怪物特殊效果/);
+  assert.equal(await hob.locator('[data-hpc-gm-gear-source]').getAttribute('href'),'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=298');
+  await cat.locator('#hpcSearch5R').fill('Wight');
+  const wight=gm.locator('[data-hpc-gm-monster="wight|xmm"]');
+  assert.match(await wight.innerText(),/死靈劍.*死靈弓.*不列於裝備欄/);
+  assert.match(await wight.innerText(),/官方裝備欄.*鑲釘皮甲/);
+  assert.equal(await wight.locator('[data-hpc-gm-gear-source]').getAttribute('href'),'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=341');
+  await cat.locator('#hpcSearch5R').fill('Lich');
+  const lich=gm.locator('[data-hpc-gm-monster="lich|xmm"]');
+  assert.match(await lich.innerText(),/官方裝備欄.*材料包/);
+  assert.equal(await lich.locator('[data-hpc-gm-gear-source]').getAttribute('href'),'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=304');
+
   await cat.locator('#hpcSearch5R').fill('Merrow');
   assert.match(await gm.locator('[data-hpc-gm-monster="merrow|xmm"]').innerText(),/魚叉未列於裝備欄.*無法使用/);
   await cat.locator('#hpcSearch5R').fill('Fire Giant');
@@ -576,6 +627,9 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await gm.locator('[data-hpc-gm-monster="hobgoblin-warrior|xmm"]').count() || await gm.locator('[data-hpc-gm-monster="hobgoblin-captain|xmm"]').count(),"verified Gear searchable by equipment name");
   await cat.locator('#hpcSearch5R').fill('Giant Toad');
   const toad=gm.locator('[data-hpc-gm-monster="giant-toad|xmm"]');
+  assert.match(await gm.locator('[data-hpc-gm-gear-summary]').innerText(),/46 有裝備.*289 未列.*185 待核/);
+  assert.match(await toad.locator('[data-hpc-gm-gear-source]').innerText(),/未列裝備/);
+
   assert.match(await toad.innerText(),/毒素.*胃酸.*不保證/);
   assert.equal(await toad.locator('[data-hpc-gm-material="house.mat.venom-gland"]').count(),1);
   assert.equal(await toad.locator('[data-hpc-gm-material="house.mat.acid-residue"]').count(),1);
@@ -587,6 +641,15 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const rust=gm.locator('[data-hpc-gm-monster="rust-monster|xmm"]');
   assert.match(await rust.innerText(),/鏽蝕.*不是酸蝕.*不可/);
   assert.equal(await rust.locator('[data-hpc-gm-material]').count(),0);
+  await cat.locator('#hpcSearch5R').fill('Worg');
+  const worg=gm.locator('[data-hpc-gm-monster="worg|xmm"]');
+  assert.match(await worg.innerText(),/SRD 未列裝備欄/);
+  assert.equal(await worg.locator('[data-hpc-gm-gear-source]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Nothic');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="nothic|xmm"] [data-hpc-gm-gear-source]').getAttribute('href'),'https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks#Nothic');
+  assert.match(await gm.locator('[data-hpc-gm-monster="nothic|xmm"] [data-hpc-gm-gear-source]').innerText(),/5R 公開原文.*未列裝備/);
+  await cat.locator('#hpcSearch5R').fill('Beholder');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="beholder|xmm"] [data-hpc-gm-gear-source]').count(),0);
   await cat.locator('#hpcSearch5R').fill('梟熊');
   const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
   assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
