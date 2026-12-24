@@ -27,6 +27,14 @@ function openNative(id:string){
   if(typeof load!=="function")throw Error("NATIVE_CREATOR_NOT_READY");
   load(id);
 }
+function resetNative(){
+  // Used after the currently open character is deleted from the merged
+  // roster: resetState assigns a fresh id, so the deleted character can
+  // never be re-saved under its old id by the native autosave.
+  const w=window as Window&{resetState?:()=>void;refreshAll?:()=>void};
+  if(typeof w.resetState==="function")w.resetState();
+  if(typeof w.refreshAll==="function")w.refreshAll();
+}
 function SiteConnected({native}:{native:HTMLElement|null}){
   const auth=useConvexAuth();
   const {signOut}=useAuthActions();
@@ -55,13 +63,13 @@ function SiteConnected({native}:{native:HTMLElement|null}){
       </button>
       <dialog ref={syncDialog} className="site-account-dialog site-cloud-sync-dialog" aria-label="雲端角色同步" onClose={()=>syncTrigger.current?.focus()}>
         <div className="site-account-heading"><strong>雲端角色同步</strong><button type="button" aria-label="關閉同步視窗" onClick={()=>syncDialog.current?.close()}>×</button></div>
-        {auth.isAuthenticated&&<CreatorCloudSyncEntry rows={rows??[]} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} onSyncStatus={setSyncStatus} refreshVersion={syncOpenVersion}/>}
+        {auth.isAuthenticated&&<CreatorCloudSyncEntry rows={rows??[]} openNative={openNative} prepareNative={prepareNative} snapshotNative={snapshotNative} resetNative={resetNative} onSyncStatus={setSyncStatus} refreshVersion={syncOpenVersion}/>}
       </dialog>
     </>}
     <button ref={trigger} className="site-account-trigger" type="button" disabled={auth.isLoading} onClick={()=>dialog.current?.showModal()}>{auth.isLoading?"確認帳號…":auth.isAuthenticated?"我的帳號":"登入／註冊"}</button>
     <dialog ref={dialog} className="site-account-dialog" aria-label="冒險者帳號" onClose={()=>trigger.current?.focus()}>
       <div className="site-account-heading"><strong>冒險者帳號</strong><button type="button" aria-label="關閉帳號視窗" onClick={()=>dialog.current?.close()}>×</button></div>
-      {auth.isAuthenticated?<><p role="status">已登入 · 可使用雲端角色庫</p><SiteAccountLinks/><button type="button" onClick={logout}>登出</button></>:<AuthPanel redirectTo={redirect} onContinueGuest={()=>dialog.current?.close()}/>}
+      {auth.isAuthenticated?<><p role="status">已登入 · 角色會自動同步至雲端</p><SiteAccountLinks/><button type="button" onClick={logout}>登出</button></>:<AuthPanel redirectTo={redirect} onContinueGuest={()=>dialog.current?.close()}/>}
     </dialog>
   </>;
 }

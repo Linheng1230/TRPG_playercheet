@@ -4,6 +4,7 @@ import {useSignInWithUsernamePassword,useSignUpWithUsernamePassword} from "@conv
 import {authFailureMessage,PASSWORD_MAX_LENGTH,SIGNIN_PASSWORD_MIN_LENGTH,SIGNUP_PASSWORD_MIN_LENGTH} from "./auth-feedback";
 import {shouldAutoMergeAfterAuth} from "./signup-local-merge";
 import {GoogleAuthOption} from "./google-auth-option";
+import {InAppBrowserGuide} from "./in-app-browser-guide";
 import {syncEnabled} from "./cloud-client";
 import "./auth-journey.css";
 export function AuthPanel({onSignupAutoMerge,siteRoot='./',redirectTo,onContinueGuest}:{onSignupAutoMerge?:()=>void;siteRoot?:string;redirectTo:()=>string;onContinueGuest?:()=>void}) {
@@ -33,7 +34,7 @@ export function AuthPanel({onSignupAutoMerge,siteRoot='./',redirectTo,onContinue
   };
   return <section className="panel auth-panel journey-auth-panel" aria-labelledby="authJourneyTitle">
     <div className="journey-auth-heading"><img src={siteRoot+"assets/art/watercolor-academy/web/icons/vault.webp"} alt="" aria-hidden="true"/><div><h2 id="authJourneyTitle">{mode==="signin"?"登入並接續角色":"建立玩家帳號"}</h2><p>同一帳號、同一份角色；換手機或電腦不用搬存檔。</p></div></div>
-    {syncEnabled&&<GoogleAuthOption redirectTo={redirectTo}/>}
+    {syncEnabled&&<><InAppBrowserGuide/><GoogleAuthOption redirectTo={redirectTo}/></>}
     <button className="journey-legacy-toggle text-link" type="button" aria-expanded={showLegacy} disabled={pending} onClick={()=>{setShowLegacy(v=>!v);setMessage("");}}>
       {showLegacy?"收起舊帳密登入":"我以前使用帳號密碼登入"}
     </button>

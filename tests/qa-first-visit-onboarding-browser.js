@@ -153,7 +153,7 @@ async function delayedGuide(browser,url){
     await page.locator("#rosterModal.open").waitFor({state:"visible"});
     assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0);
     assert(await page.locator("#actImport").isVisible());
-    assert(await page.locator("#actCloudVault").isVisible());
+    assert(await page.locator("#actExportAll").isVisible());
     assert.equal(await page.evaluate(()=>!!S.cls),false);
     assert.deepEqual(await page.evaluate(()=>window.__modalTrace.filter(x=>x.id==="rulesetModal"&&x.open)),[],"ruleset must never open for roster");
    }else if(mode==="academy"||mode==="reference"){

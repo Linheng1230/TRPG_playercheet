@@ -290,6 +290,9 @@ const GROUPS = {
     "qa-feat-doublecheck.js",
     "qa-feat-reference-import-2014.js",
     "qa-feature-content-critical.js",
+    // 2026-12-24 webview 登入引導（真人玩家 LINE 登入被中斷事件）：自帶暫時
+    // 伺服器、不依賴 18766；本機 CI=1 實跑全綠後納入。
+    "qa-webview-login-guide-browser.cjs",
   ],
 };
 

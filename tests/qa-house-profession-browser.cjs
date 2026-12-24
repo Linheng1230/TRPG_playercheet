@@ -178,6 +178,7 @@ for(const id of ["lemure","spirit-naga","guardian-naga","revenant","mummy-lord",
 for(const id of ["empyrean","empyrean-iota"])assert.equal(gmon(id+"|xmm").typeLabel,"天界生物／邪魔（依個體而定）");
 // Named setting presets derive only the already-existing house terrain material IDs.
 const locations=gm.locationTemplates;
+const gmCombinedForestMountainCount=new Set(gm.regionGroups.filter(g=>["forest","mountain"].includes(g.id)).flatMap(g=>g.materialIds)).size;
 const phandelverLocations=[
  ["place-neverwinter","Neverwinter",["settlement","coast"]],
  ["place-neverwinter-wood","Neverwinter Wood",["forest"]],
@@ -561,6 +562,29 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await gm.locator('[data-hpc-gm-region]').selectOption('coast');await cat.locator('#hpcSearch5R').fill('鹽晶');
   assert.match(await gm.locator('[data-hpc-gm-material="house.mat.saltcrystal"]').innerText(),/海岸鹽田/);
   await cat.locator('#hpcSearch5R').fill('');
+  assert.equal(await gm.locator('[data-hpc-gm-region] option[value="custom"]').count(),1,"arbitrary scene needs a terrain combination");
+  await gm.locator('[data-hpc-gm-region]').selectOption('custom');
+  assert.equal(await gm.locator('[data-hpc-gm-terrain]').count(),16);
+  assert.match(await gm.getByRole('status').innerText(),/符合 0 項/);
+  await gm.locator('[data-hpc-gm-terrain="forest"]').click();
+  await gm.locator('[data-hpc-gm-terrain="mountain"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-terrain="forest"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await gm.locator('[data-hpc-gm-terrain="mountain"]').getAttribute("aria-pressed"),"true");
+  assert.match(await gm.locator('[data-hpc-gm-custom-note]').innerText(),/森林.*山脈.*房規/);
+  const combinedCount=gmCombinedForestMountainCount;
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+combinedCount+' 項');
+  await cat.locator('#hpcSearch5R').fill('月光苔');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('鐵礦石');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.iron-ore"]').count(),1);
+  await gm.locator('[data-hpc-gm-terrain="mountain"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.iron-ore"]').count(),0);
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-terrain="forest"]').click();
+  assert.match(await gm.getByRole('status').innerText(),/符合 0 項/);
+  const terrainLayout=await gm.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+  assert(terrainLayout.scroll<=terrainLayout.width+2,'custom terrain filters must not overflow');
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
   await gm.locator('[data-hpc-gm-region]').selectOption('place-calimshan');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Calimshan.*沙漠.*海岸.*房規/);
   assert.match(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),/^https:\/\/www\.dndbeyond\.com\/posts\/2079/);
@@ -762,6 +786,29 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await gm.locator('[data-hpc-gm-kind="material"]').click();await gm.locator('[data-hpc-gm-source]').selectOption('official');
   await cat.locator('#hpcSearch5R').fill('防護戒指原料');
   assert.match(await gm.locator('[data-hpc-gm-material]').first().innerText(),/官方未指定固定地區或怪物/);
+  assert.equal(await gm.locator('[data-hpc-gm-source-monster]').count(),0,'official abstract raw materials never invent creature sources');
+  await gm.locator('[data-hpc-gm-source]').selectOption('trial');
+  await cat.locator('#hpcSearch5R').fill('Giant Toad');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.venom-gland"]').count(),1,'reverse search uses actual linked bilingual monster names');
+  assert.equal(await gm.locator('[data-hpc-gm-material="house.mat.acid-residue"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('巨蛛絲');
+  const silkReverse=gm.locator('[data-hpc-gm-material="house.mat.spider-silk"]');
+  assert.equal(await silkReverse.count(),1);
+  assert.match(await silkReverse.innerText(),/房規.*DM/);
+  assert.equal(await silkReverse.locator('[data-hpc-gm-source-monster="drider|xmm"]').count(),1);
+  assert.equal(await silkReverse.locator('[data-hpc-gm-source-monster="giant-spider|xmm"]').count(),1);
+  assert.match(await silkReverse.locator('[data-hpc-gm-source-monster="drider|xmm"]').innerText(),/巢穴/);
+  await silkReverse.locator('[data-hpc-gm-source-monster="drider|xmm"]').click();
+  assert.equal(await gm.locator('[data-hpc-gm-monster]').count(),1);
+  assert.equal(await gm.locator('[data-hpc-gm-monster="drider|xmm"]').count(),1);
+  assert.match(await gm.locator('[data-hpc-gm-monster="drider|xmm"]').innerText(),/自然巢穴|天然/);
+  await gm.locator('[data-hpc-gm-kind="material"]').click();
+  await gm.locator('[data-hpc-gm-kind="monster"]').click();
+  assert(await gm.locator('[data-hpc-gm-monster]').count()>1,'tab switch removes exact creature focus');
+  await gm.locator('[data-hpc-gm-kind="material"]').click();
+  await gm.locator('[data-hpc-gm-source]').selectOption('official');
+  await cat.locator('#hpcSearch5R').fill('防護戒指原料');
+
   assert.equal(await gm.locator('[data-hpc-craft],[data-hpc-add],[data-hpc-track],[data-hpc-work]').count(),0,'GM reference never exposes player mutation controls');
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
 

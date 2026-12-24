@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boundOwner, clearVerifiedLocalCopies, createAutosaveDebounceGate,
-  drainPendingSyncQueue, forceOverwriteCloudFromLocal, forceReplaceLocalWithCloud,
+  deleteCloudCharacter, drainPendingSyncQueue, forceOverwriteCloudFromLocal, forceReplaceLocalWithCloud,
   importLocalCharactersToCloud, listPendingSyncCharacters, readNativeCloudSave,
   syncNativeSave, type CloudApi, type CloudRecord,
 } from "./creator-cloud-sync";
@@ -9,6 +9,7 @@ import {
   characterStorageKey, importCloudSaveToLocal, readLocalCharacters, readLocalRaw,
   ROSTER_KEY, type RosterStorage,
 } from "./local-roster";
+import { LEGACY_CURRENT_CHARACTER_KEY } from "./vault-actions";
 
 const rawFor = (id: string, hp = 21, ts = 1) =>
   JSON.stringify({ v: 10, ruleset: "2024", id, meta: { name: "合成角色" + id }, play: { hp }, ts });
@@ -46,6 +47,12 @@ function backendMulti() {
       const next = { ...existing, originalJson: args.originalJson, revision: existing.revision + 1 };
       rows.set(existing._id, next);
       return { id: existing._id, revision: next.revision };
+    },
+    remove: async (id, expectedRevision) => {
+      const r = rows.get(id);
+      if (!r) throw Error("MISSING");
+      if (r.revision !== expectedRevision) throw Error("REVISION_CONFLICT");
+      rows.delete(id);
     },
   };
   return { api, rows };
@@ -169,23 +176,41 @@ describe("one-time import and verified local clear (Batch B step 4)", () => {
     await readNativeCloudSave(s, server.api, "ownerA", "row1", current);
     expect(readLocalRaw(s, "cImpA")).toBe(rawFor("cImpA", 20));
   });
+  it("imports a House v12 character with readback verification and clears it like any other", async () => {
+    const s = storage(), server = backendMulti();
+    const houseRaw = JSON.stringify({
+      ...JSON.parse(rawFor("cImpHouse", 10)), v: 12,
+      houseP0: { profile: "house-2024-v0.48", hp: { "2": { roll: 5, accepted: 5 } }, compensation: {} },
+    });
+    seed(s, houseRaw);
+    const { results, allOk } = await importLocalCharactersToCloud(
+      s, server.api, "ownerA", ["cImpHouse"], current);
+    expect(allOk).toBe(true);
+    expect(results[0].status).toBe("imported");
+    expect([...server.rows.values()][0].originalJson).toBe(houseRaw);
+    expect(JSON.parse([...server.rows.values()][0].originalJson).houseP0.hp).toEqual({ "2": { roll: 5, accepted: 5 } });
+    clearVerifiedLocalCopies(s, ["cImpHouse"]);
+    expect(s.getItem(characterStorageKey("cImpHouse"))).toBeNull();
+    await readNativeCloudSave(s, server.api, "ownerA", "row1", current);
+    expect(readLocalRaw(s, "cImpHouse")).toBe(houseRaw);
+  });
   it("a failed character blocks the clear and is reported, others stay imported", async () => {
     const s = storage(), server = backendMulti();
-    const houseRaw = JSON.stringify({ ...JSON.parse(rawFor("cImpH", 10)), v: 12, houseP0: { profile: "house-2024-v0.48", hp: {} } });
+    const badRaw = JSON.stringify({ ...JSON.parse(rawFor("cImpH", 10)), v: 13 });
     seed(s, rawFor("cImpA", 20));
-    // Seed the ineligible save directly; the roster adapter would refuse it.
-    s.setItem(characterStorageKey("cImpH"), houseRaw);
+    // Seed the unsupported save directly; the roster adapter would refuse it.
+    s.setItem(characterStorageKey("cImpH"), badRaw);
     const roster = JSON.parse(s.getItem(ROSTER_KEY)!);
-    roster.push({ id: "cImpH", name: "房規角色", ruleset: "2024", cls: null, sub: null, level: 1, ts: 1, thumb: "" });
+    roster.push({ id: "cImpH", name: "不支援存檔", ruleset: "2024", cls: null, sub: null, level: 1, ts: 1, thumb: "" });
     s.setItem(ROSTER_KEY, JSON.stringify(roster));
     const { results, allOk } = await importLocalCharactersToCloud(
       s, server.api, "ownerA", ["cImpA", "cImpH"], current);
     expect(allOk).toBe(false);
     expect(results[0].status).toBe("imported");
     expect(results[1].status).toBe("failed");
-    expect(results[1].error).toContain("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+    expect(results[1].error).toContain("UNSUPPORTED_SAVE_VERSION");
     // No clear happened: the failed save is untouched, the imported one is bound.
-    expect(s.getItem(characterStorageKey("cImpH"))).toBe(houseRaw);
+    expect(s.getItem(characterStorageKey("cImpH"))).toBe(badRaw);
     expect(boundOwner(s, "cImpA")).toBe("ownerA");
   });
   it("clearing is all-or-nothing when roster persistence fails once", async () => {
@@ -214,5 +239,47 @@ describe("one-time import and verified local clear (Batch B step 4)", () => {
     expect(again.allOk).toBe(true);
     expect(again.results[0].status).toBe("already-synced");
     expect([...server.rows.values()][0].revision).toBe(1);
+  });
+});
+
+describe("unified delete removes cloud row and local cache together (merged library)", () => {
+  it("deletes the cloud row, local payload, binding and roster entry; nothing can sync back", async () => {
+    const s = storage(), server = backendMulti();
+    seed(s, rawFor("cDelA", 20), rawFor("cDelB", 22));
+    await importLocalCharactersToCloud(s, server.api, "ownerA", ["cDelA", "cDelB"], current);
+    s.setItem(LEGACY_CURRENT_CHARACTER_KEY, "cDelA");
+    const rowA = [...server.rows.values()].find(r => r.characterId === "cDelA")!;
+    await deleteCloudCharacter(s, server.api, "ownerA", rowA._id, "cDelA", current);
+    // Cloud row gone; the other character is untouched on both sides.
+    expect([...server.rows.values()].map(r => r.characterId)).toEqual(["cDelB"]);
+    expect(s.getItem(characterStorageKey("cDelA"))).toBeNull();
+    expect(s.getItem("dnd5r:convex-sync:cDelA")).toBeNull();
+    expect(boundOwner(s, "cDelA")).toBeNull();
+    expect(JSON.parse(s.getItem(ROSTER_KEY)!).map((r: any) => r.id)).toEqual(["cDelB"]);
+    expect(s.getItem(LEGACY_CURRENT_CHARACTER_KEY)).toBeNull();
+    // No pending queue entry and no binding remain, so no later tick can
+    // re-upload the deleted character from this device.
+    expect(await listPendingSyncCharacters(s, "ownerA")).toEqual([]);
+    expect(readLocalCharacters(s).map(c => c.id)).toEqual(["cDelB"]);
+  });
+  it("a stale record id refuses to delete anything", async () => {
+    const s = storage(), server = backendMulti();
+    seed(s, rawFor("cDelA", 20));
+    await importLocalCharactersToCloud(s, server.api, "ownerA", ["cDelA"], current);
+    await expect(deleteCloudCharacter(s, server.api, "ownerA", "rowMissing", "cDelA", current))
+      .rejects.toThrow("CLOUD_RECORD_NOT_FOUND");
+    expect([...server.rows.values()].length).toBe(1);
+    expect(s.getItem(characterStorageKey("cDelA"))).not.toBeNull();
+    expect(boundOwner(s, "cDelA")).toBe("ownerA");
+  });
+  it("deleting a character bound to another account is refused before any cloud call", async () => {
+    const s = storage(), server = backendMulti();
+    seed(s, rawFor("cDelA", 20));
+    await importLocalCharactersToCloud(s, server.api, "ownerA", ["cDelA"], current);
+    const rowA = [...server.rows.values()][0];
+    await expect(deleteCloudCharacter(s, server.api, "ownerB", rowA._id, "cDelA", current))
+      .rejects.toThrow("LOCAL_ACCOUNT_MISMATCH");
+    expect([...server.rows.values()].length).toBe(1);
+    expect(s.getItem(characterStorageKey("cDelA"))).not.toBeNull();
   });
 });

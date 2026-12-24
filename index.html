@@ -762,6 +762,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .roster-row button:hover{border-color:var(--gold);color:var(--gold);background:#f8f3e2}
 .roster-row button.danger:hover{border-color:var(--danger);color:var(--danger)}
 .roster-row .cur-tag{font-size:10.5px;color:var(--gold);border:1px solid var(--gold);padding:1px 8px;font-family:var(--sans);letter-spacing:.08em}
+.roster-row .local-tag{color:var(--muted);border-color:var(--line-soft)}
+#rosterCloudBar{font-size:12.5px;color:var(--muted);line-height:1.7;margin:2px 0 10px}
+#rosterCloudBar:empty{display:none}
+#rosterCloudBar button{background:transparent;border:1px solid var(--line-soft);color:var(--text);padding:3px 12px;font-size:12.5px;margin-left:8px}
+#rosterCloudBar button:hover{border-color:var(--gold);color:var(--gold)}
 .modal-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:3px double var(--line)}
 .modal-acts button{padding:9px 18px;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--text);letter-spacing:.05em}
 .modal-acts button:hover{border-color:var(--gold);color:var(--gold)}
@@ -1611,14 +1616,13 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
   <div class="modal">
     <button class="close-x" id="closeRoster" aria-label="關閉">×</button>
     <h3>角色庫</h3>
-    <div class="mhint">角色自動儲存在這台裝置的瀏覽器裡。換裝置時用「匯出全部」生成備份檔案，在另一臺裝置上匯入即可。</div>
+    <div class="mhint">角色會自動儲存。登入後以雲端為準自動同步，在其他裝置登入同一帳號就能接著編輯；未登入時只保存在這台裝置。「匯出全部」可產生整庫備份檔，作為緊急備份。</div>
     <div id="storeWarn"></div>
+    <div id="rosterCloudBar"></div>
     <div class="roster-list" id="rosterList"></div>
     <div class="modal-acts">
       <button class="primary" id="actNew">新建角色</button>
-      <button id="actSaveNow">立即儲存目前角色</button>
       <button id="actExportAll">匯出全部（備份）</button>
-      <button type="button" id="actCloudVault" onclick="location.href='./cloud-vault/'">雲端角色庫（免費帳號）</button>
       <button id="actImport">匯入存檔檔案</button>
     </div>
     <input type="file" id="fileInput" accept="application/json,.json" style="display:none">
@@ -1671,10 +1675,11 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
   <!-- 第 3 步:屬性 -->
   <section class="step-panel" data-step="2">
     <h2 class="step-title">三、確定屬性值</h2>
-    <p class="step-hint">先用下列三種官方方式之一(或與 DM 商定的自訂數值)產生六項屬性,再套用背景提供的屬性值提升(+2/+1 或 +1/+1/+1,只能加給背景列出的三項屬性,任何屬性不得超過 20)。</p>
+    <p class="step-hint">屬性產生方式是選一種:標準陣列、購點法(27 點)、投骰法(4d6 取 3)三種官方方式擇一,或選「自訂」自行填入數值(例如與 DM 商定的結果)。先選好一種方式產生六項屬性,再套用背景提供的屬性值提升(+2/+1 或 +1/+1/+1,只能加給背景列出的三項屬性,任何屬性不得超過 20)。</p>
     <p class="ability-mod-guide"><strong>檢定時主要看「調整值」，不是屬性分數。</strong> <span class="examples">8～9＝−1、10～11＝+0、12～13＝+1、14～15＝+2、16～17＝+3。</span> 屬性每跨過一個偶數門檻，調整值才增加 1；檢定與豁免通常使用調整值，熟練時另加熟練加值。</p>
     <div class="pb-info" id="houseP0Mode" hidden><strong>2024 房規（選用）</strong> <button type="button" id="enableHouseP0">啟用本角色房規</button> <span id="houseP0ModeNote"></span></div>
     <section class="pb-info" id="houseProfessionChooser" hidden aria-label="生活技能"></section>
+    <h3 class="group-title">屬性產生方式(擇一)</h3>
      <div class="method-tabs" id="methodTabs">
       <button data-m="array" class="active">標準陣列</button>
       <button data-m="point">購點法(27 點)</button>
@@ -7121,8 +7126,8 @@ function syncRulesetUI(){
    :"2024 規則中，角色起源 = 背景 + 物種。背景提供屬性值提升、起源專長、技能與工具；物種提供體型、速度與物種特性。";
  document.querySelector('[data-step="1"] h3.group-title:nth-of-type(2)').textContent=is14?"種族":"物種";
  document.querySelector('[data-step="2"] .step-hint').textContent=is14
-   ?"使用標準陣列、27 點購點、投骰或自訂數值，再套用種族提供的屬性加值。"
-   :"使用標準陣列、27 點購點、投骰或自訂數值，再套用背景提供的屬性值提升。";
+   ?"屬性產生方式是選一種：標準陣列、購點法（27 點）、投骰法（4d6 取 3）三種方式擇一，或選「自訂」自行填入數值。先選好一種方式產生六項屬性，再套用種族提供的屬性加值。"
+   :"屬性產生方式是選一種：標準陣列、購點法（27 點）、投骰法（4d6 取 3）三種方式擇一，或選「自訂」自行填入數值。先選好一種方式產生六項屬性，再套用背景提供的屬性值提升。";
  document.querySelector('[data-step="5"] .step-hint').textContent=is14
    ?"依 2014《玩家手冊》的各職業進程提升等級；子職業取得等級、屬性值提升、職業特性與生命值都依各職業原始規則計算。"
    :"依據 2024 版規則推進等級：全部職業均在 3 級選擇子職業；在指定等級獲得屬性值提升或專長，19 級獲得史詩恩賜。";
@@ -11707,6 +11712,9 @@ function deleteChar(id){
  const e=getRoster().find(x=>x.id===id);
  if(!confirm(`確定刪除「${e?e.name:"該角色"}」嗎?此操作無法撤銷。`))return;
  try{localStorage.removeItem(SK.char(id))}catch(e){}
+ // Drop any cloud-sync binding for this id so a stale binding can never
+ // re-upload a character the player deliberately deleted locally.
+ try{localStorage.removeItem("dnd5r:convex-sync:"+id)}catch(e){}
  setRoster(getRoster().filter(x=>x.id!==id));
  if(S.id===id)S.id=null;
  renderRoster();toast("已刪除");
@@ -11908,7 +11916,14 @@ function renderRoster(){
  }else warnEl.innerHTML="";
  const list=$("rosterList");
  const r=getRoster().sort((a,b)=>b.ts-a.ts);
- if(!r.length){list.innerHTML=`<div style="color:var(--muted);font-size:13px;padding:14px 2px">還沒有儲存過角色。編輯角色時會自動儲存,也可以點下方「立即儲存目前角色」。</div>`;return}
+ const bridge=window.__dnd5rCloudRosterBridge||null;
+ const snap=bridge?bridge.getSnapshot():null;
+ const cloudMap=new Map();
+ if(snap)snap.rows.forEach(row=>cloudMap.set(row.characterId,row));
+ renderRosterCloudBar(snap);
+ const localIds=new Set(r.map(e=>e.id));
+ const cloudOnly=snap?snap.rows.filter(row=>!localIds.has(row.characterId)):[];
+ if(!r.length&&!cloudOnly.length){list.innerHTML=`<div style="color:var(--muted);font-size:13px;padding:14px 2px">還沒有儲存過角色。編輯角色時會自動儲存到這台裝置；登入後也會自動同步到雲端。</div>`;return}
  list.innerHTML=r.map(e=>{
    const d=new Date(e.ts);
    const when=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
@@ -11925,26 +11940,84 @@ function renderRoster(){
    const savedClass=savedDlc==="wow-2026"?wowClassLabel5R(rawSave?.wowClassId):"";
    const savedSpec=savedDlc==="wow-2026"?wowSpecLabel5R(rawSave?.wowSpecializationId):"";
    const safeDetail=rosterHtmlText([savedClass||e.cls||"未選職業",savedSpec||e.sub,e.level+" 級"].filter(Boolean).join(" · "));
+   const cloudRow=cloudMap.get(e.id)||null;
+   const importable=!!(snap&&snap.authenticated&&!cloudRow&&snap.importCandidateIds.includes(e.id));
+   const syncTag=snap&&snap.authenticated?(cloudRow?' <span class="cur-tag">雲端</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・未同步</span>'):"";
    return `<div class="roster-row${e.id===S.id?" cur":""}">
      ${e.thumb?`<img class="rthumb" src="${safeThumb}" alt="">`:""}
-     <div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}
+     <div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}${syncTag}
        <small>${editionLabel} · ${safeDetail} · ${when}</small></div>
      <div class="racts">
        <button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>
        <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
        <button data-exp="${safeId}">匯出</button>
+       ${importable?`<button data-import="${safeId}">匯入雲端</button>`:""}
        <button class="danger" data-del="${safeId}">刪除</button>
+     </div></div>`;
+ }).join("")+cloudOnly.map(row=>{
+   const d=new Date(row.updatedAt||Date.now());
+   const when=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+   const safeName=rosterHtmlText(row.displayName||"雲端角色"),safeRec=rosterHtmlText(row.recordId);
+   return `<div class="roster-row cloud-row">
+     <div class="rname">${safeName} <span class="cur-tag">雲端</span>
+       <small>雲端角色 · 版本 ${row.revision} · ${when}</small></div>
+     <div class="racts">
+       <button data-cloud-open="${safeRec}">開啟</button>
+       <button data-cloud-dl="${safeRec}">下載備份</button>
+       <button class="danger" data-cloud-del="${safeRec}">刪除</button>
      </div></div>`;
  }).join("");
  list.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>loadChar(b.dataset.load));
  list.querySelectorAll("[data-dup]").forEach(b=>b.onclick=()=>dupChar(b.dataset.dup));
- list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteChar(b.dataset.del));
+ list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+   const cloudRow=cloudMap.get(b.dataset.del);
+   if(snap&&snap.authenticated&&cloudRow)deleteCloudRow(cloudRow.recordId);
+   else deleteChar(b.dataset.del);
+ });
+ list.querySelectorAll("[data-import]").forEach(b=>b.onclick=async()=>{
+   if(!bridge)return;b.disabled=true;
+   const res=await bridge.importOne(b.dataset.import);
+   if(res&&res.ok){toast("已匯入雲端");renderRoster();}
+   else{toast((res&&res.message)||"匯入失敗");b.disabled=false;}
+ });
+ list.querySelectorAll("[data-cloud-open]").forEach(b=>b.onclick=async()=>{
+   if(!bridge)return;b.disabled=true;
+   const res=await bridge.openCloud(b.dataset.cloudOpen);
+   if(!(res&&res.ok)){toast((res&&res.message)||"開啟失敗");b.disabled=false;}
+ });
+ list.querySelectorAll("[data-cloud-dl]").forEach(b=>b.onclick=async()=>{
+   if(!bridge)return;
+   const res=await bridge.downloadCloud(b.dataset.cloudDl);
+   if(!(res&&res.ok))toast((res&&res.message)||"下載失敗");
+ });
+ list.querySelectorAll("[data-cloud-del]").forEach(b=>b.onclick=()=>deleteCloudRow(b.dataset.cloudDel));
  list.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{
    try{const o=JSON.parse(localStorage.getItem(SK.char(b.dataset.exp)));
      downloadBlob(o,`${(o.meta&&o.meta.name)||"角色"}-${o.ruleset==="2014"?"5E2014":"5R2024"}存檔.json`);toast("已匯出")}catch(e){toast("匯出失敗")}
  });
 }
-function openRoster(){renderRoster();$("rosterModal").classList.add("open")}
+function renderRosterCloudBar(snap){
+ const bar=$("rosterCloudBar");if(!bar)return;
+ if(!snap){bar.innerHTML="";return}
+ if(!snap.authenticated){
+   bar.innerHTML=`尚未登入：目前顯示這台裝置的角色，只存在這台裝置。登入後會自動同步到雲端，換裝置也能開啟。<button type="button" id="rosterLoginBtn">登入／註冊</button>`;
+   const btn=$("rosterLoginBtn");
+   if(btn)btn.onclick=()=>{const t=document.querySelector("#site-account-root .site-account-trigger, #site-account-root a");if(t)t.click();};
+   return;
+ }
+ bar.textContent="已登入：角色以雲端為準自動同步"+(snap.importCandidateIds.length?`；有 ${snap.importCandidateIds.length} 位本機角色尚未上雲端，可在下方逐位按「匯入雲端」。`:"。");
+}
+function deleteCloudRow(recordId){
+ const bridge=window.__dnd5rCloudRosterBridge;if(!bridge)return;
+ const row=bridge.getSnapshot().rows.find(x=>x.recordId===recordId);if(!row)return;
+ let hasLocal=false;try{hasLocal=!!localStorage.getItem(SK.char(row.characterId))}catch(e){}
+ if(!confirm(`確定刪除「${row.displayName||"雲端角色"}」嗎？${hasLocal?"會同時刪除雲端與這台裝置的副本":"會刪除雲端上的這位角色"}，此操作無法撤銷。`))return;
+ bridge.deleteCloud(recordId).then(res=>{
+   if(res&&res.ok){toast("已刪除");renderRoster();}
+   else toast((res&&res.message)||"刪除失敗");
+ });
+}
+function openRoster(){const b=window.__dnd5rCloudRosterBridge;if(b&&b.refresh)b.refresh();renderRoster();$("rosterModal").classList.add("open")}
 function closeRoster(){$("rosterModal").classList.remove("open")}
 let toastT=null;
 function toast(msg){
@@ -12703,6 +12776,7 @@ function renderCraftCatalog5R(host){
  const root=host.querySelector("#houseProfessionCatalog5R"),search=root.querySelector("#hpcSearch5R"),prof=root.querySelector("#hpcProfession5R"),source=root.querySelector("#hpcSource5R"),materialTier=root.querySelector("#hpcMaterialTier5R"),readyOnly=root.querySelector("#hpcReadyOnly5R"),tierHost=root.querySelector("#hpcTiers5R"),results=root.querySelector("#hpcResults5R");
  let view="recipes",tier="initial",returnRecipe=null,pendingOfficialQ="";
  let gmKind="region",gmRegion="",gmProfession="",gmSource="all",gmMonsterStatus="",gmCreatureId="",gmPage=0,gmRef=null;
+ const gmTerrainIds=new Set();
  if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
  const canRecord=!!S.cls;
@@ -12807,6 +12881,17 @@ function renderCraftCatalog5R(host){
   if(!gmRef)gmRef=api.projectProfessionGMReference({ruleset:S.ruleset,profile:S.houseP0.profile,selection:S.houseP0.professionChoices,totalLevel:S.level,proficiencyBonus:pb(),creatures:window.ZIZI_5R_CREATURES||[],creatureZh:window.ZIZI_5R_CREATURES_ZH||{}});
   if(!gmRef.ok){results.innerHTML="<p>備團素材索引目前無法讀取。</p>";return}
   const ref=gmRef,rById=new Map(ref.recipes.map(r=>[r.id,r])),mById=new Map(ref.materials.map(m=>[m.id,m]));
+  // Reverse index derives from the same creature candidates shown by the
+  // monster tab; no independent source list, player data, or fixed drops.
+  const materialSources=new Map();
+  for(const c of ref.creatures)for(const candidate of c.candidates){
+   if(!materialSources.has(candidate.materialId))materialSources.set(candidate.materialId,new Map());
+   const sources=materialSources.get(candidate.materialId);
+   if(!sources.has(c.id))sources.set(c.id,{creature:c,kinds:new Set()});
+   sources.get(c.id).kinds.add(candidate.kind);
+  }
+  const sourcesFor=m=>[...(materialSources.get(m.id)?.values()||[])];
+
   const q=search.value.trim().toLowerCase(),matches=parts=>!q||parts.filter(Boolean).join(" ").toLowerCase().includes(q);
   const makeOpts=(rows,value)=>rows.map(([id,name])=>'<option value="'+esc(id)+'"'+(value===id?' selected':'')+'>'+esc(name)+'</option>').join("");
   const rlabel=r=>r.mode==="official"?"5R 官方":"房規（DM 裁定）";
@@ -12815,25 +12900,32 @@ function renderCraftCatalog5R(host){
   const matCard=(m,inside=false)=>{
    if(!m)return "";
    const recipes=m.recipeIds.map(id=>rById.get(id)).filter(Boolean);
-   return '<'+(inside?'div':'article')+' class="'+(inside?'hpc-gm-mat5r':'hp-card5r')+'" data-hpc-gm-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p class="hpc-source5r">'+esc(m.sourceLabel||"")+'｜'+esc(m.category||"素材")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"未定階級")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區或怪物；由 DM 裁定。":m.region?"地區／商店建議："+m.region:"地區由 DM 裁定。")+'</p><p data-hpc-gm-acquisition>'+esc(m.gmHint? "建議行動："+m.gmHint : m.acquisition||"取得方式由 DM 裁定。")+'</p><details class="hp-details5r"'+(q?' open':'')+'><summary>可製作配方（'+recipes.length+'）</summary>'+(recipes.length?recipes.map(r=>'<details class="hpc-gm-recipe-ref5r hp-details5r" data-hpc-gm-recipe-ref="'+esc(r.id)+'"><summary><b>'+esc(r.name)+'</b><small>｜'+esc(houseProfessionRarityLabels5R[r.rarity]||"稀有度待核")+'｜'+esc(r.hours)+' 小時</small></summary><p class="hpc-source5r">'+esc(rlabel(r))+'</p>'+rbody(r)+'</details>').join(""):'<p>目前未收錄相關配方。</p>')+'</details></'+(inside?'div':'article')+'>';
+   const linked=!inside&&m.mode==="trial"?sourcesFor(m):[];
+   const sourceDetails=linked.length?'<details class="hp-details5r"'+(q?' open':'')+'><summary>怪物來源（'+linked.length+'）</summary><p class="hpc-source5r">房規建議，由 DM 裁定；非固定掉落。</p><div class="hpc-record5r">'+linked.map(({creature:c,kinds})=>'<button type="button" data-hpc-gm-source-monster="'+esc(c.id)+'">'+esc(c.nameZh+'（'+c.name+'）｜'+[...kinds].map(k=>gmKindLabel[k]).join("／"))+'</button>').join("")+'</div></details>':!inside&&m.mode==="trial"&&m.monster?'<p class="hpc-source5r">怪物來源建議：'+esc(m.monster)+'（由 DM 裁定）</p>':"";
+
+   return '<'+(inside?'div':'article')+' class="'+(inside?'hpc-gm-mat5r':'hp-card5r')+'" data-hpc-gm-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4><p class="hpc-source5r">'+esc(m.sourceLabel||"")+'｜'+esc(m.category||"素材")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"未定階級")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區或怪物；由 DM 裁定。":m.region?"地區／商店建議："+m.region:"地區由 DM 裁定。")+'</p><p data-hpc-gm-acquisition>'+esc(m.gmHint? "建議行動："+m.gmHint : m.acquisition||"取得方式由 DM 裁定。")+'</p>'+sourceDetails+'<details class="hp-details5r"'+(q?' open':'')+'><summary>可製作配方（'+recipes.length+'）</summary>'+(recipes.length?recipes.map(r=>'<details class="hpc-gm-recipe-ref5r hp-details5r" data-hpc-gm-recipe-ref="'+esc(r.id)+'"><summary><b>'+esc(r.name)+'</b><small>｜'+esc(houseProfessionRarityLabels5R[r.rarity]||"稀有度待核")+'｜'+esc(r.hours)+' 小時</small></summary><p class="hpc-source5r">'+esc(rlabel(r))+'</p>'+rbody(r)+'</details>').join(""):'<p>目前未收錄相關配方。</p>')+'</details></'+(inside?'div':'article')+'>';
   };
   const monsterCard=c=>'<article class="hp-card5r" data-hpc-gm-monster="'+esc(c.id)+'"><h4>'+esc(c.nameZh)+'</h4><p class="hpc-source5r">'+esc(c.name)+'｜'+esc(c.typeLabel||gmTypes[c.type]||c.type||"類型待核")+'</p>'+(c.contextNote?'<p data-hpc-gm-context><b class="rule-em">來源限制：</b>'+esc(c.contextNote)+'</p>':'')+(c.candidates.length?c.candidates.map(x=>'<div class="hpc-gm-candidate5r"><b class="rule-em">'+esc(gmKindLabel[x.kind])+'</b><p>'+esc(x.note)+'</p>'+matCard(mById.get(x.materialId),true)+'</div>').join(""):'<p>'+esc(c.sourceNote|| (c.sourceStatus==="no-harvest"?"召喚、群聚或特殊模板：不提供採集素材。":c.sourceStatus==="equipment"?"以可回收裝備、戰利品等為主；實際物件與狀態由 DM 裁定，不是固定屍體素材。":"目前尚未建立特殊素材來源；可由 DM 裁定。"))+'</p>')+(c.gearSourceUrl?'<p class="hpc-source5r"><a data-hpc-gm-gear-source href="'+esc(c.gearSourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(c.gearSourceLabel)+' · '+(c.gearStatus==="none"?'未列裝備':'官方裝備來源')+'</a></p>':'')+'</article>';
   const places=ref.locationTemplates||[],selectedPlace=places.find(l=>l.id===gmRegion);
-  const matchedPlaces=q&&gmKind==="region"?places.filter(l=>[l.name,l.english].some(v=>v.toLowerCase().includes(q))):[];
+  const gmCustomTerrain=gmKind==="region"&&gmRegion==="custom";
+  const chosenTerrain=ref.regionGroups.filter(g=>gmTerrainIds.has(g.id));
+  const customTerrainHint=gmCustomTerrain?'<div class="method-tabs" role="group" aria-label="自訂地形（可複選）">'+ref.regionGroups.map(g=>'<button type="button" data-hpc-gm-terrain="'+esc(g.id)+'" class="'+(gmTerrainIds.has(g.id)?'active':'')+'" aria-pressed="'+gmTerrainIds.has(g.id)+'">'+esc(g.name)+'</button>').join("")+'</div><p class="hp-note5r" data-hpc-gm-custom-note>'+(chosenTerrain.length?esc(chosenTerrain.map(g=>g.name).join("、"))+'：房規素材建議，非官方固定分布。':'選擇目前場景的地形（可複選）；房規建議由 DM 裁定。')+'</p>':"";
+
+  const matchedPlaces=q&&gmKind==="region"&&!gmCustomTerrain?places.filter(l=>[l.name,l.english].some(v=>v.toLowerCase().includes(q))):[];
   const placeMaterialIds=new Set(matchedPlaces.flatMap(l=>l.materialIds));
   const placeNotes=gmKind==="region"?[...new Set(selectedPlace?[selectedPlace]:matchedPlaces)]:[];
   const placeDisplay=l=>l.name+(l.english?"（"+l.english+"）":"");
   const placeHint=placeNotes.length?'<p class="hp-note5r" data-hpc-gm-location-note>'+placeNotes.map(l=>esc(placeDisplay(l)+'：'+l.terrainNames.join("、"))+(l.geographySource?' <a data-hpc-gm-geography-source href="'+esc(l.geographySource)+'" target="_blank" rel="noopener noreferrer">地理來源</a>':'')).join("；")+'。房規地形速查，非官方固定分布；請依所在場景裁定。</p>':"";
-  const controls='<div class="method-tabs" aria-label="GM備團查閱方向">'+gmKinds.map(([id,label])=>'<button type="button" data-hpc-gm-kind="'+id+'" class="'+(gmKind===id?'active':'')+'" aria-pressed="'+(gmKind===id)+'">'+label+'</button>').join("")+'</div><div class="hp-catalog-controls5r">'+(gmKind==="region"?'<label>地區分類<select data-hpc-gm-region>'+makeOpts([["","全部地區"]],gmRegion)+'<optgroup label="常用冒險地點">'+makeOpts(places.map(l=>[l.id,placeDisplay(l)]),gmRegion)+'</optgroup><optgroup label="地形分類">'+makeOpts(ref.regionGroups.map(g=>[g.id,g.name]),gmRegion)+'</optgroup>'+'</select></label>':'')+(gmKind==="monster"?'<label>怪物來源狀態<select data-hpc-gm-monster-status>'+makeOpts([["","全部怪物"]],gmMonsterStatus)+'<optgroup label="素材與戰利品">'+makeOpts([["suggested","已收錄採集建議"],["equipment","裝備／戰利品"],["no-harvest","不提供採集素材"],["unconfigured","待補特殊來源"]],gmMonsterStatus)+'</optgroup><optgroup label="官方裝備欄">'+makeOpts([["gear-verified","已確認有裝備"],["gear-none","官方未列裝備"],["gear-pending","官方裝備待核"]],gmMonsterStatus)+'</optgroup></select></label>':"")+(gmKind==="recipe"?'<label>製作專業<select data-hpc-gm-profession>'+makeOpts([["","全部專業"],...api.professionOptions.filter(p=>p.id!=="gathering").map(p=>[p.id,p.name])],gmProfession)+'</select></label>':'')+((gmKind==="recipe"||gmKind==="material")?'<label>來源<select data-hpc-gm-source>'+makeOpts([["all","全部來源"],["official","5R 官方"],["trial","房規"]],gmSource)+'</select></label>':'')+'</div>';
+  const controls='<div class="method-tabs" aria-label="GM備團查閱方向">'+gmKinds.map(([id,label])=>'<button type="button" data-hpc-gm-kind="'+id+'" class="'+(gmKind===id?'active':'')+'" aria-pressed="'+(gmKind===id)+'">'+label+'</button>').join("")+'</div><div class="hp-catalog-controls5r">'+(gmKind==="region"?'<label>地區分類<select data-hpc-gm-region>'+makeOpts([["","全部地區"],["custom","自訂地形組合"]],gmRegion)+'<optgroup label="常用冒險地點">'+makeOpts(places.map(l=>[l.id,placeDisplay(l)]),gmRegion)+'</optgroup><optgroup label="地形分類">'+makeOpts(ref.regionGroups.map(g=>[g.id,g.name]),gmRegion)+'</optgroup>'+'</select></label>':'')+(gmKind==="monster"?'<label>怪物來源狀態<select data-hpc-gm-monster-status>'+makeOpts([["","全部怪物"]],gmMonsterStatus)+'<optgroup label="素材與戰利品">'+makeOpts([["suggested","已收錄採集建議"],["equipment","裝備／戰利品"],["no-harvest","不提供採集素材"],["unconfigured","待補特殊來源"]],gmMonsterStatus)+'</optgroup><optgroup label="官方裝備欄">'+makeOpts([["gear-verified","已確認有裝備"],["gear-none","官方未列裝備"],["gear-pending","官方裝備待核"]],gmMonsterStatus)+'</optgroup></select></label>':"")+(gmKind==="recipe"?'<label>製作專業<select data-hpc-gm-profession>'+makeOpts([["","全部專業"],...api.professionOptions.filter(p=>p.id!=="gathering").map(p=>[p.id,p.name])],gmProfession)+'</select></label>':'')+((gmKind==="recipe"||gmKind==="material")?'<label>來源<select data-hpc-gm-source>'+makeOpts([["all","全部來源"],["official","5R 官方"],["trial","房規"]],gmSource)+'</select></label>':'')+'</div>';
   let rows=[],card=matCard;
   if(gmKind==="region"){
-   const allowedIds=gmRegion?new Set((selectedPlace||ref.regionGroups.find(g=>g.id===gmRegion))?.materialIds||[]):null;
+   const allowedIds=gmCustomTerrain?new Set(chosenTerrain.flatMap(g=>g.materialIds)):gmRegion?new Set((selectedPlace||ref.regionGroups.find(g=>g.id===gmRegion))?.materialIds||[]):null;
    rows=ref.materials.filter(m=>m.mode==="trial"&&m.region&&(!allowedIds||allowedIds.has(m.id))&&(matches([m.name,m.category,m.region,m.monster])||placeMaterialIds.has(m.id)));
   }else if(gmKind==="monster"){
    card=monsterCard;
    rows=ref.creatures.filter(c=>(!gmCreatureId||c.id===gmCreatureId)&&(!gmMonsterStatus||(gmMonsterStatus.startsWith("gear-")?c.gearStatus===gmMonsterStatus.slice(5):c.sourceStatus===gmMonsterStatus))&&matches([c.nameZh,c.name,c.typeLabel||gmTypes[c.type]||c.type,c.gearStatus==="verified"?c.sourceNote:"",...c.candidates.map(x=>mById.get(x.materialId)?.name)])).sort((a,b)=>Number(b.candidates.length>0)-Number(a.candidates.length>0)||a.nameZh.localeCompare(b.nameZh,"zh-Hant"));
   }else if(gmKind==="material"){
-   rows=ref.materials.filter(m=>(gmSource==="all"||m.mode===gmSource)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel])).sort((a,b)=>Number(b.mode==="trial")-Number(a.mode==="trial")||a.name.localeCompare(b.name,"zh-Hant"));
+   rows=ref.materials.filter(m=>(gmSource==="all"||m.mode===gmSource)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourcesFor(m).flatMap(({creature:c})=>[c.name,c.nameZh])])).sort((a,b)=>Number(b.mode==="trial")-Number(a.mode==="trial")||a.name.localeCompare(b.name,"zh-Hant"));
   }else{
    card=rcard;rows=ref.recipes.filter(r=>(!gmProfession||gmProfession===r.profession)&&(gmSource==="all"||r.mode===gmSource)&&matches([r.name,r.english,craftSearchEffect(r),craftProductRule(r),craftProductAttunement(r),r.sourceLabel,...r.ingredients.map(i=>i.name)]));
   }
@@ -12843,7 +12935,7 @@ function renderCraftCatalog5R(host){
   search.placeholder="搜尋地區、怪物、素材或配方";
   const gearSummary=gmKind==="monster"?'<p class="hpc-source5r" data-hpc-gm-gear-summary>官方裝備欄：'+ref.creatures.filter(c=>c.gearStatus==="verified").length+' 有裝備｜'+ref.creatures.filter(c=>c.gearStatus==="none").length+' 未列｜'+ref.creatures.filter(c=>c.gearStatus==="pending").length+' 待核</p>':'';
 
-  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4><p>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜待補特殊來源 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured").length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
+  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4><p>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜待補特殊來源 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured").length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+customTerrainHint+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
  }
  const tierUnlocked=id=>{
   if(!house)return true;
@@ -12894,7 +12986,9 @@ function renderCraftCatalog5R(host){
   const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.hasAttribute("data-hpc-return")){if(returnRecipe){const saved=returnRecipe;returnRecipe=null;view=saved.view;prof.value=saved.prof;source.value=saved.source;tier=saved.tier;search.value=saved.search;render();results.querySelector("[data-hpc-recipe], [data-hpc-need]")?.querySelector("button")?.focus()}}
   else if(b.dataset.hpcView){returnRecipe=null;view=b.dataset.hpcView;search.value="";materialTier.value="all";gmPage=0;render()}
-  else if(view==="gm"&&b.dataset.hpcGmKind){gmKind=b.dataset.hpcGmKind;gmPage=0;search.value="";render()}
+  else if(view==="gm"&&b.dataset.hpcGmKind){gmKind=b.dataset.hpcGmKind;gmCreatureId="";gmPage=0;search.value="";render()}
+  else if(view==="gm"&&b.dataset.hpcGmSourceMonster){const c=gmRef?.creatures.find(x=>x.id===b.dataset.hpcGmSourceMonster);if(!c)return;gmKind="monster";gmCreatureId=c.id;gmMonsterStatus="";gmPage=0;search.value=c.name;render();results.querySelector('[data-hpc-gm-reference] h4')?.scrollIntoView({block:"nearest"})}
+  else if(view==="gm"&&gmKind==="region"&&gmRegion==="custom"&&b.dataset.hpcGmTerrain){const id=b.dataset.hpcGmTerrain;if(!gmRef?.regionGroups?.some(g=>g.id===id))return;if(gmTerrainIds.has(id))gmTerrainIds.delete(id);else gmTerrainIds.add(id);gmPage=0;render();results.querySelector('[data-hpc-gm-terrain="'+id+'"]')?.focus({preventScroll:true})}
   else if(view==="gm"&&b.dataset.hpcGmPage){gmPage+=Number(b.dataset.hpcGmPage);render();results.querySelector('[data-hpc-gm-page="'+b.dataset.hpcGmPage+'"]')?.focus()}
   else if(b.dataset.hpcTier){if(tierUnlocked(b.dataset.hpcTier)){tier=b.dataset.hpcTier;render();tierHost.querySelector('[data-hpc-tier="'+tier+'"]')?.focus()}}
   else if(b.dataset.hpcLegacyCancel){const id=b.dataset.hpcLegacyCancel;if(!legacyScrollMap.has(id)||!canRecord||!staleGuard()||!confirm("取消未指定法術的舊工作？材料不變。"))return;const next=api.updateProfessionWork({gear:S.gear,recipeId:id},"cancel");if(next&&recordGear(next)){render();toast("舊工作已取消")}}
@@ -13682,6 +13776,7 @@ window.onbeforeprint=()=>{if(!$("finalSheet").innerHTML)renderFinal()};
 ["fName","fPlayer","fAlign","fFaith","fGender","fAge"].forEach(id=>$(id).addEventListener("input",update));
 
 $("btnRoster").onclick=openRoster;
+window.addEventListener("dnd5r:cloud-roster-changed",()=>{const m=$("rosterModal");if(m&&m.classList.contains("open"))renderRoster();});
 $("openLicense").onclick=()=>$("licenseModal").classList.add("open");
 $("openLicense").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("licenseModal").classList.add("open")}};
 $("btnRuleset").onclick=()=>{$("rulesetModal").classList.add("open");syncRulesetUI()};
@@ -13695,7 +13790,6 @@ $("closeLicense").onclick=()=>$("licenseModal").classList.remove("open");
 $("licenseModal").onclick=e=>{if(e.target.id==="licenseModal")$("licenseModal").classList.remove("open")};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeRoster();$("licenseModal").classList.remove("open");$("rulesetModal").classList.remove("open")}});
 $("actNew").onclick=newChar;
-$("actSaveNow").onclick=()=>{if(saveCurrent())renderRoster();else if(!playSaveConflict5R(newestPlaySave5R()))toast("目前環境無法使用瀏覽器儲存")};
 $("actExportAll").onclick=exportAll;
 $("actImport").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=e=>{

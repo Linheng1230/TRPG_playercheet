@@ -245,7 +245,7 @@
     button.click(); // Native read/import/cloud actions remain authoritative.
     if (!roster.classList.contains("open")) return;
     var hint = roster.querySelector(".mhint");
-    if (hint) hint.textContent = "選擇要繼續的本機角色。如果角色在其他裝置，請匯入 JSON 備份或開啟雲端角色庫。不必先選規則版本。";
+    if (hint) hint.textContent = "選擇要繼續的角色。登入後，雲端角色會出現在同一份清單；也可以匯入 JSON 備份。不必先選規則版本。";
     var fresh = !S.cls && !roster.querySelector(".roster-row");
     var create = fresh && document.getElementById("actNew");
     if (create) {

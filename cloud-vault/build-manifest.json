@@ -3,23 +3,30 @@
   "mode": "PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED",
   "creatorSync": true,
   "sourceInputs": {
-    "cloud-free/src/creator-cloud-sync.ts": "a327e67be31a6d6fe989c09b69d2185e14fcb78245bc37b10869460326024023",
-    "cloud-free/src/creator-cloud-sync-panel.tsx": "194ee1e414a46f8a673a835e88f6b09efa87b2b04ec2733760f29bbeb1418960",
+    "cloud-free/src/creator-cloud-sync.ts": "f67f38e870112b5a5c1cec2ef83cae6e9afeadbd6a78f9b1d7a231874a56af6f",
+    "cloud-free/src/creator-cloud-sync-panel.tsx": "942d660a60df782cc50d2b05678b23200654f24948d8741639064021458fb91c",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "fc238226d52c3c9e834c6cb6e71dd2b536c05b92797d4979b8543fdb1765c05c",
+    "cloud-free/src/main.tsx": "aa0a53d827c847a2e28adeb2c27c5d1bda056bd52471cf53d3b60cb02d467bf0",
     "cloud-free/src/campaign-table.tsx": "8167737323c777d434b4d4cbe643c91f79f48dfe00de64d1a01d8411cdeb18c4",
     "cloud-free/convex/lib/tableDice.ts": "3eb05cb36e2a7215d8f1c554070d8f70114bef6254a51a3e9bb74dde40f6402c",
     "cloud-free/src/invite-qr.ts": "8dc5ea71cece03ac4afd63285c821cc9176cf79c3a521f6e913eee1eea685203",
-    "cloud-free/src/manual-cloud-upload.ts": "ba54e55492f3a3ca82811c698beae811abd188bbbb26f922358f1a120e8ec481",
+    "cloud-free/src/manual-cloud-upload.ts": "cca1dbf3736ea35596bab511fb1c1fcae569007d6b1937da90ac1bef6d5e7950",
     "cloud-free/src/dm-sheet-projection.ts": "4b7d467e0f7540d61333c8c63e7f2d823ab156dc7c390cac84c9437391d2ec0f",
     "cloud-free/src/dm-character-sheet.tsx": "3b2e2115149c9ddffd33b6635f1945184fd48c8db013dbcc13cd20729f390db9",
-    "cloud-free/src/creator-entry.tsx": "90b5cbfc0e5b4e95178a25c5bd58096286e6663df4c82c3003127805683acc36",
+    "cloud-free/src/creator-entry.tsx": "2d8209e5b00c6648e7186d39d9121add11024b449606a1128d7d7c8f298d1127",
     "cloud-free/src/signup-local-merge.ts": "57efc480444ca887245129263a84d43ef251d0d351cfb8962c09b7c7438f42a5",
-    "cloud-free/src/vault-actions.ts": "5477cff9387dbd28b128cca786ff446887a1411f0bb20095db043a37e1eb5437",
+    "cloud-free/src/vault-actions.ts": "4986b3e0c69a980e760143f2c174c516c5e6a19f2874badccf6ecccf64c3ee23",
     "cloud-free/convex/lib/characterPayload.ts": "2a74136dda0e2f7ef9897163222a1cc693402441d2a772aa2542c1afd30092bf"
   },
   "retainedAssets": [
+    "assets/creator-entry-CcL9VMFt.js",
+    "assets/creator-entry-YgOMrGNE.css",
+    "assets/creatorBridge-DLJ0kuNY.js",
+    "assets/vault-BMiX4Flm.js",
+    "assets/creator-entry-DdVmnHjF.js",
+    "assets/creatorBridge-DAxQLw62.js",
+    "assets/vault-yQl-1KR9.js",
     "assets/creator-entry-C5Ah89RE.js",
     "assets/creatorBridge-4bmskky1.js",
     "assets/vault-C7flpCwj.js",
@@ -112,27 +119,55 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "d0d2cfbd92dc9f54629c46170fbbcc71d0634f52e5a0095132d68a464abadc11"
+      "sha256": "e788a5f6b30bd51c9ca7cc2548ba87553110e02bad7f36809bc5f5b201de7229"
     },
     {
       "file": "creator-bridge.html",
-      "sha256": "5237753f8e44abfe616f62020b16504ceb677bb8ab8721342762c1584a7ebc25"
+      "sha256": "e34f5e0397c361f65febf53c89c8307b31e2fbc104b023ca37ec896487fcb409"
     },
     {
-      "file": "assets/creator-entry-DdVmnHjF.js",
-      "sha256": "c74ca901e5f705a48bbb0d384d3482d403ffb44df01d05aec37a2226b7f81459"
+      "file": "assets/creator-entry-CQ7G_DzN.js",
+      "sha256": "7447b6ff42bb7f57f03ee8b8fe3b22b238787f0af4a558244efa07a5dada0105"
+    },
+    {
+      "file": "assets/creator-entry-x2iVpxRE.css",
+      "sha256": "70c6b28fb8e7f1a7eff6a848ab6b6ce4478c47998d91620c98cbf03384e759ef"
+    },
+    {
+      "file": "assets/creatorBridge-Cbo_gPQ0.js",
+      "sha256": "12f3b4a19b351f754325dfc29c9cf41252900372045063cf5df4221c26d1aefc"
+    },
+    {
+      "file": "assets/vault-B-yxA8Dr.js",
+      "sha256": "80451191702eb698e491124ed19b2fbba8537229be08191a9af30ec8fc46d6ec"
+    },
+    {
+      "file": "assets/vault-Dil9fuPc.css",
+      "sha256": "035530d009e1a21fd6f10f20421a6ebd370dbc51d278e7ed437edda7edf420f6"
+    },
+    {
+      "file": "assets/creator-entry-CcL9VMFt.js",
+      "sha256": "9dde02ffad2deb1554a5882aa9efbd0a885fd926b37f222983b33c247087a800"
     },
     {
       "file": "assets/creator-entry-YgOMrGNE.css",
       "sha256": "4c06dcf7782d776585d34260306b3d21c55a83322846e1ef0eab2ba362e45a15"
     },
     {
-      "file": "assets/creatorBridge-DAxQLw62.js",
-      "sha256": "e81f9329d79bf3c45540682a43a3696f2b5a47cbdfcfb0f5fb2f62ee8148f716"
+      "file": "assets/creatorBridge-DLJ0kuNY.js",
+      "sha256": "4a17da2ee61e2a1df8dd0582ec81ec61f20ecb0edad9ae0af6a8913b6d049667"
     },
     {
-      "file": "assets/vault-Dil9fuPc.css",
-      "sha256": "035530d009e1a21fd6f10f20421a6ebd370dbc51d278e7ed437edda7edf420f6"
+      "file": "assets/vault-BMiX4Flm.js",
+      "sha256": "1a831ab373385b02b006ec68caefa49fad110eecf4f312e10b589529f1b8f060"
+    },
+    {
+      "file": "assets/creator-entry-DdVmnHjF.js",
+      "sha256": "c74ca901e5f705a48bbb0d384d3482d403ffb44df01d05aec37a2226b7f81459"
+    },
+    {
+      "file": "assets/creatorBridge-DAxQLw62.js",
+      "sha256": "e81f9329d79bf3c45540682a43a3696f2b5a47cbdfcfb0f5fb2f62ee8148f716"
     },
     {
       "file": "assets/vault-yQl-1KR9.js",

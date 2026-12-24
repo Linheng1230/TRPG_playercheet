@@ -8,6 +8,7 @@ export type CloudApi={
   list:()=>Promise<{_id:string;characterId:string;revision:number}[]>;
   read:(id:string)=>Promise<CloudRecord>;
   upload:(args:{originalJson:string;expectedRevision:number|null;expectedOwnerId:string})=>Promise<{id:string;revision:number}>;
+  remove:(id:string,expectedRevision:number)=>Promise<void>;
 };
 type Baseline={ownerId:string;revision:number;digest:string;digestVersion?:2};
 const key=(id:string)=>"dnd5r:convex-sync:"+id;
@@ -65,26 +66,29 @@ async function remember(storage:RosterStorage,ownerId:string,id:string,row:Cloud
   checkRecord(row,ownerId,id);
   return rememberDigest(storage,ownerId,id,row,await saveDigest(row.originalJson),isCurrent);
 }
-/** Until the original Production Cloud release gate clears, new modes remain local-only.
- * This intentionally does NOT change the validated Save schema or 2014/2024 v9/v10 CAS.
- * Any private WoW identity/lineage must not leave this device through Cloud Sync.
- */
+/** Owner ruling (2026-12-24): every native character syncs — no mode is
+ * excluded. Eligibility is exactly "the canonical Save contract accepts
+ * these bytes": v9–v12, core, Life (v11), House P0 (v12, including the
+ * double-ordered method and house-feat saves) and WoW alike.
+ * Data integrity is NOT relaxed: validateCharacterJson still enforces
+ * version/ruleset consistency (House P0 only on v12, v11/v12 are 2024-only,
+ * a House profile combined with a WoW identity fails closed, size and ID
+ * rules unchanged). Changing a stored character's rules mode under the
+ * same character ID stays blocked by assertNativeModeCompatible below and
+ * by the server's assertCloudSaveModeUpdateAllowed; WoW campaign
+ * authorization is likewise still verified server-side on every upload. */
 export function isNativeCloudSyncEligible(raw:string):boolean{
-  try{
-    const c=validateCharacterJson(raw);
-    if(c.saveVersion!==9&&c.saveVersion!==10)return false;
-    const save=JSON.parse(raw) as Record<string,unknown>;
-    const choices=save.spChoices;
-    const origin=choices&&typeof choices==="object"&&!Array.isArray(choices)?choices as Record<string,unknown>:null;
-    const asi=save.asi&&typeof save.asi==="object"&&!Array.isArray(save.asi)?save.asi as Record<string,unknown>:{};
-    if(Object.values(asi).some(v=>v&&typeof v==="object"&&!Array.isArray(v)&&(v as Record<string,unknown>).houseFeatMode==="house-2024-life-no-ability-increase"))return false;
-    return cloudModeIdentity(raw)===c.ruleset+":core"&&save.method!=="double-ordered"&&save.houseP0==null&&save.houseBoonLifeNoAsi!==true&&
-      save.dlcId==null&&save.wowClassId==null&&save.wowSpecializationId==null&&save.wowProvider==null&&
-      origin?.wowOriginId==null&&origin?.wowOriginFactionId==null;
-  }catch{return false;}
+  try{validateCharacterJson(raw);return true;}catch{return false;}
 }
 function requireCloudEligible(raw:string){
   if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+}
+/** A rules-mode change (core/Life/House/WoW/legacy-house) must use a new
+ * character ID/copy, never mutate the stored Cloud row in place — the same
+ * rule the server enforces with CLOUD_MODE_CHANGE_REQUIRES_COPY. */
+function assertNativeModeCompatible(localRaw:string,remoteRaw:string){
+  if(cloudModeIdentity(localRaw)!==cloudModeIdentity(remoteRaw))
+    throw Error("CLOUD_MODE_CHANGE_REQUIRES_COPY");
 }
 /** One explicit opt-in, followed by CAS updates using acknowledged revisions. */
 export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:string,id:string,isCurrent:()=>boolean){
@@ -102,10 +106,12 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
   if(rows.length){
     const remote=await api.read(rows[0]._id);
     assertCurrent(isCurrent);checkRecord(remote,ownerId,id);
-    // An existing later-mode Cloud row must never be downgraded by an old v10 tab.
+    // An existing Cloud row must never be overwritten across rules modes by
+    // a tab holding a different-mode local Save of the same character ID.
     requireCloudEligible(remote.originalJson);
     if(remote.revision<rows[0].revision||(baseline&&remote.revision<baseline.revision))throw Error("CLOUD_STALE_READ");
     if(await saveDigest(remote.originalJson)===digest)return remember(storage,ownerId,id,remote,isCurrent);
+    assertNativeModeCompatible(raw,remote.originalJson);
     if(!baseline||baseline.revision!==remote.revision)throw Error("REVISION_CONFLICT");
     if(!await matchesBaseline(remote.originalJson,baseline))throw Error("CLOUD_BASELINE_MISMATCH");
   }else if(baseline)throw Error("REVISION_CONFLICT");
@@ -131,6 +137,9 @@ export async function resumeNativeCloudSave(storage:RosterStorage,api:CloudApi,o
   const remote=await api.read(rows[0]._id);
   assertCurrent(isCurrent);checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
   requireCloudEligible(remote.originalJson);
+  // A mode-diverged remote (or local) must surface as a mode change, not as
+  // a digest mystery: modes never merge under one character ID.
+  assertNativeModeCompatible(local,remote.originalJson);
   if(remote.revision<rows[0].revision||remote.revision<baseline.revision)throw Error("CLOUD_STALE_READ");
   const remoteDigest=await saveDigest(remote.originalJson);
   const localDigest=await saveDigest(local);
@@ -149,7 +158,8 @@ export async function readNativeCloudSave(storage:RosterStorage,api:CloudApi,own
   assertCurrent(isCurrent);
   const remote=await api.read(recordId);
   assertCurrent(isCurrent);
-  // Remote records cannot silently import a future/private mode into the original Cloud path.
+  // Remote records must still be valid native Saves; corrupt or foreign
+  // payloads cannot import or bind into the local roster.
   requireCloudEligible(remote.originalJson);
   const id=remote.characterId;checkRecord(remote,ownerId,id);assertOwner(storage,id,ownerId);
   const bindingBefore=storage.getItem(key(id));
@@ -231,6 +241,8 @@ export async function forceOverwriteCloudFromLocal(storage:RosterStorage,api:Clo
   assertCurrent(isCurrent);checkRecord(remote,ownerId,id);
   requireCloudEligible(remote.originalJson);
   if(remote.revision<rows[0].revision)throw Error("CLOUD_STALE_READ");
+  // Even a deliberate, user-confirmed overwrite may not cross rules modes.
+  assertNativeModeCompatible(raw,remote.originalJson);
   const saved=await api.upload({originalJson:raw,expectedRevision:remote.revision,expectedOwnerId:ownerId});
   assertCurrent(isCurrent);
   const readback=await api.read(saved.id);
@@ -335,6 +347,25 @@ export async function importLocalCharactersToCloud(storage:RosterStorage,api:Clo
     }catch(e){results.push({id,status:"failed",error:String(e)});}
   }
   return {results,allOk:results.every(r=>r.status!=="failed")};
+}
+
+/** Unified delete for the merged character library: remove the cloud row
+ * first (CAS on the listed revision), then clear the local cache copies
+ * (character payload, sync binding, roster row) with the same all-or-nothing
+ * rollback as the verified-import clear. Deleting the cloud row first means
+ * a failed local clear can never resurrect a character the cloud still owns;
+ * the binding is removed with the cache so no later sync tick can re-upload
+ * the deleted character from this device. */
+export async function deleteCloudCharacter(storage:RosterStorage,api:CloudApi,ownerId:string,recordId:string,characterId:string,isCurrent:()=>boolean){
+  assertCurrent(isCurrent);assertOwner(storage,characterId,ownerId);
+  const rows=(await api.list()).filter(x=>x.characterId===characterId);
+  assertCurrent(isCurrent);
+  if(rows.length>1)throw Error("CLOUD_IDENTITY_MISMATCH");
+  const row=rows.find(x=>x._id===recordId);
+  if(!row)throw Error("CLOUD_RECORD_NOT_FOUND");
+  await api.remove(recordId,row.revision);
+  assertCurrent(isCurrent);
+  clearVerifiedLocalCopies(storage,[characterId]);
 }
 
 /** Remove the local formal copies of characters whose cloud import has been

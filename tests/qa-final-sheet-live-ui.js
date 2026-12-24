@@ -121,7 +121,9 @@ async function runCase(browser,{ruleset,width,height}){
    const current=await portrait.getAttribute("src");
    assert(current&&current!==first,"replace uploads a different image");
    await page.locator("#btnRoster").click();
-   await page.locator("#actSaveNow").click();
+   // The manual "save now" button was removed: autosave already persisted
+   // the portrait; flush once through the same save path autosave uses.
+   await page.evaluate(()=>saveCurrent(true));
    await page.locator("#closeRoster").click();
    await page.reload({waitUntil:"domcontentloaded"});
    await page.locator("#stepNav .nav-primary > button:not(.nav-ux-back)").filter({hasText:"角色卡"}).click();

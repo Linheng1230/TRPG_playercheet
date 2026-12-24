@@ -128,7 +128,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
     await page.waitForURL(/index\.html\?view=sheet&entry=roster/);
     await page.locator("#rosterModal.open").waitFor({state:"visible"});
     assert(await page.locator("#actImport").isVisible());
-    assert(await page.locator("#actCloudVault").isVisible());
+    assert(await page.locator("#actExportAll").isVisible());
     assert.match(await page.locator("#rosterModal .mhint").innerText(),/不必先選規則版本/);
     await page.waitForTimeout(250);
     assert.equal(await page.locator("#firstVisitModal.open,#rulesetModal.open,#firstVisitGuideMenu.open").count(),0);
