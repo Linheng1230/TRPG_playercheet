@@ -57,7 +57,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 92); // 擴充 92（含 WoW 5，百科列）
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
-    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 6);
+    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 5);
     assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
@@ -149,7 +149,8 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     for (const reasons of pendingSkillGuard.have.guards) assert.equal(reasons.filter(r=>r.includes('尚未具有')).length,0);
     assert.match(pendingSkillGuard.lack.guards[0].join('；'),/歷史熟練/);
     assert.match(pendingSkillGuard.lack.guards[1].join('；'),/巧手熟練/);
-    for (const reasons of pendingSkillGuard.have.guards) assert.ok(reasons.some(r=>r.includes('暫停選取')),'held effect must not become selectable');
+    assert.ok(pendingSkillGuard.have.guards[0].some(r=>r.includes('暫停選取')),'Archaeomancer remains held');
+    assert.equal(pendingSkillGuard.have.guards[1].filter(r=>r.includes('暫停選取')).length,0,'Hat Trick release is gated by verified transaction tests');
 
     // 恩惠槽：溝通恩惠 ASI + 語言；狂嵐需施法（法師可、戰士不可）
     const boon = await page.evaluate(() => {
@@ -294,6 +295,80 @@ assert.equal(house.ability.str,1);assert.equal(house.ability.int,1);assert.equal
 assert.equal(official.ability.str,0);assert.equal(official.ability.int,1);assert.equal(official.boon.cha,1);assert.equal(official.language,0);assert(!official.tools.includes('珠寶工工具')&&!official.tools.includes('木工工具'));assert.deepEqual(official.spells.map(x=>x.n),["冷凍射線"]);assert(!official.resources.some(x=>x.label.includes('傳訊者')||x.label.includes('操控天氣')));assert.deepEqual(official.owned,["Cold Caster","Boon of Terror"]);assert(!official.ids.includes('third-party/doki-v9.1/riot-control'));assert(official.rows.filter(x=>x.blocked).length===4);assert(official.rows.filter(x=>x.blocked).every(x=>/未授予效果/.test(x.full)));assert.match(official.eligibility,/房規/);
 assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow.boon.cha,0);assert.equal(wow.owned.length,0);assert.equal(wow.spells.length,0);assert.equal(wow.rows.filter(x=>!x.blocked).length,0);assert.equal(wow.resources.filter(x=>/操控天氣|傳訊者|恐懼恩惠/.test(x.label)).length,0);assert(!wow.origin.some(n=>n==='豎琴手特務'));assert.match(wow.eligibility,/WoW/);assert.deepEqual(recovered.ability,official.ability);
     }
+    // Hat Trick: paid adventuring gear must use the original inventory + turn + feat counter,
+    // not a merchant sale. All sample state is this isolated test character.
+    page.on('dialog',dialog=>dialog.accept());
+    const hat=await page.evaluate(()=>{
+      resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
+      S.level=9;S.classLevels={'戰士':9};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');
+      S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+      S.base={str:15,dex:14,con:14,int:10,wis:12,cha:13};S.skills=new Set(['運動','巧手']);
+      S.method='array';S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}};
+      S.asi={};syncRulesetUI();const f=GFEATS_2024.find(x=>x.id==='third-party/doki-v9.1/hat-trick');
+      const eligible=featEligibility2024(f,4);S.asi={4:{t:'feat',feat:f.n}};
+      S.gear.gold={pp:0,gp:10,sp:0,cp:0};S.gear.purchases={};S.gear.shopLedger=[];
+      S.play={hp:12,hpMax:null,thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};
+      go(11);renderPlayStatusTab();const row=playStatusFeatResources().find(x=>x.label.includes('有備無患'));
+      const item=shopCatalog().find(x=>x.id==='g:火把');
+      return {eligible,key:row?.k,max:row?.max,rest:row?.rest,price:item.cp,gold:moneyCp(),history:JSON.stringify(S.gear.shopHistory||[]),orders:JSON.stringify(S.gear.shopOrders||[])};
+    });
+    assert.equal(hat.eligible,'','approved Hat Trick must be selectable with native Sleight of Hand proficiency');
+    assert.equal(hat.max,2);assert.equal(hat.rest,'long');
+    const select=page.locator('[data-ps-hat-gear]'),confirmHat=page.locator('[data-ps-hat-confirm]'),take=page.locator('[data-ps-action="hat-trick-acquire"]');
+    assert.equal(await select.count(),1);
+    const hatLayout=await select.evaluate(e=>{const row=e.closest('[data-ps-resource]');return {overflow:row.scrollWidth-row.clientWidth,selectWidth:e.getBoundingClientRect().width,rowWidth:row.getBoundingClientRect().width}});
+    assert(hatLayout.overflow<=2&&hatLayout.selectWidth<=hatLayout.rowWidth,'Hat Trick controls must stay within the native resource card');
+    const options=await select.locator('option').evaluateAll(es=>es.map(x=>x.value));
+    assert(options.includes('g:火把')&&!options.some(x=>/^(w:|a:|magic:|t:)/.test(x)), 'only ordinary priced adventuring gear, no automatic special goods');
+    await select.selectOption('g:火把');
+    const stateHat=()=>page.evaluate(key=>({gold:moneyCp(),qty:S.gear.purchases['g:火把']||0,used:S.play.res[key]||0,bonus:!!S.play.turn.bonus,ledger:S.gear.shopLedger,history:JSON.stringify(S.gear.shopHistory||[]),orders:JSON.stringify(S.gear.shopOrders||[])}),hat.key);
+    const before=await stateHat();
+    const caps=await page.evaluate(()=>{
+      const old=S.level,oldLevels=S.classLevels;
+      const caps=[4,5,9,13,17].map(lv=>{S.level=lv;S.classLevels={'戰士':lv};return hatTrickResource5R()?.max});
+      S.level=old;S.classLevels=oldLevels;return caps;
+    });
+    assert.deepEqual(caps,[1,1,2,2,3]);
+    await take.click();
+    assert.deepEqual(await stateHat(),before,'unchecked empty-hand/container confirmation must not debit anything');
+    await page.evaluate(()=>{S.gear.gold={pp:0,gp:0,sp:0,cp:0};renderPlayStatusTab();});
+    const poor=await stateHat();
+    await select.selectOption('g:火把');await confirmHat.check();await take.click();
+    assert.deepEqual(await stateHat(),poor,'insufficient gold must not debit or consume');
+    await page.evaluate(()=>{S.gear.gold={pp:0,gp:10,sp:0,cp:0};renderPlayStatusTab();});
+    await select.evaluate(e=>{const o=new Option('不合法武器','w:匕首');e.add(o);e.value=o.value;});
+    await confirmHat.check();await take.click();
+    assert.deepEqual(await stateHat(),before,'tampered DOM cannot turn weapon into ordinary gear');
+    await select.selectOption('g:火把');await confirmHat.check();
+    await page.evaluate(()=>{window.__hatSave=saveCurrent;saveCurrent=()=>false;});
+    await take.click();
+    assert.deepEqual(await stateHat(),before,'save failure rolls back coins, gear, use and turn');
+    await page.evaluate(()=>{saveCurrent=window.__hatSave;delete window.__hatSave;});
+    await select.selectOption('g:火把');await confirmHat.check();await take.click();
+    const obtained=await stateHat();
+    assert.equal(obtained.gold,hat.gold-hat.price);assert.equal(obtained.qty,1);assert.equal(obtained.used,1);assert.equal(obtained.bonus,true);
+    assert.equal(obtained.ledger.at(-1).source,'feat');assert.equal(obtained.ledger.at(-1).cp,hat.price);
+    assert.equal(obtained.ledger.at(-1).shopId,null);assert.equal(obtained.history,hat.history);assert.equal(obtained.orders,hat.orders);
+    assert.equal(await take.isEnabled(),false,'no second bonus action in same turn');
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await stateHat(),before,'undo restores all four state surfaces');
+    await select.selectOption('g:火把');await confirmHat.check();await take.click();
+    const savedHat=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
+    assert.equal(await page.evaluate(o=>{const r=deserialize(o);go(11);renderPlayStatusTab();return r.ok;},savedHat),true);
+    assert.deepEqual(await stateHat(),obtained,'roundtrip preserves gold, item, provenance, turn, use and merchant isolation');
+    await page.locator('[data-ps-action="turn-reset"]').click();await select.selectOption('g:火把');await confirmHat.check();await take.click();
+    assert.equal((await stateHat()).used,2);assert.equal((await stateHat()).qty,2);
+    await page.locator('[data-ps-action="turn-reset"]').click();assert.equal(await take.isEnabled(),false,'two uses at proficiency bonus four');
+    await page.evaluate(key=>{S.play.resMax[key]=99;renderPlayStatusTab();},hat.key);
+    assert.equal(await take.isEnabled(),false,'manual legacy max cannot overrule the fixed feat cap');
+    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();await page.locator('#psRestDialog [data-rest-submit]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await stateHat()).used,2,'short rest does not recover Hat Trick');
+    await page.locator('#playStatusBody [data-ps-action="rest-long"]').click();assert.equal((await stateHat()).used,0);await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await stateHat()).qty,2,'long rest must not duplicate or remove items');
+    const beforeRemove=await stateHat();await page.evaluate(()=>refundShopItem('g:火把'));
+    const afterRemove=await stateHat();assert.equal(afterRemove.gold,beforeRemove.gold);assert.equal(afterRemove.qty,1);assert.equal(afterRemove.used,0);
+    assert.equal(await page.evaluate(()=>{S.skills=new Set(['運動']);renderPlayStatusTab();return !!document.querySelector('[data-ps-hat-gear]')||playStatusFeatResources().some(r=>r.hatTrick);}),false,'missing native proficiency blocks ability and resource');
+    assert.equal(await page.evaluate(()=>{S.skills.add('巧手');S.houseP0=null;renderPlayStatusTab();return !!document.querySelector('[data-ps-hat-gear]');}),false,'official mode cannot use Doki ability');
+
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
     console.log('OK feat-expansion browser: 圖鑑92含WoW擴充5/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
   } finally { await browser.close(); }

@@ -187,7 +187,7 @@ function acquireLoot(s,id,quantity,catalog,{confirmedProfession=false}={}){
  }else{
   const bag=g.purchases||(g.purchases={}),ledger=Array.isArray(g.shopLedger)?g.shopLedger:[];
   if(typeof bag!=="object"||Array.isArray(bag))return {ok:false,message:"持有清單需先整理"};
-  const held=bag[id]??0,protectedCount=ledger.filter(r=>r?.source==="craft"||r?.source==="loot").length;
+  const held=bag[id]??0,protectedCount=ledger.filter(r=>r?.source==="craft"||r?.source==="loot"||r?.source==="feat").length;
   if(!Number.isSafeInteger(held)||held<0||held+quantity>500||protectedCount+quantity>5000||typeof trimShopLedger5R!=="function")return {ok:false,message:"持有數量或取得紀錄達上限"};
   sync(draft);g.purchases[id]=held+quantity;
   g.shopLedger=trimShopLedger5R([...ledger,...Array.from({length:quantity},()=>({id,cp:0,shopId:null,source:"loot"}))]);

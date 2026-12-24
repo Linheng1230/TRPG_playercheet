@@ -9,13 +9,20 @@ function verdict(src){
  const positions=names.map(n=>src.indexOf("      - name: "+n));
  if(positions.some(n=>n<0))return false;
  if(!positions.every((n,i)=>i===0||n>positions[i-1]))return false;
+ const upload=src.slice(positions[1],positions[2]);
  const gate=src.slice(positions[2],positions[3]);
+ const deploy=src.slice(positions[3],positions[4]);
  return (
   /^\s+actions: read\s*$/m.test(src)&&
   gate.includes("GH_TOKEN: ${{ github.token }}")&&
   gate.includes("GITHUB_REPOSITORY")&&gate.includes("GITHUB_RUN_ID")&&
-  gate.includes("artifacts?name=github-pages")&&gate.includes("expired == false")&&
-  gate.includes("$(seq 1 12)")&&gate.includes('if [ "${count}" -ge 1 ]')&&
+  src.includes("PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}")&&
+  upload.includes("name: ${{ env.PAGES_ARTIFACT_NAME }}")&&
+  deploy.includes("artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}")&&
+  gate.includes("artifacts?name=${PAGES_ARTIFACT_NAME}")&&
+  gate.includes('jq --arg name "$PAGES_ARTIFACT_NAME"')&&
+  gate.includes(".name == $name and .expired == false")&&
+  gate.includes("$(seq 1 12)")&&gate.includes('if [ "${count}" = "1" ]')&&
   gate.includes("sleep 5")&&gate.includes("exit 1")&&
   src.includes("uses: actions/upload-pages-artifact@v3")&&
   src.includes("uses: actions/deploy-pages@v4")
@@ -26,11 +33,15 @@ const bad=[
  text.replace(/^  actions: read\r?\n/m,""),
  text.replace("      - name: Wait for exact Pages artifact visibility","      - name: Skipped asset preflight"),
  text.replace("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"),
- text.replace('if [ "${count}" -ge 1 ]','if [ "${count}" = "0" ]'),
+ text.replace('if [ "${count}" = "1" ]','if [ "${count}" -ge 1 ]'),
+ text.replace("github-pages-${{ github.run_attempt }}","github-pages"),
+ text.replace("name: ${{ env.PAGES_ARTIFACT_NAME }}","name: github-pages"),
+ text.replace("artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}","artifact_name: github-pages"),
+ text.replace("artifacts?name=${PAGES_ARTIFACT_NAME}","artifacts?name=github-pages"),
  text.replace("      - name: Deploy","      - name: Premature deploy")
 ];
 bad.forEach((variant,i)=>assert.equal(verdict(variant),false,"negative preflight control "+i));
-console.log("PASS Pages artifact producer: exact-run visibility & bounded fail-closed 1+5 negative");
+console.log("PASS Pages artifact producer: exact run/attempt visibility, unique artifact & bounded fail-closed 1+9 negative");
 
 // 部署閘門串接（browser 組）：此步驟在 Prepare artifact 之前、Playwright 與
 // 127.0.0.1:18766 伺服器已備妥；新瀏覽器 QA 由此串接，清單見

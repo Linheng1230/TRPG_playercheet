@@ -161,7 +161,7 @@ function resourceCounters(feat){
  if(!feat||!Array.isArray(feat.resources))return [];
  return feat.resources.flatMap(r=>{
   const uses=String(r.uses||"");
-  const max=/^\d+$/.test(uses)?Number(uses):uses==="proficiency-bonus"?"pb":null;
+  const max=/^\d+$/.test(uses)?Number(uses):uses==="proficiency-bonus"?"pb":uses==="half-proficiency-bonus"?"half-pb":null;
   const rest={"long-rest":"long","short-or-long-rest":"short","short-rest":"short"}[r.recharge]||null;
   if(!max||!rest)return [];
   return [{part:r.id,label:r.name,max,rest}];

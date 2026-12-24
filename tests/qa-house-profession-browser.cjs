@@ -4,8 +4,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium}=require("playwright");
 const h=require("../assets/house-rules-p0-5r.js");
 const root=path.resolve(__dirname,"..");
-assert.equal(h.professionHouseMaterials.length,60);
-assert(h.professionHouseMaterials.every(m=>m.region&&m.acquisition.includes("DM")),"all 60 house materials must have a DM-adjudicated source suggestion");
+assert.equal(h.professionHouseMaterials.length,79);
+assert(h.professionHouseMaterials.every(m=>m.region&&m.acquisition.includes("DM")),"all 79 house materials must have a DM-adjudicated source suggestion");
 assert(h.professionHouseMaterials.filter(m=>m.monster).length>=5,"monster material suggestions exist without guaranteed drops");
 assert(h.professionOfficialMaterials.every(m=>!m.region&&!m.monster),"no invented official sources");
 assert(h.professionHouseMaterials.find(m=>m.id==="house.mat.moonmoss")?.region.includes("森林"));
@@ -89,6 +89,58 @@ assert(generalCatalog.recipes.every(x=>x.mode==="official"));assert(generalCatal
 const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
 assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
 assert.equal(h.projectProfessionRecipeCatalog({ruleset:"2014",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials}).ok,false);
+// GM reference is deliberately read-only, never used by planProfessionCraft.
+const parseFrozen=(name,open,close)=>{const s=fs.readFileSync(path.join(__dirname,'../assets/data/'+name),'utf8');return JSON.parse(s.slice(s.indexOf(open,s.indexOf('Object.freeze(')),s.lastIndexOf(close)+1))};
+const creatureRows=parseFrozen('creatures-5r.js','[',']'),creatureZh=parseFrozen('creatures-5r-zh.js','{','}');
+assert.equal(typeof h.projectProfessionGMReference,'function','GM needs a complete separate read-only projection of existing data');
+const gm=h.projectProfessionGMReference({ruleset:'2024',profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,creatures:creatureRows,creatureZh});
+assert(gm.ok);assert.equal(gm.recipes.length,985);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,859);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,126);
+assert.equal(gm.materials.length,630);assert.equal(gm.creatures.length,520);
+assert.deepEqual([...new Set(gm.regionGroups.flatMap(x=>x.materialIds))].sort(),h.professionHouseMaterials.map(x=>x.id).sort());
+const gmon=id=>gm.creatures.find(x=>x.id===id),gmat=id=>gm.materials.find(x=>x.id===id);
+assert(gmon('owlbear|xmm').candidates.some(x=>x.materialId==='house.mat.beast-hide'));
+assert(gmon('fire-elemental|xmm').candidates.some(x=>x.materialId==='house.mat.fire-core'));
+assert.equal(gmon('kobold-warrior|xmm').candidates.length,0,'no indiscriminate dragon-type harvest');
+assert.equal(gmon('merfolk-skirmisher|xmm').candidates.length,0,'no indiscriminate elemental-type harvest');
+assert.equal(gmon('elemental-spirit|xphb').candidates.length,0,'no summoned creature material farming');
+assert(gmon('adult-red-dragon|xmm').candidates.some(x=>x.materialId==='house.mat.dragoncrystal'&&x.kind==='lair'));
+assert(gmon('giant-spider|xmm').candidates.some(x=>x.materialId==='house.mat.spider-silk'&&x.kind==='lair'));
+assert(gmon('giant-venomous-snake|xmm').candidates.some(x=>x.materialId==='house.mat.venom-gland'));
+assert(gmon('gelatinous-cube|xmm').candidates.some(x=>x.materialId==='house.mat.acid-residue'));
+assert(gmon('water-elemental|xmm').candidates.some(x=>x.materialId==='house.mat.water-essence'));
+assert(gmat('house.mat.spider-silk').recipeIds.some(id=>id.endsWith('spider-slippers')));
+assert(gmat('house.mat.spider-silk').recipeIds.some(id=>id.endsWith('web-wand')));
+assert(gmat('house.mat.coastal-kelp').recipeIds.some(id=>id.endsWith('deep-candle')));
+assert(gm.regionGroups.find(x=>x.id==='coast').materialIds.includes('house.mat.coastal-kelp'));
+assert(gm.regionGroups.find(x=>x.id==='desert').materialIds.includes('house.mat.desert-crystal'));
+global.window={}; require('../assets/data/magic-items-5r.js');
+const magicOutput=global.window.ZIZI_5R_MAGIC_ITEMS;
+for(const color of ['black','blue','brass','bronze','copper','gold','green','red','silver','white']){
+ const mat='house.mat.'+color+'-dragon-scale', recipe='house.recipe.'+color+'-dragon-scale-mail';
+ const c=gmon('adult-'+color+'-dragon|xmm').candidates;
+ assert(c.some(x=>x.materialId===mat&&x.kind==='harvest'),color+' specific scale');
+ assert.equal(c.filter(x=>x.materialId.endsWith('-dragon-scale')).length,1,'only matching color');
+ const r=h.professionHouseRecipes.find(x=>x.id===recipe);
+ assert.equal(r.output.id,color+'-dragon-scale-mail|xdmg');
+ assert(r.ingredients.some(x=>x.id===mat));
+ assert(gmat(mat).recipeIds.includes(recipe));assert.equal(r.rarity,'veryRare');
+}
+const newRecipes=h.professionHouseRecipes.slice(-22);
+for(const r of newRecipes){const item=magicOutput.find(x=>x.id===r.output.id);assert(item,r.id+' native item');assert.equal(r.rarity,item.rarity.replace('very rare','veryRare'));assert(r.ingredients.every(x=>h.professionMaterials.some(m=>m.id===x.id)));}
+const craftNew=h.professionHouseRecipes.find(x=>x.id==='house.recipe.spider-slippers');
+const craftArgs={ruleset:'2024',profile:h.PROFILE,selection:{primary:'crafting'},totalLevel:5,proficiencyBonus:3,gear:{professionMaterials24:Object.fromEntries(craftNew.ingredients.map(x=>[x.id,x.quantity]))},recipeId:craftNew.id,toolProficiencies:craftNew.tools,heldTools:craftNew.tools,gmConfirmed:true,completedHours:craftNew.hours};
+assert.equal(h.planProfessionCraft({...craftArgs,totalLevel:1,proficiencyBonus:2}).reason,'recipe-locked');
+assert.equal(h.planProfessionCraft({...craftArgs,profile:null}).reason,'recipe-locked');
+assert.equal(h.planProfessionCraft({...craftArgs,gmConfirmed:false}).reason,'gm-time-confirmation-required');
+const newPlan=h.planProfessionCraft(craftArgs);assert(newPlan.ok);assert.equal(newPlan.output.id,'slippers-of-spider-climbing|xdmg');assert.deepEqual(newPlan.gear.professionMaterials24,{});
+
+assert(gmat('house.mat.moonmoss').recipeIds.some(id=>id.endsWith('potion-invisibility')));
+assert(!houseCatalog.recipes.some(x=>x.id.endsWith('potion-invisibility')),'player lock unchanged at level1');
+const locked=gm.recipes.find(x=>x.mode==='trial'&&x.id.endsWith('potion-invisibility'));assert.equal(h.planProfessionCraft({...eligibility,referenceOnly:true,recipeId:locked.id}).reason,'recipe-locked');
+assert.equal(h.projectProfessionGMReference({ruleset:'2024',profile:null,creatures:creatureRows,creatureZh}).ok,false,'no house DM data in official mode');
+assert.equal(h.projectProfessionGMReference({ruleset:'2014',profile:h.PROFILE,creatures:creatureRows,creatureZh}).ok,false);
+console.log('PASS GM 520 creature search, complete existing recipe backlinks, proposed sources and lock isolation');
+
 const oGear={professionMaterials24:{[oMat]:1}};
 const oArgs={ruleset:"2024",profile:null,gear:oGear,recipeId:oRecipe,toolProficiencies:["草藥工具"],heldTools:["草藥工具"],timeConfirmed:false,completedHours:0};
 assert.equal(h.planProfessionCraft({...oArgs,heldTools:[]}).reason,"tool-required");
@@ -252,7 +304,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator("[data-hpc-recipe-link]").click();
   assert(await cat.locator("[data-hpc-recipe]").count()>=2,"name search shows both modes, labelled");
   await cat.locator('[data-hpc-view="region"]').click();
-  assert.equal(await cat.locator("[data-hpc-material]").count(),60);
+  assert.equal(await cat.locator("[data-hpc-material]").count(),79);
   await cat.locator("#hpcSearch5R").fill("月光苔");
   assert.equal(await cat.locator("[data-hpc-material]").count(),1);
   assert.match(await cat.locator('[data-hpc-material="house.mat.moonmoss"]').innerText(),/森林/);
@@ -268,10 +320,66 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await fire.innerText(),/火元素/);
   assert.match(await fire.innerText(),/火山/);
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+  // A level-one player still cannot see or execute locked recipes. GM preparation
+  // is an explicit read-only view of the existing public rule catalog, not a permission bypass.
+  await cat.locator('[data-hpc-view="gm"]').click();
+  const gm=cat.locator('[data-hpc-gm-reference]');
+  assert.equal(await gm.count(),1);
+  assert.match(await gm.innerText(),/520.*怪物|怪物.*520/);
+  await cat.locator('#hpcSearch5R').fill('月光苔');
+  const gmMoss=gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]');
+  assert.equal(await gmMoss.count(),1);
+  assert.match(await gmMoss.innerText(),/森林/);assert.match(await gmMoss.innerText(),/攀爬藥水/);
+  assert.match(await gmMoss.innerText(),/隱形藥水/);
+  const gmLayout=await gm.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+  assert(gmLayout.scroll<=gmLayout.width+2,'GM material effect cards must stay within the mobile/desktop view');
+  await gm.locator('[data-hpc-gm-region]').selectOption('coast');await cat.locator('#hpcSearch5R').fill('鹽晶');
+  assert.match(await gm.locator('[data-hpc-gm-material="house.mat.saltcrystal"]').innerText(),/海岸鹽田/);
+  await gm.locator('[data-hpc-gm-kind="monster"]').click();
+  await cat.locator('#hpcSearch5R').fill('梟熊');
+  const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
+  assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
+  await cat.locator('#hpcSearch5R').fill('火元素');
+  const gmFire=gm.locator('[data-hpc-gm-monster="fire-elemental|xmm"]');
+  assert.match(await gmFire.innerText(),/元素火核/);assert.match(await gmFire.innerText(),/爆裂頭環/);const circlet=gmFire.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]');await circlet.locator("summary").click();assert.match(await circlet.innerText(),/灼熱射線/);
+  await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
+  assert.match(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').innerText(),/尚未建立|未建立/);
+  await cat.locator('#hpcSearch5R').fill('Giant Spider');
+  const gmSpider=gm.locator('[data-hpc-gm-monster="giant-spider|xmm"]');
+  assert.match(await gmSpider.innerText(),/巨蛛絲/);assert.match(await gmSpider.innerText(),/蛛行便鞋/);
+  assert.match(await gmSpider.innerText(),/蛛網魔杖/);const spiderBoots=gmSpider.locator('[data-hpc-gm-recipe-ref="house.recipe.spider-slippers"]');assert.equal(await spiderBoots.evaluate(e=>e.open),false);await spiderBoots.locator("summary").click();assert.match(await spiderBoots.innerText(),/攀爬速度/);await spiderBoots.locator("summary").click();assert.equal(await spiderBoots.evaluate(e=>e.open),false);
+  await cat.locator('#hpcSearch5R').fill('Adult Red Dragon');
+  const red=gm.locator('[data-hpc-gm-monster="adult-red-dragon|xmm"]');
+  assert.match(await red.innerText(),/紅龍鱗片/);assert.match(await red.innerText(),/紅龍鱗甲/);
+  assert.doesNotMatch(await red.innerText(),/藍龍鱗片/);
+  const redMail=red.locator('[data-hpc-gm-recipe-ref="house.recipe.red-dragon-scale-mail"]');await redMail.locator("summary").click();assert.match(await redMail.innerText(),/火焰傷害/);
+
+  await gm.locator('[data-hpc-gm-kind="recipe"]').click();
+  await gm.locator('[data-hpc-gm-profession]').selectOption('enchanting');
+  await cat.locator('#hpcSearch5R').fill('防護戒指');
+  const rings=gm.locator('[data-hpc-gm-recipe]').filter({hasText:'防護戒指'});
+  assert(await rings.count()>=1);assert.match(await rings.first().innerText(),/AC|護甲等級/);
+  await cat.locator('#hpcSearch5R').fill('火焰箭卷軸');
+  const fireScroll=gm.locator('[data-hpc-gm-recipe="srd52.scribe.fire-bolt"]');
+  assert.match(await fireScroll.innerText(),/火焰傷害/,'GM sees canonical spell effect as well as scribing requirements');
+  await gm.locator('[data-hpc-gm-profession]').selectOption('alchemy');
+  await gm.locator('[data-hpc-gm-source]').selectOption('trial');
+  await cat.locator('#hpcSearch5R').fill('水下呼吸藥水');
+  const water=gm.locator('[data-hpc-gm-recipe]').filter({hasText:'水下呼吸藥水'});
+  assert.equal(await water.count(),1);assert.match(await water.innerText(),/24\s*小時/);assert.doesNotMatch(await water.innerText(),/1\s*小時內/);
+  await gm.locator('[data-hpc-gm-profession]').selectOption('enchanting');await gm.locator('[data-hpc-gm-source]').selectOption('all');
+  await cat.locator('#hpcSearch5R').fill('護甲等級和豁免');
+  assert(await gm.locator('[data-hpc-gm-recipe]').filter({hasText:'防護戒指'}).count()>=1,'effect search includes native magic item canonical rules');
+  await gm.locator('[data-hpc-gm-kind="material"]').click();await gm.locator('[data-hpc-gm-source]').selectOption('official');
+  await cat.locator('#hpcSearch5R').fill('防護戒指原料');
+  assert.match(await gm.locator('[data-hpc-gm-material]').first().innerText(),/官方未指定固定地區或怪物/);
+  assert.equal(await gm.locator('[data-hpc-craft],[data-hpc-add],[data-hpc-track],[data-hpc-work]').count(),0,'GM reference never exposes player mutation controls');
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+
   await cat.locator('[data-hpc-view="recipes"]').click();await cat.locator("#hpcReadyOnly5R").check();assert.equal(await cat.locator("[data-hpc-recipe]").count(),0);assert.match(await cat.innerText(),/目前沒有材料與工具齊全/);await cat.locator("#hpcReadyOnly5R").uncheck();
   await cat.locator('[data-hpc-track="kcg107.alchemy.potion.potion-of-healing"]').click();await cat.locator('[data-hpc-view="tracked"]').click();assert.equal(await cat.locator("[data-hpc-recipe]").count(),1);const firstNeed=cat.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-material-link="classic-wow.item.2447"]').locator("..");assert.match(await firstNeed.innerText(),/需要 2\s+持有 0\s+缺 2/);assert.equal(await firstNeed.locator('[data-hpc-stock-state="short"]').count(),1);
   const tabs=await cat.locator("[data-hpc-view]").evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(b);const tr=t.getBoundingClientRect();return {w:r.width,h:r.height,lines:t.getClientRects().length,textWidth:tr.width,client:b.clientWidth,scroll:b.scrollWidth}}));
-  assert.equal(tabs.length,9);
+  assert.equal(tabs.length,10);
   for(const t of tabs){assert(t.h>=44&&t.w>=44&&t.h<=60,"catalog tab touch target");assert(t.lines===1&&t.textWidth<=t.client&&t.scroll<=t.client+1,"catalog label must stay horizontal and fit")}
   await cat.locator('[data-hpc-view="needs"]').click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);assert.match(await cat.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 0／缺少 2/);
   if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-need]").first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"needs-"+width+".png")});}

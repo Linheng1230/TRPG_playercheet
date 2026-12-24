@@ -14,8 +14,8 @@ assert.equal(X.modeAllowed(byEn('Fisherman'), { house: false }), false);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
 assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
-// Exact reviewed options; five unresolved provider/event contracts remain hold.
-for(const en of ["Archaeomancer","Master of Disguise","Minstrel","Euphonious Voice","Hat Trick"]){
+// Exact reviewed options; four unresolved provider/event contracts remain hold.
+for(const en of ["Archaeomancer","Master of Disguise","Minstrel","Euphonious Voice"]){
   assert.equal(X.modeAllowed(byEn(en),{house:true}),false,en);
   assert.match(X.modeBlockReason(byEn(en),{house:true}),/暫停/);
 }
@@ -96,6 +96,9 @@ assert.deepEqual(
 assert.deepEqual(X.resourceCounters(byEn('Purple Dragon Rook')),
   [{ part: 'rallying-cry', label: '先攻鼓舞', max: 1, rest: 'long' }]);
 assert.equal(X.resourceCounters(byEn('Spellfire Spark'))[0].max, 'pb');
+assert.equal(X.modeAllowed(byEn('Hat Trick'),{house:true}),true);
+assert.equal(X.modeAllowed(byEn('Hat Trick'),{house:false}),false);
+assert.deepEqual(X.resourceCounters(byEn('Hat Trick')),[{part:'acquire',label:'取得冒險用品',max:'half-pb',rest:'long'}]);
 assert.equal(X.resourceCounters(byEn('Cult of the Dragon Initiate')).length, 0);
 assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1);
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
