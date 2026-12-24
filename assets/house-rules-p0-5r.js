@@ -1131,16 +1131,82 @@ const GM_MATERIAL_HINTS=Object.freeze({
 // Only exact, checked Gear entries are recoverable candidates (not attack names).
 // https://www.dndbeyond.com/sources/dnd/br-2024/how-to-use-a-monster
 // https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
-const GM_EQUIPMENT_HINTS=Object.freeze({
- "goblin-minion":"匕首 ×3","goblin-warrior":"皮甲、彎刀、盾牌、短弓","goblin-boss":"鍊甲衫、彎刀、盾牌、短弓",
- "hobgoblin-warrior":"半身板甲、長弓、長劍、盾牌","hobgoblin-captain":"巨劍、半身板甲、長弓",
- "bugbear-warrior":"獸皮甲、輕錘 ×3","bugbear-stalker":"鍊甲衫、標槍 ×6、晨星",
- "skeleton":"短弓、短劍","centaur-trooper":"胸甲、長弓、長槍",
- "wererat":"手弩","werewolf":"長弓","wereboar":"標槍 ×6","weretiger":"長弓","werebear":"手斧 ×4",
- "bandit":"皮甲、輕弩、彎刀","bandit-captain":"手槍、彎刀、鑲釘皮甲",
- "guard":"鍊甲衫、盾牌、矛","guard-captain":"胸甲、標槍 ×6、長劍、盾牌","scout":"皮甲、長弓、短劍"
+// Complete 45 Gear entries from the CC-BY-4.0 SRD 5.2.1, source PDF page.
+ // https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+const GM_GEAR_SRD="https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf";
+// Additional public 2024 Basic Rules stat blocks, not part of the SRD. Names,
+// AC/HP and presence of the Gear field cross-checked against exact XMM IDs.
+const GM_GEAR_PUBLIC="https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks";
+const GM_PUBLIC_GEAR_CHECKS=Object.freeze({
+ "bullywug-bog-sage":["材料包","BullywugBogSage"],"bullywug-warrior":[null,"BullywugWarrior"],
+ "carrion-crawler":[null,"CarrionCrawler"],"nothic":[null,"Nothic"],"slaad-tadpole":[null,"SlaadTadpole"]
 });
-const GM_NONRETRIEVABLE_GEAR=Object.freeze({"merrow":"魚叉","fire-giant":"火焰劍、投擲鎚"});
+
+const GM_EQUIPMENT_HINTS=Object.freeze({
+ "assassin":["輕弩、短劍、鑲釘皮甲",260],"bandit":["皮甲、輕弩、彎刀",261],"bandit-captain":["手槍、彎刀、鑲釘皮甲",262],"berserker":["巨斧、獸皮甲",263],
+ "bugbear-stalker":["鍊甲衫、標槍 ×6、晨星",271],"bugbear-warrior":["獸皮甲、輕錘 ×3",272],"centaur-trooper":["胸甲、長弓、長槍",272],"commoner":["棍棒",275],
+ "cultist":["皮甲、鐮刀",278],"cultist-fanatic":["聖徽、皮甲",278],"druid":["鑲釘皮甲",282],"ettin":["戰斧、晨星",284],"gladiator":["盾牌、矛 ×3、鑲釘皮甲",289],
+ "goblin-minion":["匕首 ×3",290],"goblin-warrior":["皮甲、彎刀、盾牌、短弓",290],"goblin-boss":["鍊甲衫、彎刀、盾牌、短弓",290],
+ "guard":["鍊甲衫、盾牌、矛",296],"guard-captain":["胸甲、標槍 ×6、長劍、盾牌",296],"hobgoblin-warrior":["半身板甲、長弓、長劍、盾牌",298],"hobgoblin-captain":["巨劍、半身板甲、長弓",299],
+ "knight":["巨劍、重弩、全身板甲",302],"kobold-warrior":["匕首 ×3",302],"lich":["材料包",304],"mage":["魔杖",305],"archmage":["魔杖",305],"noble":["胸甲、刺劍",312],"ogre":["巨棒、標槍 ×3",312],
+ "pirate":["匕首 ×6、皮甲",314],"pirate-captain":["手槍、刺劍",314],"priest-acolyte":["鍊甲衫、聖徽、釘頭錘",316],"priest":["鍊甲衫、聖徽、釘頭錘",316],
+ "scout":["皮甲、長弓、短劍",322],"skeleton":["短弓、短劍",325],"spy":["手弩、短劍、盜賊工具",329],"tough":["重弩、皮甲、釘頭錘",332],"tough-boss":["鍊甲、重弩、戰錘",332],
+ "vampire-familiar":["匕首 ×10",334],"warrior-infantry":["鍊甲衫、矛",336],"warrior-veteran":["巨劍、重弩、板條甲",337],
+ "werebear":["手斧 ×4",337],"wereboar":["標槍 ×6",338],"wererat":["手弩",338],"weretiger":["長弓",339],"werewolf":["長弓",339],"wight":["鑲釘皮甲",341]
+});
+const GM_NONRETRIEVABLE_GEAR=Object.freeze({"merrow":["魚叉",308],"fire-giant":["火焰劍、投擲鎚",285]});
+// 285 SRD 5.2.1 stat blocks without Gear, exact canonical name + AC + HP checked.
+// This is an absence in the source, NOT a denial of DM-adjudicated loot or house materials.
+const GM_SRD_NO_GEAR=Object.freeze({
+ "aboleth":258,"air-elemental":258,"animated-armor":259,"animated-flying-sword":259,"animated-rug-of-smothering":259,"ankheg":259,
+ "awakened-shrub":260,"awakened-tree":260,"axe-beak":260,"azer-sentinel":261,"balor":261,"barbed-devil":262,
+ "basilisk":262,"bearded-devil":262,"behir":263,"black-dragon-wyrmling":263,"young-black-dragon":264,"adult-black-dragon":264,
+ "ancient-black-dragon":265,"black-pudding":265,"blink-dog":266,"blue-dragon-wyrmling":266,"young-blue-dragon":266,"adult-blue-dragon":266,
+ "ancient-blue-dragon":267,"bone-devil":267,"brass-dragon-wyrmling":268,"young-brass-dragon":268,"adult-brass-dragon":268,"ancient-brass-dragon":269,
+ "bronze-dragon-wyrmling":269,"young-bronze-dragon":270,"adult-bronze-dragon":270,"ancient-bronze-dragon":271,"bulette":272,"chain-devil":272,
+ "chimera":273,"chuul":273,"clay-golem":274,"cloaker":274,"cloud-giant":275,"cockatrice":275,
+ "copper-dragon-wyrmling":275,"young-copper-dragon":276,"adult-copper-dragon":276,"ancient-copper-dragon":277,"couatl":277,"swarm-of-crawling-claws":278,
+ "darkmantle":278,"death-dog":279,"deva":279,"djinni":280,"doppelganger":280,"dragon-turtle":281,
+ "dretch":281,"drider":281,"dryad":282,"earth-elemental":282,"efreeti":283,"erinyes":283,
+ "ettercap":284,"fire-elemental":284,"fire-giant":285,"flesh-golem":285,"frost-giant":285,"shrieker-fungus":286,
+ "violet-fungus":286,"gargoyle":286,"gelatinous-cube":286,"ghast":287,"ghost":287,"ghoul":288,
+ "gibbering-mouther":288,"glabrezu":289,"gnoll-warrior":289,"gold-dragon-wyrmling":290,"young-gold-dragon":291,"adult-gold-dragon":291,
+ "ancient-gold-dragon":292,"gorgon":292,"gray-ooze":293,"green-dragon-wyrmling":293,"young-green-dragon":293,"adult-green-dragon":294,
+ "ancient-green-dragon":294,"green-hag":295,"grick":295,"griffon":295,"grimlock":296,"guardian-naga":296,
+ "half-dragon":297,"harpy":297,"hell-hound":297,"hezrou":298,"hill-giant":298,"hippogriff":298,
+ "homunculus":299,"horned-devil":299,"hydra":300,"ice-devil":300,"imp":300,"incubus":301,
+ "invisible-stalker":301,"iron-golem":302,"kraken":303,"lamia":303,"lemure":304,"magmin":305,
+ "manticore":306,"marilith":306,"medusa":306,"dust-mephit":307,"ice-mephit":307,"magma-mephit":307,
+ "steam-mephit":308,"merfolk-skirmisher":308,"merrow":308,"mimic":308,"minotaur-of-baphomet":309,"mummy":309,
+ "mummy-lord":309,"nalfeshnee":310,"night-hag":311,"nightmare":311,"ochre-jelly":312,"oni":312,
+ "otyugh":313,"owlbear":313,"pegasus":313,"phase-spider":313,"pit-fiend":314,"planetar":315,
+ "pseudodragon":316,"purple-worm":316,"quasit":317,"rakshasa":317,"red-dragon-wyrmling":318,"young-red-dragon":318,
+ "adult-red-dragon":318,"ancient-red-dragon":319,"remorhaz":319,"roc":320,"roper":320,"rust-monster":320,
+ "sahuagin-warrior":321,"salamander":321,"satyr":321,"sea-hag":322,"shadow":322,"shambling-mound":323,
+ "shield-guardian":323,"silver-dragon-wyrmling":324,"young-silver-dragon":324,"adult-silver-dragon":324,"ancient-silver-dragon":325,"warhorse-skeleton":326,
+ "minotaur-skeleton":326,"solar":326,"specter":327,"sphinx-of-wonder":327,"sphinx-of-lore":327,"sphinx-of-valor":328,
+ "spirit-naga":329,"sprite":329,"stirge":329,"stone-giant":330,"stone-golem":330,"storm-giant":330,
+ "succubus":331,"tarrasque":331,"treant":333,"troll":333,"troll-limb":333,"unicorn":334,
+ "vampire-spawn":334,"vampire":335,"vrock":336,"water-elemental":337,"white-dragon-wyrmling":339,"young-white-dragon":340,
+ "adult-white-dragon":340,"ancient-white-dragon":341,"will-o-wisp":341,"winter-wolf":342,"worg":342,"wraith":342,
+ "wyvern":343,"xorn":343,"zombie":343,"ogre-zombie":344,"allosaurus":344,"ankylosaurus":344,
+ "ape":344,"archelon":344,"baboon":345,"badger":345,"bat":345,"black-bear":345,
+ "blood-hawk":345,"boar":346,"brown-bear":346,"camel":346,"cat":346,"constrictor-snake":346,
+ "crab":347,"crocodile":347,"deer":347,"dire-wolf":347,"draft-horse":347,"eagle":348,
+ "elephant":348,"elk":348,"flying-snake":348,"frog":348,"giant-ape":349,"giant-badger":349,
+ "giant-bat":349,"giant-boar":349,"giant-centipede":349,"giant-constrictor-snake":350,"giant-crab":350,"giant-crocodile":350,
+ "giant-eagle":350,"giant-elk":351,"giant-fire-beetle":351,"giant-frog":351,"giant-goat":351,"giant-hyena":352,
+ "giant-lizard":352,"giant-octopus":352,"giant-owl":352,"giant-rat":353,"giant-scorpion":353,"giant-seahorse":353,
+ "giant-shark":353,"giant-spider":353,"giant-toad":354,"giant-venomous-snake":354,"giant-vulture":354,"giant-wasp":354,
+ "giant-weasel":355,"giant-wolf-spider":355,"goat":355,"hawk":355,"hippopotamus":355,"hunter-shark":356,
+ "hyena":356,"jackal":356,"killer-whale":356,"lion":356,"lizard":357,"mammoth":357,
+ "mastiff":357,"mule":357,"octopus":357,"owl":358,"panther":358,"piranha":358,
+ "plesiosaurus":358,"polar-bear":359,"pony":359,"pteranodon":359,"rat":359,"raven":359,
+ "reef-shark":360,"rhinoceros":360,"riding-horse":360,"saber-toothed-tiger":360,"scorpion":360,"seahorse":361,
+ "spider":361,"swarm-of-bats":361,"swarm-of-insects":361,"swarm-of-piranhas":362,"swarm-of-rats":362,"swarm-of-ravens":362,
+ "swarm-of-venomous-snakes":362,"tiger":363,"triceratops":363,"tyrannosaurus-rex":363,"venomous-snake":363,"vulture":363,
+ "warhorse":364,"weasel":364,"wolf":364
+});
 // DMG item forms use existing creature stat blocks but revert instead of leaving remains.
 const GM_FIGURINE_FORMS=Object.freeze({
  "giant-fly|xdmg":["figurine-of-wondrous-power-ebony-fly|xdmg","黑檀蒼蠅"],
@@ -1156,6 +1222,7 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ "wight|xmm":"屍妖的死靈劍、死靈弓不列於裝備欄，擊敗後不可使用；只有裝備欄中的一般鑲釘皮甲可依實況回收。",
  // 2024/2025 public stat blocks: distinguish monster traits from persistent harvests.
  // https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
  // https://www.dndbeyond.com/monsters/5194975-drider
@@ -1266,14 +1333,19 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const equipment=c.type==="humanoid"||/^(?:goblin|hobgoblin|bugbear|kobold|gnoll|sahuagin|githyanki|githzerai|merfolk|aarakocra|lizardfolk|kuo-toa|thri-kreen|bullywug|quaggoth|kenku|troglodyte|yuan-ti|winged-kobold|ogrillon-ogre|cyclops|fomorian|ogre|ettin|hill-giant|stone-giant|frost-giant|cloud-giant|fire-giant|storm-giant)(?:-|$)/.test(base);
   const restoration=c.source==="XMM"?GM_OFF_PLANE_REMAINS.find(x=>x[2].includes(base)):null;
   const modron=c.source==="XMM"&&GM_MODRON_IDS.includes(base);
-  const weapon=c.source==="XMM"&&Object.hasOwn(GM_EQUIPMENT_HINTS,base)?GM_EQUIPMENT_HINTS[base]:null;
-  const nonretrievable=c.source==="XMM"&&Object.hasOwn(GM_NONRETRIEVABLE_GEAR,base)?GM_NONRETRIEVABLE_GEAR[base]:null;
-  const gearStatus=weapon?"verified":nonretrievable?"none":"pending";
-  const weaponNote=weapon?"官方裝備欄："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；依現場狀況回收，不保證完好或掉落；玩家使用一般裝備規則，不繼承怪物特殊效果。":nonretrievable?nonretrievable+"未列於裝備欄；依官方規則，這些特殊攻擊的物件在怪物被擊敗後無法使用。其他戰利品由 DM 裁定。":equipment?"官方裝備欄尚未核對；確認實際可回收裝備或其他戰利品，由 DM 裁定。不得以攻擊欄判定可取得裝備。":"";
+  const gearRow=c.source==="XMM"&&Object.hasOwn(GM_EQUIPMENT_HINTS,base)?GM_EQUIPMENT_HINTS[base]:null;
+  const nonGearRow=c.source==="XMM"&&Object.hasOwn(GM_NONRETRIEVABLE_GEAR,base)?GM_NONRETRIEVABLE_GEAR[base]:null;
+  const publicGearRow=c.source==="XMM"&&Object.hasOwn(GM_PUBLIC_GEAR_CHECKS,base)?GM_PUBLIC_GEAR_CHECKS[base]:null;
+  const weapon=gearRow?.[0]||publicGearRow?.[0]||null,nonretrievable=nonGearRow?.[0]||null;
+  const noGearPage=c.source==="XMM"&&Object.hasOwn(GM_SRD_NO_GEAR,base)?GM_SRD_NO_GEAR[base]:null;
+  const gearSourcePage=gearRow?.[1]||nonGearRow?.[1]||noGearPage||null,gearSourceUrl=gearSourcePage?GM_GEAR_SRD+"#page="+gearSourcePage:publicGearRow?GM_GEAR_PUBLIC+"#"+publicGearRow[1]:null;
+  const gearSourceLabel=gearSourcePage?"SRD 5.2.1 p."+gearSourcePage:publicGearRow?"5R 公開原文":null;
+  const gearStatus=weapon?"verified":(nonretrievable||noGearPage||publicGearRow)?"none":"pending";
+  const weaponNote=weapon?"官方裝備欄："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；依現場狀況回收，不保證完好或掉落；玩家使用一般裝備規則，不繼承怪物特殊效果。":nonretrievable?nonretrievable+"未列於裝備欄；依官方規則，這些特殊攻擊的物件在怪物被擊敗後無法使用。其他戰利品由 DM 裁定。":noGearPage?"官方 SRD 未列裝備欄；這不代表沒有其他戰利品，現場物件依 DM 裁定。":publicGearRow?"官方公開原文未列裝備欄；其他戰利品依 DM 裁定。":equipment?"官方裝備欄尚未核對；確認實際可回收裝備或其他戰利品，由 DM 裁定。不得以攻擊欄判定可取得裝備。":"";
   const sourceNote=itemOnly?"特殊道具形態：不提供固定採集素材。":restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
   const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":(!nonretrievable&&(equipment||modron||weapon))?"equipment":"unconfigured";
   const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
-  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,gearStatus,contextNote,sourceItemId:itemForm?.[0]||null};
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,gearStatus,gearSourcePage,gearSourceUrl,gearSourceLabel,contextNote,sourceItemId:itemForm?.[0]||null};
  });
  return {ok:true,recipes:view.recipes,materials:view.materials.map(m=>m.mode==="trial"?{...m,gmHint:GM_MATERIAL_HINTS[m.category]||"依實際環境確認可用來源，DM 核准後登記。"}:m),regionGroups,locationTemplates,creatures:rows};
 }
