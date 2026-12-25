@@ -1,3 +1,4 @@
+const {isDeepStrictEqual}=require("node:util");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright"),esbuild=require("../cloud-free/node_modules/esbuild");
 const root=path.resolve(__dirname,"..");
@@ -10,7 +11,7 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
    build.onResolve({filter:re},()=>({path:n,namespace:"qa"}));
   build.onLoad({filter:/.*/,namespace:"qa"},a=>({loader:"js",resolveDir:path.join(root,"cloud-free"),contents:a.path==="convex"?`import {useSyncExternalStore} from "react";import {getFunctionName} from "convex/server";
   let rows=[],last="",listeners=new Set();const subscribe=f=>{listeners.add(f);return()=>listeners.delete(f)};
-  const read=async()=>{try{const next=await (await fetch("/qa/list")).json(),sig=JSON.stringify(next);if(sig!==last){last=sig;rows=next;for(const f of listeners)f()}}catch{}};
+  const read=async()=>{try{const next=await (await fetch("/qa/poll-list")).json(),sig=JSON.stringify(next);if(sig!==last){last=sig;rows=next;for(const f of listeners)f()}}catch{}};
   setInterval(read,180);void read();
   export const useConvexAuth=()=>({isAuthenticated:true,isLoading:false});
   export const useQuery=(ref,args)=>{const list=useSyncExternalStore(subscribe,()=>rows);return args==="skip"?undefined:getFunctionName(ref)==="users:myIdentity"?"ownerA":list};
@@ -20,7 +21,7 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
  const send=(res,status,body)=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(body))};
  const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://127.0.0.1");
-  if(u.pathname==="/qa/list")return send(res,200,row?[{_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:"QA Sync Wizard"}]:[]);
+  if(["/qa/list","/qa/poll-list"].includes(u.pathname))return send(res,200,row?[{_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:"QA Sync Wizard"}]:[]);
   if(u.pathname==="/qa/read")return send(res,row?200:404,row||{});
   if(u.pathname==="/qa/upload"){
    const chunks=[];for await(const b of req)chunks.push(b);
@@ -250,11 +251,25 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   await d.waitForFunction(()=>serialize().id==="qa-house-wizard");
   await d.locator(".site-cloud-sync-trigger").click();const dd=d.locator(".site-cloud-sync-dialog");
   await dd.getByText("已同步",{exact:true}).waitFor();await dd.getByRole("button",{name:"關閉同步視窗"}).click();
+  // The production sync digest deliberately treats object key order as
+  // non-semantic. Poll actual values with deep equality (not JSON.stringify),
+  // preserve array order, and wait for BOTH persisted, acknowledged revisions
+  // before starting another user action. A CAS row alone is not device sync.
+  assert(isDeepStrictEqual({a:1,b:2},{b:2,a:1}));
+  assert(!isDeepStrictEqual({a:1},{a:2}));assert(!isDeepStrictEqual([1,2],[2,1]));
   const waitHouse=async(label,key,value)=>{
    const read=(state,key)=>key.split('.').reduce((o,k)=>o?.[k],state);
-   for(let i=0;i<75&&JSON.stringify(read(JSON.parse(row.originalJson),key))!==JSON.stringify(value);i++)await new Promise(r=>setTimeout(r,200));
+   for(let i=0;i<75&&!isDeepStrictEqual(read(JSON.parse(row.originalJson),key),value);i++)await new Promise(r=>setTimeout(r,200));
    assert.deepEqual(read(JSON.parse(row.originalJson),key),value,label+" CAS write");
-   for(const p of [c,d])await p.waitForFunction(({key,value})=>JSON.stringify(key.split('.').reduce((o,k)=>o?.[k],serialize()))===JSON.stringify(value),{key,value},{timeout:18000});
+   const snapshot=(p)=>p.evaluate(key=>{const read=(state,key)=>key.split('.').reduce((o,k)=>o?.[k],state);const saved=JSON.parse(localStorage.getItem("dnd5r:char:qa-house-wizard")||"null");const binding=JSON.parse(localStorage.getItem("dnd5r:convex-sync:qa-house-wizard")||"null");const current=serialize();return {id:current.id,value:read(current,key),cached:read(saved,key),owner:binding?.baseline?.ownerId,revision:binding?.baseline?.revision,status:document.querySelector(".site-cloud-sync-trigger")?.dataset.syncStatus,focus:document.activeElement?.tagName,visibility:document.visibilityState};},key);
+   const deadline=Date.now()+18000;let observed;
+   do{
+    const revision=row.revision;
+    observed=await Promise.all([snapshot(c),snapshot(d)]);
+    if(row.revision===revision&&observed.every(x=>x.id==="qa-house-wizard"&&x.owner==="ownerA"&&x.revision===revision&&x.status==="active"&&isDeepStrictEqual(x.value,value)&&isDeepStrictEqual(x.cached,value))){console.log("HOUSE SYNC CONFIRMED",label,key,revision);return;}
+    if(Date.now()<deadline)await new Promise(r=>setTimeout(r,200));
+   }while(Date.now()<deadline);
+   assert.fail(label+" did not reach both acknowledged revisions: "+JSON.stringify({key,expected:value,revision:row.revision,desktop:observed?.[0],mobile:observed?.[1]}));
   };
   const recipe="kcg107.alchemy.potion.potion-of-healing",potion="potion-of-healing|xdmg";
   const profession=()=>c.locator("#houseProfessionChooser");
@@ -267,7 +282,26 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   const inventory={};
   for(const [id,qty] of [["classic-wow.item.2447",2],["classic-wow.item.765",1],["classic-wow.item.3371",1]]){
    for(let i=0;i<qty;i++){
+    // Hold only the reactive subscription at the last acknowledged revision.
+    // The real direct read API sees the new mobile material. A clean desktop
+    // timestamp-only save must not be mistaken for a concurrent edit.
+    if(id==="classic-wow.item.765"){
+     const stale={_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:"QA Sync Wizard"};
+     await c.route("**/qa/poll-list",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify([stale])}));
+    }
     await d.locator(`[data-hpc-material="${id}"] [data-hpc-add]`).click();inventory[id]=(inventory[id]||0)+1;
+    if(id==="classic-wow.item.765"){
+     for(let i=0;i<75&&JSON.parse(row.originalJson).gear.professionMaterials24?.[id]!==1;i++)await new Promise(r=>setTimeout(r,200));
+     assert.equal(JSON.parse(row.originalJson).gear.professionMaterials24?.[id],1);
+     const receivedRevision=row.revision,acknowledgedBefore=receivedRevision-1;
+     assert(await c.evaluate(()=>saveCurrent(true)),"execute clean native timestamp-only save");
+     try{
+      await new Promise(r=>setTimeout(r,4000)); // exceeds the real 1.5s debounce and 1.2s polling cycle
+      assert.equal(row.revision,receivedRevision,"clean desktop autosave must not create a CAS revision");
+      const desktopStillBound=await c.evaluate(()=>({revision:JSON.parse(localStorage.getItem("dnd5r:convex-sync:qa-house-wizard")).baseline.revision,status:document.querySelector(".site-cloud-sync-trigger").dataset.syncStatus}));
+      assert.deepEqual(desktopStillBound,{revision:acknowledgedBefore,status:"active"},"stale subscription + timestamp-only autosave must not pause clean sync");
+     }finally{await c.unroute("**/qa/poll-list");}
+    }
     await waitHouse("material collection", "gear.professionMaterials24",{...inventory});
    }
   }

@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,createAutosaveDebounceGate,deleteCloudCharacter,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,createAutosaveDebounceGate,deleteCloudCharacter,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,saveDigest,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY,newCharacterCopyId,stageCloudCharacterForOpen} from "./vault-actions";
 import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
@@ -376,6 +376,15 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
           const resumed=await resumeNativeCloudSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current,guard);
           result=resumed.record;refreshed=resumed.refreshed;
         }else{
+          // Native autosave may change only ts or object key order. Do not
+          // send a CAS write for a clean Save merely because the subscription
+          // has not yet delivered a newer revision. A genuine semantic edit
+          // still takes the original guarded upload/conflict path.
+          if(raw!==null){
+            const unchanged=await saveDigest(raw)===await saveDigest(b.raw);
+            if(!current()||binding.current!==b||paused.current||localStorage.getItem(characterStorageKey(b.id))!==raw)return;
+            if(unchanged){setBinding({...b,raw});setNetworkPending(false);retryAt.current=0;return;}
+          }
           result=await syncNativeSave(localStorage,api,owner,b.id,()=>current()&&binding.current===b&&!paused.current);
         }
         if(!current()||binding.current!==b)return;
