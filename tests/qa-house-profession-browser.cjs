@@ -253,8 +253,44 @@ for(const [id,en,terrain,source] of swordCoastExtension){
  const l=locations.find(x=>x.id===id);assert(l,"Missing Sword Coast waypoint "+en);
  assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,source);assert(l.name&&l.name!==en);
 }
+const northSettlementExtension=[
+ ["place-amphail","Amphail",["settlement"]],
+ ["place-longsaddle","Longsaddle",["settlement"]],
+ ["place-mirabar","Mirabar",["settlement"]],
+ ["place-silverymoon","Silverymoon",["settlement"]],
+ ["place-yartar","Yartar",["settlement"]],
+ ["place-citadel-adbar","Citadel Adbar",["settlement"]],
+ ["place-citadel-felbarr","Citadel Felbarr",["settlement"]],
+ ["place-gauntlgrym","Gauntlgrym",["settlement"]],
+ ["place-ironmaster","Ironmaster",["settlement"]],
+ ["place-mithral-hall","Mithral Hall",["settlement"]],
+ ["place-sundabar","Sundabar",["settlement"]],
+ ["place-thornhold","Thornhold",["settlement"]],
+ ["place-mintarn","Mintarn",["coast","settlement"]],
+ ["place-northlander-isles","Northlander Isles",["coast","settlement"]],
+ ["place-orlumbor","Orlumbor",["coast","settlement"]],
+ ["place-southern-isles","Southern Isles",["coast","settlement"]],
+ ["place-evermeet","Evermeet",["coast","settlement"]],
+ ["place-darkhold","Darkhold",["settlement"]],
+ ["place-elturel","Elturel",["settlement"]],
+ ["place-evereska","Evereska",["settlement"]],
+ ["place-hartsvale","Hartsvale",["settlement"]],
+ ["place-helms-hold","Helm's Hold",["settlement"]],
+ ["place-hardbuckler","Hardbuckler",["settlement"]],
+ ["place-luskan","Luskan",["settlement"]],
+ ["place-trielta-hills","Trielta Hills",["grass"]],
+ ["place-uthgardt-lands","Uthgardt Lands",["wild"]],
+ ["place-gracklstugh","Gracklstugh",["cave","settlement"]],
+ ["place-mantol-derith","Mantol-Derith",["cave","settlement"]],
+ ["place-blingdenstone","Blingdenstone",["cave","settlement"]],
+ ["place-greenest","Greenest",["settlement"]]
+];
+for(const [id,en,terrain] of northSettlementExtension){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing northern settlement waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,"https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north");assert(l.name&&l.name!==en);
+}
 assert.equal(new Set(locations.map(l=>l.id)).size,locations.length);
-assert.equal(locations.length,66);
+assert.equal(locations.length,96);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -631,6 +667,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Mountain's Toe Gold Mine.*礦區.*洞穴.*房規/);
   assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/sources/dnd/doip');
   assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-mountains-toe-gold-mine').materialIds.length+' 項');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-blingdenstone');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Blingdenstone.*洞穴.*城鎮.*房規/);
+  assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north');
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-blingdenstone').materialIds.length+' 項');
   await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
   await cat.locator('#hpcSearch5R').fill('月光苔');
