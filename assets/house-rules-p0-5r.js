@@ -1364,6 +1364,7 @@ const GM_ICESPIRE_INDEX="https://www.dndbeyond.com/sources/dnd/doip";
 const GM_TROLLCLAWS_GEOGRAPHY="https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors";
 const GM_NORTH_SETTLEMENTS="https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north";
 const GM_NORTH_TRADE="https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated";
+const GM_ICEFROST_INDEX="https://www.dndbeyond.com/sources/dnd/idrotf";
 const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
  ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
@@ -1469,7 +1470,44 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-gracklstugh","格拉克斯圖格","Gracklstugh",["cave","settlement"],GM_NORTH_SETTLEMENTS],
  ["place-mantol-derith","曼托爾德瑞斯","Mantol-Derith",["cave","settlement"],GM_NORTH_SETTLEMENTS],
  ["place-blingdenstone","布靈登石城","Blingdenstone",["cave","settlement"],GM_NORTH_SETTLEMENTS],
- ["place-greenest","綠鎮","Greenest",["settlement"],GM_NORTH_SETTLEMENTS]
+ ["place-greenest","綠鎮","Greenest",["settlement"],GM_NORTH_SETTLEMENTS],
+ // Public place names only; terrain shortcuts remain DM-adjudicated house suggestions.
+ ["place-bremen","布萊門","Bremen",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-caer-dineval","迪內瓦堡","Caer-Dineval",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-caer-konig","柯尼格堡","Caer-Konig",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-dougans-hole","道根洞鎮","Dougan's Hole",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-easthaven","東港鎮","Easthaven",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-good-mead","蜜酒鎮","Good Mead",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-lonelywood","孤木鎮","Lonelywood",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-targos","塔戈斯","Targos",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-termalaine","特馬蘭","Termalaine",["settlement","cold"],GM_ICEFROST_INDEX],
+ ["place-high-hall","博德之門高廳","High Hall",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-wyrms-crossing","龍橋","Wyrm's Crossing",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-wyrms-rock","飛龍岩堡","Wyrm's Rock",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-basilisk-gate","蛇怪門","Basilisk Gate",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-black-dragon-gate","黑龍門","Black Dragon Gate",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-dusthawk-hill","塵鷹丘","Dusthawk Hill",["grass"],GM_REALMS_GAZETTEER],
+ ["place-riverveins","河脈洞窟","Riverveins",["coast","cave"],GM_REALMS_GAZETTEER],
+ ["place-calim-desert","卡林沙漠","Calim Desert",["desert"],GM_REALMS_GAZETTEER],
+ ["place-memnon","梅姆農","Memnon",["settlement","coast"],GM_REALMS_GAZETTEER],
+ ["place-burin-bir","布林比爾","Burin Bir",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-gozva-ka","戈茲瓦卡","Gozva Ka",["settlement","desert"],GM_REALMS_GAZETTEER],
+ ["place-miziltep","米茲爾特普","Miziltep",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-lake-sember","森伯湖","Lake Sember",["water"],GM_REALMS_GAZETTEER],
+ ["place-shadowdale","影谷","Shadowdale",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-archendale","拱谷","Archendale",["settlement"],GM_REALMS_GAZETTEER],
+ ["place-semberholme","森伯霍姆","Semberholme",["forest","settlement"],GM_REALMS_GAZETTEER],
+ ["place-tangled-trees","盤根林","Tangled Trees",["forest","settlement"],GM_REALMS_GAZETTEER],
+ ["place-reghed-glacier","雷格德冰河","Reghed Glacier",["cold"],GM_REALMS_GAZETTEER],
+ ["place-kelvins-cairn","凱爾文山","Kelvin's Cairn",["mountain","cold","cave"],GM_REALMS_GAZETTEER],
+ ["place-spine-of-the-world","世界之脊","Spine of the World",["mountain","cold"],GM_REALMS_GAZETTEER],
+ ["place-caer-allisyn","艾莉辛島","Caer Allisyn",["coast","ruin"],GM_REALMS_GAZETTEER],
+ ["place-alaron","阿拉隆島","Alaron",["coast","settlement"],GM_REALMS_GAZETTEER],
+ ["place-kressilac","克雷西拉克","Kressilac",["coast"],GM_REALMS_GAZETTEER],
+ ["place-moray","莫雷島","Moray",["coast","wild"],GM_REALMS_GAZETTEER],
+ ["place-maelstrom","巨漩渦","Maelstrom",["coast"],GM_REALMS_GAZETTEER],
+ ["place-gwynneth","格溫尼斯島","Gwynneth",["coast"],GM_REALMS_GAZETTEER],
+ ["place-omans-isle","奧曼島","Oman's Isle",["coast"],GM_REALMS_GAZETTEER]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
 // Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.
