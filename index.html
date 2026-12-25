@@ -1991,10 +1991,10 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/creator-spell-preview-2024.js?v=sem391-30525926162d"></script>
 <script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
-<script src="assets/data/feature-5r-full-rules.js?v=e64d161e99f8f7c9"></script>
+<script src="assets/data/feature-5r-full-rules.js?v=94cbf5248c3f2439"></script>
 <script src="assets/data/feature-5r-nested-choice-rules.js"></script>
 <script src="assets/data/feature-names-5r.js?v=d297cefe9a955ed0"></script>
-<script src="assets/data/subclass-expansion-2024.js?v=cc0464a31faf20df"></script>
+<script src="assets/data/subclass-expansion-2024.js?v=a2c4994598b9f8fb"></script>
 <script src="assets/feature-resolver-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/species-5r-full-rules.js"></script>
 <script src="assets/data/species-lore-2024.js"></script>
@@ -2043,7 +2043,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=fcf3212cb0ad1a23"></script>
+<script src="assets/house-rules-p0-5r.js?v=8f163ac285e3c0e0"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -4069,12 +4069,12 @@ function enchanterRecordedCommit2024(spellId,confirmed,maxHP,undo,save){
 }
 function freeSubclassCastCommit2024(key,delta,maxHP,undo,save){
  if(S.subConfirmed!==true||S.ruleset!=="2024"||houseP0DlcBlocked(S)||!undo||typeof save!=="function"||![1,-1].includes(delta))return false;
- const r=classResources().find(x=>x.k===key&&x.freeSpellName&&x.fixedMax&&x.max===1),used=S.play?.res?.[key]??0;
+ const r=classResources().find(x=>x.k===key&&(x.freeSpellName||x.manualRecordName)&&x.fixedMax&&x.max===1),used=S.play?.res?.[key]??0;
  if(!r||![0,1].includes(used)||used+delta<0||used+delta>1)return false;
  const previous=JSON.parse(JSON.stringify(S.play));
  try{
   const before=undo.snapshot(S);S.play.res[r.k]=used+delta;
-  const msg=r.freeSpellName+(delta===1?"：記錄免費施法":"：修正免費施法紀錄");
+  const msg=r.manualRecordName?r.manualRecordName+(delta===1?"：記錄自我變形強化":"：修正強化使用紀錄"):r.freeSpellName+(delta===1?"：記錄免費施法":"：修正免費施法紀錄");
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=previous;return false;}
@@ -10231,7 +10231,8 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["法師","死靈系","不死強化",14,"au-necro-buff","one","long","不死強化（AU）","持握自己的法術書；60 呎內由死靈學派法術創造或召喚的任意不死生物，各獲得法師等級點臨時生命值，DM 確認目標。"],
  ["法師","變化系","變形法術",3,"au-trans-alter","one","long","變身術免費（待核）","DM確認形態。"],
  ["法師","變化系","強化變化",6,"au-trans-boost","int","long","強化變化（待核）","DM確認法術。"],
- ["法師","變化系","精進變化石",10,"au-trans-poly","one","long","變形術免費（待核）","DM確認特例。"],
+ ["法師","變化系","精進變化石",10,"au-trans-poly","one","long","變形術免費（AU）","長休回復一次免費施法；不消耗法術位，但仍依原法術處理形態及專注。"],
+ ["法師","變化系","精進變化石",10,"au-trans-shape-mod","one","long","自我變形強化（AU）","只在以自身為目標施展變形術、選擇保留能力時記錄一次；與免費施法各自獨立，手動裁定形態、保留特性及可施法限制。"],
  ["邪術師","殘影宗主","神力恩賜",3,"au-vestige-power","one","long","神力恩賜（待核）","6級起短休、長休或魔法巧技恢復，DM確認。"],
  ["邪術師","殘影宗主","神力歸還",10,"au-vestige-recover","one","long","神力歸還（待核）","夥伴降至0HP時耗一個契約位並回復夥伴HP；DM確認移動。"],
  ["邪術師","殘影宗主","殘影化身",14,"au-vestige-avatar","one","long","殘影化身（待核）","DM追蹤臨時生命值。"],
@@ -10354,11 +10355,11 @@ function playStatusClassLimitedUseGrants2024(){
    const prior=S.play.resMax[key];
    if(prior!==max){const held=Number.isInteger(prior)?Math.max(0,Math.min(prior,prior-(S.play.res[key]||0))):2;S.play.res[key]=max-Math.min(max,held);S.play.resMax[key]=max;}
   }
-  const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self"})[id];
+  const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self","au-trans-poly":"Polymorph"})[id];
   const freeSpell=freeSpellEng?spells2024ForMode().find(sp=>sp.eng===freeSpellEng):null;
-  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-necro-animate","au-necro-buff","au-trans-alter","uncanny-metabolism"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-necro-animate","au-necro-buff","au-trans-alter","au-trans-poly","au-trans-shape-mod","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
-  return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{}),...(freeSpell?{freeSpellName:freeSpell.n}:{})};
+  return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{}),...(freeSpell?{freeSpellName:freeSpell.n}:{}),...(id==="au-trans-shape-mod"?{manualRecordName:"自我變形強化"}:{})};
  });
 }
 
@@ -10429,7 +10430,7 @@ function classResources(){
    window.resolveFeatureRule2024?.("德魯伊","星辰結社","宇宙徵兆",6)||"");
  }
  // 只把原升級表真正授予、且需要獨立追蹤的職業／子職業能力加入既有 S.play.res 流程。
- if(is24)playStatusClassLimitedUseGrants2024().forEach(r=>add(r.k,r.label,r.max,r.effect,r.recovery,r.rule,r.rest,{...(r.fixedMax?{fixedMax:true}:{}),...(r.freeSpellName?{freeSpellName:r.freeSpellName}:{})}));
+ if(is24)playStatusClassLimitedUseGrants2024().forEach(r=>add(r.k,r.label,r.max,r.effect,r.recovery,r.rule,r.rest,{...(r.fixedMax?{fixedMax:true}:{}),...(r.freeSpellName?{freeSpellName:r.freeSpellName}:{}),...(r.manualRecordName?{manualRecordName:r.manualRecordName}:{})}));
  // 半身人的幸運重骰是不限次數的被動特性，不產生資源計數器。
  return out.map(r=>({...r,...([frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k)?{fixedMax:true}:{}),rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
 }
@@ -11454,7 +11455,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
    if(r.triggerOnly||[frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k))return;
-   if(r.freeSpellName){const msg=freeSubclassCastCommit2024(r.k,d,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"未保存免費施法紀錄，原次數不變");return;}
+   if(r.freeSpellName||r.manualRecordName){if(r.manualRecordName&&d===1&&!confirm("確認本次已對自己施展變形術，並選擇使用自我變形強化？此處只記錄使用次數，不施法或變更形態。"))return;const msg=freeSubclassCastCommit2024(r.k,d,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"未保存使用紀錄，原次數不變");return;}
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
    pl.res[r.k]=Math.max(0,Math.min(limit,(pl.res[r.k]||0)+d));
