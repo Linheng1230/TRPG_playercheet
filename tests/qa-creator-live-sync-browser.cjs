@@ -237,7 +237,59 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   delete houseCache.ts;const storedHouseNoTs={...storedHouse};delete storedHouseNoTs.ts;
   assert.deepEqual(houseCache,storedHouseNoTs,"house local cache matches cloud bytes (except timestamp)");
   console.log("HOUSE V12 OPEN AND AUTOSAVE SYNC PASS");
+  // Exercise the existing native profession UI over the same CAS fixture.
+  // The transport is isolated, not a real user, GM, or deployed Convex account.
+  await hd.getByRole("button",{name:"關閉同步視窗"}).click();
+  c.on("dialog",d=>d.accept());
+  const housePhoneContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await housePhoneContext.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  const d=await housePhoneContext.newPage();d.on("pageerror",e=>errors.push(e.message));d.on("dialog",dialog=>dialog.accept());
+  await d.goto(base+"/index.html?view=sheet");
+  await d.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
+  await d.locator("#btnRoster").click();await d.locator("#rosterModal [data-cloud-open]").click();
+  await d.waitForFunction(()=>serialize().id==="qa-house-wizard");
+  await d.locator(".site-cloud-sync-trigger").click();const dd=d.locator(".site-cloud-sync-dialog");
+  await dd.getByText("已同步",{exact:true}).waitFor();await dd.getByRole("button",{name:"關閉同步視窗"}).click();
+  const waitHouse=async(label,key,value)=>{
+   const read=(state,key)=>key.split('.').reduce((o,k)=>o?.[k],state);
+   for(let i=0;i<75&&JSON.stringify(read(JSON.parse(row.originalJson),key))!==JSON.stringify(value);i++)await new Promise(r=>setTimeout(r,200));
+   assert.deepEqual(read(JSON.parse(row.originalJson),key),value,label+" CAS write");
+   for(const p of [c,d])await p.waitForFunction(({key,value})=>JSON.stringify(key.split('.').reduce((o,k)=>o?.[k],serialize()))===JSON.stringify(value),{key,value},{timeout:18000});
+  };
+  const recipe="kcg107.alchemy.potion.potion-of-healing",potion="potion-of-healing|xdmg";
+  const profession=()=>c.locator("#houseProfessionChooser");
+  await c.evaluate(()=>go(2));await profession().locator('[data-profession-card="alchemy"] [data-hp-select="primary"]').click();
+  await waitHouse("primary profession","houseP0.professionChoices",{primary:"alchemy",secondary:null});
+  await profession().locator('[data-profession-card="gathering"] [data-hp-select="secondary"]').click();
+  await waitHouse("secondary profession","houseP0.professionChoices",{primary:"alchemy",secondary:"gathering"});
+  assert.match(JSON.parse(row.originalJson).gear.items,/鍊金工具.*草藥工具/);
+  await d.evaluate(()=>go(2));await d.locator("#hpCatalogOpen5R").click();await d.locator('[data-hpc-view="materials"]').click();
+  const inventory={};
+  for(const [id,qty] of [["classic-wow.item.2447",2],["classic-wow.item.765",1],["classic-wow.item.3371",1]]){
+   for(let i=0;i<qty;i++){
+    await d.locator(`[data-hpc-material="${id}"] [data-hpc-add]`).click();inventory[id]=(inventory[id]||0)+1;
+    await waitHouse("material collection", "gear.professionMaterials24",{...inventory});
+   }
+  }
+  await c.evaluate(()=>go(2));await c.locator("#hpCatalogOpen5R").click();
+  const workButton=action=>c.locator(`[data-hpc-work="${action}"][data-hpc-work-id="${recipe}"]`);
+  const workState=()=>c.evaluate(()=>serialize().gear.professionWork24);
+  await workButton("start").click();await waitHouse("work start","gear.professionWork24",await workState());
+  for(let hour=1;hour<=2;hour++){await workButton("hour").click();await waitHouse("work hour "+hour,"gear.professionWork24",await workState());}
+  const craft=c.locator(`[data-hpc-craft="${recipe}"]`);assert(await craft.isEnabled());await craft.click();
+  await waitHouse("craft consumes stock","gear.professionMaterials24",{});
+  const made=JSON.parse(row.originalJson).gear;assert.equal(made.magicItems.find(x=>x.id===potion)?.qty,1);assert.equal(made.professionHistory24.length,1);assert.deepEqual(made.professionWork24,{});
+  await waitHouse("crafted native item","gear.magicItems",made.magicItems);await waitHouse("work history","gear.professionHistory24",made.professionHistory24);
+  await d.evaluate(()=>{go(11);window.crypto.getRandomValues=buf=>{buf.fill(2);return buf};});
+  const potions=d.locator('[data-house-potions]');if(!(await potions.evaluate(e=>e.open)))await potions.locator("summary").click();
+  const hpBefore=await d.evaluate(()=>S.play.hp),max=await d.evaluate(()=>hpTotal());
+  await potions.locator(`[data-ps-key="${potion}"][data-potion-mode="bonus"]`).click();
+  await waitHouse("drinking the crafted potion","play.hp",Math.min(max,hpBefore+8));
+  const used=JSON.parse(row.originalJson);assert.equal(used.gear.magicItems.find(x=>x.id===potion)?.qty||0,0);assert.deepEqual(used.gear.professionMaterials24,{});assert.equal(used.gear.professionHistory24.length,1);assert.deepEqual(used.houseP0.professionChoices,{primary:"alchemy",secondary:"gathering"});
+  await waitHouse("consumed potion", "gear.magicItems",used.gear.magicItems);
+  for(const p of [c,d]){const local=JSON.parse(await p.evaluate(()=>localStorage.getItem("dnd5r:char:qa-house-wizard")));delete local.ts;const cloud={...used};delete cloud.ts;assert.deepEqual(local,cloud,"complete native house save matches CAS fixture after cross-device crafting");}
+  console.log("HOUSE PROFESSION TWO-DEVICE ACTUAL COLLECTION CRAFT DRINK SYNC PASS");
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,houseV12Sync:true,writes,errors}));
+  console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,houseV12Sync:true,houseProfessionCraftSync:true,writes,errors}));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

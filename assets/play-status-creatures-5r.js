@@ -16,7 +16,19 @@ function familiarValid(x,s){
  return typeof deck?.eligible==="function"&&!!deck.eligible(x,typeof deck.permission==="function"?deck.permission(s):false);
 }
 
+const SHADOW_BEAST_ID="bestial-spirit|xphb",SHADOW_BEAST_SPELL="Summon Beast";
+function shadowBeastEligible(s){
+ return !!(s?.ruleset==="2024"&&!s.dlcId&&!s.wowClassId&&s.classConfirmed===true&&s.subConfirmed===true&&s.cls?.n==="術士"&&Number(s.classLevels?.["術士"]??s.level)>=6&&typeof PROG_2024!=="undefined"&&PROG_2024["術士"]?.subs?.[s.sub]?.n==="幽影術法");
+}
+function shadowBeastStats(s,form){
+ const x=find(SHADOW_BEAST_ID);return x&&shadowBeastEligible(s)?window.CreatureImport5R?.summonStatsForChoice?.(x,s,SHADOW_BEAST_SPELL,{form,slot:2})||null:null;
+}
+function shadowBeastState(s){
+ const r=s?.play?.shadowBeast2024,stats=r&&shadowBeastStats(s,r.form);
+ return stats&&typeof r.concentrating==="boolean"&&Number.isSafeInteger(r.rounds)&&r.rounds>=1&&r.rounds<=(r.concentrating?600:10)&&Number.isSafeInteger(r.currentHP)&&r.currentHP>=1&&r.currentHP<=stats.hp&&(!r.concentrating||s.play.concentration2024===window.DND5RSessionEffects?.SHADOW_BEAST_CONCENTRATION)?{record:r,stats,x:find(SHADOW_BEAST_ID)}:null;
+}
 function baseHP(kind,x,s,m,spell=""){
+ if(kind==="shadowBeast")return shadowBeastState(s)?.stats.hp??null;
  if(kind==="companion"&&m?.ready)return m.hp;
  if(kind==="summon"){const derived=window.CreatureImport5R?.summonStats?.(x,s,spell);if(derived)return derived.hp;}
  const hp=Number(x.hp);
@@ -24,7 +36,7 @@ function baseHP(kind,x,s,m,spell=""){
 }
 function hpKey(kind,id,spell=""){return kind+"|"+id+(kind==="summon"?"|"+spell:"");}
 function hpStatus(s,kind,x,m,spell=""){
- const key=hpKey(kind,x.id,spell),record=s?.play?.creatureHp?.[key];
+ const key=hpKey(kind,x.id,spell),record=kind==="shadowBeast"?{current:shadowBeastState(s)?.record.currentHP}:s?.play?.creatureHp?.[key];
  const derived=baseHP(kind,x,s,m,spell),manual=Number(record?.max);
  const max=derived??(Number.isInteger(manual)&&manual>=1&&manual<=9999?manual:null);
  const value=record&&Number(record.current);
@@ -32,6 +44,14 @@ function hpStatus(s,kind,x,m,spell=""){
  return {key,max,current};
 }
 function adjust(s,kind,id,spell,action,amount){
+ if(kind==="shadowBeast"){
+  const a=shadowBeastState(s),n=Number(amount);
+  if(!a||id!==SHADOW_BEAST_ID||spell!==SHADOW_BEAST_SPELL||!["damage","heal","set"].includes(action)||!Number.isSafeInteger(n)||n<0||n>9999||action!=="set"&&n===0)return false;
+  const hp=hpStatus(s,kind,a.x,null,spell),next=action==="damage"?Math.max(0,hp.current-n):action==="heal"?Math.min(hp.max,hp.current+n):Math.min(hp.max,n);
+  if(next===0)window.DND5RSessionEffects?.endShadowBeast(s.play);else a.record.currentHP=next;
+  return true;
+ }
+
  if(kind==="wildShape"&&s?.ruleset==="2024"&&!s.dlcId&&!s.wowClassId)return false;
  if(!["wildShape","companion","familiar","mount","summon","ownedMount"].includes(kind))return false;
  const owned=kind==="ownedMount"?window.ShopGearLink5R?.exportMounts(s).find(r=>r.id===id):null;
@@ -75,7 +95,7 @@ function hpControls(kind,x,s,m,spell=""){
  '<button type="button" data-ps-action="creatureHp" data-psc-op="heal">治療</button>'+
  '<label>目前 HP <input type="number" data-psc-current min="0" max="'+hp.max+'" value="'+hp.current+'" inputmode="numeric" aria-label="設定目前生命值"></label>'+
  '<button type="button" data-ps-action="creatureHp" data-psc-op="set">設定</button>'+
- '<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>'+(baseHP(kind,x,s,m,spell)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
+ (kind==="shadowBeast"?"":'<button type="button" data-ps-action="creatureHp" data-psc-op="reset">回滿</button>')+(baseHP(kind,x,s,m,spell)===null?'<label>最大 HP <input type="number" data-psc-max min="1" max="9999" value="'+hp.max+'" inputmode="numeric"></label><button type="button" data-ps-action="creatureHp" data-psc-op="max" title="重新設定最大 HP 並回滿">重設最大 HP</button>':"")+'</div></div>';
 }
 function card(kind,x,s,extra={}){
  const z=zh(x),m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
@@ -93,6 +113,14 @@ function card(kind,x,s,extra={}){
   '<div class="psc-head"><div><h4>'+esc(z.nameZh||x.name)+'</h4><small>'+esc(x.name)+' · '+esc(x.source||"")+(x.page?" · p."+esc(x.page):"")+'</small></div>'+
   '<button type="button" data-ps-action="creature" data-ps-kind="'+esc(kind)+'" data-ps-id="'+esc(x.id)+'">角色卡詳情</button>'+(kind==="summon"?'<button type="button" class="ci-remove" data-ci-remove="summon" data-ci-id="'+esc(x.id)+'" data-ci-spell="'+esc(extra.spell||"")+'">移除召喚紀錄</button>':"")+'</div>'+
   (kind==="familiar"&&s.familiar?.wildCompanion!==true?window.CreatureImport5R?.materialHTML?.("Find Familiar")||"":"")+'<div class="psc-shared-stats">'+(kind==="wildShape"?window.CreatureImport5R?.wildShapeReference?.(x,s)||"":"")+detail+'</div>'+((kind==="familiar"&&extra.valid===false)||(kind==="wildShape"&&s.ruleset==="2024"&&!s.dlcId&&!s.wowClassId)?"":hpControls(kind,x,s,m,extra.spell||""))+'<p class="psc-note">'+esc(note)+'</p></article>';
+}
+function shadowBeastHTML(s){
+ if(!shadowBeastEligible(s))return "";
+ const a=shadowBeastState(s),r=s.play?.res||{},max=s.play?.resMax?.sp??Number(s.classLevels?.["術士"]??s.level),left=max-(r.sp??0),form=a?.record.form||"Land";
+ const options=[["Air","天空"],["Land","大地"],["Water","海洋"]].map(([id,label])=>'<option value="'+id+'"'+(id===form?' selected':'')+'>'+label+'</option>').join("");
+ const blocked=!!s.play?.turn?.bonus||!Number.isSafeInteger(left)||left<3||s.play?.hp===0||Number(s.play?.exhaustion2024)>=6||["incapacitated","paralyzed","petrified","stunned","unconscious"].some(id=>s.play?.conditions2024?.[id]);
+ return '<div class="psc-group" data-shadow-beast-feature><h4>凶兆之獸 · 野獸召喚術</h4><p class="psc-note">附贈動作、3 魔源點，以二環施放；不扣法術位、材料或準備名額。</p><label>野獸形態 <select data-rthw-beast-form>'+options+'</select></label><label><input type="checkbox" data-rthw-beast-no-conc>改為無專注、1分鐘</label><label><input type="checkbox" data-rthw-beast-confirm>DM 已確認聲語、姿勢、90呎內可見空間；若選專注，確認可替換原專注。</label><button type="button" data-ps-action="rthw-beast-cast" '+(blocked?'disabled':'')+'>消耗3魔源點召喚</button><small>再次施展先前召喚立即結束。其他來源施展同一法術時，請 DM 結束舊召喚；收藏速查不代表已施法。</small>'+
+ (a?'<article class="psc-card" data-psc-kind="shadowBeast" data-psc-id="'+SHADOW_BEAST_ID+'" data-psc-spell="'+SHADOW_BEAST_SPELL+'"><h4>凶兆之獸（在場）</h4><p>剩餘 '+a.record.rounds+' 回合（手動新回合計時） · '+(a.record.concentrating?"維持專注":"無專注")+'</p>'+window.CreatureImport5R.stat(a.x,s,SHADOW_BEAST_SPELL,{form:a.record.form,slot:2})+hpControls("shadowBeast",a.x,s,null,SHADOW_BEAST_SPELL)+'<p class="psc-note">野獸5呎內的敵人對你的法術豁免有劣勢，由 DM 確認位置。此紀錄獨立於其他召喚收藏。</p><button type="button" data-ps-action="rthw-beast-end">結束召喚</button></article>':'<p class="psc-note">目前無凶兆之獸在場。</p>')+'</div>';
 }
 function mountHpControls(s,r,x){return hpControls("ownedMount",{...x,id:r.id},s,null);}
 function group(title,items){return items.length?'<div class="psc-group"><h4>'+esc(title)+' <small>（'+items.length+'）</small></h4>'+items.join("")+'</div>':""}
@@ -117,6 +145,7 @@ function render(s){
   content.push(group("坐騎",mounts.map(x=>card("mount",x,s))));
   content.push(window.ShopGearLink5R?.renderMounts(s,true)||"");
   content.push(group("召喚生物參考",summons.map(({x,spell})=>card("summon",x,s,{spell}))));
+  content.push(shadowBeastHTML(s));
  }else content.push('<p class="psc-note">目前的生物導入紀錄採用 2024 資料來源；不會自動把 2024 野獸能力套用到 2014 角色。</p>');
  const count=wild.length+mounts.length+summons.length+(fam?1:0)+(companion?1:0)+(window.ShopGearLink5R?.exportMounts(s)?.length||0);
  return '<section class="ps-section psc-section" id="psCreatures"><h3>生物／夥伴／坐騎 <small>已記錄 '+count+' 筆</small></h3>'+
@@ -230,5 +259,5 @@ function initPlayStatusJumpNav(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initPlayStatusJumpNav,{once:true});
 else initPlayStatusJumpNav();
 
-window.PlayStatusCreatures5R={render,adjust,hpStatus,mountHpControls};
+window.PlayStatusCreatures5R={render,adjust,hpStatus,mountHpControls,shadowBeastEligible,shadowBeastStats,shadowBeastState};
 })();

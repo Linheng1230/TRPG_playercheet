@@ -1062,7 +1062,7 @@ const professionHouseMaterials=Object.freeze([
  // 怪物及地區素材擴充：可用性、品質與取得方式由 DM 裁定。
  houseMat("spider-silk","巨蛛絲","木材皮革","uncommon","森林、洞穴、蜘蛛巢穴","巨蜘蛛、巨狼蛛、相位蜘蛛、伊特怪、蛛化卓爾巢穴中可保存的自然蛛網"),
  houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛、巨蟾、美杜莎、偽龍、恐座狼、普通蜘蛛（由 DM 確認可兼容的安全毒性樣本）"),
- houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲、巨蟾（可保存胃酸殘質）"),
+ houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲、巨蟾（可保存胃酸殘質）、呋嚕自願提供且確認安全可保存的酸蝕殘質"),
  houseMat("chitin","魔物甲殼","魔物素材","uncommon","洞穴、荒野、沙漠、海岸","掘地蟲、巨蟹、巨火甲蟲、巨蠍、鯊蜥"),
  houseMat("water-essence","元素水精華","附魔素材","rare","水元素位面、河流、湖泊、海洋","水元素、水詭留下的魔法精華"),
  houseMat("coastal-kelp","潮汐海藻","草藥","common","海岸潮間帶、海洋淺灘、漁村市場"),
@@ -1643,6 +1643,74 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ // Remaining XMM records: document a specific reason, never invent a corpse drop,
+ // upgrade an attack into equipment, or presume a creature's off-plane remains.
+ "crawling-claw|xmm":"蠕行之爪是活化的不死肢體，暗蝕攻擊不是可保存的幽魂殘響；無固定素材。",
+ "larva|xmm":"幼蟲魔的啃咬造成暗蝕傷害，不等於可採集的毒腺或幽魂殘響；無固定素材。",
+ "manes|xmm":"原魔的爪擊不是特殊材料品質證明；原生位面與實際殘留仍待 DM 裁定，不提供固定素材。",
+ "slaad-tadpole|xmm":"史拉蟾蝌蚪的魔法抗性和啃咬不是毒腺或抗魔材料；不把魔寵形態作採集點，無固定素材。",
+ "dretch|xmm":"怯魔的惡臭雲是有時限的生物效果，不是可裝瓶的現成毒藥；無固定素材。",
+ "zombie|xmm":"喪屍的不死堅韌不是巨魔再生組織；腐壞遺骸不視為一般食材或可用皮革。",
+ "jackalwere|xmm":"化形胡狼的睡眠凝視是能力，變形亦不保證取得天然皮料；無固定素材。",
+ "warhorse-skeleton|xmm":"骷髏戰馬的蹄擊不是天然馬皮或野味來源；無固定素材。",
+ "ghoul|xmm":"食屍鬼的暗蝕啃咬與麻痺爪擊是攻擊效果，不是現成毒藥或食材；無固定素材。",
+ "imp|xmm":"小惡魔的毒刺造成毒素傷害，但魔寵、變形或邪魔攻擊不證明有可保持的毒腺；無固定素材。",
+ "lacedon-ghoul|xmm":"食屍水鬼的寒冷咬擊不等於元素冰核；其不死遺骸不是河魚食材，無固定素材。",
+ "manes-vaporspawn|xmm":"原魔汽化體的致病蒸氣及暗蝕爪擊不是可裝瓶的毒藥或幽魂殘響；無固定素材。",
+ "quasit|xmm":"夸塞魔的中毒、恐懼及變形效果不等於可採集毒腺；召喚魔寵不採集，無固定素材。",
+ "ghast|xmm":"妖鬼的惡臭、暗蝕啃咬及麻痺爪擊不是可保存的藥劑或附魔；無固定素材。",
+ "merrow|xmm":"邁羅人魚的啃咬使目標中毒，不等於可保存的毒腺；魚叉攻擊也不證明可回收成品，無固定素材。",
+ "minotaur-skeleton|xmm":"骷髏牛頭人的角擊和骨骼不是活體厚皮革或肉料；無固定素材。",
+ "spined-devil|xmm":"棘魔帶火焰的尾刺與魔叉攻擊不等於火元素核心或可回收的魔法武器；無固定素材。",
+ "bearded-devil|xmm":"須魔的髭刺使目標中毒，特殊長柄攻擊亦不等於可回收毒藥或魔法裝備；無固定素材。",
+ "doppelganger|xmm":"變形怪的駭人面貌、讀心和變形能力不是可回收的幻膜或可永久變形的物品；無固定素材。",
+ "minotaur-of-baphomet|xmm":"巴弗滅的牛頭人帶暗蝕的深淵長柄武器攻擊與角擊，不等於魔法武器或核准皮料；無固定素材。",
+ "mummy|xmm":"木乃伊的腐朽拳與恐怖凝視不等於可使用的詛咒材料；腐朽布料未證實符合原配方。",
+ "bone-naga|xmm":"骸骨納迦的暗蝕咬擊、凝視及施法是能力，不是毒腺或可保存的現成法術；無固定素材。",
+ "incubus|xmm":"夢魔的心靈接觸、詛咒與魅魔形態是超自然能力，不等於可回收魔法精華；無固定素材。",
+ "lamia|xmm":"拉迷亞的心靈爪擊與腐化接觸不是可保存的詛咒藥劑，也不證明有合格魔獸皮革；無固定素材。",
+ "succubus|xmm":"魅魔的魅惑、汲取之吻及夢魔形態是能力，不是可採集的永久魅惑精華；無固定素材。",
+ "beholder-zombie|xmm":"眼魔喪屍的不死堅韌與眼射線不等於可採集且保留魔力的眼球或毒藥；無固定素材。",
+ "cambion|xmm":"坎比翁的火焰射線不是實體元素火核；不把施法與爪擊當成材料，無固定素材。",
+ "red-slaad|xmm":"史拉紅蟾的注入爪擊涉及活體寄生危險；再生不是巨魔專屬組織，無固定安全素材。",
+ "vampire-spawn|xmm":"初生吸血鬼的啃咬與吸血是攻擊效果；不把被害者血液、陽光傷害或不死遺骸當成固定材料。",
+ "ghast-gravecaller|xmm":"妖鬼墳語者的惡臭與恐怖暗蝕是能力，不等於安全鍊金殘質或可使用的法術卷軸；無固定素材。",
+ "blue-slaad|xmm":"史拉藍蟾變異爪擊造成毒素傷害，其變異效果不是現成毒藥；再生也不等於巨魔組織，無固定素材。",
+ "oni|xmm":"惡鬼再生、夢魘射線和變形不等於巨魔再生組織、夢境蓮或合格皮料；無固定素材。",
+ "green-slaad|xmm":"史拉綠蟾的混沌杖造成力場傷害，攻擊不等於可回收成品；再生不是巨魔組織，無固定素材。",
+ "vampire-nightbringer|xmm":"吸血夜魘的寒冷暗影打擊不是元素冰核，吸血也不保證可保存的特種血液；無固定素材。",
+ "fire-giant|xmm":"火巨人的火焰劍及投錘是特殊攻擊，不等於可回收魔法武器或元素火核；無固定素材。",
+ "gray-slaad|xmm":"史拉灰蟾的暗蝕混沌爪與再生不是幽魂殘響或巨魔再生組織；無固定素材。",
+ "death-slaad|xmm":"史拉亡蟾的暗蝕混沌刃、施法與再生不等於可回收的魔法物品或巨魔組織；無固定素材。",
+ "death-knight-aspirant|xmm":"死亡騎士志從的恐懼刃、地獄火球與不死軍令是怪物能力，不等於可回收武器或元素火核；無固定素材。",
+ "death-tyrant|xmm":"亡眼暴君的多種眼射線與不死能力不是可回收的眼球附魔、毒藥或石化材料；無固定素材。",
+ "raven|xmm":"自然渡鴉屬微型鳥類，不等於巨禽羽毛所需的尺寸及材質；無固定素材，魔寵不採集。",
+ "mastiff|xmm":"自然獒犬為家養夥伴時不視為採集點，普通啃咬也不證明厚皮革材質等級；無固定素材。",
+
+ // XMM identity-specific notes: an attack or magical power does not establish a material.
+ "flumph|xmm":"呋嚕的觸手造成酸蝕傷害，臭液另有氣味效果；不是同一種已證實的材料。僅自願提供且經確認的安全酸蝕殘質可作房規建議。",
+ "awakened-shrub|xmm":"啟蒙灌木有語言與心智，小型枝葉不是現有硬木原木配方所需品質；不把有意識的植株當成固定採集物。",
+ "frog|xmm":"微型青蛙可兩棲跳躍，不是河魚，沒有指定毒性素材或固定食材產量；魔寵不能採集。",
+ "twig-blight|xmm":"枯枝怪為小型植物，細枝不是已證實合格的硬木原木；未解除腐化與活動危險前不採集，無固定素材。",
+ "needle-blight|xmm":"枯針怪的針刺是攻擊，不等於可製作的巨蛛絲或木料；無固定素材，DM 依實際失活殘質裁定。",
+ "vine-blight|xmm":"枯藤怪可纏繞及施展糾纏術；藤蔓不是硬木原木，亦不直接保留法術效果，無固定素材。",
+ "grimlock|xmm":"幽邃盲族具有盲視，骨棒造成心靈傷害；能力不是可採集的感知或心靈材料，無固定素材。",
+ "darkmantle|xmm":"暗幕魔獸的魔法黑暗依賴專注，不等於可保存的影霧菇或遮蔽附魔；無固定素材。",
+ "piercer|xmm":"石錐怪的掉落攻擊與攀爬不是礦石或石英晶簇；未證實其外質符合既有材料品質。",
+ "gibbering-mouther|xmm":"囈語之口的致盲唾沫造成光耀傷害，不是酸蝕殘質或毒藥；無固定素材。",
+ "grick|xmm":"穴居攫怪的喙與觸手攻擊不是毒腺、巨蛛絲或魔物甲殼；尚無符合現有配方的固定素材。",
+ "grick-ancient|xmm":"遠古穴居攫怪的巨大觸手與喙不等於已證實的特殊材料品質；尚無固定素材。",
+ "otyugh|xmm":"食腐獸咬擊引起中毒狀態，不等於存在可安全保存的毒腺或可用毒藥；無固定素材。",
+ "intellect-devourer|xmm":"噬腦怪的智力感應與奪取身體是生物能力，不是可保存的感知附魔或奧術精華；也不採集宿主。",
+ "mind-flayer|xmm":"奪心魔的觸手與心靈震爆是心靈攻擊，不等於能回收施法或奪心能力的材料；無固定素材。",
+ "mind-flayer-arcanist|xmm":"奪心魔奧術師的遠近觸手傷害、傳送及施法不是可回收的法術物品；無固定素材。",
+ "beholder|xmm":"眼魔的各種魔法射線不是可直接採集並繼承效果的眼球、毒藥或石化藥劑；無固定素材。",
+ "spectator|xmm":"觀察者眼魔的混亂、麻痺、恐懼與創傷射線不是可保存的附魔成品；無固定素材。",
+ "half-dragon|xmm":"半龍的龍族血統和吐息種類不等於特定真龍的鱗片品質，不視為十色龍鱗來源。",
+ "dragon-turtle|xmm":"龍龜的蒸汽吐息造成火焰傷害；吐息不是元素火核，龜殼亦不等同十色真龍鱗片或魔物幾丁質甲殼。",
+ "kraken|xmm":"克拉肯有閃電攻擊與巨型觸手，但閃電能力不是可回收的元素雷核；觸手不等同巨蛛絲，無固定素材。",
+ "tarrasque|xmm":"泰拉斯奎的反射甲殼具有特殊防護；並不等於現有魔物幾丁質甲殼，也不視為魔法反射裝備成品，無固定素材。",
+
  // Ordinary fauna: anatomy/action names never prove the required material quality.
  "baboon|xmm":"小型狒狒的啃咬及協同攻擊不是皮料品質的依據；無固定素材，魔寵不可採集。",
  "badger|xmm":"微型獾的毛皮不等於既有厚皮革配方需要的品質；無固定素材。",
@@ -1767,6 +1835,7 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ ["acid-residue","residue",["flumph"],"僅自然個體自願提供、確實留存且經確認安全可保存的酸蝕殘質，符合原煉金品質並由 DM 核准，不保證取得或數量；不是將觸手或臭液直接入庫，也不採召喚或變形。"],
  ["thick-hide","harvest",["hyena","giant-badger","giant-weasel"],"僅自然個體合法留存或交易所得的現有皮料；製革後實際符合品質且經 DM 核准，不保證取得或數量。毛量與體型並不證明厚皮品質；不要求傷害生物，不採召喚、魔寵或變形。"],
  ["giant-feather","lair",["harpy"],"僅鳥妖自願贈與或允許拾取自然脫落的羽毛；必須實際符合巨禽羽毛尺寸與材質且經 DM 核准，不保證取得或數量。魅惑歌聲不是附魔成品，召喚或變形不能刷取。"],
  ["venom-gland","harvest",["spider"],"僅自然個體確實留下、安全可保存的毒性樣本且符合既有配方，經 DM 核准，不保證腺體存在、足量或掉落；不是現成毒藥。小蜘蛛網不等於巨蛛絲，不採召喚、魔寵或變形。"],
@@ -1836,7 +1905,7 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const id=c.id,base=id.split("|")[0],candidates=[];
   const itemForm=Object.hasOwn(GM_FIGURINE_FORMS,id)?GM_FIGURINE_FORMS[id]:null;
   const itemOnly=id==="giant-fly|xdmg";
-  const contextNote=itemForm?"異能塑像（"+itemForm[1]+"）：若是此道具變出的生物，0 HP 或持續時間結束會還原為塑像，不視為採集來源。"+(itemOnly?"這筆 DMG 數值用於道具形態。":"自然存在的同種生物仍按下方房規建議及 DM 裁定。")+(id==="giant-goat|xmm"?"恐懼山羊的羊角形成的武器也在還原時消失。":""):id==="balor|xmm"?"死亡時爆炸；若在無底深淵之外死亡，會在深淵復生。不預設可回收的固定屍體素材。":Object.hasOwn(GM_AFTERMATH_CONTEXT,id)?GM_AFTERMATH_CONTEXT[id]:c.source==="XMM"&&GM_DEATH_BURST_IDS.includes(base)?"死亡時爆炸；只有確實留下可保存的殘質，DM 才能依下方房規建議裁定。":"";
+  const contextNote=itemForm?"異能塑像（"+itemForm[1]+"）：若是此道具變出的生物，0 HP 或持續時間結束會還原為塑像，不視為採集來源。"+(itemOnly?"這筆 DMG 數值用於道具形態。":"自然存在的同種生物仍按下方房規建議及 DM 裁定。")+(id==="giant-goat|xmm"?"恐懼山羊的羊角形成的武器也在還原時消失。":"")+(Object.hasOwn(GM_AFTERMATH_CONTEXT,id)?GM_AFTERMATH_CONTEXT[id]:""):id==="balor|xmm"?"死亡時爆炸；若在無底深淵之外死亡，會在深淵復生。不預設可回收的固定屍體素材。":Object.hasOwn(GM_AFTERMATH_CONTEXT,id)?GM_AFTERMATH_CONTEXT[id]:c.source==="XMM"&&GM_DEATH_BURST_IDS.includes(base)?"死亡時爆炸；只有確實留下可保存的殘質，DM 才能依下方房規建議裁定。":"";
   const ephemeral=itemOnly||!!c.summonedBySpell||!!c.summonedByClass||c.isSwarm===true||!Number.isFinite(c.crValue);
   if(!ephemeral){
    for(const [slug,kind,ids,note] of GM_HARVEST_SUGGESTIONS)if(c.source==="XMM"&&ids.includes(base))add(candidates,slug,kind,note);
@@ -1863,8 +1932,9 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const weaponNote=weapon?"官方裝備欄："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；依現場狀況回收，不保證完好或掉落；玩家使用一般裝備規則，不繼承怪物特殊效果。":nonretrievable?nonretrievable+"未列於裝備欄；依官方規則，這些特殊攻擊的物件在怪物被擊敗後無法使用。其他戰利品由 DM 裁定。":noGearPage?"官方 SRD 未列裝備欄；這不代表沒有其他戰利品，現場物件依 DM 裁定。":publicGearRow?"官方公開原文未列裝備欄；其他戰利品依 DM 裁定。":equipment?"官方裝備欄尚未核對；確認實際可回收裝備或其他戰利品，由 DM 裁定。不得以攻擊欄判定可取得裝備。":"";
   const sourceNote=itemOnly?"特殊道具形態：不提供固定採集素材。":restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
   const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":(!nonretrievable&&(equipment||modron||weapon))?"equipment":"unconfigured";
+  const sourceReviewed=sourceStatus==="unconfigured"&&(Object.hasOwn(GM_AFTERMATH_CONTEXT,id)||id==="balor|xmm");
   const typeLabel=c.type==="{\'choose\': [\'celestial\', \'fiend\']}"?"天界生物／邪魔（依個體而定）":"";
-  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceNote,gearStatus,gearSourcePage,gearSourceUrl,gearSourceLabel,contextNote,sourceItemId:itemForm?.[0]||null};
+  return {id,name:c.name,nameZh:creatureZh?.[id]?.nameZh||c.name,type:c.type,typeLabel,source:c.source,ephemeral,candidates,sourceStatus,sourceReviewed,sourceNote,gearStatus,gearSourcePage,gearSourceUrl,gearSourceLabel,contextNote,sourceItemId:itemForm?.[0]||null};
  });
  return {ok:true,recipes:view.recipes,materials:view.materials.map(m=>m.mode==="trial"?{...m,gmHint:GM_MATERIAL_HINTS[m.category]||"依實際環境確認可用來源，DM 核准後登記。"}:m),regionGroups,locationTemplates,creatures:rows};
 }

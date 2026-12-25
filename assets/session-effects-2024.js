@@ -87,11 +87,22 @@ function normalize(play){
 }
 function dc(damage){let n=Number(damage);if(!Number.isFinite(n)||n<=0)return null;return Math.min(30,Math.max(10,Math.floor(n/2)));}
 function huntersMark(name){const n=String(name||"").trim().toLowerCase().replace(/[’']/g,"");return n==="hunters mark"||n==="獵人印記"||n==="獵人標記"||/^(獵人印記|獵人標記)\s*[（(]hunters mark[）)]$/.test(n);}
-function end(play){normalize(play);play.concentration2024="";play.concentrationChecks2024=[];if(play.winterHaunt2024)play.winterHaunt2024=false;}
+const SHADOW_BEAST_CONCENTRATION="凶兆之獸：野獸召喚術";
+function endShadowBeast(play){
+ if(!play?.shadowBeast2024)return false;
+ if(play.shadowBeast2024.concentrating===true&&play.concentration2024===SHADOW_BEAST_CONCENTRATION){play.concentration2024="";play.concentrationChecks2024=[];}
+ play.shadowBeast2024=null;return true;
+}
+function tickShadowBeast(play){
+ if(!play?.shadowBeast2024||!Number.isSafeInteger(play.shadowBeast2024.rounds)||play.shadowBeast2024.rounds<1)return false;
+ if(--play.shadowBeast2024.rounds===0)endShadowBeast(play);return true;
+}
+function end(play){normalize(play);if(play.shadowBeast2024?.concentrating===true&&play.concentration2024===SHADOW_BEAST_CONCENTRATION)endShadowBeast(play);play.concentration2024="";play.concentrationChecks2024=[];if(play.winterHaunt2024)play.winterHaunt2024=false;}
 function start(play,name){
  normalize(play);name=String(name||"").trim().slice(0,120);
  if(!name)throw Error("請輸入正在專注的法術或效果名稱");
  if(Object.keys(play.conditions2024).some(k=>BREAKS.has(k)&&play.conditions2024[k]))throw Error("目前處於失能相關狀態，無法維持專注");
+ if(play.shadowBeast2024?.concentrating===true&&play.concentration2024===SHADOW_BEAST_CONCENTRATION)endShadowBeast(play);
  if(play.winterHaunt2024&&(play.concentration2024||!huntersMark(name)))play.winterHaunt2024=false;
  play.concentration2024=name;play.concentrationChecks2024=[];
 }
@@ -306,5 +317,5 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
   });
  });
 }
-root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
+root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,SHADOW_BEAST_CONCENTRATION,endShadowBeast,tickShadowBeast,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
 })(typeof globalThis!=="undefined"?globalThis:window);
