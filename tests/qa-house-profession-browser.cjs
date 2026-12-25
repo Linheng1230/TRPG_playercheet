@@ -289,8 +289,50 @@ for(const [id,en,terrain] of northSettlementExtension){
  const l=locations.find(x=>x.id===id);assert(l,"Missing northern settlement waypoint "+en);
  assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,"https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north");assert(l.name&&l.name!==en);
 }
+const realmsRegionalExtension=[
+ ["place-bremen","Bremen",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-caer-dineval","Caer-Dineval",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-caer-konig","Caer-Konig",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-dougans-hole","Dougan's Hole",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-easthaven","Easthaven",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-good-mead","Good Mead",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-lonelywood","Lonelywood",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-targos","Targos",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-termalaine","Termalaine",["settlement","cold"],"https://www.dndbeyond.com/sources/dnd/idrotf"],
+ ["place-high-hall","High Hall",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-wyrms-crossing","Wyrm's Crossing",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-wyrms-rock","Wyrm's Rock",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-basilisk-gate","Basilisk Gate",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-black-dragon-gate","Black Dragon Gate",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-dusthawk-hill","Dusthawk Hill",["grass"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-riverveins","Riverveins",["coast","cave"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-calim-desert","Calim Desert",["desert"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-memnon","Memnon",["settlement","coast"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-burin-bir","Burin Bir",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-gozva-ka","Gozva Ka",["settlement","desert"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-miziltep","Miziltep",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-lake-sember","Lake Sember",["water"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-shadowdale","Shadowdale",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-archendale","Archendale",["settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-semberholme","Semberholme",["forest","settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-tangled-trees","Tangled Trees",["forest","settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-reghed-glacier","Reghed Glacier",["cold"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-kelvins-cairn","Kelvin's Cairn",["mountain","cold","cave"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-spine-of-the-world","Spine of the World",["mountain","cold"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-caer-allisyn","Caer Allisyn",["coast","ruin"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-alaron","Alaron",["coast","settlement"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-kressilac","Kressilac",["coast"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-moray","Moray",["coast","wild"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-maelstrom","Maelstrom",["coast"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-gwynneth","Gwynneth",["coast"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"],
+ ["place-omans-isle","Oman's Isle",["coast"],"https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of"]
+];
+for(const [id,en,terrain,source] of realmsRegionalExtension){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing regional waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,source);assert(l.name&&l.name!==en);
+}
 assert.equal(new Set(locations.map(l=>l.id)).size,locations.length);
-assert.equal(locations.length,96);
+assert.equal(locations.length,132);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -671,6 +713,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Blingdenstone.*洞穴.*城鎮.*房規/);
   assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north');
   assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-blingdenstone').materialIds.length+' 項');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-bremen');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Bremen.*城鎮.*寒冷.*房規/);
+  assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/sources/dnd/idrotf');
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-bremen').materialIds.length+' 項');
   await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
   await cat.locator('#hpcSearch5R').fill('月光苔');
