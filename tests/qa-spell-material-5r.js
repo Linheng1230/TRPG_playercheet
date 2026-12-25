@@ -139,7 +139,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  ["plane-shift",/分叉金屬棒.*250 金幣.*位面/],
  ["project-image",/自身.*小雕像.*5 金幣/],
  ["imprisonment",/目標.*小雕像.*5000 金幣/]]){
-  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,re);assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,re);if(["contingency","project-image"].includes(id)){const supply=M.requirement(t,{scribing:true});assert.equal(supply.kind,"multi-priced");assert.equal(supply.components.length,1);assert(M.catalog([t]).some(x=>x.materialKey===supply.components[0].key&&x.valueCp===supply.components[0].costCp));}else assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
   const s=state({items:"材料包"}),before=snap(s);assert(!M.cast(s,t,{castId:"a",confirmed:true}).ok);assert.equal(snap(s),before);
   assert.equal(M.cast(s,t,{castId:"b",confirmed:true,manualConfirmed:true}).deducted,null);
  }
@@ -286,7 +286,8 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.ok(!catalog.some(x => x.materialKey === "mat:銅幣"), "coins are not sold as stock");
   assert.deepEqual(catalog.filter(x=>x.spells.includes("克隆術")).map(x=>[x.materialKey,x.valueCp]).sort(),[["mat:可密封容器",200000],["mat:鑽石",100000]],"only verified exact scribe stock for Clone");
   assert(catalog.filter(x=>x.spells.includes("克隆術")).some(x=>x.materialKey==="mat:可密封容器"&&/DM 確認/.test(x.note)));
-  assert.ok(!catalog.some(x=>x.spells.includes("觸發術")), "unresolved compound materials are not sold as stock");
+  assert.deepEqual(catalog.filter(x=>x.spells.includes("觸發術")).map(x=>[x.materialKey,x.valueCp]),[["mat:鑲寶石自身小雕像",150000]],"only exact scribe stock; casting stays manual");
+  assert.deepEqual(catalog.filter(x=>x.spells.includes("投影術")).map(x=>[x.materialKey,x.valueCp]),[["mat:自身小雕像",500]]);
   const s = state();
   let html = M.shopHTML(s, [by("chromatic-orb"), by("gentle-repose")], catalog);
   assert.match(html, /缺料/); assert.match(html, new RegExp('data-buy="' + diamond.id.replace(/[|]/g, "\\|") + '"'));

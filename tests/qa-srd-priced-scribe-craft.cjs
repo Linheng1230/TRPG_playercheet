@@ -103,7 +103,9 @@ console.log("PASS 49 exact SRD/PHB priced or coin component scrolls, no stock bl
 // SRD 5.2.1 pp.160,115: physical dimensions/matching material or creature fit remain GM-confirmed.
 for(const [slug,rank,page,hours,componentRows,condition] of [
  ["leomunds-secret-chest",4,160,80,[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],/3.*2.*2.*同材質/],
- ["clone",8,115,480,[["鑽石",100000,true],["可密封容器",200000,false]],/容納.*生物/]
+ ["clone",8,115,480,[["鑽石",100000,true],["可密封容器",200000,false]],/容納.*生物/],
+ ["contingency",6,119,320,[["鑲寶石自身小雕像",150000,false]],/DM.*本人.*隨身/],
+ ["project-image",7,156,400,[["自身小雕像",500,false]],/DM.*本人/]
 ]){
  const sp=by(slug), expected={kind:"multi-priced",components:componentRows.map(([label,costCp,consumed])=>({key:"mat:"+label,costCp,quantity:1,consumed}))};
  assert(M.requirement(sp).manual,slug+": actual cast stays manual");
@@ -113,7 +115,7 @@ for(const [slug,rank,page,hours,componentRows,condition] of [
  assert(M.matchesScribingRequirement(M.requirement(sp,{scribing:true}),expected),slug+": exact independent components");
  assert.match(recipe.scribeSuppliedMaterials,condition);assert.match(recipe.scribeSuppliedMaterials,/DM/);
  const gear={gold:{gp:1},materials:Object.fromEntries(expected.components.map(c=>[c.key,{[c.costCp]:1}])),materialLog:[],professionMaterials24:{[recipe.ingredients[0].id]:1}};
- const before=JSON.stringify(gear), short=JSON.parse(before);delete short.materials[expected.components[1].key];
+ const before=JSON.stringify(gear), short=JSON.parse(before);delete short.materials[expected.components.at(-1).key];
  assert(!M.planScribingMaterial(short,sp,true).ok);assert(!M.planScribingMaterial(gear,sp,false).ok);
  const planned=M.planScribingMaterial(gear,sp,true);assert(planned.ok);
  for(const c of expected.components)assert.equal(planned.gear.materials[c.key]?.[c.costCp]||0,c.consumed?0:1);
