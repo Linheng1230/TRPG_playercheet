@@ -892,7 +892,7 @@ document.addEventListener("click",e=>{
  if(!result.ok&&!result.manual){toast("材料不足，未施法也未扣除。"+api.missingText(result));return}
  const summary="確認施放「"+sp.n+"」？\n施法材料："+req.detail+"\n"+
   (result.manual?"請依原規則確認實際材料或適用法器及持用條件；系統不自動扣除。":
-   req.consumed?"施放成功後將扣除上述材料。":"此材料不消耗，只檢查持有，不會扣除。")+
+   req.kind==="multi-priced"?"施放成功後只扣除標明消耗的材料，保留其餘材料。":req.consumed?"施放成功後將扣除上述材料。":"此材料不消耗，只檢查持有，不會扣除。")+
   "\n取消則不扣除任何材料。法術位請在原有計數器記錄。";
  if(!confirm(summary))return;
  if(!materialCastAttempt||materialCastAttempt.spellId!==sp.identifier||materialCastAttempt.characterId!==S.id)

@@ -47,13 +47,19 @@ for(const file of files)for(const width of widths)for(const part of parts){
  assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});
  actual.push(e);
 }
-assert.equal(new Set(actual).size,8,"all existing scroll shards exercised once");
-for(const args of [[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
+for(const width of widths){
+ const e=selectScribeEntry(files[1],width,"multi");
+ assert.deepEqual(e,{file:files[1],env:{QA_SCRIBE_PART:"multi",QA_SCRIBE_WIDTH:width}});
+ actual.push(e);
+}
+assert.equal(new Set(actual).size,10,"all original and new multi-component shards exercised once");
+for(const args of [[files[0],"390","multi"],[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 const regression=fs.readFileSync(path.join(workflows,"qa-release-guard-regression.yml"),"utf8");
 assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression must run both parts");
 assert.ok(regression.includes("QA_SCRIBE_WIDTH: $"+ "{{ matrix.width }}")&&regression.includes("QA_SCRIBE_PART: $"+ "{{ matrix.part }}"));
 assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.includes("env:{...process.env,...entry.env},timeout:300000"));
-console.log("PASS exact eight existing scroll regression shards and 300s budget");
+for(const width of widths)assert.ok(regression.includes("          - file: qa-srd-priced-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: multi"),"multi-component width "+width+" is a blocking PR job");
+console.log("PASS exact ten scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.
