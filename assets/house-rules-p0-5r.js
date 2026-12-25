@@ -1052,7 +1052,7 @@ const professionHouseMaterials=Object.freeze([
  houseMat("adamantine-ore","精金礦石","礦石","rare","深層礦坑、稀有礦脈"),houseMat("stargold","星辰金","礦石","rare","隕石坑、魔法遺跡"),houseMat("dragoncrystal","龍晶","礦石","rare","龍巢晶簇、魔力晶洞"),
  houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、海岸鹽田、鹽漠、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
  houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon","魔法遺跡、晶洞、材料商"),houseMat("arcanedust","奧術塵","附魔素材","uncommon","附魔工坊、魔法遺跡","魔法造物（如魔像、石化鐵牛、稻草人）失效後經 DM 確認可保存的附魔殘質"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon","礦區、鍊金材料商"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon","附魔工坊、精靈商人"),
- houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
+ houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素、火矮人等實際留存的火魔力殘質（DM 核准，不保證核心）"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
  houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場","活化樹、樹人自然脫落或贈與木料；枯樹怪安全失活且經 DM 核准的合格木材"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等可取得厚皮的野獸"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
  houseMat("ironwood","鐵木","木材皮革","uncommon","古老硬木林、稀有木材商"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon","精靈聚落、特殊紡織工坊"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon","荒野、魔獸棲地","梟熊等有適合皮革的魔獸"),
  houseMat("worldtree-branch","世界樹枝","木材皮革","rare","古老神木林、妖精荒野（自然掉落枝條）"),houseMat("starwood","星辰木","木材皮革","rare","受星光魔力影響的古老林地"),
@@ -1061,7 +1061,7 @@ const professionHouseMaterials=Object.freeze([
  houseMat("golden-honey","黃金蜂蜜","食材","rare","魔法花田、特殊蜂場"),houseMat("starfruit","星輝果","食材","rare","魔力果園、妖精荒野"),
  // 怪物及地區素材擴充：可用性、品質與取得方式由 DM 裁定。
  houseMat("spider-silk","巨蛛絲","木材皮革","uncommon","森林、洞穴、蜘蛛巢穴","巨蜘蛛、巨狼蛛、相位蜘蛛、伊特怪、蛛化卓爾巢穴中可保存的自然蛛網"),
- houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛、巨蟾（由 DM 確認可兼容的毒性樣本）"),
+ houseMat("venom-gland","毒腺素材","魔物素材","uncommon","毒蛇棲地、沼澤、森林、沙漠、洞穴","毒蛇、巨毒蛇、巨蜈蚣、巨蠍、飛龍、巨狼蛛、巨蜘蛛、巨蟾、美杜莎、偽龍、恐座狼（由 DM 確認可兼容的毒性樣本）"),
  houseMat("acid-residue","酸蝕殘質","鍊金試劑","uncommon","洞穴、沼澤、腐蝕性泥怪棲地","灰泥怪、凝膠方塊、赭果凍、黑布丁、掘地蟲、巨蟾（可保存胃酸殘質）"),
  houseMat("chitin","魔物甲殼","魔物素材","uncommon","洞穴、荒野、沙漠、海岸","掘地蟲、巨蟹、巨火甲蟲、巨蠍、鯊蜥"),
  houseMat("water-essence","元素水精華","附魔素材","rare","水元素位面、河流、湖泊、海洋","水元素、水詭留下的魔法精華"),
@@ -1643,6 +1643,15 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ "medusa|xmm":"蛇髮攻擊造成毒素傷害，毒素射線是遠距攻擊；其攻擊效果不是可直接使用的毒藥，也未指定可採集的毒腺。",
+ "pseudodragon|xmm":"尾刺可能造成毒素傷害及中毒；其毒刺能力不是可直接使用的毒藥。僅自然個體自願提供的合格樣本，不採召喚魔寵。",
+ "dire-worg|xmm":"啃咬可能造成毒素傷害、中毒及阻止回復生命值；此攻擊不是可直接使用的毒藥，且無固定毒腺掉落。",
+ "azer-sentinel|xmm":"火焰光環與發光特性本身不是可保存的元素火核；攻擊效果與所持武器不可自動繼承。",
+ "azer-pyromancer|xmm":"火焰光環與烈焰攻擊本身不是可保存的元素火核；只有實際留存且合格的魔力殘質才可能登記。",
+ "homunculus|xmm":"人工生命體與主人具有心靈連結；不能把魔寵或法術創造的個體當作可重複採集來源，故不反覆刷取材料。",
+ "juvenile-shadow-dragon|xmm":"幽影龍的陰影特性和吐息不等於可採集的固定材料；不從龍色推定可製作的特定龍鱗片。",
+ "shadow-dragon|xmm":"幽影龍的陰影特性和吐息不等於可採集的固定材料；不從龍色推定可製作的特定龍鱗片。",
+
  "wight|xmm":"屍妖的死靈劍、死靈弓不列於裝備欄，擊敗後不可使用；只有裝備欄中的一般鑲釘皮甲可依實況回收。",
  // 2024/2025 public stat blocks: distinguish monster traits from persistent harvests.
  // https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
@@ -1705,6 +1714,9 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ ["venom-gland","harvest",["medusa","pseudodragon","dire-worg"],"毒素傷害不等於實體毒腺；僅自然個體留下或自願提供、能安全保存並符合既有配方的毒性樣本經 DM 核准才登記，不保證掉落，也非現成毒藥。"],
+ ["fire-core","residue",["azer-sentinel","azer-pyromancer"],"火焰行動本身不產生素材；僅地點實際留存且可安全保存的火魔力殘質經 DM 核准才登記，不保證核心或屍體掉落。"],
+
  ["fungal-spore","lair",["myconid-sprout","myconid-adult","myconid-sovereign"],"蕈人同意後可取得自然散落或自願提供的非活性、可安全保存的孢粉；非食材，須由 DM 核准；不繼承任何生物特性。"],
  ["arcanedust","residue",["flesh-golem","gorgon","scarecrow"],"僅在構裝體確實失效、魔法殘質可安全保存且經 DM 核准時取得；不保證掉落或保留怪物攻擊效果。"],
  ["hardwood","harvest",["tree-blight"],"確認枯樹怪已失活且腐化危險解除，木材能安全加工並經 DM 核准才登記；不承諾取得硬木或特殊魔法。"],

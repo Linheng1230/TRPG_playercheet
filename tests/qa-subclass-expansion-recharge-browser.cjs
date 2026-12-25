@@ -3,6 +3,27 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.QA_URL||`http://127.0.0.1:${server.address().port}/index.html?view=creator`,b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:['--no-sandbox']}:{})});try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});let reject=false;const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>reject?(reject=false,d.dismiss()):d.accept());await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof renderPlayStatusTab==='function'&&!!window.CreatorDiceUI);
 const setup=async(cls,sub,lv)=>p.evaluate(({cls,sub,lv})=>{for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=lv;S.classLevels={[cls]:lv};S.classConfirmed=true;S.sub=PROG_2024[cls].subs.findIndex(x=>x.n===sub);S.subConfirmed=true;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.base={str:10,dex:14,con:14,int:18,wis:14,cha:12};S.name='隔離測試角色';if(!saveCurrent(true))throw Error('fixture');go(11);renderPlayStatusTab();},{cls,sub,lv});
+// Shape-Shifter has two independent once-per-long-rest benefits; no automatic form or slot changes.
+await setup('法師','變化系',10);
+const shape=await p.evaluate(()=>{const free=classResources().find(x=>x.k.endsWith('au-trans-poly')),mod=classResources().find(x=>x.k.endsWith('au-trans-shape-mod'));if(!free||!mod)return null;S.play.resMax[free.k]=99;S.play.resMax[mod.k]=99;S.play.res[free.k]=0;S.play.res[mod.k]=0;if(!saveCurrent(true))throw Error('shape fixture');renderPlayStatusTab();return {free:free.k,mod:mod.k,spell:SPELLS.find(x=>x.eng==='Polymorph').n};});
+assert(shape,'Shape-Shifter needs an independent self-modification tracker');
+const freeHost=p.locator('[data-ps-resource='+JSON.stringify(shape.free)+']'),modHost=p.locator('[data-ps-resource='+JSON.stringify(shape.mod)+']');
+const shapes=()=>p.evaluate(({free,mod})=>({a:S.play.res[free]||0,b:S.play.res[mod]||0,maxA:S.play.resMax[free],maxB:S.play.resMax[mod],slots:{...S.slotsUsed}}),shape);
+const priorShape=await shapes();assert.equal(priorShape.maxA,1);assert.equal(priorShape.maxB,1);
+await freeHost.locator('[data-sref='+JSON.stringify(shape.spell)+']').click();assert(await p.locator('#spellTip').isVisible());await p.keyboard.press('Escape');
+await freeHost.locator('[data-ps-action="res"][data-ps-delta="1"]').click();assert.deepEqual(await shapes(),{...priorShape,a:1});
+reject=true;await modHost.locator('[data-ps-action="res"][data-ps-delta="1"]').click();assert.deepEqual(await shapes(),{...priorShape,a:1});
+assert(await p.evaluate(k=>{const old=JSON.stringify({p:S.play,slots:S.slotsUsed});return !freeSubclassCastCommit2024(k,1,syncPlayHP(),window.PlayStatusUndo5R,()=>false)&&old===JSON.stringify({p:S.play,slots:S.slotsUsed})},shape.mod),'save failure restores manual modifier count');
+await modHost.locator('[data-ps-action="res"][data-ps-delta="1"]').click();assert.deepEqual(await shapes(),{...priorShape,a:1,b:1});
+assert(await freeHost.locator('[data-ps-action="res"][data-ps-delta="1"]').isDisabled());assert(await modHost.locator('[data-ps-action="res"][data-ps-delta="1"]').isDisabled());
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.deepEqual(await shapes(),{...priorShape,a:1,b:1});
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await shapes(),{...priorShape,a:1});
+await modHost.locator('[data-ps-action="res"][data-ps-delta="1"]').click();
+await p.locator('[data-ps-action="rest-short"]').click();await p.locator('#psRestDialog [data-rest-submit]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await shapes()).a,1);assert.equal((await shapes()).b,1);
+await p.locator('[data-ps-action="rest-long"]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await shapes()).a,0);assert.equal((await shapes()).b,0);
+await setup('法師','變化系',9);assert.equal(await freeHost.count(),0);assert.equal(await modHost.count(),0);
+await setup('法師','咒法系',10);assert.equal(await freeHost.count(),0);assert.equal(await modHost.count(),0);
+console.log('PASS Shape-Shifter independent manual record, canonical spell popover, fixed counters, rest, save, Undo and subclass guard');
 await setup('法師','死靈系',3);
 const necroHP=await p.evaluate(()=>{S.play.hp=hpTotal();S.play.thp=2;if(!saveCurrent(true))throw Error('necro fixture');renderPlayStatusTab();return {hp:S.play.hp,thp:S.play.thp};});
 const necroButton=p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="黯蝕"]');

@@ -181,7 +181,22 @@ for(const [id,pattern] of [["myconid-spore-servant",/屍體.*不反覆/],["gulth
 assert.match(gmon("flesh-golem|xmm").contextNote,/閃電.*不是.*雷核/);
 assert.match(gmon("gorgon|xmm").contextNote,/石化吐息.*不是/);
 assert.match(gmon("scarecrow|xmm").contextNote,/恐懼.*麻痺.*不是/);
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":184,"equipment":118,"no-harvest":57,"unconfigured":161});
+// Toxic effects do not prove a recoverable gland: only compatible, safe game-world samples.
+for(const id of ["medusa","pseudodragon","dire-worg"]){
+ const c=gmon(id+"|xmm");assert(c.candidates.some(x=>x.materialId==="house.mat.venom-gland"&&x.kind==="harvest"&&/DM.*不保證/.test(x.note)),id+" conditional toxic sample");
+ assert.match(c.contextNote,/不是.*毒藥/);
+}
+assert.match(gmat("house.mat.venom-gland").monster,/偽龍.*恐座狼/);
+assert(gmat("house.mat.venom-gland").recipeIds.includes("house.recipe.venom-periapt"));
+for(const id of ["azer-sentinel","azer-pyromancer"]){
+ const c=gmon(id+"|xmm");assert(c.candidates.some(x=>x.materialId==="house.mat.fire-core"&&x.kind==="residue"&&/殘質.*DM.*不保證/.test(x.note)),id+" conditional fire residue");
+ assert.match(c.contextNote,/火焰光環.*不是.*火核/);
+}
+assert.match(gmat("house.mat.fire-core").monster,/火矮人/);
+for(const [id,pattern] of [["homunculus",/魔寵.*不反覆/],["shadow-dragon",/不從.*龍色.*鱗片/],["juvenile-shadow-dragon",/不從.*龍色.*鱗片/],["balor",/爆炸.*復生.*不預設/]]){
+ const c=gmon(id+"|xmm");assert.equal(c.candidates.length,0,id+" no fixed material");assert.match(c.contextNote,pattern);
+}
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":189,"equipment":118,"no-harvest":57,"unconfigured":156});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -842,6 +857,16 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const piranha=gm.locator('[data-hpc-gm-monster="piranha|xmm"]');
   assert.match(await piranha.innerText(),/淡水.*可食用/s);assert.equal(await piranha.locator('[data-hpc-gm-material="house.mat.river-fish"]').count(),1);
   assert.equal(await piranha.locator('[data-hpc-gm-recipe-ref="house.recipe.grilled-fish"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Medusa');
+  const medusa=gm.locator('[data-hpc-gm-monster="medusa|xmm"]');
+  assert.match(await medusa.locator('[data-hpc-gm-context]').innerText(),/不是可直接使用的毒藥/);
+  assert.equal(await medusa.locator('[data-hpc-gm-material="house.mat.venom-gland"]').count(),1);
+  assert.equal(await medusa.locator('[data-hpc-gm-recipe-ref="house.recipe.venom-periapt"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Azer Sentinel');
+  const azer=gm.locator('[data-hpc-gm-monster="azer-sentinel|xmm"]');
+  assert.match(await azer.innerText(),/殘質.*DM.*不保證/s);
+  assert.equal(await azer.locator('[data-hpc-gm-material="house.mat.fire-core"]').count(),1);
+  assert.equal(await azer.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]').count(),1);
   await cat.locator('#hpcSearch5R').fill('Night Hag');
   const nightHag=gm.locator('[data-hpc-gm-monster="night-hag|xmm"]');
   assert.match(await nightHag.locator('[data-hpc-gm-context]').innerText(),/靈魂袋.*塵土.*不是/);
