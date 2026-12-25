@@ -8,7 +8,7 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
  await p.goto(url,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof serialize==="function"&&!!window.HouseRulesP0);
  await p.evaluate(()=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.classConfirmed=true;S.classLevels={"\u6cd5\u5e2b":20};S.level=20;S.sp=SPECIES.find(x=>x.n==="\u4eba\u985e")||SPECIES[0];S.bg=BACKGROUNDS.find(b=>b.n==="\u5de5\u5320");for(const a of ABILITIES)S.base[a.k]=16;S.gear.gold={gp:100000,cp:0};S.gear.items="";S.cantrips=new Set();S.spellbook=new Set();S.prepared=new Set();S.skills=new Set(["\u5967\u79d8"]);if(!saveCurrent(true))throw Error("wizard fixture")});
  const core=[["find-familiar",1,8,"initial","priced",1000,true],["identify",1,8,"initial","priced",10000,false],["gentle-repose",2,24,"intermediate","coins",2,true],["summon-beast",2,24,"intermediate","priced",20000,false],["summon-undead",3,40,"intermediate","priced",30000,false]],alias=[["heroes-feast",6,320,"advanced","priced",100000,true],["mordenkainens-magnificent-mansion",7,400,"advanced","priced",1500,false],["mordenkainens-sword",7,400,"advanced","priced",25000,false],["summon-aberration",4,80,"advanced","priced",40000,false],["tashas-bubbling-cauldron",6,320,"advanced","priced",50000,false]];
- const part=process.env.QA_SCRIBE_PART,spellList=part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias];
+ const part=process.env.QA_SCRIBE_PART,spellList=part==="multi"?[]:part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias];
  for(const [slug,rank,hours,tier,kind,cp,consumed] of spellList){
   const id=(/^(summon-|tashas-bubbling-cauldron)/.test(slug)?"phb24.scribe.":"srd52.scribe.")+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg";
   const req=await p.evaluate(({slug,kind,cp,consumed})=>{loadChar(S.id);const cls=slug==="heroes-feast"?"牧師":slug==="summon-beast"?"德魯伊":"法師";S.cls=CLASSES.find(x=>x.n===cls);S.classLevels={[cls]:20};S.classConfirmed=true;S.spellbook=new Set();S.prepared=new Set();const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook.add(sp.n);S.prepared.add(sp.n);if(kind==="coins")S.gear.gold.cp=0;if(!saveCurrent(true))throw Error("prepared fixture");go(13);const r=SpellMaterial5R.requirement({...sp,comp:SPELL_META[sp.n]?.comp||""});return {key:r.key,label:r.label,costCp:r.costCp,kind:r.kind,consumed:r.consumed}},{slug,kind,cp,consumed});
@@ -35,6 +35,40 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
   await card.locator('[data-hpc-craft="'+id+'"]').click();
   const after=await p.evaluate(({key,cp,kind,itemId,fee})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty;return {qty:kind==="coins"?S.gear.gold.cp:S.gear.materials[key]?.[cp]||0,fee:S.gear.professionMaterials24[fee]||0,gold:moneyCp(),slots:JSON.stringify(S.slotsUsed),logs:JSON.stringify(S.gear.materialLog||[]),copies:q,rec:MagicItemImport5R.scribeRecord(S,itemId,q-1),history:S.gear.professionHistory24.at(-1)}},{key:req.key,cp,kind,itemId,fee});
   assert.equal(after.qty,consumed?before.qty-(kind==="coins"?cp:1):before.qty);assert.equal(after.fee,0);assert.equal(after.gold,before.gold-(kind==="coins"&&consumed?cp:0));assert.equal(after.logs,before.logs);assert.equal(after.slots,before.slots);assert.equal(after.copies,before.copies+1);assert.equal(after.rec.spellId,slug);assert.deepEqual(after.history,{recipeId:id,hours,quantity:1});
+ }
+ if((part==="multi"||part===undefined)&&!process.env.QA_PRICED_ALIAS_ONLY){
+  const slug="legend-lore",id="srd52.scribe.legend-lore",fee="srd52.raw-materials.spell-scroll-5",itemId="spell-scroll-level-5|xdmg";
+  await p.evaluate(()=>{loadChar(S.id);S.cls=CLASSES.find(x=>x.n==="法師");S.classLevels={"法師":20};S.classConfirmed=true;const sp=spells2024ForMode().find(x=>x.identifier==="legend-lore");S.prepared=new Set([sp.n]);S.spellbook=new Set([sp.n]);if(!saveCurrent(true))throw Error("legend fixture");go(13)});
+  const open=async()=>{await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="advanced"]').click();await p.locator("#hpcSearch5R").fill("通曉傳奇")};
+  await open();const card=p.locator('[data-hpc-recipe="'+id+'"]');
+  await card.locator('[data-hpc-material-link="'+fee+'"]').click();await p.locator('[data-hpc-material="'+fee+'"] [data-hpc-add]').click();await p.locator("[data-hpc-return]").click();
+  assert(await card.locator('[data-hpc-work="start"]').isDisabled());
+  const ids=await p.evaluate(()=>{go(10);return ["mat:薰香","mat:象牙片"].map((k,i)=>shopCatalog().find(x=>x.materialKey===k&&x.valueCp===[25000,5000][i])?.id)});
+  assert(ids.every(Boolean));const incense=p.locator('[data-spell-materials] [data-buy="'+ids[0]+'"]'),ivory=p.locator('[data-spell-materials] [data-buy="'+ids[1]+'"]');
+  assert.equal(await incense.count(),1);assert.equal(await ivory.count(),1);await incense.click();for(let i=0;i<3;i++)await ivory.click();
+  await p.evaluate(()=>{loadChar(S.id);go(13)});await open();assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"three strips cannot start");
+  await p.evaluate(()=>go(10));await ivory.click();await p.evaluate(()=>{loadChar(S.id);go(13)});await open();assert(!(await card.locator('[data-hpc-work="start"]').isDisabled()),"exact fourth strip completes requirements");
+  const before=await p.evaluate(()=>({ivory:S.gear.materials["mat:象牙片"][5000],incense:S.gear.materials["mat:薰香"][25000],money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:S.gear.magicItems?.find(x=>x.id==="spell-scroll-level-5|xdmg")?.qty||0}));
+  assert.equal(before.ivory,4);assert.equal(before.incense,1);
+  await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill("200");await card.locator('[data-hpc-work="hours"]').click();
+  decline=true;await card.locator('[data-hpc-craft="'+id+'"]').click();assert.match(dialogs.at(-1),/只扣除標明消耗/);assert.equal(await p.evaluate(f=>S.gear.professionMaterials24[f],fee),1);
+  await p.evaluate(()=>{SpellMaterial5R.removeMaterial(S.gear,"mat:象牙片",5000);if(!saveCurrent(true))throw Error("remove component");go(13)});await open();assert(await card.locator('[data-hpc-craft="'+id+'"]').isDisabled());
+  await p.evaluate(()=>{SpellMaterial5R.addMaterial(S.gear,"mat:象牙片",5000);if(!saveCurrent(true))throw Error("restore component");go(13)});await open();
+  await card.locator('[data-hpc-craft="'+id+'"]').click();const after=await p.evaluate(({fee,itemId})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty;return {ivory:S.gear.materials["mat:象牙片"][5000],incense:S.gear.materials["mat:薰香"]?.[25000]||0,fee:S.gear.professionMaterials24[fee]||0,money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:q,rec:MagicItemImport5R.scribeRecord(S,itemId,q-1)}},{fee,itemId});
+  assert.deepEqual([after.ivory,after.incense,after.fee,after.money,after.slots,after.log,after.copies,after.rec.spellId],[4,0,0,before.money,before.slots,before.log,before.copies+1,slug]);
+  console.log("PASS",width,"multi-component Legend Lore: buy four strips individually, shortage/cancel/recheck, only incense consumed, retained strips and scroll saved");
+  {
+   // Exercise the actual action card, not another simulated planner.
+   await p.evaluate(()=>go(10));await incense.click();await p.evaluate(()=>go(11));
+   const spellCard=p.locator("details.ps-ad-card").filter({has:p.locator('[data-material-cast="legend-lore"]')});
+   const btn=spellCard.locator('[data-material-cast="legend-lore"]');const group=p.locator('#psActions [data-ps-action-group="other"]');const expand=async()=>{if(!(await group.evaluate(e=>e.open)))await group.locator(":scope > summary").click();if(!(await spellCard.evaluate(e=>e.open)))await spellCard.locator(":scope > summary").click()};
+   await expand();assert.match(await spellCard.locator("[data-spell-material]").innerText(),/材料齊備/);
+   const castBefore=await p.evaluate(()=>({log:S.gear.materialLog.length,slots:JSON.stringify(S.slotsUsed),ivory:S.gear.materials["mat:象牙片"][5000]}));
+   decline=true;await btn.click();assert.match(dialogs.at(-1),/只扣除標明消耗的材料/);assert.equal(await p.evaluate(()=>S.gear.materials["mat:薰香"][25000]),1);
+   await btn.click();const castAfter=await p.evaluate(()=>{loadChar(S.id);return {incense:S.gear.materials["mat:薰香"]?.[25000]||0,ivory:S.gear.materials["mat:象牙片"][5000],log:S.gear.materialLog,slots:JSON.stringify(S.slotsUsed)}});
+   assert.equal(castAfter.incense,0);assert.equal(castAfter.ivory,castBefore.ivory);assert.equal(castAfter.slots,castBefore.slots);assert.equal(castAfter.log.length,castBefore.log+1);assert.equal(castAfter.log.at(-1).spellId,"legend-lore");
+   console.log("PASS",width,"actual Legend Lore action-card cast cancellation, exact component deduction, log and reload");
+  }
  }
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"actual priced spell materials and alias purchase, shortage/cancel/recheck, consumed or reusable, exact fee and scroll save");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

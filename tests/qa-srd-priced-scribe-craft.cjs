@@ -44,3 +44,29 @@ for(const [slug,rank,page,cp,consumed,kind,key] of rows){
 }
 assert.equal(rows.filter(r=>r[4]).length,28);
 console.log("PASS 47 exact SRD/PHB priced or coin component scrolls, no stock block, atomic fee and 28 consumption paths, 19 reusable, no spell-cast log");
+
+// Legend Lore requires independent value and count checks for each material.
+// Four strips cannot be replaced by one more valuable strip or by coin.
+{
+ const sp=by("legend-lore"), expected={kind:"multi-priced",components:[{key:"mat:薰香",costCp:25000,quantity:1,consumed:true},{key:"mat:象牙片",costCp:5000,quantity:4,consumed:false}]};
+ const recipe=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe.legend-lore");
+ assert(recipe,"Legend Lore native multi-component scroll missing");
+ const req=M.requirement(sp);assert.equal(req.kind,"multi-priced");
+ assert(M.matchesScribingRequirement(req,expected));
+ const drift=JSON.parse(JSON.stringify(sp));drift[14].c[5]="drift";assert(M.requirement(drift).manual);assert(!M.matchesScribingRequirement(M.requirement(drift),expected));
+ assert.deepEqual(recipe.scribePricedMaterial,expected);
+ assert(!M.matchesScribingRequirement(req,{...expected,components:[{...expected.components[0],consumed:false},expected.components[1]]}));
+ const fee=recipe.ingredients[0].id,gear={materials:{"mat:薰香":{25000:1,30000:1},"mat:象牙片":{4999:5,5000:2,6000:2}},gold:{gp:2000,cp:0},purchases:{},materialLog:[],professionMaterials24:{[fee]:1}};
+ const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear,recipeId:recipe.id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:["legend-lore"],timeConfirmed:true,preparedDaysConfirmed:true,scribeStats:{spellId:"legend-lore",casterLevel:20,dc:19,attack:11}};
+ assert.equal(recipe.hours,200); assert.equal(recipe.output.scribe.rank,5);
+ const short=JSON.parse(JSON.stringify(gear));short.materials["mat:象牙片"]={20000:1};
+ assert(!M.check({gear:short},sp).ok,"single 200 GP strip cannot replace four");assert.equal(api.planProfessionCraft({...args,gear:short}).reason,"scribe-component-required");
+ const before=JSON.stringify(gear);assert(!M.planScribingMaterial(gear,sp,false).ok);assert.equal(JSON.stringify(gear),before);
+ const start=api.updateProfessionWork(args,"start");assert(start);const work=api.updateProfessionWork({...args,gear:start,loggedHours:recipe.hours},"hours");assert(work);
+ assert(!api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:false}).ok);const saved=JSON.stringify(work);
+ const after=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});assert(after.ok);assert.deepEqual(after.gear.professionMaterials24,{});assert.deepEqual(after.gear.materials["mat:薰香"],{30000:1});assert.deepEqual(after.gear.materials["mat:象牙片"],gear.materials["mat:象牙片"]);assert.deepEqual(after.gear.materialLog,[]);assert.equal(JSON.stringify(work),saved);
+ const shop=M.catalog([sp]);assert.equal(shop.length,2);assert(shop.some(x=>x.materialKey==="mat:象牙片"&&x.valueCp===5000));assert(shop.some(x=>x.materialKey==="mat:薰香"&&x.valueCp===25000));
+ const s={gear:JSON.parse(before)};const cast=M.cast(s,sp,{confirmed:true,castId:"legend-lore"});assert(cast.ok);assert.deepEqual(s.gear.materials["mat:薰香"],{30000:1});assert.deepEqual(s.gear.materials["mat:象牙片"],gear.materials["mat:象牙片"]);assert(M.cast(s,sp,{confirmed:true,castId:"legend-lore"}).duplicate);assert.equal(s.gear.materials["mat:薰香"][30000],1);
+ assert.equal(M.requirement(by("true-strike")).manual,true);
+ console.log("PASS Legend Lore: two independently priced components, four eligible strips, only incense consumed and no duplicate cast");
+}

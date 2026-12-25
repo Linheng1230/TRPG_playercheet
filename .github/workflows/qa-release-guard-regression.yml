@@ -34,6 +34,13 @@ jobs:
         file: [qa-srd-m-scribe-craft-browser.cjs, qa-srd-priced-scribe-craft-browser.cjs]
         width: ['390', '1440']
         part: ['core', 'alias']
+        include:
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: multi
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: multi
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

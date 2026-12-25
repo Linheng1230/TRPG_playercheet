@@ -23,10 +23,19 @@
     "chromatic-orb": { label: "鑽石", costCp: 5000, consumed: false, detail: "一顆鑽石、價值至少 50 金幣（不消耗）" },
     "gentle-repose": { label: "銅幣", costCp: 2, consumed: true, coins: true, detail: "2 枚銅幣（會消耗）" }
   });
-  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "legend-lore", "clone", "astral-projection", "augury", "clairvoyance", "conjure-barrage", "true-strike", "conjure-volley", "steel-wind-strike", "swift-quiver", "scrying", "contingency", "create-undead", "drawmijs-instant-summons", "find-the-path", "forbiddance", "magic-jar", "plane-shift", "project-image", "imprisonment",
+  const COMPOUND = new Set(["warding-bond", "leomunds-secret-chest", "clone", "astral-projection", "augury", "clairvoyance", "conjure-barrage", "true-strike", "conjure-volley", "steel-wind-strike", "swift-quiver", "scrying", "contingency", "create-undead", "drawmijs-instant-summons", "find-the-path", "forbiddance", "magic-jar", "plane-shift", "project-image", "imprisonment",
     // Expansion (Faerûn): priced gemstone dust plus a proficient tool set
     // cannot be reduced to one stock item; manual DM confirmation.
     "deryans-helpful-homunculi"]);
+  // Independently priced stock components. Only fully source-verified, fixed requirements.
+  // Legend Lore: one qualifying incense supply consumed, four qualifying ivory strips retained.
+  const MULTI_SIGNATURES=Object.freeze({"legend-lore":"f5803ee9dc2569c4"});
+  const MULTI_PRICED=Object.freeze({
+    "legend-lore":Object.freeze([
+      Object.freeze({label:"薰香",key:"mat:薰香",costCp:25000,quantity:1,consumed:true}),
+      Object.freeze({label:"象牙片",key:"mat:象牙片",costCp:5000,quantity:4,consumed:false})
+    ])
+  });
   // SRD 5.2.1 named, single-material facts checked against the spell entry.
   // Alternatives, target-specific, and unresolved items stay manual.
   const VERIFIED_LABELS=Object.freeze({
@@ -65,6 +74,13 @@ const CLASS_FOCUS = Object.freeze({
       const o = OVERRIDES[id];
       return { kind: o.coins ? "coins" : "priced", spellId: id, name, label: o.label, key: "mat:" + family(o.label),
         costCp: o.costCp, consumed: o.consumed, detail: o.detail, ...(o.ordinaryGear ? { ordinaryGear: true } : {}) };
+    }
+    if (MULTI_PRICED[id]) {
+      const components=MULTI_PRICED[id];
+      // Match canonical signature; refuse automation on drift.
+      if(c[5]!==MULTI_SIGNATURES[id]||new Set(components.map(x=>x.key)).size!==components.length||c[3]!==components.reduce((n,x)=>n+x.costCp*x.quantity,0)/100||!!c[4]!==components.some(x=>x.consumed))
+        return {kind:"compound",spellId:id,name,manual:true,consumed:false,detail:labelFromComp(comp)||comp};
+      return {kind:"multi-priced",spellId:id,name,components,consumed:components.some(x=>x.consumed),detail:components.map(x=>x.label+"（每份至少 "+coinText(x.costCp)+"）×"+x.quantity+(x.consumed?"，消耗":"，不消耗")).join("；")};
     }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
@@ -128,6 +144,22 @@ const CLASS_FOCUS = Object.freeze({
     const values = Object.keys(tiers).map(Number).filter(v => v >= req.costCp && tiers[v] > 0).sort((a, b) => a - b);
     return values.length ? { valueCp: values[0], qty: tiers[values[0]] } : null;
   }
+  // Allocate individual eligible items across tiers; never sum monetary value as a substitute for count.
+  function componentStock(gear, component) {
+    const tiers=stockOf(gear)[component.key]||{};
+    const eligible=Object.entries(tiers).map(([v,n])=>[Number(v),n]).filter(([v,n])=>Number.isSafeInteger(v)&&v>=component.costCp&&v<=999999999&&Number.isSafeInteger(n)&&n>0&&n<=9999).sort((a,b)=>a[0]-b[0]);
+    let left=component.quantity;const allocation=[];
+    for(const [valueCp,n] of eligible){const qty=Math.min(left,n);if(qty){allocation.push({valueCp,qty});left-=qty;}if(!left)break;}
+    return {component,allocation,qty:component.quantity-left,ok:left===0};
+  }
+  function matchesScribingRequirement(req, expected) {
+    if(!req||!expected||req.manual||req.kind!==expected.kind)return false;
+    if(req.kind==="multi-priced"){
+      if(!Array.isArray(expected.components)||req.components.length!==expected.components.length)return false;
+      return req.components.every((x,i)=>{const y=expected.components[i];return !!y&&x.key===y.key&&x.costCp===y.costCp&&x.quantity===y.quantity&&x.consumed===y.consumed;});
+    }
+    return ["priced","coins"].includes(req.kind)&&req.key===expected.key&&req.costCp===expected.costCp&&req.consumed===expected.consumed;
+  }
   const copperPieces = gear => Number.isSafeInteger(gear?.gold?.cp)&&gear.gold.cp>=0?gear.gold.cp:0;
   const FOCUS_FORMS=Object.freeze({
     "奧術法器":["水晶","法球","權杖","長棍","魔杖"],
@@ -172,6 +204,11 @@ const CLASS_FOCUS = Object.freeze({
         missing:[{label:"材料包或施法法器",needText:"適用的替代品或實際材料",haveText:"未確認"}]};
 
     }
+    if(req.kind==="multi-priced"){
+      const held=req.components.map(x=>componentStock(gear,x)),ok=held.every(x=>x.ok);
+      return {req,ok,held,heldText:held.map(x=>x.component.label+" "+x.qty+"/"+x.component.quantity).join("、"),
+        missing:held.filter(x=>!x.ok).map(x=>({key:x.component.key,costCp:x.component.costCp,label:x.component.label,needText:"每份至少 "+coinText(x.component.costCp)+" ×"+x.component.quantity,haveText:String(x.qty)}))};
+    }
     if (req.kind === "coins") {
       const have = copperPieces(gear), ok = have >= req.costCp;
       return { req, ok, heldText: "持有銅幣 " + have + " 枚",
@@ -194,7 +231,15 @@ const CLASS_FOCUS = Object.freeze({
 
   function deductConfirmedMaterial(draft, spell, req) {
     let deducted = null;
-    if (req.kind === "coins" && req.consumed) {
+    if(req.kind==="multi-priced"){
+      const result=check({gear:draft},spell);if(!result.ok)throw Error("材料不足");
+      const items=[];
+      for(const x of result.held){if(!x.component.consumed)continue;for(const lot of x.allocation){
+        if(!removeMaterial(draft,x.component.key,lot.valueCp,lot.qty))throw Error("材料不足");
+        items.push({kind:"material",label:x.component.label,key:x.component.key,valueCp:lot.valueCp,qty:lot.qty});
+      }}
+      if(items.length)deducted={kind:"materials",label:items.map(x=>x.label+"（"+coinText(x.valueCp)+"）×"+x.qty).join("、"),items};
+    } else if (req.kind === "coins" && req.consumed) {
       if (copperPieces(draft) < req.costCp) throw Error("銅幣不足");
       draft.gold.cp -= req.costCp;
       deducted = { kind: "coins", label: req.label, cp: req.costCp };
@@ -211,11 +256,11 @@ const CLASS_FOCUS = Object.freeze({
   }
 
   // A confirmed scribing supply plan never records a spell cast or consumes a slot.
-  // Only priced single-material and coin cases are eligible for this atomic path.
+  // Only source-verified priced, coin and fixed multi-component cases use this atomic path.
   function planScribingMaterial(gear, spell, confirmed) {
     if (!gear || confirmed !== true) return {ok:false,reason:"scribe-material-confirmation-required"};
     const result=check({gear},spell),req=result.req;
-    if (!["priced","coins"].includes(req.kind)||req.manual||!result.ok) return {ok:false,reason:"scribe-component-required"};
+    if (!["priced","coins","multi-priced"].includes(req.kind)||req.manual||!result.ok) return {ok:false,reason:"scribe-component-required"};
     const draft=JSON.parse(JSON.stringify(gear));normalize(draft);
     try {const deducted=deductConfirmedMaterial(draft,spell,req);return {ok:true,gear:draft,deducted};}
     catch (_) {return {ok:false,reason:"scribe-component-required"};}
@@ -252,17 +297,19 @@ const CLASS_FOCUS = Object.freeze({
     state.gear = draft;
     return { ok: true, req, deducted,
       message: result.manual ? "已登記施放「"+req.name+"」；材料由 DM 確認及處理，未自動扣除" : deducted ? "已施放「" + req.name + "」，扣除 " + deducted.label +
-          (deducted.kind === "coins" ? " " + coinText(deducted.cp) : "（" + coinText(deducted.valueCp) + "）×1")
+          (deducted.kind === "materials" ? "" : deducted.kind === "coins" ? " " + coinText(deducted.cp) : "（" + coinText(deducted.valueCp) + "）×1")
         : "已施放「" + req.name + "」，材料不消耗，未扣除" };
   }
 
   /* Shop catalog derived from priced requirements; unnamed materials stay
-     spell-specific instead of inventing a name. Coins and compound
+     spell-specific instead of inventing a name. Coins and unverified/manual compound
      materials are not sold as stock. */
   function catalog(spells) {
     const byId = new Map();
     for (const spell of spells || []) {
-      const req = requirement(spell);
+      const original = requirement(spell);
+      const parts=original.kind==="multi-priced"?original.components.map(x=>({...x,kind:"priced",name:original.name})): [original];
+      for(const req of parts){
       if (req.kind !== "priced" || !req.label || req.ordinaryGear) continue;
       const id = "mat:" + req.key + "|" + req.costCp;
       const row = byId.get(id) || { id, n: "施法材料：" + reqLabel(req) + "（至少 " + coinText(req.costCp) + "）",
@@ -271,6 +318,7 @@ const CLASS_FOCUS = Object.freeze({
       row.spells.push(req.name);
       row.consumedAny ||= req.consumed;
       byId.set(id, row);
+      }
     }
     return [...byId.values()].map(row => ({ ...row,
       note: "供 " + row.spells.join("、") + " 使用" + (row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
@@ -295,14 +343,14 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const buy = !r.ok && r.req.kind === "priced" ? buyFor(r) : null;
+      const buys = !r.ok&&r.req.kind==="multi-priced"?r.missing.map(m=>buyFor({req:m})).filter(Boolean):!r.ok&&r.req.kind==="priced"?[buyFor(r)].filter(Boolean):[];
       const status = r.manual ? "DM 確認" : r.ok ? "材料齊備" : "缺料";
       return '<div class="shop-trading-row"><span><b>' + esc(r.req.name) + "</b> · " + esc(r.req.detail) +
         " · " + status + (r.ok || r.manual ? "（" + esc(r.heldText) + "）" : "：" + esc(missingText(r))) + "</span>" +
-        (buy ? '<button type="button" data-buy="' + esc(buy.id) + '">購買 ' + esc(buy.n) + "（" + coinText(buy.cp) + "）</button>" : "") + "</div>";
+        buys.map(buy=>'<button type="button" data-buy="' + esc(buy.id) + '">購買 ' + esc(buy.n) + "（" + coinText(buy.cp) + "）</button>").join("") + "</div>";
     };
     return '<section class="shop-trading" data-spell-materials><h3>施法材料對照</h3>' +
-      "<p>依目前已準備／已知的法術檢查背包材料。消耗型施放成功後才扣除；未消耗型只檢查持有。複合或待核材料請由 DM 確認，不自動扣除。</p>" +
+      "<p>依目前已準備／已知的法術檢查背包材料。消耗型施放成功後才扣除；未消耗型只檢查持有。已核實的複合材料分別檢查數量及價值；其他複合或待核材料由 DM 確認，不自動扣除。</p>" +
       (stock.length ? "<p>背包材料：" + stock.map(s => esc(s.label) + "（" + coinText(s.valueCp) + "）×" + s.qty).join("、") + "</p>" : "<p>背包尚無施法材料庫存。</p>") +
       (rows.length ? '<div class="shop-trading-list">' + rows.map(line).join("") + "</div>" : "") + "</section>";
   }
@@ -316,6 +364,6 @@ const CLASS_FOCUS = Object.freeze({
       '<button type="button" data-material-cast="' + esc(spellId) + '">確認施放並處理材料</button>' +
       "<p>確認施放成功後才扣除消耗型材料；取消或材料不足不扣。法術位仍在原有計數器記錄。</p></div>";
   }
-  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, planScribingMaterial, catalog, readiness,
+  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, planScribingMaterial, matchesScribingRequirement, catalog, readiness,
     addMaterial, removeMaterial, findStock, stockRows, normalize, shopHTML, deckHTML, missingText, coinText });
 });

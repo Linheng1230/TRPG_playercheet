@@ -82,9 +82,9 @@ console.log("PASS needs deduplication, locked exclusion, read-only and same-tool
 const oMat=h.professionOfficialMaterials[0].id,oRecipe=h.professionOfficialRecipes[0].id;
 assert.notEqual(oRecipe,r1);assert.equal(h.professionOfficialRecipes[0].hours,8);assert.equal(h.professionOfficialRecipes[0].mode,"official");
 const generalCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:null,recipes:h.professionRecipes,materials:h.professionMaterials});
-assert.equal(h.professionOfficialRecipes.length,876);
+assert.equal(h.professionOfficialRecipes.length,877);
 assert.deepEqual(generalCatalog.recipes.map(x=>x.id),h.professionOfficialRecipes.map(x=>x.id));
-assert.equal(generalCatalog.materials.length,548);assert.equal(h.professionOfficialReferenceRecipes.length,886);
+assert.equal(generalCatalog.materials.length,548);assert.equal(h.professionOfficialReferenceRecipes.length,887);
 assert(generalCatalog.recipes.every(x=>x.mode==="official"));assert(generalCatalog.recipes.some(x=>x.id===oRecipe)&&generalCatalog.recipes.some(x=>x.id==="srd52.antitoxin"));
 const houseCatalog=h.projectProfessionRecipeCatalog({ruleset:"2024",profile:h.PROFILE,selection:select,totalLevel:1,proficiencyBonus:2,recipes:h.professionRecipes,materials:h.professionMaterials});
 assert(houseCatalog.recipes.length>=9&&houseCatalog.recipes.some(x=>x.id===r1));assert(houseCatalog.materials.length>=60);
@@ -130,7 +130,7 @@ for(const [monster,mat,id,out,prof,lv] of newMonsterRecipes){
  const plan=h.planProfessionCraft(args);assert(plan.ok,JSON.stringify(plan));assert.equal(plan.output.id,out);assert.deepEqual(plan.gear.professionMaterials24,{});
 }
 assert.equal(h.professionHouseMaterials.length,86);
-assert.equal(gm.recipes.length,1012);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,876);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,136);
+assert.equal(gm.recipes.length,1013);assert.equal(gm.recipes.filter(x=>x.mode==='official').length,877);assert.equal(gm.recipes.filter(x=>x.mode==='trial').length,136);
 assert.equal(gm.materials.length,637);assert.equal(gm.creatures.length,520);
 assert.deepEqual([...new Set(gm.regionGroups.flatMap(x=>x.materialIds))].sort(),h.professionHouseMaterials.map(x=>x.id).sort());
 const gmon=id=>gm.creatures.find(x=>x.id===id),gmat=id=>gm.materials.find(x=>x.id===id);

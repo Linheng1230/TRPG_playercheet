@@ -294,6 +294,8 @@ const GROUPS = {
     // 2026-12-24 webview 登入引導（真人玩家 LINE 登入被中斷事件）：自帶暫時
     // 伺服器、不依賴 18766；本機 CI=1 實跑全綠後納入。
     "qa-webview-login-guide-browser.cjs",
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"multi",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"multi",QA_SCRIBE_WIDTH:"1440"}},
   ],
 };
 
@@ -312,7 +314,7 @@ function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
     entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
   if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
-      !["390","1440"].includes(width) || !["core","alias"].includes(part)) throw new Error("invalid exact scribe shard");
+      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi"]:[])].includes(part)) throw new Error("invalid exact scribe shard");
   return entries[0];
 }
 function assertMatrixResult(env) {
