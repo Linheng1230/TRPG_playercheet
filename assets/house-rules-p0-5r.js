@@ -1928,7 +1928,11 @@ function projectProfessionGMReference({ruleset,profile,selection,totalLevel,prof
   const noGearPage=c.source==="XMM"&&Object.hasOwn(GM_SRD_NO_GEAR,base)?GM_SRD_NO_GEAR[base]:null;
   const gearSourcePage=gearRow?.[1]||nonGearRow?.[1]||noGearPage||null,gearSourceUrl=gearSourcePage?GM_GEAR_SRD+"#page="+gearSourcePage:publicGearRow?GM_GEAR_PUBLIC+"#"+publicGearRow[1]:null;
   const gearSourceLabel=gearSourcePage?"SRD 5.2.1 p."+gearSourcePage:publicGearRow?"5R 公開原文":null;
-  const gearStatus=weapon?"verified":(nonretrievable||noGearPage||publicGearRow)?"none":"pending";
+  // Explicit spell/class and DMG manifestation templates are not independent
+  // salvage targets. This is a loot-context classification, not a Gear audit.
+  const nonIndependentGear=(c.source==="XPHB"&&ephemeral&&!!(c.summonedBySpell||c.summonedByClass))||
+   (c.source==="XDMG"&&(itemOnly||id==="avatar-of-death|xdmg"));
+  const gearStatus=weapon?"verified":(nonretrievable||noGearPage||publicGearRow)?"none":nonIndependentGear?"not-applicable":"pending";
   const weaponNote=weapon?"官方裝備欄："+weapon+(/^were(?:rat|wolf|boar|tiger|bear)$/.test(base)?"（人形或混合形態）":"")+"；依現場狀況回收，不保證完好或掉落；玩家使用一般裝備規則，不繼承怪物特殊效果。":nonretrievable?nonretrievable+"未列於裝備欄；依官方規則，這些特殊攻擊的物件在怪物被擊敗後無法使用。其他戰利品由 DM 裁定。":noGearPage?"官方 SRD 未列裝備欄；這不代表沒有其他戰利品，現場物件依 DM 裁定。":publicGearRow?"官方公開原文未列裝備欄；其他戰利品依 DM 裁定。":equipment?"官方裝備欄尚未核對；確認實際可回收裝備或其他戰利品，由 DM 裁定。不得以攻擊欄判定可取得裝備。":"";
   const sourceNote=itemOnly?"特殊道具形態：不提供固定採集素材。":restoration?"在"+restoration[0]+"以外死去時身體會"+restoration[1]+"並在原生位面復生，費倫不提供固定屍體素材；原生位面仍由 DM 裁定。":modron?"死亡時身體化為塵土，穿戴與攜帶物仍留下；實際可回收裝備由 DM 裁定，不把塵土設定為固定素材。":weaponNote;
   const sourceStatus=ephemeral||restoration?"no-harvest":candidates.length?"suggested":(!nonretrievable&&(equipment||modron||weapon))?"equipment":"unconfigured";

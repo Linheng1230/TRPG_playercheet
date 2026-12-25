@@ -521,13 +521,18 @@ assert.equal(gm.creatures.filter(c=>c.gearStatus==="verified").length,46,"45 SRD
 assert.equal(gmon("goblin-warrior|xmm").gearSourcePage,290);
 assert.equal(gmon("merrow|xmm").gearSourcePage,308);assert.equal(gmon("fire-giant|xmm").gearSourcePage,285);
 assert.equal(gm.creatures.filter(c=>c.gearStatus==="none").length,289,"285 SRD plus four additional public Basic Rules stat blocks without Gear");
-assert.equal(gm.creatures.filter(c=>c.gearStatus==="pending").length,185,"unmatched source stays pending");
+assert.equal(gm.creatures.filter(c=>c.gearStatus==="pending").length,168,"only actual unresolved XMM Gear records remain pending");
+const nonLootGear=gm.creatures.filter(c=>c.gearStatus==="not-applicable");
+assert.equal(nonLootGear.length,17,"non-independent spell/class/DMG forms are not ordinary equipment loot sources");
+assert.deepEqual(nonLootGear.map(c=>c.id).sort(),creatureRows.filter(c=>["XDMG","XPHB"].includes(c.source)).map(c=>c.id).sort());
+for(const c of nonLootGear){assert(c.ephemeral);assert.equal(c.gearSourceUrl,null);assert.equal(c.sourceStatus,"no-harvest");assert.equal(c.candidates.length,0);}
+
 assert.equal(gmon("worg|xmm").gearStatus,"none");assert(gmon("worg|xmm").gearSourcePage>0);
 assert.equal(gmon("will-o-wisp|xmm").gearStatus,"none");assert.equal(gmon("will-o-wisp|xmm").gearSourcePage,341);
 const publicGear=[["bullywug-bog-sage","BullywugBogSage","verified",/材料包/],["bullywug-warrior","BullywugWarrior","none",/公開原文未列裝備欄/],["carrion-crawler","CarrionCrawler","none",null],["nothic","Nothic","none",null],["slaad-tadpole","SlaadTadpole","none",null]];
 for(const [id,anchor,status,pattern] of publicGear){const c=gmon(id+"|xmm");assert.equal(c.gearStatus,status);assert.equal(c.gearSourcePage,null);assert.equal(c.gearSourceLabel,"5R 公開原文");assert.equal(c.gearSourceUrl,"https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks#"+anchor);if(pattern)assert.match(c.sourceNote,pattern);}
 assert.equal(gmon("beholder|xmm").gearStatus,"pending");assert.equal(gmon("beholder|xmm").gearSourceUrl,null);
-assert.equal(gmon("giant-fly|xdmg").gearStatus,"pending");
+assert.equal(gmon("giant-fly|xdmg").gearStatus,"not-applicable");
 assert.equal(gmon("giant-toad|xmm").gearStatus,"none");assert.equal(gmon("giant-toad|xmm").candidates.length,2,"official gear absence does not remove house material options");
 assert.equal(gmon("roper|xmm").gearStatus,"none");assert.match(gmon("roper|xmm").contextNote,/觸手.*再生/);
 assert.match(gmon("worg|xmm").sourceNote,/SRD.*未列裝備欄/);
@@ -904,7 +909,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   // One existing filter distinguishes official Gear coverage from house harvest status.
   await cat.locator('#hpcSearch5R').fill('');
   const gearFilter=gm.locator('[data-hpc-gm-monster-status]');
-  for(const [value,count] of [['gear-verified',46],['gear-none',289],['gear-pending',185]]){
+  for(const [value,count] of [['gear-verified',46],['gear-none',289],['gear-pending',168],['gear-not-applicable',17]]){
    await gearFilter.selectOption(value);assert.match(await gm.getByRole('status').innerText(),new RegExp('符合 '+count+' 項'));
   }
   await gearFilter.selectOption('gear-verified');
@@ -917,6 +922,13 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await gearFilter.selectOption('gear-pending');
   await cat.locator('#hpcSearch5R').fill('Beholder');
   assert.equal(await gm.locator('[data-hpc-gm-monster="beholder|xmm"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Bestial Spirit');
+  assert.equal(await gm.locator('[data-hpc-gm-monster="bestial-spirit|xphb"]').count(),0);
+  await gearFilter.selectOption('gear-not-applicable');
+  const spirit=gm.locator('[data-hpc-gm-monster="bestial-spirit|xphb"]');
+  assert.equal(await spirit.count(),1);
+  assert.match(await spirit.locator('[data-hpc-gm-gear-context]').innerText(),/不是獨立戰利品來源.*非官方裝備欄核對/);
+  assert.equal(await spirit.locator('[data-hpc-gm-gear-source]').count(),0);
   await gearFilter.selectOption('');
   await cat.locator('#hpcSearch5R').fill('');
 
@@ -1036,7 +1048,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert(await gm.locator('[data-hpc-gm-monster="hobgoblin-warrior|xmm"]').count() || await gm.locator('[data-hpc-gm-monster="hobgoblin-captain|xmm"]').count(),"verified Gear searchable by equipment name");
   await cat.locator('#hpcSearch5R').fill('Giant Toad');
   const toad=gm.locator('[data-hpc-gm-monster="giant-toad|xmm"]');
-  assert.match(await gm.locator('[data-hpc-gm-gear-summary]').innerText(),/46 有裝備.*289 未列.*185 待核/);
+  assert.match(await gm.locator('[data-hpc-gm-gear-summary]').innerText(),/46 有裝備.*289 未列.*168 待核.*17 非獨立戰利品/);
   assert.match(await toad.locator('[data-hpc-gm-gear-source]').innerText(),/未列裝備/);
 
   assert.match(await toad.innerText(),/毒素.*胃酸.*不保證/);
