@@ -13050,7 +13050,7 @@ function craftCatalogEnabled5R(){return S.ruleset==="2024"&&!houseP0DlcBlocked(S
 function houseProfessionMaterialSummary5R(){if(!houseP0Enabled())return "";return window.HouseRulesP0.professionMaterials.filter(m=>(S.gear.professionMaterials24?.[m.id]||0)>0).map(m=>m.name+" ×"+S.gear.professionMaterials24[m.id]).join("、")||"無";}
 function openCraftCatalog5R(){if(craftCatalogEnabled5R()){refTab="craft";go(13)}}
 function openHouseProfessionCatalog5R(){openCraftCatalog5R()}
-function openCreatureGathering5R(id){if(!houseP0Enabled()||!craftCatalogEnabled5R())return;const creature=(window.ZIZI_5R_CREATURES||[]).find(c=>c.id===id);if(!creature)return;craftCatalogPending5R={view:"gm",gmKind:"monster",gmCreatureId:creature.id,q:creature.name};openCraftCatalog5R()}
+function openCreatureGathering5R(id){if(!houseP0Enabled()||!craftCatalogEnabled5R())return;const creature=(window.ZIZI_5R_CREATURES||[]).find(c=>c.id===id);if(!creature)return;craftCatalogPending5R={view:"gm",gmKind:"monster",gmCreatureId:creature.id,originCreatureId:creature.id,q:creature.name};openCraftCatalog5R()}
 function renderCraftCatalog5R(host){
  if(!craftCatalogEnabled5R()){host.replaceChildren();return}
  const api=window.HouseRulesP0,esc=x=>escFeatureHTML(String(x??"")),house=houseP0Enabled();
@@ -13067,6 +13067,7 @@ function renderCraftCatalog5R(host){
  let view="recipes",tier="initial",returnRecipe=null,pendingOfficialQ="";
  let gmKind="region",gmRegion="",gmProfession="",gmSource="all",gmMonsterStatus="",gmCreatureId="",gmMaterialId="",gmReturn=null,gmPage=0,gmRef=null;
  const gmTerrainIds=new Set();
+ const gmOriginCreatureId=house&&craftCatalogPending5R?.view==="gm"?craftCatalogPending5R.originCreatureId||"":"";
  if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
  const canRecord=!!S.cls;
@@ -13229,7 +13230,7 @@ function renderCraftCatalog5R(host){
   search.placeholder="搜尋地區、怪物、素材或配方";
   const gearSummary=gmKind==="monster"?'<p class="hpc-source5r" data-hpc-gm-gear-summary>官方裝備欄：'+ref.creatures.filter(c=>c.gearStatus==="verified").length+' 有裝備｜'+ref.creatures.filter(c=>c.gearStatus==="none").length+' 未列｜'+ref.creatures.filter(c=>c.gearStatus==="pending").length+' 待核｜'+ref.creatures.filter(c=>c.gearStatus==="not-applicable").length+' 非獨立戰利品</p>':'';
 
-  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4><p data-hpc-gm-source-review-summary>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜已核對但無固定素材 '+ref.creatures.filter(c=>c.sourceReviewed).length+'｜素材待核 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured"&&!c.sourceReviewed).length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+(gmReturn?'<div class="hpc-record5r"><button type="button" data-hpc-gm-return>← 返回'+(gmReturn.sourceLink?"原素材查閱":"原配方查閱")+'</button></div>':'')+customTerrainHint+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
+  results.innerHTML='<section data-hpc-gm-reference><h4>GM 備團速查（唯讀）</h4>'+(gmOriginCreatureId?'<div class="hpc-record5r"><button type="button" data-hpc-gm-return-creature>← 返回原生物卡</button></div>':"")+'<p data-hpc-gm-source-review-summary>地區 '+ref.regionGroups.length+' 類｜'+ref.creatures.length+' 種怪物；有房規建議 '+known+'（身上／殘留 '+body+'、巢穴 '+lairs+'）。裝備／戰利品 '+ref.creatures.filter(c=>c.sourceStatus==="equipment").length+'｜不採集 '+ref.creatures.filter(c=>c.sourceStatus==="no-harvest").length+'｜已核對但無固定素材 '+ref.creatures.filter(c=>c.sourceReviewed).length+'｜素材待核 '+ref.creatures.filter(c=>c.sourceStatus==="unconfigured"&&!c.sourceReviewed).length+'。可製作配方 '+ref.recipes.length+' 項。</p><p class="hp-note5r">所有來源僅供 DM 裁定，沒有固定掉率、數量或 DC；不改角色解鎖、背包或製作資格。官方素材依原規則額度，不假設固定怪物掉落。</p>'+controls+(gmReturn?'<div class="hpc-record5r"><button type="button" data-hpc-gm-return>← 返回'+(gmReturn.sourceLink?"原素材查閱":"原配方查閱")+'</button></div>':'')+customTerrainHint+placeHint+gearSummary+'<p role="status">符合 '+rows.length+' 項</p>'+(rows.length?'<div class="hp-grid5r">'+rows.slice(gmPage*gmPerPage,(gmPage+1)*gmPerPage).map(x=>card(x)).join("")+'</div>'+nav:'<p>沒有相符資料；尚未收錄的來源請由 DM 裁定。</p>')+'</section>';
  }
  const tierUnlocked=id=>{
   if(!house)return true;
@@ -13280,6 +13281,13 @@ function renderCraftCatalog5R(host){
   const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.hasAttribute("data-hpc-return")){if(returnRecipe){const saved=returnRecipe;returnRecipe=null;view=saved.view;prof.value=saved.prof;source.value=saved.source;tier=saved.tier;search.value=saved.search;render();results.querySelector("[data-hpc-recipe], [data-hpc-need]")?.querySelector("button")?.focus()}}
   else if(b.dataset.hpcView){returnRecipe=null;gmReturn=null;gmMaterialId="";view=b.dataset.hpcView;search.value="";materialTier.value="all";gmPage=0;render()}
+  else if(view==="gm"&&b.hasAttribute("data-hpc-gm-return-creature")&&gmOriginCreatureId){
+   if(!houseP0Enabled())return;
+   document.querySelector('#refTabs [data-r="creature"]')?.click();
+   const link=[...$("refBody").querySelectorAll("[data-gm-creature-material]")].find(el=>el.dataset.gmCreatureMaterial===gmOriginCreatureId);
+   if(link){const details=link.closest("details.creature-card");if(details)details.open=true;link.focus({preventScroll:true});requestAnimationFrame(()=>{if(refTab==="creature"&&link.isConnected&&document.activeElement===link)link.scrollIntoView({block:"center",behavior:"instant"})})}
+   else $("creatureRefQ")?.focus();
+  }
   else if(view==="gm"&&b.dataset.hpcGmKind){gmReturn=null;gmMaterialId="";gmKind=b.dataset.hpcGmKind;gmCreatureId="";gmPage=0;search.value="";render()}
   else if(view==="gm"&&b.dataset.hpcGmIngredient){
    const m=gmRef?.materials.find(x=>x.id===b.dataset.hpcGmIngredient);if(!m)return;

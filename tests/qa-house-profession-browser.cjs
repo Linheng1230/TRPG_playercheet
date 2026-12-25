@@ -1290,7 +1290,18 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await nestedRecipe.evaluate(e=>e.open),true,'return reopens monster recipe details');
   assert.equal(await nestedSilk.evaluate(e=>e===document.activeElement),true);
 
+  // A creature-origin drill-down must return to the exact open card and focus
+  // without requiring a second search or changing character/loot state.
+  const backToCreature=sourceResult.locator('[data-hpc-gm-return-creature]');
+  assert.equal(await backToCreature.count(),1,'creature gathering drill-down must offer a direct return to the origin card');
+  await backToCreature.click();
+  assert.equal(await page.locator("#creatureRefQ").inputValue(),"Giant Spider");
+  assert.equal(await creatureCard.evaluate(e=>e.open),true,'original creature details remain open');
+  assert.equal(await sourceLink.evaluate(e=>e===document.activeElement),true,'return focuses the original source link');
+  await page.waitForFunction(()=>{const e=document.querySelector('[data-gm-creature-material="giant-spider|xmm"]');if(!e)return false;const r=e.getBoundingClientRect();return document.activeElement===e&&r.top>=0&&r.bottom<=innerHeight;},{},{timeout:5000});
   assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+  await sourceLink.click();
+  assert.equal(await sourceResult.locator('[data-hpc-gm-monster="giant-spider|xmm"]').count(),1);
   await page.locator("#hpcSearch5R").fill("Goblin Warrior");
   assert.equal(await sourceResult.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
   await page.getByRole("button",{name:"生物圖鑑",exact:true}).click();
