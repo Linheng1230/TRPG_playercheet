@@ -223,7 +223,38 @@ for(const [id,en,terrain] of realmsLocations){
  assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);
  assert(l.name&&l.name!==en);assert.match(l.geographySource,/^https:\/\/www\.dndbeyond\.com\/(?:posts|resources)\//);
 }
-assert.equal(locations.length,42);
+const swordCoastExtension=[
+ ["place-axeholm","Axeholm",["mountain","cave","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-butterskull-ranch","Butterskull Ranch",["farm","grass"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-circle-of-thunder","Circle of Thunder",["forest","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-dragon-barrow","Dragon Barrow",["grass","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-dwarven-excavation","Dwarven Excavation",["mountain","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-falcons-hunting-lodge","Falcon's Hunting Lodge",["forest","wild"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-gnomengarde","Gnomengarde",["cave","settlement"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-icespire-hold","Icespire Hold",["mountain","cold","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-loggers-camp","Loggers' Camp",["forest","water"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-mountains-toe-gold-mine","Mountain's Toe Gold Mine",["mountain","cave"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-shrine-of-savras","Shrine of Savras",["grass","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-tower-of-storms","Tower of Storms",["coast","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-umbrage-hill","Umbrage Hill",["grass","settlement"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-woodland-manse","Woodland Manse",["forest","ruin"],"https://www.dndbeyond.com/sources/dnd/doip"],
+ ["place-high-moor","High Moor",["swamp","grass"],"https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors"],
+ ["place-secomber","Secomber",["settlement"],"https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north"],
+ ["place-trollclaws","Trollclaws",["grass","mountain","water"],"https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors"],
+ ["place-winding-water","Winding Water",["water"],"https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors"],
+ ["place-dragonspear-castle","Castle Dragonspear",["ruin"],"https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors"],
+ ["place-boareskyr-bridge","Boareskyr Bridge",["water","settlement"],"https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors"],
+ ["place-goldenfields","Goldenfields",["farm","settlement"],"https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated"],
+ ["place-red-larch","Red Larch",["settlement"],"https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated"],
+ ["place-triboar","Triboar",["settlement"],"https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated"],
+ ["place-bryn-shander","Bryn Shander",["settlement","cold"],"https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated"]
+];
+for(const [id,en,terrain,source] of swordCoastExtension){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing Sword Coast waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,source);assert(l.name&&l.name!==en);
+}
+assert.equal(new Set(locations.map(l=>l.id)).size,locations.length);
+assert.equal(locations.length,66);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -596,6 +627,10 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Underdark.*洞穴.*房規/);
   assert(await gm.locator('[data-hpc-gm-geography-source]').count());
   await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-mountains-toe-gold-mine');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Mountain's Toe Gold Mine.*礦區.*洞穴.*房規/);
+  assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/sources/dnd/doip');
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-mountains-toe-gold-mine').materialIds.length+' 項');
   await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
   await cat.locator('#hpcSearch5R').fill('月光苔');

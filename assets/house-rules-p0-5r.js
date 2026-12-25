@@ -1089,6 +1089,10 @@ const GM_REGION_RULES=Object.freeze([
 const GM_REALMS_OVERVIEW="https://www.dndbeyond.com/resources/2037-the-forgotten-realms";
 const GM_REALMS_TOUR="https://www.dndbeyond.com/posts/1485-take-a-tour-of-these-popular-locations-in-the";
 const GM_REALMS_GAZETTEER="https://www.dndbeyond.com/posts/2079-from-icewind-dale-to-calimport-a-sandbox-of";
+const GM_ICESPIRE_INDEX="https://www.dndbeyond.com/sources/dnd/doip";
+const GM_TROLLCLAWS_GEOGRAPHY="https://www.dndbeyond.com/posts/532-encounter-of-the-week-trollclaw-terrors";
+const GM_NORTH_SETTLEMENTS="https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north";
+const GM_NORTH_TRADE="https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated";
 const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
  ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
@@ -1137,7 +1141,33 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-moonshae","月影群島","Moonshae Isles",["coast","forest","settlement","ruin"],GM_REALMS_GAZETTEER],
  ["place-underdark","幽暗地域","Underdark",["cave"],GM_REALMS_OVERVIEW],
  ["place-menzoberranzan","魔索布萊城","Menzoberranzan",["cave","settlement"],GM_REALMS_OVERVIEW],
- ["place-stormwreck-isle","風暴沉船島","Stormwreck Isle",["coast","ruin"],GM_REALMS_TOUR]
+ ["place-stormwreck-isle","風暴沉船島","Stormwreck Isle",["coast","ruin"],GM_REALMS_TOUR],
+ // Official public adventure-index place names; Chinese labels and terrain shortcuts
+ // are editorial GM suggestions, not official translations, drops, or adventure text.
+ ["place-axeholm","斧堡","Axeholm",["mountain","cave","ruin"],GM_ICESPIRE_INDEX],
+ ["place-butterskull-ranch","奶油顱骨牧場","Butterskull Ranch",["farm","grass"],GM_ICESPIRE_INDEX],
+ ["place-circle-of-thunder","雷鳴石環","Circle of Thunder",["forest","ruin"],GM_ICESPIRE_INDEX],
+ ["place-dragon-barrow","龍之墓丘","Dragon Barrow",["grass","ruin"],GM_ICESPIRE_INDEX],
+ ["place-dwarven-excavation","矮人挖掘場","Dwarven Excavation",["mountain","ruin"],GM_ICESPIRE_INDEX],
+ ["place-falcons-hunting-lodge","獵鷹狩獵小屋","Falcon's Hunting Lodge",["forest","wild"],GM_ICESPIRE_INDEX],
+ ["place-gnomengarde","侏儒堡","Gnomengarde",["cave","settlement"],GM_ICESPIRE_INDEX],
+ ["place-icespire-hold","冰尖峰堡","Icespire Hold",["mountain","cold","ruin"],GM_ICESPIRE_INDEX],
+ ["place-loggers-camp","伐木工營地","Loggers' Camp",["forest","water"],GM_ICESPIRE_INDEX],
+ ["place-mountains-toe-gold-mine","山趾金礦","Mountain's Toe Gold Mine",["mountain","cave"],GM_ICESPIRE_INDEX],
+ ["place-shrine-of-savras","薩夫拉斯神殿","Shrine of Savras",["grass","ruin"],GM_ICESPIRE_INDEX],
+ ["place-tower-of-storms","風暴之塔","Tower of Storms",["coast","ruin"],GM_ICESPIRE_INDEX],
+ ["place-umbrage-hill","陰影丘","Umbrage Hill",["grass","settlement"],GM_ICESPIRE_INDEX],
+ ["place-woodland-manse","林地宅邸","Woodland Manse",["forest","ruin"],GM_ICESPIRE_INDEX],
+ ["place-high-moor","高沼地","High Moor",["swamp","grass"],GM_TROLLCLAWS_GEOGRAPHY],
+ ["place-secomber","瑟康柏","Secomber",["settlement"],GM_NORTH_SETTLEMENTS],
+ ["place-trollclaws","巨魔爪丘陵","Trollclaws",["grass","mountain","water"],GM_TROLLCLAWS_GEOGRAPHY],
+ ["place-winding-water","蜿蜒河","Winding Water",["water"],GM_TROLLCLAWS_GEOGRAPHY],
+ ["place-dragonspear-castle","龍矛堡","Castle Dragonspear",["ruin"],GM_TROLLCLAWS_GEOGRAPHY],
+ ["place-boareskyr-bridge","波阿雷斯克橋","Boareskyr Bridge",["water","settlement"],GM_TROLLCLAWS_GEOGRAPHY],
+ ["place-goldenfields","金色原野","Goldenfields",["farm","settlement"],GM_NORTH_TRADE],
+ ["place-red-larch","紅落葉松鎮","Red Larch",["settlement"],GM_NORTH_TRADE],
+ ["place-triboar","三野豬鎮","Triboar",["settlement"],GM_NORTH_TRADE],
+ ["place-bryn-shander","布林山德","Bryn Shander",["settlement","cold"],GM_NORTH_TRADE]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
 // Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.
