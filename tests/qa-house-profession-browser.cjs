@@ -196,7 +196,21 @@ assert.match(gmat("house.mat.fire-core").monster,/火矮人/);
 for(const [id,pattern] of [["homunculus",/魔寵.*不反覆/],["shadow-dragon",/不從.*龍色.*鱗片/],["juvenile-shadow-dragon",/不從.*龍色.*鱗片/],["balor",/爆炸.*復生.*不預設/]]){
  const c=gmon(id+"|xmm");assert.equal(c.candidates.length,0,id+" no fixed material");assert.match(c.contextNote,pattern);
 }
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":189,"equipment":118,"no-harvest":57,"unconfigured":156});
+// Source-specific leather recovery: lawful actual hide from naturally existing animals only.
+for(const id of ["camel","mule","pony","draft-horse","riding-horse","warhorse"]){
+ const c=gmon(id+"|xmm");
+ assert(c.candidates.some(x=>x.materialId==="house.mat.thick-hide"&&x.kind==="harvest"&&/自然個體.*合法.*製革.*DM.*不保證/.test(x.note)),id+" conditional leather source");
+ assert.equal(c.sourceStatus,"suggested");
+}
+assert.match(gmon("riding-horse|xmm").contextNote,/塑像.*還原.*不視為採集來源/);
+assert.equal(gmon("warhorse-skeleton|xmm").candidates.length,0,"undead is not a leather source");
+assert.match(gmat("house.mat.thick-hide").monster,/駱駝.*騾子.*矮種馬.*馱用馬.*乘用馬.*戰馬/);
+assert(gmat("house.mat.thick-hide").recipeIds.includes("house.recipe.boots-false-tracks"));
+const hideRecipe=h.professionHouseRecipes.find(r=>r.id==="house.recipe.boots-false-tracks");
+assert(hideRecipe.ingredients.some(i=>i.id==="house.mat.thick-hide"));
+const hidePlan=h.planProfessionCraft({ruleset:"2024",profile:h.PROFILE,selection:{primary:"crafting",secondary:"gathering"},totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:Object.fromEntries(hideRecipe.ingredients.map(x=>[x.id,x.quantity]))},recipeId:hideRecipe.id,toolProficiencies:hideRecipe.tools,heldTools:hideRecipe.tools,gmConfirmed:true,completedHours:hideRecipe.hours});
+assert(hidePlan.ok,JSON.stringify(hidePlan));assert.equal(hidePlan.output.id,"boots-of-false-tracks|xdmg");assert.deepEqual(hidePlan.gear.professionMaterials24,{});
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":195,"equipment":118,"no-harvest":57,"unconfigured":150});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -867,6 +881,17 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await azer.innerText(),/殘質.*DM.*不保證/s);
   assert.equal(await azer.locator('[data-hpc-gm-material="house.mat.fire-core"]').count(),1);
   assert.equal(await azer.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Riding Horse');
+  const ridingHorse=gm.locator('[data-hpc-gm-monster="riding-horse|xmm"]');
+  assert.match(await ridingHorse.locator('[data-hpc-gm-context]').innerText(),/塑像.*還原.*不視為採集來源/s);
+  assert.match(await ridingHorse.innerText(),/自然個體.*合法.*製革.*DM.*不保證/s);
+  assert.equal(await ridingHorse.locator('[data-hpc-gm-material="house.mat.thick-hide"]').count(),1);
+  const hideBoots=ridingHorse.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-false-tracks"]');
+  await hideBoots.locator('summary').click();assert.match(await hideBoots.innerText(),/成品效果（5R 原規則）/);
+  await cat.locator('#hpcSearch5R').fill('Camel');
+  const camel=gm.locator('[data-hpc-gm-monster="camel|xmm"]');
+  assert.equal(await camel.locator('[data-hpc-gm-material="house.mat.thick-hide"]').count(),1);
+  assert.equal(await camel.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-false-tracks"]').count(),1);
   await cat.locator('#hpcSearch5R').fill('Night Hag');
   const nightHag=gm.locator('[data-hpc-gm-monster="night-hag|xmm"]');
   assert.match(await nightHag.locator('[data-hpc-gm-context]').innerText(),/靈魂袋.*塵土.*不是/);

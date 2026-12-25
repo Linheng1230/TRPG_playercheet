@@ -27,7 +27,10 @@ const parts={
  "法師|死靈系|不死強化|14":["任意數量","以死靈學派法術創造或召喚","長休回復一次"],
  "法師|死靈系|生命抽取|10":["受到傷害而進入浴血","受你控制"],
  "法師|死靈系|屍爆|14":["持有法術書","其下回合開始前"],
- "法師|惑控系|本能魅惑|10":["攻擊者命中你時","使該次攻擊不命中你"],
+ "法師|惑控系|催眠凝視|3":["一名你可見的生物","魔法動作","法術豁免DC","既看不見也聽不見"],
+ "法師|惑控系|分裂惑控|6":["額外目標","可選擇","智力調整值（最低0）"],
+ "法師|惑控系|本能魅惑|10":["攻擊者命中你時","使該次攻擊不命中你","另行判定是否命中"],
+ "法師|惑控系|改變記憶|14":["消耗法術位","選擇其中一名","法術結束前一次","法術豁免DC"],
  "遊俠|空洞守衛|腐朽與暴虐|11":["變身期間武器攻擊命中"],
  "術士|幽影術法|凶兆之獸|6":["再次施放時先前召喚立即結束"]
 };
@@ -38,4 +41,12 @@ for(const [key,expected] of Object.entries(parts)){
 }
 assert(!rules["邪術師|殘影宗主|殘影夥伴|3"].includes("歸零1分鐘後恢復"));
 assert(!rules["法師|咒法系|強化咒法|6"].includes("施法者對除"));
+vm.runInNewContext(fs.readFileSync(path.join(root,"assets/data/subclass-expansion-2024.js"),"utf8"),ctx);
+const secondary=ctx.window.ZIZI_5R_SUBCLASS_EXPANSION.rules;
+for(const [key,phrases] of Object.entries({
+ "法師|惑控師|催眠存在|3":["一名你可見的生物","魔法動作","法術豁免DC","既看不見也聽不見"],
+ "法師|惑控師|分裂惑控|6":["額外目標","可選擇","智力調整值（最低0）"],
+ "法師|惑控師|本能魅惑|10":["另行判定是否命中"],
+ "法師|惑控師|記憶篡改|14":["消耗法術位","選擇其中一名","法術結束前一次","法術豁免DC"]
+}))for(const phrase of phrases)assert(secondary[key].includes(phrase),key+": "+phrase);
 console.log("PASS reviewed subclass source triggers and recipients",Object.keys(parts).length);
