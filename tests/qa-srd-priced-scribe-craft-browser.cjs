@@ -69,6 +69,31 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
    assert.equal(castAfter.incense,0);assert.equal(castAfter.ivory,castBefore.ivory);assert.equal(castAfter.slots,castBefore.slots);assert.equal(castAfter.log.length,castBefore.log+1);assert.equal(castAfter.log.at(-1).spellId,"legend-lore");
    console.log("PASS",width,"actual Legend Lore action-card cast cancellation, exact component deduction, log and reload");
   }
+  {
+   const slug="warding-bond",id="srd52.scribe.warding-bond",fee="srd52.raw-materials.spell-scroll-2",itemId="spell-scroll-level-2|xdmg";
+   await p.evaluate(()=>{loadChar(S.id);S.cls=CLASSES.find(x=>x.n==="牧師");S.classLevels={"牧師":20};S.classConfirmed=true;S.prepared=new Set(["守護之鏈"]);S.spellbook=new Set();if(!saveCurrent(true))throw Error("warding fixture");go(13)});
+   const open=async()=>{await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="intermediate"]').click();await p.locator("#hpcSearch5R").fill("守護之鏈")};
+   await open();const card=p.locator('[data-hpc-recipe="'+id+'"]');
+   await card.locator('[data-hpc-material-link="'+fee+'"]').click();await p.locator('[data-hpc-material="'+fee+'"] [data-hpc-add]').click();await p.locator("[data-hpc-return]").click();assert(await card.locator('[data-hpc-work="start"]').isDisabled());
+   const item=await p.evaluate(()=>{go(10);return shopCatalog().find(x=>x.materialKey==="mat:白金戒指"&&x.valueCp===5000)?.id});assert(item);
+   const buy=p.locator('[data-spell-materials] [data-buy="'+item+'"]');assert.equal(await buy.count(),1);assert.match(await p.locator("[data-spell-materials]").innerText(),/DM 確認/);
+   await buy.click();await p.evaluate(()=>{loadChar(S.id);go(13)});await open();assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"one ring is insufficient");
+   await p.evaluate(()=>go(10));await buy.click();await p.evaluate(()=>{loadChar(S.id);go(13)});await open();assert(!(await card.locator('[data-hpc-work="start"]').isDisabled()));
+   const before=await p.evaluate(()=>({rings:S.gear.materials["mat:白金戒指"][5000],money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:S.gear.magicItems?.find(x=>x.id==="spell-scroll-level-2|xdmg")?.qty||0}));
+   assert.equal(before.rings,2);
+   await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill("24");await card.locator('[data-hpc-work="hours"]').click();
+   decline=true;await card.locator('[data-hpc-craft="'+id+'"]').click();assert.match(dialogs.at(-1),/白金戒指/);assert.equal(await p.evaluate(f=>S.gear.professionMaterials24[f],fee),1);
+   await p.evaluate(()=>{SpellMaterial5R.removeMaterial(S.gear,"mat:白金戒指",5000);if(!saveCurrent(true))throw Error("remove ring");go(13)});await open();assert(await card.locator('[data-hpc-craft="'+id+'"]').isDisabled());
+   await p.evaluate(()=>{SpellMaterial5R.addMaterial(S.gear,"mat:白金戒指",5000);if(!saveCurrent(true))throw Error("restore ring");go(13)});await open();
+   await card.locator('[data-hpc-craft="'+id+'"]').click();const after=await p.evaluate(({fee,itemId})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty;return {rings:S.gear.materials["mat:白金戒指"][5000],fee:S.gear.professionMaterials24[fee]||0,money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:q,rec:MagicItemImport5R.scribeRecord(S,itemId,q-1)}},{fee,itemId});
+   assert.deepEqual([after.rings,after.fee,after.money,after.slots,after.log,after.copies,after.rec.spellId],[2,0,before.money,before.slots,before.log,before.copies+1,slug]);
+   await p.evaluate(()=>go(11));
+   const spellCard=p.locator("details.ps-ad-card").filter({has:p.locator('[data-material-cast="warding-bond"]')});const group=spellCard.locator("xpath=ancestor::details[@data-ps-action-group][1]");if(await group.count()&&!(await group.evaluate(e=>e.open)))await group.locator(":scope > summary").click();if(!(await spellCard.evaluate(e=>e.open)))await spellCard.locator(":scope > summary").click();
+   assert.match(await spellCard.locator("[data-spell-material]").innerText(),/施法者與目標各戴一枚/);assert.match(await spellCard.locator("[data-spell-material]").innerText(),/DM 確認/);
+   decline=true;await spellCard.locator('[data-material-cast="warding-bond"]').click();assert.match(dialogs.at(-1),/持用條件/);
+   assert.equal(await p.evaluate(()=>JSON.stringify(S.gear.materialLog)),before.log);
+   console.log("PASS",width,"Warding Bond: buy two distinct rings, scribe/save both retained, physical wearer confirmation remains manual");
+  }
  }
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"actual priced spell materials and alias purchase, shortage/cancel/recheck, consumed or reusable, exact fee and scroll save");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

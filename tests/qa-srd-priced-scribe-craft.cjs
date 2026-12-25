@@ -70,3 +70,31 @@ console.log("PASS 47 exact SRD/PHB priced or coin component scrolls, no stock bl
  assert.equal(M.requirement(by("true-strike")).manual,true);
  console.log("PASS Legend Lore: two independently priced components, four eligible strips, only incense consumed and no duplicate cast");
 }
+
+// Warding Bond supplies are held for inscription; actual spell still needs a
+// distinct willing wearer and caster, so backpack count alone never auto-casts.
+{
+ const sp=by("warding-bond"), key="mat:白金戒指", expected={kind:"multi-priced",components:[{key,costCp:5000,quantity:2,consumed:false}]};
+ const recipe=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe.warding-bond");
+ assert(recipe,"Warding Bond native scribing supply recipe missing");
+ assert.deepEqual(recipe.scribePricedMaterial,expected);
+ assert.equal(recipe.hours,24);assert.equal(recipe.output.scribe.rank,2);
+ const gear={materials:{[key]:{4999:3,5000:1,6000:1}},gold:{gp:100,cp:0},purchases:{},materialLog:[],professionMaterials24:{[recipe.ingredients[0].id]:1}};
+ const before=JSON.stringify(gear);
+ const one={...gear,materials:{[key]:{10000:1,4999:3}}};
+ assert(!M.planScribingMaterial(one,sp,true).ok,"one higher-priced ring cannot replace two individually qualifying rings");
+ assert(!M.planScribingMaterial(gear,sp,false).ok);
+ const result=M.planScribingMaterial(gear,sp,true);
+ assert(result.ok);assert.deepEqual(result.gear.materials,gear.materials); assert.deepEqual(result.gear.materialLog,[]);assert.equal(JSON.stringify(gear),before);
+ const drift=JSON.parse(JSON.stringify(sp));drift[14].c[5]="drift";assert(!M.planScribingMaterial(gear,drift,true).ok);
+ const args={ruleset:"2024",profile:null,totalLevel:5,proficiencyBonus:3,gear,recipeId:recipe.id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:["warding-bond"],timeConfirmed:true,preparedDaysConfirmed:true,scribeStats:{spellId:"warding-bond",casterLevel:5,dc:14,attack:6}};
+ assert.equal(api.planProfessionCraft({...args,gear:one}).reason,"scribe-component-required");
+ const start=api.updateProfessionWork(args,"start");assert(start);const work=api.updateProfessionWork({...args,gear:start,loggedHours:recipe.hours},"hours");assert(work);
+ assert.equal(api.finishProfessionWork({...args,gear:work}).reason,"scribe-material-confirmation-required");
+ const completed=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});assert(completed.ok);
+ assert.deepEqual(completed.gear.professionMaterials24,{});assert.deepEqual(completed.gear.materials,gear.materials);assert.deepEqual(completed.gear.materialLog,[]);
+ assert(M.requirement(sp).manual);const state={gear:JSON.parse(before)};assert(!M.cast(state,sp,{confirmed:true,castId:"wb"}).ok);assert.equal(JSON.stringify(state.gear),before);
+ const shop=M.catalog([sp]);assert(shop.some(x=>x.materialKey===key&&x.valueCp===5000&&/配戴|佩戴|戴/.test(x.note)));
+ const shopUI=M.shopHTML({gear:one},[sp],shop);assert.match(shopUI,/抄寫材料/);assert.match(shopUI,/DM 確認/);assert(shopUI.includes("data-buy="),"missing second ring should offer purchase without automatic cast");
+ console.log("PASS Warding Bond scribe-only stock gate; distinct rings individually valued, both retained, actual cast remains manual");
+}
