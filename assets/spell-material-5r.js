@@ -67,7 +67,7 @@ const CLASS_FOCUS = Object.freeze({
     const parts = m[1].split("、").filter(p => p && !p.startsWith("價值") && p !== "會消耗");
     return parts.join("、") || null;
   }
-  function requirement(spell) {
+  function requirement(spell,{scribing=false}={}) {
     const { id, name, comp, c } = spellFacts(spell);
     if (!c[2]) return { kind: "none", spellId: id, name, consumed: false, detail: "無材料成分" };
     if (OVERRIDES[id]) {
@@ -81,6 +81,11 @@ const CLASS_FOCUS = Object.freeze({
       if(c[5]!==MULTI_SIGNATURES[id]||new Set(components.map(x=>x.key)).size!==components.length||c[3]!==components.reduce((n,x)=>n+x.costCp*x.quantity,0)/100||!!c[4]!==components.some(x=>x.consumed))
         return {kind:"compound",spellId:id,name,manual:true,consumed:false,detail:labelFromComp(comp)||comp};
       return {kind:"multi-priced",spellId:id,name,components,consumed:components.some(x=>x.consumed),detail:components.map(x=>x.label+"（每份至少 "+coinText(x.costCp)+"）×"+x.quantity+(x.consumed?"，消耗":"，不消耗")).join("；")};
+    }
+    // SRD 5.2.1 p.173: for scribing only, two separate individually priced rings.
+    // Ordinary casting still requires caster and target each wearing one, and remains manual.
+    if (id==="warding-bond"&&scribing&&c[5]==="3a62306d125b6557"&&c[3]===100&&!c[4]) {
+      return {kind:"multi-priced",spellId:id,name,components:[{label:"白金戒指",key:"mat:白金戒指",costCp:5000,quantity:2,consumed:false}],consumed:false,detail:"白金戒指（每枚至少 50 gp）×2，不消耗；施法者與目標各戴一枚"};
     }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
@@ -192,8 +197,8 @@ const CLASS_FOCUS = Object.freeze({
   }
   const reqLabel = req => req.label || (req.name + "材料");
 
-  function check(state, spell) {
-    const req = requirement(spell), gear = state?.gear || {};
+  function check(state, spell, options) {
+    const req = requirement(spell,options), gear = state?.gear || {};
     if (req.kind === "none") return { req, ok: true, missing: [], heldText: "不需材料" };
     if (req.manual) return { req, ok: false, manual: true, missing: [],
       heldText: "請依原規則由 DM 確認持有並手動處理，不自動扣除" };
@@ -229,10 +234,10 @@ const CLASS_FOCUS = Object.freeze({
   }
   const missingText = result => result.missing.map(m => "缺「" + m.label + "」：需要 " + m.needText + "，目前 " + m.haveText).join("；");
 
-  function deductConfirmedMaterial(draft, spell, req) {
+  function deductConfirmedMaterial(draft, spell, req, options) {
     let deducted = null;
     if(req.kind==="multi-priced"){
-      const result=check({gear:draft},spell);if(!result.ok)throw Error("材料不足");
+      const result=check({gear:draft},spell,options);if(!result.ok)throw Error("材料不足");
       const items=[];
       for(const x of result.held){if(!x.component.consumed)continue;for(const lot of x.allocation){
         if(!removeMaterial(draft,x.component.key,lot.valueCp,lot.qty))throw Error("材料不足");
@@ -244,7 +249,7 @@ const CLASS_FOCUS = Object.freeze({
       draft.gold.cp -= req.costCp;
       deducted = { kind: "coins", label: req.label, cp: req.costCp };
     } else if (req.kind === "priced" && req.consumed) {
-      const held = check({ gear: draft }, spell).held;
+      const held = check({ gear: draft }, spell, options).held;
       if (!held) throw Error("材料不足");
       if (held.fromGear) {
         draft.purchases[held.fromGear]--;
@@ -259,10 +264,10 @@ const CLASS_FOCUS = Object.freeze({
   // Only source-verified priced, coin and fixed multi-component cases use this atomic path.
   function planScribingMaterial(gear, spell, confirmed) {
     if (!gear || confirmed !== true) return {ok:false,reason:"scribe-material-confirmation-required"};
-    const result=check({gear},spell),req=result.req;
+    const result=check({gear},spell,{scribing:true}),req=result.req;
     if (!["priced","coins","multi-priced"].includes(req.kind)||req.manual||!result.ok) return {ok:false,reason:"scribe-component-required"};
     const draft=JSON.parse(JSON.stringify(gear));normalize(draft);
-    try {const deducted=deductConfirmedMaterial(draft,spell,req);return {ok:true,gear:draft,deducted};}
+    try {const deducted=deductConfirmedMaterial(draft,spell,req,{scribing:true});return {ok:true,gear:draft,deducted};}
     catch (_) {return {ok:false,reason:"scribe-component-required"};}
   }
 
@@ -307,7 +312,7 @@ const CLASS_FOCUS = Object.freeze({
   function catalog(spells) {
     const byId = new Map();
     for (const spell of spells || []) {
-      const original = requirement(spell);
+      const original = requirement(spell,{scribing:true});
       const parts=original.kind==="multi-priced"?original.components.map(x=>({...x,kind:"priced",name:original.name})): [original];
       for(const req of parts){
       if (req.kind !== "priced" || !req.label || req.ordinaryGear) continue;
@@ -321,7 +326,7 @@ const CLASS_FOCUS = Object.freeze({
       }
     }
     return [...byId.values()].map(row => ({ ...row,
-      note: "供 " + row.spells.join("、") + " 使用" + (row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
+      note: "供 " + row.spells.join("、") + " 使用" + (row.materialKey==="mat:白金戒指" ? " · 抄寫須備兩枚；施法者與目標各配戴一枚，DM 確認" : row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
       .sort((a, b) => a.cp - b.cp || a.n.localeCompare(b.n, "zh-Hant"));
   }
   function readiness(state, spells) {
@@ -343,10 +348,13 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const buys = !r.ok&&r.req.kind==="multi-priced"?r.missing.map(m=>buyFor({req:m})).filter(Boolean):!r.ok&&r.req.kind==="priced"?[buyFor(r)].filter(Boolean):[];
+      const supply=r.req.manual&&r.req.spellId==="warding-bond"?check(state,r.spell,{scribing:true}):null;
+      const purchaseCheck=supply?.req.kind==="multi-priced"?supply:r;
+      const buys = !purchaseCheck.ok&&purchaseCheck.req.kind==="multi-priced"?purchaseCheck.missing.map(m=>buyFor({req:m})).filter(Boolean):!purchaseCheck.ok&&purchaseCheck.req.kind==="priced"?[buyFor(purchaseCheck)].filter(Boolean):[];
+      const supplyText=supply?.req.kind==="multi-priced"?" · 抄寫材料："+(supply.ok?supply.heldText:missingText(supply)):"";
       const status = r.manual ? "DM 確認" : r.ok ? "材料齊備" : "缺料";
       return '<div class="shop-trading-row"><span><b>' + esc(r.req.name) + "</b> · " + esc(r.req.detail) +
-        " · " + status + (r.ok || r.manual ? "（" + esc(r.heldText) + "）" : "：" + esc(missingText(r))) + "</span>" +
+        " · " + status + (r.ok || r.manual ? "（" + esc(r.heldText) + "）" : "：" + esc(missingText(r))) + esc(supplyText) + "</span>" +
         buys.map(buy=>'<button type="button" data-buy="' + esc(buy.id) + '">購買 ' + esc(buy.n) + "（" + coinText(buy.cp) + "）</button>").join("") + "</div>";
     };
     return '<section class="shop-trading" data-spell-materials><h3>施法材料對照</h3>' +
