@@ -12,7 +12,7 @@ function familiarValid(x,s){
  if(!x||s?.ruleset!=="2024"||s.familiar?.creatureId!==x.id)return false;
  const deck=window.WarlockFamiliar;
  if(typeof deck?.isStoredEligible==="function")return !!deck.isStoredEligible(x,s);
- if(s.familiar.necroFamiliar===true)return false;
+ if(s.familiar.necroFamiliar===true||s.familiar.spirit==="undead")return false;
  return typeof deck?.eligible==="function"&&!!deck.eligible(x,typeof deck.permission==="function"?deck.permission(s):false);
 }
 
@@ -44,7 +44,7 @@ function adjust(s,kind,id,spell,action,amount){
  kind==="mount"?(s.creatureLibrary?.mounts||[]).includes(id):
  (s.creatureLibrary?.summons||[]).some(v=>v.creatureId===id&&v.spell===spell);
  if(!exists)return false;
- if(kind==="familiar"&&s.familiar?.necroFamiliar===true&&!familiarValid(x,s))return false;
+ if(kind==="familiar"&&(s.familiar?.necroFamiliar===true||s.familiar?.spirit==="undead")&&!familiarValid(x,s))return false;
  const m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const hp=hpStatus(s,kind,x,m,spell);
  const n=Number(amount);

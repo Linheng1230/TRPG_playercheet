@@ -55,4 +55,19 @@ for(const state of [{level:2},{subConfirmed:false},{dlcId:"wow"},{ruleset:"2014"
  const v={...necro,...state};ctx.S=v;assert.equal(wf.isStoredEligible(zombie,v,record),false);assert.equal(wf.selectedStats(v),"");
 }
 ctx.S=necro;assert(!wf.eligible(zombie,true),"Pact of Chain still cannot choose Zombie");
+const undeadOwl=wf.normalize({creatureId:owl.id,spirit:"undead",status:"present"});
+assert.equal(undeadOwl.spirit,"undead","Necromancer may choose ordinary animal shape with Undead type");
+assert(!undeadOwl.necroFamiliar,"normal beast form is not a special skeleton/zombie");
+assert.equal(wf.normalize({creatureId:imp.id,spirit:"undead",status:"present"}),null,"non-beast chain forms cannot acquire Undead type");
+necro.familiar=undeadOwl;
+assert(wf.isStoredEligible(owl,necro,undeadOwl));
+assert.match(wf.selectedStats(necro),/不死生物.*放棄一次攻擊.*反應/s);
+assert(wf.render(necro).includes('data-wf-spirit="undead"'),"ordinary familiar may change to the fourth type");
+for(const state of [{level:2},{subConfirmed:false},{cls:{n:"邪術師"}},{dlcId:"wow"},{wowClassId:"mage"},{ruleset:"2014"}]){
+ const v={...necro,...state};ctx.S=v;assert(!wf.isStoredEligible(owl,v,undeadOwl));assert.equal(wf.selectedStats(v),"");
+ assert(!wf.render(v).includes('data-wf-spirit="undead"'));
+}
+ctx.S=necro;necro.familiar={...undeadOwl,spirit:"fey"};
+assert.match(wf.selectedStats(necro),/放棄一次攻擊.*反應/s,"Necromancer attack exception applies to every familiar type");
+assert.equal(wf.normalize({...undeadOwl,wildCompanion:true}).spirit,"fey","Druid's Wild Companion remains Fey");
 console.log("PASS qa-warlock-familiar: permission, 8 options, investment, owl, legacy, JSON, 2014 isolation, render");

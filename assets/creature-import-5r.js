@@ -256,7 +256,9 @@ function add(kind,id,spell){
  if(imported(kind,x,s,spell)){go(7);return true;}
  if(kind==="familiar"){
   if(s.familiar?.creatureId&&s.familiar.creatureId!==x.id&&!confirm("確定以新魔寵形態替換角色卡上的舊魔寵紀錄？"))return false;
-  s.familiar={creatureId:x.id,nickname:"",spirit:s.familiar?.spirit||"fey",notes:s.familiar?.notes||"",status:"present"};
+  const record={creatureId:x.id,nickname:"",spirit:s.familiar?.spirit||"fey",notes:s.familiar?.notes||"",status:"present"};
+  if(record.spirit==="undead"&&!window.WarlockFamiliar?.isStoredEligible?.(x,s,record))record.spirit="fey";
+  s.familiar=record;
  }else if(kind==="wildShape"){
   if(v.wildShape.length>=wildLimit(s)){alert("已達這個德魯伊等級可記錄的荒野變形已知形態數量，請先移除一項。");return false;}
   v.wildShape.push(x.id);
