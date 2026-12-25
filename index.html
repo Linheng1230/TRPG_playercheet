@@ -1991,10 +1991,10 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/creator-spell-preview-2024.js?v=sem391-30525926162d"></script>
 <script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
-<script src="assets/data/feature-5r-full-rules.js?v=5c49612932bb8a10"></script>
+<script src="assets/data/feature-5r-full-rules.js?v=e64d161e99f8f7c9"></script>
 <script src="assets/data/feature-5r-nested-choice-rules.js"></script>
 <script src="assets/data/feature-names-5r.js?v=d297cefe9a955ed0"></script>
-<script src="assets/data/subclass-expansion-2024.js?v=f83f50cc280f7f4b"></script>
+<script src="assets/data/subclass-expansion-2024.js?v=cc0464a31faf20df"></script>
 <script src="assets/feature-resolver-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/species-5r-full-rules.js"></script>
 <script src="assets/data/species-lore-2024.js"></script>
@@ -2025,12 +2025,12 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=6b00001288e58f43"></script>
+<script src="assets/warlock-familiar-5r.js?v=67c3431b67d0dbdf"></script>
 <script src="assets/battle-familiar-5r.js?v=b5532c796deb2fcb"></script>
-<script src="assets/creature-import-5r.js?v=20261221-wildshape-ref-v1"></script>
+<script src="assets/creature-import-5r.js?v=7f04870a26f44619"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=72fd8cba9e531493"></script>
-<script src="assets/play-status-creatures-5r.js?v=042f55cb217a78a6"></script>
+<script src="assets/play-status-creatures-5r.js?v=986cd2bcccddd7d4"></script>
 <script src="assets/play-status-rest-5r.js?v=779695e48448da22"></script>
 <script src="assets/play-status-undo-5r.js?v=4e30fc8775483114"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
@@ -2043,7 +2043,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=f455ec877d782dcb"></script>
+<script src="assets/house-rules-p0-5r.js?v=fcf3212cb0ad1a23"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -10228,7 +10228,7 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["法師","惑控系","催眠凝視",3,"au-enchanter-gaze","int","long","催眠凝視（待核）","DM確認條件。"],
  ["法師","惑控系","本能魅惑",10,"au-enchanter-reflect","one","long","本能魅惑（待核）","耗位惑控法術可恢復。"],
  ["法師","死靈系","不死僕從",6,"au-necro-animate","one","long","操縱死屍免費（待核）","DM確認升環。"],
- ["法師","死靈系","不死強化",14,"au-necro-buff","one","long","不死強化（待核）","DM確認臨時生命值。"],
+ ["法師","死靈系","不死強化",14,"au-necro-buff","one","long","不死強化（AU）","持握自己的法術書；60 呎內由死靈學派法術創造或召喚的任意不死生物，各獲得法師等級點臨時生命值，DM 確認目標。"],
  ["法師","變化系","變形法術",3,"au-trans-alter","one","long","變身術免費（待核）","DM確認形態。"],
  ["法師","變化系","強化變化",6,"au-trans-boost","int","long","強化變化（待核）","DM確認法術。"],
  ["法師","變化系","精進變化石",10,"au-trans-poly","one","long","變形術免費（待核）","DM確認特例。"],
@@ -10356,7 +10356,7 @@ function playStatusClassLimitedUseGrants2024(){
   }
   const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self"})[id];
   const freeSpell=freeSpellEng?spells2024ForMode().find(sp=>sp.eng===freeSpellEng):null;
-  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-necro-animate","au-trans-alter","uncanny-metabolism"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-necro-animate","au-necro-buff","au-trans-alter","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
   return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{}),...(freeSpell?{freeSpellName:freeSpell.n}:{})};
  });

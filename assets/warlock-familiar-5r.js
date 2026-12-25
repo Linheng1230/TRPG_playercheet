@@ -4,6 +4,7 @@
 const SPECIAL=new Set(["Imp","Pseudodragon","Quasit","Skeleton","Slaad Tadpole","Sphinx of Wonder","Sprite","Venomous Snake"]);
 const AU_ELEMENT=["酸蝕","寒冷","火焰","閃電","雷鳴"],AU_OTHER=["黯蝕","毒素","心靈","光耀","雷鳴"];
 const TYPES={celestial:"天界生物",fey:"妖精",fiend:"邪魔"};
+const UNDEAD_LABEL="不死生物";
 const NECRO_FORMS=new Set(["skeleton|xmm","zombie|xmm"]);
 const STAT={str:"力量",dex:"敏捷",con:"體質",int:"智力",wis:"感知",cha:"魅力"};
 function invocationRule(name){const iv=typeof INVOCATIONS!=="undefined"?INVOCATIONS.find(x=>x.n===name):null;return iv&&typeof activeOptionText5R==="function"?activeOptionText5R("invocations",iv.n,iv.d):"";}
@@ -16,13 +17,14 @@ function eligible(x,chain){return !!x && ((x.type==="beast"&&x.crValue===0&&!x.i
 function necroPermission(s){return typeof S!=="undefined"&&s===S&&s.ruleset==="2024"&&!s.dlcId&&!s.wowClassId&&s.subConfirmed===true&&typeof frSubclass==="function"&&frSubclass("法師","死靈系",3);}
 function necroForm(x){return !!x&&NECRO_FORMS.has(x.id)&&x.type==="undead";}
 function canChoose(x,s){return eligible(x,permission(s))||(necroPermission(s)&&necroForm(x));}
-function isStoredEligible(x,s,stored=normalize(s?.familiar)){return !!stored&&stored.creatureId===x?.id&&(stored.necroFamiliar===true?necroPermission(s)&&necroForm(x):eligible(x,permission(s)));}
+function isStoredEligible(x,s,stored=normalize(s?.familiar)){return !!stored&&stored.creatureId===x?.id&&(stored.necroFamiliar===true?necroPermission(s)&&necroForm(x):stored.spirit==="undead"?necroPermission(s)&&eligible(x,false):eligible(x,permission(s)));}
 function candidates(chain,necro=false){return creatures().filter(x=>eligible(x,chain)||(necro&&necroForm(x))).sort((a,b)=>Number(necro&&necroForm(b))-Number(necro&&necroForm(a))+(SPECIAL.has(b.name)?1:0)-(SPECIAL.has(a.name)?1:0)||a.name.localeCompare(b.name));}
 function normalize(raw){if(!raw||typeof raw!=="object")return null;
  const id=String(raw.creatureId||"").slice(0,100),x=byId(id);
  if(!x)return null;
  const out={creatureId:id,spirit:TYPES[raw.spirit]?raw.spirit:"fey",notes:String(raw.notes||"").slice(0,400),status:["present","dismissed","gone"].includes(raw.status)?raw.status:"present"};
  if(raw.necroFamiliar===true){if(!necroForm(x)||raw.wildCompanion===true)return null;out.necroFamiliar=true;out.spirit="undead";}
+ if(raw.spirit==="undead"&&!out.necroFamiliar&&!raw.wildCompanion){if(!eligible(x,false))return null;out.spirit="undead";}
  if(raw.wildCompanion===true&&!eligible(x,false))return null;
  if(raw.wildCompanion===true){out.wildCompanion=true;out.spirit="fey";}
  const castLevel=Number(raw.auCastLevel),hp=Number(raw.auHp);if(Number.isInteger(castLevel)&&castLevel>=1&&castLevel<=20&&Number.isFinite(x.hp)&&Number.isInteger(hp)&&hp>=0&&hp<=x.hp+2*castLevel){out.auCastLevel=castLevel;out.auHp=hp;if(AU_ELEMENT.includes(raw.auElement))out.auElement=raw.auElement;if(AU_OTHER.includes(raw.auOther))out.auOther=raw.auOther;}return out;
@@ -83,7 +85,7 @@ function selectedStats(s){
  const z=zh(x),speed=Object.entries(x.speed||{}).map(([k,v])=>(typeof PR_SPEED!=="undefined"?PR_SPEED[k]:k||k)+" "+v+" 呎").join("、");
  let out="";
  const hpMax=auFamiliarMax(s,stored,x);
- out+='<div class="wf-stats">'+detail("護甲等級",z.acZh||x.ac)+detail("生命值",hpMax===null?(z.hpZh||x.hpSpecial||x.hp||"—"):stored.auHp+" / "+hpMax+"（魔寵之友）")+detail("速度",speed||"—")+detail("感官",z.sensesZh||x.senses||"—")+detail("生物類型",stored.necroFamiliar?"不死生物":stored.wildCompanion?"妖精":TYPES[stored.spirit])+detail("被動察覺",x.passive??"—")+detail("挑戰等級",x.cr)+detail("生物來源",x.source)+'</div>';
+ out+='<div class="wf-stats">'+detail("護甲等級",z.acZh||x.ac)+detail("生命值",hpMax===null?(z.hpZh||x.hpSpecial||x.hp||"—"):stored.auHp+" / "+hpMax+"（魔寵之友）")+detail("速度",speed||"—")+detail("感官",z.sensesZh||x.senses||"—")+detail("生物類型",stored.spirit==="undead"?UNDEAD_LABEL:stored.wildCompanion?"妖精":TYPES[stored.spirit])+detail("被動察覺",x.passive??"—")+detail("挑戰等級",x.cr)+detail("生物來源",x.source)+'</div>';
  out+='<div class="wf-attributes">'+Object.entries(STAT).map(([k,v])=>detail(v,(x[k]??"—")+(x[k]!=null?"（"+(Math.floor((x[k]-10)/2)>=0?"+":"")+Math.floor((x[k]-10)/2)+"）":""))).join("")+'</div>';
  if(auFamiliarFriend(s)&&stored.auCastLevel){
   if(auFamiliarFeat(s,"elemental-familiar")&&AU_ELEMENT.includes(stored.auElement)){
@@ -94,7 +96,12 @@ function selectedStats(s){
   if(auFamiliarFeat(s,"soothing-familiar"))out+='<div class="wf-rule"><b>療癒魔寵（AU）</b><p>120呎內在場魔寵，周圍5呎盟友的治療骰1或2視為3。由玩家確認距離與結算。</p></div>';
   if(auFamiliarFeat(s,"warlike-familiar"))out+='<div class="wf-rule"><b>戰爭魔寵（AU）</b><p>魔寵5呎內的生物被攻擊檢定命中時，魔寵可消耗反應讓目標對該次攻擊的AC增加主人熟練加值 +'+escape(pb())+'，可能使攻擊落空；反應與命中結果手動結算。戰鬥魔寵法術若召出專屬形態，須查其原始資料卡，不套用普通魔寵數值。</p></div>';
  }
- out+=stored.necroFamiliar?'<p class="wf-note">死靈系不死魔寵：原生數值與特性；當你採取攻擊動作時可放棄一次攻擊，令魔寵消耗反應攻擊。實際施法、材料及攻擊結果按規則裁定。</p>':stored.wildCompanion?'<p class="wf-note">荒野夥伴：沿用所選野獸的數值與特性；實際生物類型為妖精而非野獸，不能攻擊，完成長休消失。</p>':'<p class="wf-note">使用原始生物數據，但須套用《尋獲魔寵》及「鎖鏈之契」限制。靈體類型依施法選擇。</p>';
+ out+=necroPermission(s)&&!stored.wildCompanion?'<p class="wf-note">死靈系魔寵：沿用形態的原始數值與特性；當你採取攻擊動作時可放棄一次攻擊，令魔寵消耗反應攻擊。實際施法、材料及攻擊結果按規則裁定。</p>':stored.wildCompanion?'<p class="wf-note">荒野夥伴：沿用所選野獸的數值與特性；實際生物類型為妖精而非野獸，不能攻擊，完成長休消失。</p>':'<p class="wf-note">使用原始生物數據，但須套用《尋獲魔寵》及「鎖鏈之契」限制。靈體類型依施法選擇。</p>';
+ if(necroPermission(s)&&stored.spirit==="undead"&&frSubclass("法師","死靈系",6)){
+  const score=typeof finalScore==="function"?finalScore("int"):NaN;
+  const extra=Number.isFinite(score)?Math.max(1,Math.floor((score-10)/2)):null;
+  out+='<p class="wf-note">不死僕從：持握自己的法術書，且受你控制的魔寵在 60 呎內以攻擊檢定命中時，額外造成 '+(extra===null?'智力調整值（至少1）':extra)+' 點黯蝕傷害。尋獲魔寵是咒法學派，不增加魔寵生命值。距離、命中與傷害由玩家／DM 確認。</p>';
+ }
  const sections=[["特性",z.traitsZh],[stored.wildCompanion?"原生動作（不可攻擊；僅供參考）":"動作（需符合魔寵攻擊例外）",z.actionsZh],["附贈動作",z.bonusZh],["反應",z.reactionsZh]];
  out+=sections.map(([title,rows])=>Array.isArray(rows)&&rows.length?'<details class="wf-rule"><summary>'+title+'</summary>'+rows.map(r=>'<div><b>'+escape(r.h||"")+'</b><p>'+escape(r.t||"")+'</p></div>').join("")+'</details>':"").join("");
  out+='<div class="wf-ruletext"><b>魔寵行動與指令速查</b><p>普通魔寵不能攻擊（特殊例外見上方）；戰鬥中自行擲先攻、在自己的回合行動。可依情況使用協助等非攻擊行動。</p><p>100 呎內可心靈溝通。主人使用附贈動作共享感官，持續到主人下回合開始。傳遞接觸法術須在 100 呎內，魔寵消耗反應。</p>';
@@ -114,7 +121,7 @@ function render(s){
  if(wild){out+=wildCompanionReference(s);if(!stored&&!auFamiliarFriend(s))return out+"</section>";}
  if(s.cls?.n==="邪術師"&&!chain)out+='<p class="wf-note">尚未選擇「鎖鏈之契」。一般魔寵仍須具備《尋獲魔寵》法術的施放資格；鎖鏈專屬形態尚未開放。</p>';
  else if(s.cls?.n!=="邪術師"&&!wild)out+='<p class="wf-note">此區為角色已導入的一般魔寵速查。需透過角色實際已取得的《尋獲魔寵》法術或其他規則合法使用；加入資料卡不代表學會法術。</p>';
- if(necro)out+='<p class="wf-note">死靈系（AU）：可導入骷髏或殭屍不死魔寵。請先依尋獲魔寵完成施法，不會自動扣除法術位或材料。</p>';
+ if(necro)out+='<p class="wf-note">死靈系（AU）：可選一般野獸形態並指定生物類型為不死生物，也可選骷髏或殭屍形態。請先依尋獲魔寵完成施法，不會自動扣除法術位或材料。</p>';
  if(stored&&!active)out+='<p class="wf-warn">先前儲存的特殊形態目前不符合角色的特性資格，已暫停顯示其可用能力；原紀錄仍保留。</p>';
  if(!stored?.wildCompanion){
  out+='<div class="wf-tools"><label>快速搜尋生物<input id="wfSearch" type="search" value="'+escape(window.__wfQuery||"")+'" placeholder="搜尋中文或英文生物名稱"></label></div>';
@@ -124,7 +131,7 @@ function render(s){
  if(active){
  const z=zh(x);
  out+='<div class="wf-selected"><h4>'+escape(z.nameZh||x.name)+' <small>'+escape(x.name)+'</small></h4>';
- if(!stored.wildCompanion&&!stored.necroFamiliar)out+='<div class="wf-edit"><label>靈體選擇偏好<div class="wf-picks">'+Object.entries(TYPES).map(([k,v])=>'<button type="button" data-wf-spirit="'+k+'" aria-pressed="'+(stored.spirit===k)+'">'+v+'</button>').join("")+'</div></label></div>';
+ if(!stored.wildCompanion&&!stored.necroFamiliar)out+='<div class="wf-edit"><label>靈體選擇偏好<div class="wf-picks">'+Object.entries(necro&&eligible(x,false)?{...TYPES,undead:UNDEAD_LABEL}:TYPES).map(([k,v])=>'<button type="button" data-wf-spirit="'+k+'" aria-pressed="'+(stored.spirit===k)+'">'+v+'</button>').join("")+'</div></label></div>';
  out+=selectedStats(s);
  if(auFamiliarFriend(s)&&Number.isFinite(x.hp)){const hpMax=auFamiliarMax(s,stored,x);out+='<div class="wf-edit"><b>魔寵之友（AU）</b><small>先扣免費次數或法術位；實際施法完成後按下更新魔寵生命。升級不會自動重施。</small>'+ (auFamiliarFeat(s,"elemental-familiar")?'<label>本次召喚的元素抗性'+auPicker("wfAuElement",AU_ELEMENT,stored.auElement)+'</label>':"")+(auFamiliarFeat(s,"otherworldly-familiar")?'<label>本次召喚的異界抗性'+auPicker("wfAuOther",AU_OTHER,stored.auOther)+'</label>':"")+'<button type="button" data-wf-au-cast="1">完成尋獲魔寵施法 · 更新生命值</button>'+(hpMax===null?"":'<label>目前生命（上限 '+hpMax+'）<input data-wf-au-hp="1" type="number" min="0" max="'+hpMax+'" value="'+stored.auHp+'"></label>')+'</div>';}
  out+='<div class="wf-edit"><label>紀錄狀態（非自動戰鬥結算）<div class="wf-picks">'+[["present","在場"],["dismissed","暫時遣返"],["gone","已消失"]].map(([k,v])=>'<button type="button" data-wf-status="'+k+'" aria-pressed="'+(stored.status===k)+'">'+v+'</button>').join("")+'</div></label><label>備註<textarea data-wf-edit="notes" rows="2" maxlength="400">'+escape(stored.notes)+'</textarea></label></div>';
@@ -146,7 +153,19 @@ function onClick(e){
   window.__wfQuery="";renderFinal();if(!necro)autoSave();return;
  }
  if(btn.dataset.wfAuCast){const stored=normalize(S.familiar),x=stored&&byId(stored.creatureId);if(!auFamiliarFriend(S)||!x||!Number.isFinite(x.hp)||!isStoredEligible(x,S,stored))return;const element=document.getElementById("wfAuElement"),other=document.getElementById("wfAuOther");if(element&&!AU_ELEMENT.includes(element.value)||other&&!AU_OTHER.includes(other.value)){if(typeof toast==="function")toast("先完成本次召喚的傷害抗性選擇");return;}S.familiar={...stored,auCastLevel:S.level,auHp:x.hp+2*S.level,status:"present"};if(element)S.familiar.auElement=element.value;else delete S.familiar.auElement;if(other)S.familiar.auOther=other.value;else delete S.familiar.auOther;renderFinal();autoSave();return;}
- if(btn.dataset.wfSpirit){if(!S.familiar||S.familiar.wildCompanion||S.familiar.necroFamiliar||!TYPES[btn.dataset.wfSpirit])return;S.familiar.spirit=btn.dataset.wfSpirit;renderFinal();autoSave();return;}
+ if(btn.dataset.wfSpirit){
+  const stored=normalize(S.familiar),x=stored&&byId(stored.creatureId),next=btn.dataset.wfSpirit;
+  if(!stored||stored.wildCompanion||stored.necroFamiliar||!isStoredEligible(x,S,stored)||next===stored.spirit)return;
+  if(next==="undead"?!(necroPermission(S)&&eligible(x,false)):!TYPES[next])return;
+  if(next==="undead"||stored.spirit==="undead"){
+   if(!confirm("確認已依尋獲魔寵合法完成施法並變更生物類型？此處只登記選擇，不會自動扣除法術位或材料。"))return;
+   const prior=S.familiar;
+   S.familiar={...prior,spirit:next};
+   if(typeof saveCurrent==="function"&&!saveCurrent(true)){S.familiar=prior;return;}
+   renderFinal();return;
+  }
+  S.familiar.spirit=next;renderFinal();autoSave();return;
+ }
  if(btn.dataset.wfStatus){if(!S.familiar)return;S.familiar.status=btn.dataset.wfStatus;renderFinal();autoSave();return;}
  if(btn.dataset.wfRemove){if(!confirm("移除目前角色的魔寵紀錄？"))return;S.familiar=null;renderFinal();autoSave();}
 }

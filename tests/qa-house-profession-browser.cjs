@@ -157,7 +157,31 @@ assert(gmon("commoner|xmm").sourceStatus==="equipment");
 assert(gmon("elemental-spirit|xphb").sourceStatus==="no-harvest");
 assert(gmon("giant-spider|xmm").sourceStatus==="suggested");
 assert(gm.creatures.every(x=>["suggested","equipment","no-harvest","unconfigured"].includes(x.sourceStatus)));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":176,"equipment":118,"no-harvest":57,"unconfigured":169});
+// Source-bound non-guaranteed harvest suggestions: exact modern creature IDs.
+// Biological/crafted context never copies a creature action onto the item.
+for(const id of ["myconid-sprout","myconid-adult","myconid-sovereign"]){
+ const c=gmon(id+"|xmm"),m=c.candidates.find(x=>x.materialId==="house.mat.fungal-spore"&&x.kind==="lair");
+ assert(m,id+" safe fungal-spore source");assert.match(m.note,/同意.*非活性.*非食材/);
+ assert.match(c.contextNote,/孢子.*不.*固定/);
+}
+assert(gmat("house.mat.fungal-spore").recipeIds.includes("house.recipe.sneezing-dust"));
+assert.match(gmat("house.mat.fungal-spore").monster,/蕈人/);
+for(const id of ["flesh-golem","gorgon","scarecrow"]){
+ const c=gmon(id+"|xmm"),m=c.candidates.find(x=>x.materialId==="house.mat.arcanedust"&&x.kind==="residue");
+ assert(m,id+" inert arcane residue source");assert.match(m.note,/失效.*DM.*不保證/);
+}
+assert.match(gmat("house.mat.arcanedust").monster,/石化鐵牛/);
+assert(gmat("house.mat.arcanedust").recipeIds.includes("house.recipe.clockwork-amulet"));
+assert(gmon("tree-blight|xmm").candidates.some(x=>x.materialId==="house.mat.hardwood"&&x.kind==="harvest"&&/腐化.*DM/.test(x.note)));
+assert(gmon("piranha|xmm").candidates.some(x=>x.materialId==="house.mat.river-fish"&&x.kind==="harvest"&&/淡水.*可食用.*DM/.test(x.note)));
+assert(gmat("house.mat.river-fish").recipeIds.includes("house.recipe.grilled-fish"));
+for(const [id,pattern] of [["myconid-spore-servant",/屍體.*不反覆/],["gulthias-blight",/種子.*24 小時.*不是.*原料/],["night-hag",/靈魂袋.*塵土.*不是/],["dracolich",/靈魂寶石.*1d20.*不是/]]) {
+ const c=gmon(id+"|xmm");assert.equal(c.candidates.length,0,id+" no fake material");assert.match(c.contextNote,pattern);
+}
+assert.match(gmon("flesh-golem|xmm").contextNote,/閃電.*不是.*雷核/);
+assert.match(gmon("gorgon|xmm").contextNote,/石化吐息.*不是/);
+assert.match(gmon("scarecrow|xmm").contextNote,/恐懼.*麻痺.*不是/);
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":184,"equipment":118,"no-harvest":57,"unconfigured":161});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -809,6 +833,19 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await gearFilter.selectOption('');
   await cat.locator('#hpcSearch5R').fill('');
 
+  await cat.locator('#hpcSearch5R').fill('Myconid Adult');
+  const myconid=gm.locator('[data-hpc-gm-monster="myconid-adult|xmm"]');
+  assert.match(await myconid.innerText(),/同意.*非活性/s);assert.equal(await myconid.locator('[data-hpc-gm-material="house.mat.fungal-spore"]').count(),1);
+  const sporeRecipe=myconid.locator('[data-hpc-gm-recipe-ref="house.recipe.sneezing-dust"]');
+  await sporeRecipe.locator('summary').click();assert.match(await sporeRecipe.innerText(),/成品效果（5R 原規則）/);
+  await cat.locator('#hpcSearch5R').fill('Piranha');
+  const piranha=gm.locator('[data-hpc-gm-monster="piranha|xmm"]');
+  assert.match(await piranha.innerText(),/淡水.*可食用/s);assert.equal(await piranha.locator('[data-hpc-gm-material="house.mat.river-fish"]').count(),1);
+  assert.equal(await piranha.locator('[data-hpc-gm-recipe-ref="house.recipe.grilled-fish"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Night Hag');
+  const nightHag=gm.locator('[data-hpc-gm-monster="night-hag|xmm"]');
+  assert.match(await nightHag.locator('[data-hpc-gm-context]').innerText(),/靈魂袋.*塵土.*不是/);
+  assert.equal(await nightHag.locator('[data-hpc-gm-material]').count(),0);
   await cat.locator('#hpcSearch5R').fill('冰魔');
   assert.match(await gm.locator('[data-hpc-gm-monster="ice-devil|xmm"]').innerText(),/九層地獄.*消失/);
   await cat.locator('#hpcSearch5R').fill('Modron Monodrone');
