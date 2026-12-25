@@ -284,7 +284,9 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.ok(diamond && diamond.cat === "施法材料" && diamond.cp === 5000);
   assert.match(diamond.note, /繁綵球/);
   assert.ok(!catalog.some(x => x.materialKey === "mat:銅幣"), "coins are not sold as stock");
-  assert.ok(!catalog.some(x => x.spells.includes("克隆術")), "compound materials are not sold as stock");
+  assert.deepEqual(catalog.filter(x=>x.spells.includes("克隆術")).map(x=>[x.materialKey,x.valueCp]).sort(),[["mat:可密封容器",200000],["mat:鑽石",100000]],"only verified exact scribe stock for Clone");
+  assert(catalog.filter(x=>x.spells.includes("克隆術")).some(x=>x.materialKey==="mat:可密封容器"&&/DM 確認/.test(x.note)));
+  assert.ok(!catalog.some(x=>x.spells.includes("觸發術")), "unresolved compound materials are not sold as stock");
   const s = state();
   let html = M.shopHTML(s, [by("chromatic-orb"), by("gentle-repose")], catalog);
   assert.match(html, /缺料/); assert.match(html, new RegExp('data-buy="' + diamond.id.replace(/[|]/g, "\\|") + '"'));

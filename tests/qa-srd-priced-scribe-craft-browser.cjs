@@ -8,7 +8,7 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
  await p.goto(url,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof serialize==="function"&&!!window.HouseRulesP0);
  await p.evaluate(()=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.classConfirmed=true;S.classLevels={"\u6cd5\u5e2b":20};S.level=20;S.sp=SPECIES.find(x=>x.n==="\u4eba\u985e")||SPECIES[0];S.bg=BACKGROUNDS.find(b=>b.n==="\u5de5\u5320");for(const a of ABILITIES)S.base[a.k]=16;S.gear.gold={gp:100000,cp:0};S.gear.items="";S.cantrips=new Set();S.spellbook=new Set();S.prepared=new Set();S.skills=new Set(["\u5967\u79d8"]);if(!saveCurrent(true))throw Error("wizard fixture")});
  const core=[["find-familiar",1,8,"initial","priced",1000,true],["identify",1,8,"initial","priced",10000,false],["gentle-repose",2,24,"intermediate","coins",2,true],["summon-beast",2,24,"intermediate","priced",20000,false],["summon-undead",3,40,"intermediate","priced",30000,false]],alias=[["heroes-feast",6,320,"advanced","priced",100000,true],["mordenkainens-magnificent-mansion",7,400,"advanced","priced",1500,false],["mordenkainens-sword",7,400,"advanced","priced",25000,false],["summon-aberration",4,80,"advanced","priced",40000,false],["tashas-bubbling-cauldron",6,320,"advanced","priced",50000,false]],precise=[["summon-construct",4,80,"advanced","priced",40000,false],["summon-celestial",5,200,"advanced","priced",50000,false]];
- const part=process.env.QA_SCRIBE_PART,spellList=part==="multi"?[]:part==="precise"?precise:part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias,...precise];
+ const part=process.env.QA_SCRIBE_PART,spellList=["multi","physical"].includes(part)?[]:part==="precise"?precise:part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias,...precise];
  for(const [slug,rank,hours,tier,kind,cp,consumed] of spellList){
   const id=(/^(summon-|tashas-bubbling-cauldron)/.test(slug)?"phb24.scribe.":"srd52.scribe.")+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg";
   const req=await p.evaluate(({slug,kind,cp,consumed})=>{loadChar(S.id);const cls=slug==="heroes-feast"||slug==="summon-celestial"?"牧師":slug==="summon-beast"?"德魯伊":"法師";S.cls=CLASSES.find(x=>x.n===cls);S.classLevels={[cls]:20};S.classConfirmed=true;S.spellbook=new Set();S.prepared=new Set();const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook.add(sp.n);S.prepared.add(sp.n);if(kind==="coins")S.gear.gold.cp=0;if(!saveCurrent(true))throw Error("prepared fixture");go(13);const r=SpellMaterial5R.requirement({...sp,comp:SPELL_META[sp.n]?.comp||""});return {key:r.key,label:r.label,costCp:r.costCp,kind:r.kind,consumed:r.consumed}},{slug,kind,cp,consumed});
@@ -100,6 +100,32 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
    assert.equal(await p.evaluate(()=>JSON.stringify(S.gear.materialLog)),before.log);
    console.log("PASS",width,"Warding Bond: buy two distinct rings, scribe/save both retained, physical wearer confirmation remains manual");
   }
+ }
+ if((!part||part==="physical")&&!process.env.QA_PRICED_ALIAS_ONLY)for(const [slug,rank,hours,parts,condition] of [
+ ["leomunds-secret-chest",4,80,[["mat:稀有材質寶箱",500000,false],["mat:同材質微型寶箱複製品",5000,false]],/DM 確認.*同材質/],
+ ["clone",8,480,[["mat:鑽石",100000,true],["mat:可密封容器",200000,false]],/DM 確認.*容納/]
+ ]){
+  const id="srd52.scribe."+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg";
+  const name=await p.evaluate(slug=>{loadChar(S.id);S.cls=CLASSES.find(x=>x.n==="法師");S.classLevels={"法師":20};S.classConfirmed=true;const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook=new Set([sp.n]);S.prepared=new Set([sp.n]);if(!saveCurrent(true))throw Error("physical fixture");go(13);return sp.n},slug);
+  const open=async()=>{await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="advanced"]').click();await p.locator("#hpcSearch5R").fill(name)};
+  await open();const card=p.locator('[data-hpc-recipe="'+id+'"]');
+  await card.locator('[data-hpc-material-link="'+fee+'"]').click();await p.locator('[data-hpc-material="'+fee+'"] [data-hpc-add]').click();await p.locator("[data-hpc-return]").click();
+  assert(await card.locator('[data-hpc-work="start"]').isDisabled());
+  for(const [i,[key,cp]] of parts.entries()){
+    const item=await p.evaluate(({key,cp})=>{go(10);return shopCatalog().find(x=>x.materialKey===key&&x.valueCp===cp)?.id},{key,cp});assert(item);
+    const buy=p.locator('[data-spell-materials] [data-buy="'+item+'"]');assert.equal(await buy.count(),1);assert.match(await p.locator("[data-spell-materials]").innerText(),/DM 確認/);await buy.click();
+    await p.evaluate(()=>{loadChar(S.id);go(13)});await open();assert.equal(await card.locator('[data-hpc-work="start"]').isDisabled(),i===0);
+  }
+  const before=await p.evaluate(({parts,itemId})=>({stock:parts.map(([k,c])=>S.gear.materials[k][c]),money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:S.gear.magicItems?.find(x=>x.id===itemId)?.qty||0}),{parts,itemId});
+  assert.deepEqual(before.stock,[1,1]);
+  await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(hours));await card.locator('[data-hpc-work="hours"]').click();
+  decline=true;await card.locator('[data-hpc-craft="'+id+'"]').click();assert.match(dialogs.at(-1),condition);assert.equal(await p.evaluate(f=>S.gear.professionMaterials24[f],fee),1);
+  await p.evaluate(([k,cp])=>{SpellMaterial5R.removeMaterial(S.gear,k,cp);if(!saveCurrent(true))throw Error("removed physical material");go(13)},parts[1]);await open();assert(await card.locator('[data-hpc-craft="'+id+'"]').isDisabled());
+  await p.evaluate(([k,cp])=>{SpellMaterial5R.addMaterial(S.gear,k,cp);if(!saveCurrent(true))throw Error("restored physical material");go(13)},parts[1]);await open();
+  await card.locator('[data-hpc-craft="'+id+'"]').click();
+  const after=await p.evaluate(({parts,fee,itemId})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty;return {stock:parts.map(([k,c])=>S.gear.materials[k]?.[c]||0),fee:S.gear.professionMaterials24[fee]||0,money:moneyCp(),slots:JSON.stringify(S.slotsUsed),log:JSON.stringify(S.gear.materialLog),copies:q,rec:MagicItemImport5R.scribeRecord(S,itemId,q-1)}},{parts,fee,itemId});
+  assert.deepEqual([after.stock,after.fee,after.money,after.slots,after.log,after.copies,after.rec.spellId],[parts.map(x=>x[2]?0:1),0,before.money,before.slots,before.log,before.copies+1,slug]);
+  console.log("PASS",width,slug,"physical component confirmation, cancel, recheck, exact stock and saved scroll");
  }
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"actual priced spell materials and alias purchase, shortage/cancel/recheck, consumed or reusable, exact fee and scroll save");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

@@ -189,7 +189,7 @@ const verifiedCompoundMaterials = Object.freeze({
   "imprisonment": "目標的小雕像，價值至少 5000 金幣，不消耗",
 
   "warding-bond": "兩枚白金戒指，各至少 50 金幣，不消耗；施法者與目標各戴一枚",
-  "leomunds-secret-chest": "稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
+  "leomunds-secret-chest": "3 × 2 × 2 呎的稀有材質寶箱至少 5000 金幣，同材質微型複製品至少 50 金幣，兩者不消耗",
   "legend-lore": "薰香至少 250 金幣，會消耗；另需四條象牙片，各至少 50 金幣，不消耗",
   "clone": "鑽石至少 1000 金幣，會消耗；另需至少 2000 金幣、可容納該生物的可密封容器，不消耗",
   // Source tuples carry no cost for these two; presentation mirrors the
