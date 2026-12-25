@@ -224,7 +224,25 @@ for(const id of ["crab","octopus","giant-octopus","giant-squid","seahorse","gian
  assert.match(c.contextNote,/無固定|無適用|尚無/);
 }
 assert.match(gmat("house.mat.thick-hide").monster,/礁鯊.*尋獵鯊.*巨鯊/);
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":198,"equipment":118,"no-harvest":57,"unconfigured":147});
+for(const id of ["pegasus","couatl","sphinx-of-secrets","sphinx-of-lore","sphinx-of-valor"]){
+ const c=gmon(id+"|xmm");
+ assert(c.candidates.some(x=>x.materialId==="house.mat.giant-feather"&&x.kind==="lair"&&/自願.*自然脫落.*實際.*DM.*不保證/.test(x.note)),id+" voluntary feather source");
+ assert.equal(c.sourceStatus,"suggested");
+}
+assert(gmon("dryad|xmm").candidates.some(x=>x.materialId==="house.mat.hardwood"&&x.kind==="lair"&&/自願.*森林.*脫落.*DM.*不保證/.test(x.note)));
+for(const id of ["blink-dog","worg","pixie","pixie-wonderbringer","sprite","satyr","satyr-revelmaster","centaur-warden","sea-hag","green-hag","giant-elk","unicorn","sphinx-of-wonder","animal-lord","empyrean","empyrean-iota","faerie-dragon-youth","faerie-dragon-adult"]){
+ const c=gmon(id+"|xmm");assert(c,id);
+ assert.equal(c.sourceStatus,"unconfigured");assert.equal(c.candidates.length,0);
+ assert.match(c.contextNote,/不是|不等於|無固定|尚無|不視為|不是/);
+}
+assert.match(gmat("house.mat.giant-feather").monster,/天馬.*羽蛇.*隱秘斯芬克斯.*曉諭斯芬克斯.*勇氣斯芬克斯/);
+assert.match(gmat("house.mat.hardwood").monster,/樹精/);
+for(const [recipeId,outId] of [["house.recipe.feather-fan","quaal-s-feather-token-fan|xdmg"],["house.recipe.staff-birdcalls","staff-of-birdcalls|xdmg"]]){
+ const r=h.professionHouseRecipes.find(r=>r.id===recipeId);
+ const plan=h.planProfessionCraft({ruleset:"2024",profile:h.PROFILE,selection:{primary:"enchanting",secondary:"gathering"},totalLevel:5,proficiencyBonus:3,gear:{professionMaterials24:Object.fromEntries(r.ingredients.map(x=>[x.id,x.quantity]))},recipeId:r.id,toolProficiencies:r.tools,heldTools:r.tools,gmConfirmed:true,completedHours:r.hours});
+ assert(plan.ok,JSON.stringify(plan));assert.equal(plan.output.id,outId);assert.deepEqual(plan.gear.professionMaterials24,{});
+}
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":204,"equipment":118,"no-harvest":57,"unconfigured":141});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -917,6 +935,23 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await cat.locator('#hpcSearch5R').fill(query);
    const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
    assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/無固定|無適用|尚無/);
+   assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
+  }
+  for(const [q,id] of [['Pegasus','pegasus'],['Sphinx of Lore','sphinx-of-lore']]){
+   await cat.locator('#hpcSearch5R').fill(q);
+   const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
+   assert.match(await card.innerText(),/自願.*自然脫落.*實際.*DM.*不保證/s);
+   assert.equal(await card.locator('[data-hpc-gm-material="house.mat.giant-feather"]').count(),1);
+   const fan=card.locator('[data-hpc-gm-recipe-ref="house.recipe.feather-fan"]');await fan.locator('summary').click();assert.match(await fan.innerText(),/成品效果（5R 原規則）/);
+  }
+  await cat.locator('#hpcSearch5R').fill('Dryad');
+  const dryad=gm.locator('[data-hpc-gm-monster="dryad|xmm"]');assert.match(await dryad.innerText(),/自願.*森林.*脫落.*DM.*不保證/s);
+  assert.equal(await dryad.locator('[data-hpc-gm-material="house.mat.hardwood"]').count(),1);
+  const staff=dryad.locator('[data-hpc-gm-recipe-ref="house.recipe.staff-birdcalls"]');await staff.locator('summary').click();assert.match(await staff.innerText(),/成品效果（5R 原規則）/);
+  for(const [q,id] of [['Sprite','sprite'],['Pixie','pixie'],['Animal Lord','animal-lord'],['Faerie Dragon Adult','faerie-dragon-adult']]){
+   await cat.locator('#hpcSearch5R').fill(q);
+   const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
+   assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/不是|不等於|無固定|尚無|不視為/);
    assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
   }
   await cat.locator('#hpcSearch5R').fill('Night Hag');

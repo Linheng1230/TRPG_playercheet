@@ -1053,7 +1053,7 @@ const professionHouseMaterials=Object.freeze([
  houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、海岸鹽田、鹽漠、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
  houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon","魔法遺跡、晶洞、材料商"),houseMat("arcanedust","奧術塵","附魔素材","uncommon","附魔工坊、魔法遺跡","魔法造物（如魔像、石化鐵牛、稻草人）失效後經 DM 確認可保存的附魔殘質"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon","礦區、鍊金材料商"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon","附魔工坊、精靈商人"),
  houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素、火矮人等實際留存的火魔力殘質（DM 核准，不保證核心）"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
- houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場","活化樹、樹人自然脫落或贈與木料；枯樹怪安全失活且經 DM 核准的合格木材"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等；駱駝、騾子、矮種馬、馱用馬、乘用馬、戰馬須為自然個體合法來源且經 DM 確認符合厚皮品質；礁鯊、尋獵鯊、巨鯊僅限合法已有皮料且由 DM 核准製革品質"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
+ houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場","活化樹、樹人自然脫落或贈與木料；枯樹怪安全失活且經 DM 核准的合格木材；樹精自願提供森林已有的安全脫落木材"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等；駱駝、騾子、矮種馬、馱用馬、乘用馬、戰馬須為自然個體合法來源且經 DM 確認符合厚皮品質；礁鯊、尋獵鯊、巨鯊僅限合法已有皮料且由 DM 核准製革品質"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
  houseMat("ironwood","鐵木","木材皮革","uncommon","古老硬木林、稀有木材商"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon","精靈聚落、特殊紡織工坊"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon","荒野、魔獸棲地","梟熊等有適合皮革的魔獸"),
  houseMat("worldtree-branch","世界樹枝","木材皮革","rare","古老神木林、妖精荒野（自然掉落枝條）"),houseMat("starwood","星辰木","木材皮革","rare","受星光魔力影響的古老林地"),
  houseMat("game-meat","野味肉","食材","common","森林獵場、草原、肉商","鹿、野豬等可食用野獸"),houseMat("river-fish","河魚","食材","common","河流、湖泊、魚市","只有淡水棲息、確認可食用且未腐壞的食人魚等魚類（DM 核准）"),houseMat("flour","穀粉","食材","common","農村磨坊、穀物商"),houseMat("honey","蜂蜜","食材","common","蜂場、林地蜂巢"),houseMat("spices","香料包","食材","common","香料市場、農場"),houseMat("mushroom","蘑菇","食材","common","林地、洞穴、濕地、農場"),houseMat("nuts","堅果","食材","common","森林、果園"),houseMat("cheese","起司","食材","common","牧場、乳品商"),
@@ -1068,7 +1068,7 @@ const professionHouseMaterials=Object.freeze([
  houseMat("coastal-kelp","潮汐海藻","草藥","common","海岸潮間帶、海洋淺灘、漁村市場"),
  houseMat("desert-crystal","乾燥砂晶","礦石","uncommon","沙漠、鹽漠、岩漠露頭"),
  houseMat("earth-essence","元素土精華","附魔素材","rare","土元素位面、山脈、礦坑、魔力遺跡","土元素、石鼎獸、石人留下的魔法精華"),
- houseMat("giant-feather","巨禽羽毛","魔物素材","uncommon","森林、草原、山脈、高地巢穴","巨鷹、巨禿鷲、鵬鳥自然脫落的羽毛"),
+ houseMat("giant-feather","巨禽羽毛","魔物素材","uncommon","森林、草原、山脈、高地巢穴","巨鷹、巨禿鷲、鵬鳥自然脫落的羽毛；天馬、羽蛇、隱秘斯芬克斯、曉諭斯芬克斯、勇氣斯芬克斯僅限自願贈與的合格自然脫落羽毛，DM 核准"),
  houseMat("black-dragon-scale","黑龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","黑龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
  houseMat("blue-dragon-scale","藍龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","藍龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
  houseMat("brass-dragon-scale","黃銅龍鱗片","魔物素材","veryRare","龍巢、龍類棲地","黃銅龍自然脫落、贈與或由 DM 裁定取得的鱗片"),
@@ -1643,6 +1643,26 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ // Intelligent Fey and Celestials: stat-block effects are not harvestable items.
+ "blink-dog|xmm":"瞬移與語言能力不等於可保存的素材；不採集召喚魔寵或變形個體，無固定來源。",
+ "worg|xmm":"座狼是能交流的智慧生物，咬擊的特殊效果不等於可收集的材料；不視為一般野獸皮革固定掉落。",
+ "pixie|xmm":"皮克精的妖精粉塵攻擊不等於可保存的奧術塵或現成毒藥，無固定來源。",
+ "pixie-wonderbringer|xmm":"皮克妙妙精的魔法粉塵可產生特殊效果，不等於可採集的奧術塵或毒藥，無固定來源。",
+ "sprite|xmm":"魔法弓、心靈探視和隱形並不是現成素材；魔寵形態不能反覆採集。",
+ "satyr|xmm":"半羊人的嘲諷與蹄擊不是可保存素材，尚無適用配方。",
+ "satyr-revelmaster|xmm":"歌聲產生的魅惑或恐慌不是可回收的魔法材料，無固定來源。",
+ "centaur-warden|xmm":"森林杖攻擊中的毒素及陽光射線不是現成毒藥或可自動入庫的法杖。",
+ "sea-hag|xmm":"惡形、死亡凝視與幻象不是實體製作材料，無固定來源。",
+ "green-hag|xmm":"擬聲與帶毒利爪不等於現成毒藥，無固定採集素材。",
+ "giant-elk|xmm":"巨赤鹿是天界生物而非普通野獸；光耀猛撞不是鹿肉或龍角的固定來源。",
+ "unicorn|xmm":"獨角獸的光耀攻擊和祝福並不是保證取得角或療癒試劑的依據；無固定來源。",
+ "sphinx-of-wonder|xmm":"奇蹟斯芬克斯體型微小，可作魔寵；不是現成巨禽羽毛來源，無固定素材。",
+ "animal-lord|xmm":"召出的動物靈體會消失，不能反覆採集；獸主的外形不是其他野獸固定掉落的依據。",
+ "empyrean|xmm":"神聖武器與神力射線是攻擊特性，不是固定掉落的武器或精華。",
+ "empyrean-iota|xmm":"至高天微塵可穿越物體，不是可以直接收集的粉末或附魔材料。",
+ "faerie-dragon-youth|xmm":"妖精龍青年體的歡愉吐息與隱形不等於可保存的材料，不依顏色假定龍鱗；無固定來源。",
+ "faerie-dragon-adult|xmm":"妖精龍成體的吐息與隱形不同於真龍，不視為特定龍色鱗片來源；無固定素材。",
+
  // Aquatic beast identities: no fixed drop or material grade derives from attacks.
  "crab|xmm":"蟹的鉗擊不代表具備現有魔物甲殼配方所需的材質等級；無固定取得，DM 裁定。",
  "octopus|xmm":"章魚的觸手不是巨蛛絲，尚無適用的軟體或墨汁配方；DM 裁定。",
@@ -1726,6 +1746,10 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ // Voluntary gifts only. A supernatural flight/action never proves a physical sample.
+ ["giant-feather","lair",["pegasus","couatl","sphinx-of-secrets","sphinx-of-lore","sphinx-of-valor"],"限自然個體自願贈與或允許拾取自然脫落的羽毛；必須實際存在且符合尺寸及品質，經 DM 核准，不保證取得或數量。召喚、魔寵與變形個體不能刷取素材，不要求傷害生物。"],
+ ["hardwood","lair",["dryad"],"樹精自願提供森林中原本已有、安全脫落的木料，確認可加工後由 DM 核准，不保證取得或數量。不是剝取樹精自身或攻擊效果生成的藤蔓，不損害活樹。"],
+
  // Conditional fictional leather grade, not an official monster drop.
  ["thick-hide","harvest",["reef-shark","hunter-shark","giant-shark"],"僅自然個體已有皮料或合法交易所得；必須經製革確認符合厚皮品質並由 DM 核准，不保證取得或數量。召喚、變形個體不得刷取材料，不要求捕殺。"],
 

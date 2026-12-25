@@ -3,6 +3,35 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.QA_URL||`http://127.0.0.1:${server.address().port}/index.html?view=creator`,b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:['--no-sandbox']}:{})});try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});let reject=false;const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>reject?(reject=false,d.dismiss()):d.accept());await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof renderPlayStatusTab==='function'&&!!window.CreatorDiceUI);
 const setup=async(cls,sub,lv)=>p.evaluate(({cls,sub,lv})=>{for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=lv;S.classLevels={[cls]:lv};S.classConfirmed=true;S.sub=PROG_2024[cls].subs.findIndex(x=>x.n===sub);S.subConfirmed=true;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.base={str:10,dex:14,con:14,int:18,wis:14,cha:12};S.name='隔離測試角色';if(!saveCurrent(true))throw Error('fixture');go(11);renderPlayStatusTab();},{cls,sub,lv});
+// Umbral Form shares the exact Innate Sorcery activation; 6 points reset the form, not the activation.
+await setup('術士','幽影術法',18);
+const umbral=await p.evaluate(()=>{const r=classResources().find(x=>x.k.endsWith('rthw-shadow-umbral'));if(!r)return null;S.play.resMax[r.k]=99;S.play.res[r.k]=0;S.play.res.is=0;S.play.res.sp=0;if(!saveCurrent(true))throw Error('umbral fixture');renderPlayStatusTab();return {k:r.k};});
+assert(umbral,'Umbral Form tracker');
+const uHost=p.locator('[data-ps-resource='+JSON.stringify(umbral.k)+']');
+const uNew=uHost.locator('[data-ps-action="rthw-umbral-new"]'),uRecorded=uHost.locator('[data-ps-action="rthw-umbral-recorded"]'),uReset=uHost.locator('[data-ps-action="rthw-umbral-reset"]'),uConfirm=uHost.locator('[data-rthw-umbral-confirm]');
+const uState=()=>p.evaluate(k=>({used:S.play.res[k]||0,max:S.play.resMax[k],is:S.play.res.is||0,sp:S.play.res.sp||0,hp:S.play.hp,bonus:!!S.play.turn?.bonus,slots:{...S.slotsUsed}}),umbral.k);
+assert.equal(await uNew.count(),1,'Umbral Form same-activation control missing');assert.equal(await uHost.locator('[data-ps-action="res"]').count(),0);
+const uBefore=await uState();assert.equal(uBefore.max,1);assert(await uReset.isDisabled());assert(await uRecorded.isDisabled());
+await uNew.click();assert.deepEqual(await uState(),uBefore,'DM confirmation required');
+await uConfirm.check();
+assert(await p.evaluate(()=>{const old=JSON.stringify(S.play);return !umbralFormCommit2024('new',true,syncPlayHP(),window.PlayStatusUndo5R,()=>false)&&old===JSON.stringify(S.play)}),'failed save restores all pools');
+await uNew.click();assert.deepEqual(await uState(),{...uBefore,used:1,is:1,bonus:true});
+await uReset.click();assert.deepEqual(await uState(),{...uBefore,used:0,is:1,sp:6,bonus:true});assert(await uNew.isDisabled(),'no second bonus action');
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.deepEqual(await uState(),{...uBefore,used:0,is:1,sp:6,bonus:true});
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await uState(),{...uBefore,used:1,is:1,bonus:true});
+await p.evaluate(()=>{S.play.res.sp=13;renderPlayStatusTab()});assert(await uReset.isDisabled(),'insufficient six points');
+await p.locator('[data-ps-action="rest-short"]').click();await p.locator('#psRestDialog [data-rest-submit]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await uState()).used,1);
+await p.locator('[data-ps-action="rest-long"]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await uState()).used,0);
+await setup('術士','幽影術法',18);
+await p.locator('[data-ps-action="res"][data-ps-key="is"][data-ps-delta="1"]').click();assert(!(await uRecorded.isDisabled()),'latest native innate use receipt permits same action');const uPaid=await uState();
+await uConfirm.check();await uRecorded.click();assert.deepEqual(await uState(),{...uPaid,used:1,bonus:true},'do not charge innate twice');
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await uState(),uPaid);
+await setup('術士','幽影術法',18);await p.evaluate(()=>{S.play.res.is=2;S.play.res.sp=1;renderPlayStatusTab()});const uFallback=await uState();
+await uConfirm.check();await uNew.click();assert.deepEqual(await uState(),{...uFallback,used:1,sp:3,bonus:true},'2-point Innate Sorcery fallback when native uses spent');
+await setup('術士','幽影術法',18);await p.evaluate(()=>{S.play.res.is=2;S.play.res.sp=17;renderPlayStatusTab()});assert(await uNew.isDisabled(),'not enough points for fallback');
+await setup('術士','幽影術法',17);assert.equal(await uHost.count(),0);
+await setup('術士','魔焰術法',18);assert.equal(await uHost.count(),0);
+console.log('PASS Umbral Form same Innate activation, genuine receipt, six-point independent recovery, fallback, Undo, save, rest and guards');
 // Magical Ammunition: native one-use cap, one magic action; Second Wind reset never heals.
 await setup('戰士','奧術射手',7);
 const arrow=await p.evaluate(()=>{const r=classResources().find(x=>x.k.endsWith('au-archer-arrow'));if(!r)return null;S.play.resMax[r.k]=99;S.play.res[r.k]=0;S.play.res.sw=0;S.play.hp=hpTotal()-3;if(!saveCurrent(true))throw Error('arrow fixture');renderPlayStatusTab();return {k:r.k};});
