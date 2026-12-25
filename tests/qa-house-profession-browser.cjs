@@ -242,7 +242,19 @@ for(const [recipeId,outId] of [["house.recipe.feather-fan","quaal-s-feather-toke
  const plan=h.planProfessionCraft({ruleset:"2024",profile:h.PROFILE,selection:{primary:"enchanting",secondary:"gathering"},totalLevel:5,proficiencyBonus:3,gear:{professionMaterials24:Object.fromEntries(r.ingredients.map(x=>[x.id,x.quantity]))},recipeId:r.id,toolProficiencies:r.tools,heldTools:r.tools,gmConfirmed:true,completedHours:r.hours});
  assert(plan.ok,JSON.stringify(plan));assert.equal(plan.output.id,outId);assert.deepEqual(plan.gear.professionMaterials24,{});
 }
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":204,"equipment":118,"no-harvest":57,"unconfigured":141});
+for(const id of ["hyena","giant-badger","giant-weasel"]){
+ const c=gmon(id+"|xmm");assert(c.candidates.some(x=>x.materialId==="house.mat.thick-hide"&&x.kind==="harvest"&&/自然個體.*合法.*製革.*DM.*不保證/.test(x.note)),id+" conditional processed hide");assert.equal(c.sourceStatus,"suggested");
+}
+assert(gmon("harpy|xmm").candidates.some(x=>x.materialId==="house.mat.giant-feather"&&x.kind==="lair"&&/自願.*自然脫落.*實際.*DM.*不保證/.test(x.note)));
+const spider=gmon("spider|xmm");assert(spider.candidates.some(x=>x.materialId==="house.mat.venom-gland"&&x.kind==="harvest"&&/自然.*安全.*DM.*不保證/.test(x.note)));assert(!spider.candidates.some(x=>x.materialId==="house.mat.spider-silk"));
+for(const id of ["baboon","badger","bat","cat","eagle","hawk","jackal","lizard","owl","rat","vulture","weasel","blood-hawk","giant-rat","giant-bat","ape","giant-ape","pteranodon","stirge"]){
+ const c=gmon(id+"|xmm");assert(c,id);assert.equal(c.sourceStatus,"unconfigured");assert.equal(c.candidates.length,0);assert.match(c.contextNote,/不是|不等於|無固定|尚無|不視為|未證實/);
+}
+assert.match(gmat("house.mat.thick-hide").monster,/鬣狗.*巨獾.*巨鼬/);
+assert.match(gmat("house.mat.giant-feather").monster,/鳥妖/);
+assert.match(gmat("house.mat.venom-gland").monster,/普通蜘蛛/);
+assert(gmat("house.mat.venom-gland").recipeIds.includes("house.recipe.venom-periapt"));
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":209,"equipment":118,"no-harvest":57,"unconfigured":136});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -953,6 +965,16 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
    assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/不是|不等於|無固定|尚無|不視為/);
    assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
+  }
+  for(const [q,id,mat,recipe] of [['Giant Badger','giant-badger','thick-hide','boots-false-tracks'],['Harpy','harpy','giant-feather','feather-fan'],['Spider','spider','venom-gland','venom-periapt']]){
+   await cat.locator('#hpcSearch5R').fill(q);
+   const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
+   assert.equal(await card.locator('[data-hpc-gm-material="house.mat.'+mat+'"]').count(),1);
+   assert.match(await card.innerText(),/DM.*不保證/s);
+   const rec=card.locator('[data-hpc-gm-recipe-ref="house.recipe.'+recipe+'"]');await rec.locator('summary').click();assert.match(await rec.innerText(),/成品效果（5R 原規則）/);
+  }
+  for(const [q,id] of [['Giant Rat','giant-rat'],['Pteranodon','pteranodon'],['Stirge','stirge']]){
+   await cat.locator('#hpcSearch5R').fill(q);const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/不是|不等於|無固定|尚無|不視為|未證實/);assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
   }
   await cat.locator('#hpcSearch5R').fill('Night Hag');
   const nightHag=gm.locator('[data-hpc-gm-monster="night-hag|xmm"]');

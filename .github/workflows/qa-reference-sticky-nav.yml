@@ -53,10 +53,41 @@ permissions:
   contents: read
 
 jobs:
+  recipe-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        width: ['320', '1440']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser dependencies
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install --only-shell chromium
+      - name: Start local website
+        run: |
+          python3 -m http.server 18766 --bind 127.0.0.1 >/tmp/trpg-http.log 2>&1 &
+          sleep 2
+      - name: Verify official brewing reference does not change character data
+        env:
+          QA_URL: http://127.0.0.1:18766/index.html?view=creator
+          QA_RECIPE_WIDTH: ${{ matrix.width }}
+        run: node tests/qa-srd-recipe-reference.cjs
   browser:
+    needs: recipe-reference
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
+      - name: Require both full recipe reference widths
+        env:
+          RECIPE_REFERENCE_RESULT: ${{ needs.recipe-reference.result }}
+        run: test "$RECIPE_REFERENCE_RESULT" = success
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -73,10 +104,6 @@ jobs:
         env:
           QA_BASE: http://127.0.0.1:18766
         run: node tests/qa-reference-sticky-nav.js
-      - name: Verify official brewing reference does not change character data
-        env:
-          QA_URL: http://127.0.0.1:18766/index.html?view=creator
-        run: node tests/qa-srd-recipe-reference.cjs
       - name: Verify feat navigation, six abilities and unchanged selection 390/1440
         env:
           QA_URL: http://127.0.0.1:18766/index.html

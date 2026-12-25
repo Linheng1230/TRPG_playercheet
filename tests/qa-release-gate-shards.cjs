@@ -54,3 +54,40 @@ assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression mu
 assert.ok(regression.includes("QA_SCRIBE_WIDTH: $"+ "{{ matrix.width }}")&&regression.includes("QA_SCRIBE_PART: $"+ "{{ matrix.part }}"));
 assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.includes("env:{...process.env,...entry.env},timeout:300000"));
 console.log("PASS exact eight existing scroll regression shards and 300s budget");
+const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
+// The sticky workflow's slow recipe test retains both original widths and all
+// seven parts. Its protected browser job must fail if either width is not green.
+function stickyRecipeWiringVerdict(src){
+ const m=/^  recipe-reference:\s*\n([\s\S]*?)(?=^  browser:\s*$)/m.exec(src);
+ const b=/^  browser:\s*\n([\s\S]*)$/m.exec(src);
+ if(!m||!b)return false;
+ const recipe=m[1],browser=b[1];
+ return /^\s+width: \['320', '1440'\]\s*$/m.test(recipe)&&
+  /^\s+fail-fast: false\s*$/m.test(recipe)&&
+  recipe.includes("QA_RECIPE_WIDTH: $"+ "{{ matrix.width }}")&&
+  !recipe.includes("QA_RECIPE_PART:")&&
+  (recipe.match(/run: node tests\/qa-srd-recipe-reference\.cjs/g)||[]).length===1&&
+  !/^[ \t]*(if|continue-on-error):/m.test(recipe)&&
+  /^\s+needs: recipe-reference\s*$/m.test(browser)&&
+  browser.includes("if: $"+ "{{ always() }}")&&
+  browser.includes("RECIPE_REFERENCE_RESULT: $"+ "{{ needs.recipe-reference.result }}")&&
+  browser.includes('run: test "$RECIPE_REFERENCE_RESULT" = success')&&
+  !browser.includes("node tests/qa-srd-recipe-reference.cjs")&&
+  ["qa-reference-sticky-nav.js","qa-feat-purpose-navigation.js","qa-feat-house-edition-separation.js","qa-house-feat-ability-multiselect-import.js","qa-feat-expansion-browser.cjs","qa-feat-identity-75.js","qa-house-rules-p0.cjs --browser","qa-shared-spell-dice.cjs","qa-house-rules-combat.cjs --deck-browser"].every(n=>browser.includes("node tests/"+n));
+}
+assert.equal(stickyRecipeWiringVerdict(sticky),true,"both exact original recipe widths must run, all parts, and protected browser job must check aggregate success");
+for(const bad of [
+ sticky.replace("width: ['320', '1440']","width: ['320']"),
+ sticky.replace("width: ['320', '1440']","width: ['320', '320']"),
+ sticky.replace("fail-fast: false","fail-fast: true"),
+ sticky.replace("QA_RECIPE_WIDTH: $"+ "{{ matrix.width }}","QA_RECIPE_WIDTH: 320"),
+ sticky.replace("QA_RECIPE_WIDTH: $"+ "{{ matrix.width }}","QA_RECIPE_WIDTH: $"+ "{{ matrix.width }}\n          QA_RECIPE_PART: core"),
+ sticky.replace("needs: recipe-reference","needs: other"),
+ sticky.replace("if: $"+ "{{ always() }}","if: $"+ "{{ success() }}"),
+ sticky.replace('run: test "$RECIPE_REFERENCE_RESULT" = success','run: echo success'),
+ sticky.replace("node tests/qa-feat-expansion-browser.cjs","echo skipped")
+]){assert.notEqual(bad,sticky);assert.equal(stickyRecipeWiringVerdict(bad),false);}
+const recipeSource=fs.readFileSync(path.join(__dirname,"qa-srd-recipe-reference.cjs"),"utf8");
+assert.ok(recipeSource.includes("widthArg===undefined?[320,1440]:[Number(widthArg)]"));
+assert.ok(recipeSource.includes("partArg===undefined||partArg===name"));
+console.log("PASS exact sticky recipe coverage, both widths/all parts and fail-closed protected browser job");
