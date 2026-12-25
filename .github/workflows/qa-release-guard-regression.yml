@@ -53,6 +53,12 @@ jobs:
           - file: qa-srd-priced-scribe-craft-browser.cjs
             width: '1440'
             part: physical
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: likeness
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: likeness
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

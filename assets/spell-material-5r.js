@@ -90,6 +90,8 @@ const CLASS_FOCUS = Object.freeze({
     // SRD 5.2.1 pp.160,115: price and stock are verifiable; dimensions,
     // matching material and suitability for the target remain GM-confirmed.
     const physicalScribe = {
+      "contingency":{signature:"b99571650be9392c",cost:1500,consumed:false,parts:[["鑲寶石自身小雕像",150000,false]],condition:"DM 確認小雕像為本人外貌；施法後須隨身攜帶以維持法術"},
+      "project-image":{signature:"5fe7ca334c06f093",cost:5,consumed:false,parts:[["自身小雕像",500,false]],condition:"DM 確認小雕像為本人外貌"},
       "leomunds-secret-chest":{signature:"a9295619a6a9cc1e",cost:5050,consumed:false,parts:[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],condition:"DM 確認寶箱為 3 × 2 × 2 呎、微型複製品與寶箱同材質"},
       "clone":{signature:"19bde0f5e5254e00",cost:3000,consumed:true,parts:[["鑽石",100000,true],["可密封容器",200000,false]],condition:"DM 確認容器可密封且足以容納該生物"}
     }[id];
@@ -369,7 +371,7 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
+      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone","contingency","project-image"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
       const purchaseCheck=supply?.req.kind==="multi-priced"?supply:r;
       const buys = !purchaseCheck.ok&&purchaseCheck.req.kind==="multi-priced"?purchaseCheck.missing.map(m=>buyFor({req:m})).filter(Boolean):!purchaseCheck.ok&&purchaseCheck.req.kind==="priced"?[buyFor(purchaseCheck)].filter(Boolean):[];
       const supplyText=supply?.req.kind==="multi-priced"?" · 抄寫材料："+(supply.ok?supply.heldText:missingText(supply)):"";
