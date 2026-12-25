@@ -145,6 +145,8 @@ const CLASS_FOCUS = Object.freeze({
   function usableFocus(state,spell) {
     const gear=state?.gear||{};
     if (heldFocus(gear,"材料包"))return "材料包";
+    const minstrel=typeof window!=="undefined"?window.MinstrelFocus5R?.(state):null;
+    if(Array.isArray(minstrel)){const instrument=minstrel.find(label=>CLASS_FOCUS["吟遊詩人"].slice(1).includes(label)&&heldFocus(gear,label));if(instrument)return instrument+"（吟遊樂師）";}
     const cls=state?.cls?.n,rule=CLASS_FOCUS[cls],fact=spellFacts(spell);
     const classCount=Object.values(state?.classLevels||{}).filter(n=>Number(n)>0).length;
     const contains=(list,name)=>list instanceof Set?list.has(name):Array.isArray(list)&&list.includes(name);

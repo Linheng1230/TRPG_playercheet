@@ -26,6 +26,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const slotEntitled=["已準備","已準備／已知","恆定準備"].includes(sourceText)
    ||raw?.mode==="prepared"||/也可用法術位/.test(String(raw?.note||""));
   const slotAvailable=slotEntitled&&hasUsableSlot(Number(sp.lv)||0);
+  const sourceOnlyIdentify=sp.identifier==="identify"&&!slotEntitled&&sourceText.includes("考古秘法師");
   const id=edition+":"+(sp.identifier||sp.eng||sp.n);
   const existing=byId.get(id);
   if(existing){
@@ -42,7 +43,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
    freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
-   materialHtml:edition==="2024"&&!houseP0DlcBlocked(S)&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
+   materialHtml:edition==="2024"&&!sourceOnlyIdentify&&!houseP0DlcBlocked(S)&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
    fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:sourceText,con:sp.con,rit:sp.rit},{conditionCards:false}),
    ruleHtml:(sp.wowPrivateId?escFeatureHTML(sp.d||""):formatSpellRuleHTML(sp.d||""))+spellConditionCardsHTML(sp)
   };

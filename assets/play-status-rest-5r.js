@@ -183,7 +183,7 @@
        + '<input id="psRestDiceCount" type="number" inputmode="numeric" min="1" max="'+remain+'" value="1" step="1" disabled>'
        + '<small>剩餘 '+remain+' 枚'+(showGain?'':' · 每枚 d'+clamp(data.hitDie,1,20)+'＋體質調整值 '+(data.conMod>=0?"+":"")+data.conMod+'（至少恢復 1 HP）')+'</small></label>'
        + (remain===0?'<p class="ps-rest-notes">目前已無生命骰，仍可正常完成短休。</p>':'');
-    const c=data.shortRestChoice,shortChoice=c?.options?.length?'<label>'+safe(c.label)+'<select id="psShortRestChoice"><option value="">不換位</option>'+c.options.map(o=>'<option value="'+safe(o.key)+'">'+safe(o.label)+'</option>').join("")+'</select></label>':"";
+    const c=data.shortRestChoice,shortChoice=c?.options?.length?'<label>'+safe(c.label)+'<select id="psShortRestChoice"><option value="">'+safe(c.emptyLabel||"不換位")+'</option>'+c.options.map(o=>'<option value="'+safe(o.key)+'">'+safe(o.label)+'</option>').join("")+'</select></label>'+(c.confirmLabel?'<label><input type="checkbox" data-rest-confirm-condition>'+safe(c.confirmLabel)+'</label>':""):"";
     showDialog("短休 · 1 小時",'<p class="ps-rest-desc">'+(showGain?gainHelp:'可選擇不使用生命骰；完成短休仍會恢復符合條件的能力。')+'</p>' + diceField +
       '<p class="ps-rest-desc"><b>本次可恢復：</b>'+applicable+'</p>'+notes+shortChoice,
       "完成短休",dlg=>{
@@ -195,7 +195,7 @@
         }
         const choice=dlg.querySelector("#psShortRestChoice")?.value||"";
         if(choice&&!c?.options?.some(o=>o.key===choice)){data.notify("短休換位選擇無效");return;}
-        perform(count,dlg,choice);
+        perform(count,dlg,c?.confirmLabel?{key:choice,confirmed:dlg.querySelector("[data-rest-confirm-condition]")?.checked===true}:choice);
       });
     if(!mix) {
       const dlg=document.querySelector("#psRestDialog");

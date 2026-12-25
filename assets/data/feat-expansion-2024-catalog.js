@@ -2126,12 +2126,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "調查檢定+1；鑑定術取得、施展次數與材料另按經審核的2024來源，材料仍不可免除。",
- "grants": [],
- "resources": [],
+ "d": "調查檢定獲得 +1 加值（不影響其他技能）。習得鑑定術，以智力施法；每長休可不耗法術位施展一次，也可以使用自身法術位。施法需1分鐘、聲語、姿勢及價值至少100 金幣的珍珠（不消耗），依原法術的觸碰限制，沒有降低材料價格或豁免材料。",
+ "grants": [{"kind":"spell","spell":"identify","freeCasts":1,"note":"智力施法；免費或使用自身法術位均在專長資源區確認"}],
+ "resources": [{"id":"identify","name":"專長施展鑑定術","uses":"1","recharge":"long-rest"}],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "hold": true,
- "holdReason": "鑑定術材料、資源及固定檢定加值接線待原審核資料"
+ "hold": false
 },
 {
  "id": "third-party/doki-v9.1/master-of-disguise",
@@ -2169,12 +2168,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "偽裝工具專精；至少準備1小時改變外觀，不改變實際功能。反偵測為1小時的專長施法、每長休一次；必需材料與施展限制沿用2024條件。",
- "grants": [],
- "resources": [],
+ "d": "取得本專長前已具易容工具熟練者，該工具檢定採雙倍熟練加值；否則取得易容工具熟練。使用工具準備至少1小時，可用妝容或道具改變自己及隨身物品的外觀；外觀變化不增加肢體或裝備的實際功能。重新偽裝或以動作解除前持續，由GM裁定。每長休一次，以魔法動作對自己施展迴避偵測，不耗法術位；此專長的效果僅持續1小時。仍需聲語、姿勢及價值至少25 金幣的鑽石粉末（會消耗），依法術的其他限制。",
+ "grants": [{"kind":"tool","tool":"易容工具","expertise":"if-already-proficient"}],
+ "resources": [{"id":"nondetection","name":"專長施展迴避偵測","uses":"1","recharge":"long-rest"}],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "hold": true,
- "holdReason": "工具專精及反偵測的來源接線待核對"
+ "hold": false
 },
 {
  "id": "third-party/doki-v9.1/minstrel",
@@ -2194,20 +2192,19 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
     "level": 4
    },
    {
-    "type": "trait",
-    "trait": "musical-instrument-proficiency",
+    "type": "proficiency",
+    "proficiency": "musical-instrument",
     "note": "至少一種樂器熟練"
    }
   ]
  },
  "ab": [],
  "asiBonus": 0,
- "d": "從已熟練樂器選一種專精；已熟練樂器可作施法法器。以動作召出幽體樂器，需專注且最多1小時，提供10呎微光。",
- "grants": [],
+ "d": "從已熟練的樂器中固定選擇一種獲得專精（雙倍熟練加值）。任何已熟練且實際持用的樂器可作施法法器，只可替代無標價且不消耗的材料。以魔法動作顯現一件已熟練樂器的幽體形態，最長1小時，維持專注；提供你選擇顏色的10呎微光，專注結束即消失。實際時間、光照顏色與效果由GM裁定。",
+ "grants": [{"kind":"choice","of":"instrument","expertise":true,"count":1}],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "hold": true,
- "holdReason": "選定樂器、施法法器與專注事件接線待核對"
+ "hold": false
 },
 {
  "id": "third-party/doki-v9.1/euphonious-voice",
@@ -2240,7 +2237,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "與歌唱相關的檢定具有優勢（由GM判斷是否屬歌唱）。可控制音量，最遠傳至2哩；聽過對方說話或歌唱至少1分鐘才能模仿其聲音。角色以魅力（欺瞞或表演）檢定進行模仿；聽者以感知（洞悉）辨認，GM依房規暗骰裁定。至少低聲唱出戲法時，可省略該戲法的姿勢成分；聲語及材料仍按原規則，環級法術不適用。",
+ "d": "與歌唱相關的檢定具有優勢（由GM判斷是否屬歌唱）。可控制音量，極大音量最遠傳至2哩，實際可聞仍依環境及障礙；聽過對方說話或歌唱至少1分鐘才能模仿其聲音。角色以魅力（欺瞞或表演）檢定進行模仿；聽者以感知（洞悉）辨認，GM依房規暗骰，只描述可得線索。至少低聲唱出戲法時，可省略該戲法的姿勢成分；聲語及材料仍按原規則，環級法術不適用。",
  "grants": [],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
