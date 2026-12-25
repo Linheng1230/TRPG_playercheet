@@ -328,8 +328,8 @@ function matrixWiringVerdict(pages, matrix) {
     /^  workflow_call:\s*$/m.test(matrix) &&
     /^  contents: read\s*$/m.test(matrix) &&
     matrix.includes("fail-fast: false") &&
-    matrix.includes("shard: [0, 1, 2]") &&
-    matrix.includes('node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 3') &&
+    matrix.split(/\r?\n/).filter(line=>/^\s*shard:/.test(line)).map(line=>line.trim()).join("\n")==="shard: [0, 1, 2, 3]" &&
+    matrix.split(/\r?\n/).filter(line=>line.includes("qa-release-gate-chain.cjs browser")).map(line=>line.trim()).join("\n")==='run: node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 4' &&
     !/^\s*(?:if|continue-on-error):/m.test(matrix);
 }
 function runGroup(group, shardIndex, shardTotal) {

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - name: Install and verify Traditional Chinese browser fonts
@@ -45,4 +45,4 @@ jobs:
       - name: Verify exact release shard coverage and handoff wiring
         run: node tests/qa-release-gate-shards.cjs
       - name: Run exact browser release shard
-        run: node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 3
+        run: node tests/qa-release-gate-chain.cjs browser "${{ matrix.shard }}" 4
