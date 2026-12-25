@@ -784,6 +784,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await cat.locator("[data-hpc-material]").count(),1);
   assert.match(await cat.innerText(),/寧神花/);
   await cat.locator("[data-hpc-return]").click();assert(await cat.locator("[data-hpc-recipe]").count()>=9);assert(!(await cat.locator("[data-hpc-return]").isVisible()));
+  const returnedIngredient=cat.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-material-link="classic-wow.item.2447"]');
+  assert.equal(await returnedIngredient.evaluate(e=>document.activeElement===e),true,"return from material must focus original ingredient, not the first recipe");
+  await page.waitForFunction(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;},{},{timeout:5000});
+  assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),catalogBefore);
+
   await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
   await cat.locator("[data-hpc-recipe-link]").click();
   assert(await cat.locator("[data-hpc-recipe]").count()>=2,"name search shows both modes, labelled");
@@ -1315,6 +1320,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('[data-hpc-view="needs"]').click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);assert.match(await cat.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 0／缺少 2/);
   if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-need]").first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"needs-"+width+".png")});}
   await cat.locator('[data-hpc-need="classic-wow.item.2447"] button').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);
+  const lastNeed=cat.locator("[data-hpc-need]").last().locator("[data-hpc-material-link]");
+  const lastNeedId=await lastNeed.getAttribute("data-hpc-material-link");
+  await lastNeed.click();await cat.locator("[data-hpc-return]").click();
+  assert.equal(await cat.locator('[data-hpc-need] [data-hpc-material-link="'+lastNeedId+'"]').evaluate(e=>e===document.activeElement),true,"return restores the exact tracked material need");
+
   await cat.locator('[data-hpc-view="tracked"]').click();
   await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();await cat.locator("input[type=number]").fill("2");await cat.locator("[data-hpc-add]").click();assert.equal(await cat.locator("[data-hpc-stock]").innerText(),"2");await cat.locator('[data-hpc-view="bag"]').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-recipe-link]").click();const stockedNeed=cat.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"] [data-hpc-material-link="classic-wow.item.2447"]').locator("..");assert.match(await stockedNeed.innerText(),/需要 2\s+持有 2\s+齊全/);assert.equal(await stockedNeed.locator('[data-hpc-stock-state="enough"]').count(),1);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.professionMaterials24["classic-wow.item.2447"]),2);
