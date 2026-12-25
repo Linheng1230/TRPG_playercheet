@@ -87,6 +87,16 @@ const CLASS_FOCUS = Object.freeze({
     if (id==="warding-bond"&&scribing&&c[5]==="3a62306d125b6557"&&c[3]===100&&!c[4]) {
       return {kind:"multi-priced",spellId:id,name,components:[{label:"白金戒指",key:"mat:白金戒指",costCp:5000,quantity:2,consumed:false}],consumed:false,detail:"白金戒指（每枚至少 50 gp）×2，不消耗；施法者與目標各戴一枚"};
     }
+    // SRD 5.2.1 pp.160,115: price and stock are verifiable; dimensions,
+    // matching material and suitability for the target remain GM-confirmed.
+    const physicalScribe = {
+      "leomunds-secret-chest":{signature:"a9295619a6a9cc1e",cost:5050,consumed:false,parts:[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],condition:"DM 確認寶箱為 3 × 2 × 2 呎、微型複製品與寶箱同材質"},
+      "clone":{signature:"19bde0f5e5254e00",cost:3000,consumed:true,parts:[["鑽石",100000,true],["可密封容器",200000,false]],condition:"DM 確認容器可密封且足以容納該生物"}
+    }[id];
+    if(scribing&&physicalScribe&&c[5]===physicalScribe.signature&&c[3]===physicalScribe.cost&&!!c[4]===physicalScribe.consumed){
+      const components=physicalScribe.parts.map(([label,costCp,consumed])=>({label,key:"mat:"+label,costCp,quantity:1,consumed}));
+      return {kind:"multi-priced",spellId:id,name,components,consumed:physicalScribe.consumed,detail:components.map(x=>x.label+"（至少 "+coinText(x.costCp)+"）"+(x.consumed?"，消耗":"，不消耗")).join("；")+"；"+physicalScribe.condition};
+    }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
     const costGp = c[3];
@@ -337,7 +347,7 @@ const CLASS_FOCUS = Object.freeze({
       }
     }
     return [...byId.values()].map(row => ({ ...row,
-      note: "供 " + row.spells.join("、") + " 使用" + (row.materialKey==="mat:白金戒指" ? " · 抄寫須備兩枚；施法者與目標各配戴一枚，DM 確認" : row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
+      note: "供 " + row.spells.join("、") + " 使用" + (["mat:稀有材質寶箱","mat:同材質微型寶箱複製品","mat:可密封容器"].includes(row.materialKey) ? " · 抄寫備料候選；實際尺寸／材質／適用對象須由 DM 確認" : row.materialKey==="mat:白金戒指" ? " · 抄寫須備兩枚；施法者與目標各配戴一枚，DM 確認" : row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
       .sort((a, b) => a.cp - b.cp || a.n.localeCompare(b.n, "zh-Hant"));
   }
   function readiness(state, spells) {
@@ -359,7 +369,7 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const supply=r.req.manual&&r.req.spellId==="warding-bond"?check(state,r.spell,{scribing:true}):null;
+      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
       const purchaseCheck=supply?.req.kind==="multi-priced"?supply:r;
       const buys = !purchaseCheck.ok&&purchaseCheck.req.kind==="multi-priced"?purchaseCheck.missing.map(m=>buyFor({req:m})).filter(Boolean):!purchaseCheck.ok&&purchaseCheck.req.kind==="priced"?[buyFor(purchaseCheck)].filter(Boolean):[];
       const supplyText=supply?.req.kind==="multi-priced"?" · 抄寫材料："+(supply.ok?supply.heldText:missingText(supply)):"";
