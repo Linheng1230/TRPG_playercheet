@@ -920,6 +920,19 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('Giant Toad');
   assert.equal(await gm.locator('[data-hpc-gm-monster="giant-toad|xmm"] [data-hpc-gm-material="house.mat.venom-gland"]').count(),1);
   await gearFilter.selectOption('gear-pending');
+  await cat.locator('#hpcSearch5R').fill('');
+  const pendingGearIds=new Set();
+  for(let pi=0;pi<Math.ceil(168/24);pi++){
+   const cards=gm.locator('[data-hpc-gm-monster]');
+   for(const card of await cards.all()){
+    pendingGearIds.add(await card.getAttribute('data-hpc-gm-monster'));
+    assert.equal(await card.locator('[data-hpc-gm-gear-pending]').count(),1,'every unresolved Gear card must explicitly disclose its uncertainty');
+    assert.match(await card.locator('[data-hpc-gm-gear-pending]').innerText(),/官方裝備欄：待核.*不代表沒有裝備/);
+    assert.equal(await card.locator('[data-hpc-gm-gear-source]').count(),0,'unverified Gear must not show a fabricated source');
+   }
+   if(pi<Math.ceil(168/24)-1)await gm.locator('[data-hpc-gm-page="1"]').click();
+  }
+  assert.equal(pendingGearIds.size,168,'every unresolved record is visible in the paginated native view');
   await cat.locator('#hpcSearch5R').fill('Beholder');
   assert.equal(await gm.locator('[data-hpc-gm-monster="beholder|xmm"]').count(),1);
   await cat.locator('#hpcSearch5R').fill('Bestial Spirit');
@@ -929,6 +942,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await spirit.count(),1);
   assert.match(await spirit.locator('[data-hpc-gm-gear-context]').innerText(),/不是獨立戰利品來源.*非官方裝備欄核對/);
   assert.equal(await spirit.locator('[data-hpc-gm-gear-source]').count(),0);
+  assert.equal(await spirit.locator('[data-hpc-gm-gear-pending]').count(),0);
   await gearFilter.selectOption('');
   await cat.locator('#hpcSearch5R').fill('');
 
