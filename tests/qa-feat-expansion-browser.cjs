@@ -5,7 +5,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: process.env.QA_CHROME_CHANNEL || undefined });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: Number(process.env.QA_WIDTH || 390), height: 844 }, hasTouch: Number(process.env.QA_WIDTH || 390) === 390 });
     const errors = []; page.on('pageerror', e => errors.push(String(e)));
     await page.goto(URL, { waitUntil: 'networkidle' });
     if (await page.locator('#firstVisitModal.open').count()) await page.locator('#firstVisitExpert').click();
@@ -57,7 +57,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 92); // 擴充 92（含 WoW 5，百科列）
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
-    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 5);
+    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 4);
     assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
@@ -223,6 +223,69 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.deepEqual(house.after.lifeSlots12,
       ['house-life-level-4', 'house-life-level-8', 'house-life-level-12']);
     assert.match(house.after.slotsHTML12, /data-house-life-choice="house-life-level-12"/);
+
+    // The reviewed Voice feat is actionable only on an eligible confirmed house character.
+    // Canonical spell components must remain unchanged. Singing itself is DM-confirmed.
+    const voice = await page.evaluate(() => {
+      const snapshot=JSON.parse(JSON.stringify(serialize()));
+      S.cls=CLASSES.find(c=>c.n==='法師'); S.level=4; S.classLevels={'法師':4};
+      S.base.cha=13; S.asi={4:{t:'feat',feat:'天籟之聲'}}; S.featConfirmed={}; S.houseP0={...S.houseP0,lifeSelections:{}}; S.sub=null; S.subConfirmed=false;
+      const name=SPELLS.find(s=>s.identifier==='true-strike').n, leveled=SPELLS.find(s=>s.identifier==='magic-missile').n;
+      const read=n=>{
+        const sp=SPELLS.find(s=>s.n===n);
+        const doc=new DOMParser().parseFromString(spellTipHTML(n),'text/html');
+        const sheet=new DOMParser().parseFromString(spellSheetEntry({n,lv:sp.lv}),'text/html');
+        return {tip:doc.querySelector('[data-euphonious-voice-hint]')?.textContent||'',sheet:sheet.querySelector('[data-euphonious-voice-hint]')?.textContent||'',comp:SPELL_META[n].comp,sig:JSON.stringify(sp.signature.c)};
+      };
+      const before=read(name); confirmFeatSelection('法師',4);const confirmed=featIsConfirmed('法師',4);
+      const active=read(name),other=read(leveled);const full=playStatusSelectedFeats().find(r=>r.name==='天籟之聲')?.full;
+      const saved=JSON.parse(JSON.stringify(serialize())),restored=deserialize(saved);const after=read(name);
+      const priorHouse=S.houseP0; S.houseP0=null;const official=read(name);S.houseP0=priorHouse;
+      deserialize(snapshot);
+      return {before,confirmed,active,other,full,restored:restored.ok,restoreWarn:restored.warn,after,official};
+    });
+    assert.equal(voice.confirmed,true);assert.equal(voice.before.tip,'');assert.equal(voice.before.sheet,'');
+    assert.match(voice.active.tip,/至少低聲.*姿勢.*聲語.*材料/);assert.equal(voice.active.sheet,voice.active.tip);
+    assert.equal(voice.active.comp,voice.before.comp);assert.equal(voice.active.sig,voice.before.sig);
+    assert.equal(voice.other.tip,'');assert.equal(voice.other.sheet,'');
+    assert.match(voice.full,/歌唱.*優勢/);assert.match(voice.full,/洞悉.*GM.*暗骰/);
+    assert.equal(voice.restored,true,JSON.stringify(voice.restoreWarn));assert.equal(voice.after.tip,voice.active.tip);assert.equal(voice.official.tip,'');
+    console.log('PASS reviewed house Voice confirmation, conditional somatic note, canonical components and save/mode isolation');
+    const voiceUi=await page.evaluate(()=>{
+      const snapshot=JSON.parse(JSON.stringify(serialize()));
+      S.cls=CLASSES.find(c=>c.n==='法師');S.classConfirmed=true;S.level=4;S.classLevels={'法師':4};
+      S.sub=0;S.subConfirmed=true;S.base.cha=13;S.asi={4:{t:'feat',feat:'天籟之聲'}};S.featConfirmed={};
+      S.houseP0={...S.houseP0,lifeSelections:{}};
+      const ts=SPELLS.find(s=>s.identifier==='true-strike'), other=SPELLS.find(s=>s.lv===0&&s.cls.includes('W')&&!spellComponentFlags(s).s);
+      S.cantrips=new Set([ts.n]);S.prepared=new Set();S.slotsUsed={};
+      confirmFeatSelection('法師',4);
+      const noSomatic=other?euphoniousVoiceHint2024(other):null;
+      go(7);renderFinal();
+      const before=JSON.stringify({play:S.play,slots:S.slotsUsed,feat:S.asi,level:S.level});
+      return {snapshot,name:ts.n,before,noSomatic};
+    });
+    assert.equal(voiceUi.noSomatic,'','S-free cantrips must not receive a waiver hint');
+    const voiceCard=page.locator('#finalSheet [data-sheet-spell='+JSON.stringify(voiceUi.name)+']').first();
+    assert.equal(await voiceCard.locator('[data-euphonious-voice-hint]').count(),1);
+    const voiceTrigger=voiceCard.locator('[data-sref='+JSON.stringify(voiceUi.name)+']').first();
+    await voiceTrigger.scrollIntoViewIfNeeded();
+    if(Number(process.env.QA_WIDTH||390)===390)await voiceTrigger.tap();else await voiceTrigger.press('Enter');
+    const voicePopup=page.locator('#spellTip [data-euphonious-voice-hint]');
+    await voicePopup.waitFor({state:'visible'});assert.equal(await voicePopup.textContent(),voice.active.tip);
+    await page.locator('#spellTip [data-rule-popover-close]').click();
+    assert.equal(await page.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,feat:S.asi,level:S.level})),voiceUi.before);
+    const playBefore=await page.evaluate(()=>{go(11);renderPlayStatusTab();return JSON.stringify({play:S.play,slots:S.slotsUsed,feat:S.asi,level:S.level})});
+    const voicePlay=page.locator('[data-ps-action-spell="2024:true-strike"]').first();
+    assert.equal(await voicePlay.locator('[data-euphonious-voice-hint]').count(),1);
+    assert.equal(await voicePlay.locator('[data-euphonious-voice-hint]').textContent(),voice.active.tip);
+    await voicePlay.locator('summary').click();assert.equal(await voicePlay.evaluate(el=>el.open),true);
+    assert.equal(await page.evaluate(()=>JSON.stringify({play:S.play,slots:S.slotsUsed,feat:S.asi,level:S.level})),playBefore);
+    const negative=await page.evaluate(snapshot=>{
+      const sp=SPELLS.find(s=>s.identifier==='true-strike');S.dlcId='wow-2026';const wow=euphoniousVoiceHint2024(sp);
+      delete S.dlcId;S.ruleset='2014';const legacy=euphoniousVoiceHint2024(sp);deserialize(snapshot);return {wow,legacy};
+    },voiceUi.snapshot);
+    assert.deepEqual(negative,{wow:'',legacy:''});
+    console.log('PASS real character sheet, tapped/keyboard popup, native play spell card, no mutation and WoW/legacy exclusion');
 
     // Exact numeric expansion resource caps must not be coerced to the default one-use cap.
     const lightbringer = await page.evaluate(() => {

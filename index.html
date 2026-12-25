@@ -2001,7 +2001,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/feat-5r-full-rules.js?v=20261223-tough"></script>
 <script src="assets/feat-purpose-5r.js?v=20261223-wow-expansion-8382d7d3"></script>
 <script src="assets/data/feat-house-2024-catalog.js"></script>
-<script src="assets/data/feat-expansion-2024-catalog.js?v=20261224-hat-trick"></script>
+<script src="assets/data/feat-expansion-2024-catalog.js?v=9f7887c5035af876"></script>
 <script src="assets/data/feat-expansion-au-rhw-2024.js?v=20261223-01"></script>
 <script src="assets/feat-expansion-2024.js?v=20261224-hat-trick"></script>
 <script src="assets/data/active-options-5r-full-rules.js"></script>
@@ -9827,6 +9827,14 @@ function trueStrikeActionHint2024(sp){
  }
  return base+" "+surge+(S.level>=5&&S.level<=10?" 5–10級：原魔法動作1次克敵機先＋動作如潮的攻擊動作2次普通攻擊。":"");
 }
+// Conditional house feat: only the confirmed eligible character benefits; canonical
+// spell metadata and the global compendium are unchanged. Actual singing/conditions are DM-judged.
+function euphoniousVoiceHint2024(sp){
+ if(S.ruleset!=="2024"||!houseP0Enabled()||houseP0DlcBlocked(S)||sp?.wowPrivateId||sp?.lv!==0||!spellComponentFlags(sp).s)return "";
+ const f=expansionFeatOf("third-party/doki-v9.1/euphonious-voice");
+ if(!f||!expansionEffectAllowed5R(f.id)||!asiEntries().some(({className,lv,v})=>v?.t==="feat"&&v.feat===f.n&&featIsConfirmed(className,lv)&&!featEligibility2024(f,lv)))return "";
+ return "天籟之聲：至少低聲唱出此戲法時，才可免姿勢（S）。聲語（V）及材料（M）仍照原法術；由 GM 確認實際歌唱及是否能發聲。";
+}
 function spellSheetEntry(r,options={}){
  const name=String(r.n||""),key=S.ruleset==="2024"?normalizeSpellName2024(name):name;
  const privateSpell=wowFixedSpell5R(key);
@@ -9842,6 +9850,7 @@ function spellSheetEntry(r,options={}){
  const flags=[sp?.con||r.con?'<span class="ss-flag con">專注</span>':"",sp?.rit||r.rit?'<span class="ss-flag rit">儀式</span>':""].filter(Boolean).join("");
  const role=String(r.tag||"").split(/\s*·\s*/).filter(x=>x&&x!=="專注"&&x!=="儀式").join(" · ");
  const actionHint=privateSpell?"":trueStrikeActionHint2024(sp);
+ const voiceHint=privateSpell?"":euphoniousVoiceHint2024(sp);
  let quick=S.ruleset==="2024"&&sp&&!privateSpell?globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,S.level):null;
  // Shillelagh modifies a weapon attack: the damage includes the character's casting modifier.
  // Keep generic quick facts rule-based; calculate the character-dependent value only here.
@@ -9863,6 +9872,7 @@ function spellSheetEntry(r,options={}){
  <h5 class="ss-entry-name">${title}</h5><div class="ss-entry-flags">${flags}</div></div>
  ${role?`<div class="ss-entry-role">${esc(role)}</div>`:""}
  ${actionHint?`<div class="ss-entry-role" data-true-strike-action-hint>${esc(actionHint)}</div>`:""}
+ ${voiceHint?`<div class="ss-entry-role" data-euphonious-voice-hint>${esc(voiceHint)}</div>`:""}
  <div class="ss-entry-meta">
  ${quickFields}
  ${field("學派",meta.school)}${field("施法時間",displaySpellCastingTime(meta.time))}
@@ -13920,7 +13930,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
-<script src="assets/cantrip-tooltip-2024.js?v=20261223-true-strike-action"></script>
+<script src="assets/cantrip-tooltip-2024.js?v=662364f7eefc5a96"></script>
 <script src="assets/character-sheet-export.js?v=836ac3e9296a03e6"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
