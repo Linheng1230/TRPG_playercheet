@@ -33,7 +33,7 @@ for(const m of meta){
  const k=key4(m);
  const rule=rules[k];
  assert(typeof rule==="string" && rule.length>30,"Missing canonical 5RTools source "+k);
- assert(["one","wis","cha","con","pb2","superiority","level-plus-one","zealot-healing-dice","int","dex","phantom-trinkets"].includes(m[5]),"Unrecognized quantity "+k);
+ assert(["one","wis","cha","con","pb2","superiority","level-plus-one","zealot-healing-dice","int","int-zero","dex","phantom-trinkets"].includes(m[5]),"Unrecognized quantity "+k);
  assert(["short","short-one","long","long-floor-two"].includes(m[6]),"Unrecognized recovery "+k);
  const prev=metadataSource.get(k)||[];
  assert(!prev.some(x=>x[4]===m[4]),"Duplicate tracker stable ID "+k+" "+m[4]);
@@ -48,6 +48,7 @@ const verifiedResourceContracts=[
  ["戰士","奧術射手","奧術射擊",3,"au-archer-shot","int","short"],
  ["法師","咒法系","善意傳送",3,"au-conjurer-transpose","int","long"],
  ["法師","惑控系","催眠凝視",3,"au-enchanter-gaze","int","long"],
+ ["法師","惑控系","分裂惑控",6,"au-enchanter-split","int-zero","long"],
  ["法師","變化系","強化變化",6,"au-trans-boost","int","long"],
  ["法師","劍詠者","劍歌",3,"bladesong","int","long"],
  ["遊蕩者","三神後裔","嗜血渴望",3,"bloodthirst","int","long"],
