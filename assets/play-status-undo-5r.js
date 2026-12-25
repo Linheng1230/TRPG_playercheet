@@ -5,7 +5,7 @@
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const own = (obj,k) => Object.prototype.hasOwnProperty.call(obj||{},k);
   const fields = ["hp","hpMax","thp","hd","ds","insp","res","resMax","custom"];
-  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","bladesong2024","knowledgeForeknowledge2024","spellfireCrown2024","winterHaunt2024","genieNoble2024","turn"];
+  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","bladesong2024","knowledgeForeknowledge2024","spellfireCrown2024","winterHaunt2024","genieNoble2024","shadowBeast2024","turn"];
 
   function snapshot(state,includeInventory=false) {
     const play = state.play || {}, out = {};

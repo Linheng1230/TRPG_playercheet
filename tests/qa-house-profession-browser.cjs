@@ -254,7 +254,21 @@ assert.match(gmat("house.mat.thick-hide").monster,/鬣狗.*巨獾.*巨鼬/);
 assert.match(gmat("house.mat.giant-feather").monster,/鳥妖/);
 assert.match(gmat("house.mat.venom-gland").monster,/普通蜘蛛/);
 assert(gmat("house.mat.venom-gland").recipeIds.includes("house.recipe.venom-periapt"));
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":209,"equipment":118,"no-harvest":57,"unconfigured":136});
+const flumph=gmon("flumph|xmm");assert(flumph.candidates.some(x=>x.materialId==="house.mat.acid-residue"&&x.kind==="residue"&&/自願.*安全.*DM.*不保證/.test(x.note)),"Flumph voluntary safe acidic residue is a conditional source, never a fixed drop");
+assert.match(flumph.contextNote,/酸蝕.*臭液.*不是/);assert.equal(flumph.sourceStatus,"suggested");
+for(const id of ["awakened-shrub","frog","twig-blight","needle-blight","vine-blight","grimlock","darkmantle","piercer","gibbering-mouther","grick","grick-ancient","otyugh","intellect-devourer","mind-flayer","mind-flayer-arcanist","beholder","spectator","half-dragon","dragon-turtle","kraken","tarrasque"]){
+ const c=gmon(id+"|xmm");assert(c,id);assert.equal(c.sourceStatus,"unconfigured");assert.equal(c.candidates.length,0);assert.match(c.contextNote,/不是|不等於|無固定|尚無|不視為|未證實/);
+}
+assert.match(gmat("house.mat.acid-residue").monster,/呋嚕/);assert(gmat("house.mat.acid-residue").recipeIds.includes("house.recipe.acid-resistance-potion"));
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":210,"equipment":118,"no-harvest":57,"unconfigured":135});
+// Explicit source guidance is not an automatic drop, and equipment remains a separate status.
+const reviewedNoFixed=gm.creatures.filter(x=>x.sourceStatus==="unconfigured"&&x.sourceReviewed===true);
+assert.equal(reviewedNoFixed.length,135,"all remaining 135 creatures need explicit reviewed no-fixed-material guidance");
+assert(reviewedNoFixed.every(x=>x.candidates.length===0&&x.contextNote));
+assert.equal(gm.creatures.filter(x=>x.sourceStatus==="unconfigured"&&x.sourceReviewed!==true).length,0);
+assert.equal(gmon("larva|xmm").gearStatus,"pending","material review cannot invent official equipment verification");
+assert.match(gmon("raven|xmm").contextNote,/異能塑像.*自然渡鴉/);assert.match(gmon("mastiff|xmm").contextNote,/異能塑像.*自然獒犬/);
+
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -966,14 +980,14 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/不是|不等於|無固定|尚無|不視為/);
    assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
   }
-  for(const [q,id,mat,recipe] of [['Giant Badger','giant-badger','thick-hide','boots-false-tracks'],['Harpy','harpy','giant-feather','feather-fan'],['Spider','spider','venom-gland','venom-periapt']]){
+  for(const [q,id,mat,recipe] of [['Giant Badger','giant-badger','thick-hide','boots-false-tracks'],['Harpy','harpy','giant-feather','feather-fan'],['Spider','spider','venom-gland','venom-periapt'],['Flumph','flumph','acid-residue','acid-resistance-potion']]){
    await cat.locator('#hpcSearch5R').fill(q);
    const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
    assert.equal(await card.locator('[data-hpc-gm-material="house.mat.'+mat+'"]').count(),1);
    assert.match(await card.innerText(),/DM.*不保證/s);
    const rec=card.locator('[data-hpc-gm-recipe-ref="house.recipe.'+recipe+'"]');await rec.locator('summary').click();assert.match(await rec.innerText(),/成品效果（5R 原規則）/);
   }
-  for(const [q,id] of [['Giant Rat','giant-rat'],['Pteranodon','pteranodon'],['Stirge','stirge']]){
+  for(const [q,id] of [['Giant Rat','giant-rat'],['Pteranodon','pteranodon'],['Stirge','stirge'],['Gibbering Mouther','gibbering-mouther'],['Beholder','beholder'],['Tarrasque','tarrasque']]){
    await cat.locator('#hpcSearch5R').fill(q);const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/不是|不等於|無固定|尚無|不視為|未證實/);assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
   }
   await cat.locator('#hpcSearch5R').fill('Night Hag');
@@ -1053,6 +1067,15 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gmFire.innerText(),/元素火核/);assert.match(await gmFire.innerText(),/爆裂頭環/);const circlet=gmFire.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]');await circlet.locator("summary").click();assert.match(await circlet.innerText(),/灼熱射線/);
   await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
   assert.match(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').innerText(),/裝備|戰利品/);
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-monster-status]').selectOption('reviewed-no-fixed');
+  assert.match(await gm.locator('[role="status"]').innerText(),/符合 135 項/);
+  assert.match(await gm.locator('[data-hpc-gm-source-review-summary]').innerText(),/已核對但無固定素材 135.*素材待核 0/);
+  await cat.locator('#hpcSearch5R').fill('Raven');
+  const reviewedRaven=gm.locator('[data-hpc-gm-monster="raven|xmm"]');assert.match(await reviewedRaven.innerText(),/已核對，無固定素材/);assert.match(await reviewedRaven.locator('[data-hpc-gm-context]').innerText(),/異能塑像.*自然渡鴉/);
+  await cat.locator('#hpcSearch5R').fill('Larva');const reviewedLarva=gm.locator('[data-hpc-gm-monster="larva|xmm"]');assert.match(await reviewedLarva.innerText(),/已核對，無固定素材/);assert.equal(await reviewedLarva.locator('[data-hpc-gm-gear-source]').count(),0);
+  await cat.locator('#hpcSearch5R').fill('');await gm.locator('[data-hpc-gm-monster-status]').selectOption('unconfigured');assert.match(await gm.locator('[role="status"]').innerText(),/符合 0 項/);
+  await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
   await gm.locator('[data-hpc-gm-monster-status]').selectOption('equipment');
   assert.equal(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').count(),1);
   await gm.locator('[data-hpc-gm-monster-status]').selectOption('suggested');

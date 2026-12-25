@@ -96,8 +96,9 @@ function sourceCasting(s){
  const list=playStatusSpellcasting();
  return list.length===1?list[0]:null;
 }
-function summonStats(x,s,spell){
- const r=validSummonChoice(x,spell,summonRecord(s,x,spell));
+function summonStats(x,s,spell){return summonStatsForChoice(x,s,spell,summonRecord(s,x,spell));}
+function summonStatsForChoice(x,s,spell,choice){
+ const r=validSummonChoice(x,spell,choice);
  if(!r)return null;
  const {form,slot}=r,id=x.id;
  const acText=String(x.ac||""),hpText=String(x.hpSpecial||"");
@@ -357,9 +358,9 @@ function primalCompanionCard5R(x,s){
  ${blockRows("原始特性",z.traitsZh)}${unlocked}
  <details class="ci-rules"><summary>原始資料來源：2024 玩家手冊｜${ESC(label(x))}（XPHB ${ESC(x.page)} 頁）</summary><div class="ci-rule"><b>護甲</b><p>${ESC(z.acZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>生命值</b><p>${ESC(z.hpZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>野獸打擊</b><p>${ESC(z.actionsZh?.[0]?.t||"尚無繁中規則資料，請查閱原始來源。")}</p></div></details></div>`;
 }
-function stat(x,s,spell=""){
+function stat(x,s,spell="",choice=null){
  if(companionEligible(s,x))return primalCompanionCard5R(x,s);
- const m=spell?summonStats(x,s,spell):null;
+ const m=spell?(choice?summonStatsForChoice(x,s,spell,choice):summonStats(x,s,spell)):null;
  const z=zh(x),speeds=Object.entries(m?.speed||x.speed||{}).map(([k,val])=>(SPEED[k]||k)+" "+val+" 呎").join("、");
  let ac=m?.ac??(z.acZh||x.ac||"—"),hp=m?.hp??(z.hpZh||x.hpSpecial||x.hp||"—");
  if(x.summonedByClass&&s.ruleset==="2024"&&s.cls?.n==="遊俠"&&typeof finalScore==="function"){
@@ -370,7 +371,7 @@ function stat(x,s,spell=""){
  }
  const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(spell&&summonProfile(x,spell)&&!m?"依形態與環階（尚未設定）":speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr??"—")+'</b></span><span>被動察覺 <b>'+ESC(x.passive??"—")+'</b></span></div>';
  const abilities='<div class="ci-abilities">'+Object.entries(TYPES).map(([k,title])=>'<span>'+title+' <b>'+ESC(x[k]??"—")+'</b></span>').join("")+'</div>';
- return (spell?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
+ return (spell&&!choice?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
 }
 // The known-form card is a preview, never a second character HP pool.
 function wildShapeReference(x,s){
@@ -456,5 +457,5 @@ st.textContent+=".ci-summon-config{display:flex;flex-wrap:wrap;align-items:end;g
 st.textContent+=".ci-spell-compendium{display:block;width:100%;margin:8px 0;font-weight:700}";
 st.textContent+=".ci-summon-dice{display:flex;flex-wrap:wrap;gap:8px}.ci-summon-dice button{min-height:42px}";
 document.head.appendChild(st);
-window.CreatureImport5R={wildShapeReference,primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellMaterialHTML,spellCompendiumHTML,summonProfile,summonStats,configureSummon};
+window.CreatureImport5R={wildShapeReference,primalCompanionStats5R,normalize,buttons,quickAction,stat,render,add,remove,wildLimit,wildEligible,companionEligible,summonSpellNames,selectedCompanion,materialHTML,materialForCreature,spellMaterialHTML,spellCompendiumHTML,summonProfile,summonStats,summonStatsForChoice,configureSummon};
 })();
