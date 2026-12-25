@@ -332,7 +332,40 @@ for(const [id,en,terrain,source] of realmsRegionalExtension){
  assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,source);assert(l.name&&l.name!==en);
 }
 assert.equal(new Set(locations.map(l=>l.id)).size,locations.length);
-assert.equal(locations.length,132);
+const thayGeographySource="https://www.dndbeyond.com/posts/2225-welcome-to-thay-a-travelers-guide-to-the-red";
+const thayWaypoints=[
+ ["place-thay","Thay",["desert","farm","mountain","settlement"]],
+ ["place-lower-thay","Lower Thay",["farm"]],
+ ["place-thayan-plateau","Thayan Plateau",["grass","settlement"]],
+ ["place-thaymount","Thaymount",["mountain"]],
+ ["place-alaor","The Alaor",["coast","settlement"]],
+ ["place-ala-city","Ala City",["coast","settlement"]],
+ ["place-alaor-major","Alaor Major",["coast"]],
+ ["place-delhumide","Delhumide",["farm","ruin"]],
+ ["place-eltabbar","Eltabbar",["settlement"]],
+ ["place-gauros","Gauros",["mountain"]],
+ ["place-fort-gar","Fort Gar",["settlement"]],
+ ["place-lapendrar","Lapendrar",["farm","settlement"]],
+ ["place-escalant","Escalant",["settlement"]],
+ ["place-amruthar","Amruthar",["settlement"]],
+ ["place-priador","Priador",["settlement"]],
+ ["place-bezantur","Bezantur",["settlement"]],
+ ["place-pyarados","Pyarados",["mountain","cave","settlement"]],
+ ["place-sunrise-mountains","Sunrise Mountains",["mountain","cave"]],
+ ["place-surthay","Surthay",["swamp"]],
+ ["place-surmarsh","Surmarsh",["swamp"]],
+ ["place-szul","Szul",["settlement"]],
+ ["place-thay-citadel","The Citadel",["settlement","mountain"]],
+ ["place-thazalhar","Thazalhar",["settlement"]],
+ ["place-thazalhar-station","Thazalhar Station",["settlement"]],
+ ["place-tyraturos","Tyraturos",["settlement"]],
+ ["place-high-road-thay","High Road",["settlement"]]
+];
+for(const [id,en,terrain] of thayWaypoints){
+ const l=locations.find(x=>x.id===id);assert(l,"Missing Thay waypoint "+en);
+ assert.equal(l.english,en);assert.deepEqual(l.terrainIds,terrain);assert.equal(l.geographySource,thayGeographySource);assert(l.name&&l.name!==en);
+}
+assert.equal(locations.length,158);
 for(const l of locations){assert(l.terrainIds.length>0&&l.materialIds.length>0);assert.deepEqual([...new Set(l.materialIds)].sort(),[...new Set(l.terrainIds.flatMap(id=>gm.regionGroups.find(g=>g.id===id).materialIds))].sort());assert(l.materialIds.every(id=>gmat(id).mode==="trial"));}
 assert(locations.find(l=>l.id==="place-misty-forest").materialIds.includes("house.mat.moonmoss"));
 assert(locations.find(l=>l.id==="place-sword-coast").materialIds.includes("house.mat.saltcrystal"));
@@ -717,6 +750,16 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Bremen.*城鎮.*寒冷.*房規/);
   assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),'https://www.dndbeyond.com/sources/dnd/idrotf');
   assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-bremen').materialIds.length+' 項');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-sunrise-mountains');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Sunrise Mountains.*礦區.*洞穴.*房規/);
+  assert.equal(await gm.locator('[data-hpc-gm-geography-source]').getAttribute('href'),thayGeographySource);
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-sunrise-mountains').materialIds.length+' 項');
+  await cat.locator('#hpcSearch5R').fill('鐵礦');
+  assert(await gm.locator('[data-hpc-gm-material="house.mat.iron-ore"]').count());
+  await cat.locator('#hpcSearch5R').fill('');
+  await gm.locator('[data-hpc-gm-region]').selectOption('place-surmarsh');
+  assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/Surmarsh.*沼澤.*房規/);
+  assert.equal(await gm.getByRole('status').innerText(),'符合 '+locations.find(l=>l.id==='place-surmarsh').materialIds.length+' 項');
   await gm.locator('[data-hpc-gm-region]').selectOption('place-misty-forest');
   assert.match(await gm.locator('[data-hpc-gm-location-note]').innerText(),/迷霧森林.*森林.*房規/);
   await cat.locator('#hpcSearch5R').fill('月光苔');

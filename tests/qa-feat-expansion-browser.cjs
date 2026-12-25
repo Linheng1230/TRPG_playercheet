@@ -57,7 +57,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 92); // 擴充 92（含 WoW 5，百科列）
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
-    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 4);
+    assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 1);
     assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);
     assert.equal(ref.coldSemantic, 'cold');
@@ -149,7 +149,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     for (const reasons of pendingSkillGuard.have.guards) assert.equal(reasons.filter(r=>r.includes('尚未具有')).length,0);
     assert.match(pendingSkillGuard.lack.guards[0].join('；'),/歷史熟練/);
     assert.match(pendingSkillGuard.lack.guards[1].join('；'),/巧手熟練/);
-    assert.ok(pendingSkillGuard.have.guards[0].some(r=>r.includes('暫停選取')),'Archaeomancer remains held');
+    assert.equal(pendingSkillGuard.have.guards[0].filter(r=>r.includes('暫停選取')).length,0,'Archaeomancer source and runtime are verified');
     assert.equal(pendingSkillGuard.have.guards[1].filter(r=>r.includes('暫停選取')).length,0,'Hat Trick release is gated by verified transaction tests');
 
     // 恩惠槽：溝通恩惠 ASI + 語言；狂嵐需施法（法師可、戰士不可）
@@ -360,7 +360,7 @@ assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow
     }
     // Hat Trick: paid adventuring gear must use the original inventory + turn + feat counter,
     // not a merchant sale. All sample state is this isolated test character.
-    page.on('dialog',dialog=>dialog.accept());
+    let acceptDialogs=true; page.on('dialog',dialog=>acceptDialogs?dialog.accept():dialog.dismiss());
     const hat=await page.evaluate(()=>{
       resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
       S.level=9;S.classLevels={'戰士':9};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');
@@ -431,6 +431,161 @@ assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow
     const afterRemove=await stateHat();assert.equal(afterRemove.gold,beforeRemove.gold);assert.equal(afterRemove.qty,1);assert.equal(afterRemove.used,0);
     assert.equal(await page.evaluate(()=>{S.skills=new Set(['運動']);renderPlayStatusTab();return !!document.querySelector('[data-ps-hat-gear]')||playStatusFeatResources().some(r=>r.hatTrick);}),false,'missing native proficiency blocks ability and resource');
     assert.equal(await page.evaluate(()=>{S.skills.add('巧手');S.houseP0=null;renderPlayStatusTab();return !!document.querySelector('[data-ps-hat-gear]');}),false,'official mode cannot use Doki ability');
+
+    // Master of Disguise: actual source-specific resource and the original material stock
+    // must commit together, even for a noncaster; no generic ordinary cast path.
+    const dg=await page.evaluate(()=>{
+      resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
+      S.level=4;S.classLevels={'戰士':4};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');
+      S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+      S.base={str:15,dex:14,con:14,int:10,wis:12,cha:13};S.skills=new Set(['運動','巧手']);
+      S.method='array';S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}};
+      S.asi={4:{t:'feat',feat:'偽裝大師'}};S.featConfirmed={};S.gear.materials={};S.gear.materialLog=[];
+      S.play={hp:12,hpMax:null,thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};syncRulesetUI();
+      const draft=!!masterDisguiseResource5R();confirmFeatSelection('戰士',4);const confirmed=featIsConfirmed('戰士',4);
+      go(11);renderPlayStatusTab();const r=masterDisguiseResource5R(),spell=masterDisguiseSpell5R(),req=window.SpellMaterial5R.requirement(spell);
+      return {draft,confirmed,key:r?.k,max:r?.max,rest:r?.rest,spellId:spell?.identifier,req,tool:proficiencySummary14().tools,toolName:displayName5R('tools','易容工具'),expertise:playStatusSelectedFeats().find(f=>f.name==='偽裝大師')?.choices,receipt:S.asi[4].featDisguiseExpertise,normal:grantedSpells2024().some(s=>s.n===spell.n),tip:spellTipHTML(spell.n)};
+    });
+    assert.equal(dg.draft,false);assert.equal(dg.confirmed,true);assert.equal(dg.max,1);assert.equal(dg.rest,'long');assert.equal(dg.spellId,'nondetection');
+    assert.equal(dg.req.key,'mat:鑽石粉末');assert.equal(dg.req.costCp,2500);assert.equal(dg.req.consumed,true);
+    assert(dg.tool.split('、').includes(dg.toolName));assert.match(dg.expertise,/易容工具熟練：\+2/);assert.equal(dg.receipt,false);assert.equal(dg.normal,false,'feat-only cast must not grant normal prepared spell');
+    assert.match(dg.tip,/data-master-disguise-hint/);assert.match(dg.tip,/僅對自己.*持續1小時/);
+    const dbtn=page.locator('[data-ps-action="disguise-cast"]'),dconfirm=page.locator('[data-ps-disguise-confirm]');
+    assert.equal(await dbtn.count(),1);assert.equal(await dbtn.isEnabled(),false);assert.equal(await page.locator('[data-material-cast="nondetection"]').count(),0);
+    const ds=()=>page.evaluate(key=>({stock:S.gear.materials,log:S.gear.materialLog,used:S.play.res[key]||0,action:!!S.play.turn.action,slots:S.slotsUsed}),dg.key);
+    const empty=await ds();await dconfirm.check();await dbtn.evaluate(b=>{b.disabled=false;b.click()});
+    assert.deepEqual(await ds(),empty,'tampered DOM cannot cast without material');
+    await page.evaluate(()=>{window.SpellMaterial5R.addMaterial(S.gear,'mat:鑽石粉末',2500,2);renderPlayStatusTab()});
+    const stocked=await ds();await dbtn.click();assert.deepEqual(await ds(),stocked,'unchecked source-specific action cannot commit');
+    await dconfirm.check();acceptDialogs=false;await dbtn.click();acceptDialogs=true;assert.deepEqual(await ds(),stocked,'cancel preserves item/use/action');
+    await dconfirm.check();await page.evaluate(()=>{window.__disguiseSave=saveCurrent;saveCurrent=()=>false;});
+    await dbtn.click();assert.deepEqual(await ds(),stocked,'save failure restores material, resource and action');
+    await page.evaluate(()=>{saveCurrent=window.__disguiseSave;delete window.__disguiseSave});
+    await dconfirm.check();await dbtn.click();const casted=await ds();
+    assert.equal(casted.stock['mat:鑽石粉末']['2500'],1);assert.equal(casted.used,1);assert.equal(casted.action,true);assert.deepEqual(casted.slots,stocked.slots);
+    assert.equal(casted.log.length,stocked.log.length+1);assert.equal(casted.log.at(-1).spellId,'nondetection');assert.equal(await dbtn.isEnabled(),false);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await ds(),stocked,'undo restores material, log, action and feat resource');
+    await dconfirm.check();await dbtn.click();const savedDisguise=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
+    assert.equal(await page.evaluate(o=>{const r=deserialize(o);go(11);renderPlayStatusTab();return r.ok;},savedDisguise),true);
+    const readDisguise=await ds();assert.equal(readDisguise.stock['mat:鑽石粉末']['2500'],1);assert.equal(readDisguise.used,1);
+    await page.locator('[data-ps-action="turn-reset"]').click();assert.equal(await dbtn.isEnabled(),false);
+    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();await page.locator('#psRestDialog [data-rest-submit]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await ds()).used,1);
+    await page.locator('#playStatusBody [data-ps-action="rest-long"]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await ds()).used,0);assert.equal((await ds()).stock['mat:鑽石粉末']['2500'],1);
+    assert.equal(await page.evaluate(()=>{S.houseP0=null;renderPlayStatusTab();return !!masterDisguiseResource5R()||!!document.querySelector('[data-ps-action="disguise-cast"]')}),false);
+    const preTrained=await page.evaluate(()=>{
+      S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}};
+      S.bg=BACKGROUNDS_2024.find(b=>b.n==='豎琴手');S.asi={4:{t:'feat',feat:'偽裝大師'}};S.featConfirmed={};syncRulesetUI();
+      confirmFeatSelection('戰士',4);
+      return {receipt:S.asi[4].featDisguiseExpertise,choices:playStatusSelectedFeats().find(x=>x.name==='偽裝大師')?.choices};
+    });assert.equal(preTrained.receipt,true);assert.match(preTrained.choices,/專精.*熟練加值 ×2（\+4/);
+    console.log('PASS Master of Disguise: tool, special cast, material, save failure, Undo, rest, reload and mode isolation');
+
+    // Minstrel: actual existing proficiency choice, physical spell focus, and the
+    // original concentration/action/Undo state (no independent concentration engine).
+    const mn=await page.evaluate(()=>{
+      resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
+      S.level=4;S.classLevels={'戰士':4};S.bg=BACKGROUNDS.find(b=>b.n==='士兵');
+      S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+      S.base={str:15,dex:14,con:14,int:10,wis:12,cha:13};S.skills=new Set(['運動','巧手']);
+      S.method='array';S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}};
+      S.asi={4:{t:'feat',feat:'吟遊樂師'}};S.featConfirmed={};S.gear.items='';S.gear.purchases={};S.gear.materials={};S.gear.materialLog=[];
+      S.play={hp:12,hpMax:null,thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};syncRulesetUI();
+      const f=expansionFeatOf('吟遊樂師'),missing=featEligibility2024(f,4);
+      S.bgChoice2024={tool:'長笛'};const tampered=featEligibility2024(f,4);S.bg=BACKGROUNDS_2024.find(b=>b.n==='藝人');const eligible=featEligibility2024(f,4),opts=minstrelInstruments5R();
+      S.asi[4].featTools=['提琴'];confirmFeatSelection('戰士',4);const wrong=featIsConfirmed('戰士',4);
+      S.asi[4].featTools=[];go(5);renderLevel();return {missing,tampered,eligible,opts,wrong};
+    });
+    assert.match(mn.missing,/樂器熟練/);assert.match(mn.tampered,/樂器熟練/);assert.equal(mn.eligible,'');assert.deepEqual(mn.opts,['長笛']);assert.equal(mn.wrong,false);
+    const toolPick=page.locator('[data-featpick="featTools"][data-value="長笛"]');assert.equal(await toolPick.count(),1);
+    assert.equal(await page.locator('[data-featpick="featTools"][data-value="提琴"]').count(),0);
+    await toolPick.click();
+    await page.locator('[data-confirm-feat="4"]').click();
+    const trained=await page.evaluate(()=>{const f=playStatusSelectedFeats().find(x=>x.name==='吟遊樂師');return {confirmed:featIsConfirmed('戰士',4),tools:S.asi[4].featTools,extra:f?.choices}});
+    assert.equal(trained.confirmed,true);assert.deepEqual(trained.tools,['長笛']);assert.match(trained.extra,/長笛.*熟練加值 ×2（\+4/);
+    const foci=await page.evaluate(()=>{
+      const api=window.SpellMaterial5R,light=SPELLS.find(s=>s.identifier==='light'),nondetection=SPELLS.find(s=>s.identifier==='nondetection');
+      const row=s=>({...s,comp:SPELL_META[s.n]?.comp||''});
+      S.gear.purchases={'t:提琴':1};const wrong=api.check(S,row(light));S.gear.purchases={'t:長笛':1};const right=api.check(S,row(light)),priced=api.check(S,row(nondetection));
+      return {wrong,right,priced};
+    });
+    assert.equal(foci.wrong.ok,false);assert.equal(foci.right.ok,true);assert.match(foci.right.heldText,/長笛.*吟遊樂師/);assert.equal(foci.priced.ok,false);
+    await page.evaluate(()=>{go(11);renderPlayStatusTab();DND5RSessionEffects.start(S.play,'祝福術');renderPlayStatusTab()});
+    await page.locator('#psSelectedFeats > summary').click();
+    const choose=page.locator('[data-ps-minstrel-instrument]'),conjure=page.locator('[data-ps-action="minstrel-conjure"]');
+    const ms=()=>page.evaluate(()=>({concentration:S.play.concentration2024,checks:S.play.concentrationChecks2024,action:!!S.play.turn.action,slots:S.slotsUsed}));
+    const original=await ms();await conjure.click();assert.deepEqual(await ms(),original);
+    await choose.selectOption('長笛');acceptDialogs=false;await conjure.click();acceptDialogs=true;assert.deepEqual(await ms(),original,'cancel preserves old concentration');
+    await choose.selectOption('長笛');await conjure.click();
+    const summoned=await ms();assert.match(summoned.concentration,/幽體樂器.*長笛.*1小時/);assert.equal(summoned.action,true);assert.deepEqual(summoned.slots,original.slots);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await ms(),original,'Undo restores previous concentration and action');
+    await page.locator('#psSelectedFeats > summary').click();await choose.selectOption('長笛');await conjure.click();
+    const savedMn=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));assert.equal(await page.evaluate(o=>{const r=deserialize(o);go(11);renderPlayStatusTab();return r.ok},savedMn),true);
+    assert.match((await ms()).concentration,/幽體樂器/);
+    await page.evaluate(()=>{DND5RSessionEffects.damage(S.play,14);DND5RSessionEffects.resolve(S.play,false);renderPlayStatusTab()});
+    assert.equal((await ms()).concentration,'','failed concentration check dismisses the instrument');
+    await page.evaluate(()=>{S.play.turn.action=false;renderPlayStatusTab()});
+    await page.locator('#psSelectedFeats > summary').click();await choose.selectOption('長笛');await conjure.click();
+    const end=page.locator('[data-ps-action="minstrel-end"]');await page.locator('#psSelectedFeats > summary').click();await end.click();
+    assert.equal((await ms()).concentration,'');assert.equal((await ms()).action,true,'ending concentration does not refund action');
+    const isolation=await page.evaluate(()=>{const sp=SPELLS.find(s=>s.identifier==='light'),spell={...sp,comp:SPELL_META[sp.n].comp};S.houseP0=null;renderPlayStatusTab();return {focus:window.SpellMaterial5R.check(S,spell).ok,control:!!document.querySelector('[data-ps-action="minstrel-conjure"]')}});
+    assert.deepEqual(isolation,{focus:false,control:false});
+    console.log('PASS Minstrel: real instrument choice, expertise, restricted material substitute, concentration/action/undo/reload and mode');
+
+    // Archaeomancer's exact reviewed 5R adaptation: +1 Investigation even without
+    // proficiency, normal 100 GP reusable pearl, INT, once per long rest or a real slot.
+    const ar=await page.evaluate(()=>{
+      resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
+      S.level=4;S.classLevels={'戰士':4};S.bg=BACKGROUNDS_2024.find(b=>b.n==='士兵');
+      S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+      S.base={str:15,dex:14,con:14,int:12,wis:12,cha:13};S.skills=new Set(['運動']);S.method='array';
+      S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{},lifeSelections:{}};
+      S.asi={4:{t:'feat',feat:'考古秘法師'}};S.featConfirmed={};S.gear.materials={};S.gear.materialLog=[];S.slotsUsed={};
+      S.play={hp:12,hpMax:null,thp:0,hd:4,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};syncRulesetUI();
+      const f=expansionFeatOf('考古秘法師'),missing=featEligibility2024(f,4);S.skills.add('歷史');const eligible=featEligibility2024(f,4);
+      const sk=SKILLS.find(s=>s.n==='調查'),other=SKILLS.find(s=>s.n==='奧秘'),pre=skillCheckDetails(sk),otherPre=skillCheckTotal(other);
+      const noDraft=!archaeomancerResource5R()&&!featGrantedSpells().some(x=>x.n==='鑑定術');confirmFeatSelection('戰士',4);
+      const post=skillCheckDetails(sk),otherPost=skillCheckTotal(other),grant=featGrantedSpells().find(x=>x.n==='鑑定術');
+      go(11);renderPlayStatusTab();const r=archaeomancerResource5R(),spell=archaeomancerSpell5R(),req=window.SpellMaterial5R.requirement(spell);
+      return {missing,eligible,pre,post,otherPre,otherPost,noDraft,grant,key:r?.k,req,tip:spellTipHTML(spell.n)};
+    });
+    assert.match(ar.missing,/歷史熟練/);assert.equal(ar.eligible,'');assert(ar.noDraft);
+    assert.equal(ar.post.total,ar.pre.total+1);assert(ar.post.parts.some(x=>x.label==='考古秘法師'&&x.amount===1));assert.equal(ar.otherPost,ar.otherPre);
+    assert.match(ar.grant.note,/智力施法/);assert.equal(ar.req.costCp,10000);assert.equal(ar.req.consumed,false);assert.equal(ar.req.key,'mat:珍珠');
+    assert.match(ar.tip,/data-archaeomancer-hint/);
+    const abtn=page.locator('[data-ps-action="archaeomancer-cast"]'),amethod=page.locator('[data-ps-archaeo-method]'),aconfirm=page.locator('[data-ps-archaeo-confirm]');
+    assert.equal(await abtn.count(),1);assert.equal(await abtn.isEnabled(),false);assert.equal(await page.locator('[data-material-cast="identify"]').count(),0);
+    const as=()=>page.evaluate(key=>({stock:S.gear.materials,log:S.gear.materialLog,used:S.play.res[key]||0,slots:S.slotsUsed}),ar.key);
+    await page.evaluate(()=>{window.SpellMaterial5R.addMaterial(S.gear,'mat:珍珠',5000,1);renderPlayStatusTab()});
+    assert.equal(await abtn.isEnabled(),false,'legacy 50 GP pearl cannot satisfy reviewed 2024 requirement');
+    await page.evaluate(()=>{window.SpellMaterial5R.addMaterial(S.gear,'mat:珍珠',10000,1);renderPlayStatusTab()});
+    const stockedAr=await as();await amethod.selectOption('free');await abtn.click();assert.deepEqual(await as(),stockedAr);
+    await aconfirm.check();acceptDialogs=false;await abtn.click();acceptDialogs=true;assert.deepEqual(await as(),stockedAr);
+    await amethod.selectOption('free');await aconfirm.check();await abtn.click();const freeAr=await as();
+    assert.equal(freeAr.used,1);assert.deepEqual(freeAr.stock,stockedAr.stock);assert.deepEqual(freeAr.slots,stockedAr.slots);
+    assert.equal(freeAr.log.length,stockedAr.log.length+1);assert.equal(await abtn.isEnabled(),false);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await as(),stockedAr);
+    const slotsAr=await page.evaluate(()=>{
+      S.cls=CLASSES.find(c=>c.n==='法師');S.classConfirmed=true;S.classLevels={'法師':4};S.sub=0;S.subConfirmed=true;
+      S.asi={4:{t:'feat',feat:'考古秘法師'}};S.featConfirmed={};S.skills=new Set(['歷史','奧秘']);S.slotsUsed={};S.play.res={};confirmFeatSelection('法師',4);go(11);renderPlayStatusTab();
+      const r=archaeomancerResource5R(),slot=archaeomancerAvailableSlots5R()[0];return {key:r.k,slot:slot.key};
+    });
+    const paidState=()=>page.evaluate(key=>({stock:S.gear.materials,log:S.gear.materialLog,used:S.play.res[key]||0,slots:S.slotsUsed}),slotsAr.key);
+    const beforePaid=await paidState();await amethod.selectOption(slotsAr.slot);await aconfirm.check();await page.evaluate(()=>{window.__archSave=saveCurrent;saveCurrent=()=>false});await abtn.click();assert.deepEqual(await paidState(),beforePaid);
+    await page.evaluate(()=>{saveCurrent=window.__archSave;delete window.__archSave});
+    await amethod.selectOption(slotsAr.slot);await aconfirm.check();await abtn.click();const paid=await paidState();
+    assert.equal(paid.slots[slotsAr.slot],1);assert.equal(paid.used,0);assert.deepEqual(paid.stock,beforePaid.stock);assert.equal(paid.log.length,beforePaid.log.length+1);
+    await amethod.selectOption('free');await aconfirm.check();await abtn.click();const both=await paidState();
+    assert.equal(both.used,1);assert.deepEqual(both.slots,paid.slots);
+    const savedAr=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));assert.equal(await page.evaluate(o=>{const r=deserialize(o);go(11);renderPlayStatusTab();return r.ok},savedAr),true);assert.deepEqual(await paidState(),both);
+    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();await page.locator('#psRestDialog [data-rest-submit]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await paidState()).used,1);
+    await page.locator('#playStatusBody [data-ps-action="rest-long"]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.equal((await paidState()).used,0);assert.deepEqual((await paidState()).stock,both.stock);
+    const outside=await page.evaluate(()=>{S.houseP0=null;const b=skillCheckDetails(SKILLS.find(s=>s.n==='調查'));return {grant:featGrantedSpells().some(s=>s.src.includes('考古秘法師')),resource:!!archaeomancerResource5R(),bonus:b.parts.some(x=>x.label==='考古秘法師')}});
+    assert.deepEqual(outside,{grant:false,resource:false,bonus:false});
+    console.log('PASS Archaeomancer: skill bonus, INT grant, unchanged pearl, free/slot transaction, rollback, Undo, rest and mode');
 
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
     console.log('OK feat-expansion browser: 圖鑑92含WoW擴充5/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');

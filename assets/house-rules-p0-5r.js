@@ -1365,6 +1365,7 @@ const GM_TROLLCLAWS_GEOGRAPHY="https://www.dndbeyond.com/posts/532-encounter-of-
 const GM_NORTH_SETTLEMENTS="https://www.dndbeyond.com/posts/783-heroic-chronicle-sword-coast-and-the-north";
 const GM_NORTH_TRADE="https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated";
 const GM_ICEFROST_INDEX="https://www.dndbeyond.com/sources/dnd/idrotf";
+const GM_THAY_GEOGRAPHY="https://www.dndbeyond.com/posts/2225-welcome-to-thay-a-travelers-guide-to-the-red";
 const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
  ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
@@ -1507,7 +1508,35 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  ["place-moray","莫雷島","Moray",["coast","wild"],GM_REALMS_GAZETTEER],
  ["place-maelstrom","巨漩渦","Maelstrom",["coast"],GM_REALMS_GAZETTEER],
  ["place-gwynneth","格溫尼斯島","Gwynneth",["coast"],GM_REALMS_GAZETTEER],
- ["place-omans-isle","奧曼島","Oman's Isle",["coast"],GM_REALMS_GAZETTEER]
+ ["place-omans-isle","奧曼島","Oman's Isle",["coast"],GM_REALMS_GAZETTEER],
+ // Thay geographic names from the official public 2026 overview.
+ // Chinese labels and terrain-to-material mappings are editorial house suggestions, not official loot.
+ ["place-thay","塞爾","Thay",["desert","farm","mountain","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-lower-thay","下塞爾","Lower Thay",["farm"],GM_THAY_GEOGRAPHY],
+ ["place-thayan-plateau","塞爾高原","Thayan Plateau",["grass","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-thaymount","塞爾山","Thaymount",["mountain"],GM_THAY_GEOGRAPHY],
+ ["place-alaor","阿拉奧群島","The Alaor",["coast","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-ala-city","阿拉城","Ala City",["coast","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-alaor-major","大阿拉奧島","Alaor Major",["coast"],GM_THAY_GEOGRAPHY],
+ ["place-delhumide","德爾胡米德","Delhumide",["farm","ruin"],GM_THAY_GEOGRAPHY],
+ ["place-eltabbar","艾爾塔巴","Eltabbar",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-gauros","高羅斯","Gauros",["mountain"],GM_THAY_GEOGRAPHY],
+ ["place-fort-gar","加爾堡","Fort Gar",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-lapendrar","拉彭德拉","Lapendrar",["farm","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-escalant","艾斯卡蘭特","Escalant",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-amruthar","阿姆魯薩爾","Amruthar",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-priador","普里亞多","Priador",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-bezantur","貝贊圖爾","Bezantur",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-pyarados","皮亞拉多斯","Pyarados",["mountain","cave","settlement"],GM_THAY_GEOGRAPHY],
+ ["place-sunrise-mountains","日出山脈","Sunrise Mountains",["mountain","cave"],GM_THAY_GEOGRAPHY],
+ ["place-surthay","蘇爾塞爾","Surthay",["swamp"],GM_THAY_GEOGRAPHY],
+ ["place-surmarsh","蘇爾沼澤","Surmarsh",["swamp"],GM_THAY_GEOGRAPHY],
+ ["place-szul","蘇爾","Szul",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-thay-citadel","塞爾山要塞","The Citadel",["settlement","mountain"],GM_THAY_GEOGRAPHY],
+ ["place-thazalhar","薩扎爾哈爾","Thazalhar",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-thazalhar-station","薩扎爾哈爾驛站","Thazalhar Station",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-tyraturos","泰拉圖羅斯","Tyraturos",["settlement"],GM_THAY_GEOGRAPHY],
+ ["place-high-road-thay","塞爾高路","High Road",["settlement"],GM_THAY_GEOGRAPHY]
 ]);
 // Exact XMM death/return traits: do not infer from type or revival alone.
 // Optional preparation actions, not a rule-mandated proficiency, DC, or fixed result.

@@ -46,7 +46,7 @@ const TRAIT_ZH={
  "climbing-speed":"具攀爬速度","swimming-speed":"具游泳速度","bipedal":"雙足生物",
  "size:small":"小型種族","can-cast:leomunds-tiny-hut":"能施展李歐蒙小屋"
 };
-const PROF_ZH={"martial-weapons":"軍用武器熟練","shield-training":"盾牌訓練","skill:deception":"欺瞞熟練","skill:history":"歷史熟練","skill:sleight-of-hand":"巧手熟練"};
+const PROF_ZH={"musical-instrument":"至少一種樂器熟練","martial-weapons":"軍用武器熟練","shield-training":"盾牌訓練","skill:deception":"欺瞞熟練","skill:history":"歷史熟練","skill:sleight-of-hand":"巧手熟練"};
 function modeAllowed(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat||ruleset!=="2024")return false;
  if(isHeld(feat)||feat.presumed)return false;

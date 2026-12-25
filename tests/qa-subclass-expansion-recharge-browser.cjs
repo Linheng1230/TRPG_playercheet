@@ -14,6 +14,51 @@ await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await nHP(),
 await p.locator('#psHPAmount').fill('1');await necroButton.click();assert.deepEqual(await nHP(),necroHP);
 await necroButton.evaluate(el=>el.dataset.psDamageType='火焰');await p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="火焰"]').click();assert.deepEqual(await nHP(),necroHP);
 
+// Grave Power: source-backed held-spellbook restriction, atomic native Arcane Recovery.
+await p.locator('[data-ps-action="rest-short"]').click();
+assert.equal(await p.locator('#psRestDialog [data-rest-confirm-condition]').count(),0);
+await p.locator('#psRestDialog [data-rest-close]').click();
+await setup('法師','死靈系',6);
+const graveInit=await p.evaluate(()=>{S.play.exhaustion2024=3;S.play.res.ar=0;S.slotsUsed={l1:2,l2:2,l3:1};if(!saveCurrent(true))throw Error('grave fixture');renderPlayStatusTab();return {ar:S.play.res.ar,ex:S.play.exhaustion2024,slots:{...S.slotsUsed}}});
+const graveState=()=>p.evaluate(()=>({ar:S.play.res.ar??0,ex:S.play.exhaustion2024??0,slots:{...S.slotsUsed}}));
+const openGrave=()=>p.locator('[data-ps-action="rest-short"]').click();
+const graveBox=p.locator('#psRestDialog [data-rest-confirm-condition]'),graveSelect=p.locator('#psShortRestChoice');
+await openGrave();assert.equal(await graveBox.count(),1,'confirmed Lv6 Necromancer needs held-spellbook confirmation in native short rest');
+assert.match(await p.locator('#psRestDialog').innerText(),/奧術恢復.*3.*持握.*法術書/s);
+assert.equal(await graveSelect.locator('option[value="l1:2,l2:1"]').count(),0,'cannot exceed the 3-level limit');
+assert.equal(await graveSelect.locator('option[value="l1:3"]').count(),0,'cannot restore more than spent');
+assert.equal(await graveSelect.locator('option[value="l1:1,l2:1"]').count(),1,'valid mixed recovery');
+await graveBox.check();await graveSelect.selectOption('l1:1,l2:1');await p.locator('#psRestDialog [data-rest-close]').click();assert.deepEqual(await graveState(),graveInit);
+await openGrave();await graveBox.check();await p.locator('#psRestDialog [data-rest-submit]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.deepEqual(await graveState(),graveInit,'short rest / holding book alone cannot reduce exhaustion');
+await openGrave();await graveSelect.selectOption('l1:1,l2:1');await p.locator('#psRestDialog [data-rest-submit]').click();await p.locator('#psRestDialog [data-rest-close]').click();
+assert.deepEqual(await graveState(),{ar:1,ex:3,slots:{l1:1,l2:1,l3:1}},'Arcane Recovery works normally without held book');
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await graveState(),graveInit);
+await openGrave();await graveBox.check();await graveSelect.selectOption('l1:1,l2:1');await p.locator('#psRestDialog [data-rest-submit]').click();
+assert.match(await p.locator('#psRestDialog').innerText(),/力竭：3 → 2 級/);
+await p.locator('#psRestDialog [data-rest-close]').click();assert.deepEqual(await graveState(),{ar:1,ex:2,slots:{l1:1,l2:1,l3:1}});
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.deepEqual(await graveState(),{ar:1,ex:2,slots:{l1:1,l2:1,l3:1}});
+await openGrave();assert.equal(await graveBox.count(),0,'no second Arcane Recovery before long rest');await p.locator('#psRestDialog [data-rest-close]').click();
+await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await graveState(),graveInit);
+await openGrave();await graveBox.check();await graveSelect.selectOption('l1:1,l2:1');
+await p.evaluate(()=>{clearTimeout(autoT);window.QA_graveSave=saveCurrent;saveCurrent=()=>false;});
+await p.locator('#psRestDialog [data-rest-submit]').click();assert.deepEqual(await graveState(),graveInit,'save failure restores all three values');
+await p.evaluate(()=>{saveCurrent=window.QA_graveSave;delete window.QA_graveSave;});
+await openGrave();await graveSelect.selectOption('l1:1,l2:1');await graveBox.check();
+await p.evaluate(()=>{S.slotsUsed.l1=1;renderPlayStatusTab()});
+await p.locator('#psRestDialog [data-rest-submit]').click();
+assert.deepEqual(await graveState(),{ar:0,ex:3,slots:{l1:1,l2:2,l3:1}},'stale dialog must not use a changed character');
+await p.locator('#psRestDialog [data-rest-close]').click();
+await setup('法師','死靈系',12);
+await p.evaluate(()=>{S.play.exhaustion2024=2;S.play.res.ar=0;S.slotsUsed={l1:1,l5:1,l6:1};if(!saveCurrent(true))throw Error('high-level fixture');renderPlayStatusTab()});
+await openGrave();assert.equal(await graveSelect.locator('option[value="l6:1"]').count(),0,'sixth-level slots are excluded even with a 6-level budget');assert.equal(await graveSelect.locator('option[value="l1:1,l5:1"]').count(),1);
+await graveSelect.selectOption('l1:1,l5:1');await graveBox.check();await p.locator('#psRestDialog [data-rest-submit]').click();await p.locator('#psRestDialog [data-rest-close]').click();
+assert.deepEqual(await graveState(),{ar:1,ex:1,slots:{l1:0,l5:0,l6:1}});
+await p.locator('[data-ps-action="rest-long"]').click();await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await graveState()).ar,0);assert.equal((await graveState()).ex,0);
+await setup('法師','死靈系',6);
+await p.evaluate(()=>{S.subConfirmed=false;S.play.exhaustion2024=3;S.slotsUsed.l1=1;renderPlayStatusTab()});await openGrave();assert.equal(await graveBox.count(),0,'unconfirmed subclass cannot grant recovery');await p.locator('#psRestDialog [data-rest-close]').click();
+await setup('法師','死靈系',3);
+console.log('PASS Grave Power: real short-rest choice, mixed-slot cap, held-book condition, no double use, save failure, stale, Undo, long rest and level isolation');
+
 // Existing familiar card, actual same-character save and play projection; no slot/free cast.
 await p.evaluate(()=>{go(7);renderFinal()});
 const familiar=p.locator('#warlockFamiliar');

@@ -15,10 +15,6 @@ assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
 assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
 // Exact reviewed options; three unresolved provider/event contracts remain hold.
-for(const en of ["Archaeomancer","Master of Disguise","Minstrel"]){
-  assert.equal(X.modeAllowed(byEn(en),{house:true}),false,en);
-  assert.match(X.modeBlockReason(byEn(en),{house:true}),/暫停/);
-}
 // Voice is an ordinary house-only feat. The speaking/singing circumstance is a DM check,
 // never an automatic waiver of verbal components or of leveled-spell somatic components.
 const euphonious=byEn("Euphonious Voice");
@@ -32,6 +28,34 @@ assert.equal(X.eligibility(euphonious,{house:true,level:4,score:()=>10}).ok,true
 assert.equal(euphonious.asiBonus,0);
 assert.match(euphonious.d,/至少低聲唱出.*戲法.*姿勢/);
 assert.match(euphonious.d,/洞悉.*GM.*暗骰/);
+const disguise=byEn("Master of Disguise");
+assert.equal(X.modeAllowed(disguise,{house:true}),true,"reviewed Master of Disguise should be selectable in house mode");
+assert.equal(X.modeAllowed(disguise,{house:false}),false);
+assert.equal(X.modeAllowed(disguise,{house:true,wow:true}),false);
+assert.equal(X.eligibility(disguise,{house:true,level:3,score:()=>16}).ok,false);
+assert.equal(X.eligibility(disguise,{house:true,level:4,score:()=>7}).ok,false);
+assert.equal(X.eligibility(disguise,{house:true,level:4,score:k=>k==="int"?8:7}).ok,true);
+assert.equal(disguise.asiBonus,0);
+assert.deepEqual(X.resourceCounters(disguise),[{part:"nondetection",label:"專長施展迴避偵測",max:1,rest:"long"}]);
+assert.match(disguise.d,/雙倍熟練/);assert.match(disguise.d,/25 金幣.*消耗/);
+const minstrel=byEn("Minstrel");
+assert.equal(X.modeAllowed(minstrel,{house:true}),true,"reviewed Minstrel should be selectable in house mode");
+assert.equal(X.modeAllowed(minstrel,{house:false}),false);
+assert.equal(X.modeAllowed(minstrel,{house:true,wow:true}),false);
+assert.equal(X.eligibility(minstrel,{house:true,level:4,proficiencies:new Set()}).ok,false);
+assert.equal(X.eligibility(minstrel,{house:true,level:4,proficiencies:new Set(["musical-instrument"])}).ok,true);
+assert.equal(minstrel.asiBonus,0);
+assert.match(minstrel.d,/已熟練.*專精/);
+assert.match(minstrel.d,/1\s*小時.*專注/);
+const archaeomancer=byEn("Archaeomancer");
+assert.equal(X.modeAllowed(archaeomancer,{house:true}),true,"reviewed Archaeomancer should be selectable in house mode");
+assert.equal(X.modeAllowed(archaeomancer,{house:false}),false);
+assert.equal(X.modeAllowed(archaeomancer,{house:true,wow:true}),false);
+assert.equal(X.eligibility(archaeomancer,{house:true,level:4,proficiencies:new Set()}).ok,false);
+assert.equal(X.eligibility(archaeomancer,{house:true,level:4,proficiencies:new Set(["skill:history"])}).ok,true);
+assert.equal(archaeomancer.asiBonus,0);
+assert.deepEqual(X.resourceCounters(archaeomancer),[{part:"identify",label:"專長施展鑑定術",max:1,rest:"long"}]);
+assert.match(archaeomancer.d,/調查檢定.*\+1/);assert.match(archaeomancer.d,/智力.*100 金幣.*不消耗/);
 for(const en of ["Immovable","Mounted Defense","Fishy Mutation","Graceful"]){
   assert.equal(X.modeAllowed(byEn(en),{house:true}),true,en);
   assert.equal(X.modeAllowed(byEn(en),{house:false}),false,en);

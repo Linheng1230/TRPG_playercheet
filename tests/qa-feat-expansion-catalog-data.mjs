@@ -147,7 +147,7 @@ assert.match(artisan.d,/攻擊物件時額外造成等於等級一半（向上�
 
 // Restored reviewed identities; unverified runtime/source details remain blocked.
 assert.deepEqual(feats.filter(f=>f.hold).map(f=>f.en).sort(), [
-  "Leomund's Renovation","Archaeomancer","Master of Disguise","Minstrel"
+  "Leomund's Renovation"
 ].sort());
 assert.deepEqual(feats.filter(f=>f.presumed).map(f=>f.en).sort(),[]);
 assert.deepEqual(feats.find(f=>f.en==="Immovable").ab,["str","con"]);
