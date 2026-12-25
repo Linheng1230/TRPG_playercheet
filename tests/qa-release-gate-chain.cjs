@@ -33,6 +33,7 @@ const GROUPS = {
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
     "qa-craft-mass-catalog.cjs", // DND-CRAFT：製作配方大量目錄
+    "qa-wow-profession-craft-paths.cjs", // WOW-CRAFT：九大生產專業路徑 180 項（2026-12-25）
     "qa-srd-plus-one-weapons.cjs",
     "qa-srd-plus23-weapons.cjs",
     "qa-srd-plus-one-armors.cjs",

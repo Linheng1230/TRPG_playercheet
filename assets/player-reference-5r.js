@@ -70,8 +70,9 @@ function prFilterButtons(group,label,choices,current){
 // Shared read-only rules body: shop popover and encyclopedia use the same
 // localized source, source page and official quote (never mutate inventory).
 function prMagicItemRulesHTML(x){
- var z=prItemZh(x),price=window.ShopMarket5R?.quote(x);
+ var z=prItemZh(x),price=window.ShopMarket5R?.quote(x),wowPath=window.HouseRulesP0?.wowProfessionPathText?.(x.id)||"";
  return '<div class="pr-kv">參考價：'+prEsc(price?.label||"DM 核價")+'（'+prEsc(price?.reason||"由 DM 核價")+'）</div><div class="pr-kv">來源：'+(x.source==="SRD52"?"5R 官方 SRD 5.2.1":"2024 地下城主指南")+(x.page?'，第 '+x.page+' 頁':'')+'</div>'+
+ (wowPath?'<div class="pr-kv" data-wow-craft-path>'+prEsc(wowPath)+'</div>':'')+
  (z.attunementTextZh?'<div class="pr-kv">同調：'+prEsc(z.attunementTextZh)+'</div>':'')+
  (z.sectionsZh?.length?prSectionsZh(z.sectionsZh):'<div class="pr-rule">尚無完整繁中規則，請查閱原書。</div>');
 }
