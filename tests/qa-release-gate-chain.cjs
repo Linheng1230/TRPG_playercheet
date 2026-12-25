@@ -296,6 +296,8 @@ const GROUPS = {
     "qa-webview-login-guide-browser.cjs",
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"multi",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"multi",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"1440"}},
   ],
 };
 
@@ -314,7 +316,7 @@ function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
     entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
   if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
-      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi"]:[])].includes(part)) throw new Error("invalid exact scribe shard");
+      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise"]:[])].includes(part)) throw new Error("invalid exact scribe shard");
   return entries[0];
 }
 function assertMatrixResult(env) {

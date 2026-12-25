@@ -41,6 +41,12 @@ jobs:
           - file: qa-srd-priced-scribe-craft-browser.cjs
             width: '1440'
             part: multi
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: precise
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: precise
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
