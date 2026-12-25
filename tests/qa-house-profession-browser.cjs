@@ -210,7 +210,21 @@ const hideRecipe=h.professionHouseRecipes.find(r=>r.id==="house.recipe.boots-fal
 assert(hideRecipe.ingredients.some(i=>i.id==="house.mat.thick-hide"));
 const hidePlan=h.planProfessionCraft({ruleset:"2024",profile:h.PROFILE,selection:{primary:"crafting",secondary:"gathering"},totalLevel:1,proficiencyBonus:2,gear:{professionMaterials24:Object.fromEntries(hideRecipe.ingredients.map(x=>[x.id,x.quantity]))},recipeId:hideRecipe.id,toolProficiencies:hideRecipe.tools,heldTools:hideRecipe.tools,gmConfirmed:true,completedHours:hideRecipe.hours});
 assert(hidePlan.ok,JSON.stringify(hidePlan));assert.equal(hidePlan.output.id,"boots-of-false-tracks|xdmg");assert.deepEqual(hidePlan.gear.professionMaterials24,{});
-assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":195,"equipment":118,"no-harvest":57,"unconfigured":150});
+for(const id of ["reef-shark","hunter-shark","giant-shark"]){
+ const c=gmon(id+"|xmm");
+ assert(c.candidates.some(x=>x.materialId==="house.mat.thick-hide"&&x.kind==="harvest"&&/自然個體.*合法.*製革.*DM.*不保證/.test(x.note)),id+" conditional aquatic leather source");
+ assert(!c.candidates.some(x=>x.materialId==="house.mat.river-fish"),id+" not a freshwater food drop");
+ assert.equal(c.sourceStatus,"suggested");
+}
+for(const id of ["crab","octopus","giant-octopus","giant-squid","seahorse","giant-seahorse","giant-frog","plesiosaurus","killer-whale","archelon"]){
+ const c=gmon(id+"|xmm");
+ assert(c,id+" canonical identity");
+ assert.equal(c.sourceStatus,"unconfigured");
+ assert.equal(c.candidates.length,0,id+" no inferred material");
+ assert.match(c.contextNote,/無固定|無適用|尚無/);
+}
+assert.match(gmat("house.mat.thick-hide").monster,/礁鯊.*尋獵鯊.*巨鯊/);
+assert.deepEqual(Object.fromEntries(["suggested","equipment","no-harvest","unconfigured"].map(k=>[k,gm.creatures.filter(x=>x.sourceStatus===k).length])),{"suggested":198,"equipment":118,"no-harvest":57,"unconfigured":147});
 for(const [id,slug,kind] of [
  ["carrion-crawler","venom-gland","harvest"],["chuul","chitin","harvest"],["chuul","venom-gland","harvest"],["grell","venom-gland","harvest"],
  ["violet-fungus-necrohulk","fungal-spore","lair"],["gas-spore-fungus","fungal-spore","lair"],["shambling-mound","storm-core","residue"],
@@ -892,6 +906,19 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   const camel=gm.locator('[data-hpc-gm-monster="camel|xmm"]');
   assert.equal(await camel.locator('[data-hpc-gm-material="house.mat.thick-hide"]').count(),1);
   assert.equal(await camel.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-false-tracks"]').count(),1);
+  await cat.locator('#hpcSearch5R').fill('Reef Shark');
+  const reefShark=gm.locator('[data-hpc-gm-monster="reef-shark|xmm"]');
+  assert.match(await reefShark.innerText(),/自然個體.*合法.*製革.*DM.*不保證/s);
+  assert.equal(await reefShark.locator('[data-hpc-gm-material="house.mat.thick-hide"]').count(),1);
+  assert.equal(await reefShark.locator('[data-hpc-gm-material="house.mat.river-fish"]').count(),0);
+  const sharkBoots=reefShark.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-false-tracks"]');
+  await sharkBoots.locator('summary').click();assert.match(await sharkBoots.innerText(),/成品效果（5R 原規則）/);
+  for(const [query,id] of [['Giant Frog','giant-frog'],['Archelon','archelon'],['Giant Octopus','giant-octopus']]){
+   await cat.locator('#hpcSearch5R').fill(query);
+   const card=gm.locator('[data-hpc-gm-monster="'+id+'|xmm"]');
+   assert.match(await card.locator('[data-hpc-gm-context]').innerText(),/無固定|無適用|尚無/);
+   assert.equal(await card.locator('[data-hpc-gm-material]').count(),0);
+  }
   await cat.locator('#hpcSearch5R').fill('Night Hag');
   const nightHag=gm.locator('[data-hpc-gm-monster="night-hag|xmm"]');
   assert.match(await nightHag.locator('[data-hpc-gm-context]').innerText(),/靈魂袋.*塵土.*不是/);

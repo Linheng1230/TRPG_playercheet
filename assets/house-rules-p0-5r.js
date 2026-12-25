@@ -1053,7 +1053,7 @@ const professionHouseMaterials=Object.freeze([
  houseMat("sulfur","硫磺粉","鍊金試劑","common","火山地熱區、鍊金材料商"),houseMat("saltcrystal","鹽晶","鍊金試劑","common","鹽礦、鹽湖、海岸鹽田、鹽漠、材料商"),houseMat("resin","樹脂","鍊金試劑","common","松林、木材加工坊"),houseMat("wax","蠟塊","鍊金試劑","common","蜂場、蠟燭工坊"),houseMat("charcoal","炭粉","鍊金試劑","common","林地營火、木炭工坊"),houseMat("oil","油脂","鍊金試劑","common","榨油工坊、食品商"),
  houseMat("arcanecrystal","奧術水晶","附魔素材","uncommon","魔法遺跡、晶洞、材料商"),houseMat("arcanedust","奧術塵","附魔素材","uncommon","附魔工坊、魔法遺跡","魔法造物（如魔像、石化鐵牛、稻草人）失效後經 DM 確認可保存的附魔殘質"),houseMat("quicksilver","水銀滴","鍊金試劑","uncommon","礦區、鍊金材料商"),houseMat("moonsilver-thread","月銀絲","附魔素材","uncommon","附魔工坊、精靈商人"),
  houseMat("magic-essence","魔法精華","附魔素材","rare","魔法遺跡、附魔工坊","魔法生物遺留精華（如元素生物）"),houseMat("fire-core","元素火核","附魔素材","rare","火山、元素火域","火元素、火矮人等實際留存的火魔力殘質（DM 核准，不保證核心）"),houseMat("ice-core","元素冰核","附魔素材","rare","冰洞、元素寒冷地帶","冰元素型生物（如冰魔蝠）"),houseMat("storm-core","元素雷核","附魔素材","rare","風暴高地、元素氣域","氣元素"),houseMat("runestone","符文石","附魔素材","rare","古代遺跡、符文工坊"),
- houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場","活化樹、樹人自然脫落或贈與木料；枯樹怪安全失活且經 DM 核准的合格木材"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等；駱駝、騾子、矮種馬、馱用馬、乘用馬、戰馬須為自然個體合法來源且經 DM 確認符合厚皮品質"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
+ houseMat("hardwood","硬木原木","木材皮革","common","森林、伐木場","活化樹、樹人自然脫落或贈與木料；枯樹怪安全失活且經 DM 核准的合格木材"),houseMat("thick-hide","厚皮革","木材皮革","common","獵場、製革工坊","熊、野豬等；駱駝、騾子、矮種馬、馱用馬、乘用馬、戰馬須為自然個體合法來源且經 DM 確認符合厚皮品質；礁鯊、尋獵鯊、巨鯊僅限合法已有皮料且由 DM 核准製革品質"),houseMat("flax-thread","麻線","木材皮革","common","亞麻農地、紡織工坊"),houseMat("cloth","布料","木材皮革","common","村鎮布商、紡織工坊"),
  houseMat("ironwood","鐵木","木材皮革","uncommon","古老硬木林、稀有木材商"),houseMat("elven-silk","精靈絲線","木材皮革","uncommon","精靈聚落、特殊紡織工坊"),houseMat("beast-hide","魔獸皮革","木材皮革","uncommon","荒野、魔獸棲地","梟熊等有適合皮革的魔獸"),
  houseMat("worldtree-branch","世界樹枝","木材皮革","rare","古老神木林、妖精荒野（自然掉落枝條）"),houseMat("starwood","星辰木","木材皮革","rare","受星光魔力影響的古老林地"),
  houseMat("game-meat","野味肉","食材","common","森林獵場、草原、肉商","鹿、野豬等可食用野獸"),houseMat("river-fish","河魚","食材","common","河流、湖泊、魚市","只有淡水棲息、確認可食用且未腐壞的食人魚等魚類（DM 核准）"),houseMat("flour","穀粉","食材","common","農村磨坊、穀物商"),houseMat("honey","蜂蜜","食材","common","蜂場、林地蜂巢"),houseMat("spices","香料包","食材","common","香料市場、農場"),houseMat("mushroom","蘑菇","食材","common","林地、洞穴、濕地、農場"),houseMat("nuts","堅果","食材","common","森林、果園"),houseMat("cheese","起司","食材","common","牧場、乳品商"),
@@ -1643,6 +1643,18 @@ const GM_FIGURINE_FORMS=Object.freeze({
 });
 // Encounter-specific aftermath; revival alone never proves that a corpse disappears.
 const GM_AFTERMATH_CONTEXT=Object.freeze({
+ // Aquatic beast identities: no fixed drop or material grade derives from attacks.
+ "crab|xmm":"蟹的鉗擊不代表具備現有魔物甲殼配方所需的材質等級；無固定取得，DM 裁定。",
+ "octopus|xmm":"章魚的觸手不是巨蛛絲，尚無適用的軟體或墨汁配方；DM 裁定。",
+ "giant-octopus|xmm":"巨章魚的觸手不等同巨蛛絲；尚無適用的軟體或墨汁配方，DM 裁定。",
+ "giant-squid|xmm":"巨烏賊的觸手不等同巨蛛絲；尚無適用的軟體或墨汁配方，DM 裁定。",
+ "seahorse|xmm":"海馬的水中呼吸不證明牠是河魚食材；無固定素材，DM 裁定。",
+ "giant-seahorse|xmm":"巨海馬的水中呼吸不證明牠是河魚食材；無固定素材，DM 裁定。",
+ "giant-frog|xmm":"巨蛙的吞嚥與跳躍不等於巨蟾的毒素或胃酸效果；無固定素材，DM 裁定。",
+ "plesiosaurus|xmm":"蛇頸龍是野獸，不憑名稱列為魔法龍鱗來源；無固定皮革品質，DM 裁定。",
+ "killer-whale|xmm":"虎鯨是海洋哺乳動物，不列河魚食材，也不假定產出油料；無固定素材，DM 裁定。",
+ "archelon|xmm":"帝龜的龜殼不等同現有魔物幾丁質甲殼原料；尚無適用的龜殼配方，DM 裁定。",
+
  "medusa|xmm":"蛇髮攻擊造成毒素傷害，毒素射線是遠距攻擊；其攻擊效果不是可直接使用的毒藥，也未指定可採集的毒腺。",
  "pseudodragon|xmm":"尾刺可能造成毒素傷害及中毒；其毒刺能力不是可直接使用的毒藥。僅自然個體自願提供的合格樣本，不採召喚魔寵。",
  "dire-worg|xmm":"啃咬可能造成毒素傷害、中毒及阻止回復生命值；此攻擊不是可直接使用的毒藥，且無固定毒腺掉落。",
@@ -1714,6 +1726,9 @@ const GM_OFF_PLANE_REMAINS=Object.freeze([
 ]);
 const GM_MODRON_IDS=Object.freeze(["modron-monodrone","modron-duodrone","modron-tridrone","modron-quadrone","modron-pentadrone"]);
 const GM_HARVEST_SUGGESTIONS=Object.freeze([
+ // Conditional fictional leather grade, not an official monster drop.
+ ["thick-hide","harvest",["reef-shark","hunter-shark","giant-shark"],"僅自然個體已有皮料或合法交易所得；必須經製革確認符合厚皮品質並由 DM 核准，不保證取得或數量。召喚、變形個體不得刷取材料，不要求捕殺。"],
+
  // Natural domesticated animals: prior trade/real remains only, never magical forms.
  ["thick-hide","harvest",["camel","mule","pony","draft-horse","riding-horse","warhorse"],"僅自然個體已有的皮料或合法交易所得；須經製革處理、確認符合厚皮品質並由 DM 核准，不保證取得或數量。召喚、變形或道具形態不能刷取材料，也不要求擊殺坐騎。"],
 
