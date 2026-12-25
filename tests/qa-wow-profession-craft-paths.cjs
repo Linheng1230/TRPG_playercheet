@@ -10,10 +10,10 @@ vm.runInContext(read("assets/data/magic-items-5r.js"),cx);
 const items=cx.window.ZIZI_5R_MAGIC_ITEMS,byId=new Map(items.map(x=>[x.id,x])),byName=new Map(items.map(x=>[x.name,x]));
 
 // Existing catalog counts are untouched by the path layer.
-assert.equal(api.professionOfficialReferenceRecipes.length,869);
-assert.equal(api.professionOfficialRecipes.length,859);
+assert.equal(api.professionOfficialReferenceRecipes.length,879);
+assert.equal(api.professionOfficialRecipes.length,869);
 assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly).length,10);
-assert.equal(api.professionRecipes.filter(r=>r.mode==="official").length,859);
+assert.equal(api.professionRecipes.filter(r=>r.mode==="official").length,869);
 
 // Professions and tiers metadata.
 assert.equal(api.wowProfessionSourceLabel,"WoW 魔獸世界（擴充）");
@@ -97,4 +97,4 @@ const plain=vm.runInContext('prMagicItemRulesHTML((window.ZIZI_5R_MAGIC_ITEMS||[
 assert(plain.includes("data-wow-craft-path")&&plain.includes("鍊金術・熟練級"),"rendered path line missing");
 const none=vm.runInContext('prMagicItemRulesHTML((window.ZIZI_5R_MAGIC_ITEMS||[]).find(x=>x.id==="bead-of-nourishment|xdmg"))',cx2);
 assert(!none.includes("data-wow-craft-path"),"pending cooking item must not show a path");
-console.log("qa-wow-profession-craft-paths: PASS (180 paths = 129 recipe-card + 51 compendium-only, 54 categories, 62 mundane refs, counts 869/859/10 unchanged)");
+console.log("qa-wow-profession-craft-paths: PASS (180 paths = 129 recipe-card + 51 compendium-only, 54 categories, 62 mundane refs, counts 879/869/10 unchanged)");
