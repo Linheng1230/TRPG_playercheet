@@ -422,7 +422,8 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   assert(await page.locator("[data-hpc-recipe]").count()>=9,"house character sees official and house recipes");assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),1);
   await page.locator('[data-hpc-tier="intermediate"]').click();
   assert.equal(await page.locator('[data-hpc-recipe="srd52.potion-of-growth"]').count(),1,"official magic item not rank-gated in House");
-  assert.equal(await page.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),227);
+  assert.equal(await page.locator('[data-hpc-recipe][data-official-craft-recipe]').count(),228,"House retains all official executable recipes");
+  assert.equal(await page.locator('[data-hpc-recipe="srd52.scribe.warding-bond"]').count(),1,"House includes the same official Warding Bond scroll");
   for(const mode of ["wow","2014"]){
    await page.evaluate(mode=>{S.ruleset=mode==="2014"?"2014":"2024";S.houseP0=null;S.dlcId=mode==="wow"?"wow-2026":null;syncRulesetUI();activateReferenceCatalog5R(13)},mode);
    assert.equal(await page.getByRole("button",{name:"製作配方",exact:true}).count(),0,mode);
