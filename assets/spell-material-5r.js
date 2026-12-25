@@ -228,6 +228,17 @@ const CLASS_FOCUS = Object.freeze({
       : !held && req.key === "mat:墨水" && (gear.purchases?.["mkt:墨水"] || 0) > 0 && req.costCp <= 1000
       ? { valueCp: 1000, qty: gear.purchases["mkt:墨水"], fromGear: "mkt:墨水" } : null;
     const found = held || gearHeld;
+    // Previously the named component was too generic. Preserve saved inventory;
+    // a qualifying old entry can only be used for casting after specific DM
+    // confirmation of the physical item, never silently relabelled or used to scribe.
+    const legacyKey = req.spellId === "summon-construct" && req.key === "mat:金屬密碼箱" ? "mat:上鎖的盒子" :
+      req.spellId === "summon-celestial" && req.key === "mat:金製聖物匣" ? "mat:聖物匣" : null;
+    const legacy = !found && legacyKey && !req.consumed && findStock(gear,{...req,key:legacyKey});
+    if(legacy){
+      const detail = req.detail + "；舊版材料仍保留，請由 DM 確認實物確實符合新名稱。製卷須登記正確材料，不會自動轉換舊庫存。";
+      return {req:{...req,detail},ok:false,manual:!options?.scribing,heldText:"舊版材料 "+legacyKey.slice(4)+" ×"+legacy.qty+"；須由 DM 確認",
+        missing:[{label:reqLabel(req),needText:"價值至少 "+coinText(req.costCp)+" ×1",haveText:"舊版材料須核對，不自動替代"}]};
+    }
     return { req, ok: !!found, held: found,
       heldText: found ? "持有 " + reqLabel(req) + "（" + coinText(found.valueCp) + "）×" + found.qty : "背包沒有符合的材料",
       missing: found ? [] : [{ label: reqLabel(req), needText: "價值至少 " + coinText(req.costCp) + " ×1", haveText: "0" }] };

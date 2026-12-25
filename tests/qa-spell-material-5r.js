@@ -93,9 +93,9 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"all 4–5 level priced materials verified");
  for(const [id,cp,label] of [
  ["summon-aberration",40000,"裝有醃漬觸手與眼球的白金鑲嵌小瓶"],
- ["summon-construct",40000,"上鎖的盒子"],
+ ["summon-construct",40000,"金屬密碼箱"],
  ["summon-elemental",40000,"裝有空氣、小石子、灰燼與水的鑲金小瓶"],
- ["summon-celestial",50000,"聖物匣"]]){
+ ["summon-celestial",50000,"金製聖物匣"]]){
   const t=by(id),r=M.requirement(t);assert.equal(r.kind,"priced");assert.equal(r.costCp,cp);assert.equal(r.consumed,false);assert.equal(r.label,label);assert(t[11].includes(label));
   const s=state({items:"材料包"});assert(!M.check(s,t).ok);assert(!M.cast(s,t,{castId:"missing",confirmed:true}).ok);
   const item=M.catalog(T).find(i=>i.materialKey===r.key&&i.valueCp===cp);assert(item);assert.equal(item.cp,cp);
@@ -332,3 +332,22 @@ console.log(JSON.stringify({ pass: true, catalog: M.catalog(T).length,
   scenarios: ["shortage", "cancel", "coins-deduct", "retry-idempotent", "atomic-failure",
     "non-consumed-check", "consumed-tier", "gear-holy-water", "focus", "compound-manual",
     "shop-to-backpack", "normalize", "wiring"] }));
+
+// Preserve old generic stock intact, never count it as the newly verified physical component.
+for(const [id,oldKey,cp,newKey] of [["summon-construct","mat:上鎖的盒子",40000,"mat:金屬密碼箱"],["summon-celestial","mat:聖物匣",50000,"mat:金製聖物匣"]]){
+ const sp=by(id),c=state({materials:{[oldKey]:{[cp]:1}}}),before=snap(c);
+ assert.equal(M.requirement(sp).key,newKey);
+ assert.equal(M.check(c,sp).ok,false);
+ assert(M.check(c,sp).manual,"qualifying old stock needs explicit DM verification");
+ assert(!M.cast(c,sp,{castId:"legacy",confirmed:true}).ok);assert.equal(snap(c),before);
+ assert(!M.planScribingMaterial(c.gear,sp,true).ok,"generic legacy stock cannot be silently used for inscription");
+ assert.match(M.shopHTML(c,[sp],M.catalog(T)),/舊版材料.*DM 確認/);
+ assert(M.cast(c,sp,{castId:"legacy",confirmed:true,manualConfirmed:true}).ok);
+ assert.deepEqual(c.gear.materials,{[oldKey]:{[cp]:1}});
+ assert(M.addMaterial(c.gear,newKey,cp));
+ assert(M.check(c,sp).ok);
+ assert(M.cast(c,sp,{castId:"exact",confirmed:true}).ok);
+ assert.deepEqual(c.gear.materials,{[oldKey]:{[cp]:1},[newKey]:{[cp]:1}});
+}
+assert.equal(M.requirement(by("holy-aura")).key,"mat:聖物匣");
+console.log("PASS precise summon materials preserve and distinguish old stock from exact named materials");

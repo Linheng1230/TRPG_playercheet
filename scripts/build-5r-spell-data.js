@@ -132,9 +132,9 @@ const verifiedMaterialLabels = Object.freeze({
   "awaken": "瑪瑙",
   "planar-binding": "寶石",
   "summon-aberration": "裝有醃漬觸手與眼球的白金鑲嵌小瓶",
-  "summon-construct": "上鎖的盒子",
+  "summon-construct": "金屬密碼箱",
   "summon-elemental": "裝有空氣、小石子、灰燼與水的鑲金小瓶",
-  "summon-celestial": "聖物匣",
+  "summon-celestial": "金製聖物匣",
   // PHB 2024 levels 6–9, verified names.
   "circle-of-death": "黑珍珠粉末",
   "summon-fiend": "帶血的小瓶",
