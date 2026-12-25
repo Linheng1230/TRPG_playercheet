@@ -1991,10 +1991,10 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/creator-spell-preview-2024.js?v=sem391-30525926162d"></script>
 <script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
-<script src="assets/data/feature-5r-full-rules.js?v=3f28270b78843608"></script>
+<script src="assets/data/feature-5r-full-rules.js?v=3452ede07e03ed1e"></script>
 <script src="assets/data/feature-5r-nested-choice-rules.js"></script>
 <script src="assets/data/feature-names-5r.js?v=d297cefe9a955ed0"></script>
-<script src="assets/data/subclass-expansion-2024.js?v=fc8d384bf1a007e7"></script>
+<script src="assets/data/subclass-expansion-2024.js?v=be897f04702ebf54"></script>
 <script src="assets/feature-resolver-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/species-5r-full-rules.js"></script>
 <script src="assets/data/species-lore-2024.js"></script>
@@ -2043,7 +2043,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=2585327ec4137c1a"></script>
+<script src="assets/house-rules-p0-5r.js?v=543c1c4f05c97978"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=0e3e96c5c930a6d2"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -4077,6 +4077,37 @@ function freeSubclassCastCommit2024(key,delta,maxHP,undo,save){
   const msg=r.manualRecordName?r.manualRecordName+(delta===1?"：記錄特性使用":"：修正特性使用紀錄"):r.freeSpellName+(delta===1?"：記錄免費施法":"：修正免費施法紀錄");
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
+ }catch(_){S.play=previous;return false;}
+}
+function umbralFormState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("術士","幽影術法",18)||!S.play?.res||!S.play?.turn)return null;
+ const rows=classResources(),k=frKey("術士","幽影術法","rthw-shadow-umbral"),r=rows.find(x=>x.k===k),innate=rows.find(x=>x.k==="is"),sp=rows.find(x=>x.k==="sp");
+ const used=S.play.res[k]??0,isUsed=S.play.res.is??0,spUsed=S.play.res.sp??0,isMax=S.play.resMax?.is??innate?.max,spMax=S.play.resMax?.sp??sp?.max;
+ if(r?.max!==1||!innate||!sp||![0,1].includes(used)||![isUsed,spUsed,isMax,spMax].every(Number.isSafeInteger)||isMax<1||spMax<0||isUsed<0||isUsed>isMax||spUsed<0||spUsed>spMax)return null;
+ return {k,used,isUsed,spUsed,isMax,spMax,bonus:S.play.turn.bonus===true};
+}
+function umbralInnateReceipt2024(maxHP,undo){
+ const a=umbralFormState2024(),rec=undo?.available(S,maxHP);
+ if(!a||!S.id||rec?.signature?.id!==String(S.id)||rec.label!=="職業資源變更")return false;
+ const before=rec.before,after=rec.after;if(!before?.res||!after?.res)return false;
+ const keys=new Set([...Object.keys(before.res),...Object.keys(after.res)]);
+ if(!keys.has("is")||(after.res.is??0)!==a.isUsed)return false;
+ for(const k of keys){const x=before.res[k]??0,y=after.res[k]??0;if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||y-x!==(k==="is"?1:0))return false;}
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(k!=="res"&&JSON.stringify(before[k])!==JSON.stringify(after[k]))return false;
+ return true;
+}
+function umbralFormCommit2024(kind,confirmed,maxHP,undo,save){
+ const a=umbralFormState2024();if(!a||!undo||typeof save!=="function"||!["new","recorded","reset"].includes(kind))return false;
+ if(kind==="reset"?a.used!==1||a.spMax-a.spUsed<6:a.used!==0||confirmed!==true||(kind==="new"?(a.bonus||a.isUsed>=a.isMax&&a.spMax-a.spUsed<2):!umbralInnateReceipt2024(maxHP,undo)))return false;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ try{
+  const before=undo.snapshot(S);let msg;
+  if(kind==="reset"){S.play.res[a.k]=0;S.play.res.sp=a.spUsed+6;msg="幽影形態：消耗6魔源點恢復次數，未啟用形態";}
+  else{
+   if(kind==="new"){if(a.isUsed<a.isMax)S.play.res.is=a.isUsed+1;else S.play.res.sp=a.spUsed+2;}
+   S.play.res[a.k]=1;S.play.turn.bonus=true;msg="幽影形態：記錄與本次天生魔源同時啟用；DM 確認持續、抗性與解除";
+  }
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return msg;
  }catch(_){S.play=previous;return false;}
 }
 function archerAmmunitionState2024(){
@@ -10299,7 +10330,7 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["邪術師","不死宗主","恐懼形態",3,"rthw-undead-form","cha","long","恐懼形態（待核）","記錄附贈動作及1分鐘形態；DM確認臨時HP與恐慌。"],
  ["邪術師","不死宗主","腐朽軀殼",10,"rthw-undead-unholy","one","short","腐朽軀殼（待核）","降至0HP時DM確認，依規則調整HP與力竭。"],
  ["術士","幽影術法","暗影之力",3,"rthw-shadow-strength","one","long","暗影之力（待核）","成功避免降至0HP後記錄一次；DM確認豁免與HP。"],
- ["術士","幽影術法","幽影形態",18,"rthw-shadow-umbral","one","long","幽影形態（待核）","與天生魔源同時啟動；可手動耗6魔源點恢復。"],
+ ["術士","幽影術法","幽影形態",18,"rthw-shadow-umbral","one","long","幽影形態（RTHW）","與同一次天生魔源同時啟動；無需動作耗6魔源點只恢復次數。"],
  ["牧師","墳墓領域","死亡守護者",6,"rthw-grave-sentinel","wis","long","死亡守護者（待核）","DM確認反應觸發、減傷與重擊。"],
  ["牧師","墳墓領域","生命收割",17,"rthw-grave-soul","one","short","生命收割（待核）","DM確認死亡觸發；可耗至少6環法術位恢復。"],
  ["吟遊詩人","靈魂學院","強化引導",6,"rthw-spirits-guardian-free","one","long","靈體守衛免費施法（待核）","無須耗法術位施放一次；正常施法仍使用法術位及專注。"],
@@ -10378,7 +10409,7 @@ function playStatusClassLimitedUseGrants2024(){
   }
   const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self","au-trans-poly":"Polymorph"})[id];
   const freeSpell=freeSpellEng?spells2024ForMode().find(sp=>sp.eng===freeSpellEng):null;
-  const fixed=kind==="phantom-trinkets"||["au-archer-arrow","au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-enchanter-split","au-necro-animate","au-necro-buff","au-trans-alter","au-trans-poly","au-trans-shape-mod","uncanny-metabolism"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["rthw-shadow-umbral","au-archer-arrow","au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-enchanter-split","au-necro-animate","au-necro-buff","au-trans-alter","au-trans-poly","au-trans-shape-mod","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
   return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{}),...(freeSpell?{freeSpellName:freeSpell.n}:{}),...(id==="au-trans-shape-mod"?{manualRecordName:"自我變形強化",manualRecordConfirm:"確認本次已對自己施展變形術，並選擇使用自我變形強化？此處只記錄使用次數，不施法或變更形態。"}:id==="au-enchanter-split"?{manualRecordName:"分裂惑控",manualRecordConfirm:"DM 確認：本次已另行扣除法術位施展惑控學派法術，且該法術升環可增加額外目標，並已選擇提高有效環階一環？此處僅記錄一次分裂惑控，不另扣位、不自動增加目標。"}:{})};
  });
@@ -10959,7 +10990,7 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${help.freeSpellName?`<div><b>免費施法：</b><span class="sref" tabindex="0" role="button" data-sref="${safe(help.freeSpellName)}">${safe(help.freeSpellName)}</span> · 不扣法術位，實際施法由 DM 確認。</div>`:""}${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
@@ -10977,6 +11008,10 @@ function renderPlayStatusTab(){
   if(x.k==="ki"){
    const a=mysticFocusState2024();if(!a)return "";
    return `<div class="ps-counter-help"><label>神秘專注 · 花費法術位恢復專注點<select data-au-mystic-slot><option value="">選擇環階</option>${a.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}：恢復 ${Math.min(a.used,s.level)} 點</option>`).join("")}</select></label><label><input type="checkbox" data-au-mystic-confirm>確認花費選定法術位（無需動作；恢復不超過已消耗點數）</label><button type="button" data-ps-action="au-mystic-focus" ${!a.used||!a.slots.length?"disabled":""}>恢復專注點</button><small>專注點轉回法術位：完成短休或擲先攻時實際啟用非凡代謝後，可選恢復一個已消耗法術位。</small></div>`;
+  }
+  if(x.k===frKey("術士","幽影術法","rthw-shadow-umbral")){
+   const a=umbralFormState2024();if(!a)return "";
+   return `<div class="ps-counter-help"><label><input type="checkbox" data-rthw-umbral-confirm>DM 確認幽影形態與本次附贈動作啟動天生魔源同時開始。</label><button type="button" data-ps-action="rthw-umbral-new" ${a.used||a.bonus||a.isUsed>=a.isMax&&a.spMax-a.spUsed<2?"disabled":""}>啟用天生魔源及幽影形態（${a.isUsed<a.isMax?"1次天生魔源":"2魔源點"}）</button><button type="button" data-ps-action="rthw-umbral-recorded" ${a.used||!umbralInnateReceipt2024(maxHP,window.PlayStatusUndo5R)?"disabled":""}>已記錄天生魔源：僅記幽影形態</button><button type="button" data-ps-action="rthw-umbral-reset" ${a.used!==1||a.spMax-a.spUsed<6?"disabled":""}>耗6魔源點恢復次數</button><small>只記錄同次啟用與回復；最近一次天生魔源扣次可沿用，不重扣。形態、抗性、位置與提前解除由 DM 結算；恢復次數不會重新變身。</small></div>`;
   }
   if(x.k===frKey("戰士","奧術射手","au-archer-arrow")){
    const a=archerAmmunitionState2024();if(!a)return "";
@@ -11348,6 +11383,11 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源均未變更");return;}
    renderPlayStatusTab();toast(msg);return;
   }
+  if(["rthw-umbral-new","rthw-umbral-recorded","rthw-umbral-reset"].includes(action)){
+   const resource=b.closest(".ps-resource-entry"),kind=action.slice("rthw-umbral-".length);
+   const msg=umbralFormCommit2024(kind,resource?.querySelector("[data-rthw-umbral-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"條件不符或未保存，原有資源不變");return;
+  }
   if(["au-archer-arrow-use","au-archer-arrow-reset"].includes(action)){
    const resource=b.closest(".ps-resource-entry"),kind=action==="au-archer-arrow-use"?"use":"reset";
    const msg=archerAmmunitionCommit2024(kind,resource?.querySelector("[data-au-archer-choice]")?.value,resource?.querySelector("[data-au-archer-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
@@ -11484,7 +11524,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   if(r.triggerOnly||[frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k))return;
+   if(r.triggerOnly||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k))return;
    if(r.freeSpellName||r.manualRecordName){if(r.manualRecordName&&d===1&&!confirm(r.manualRecordConfirm))return;const msg=freeSubclassCastCommit2024(r.k,d,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"未保存使用紀錄，原次數不變");return;}
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
