@@ -14,11 +14,24 @@ assert.equal(X.modeAllowed(byEn('Fisherman'), { house: false }), false);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
 assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
-// Exact reviewed options; four unresolved provider/event contracts remain hold.
-for(const en of ["Archaeomancer","Master of Disguise","Minstrel","Euphonious Voice"]){
+// Exact reviewed options; three unresolved provider/event contracts remain hold.
+for(const en of ["Archaeomancer","Master of Disguise","Minstrel"]){
   assert.equal(X.modeAllowed(byEn(en),{house:true}),false,en);
   assert.match(X.modeBlockReason(byEn(en),{house:true}),/暫停/);
 }
+// Voice is an ordinary house-only feat. The speaking/singing circumstance is a DM check,
+// never an automatic waiver of verbal components or of leveled-spell somatic components.
+const euphonious=byEn("Euphonious Voice");
+assert.equal(X.modeAllowed(euphonious,{house:true}),true,"reviewed Euphonious Voice should be selectable in house mode");
+assert.equal(X.modeAllowed(euphonious,{house:false}),false);
+assert.equal(X.modeAllowed(euphonious,{house:true,wow:true}),false);
+assert.equal(X.modeAllowed(euphonious,{house:true,ruleset:"2014"}),false);
+assert.equal(X.eligibility(euphonious,{house:true,level:4,score:()=>9}).ok,false);
+assert.equal(X.eligibility(euphonious,{house:true,level:3,score:()=>10}).ok,false);
+assert.equal(X.eligibility(euphonious,{house:true,level:4,score:()=>10}).ok,true);
+assert.equal(euphonious.asiBonus,0);
+assert.match(euphonious.d,/至少低聲唱出.*戲法.*姿勢/);
+assert.match(euphonious.d,/洞悉.*GM.*暗骰/);
 for(const en of ["Immovable","Mounted Defense","Fishy Mutation","Graceful"]){
   assert.equal(X.modeAllowed(byEn(en),{house:true}),true,en);
   assert.equal(X.modeAllowed(byEn(en),{house:false}),false,en);

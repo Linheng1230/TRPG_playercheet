@@ -2240,12 +2240,11 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  "ab": [],
  "asiBonus": 0,
- "d": "歌唱檢定有優勢；音量可調至最遠2哩。聆聽至少1分鐘後才可模仿聲音；聽者識破由GM裁定。唱出戲法時可免姿勢成分，其他成分照常。",
+ "d": "與歌唱相關的檢定具有優勢（由GM判斷是否屬歌唱）。可控制音量，最遠傳至2哩；聽過對方說話或歌唱至少1分鐘才能模仿其聲音。角色以魅力（欺瞞或表演）檢定進行模仿；聽者以感知（洞悉）辨認，GM依房規暗骰裁定。至少低聲唱出戲法時，可省略該戲法的姿勢成分；聲語及材料仍按原規則，環級法術不適用。",
  "grants": [],
  "resources": [],
  "sourceLabel": "Doki《Revised Feats for 5th Edition》v9.1（第三方）",
- "hold": true,
- "holdReason": "戲法成分及洞悉暗骰原審核契約待接入"
+ "hold": false
 },
 {
  "id": "third-party/doki-v9.1/hat-trick",
