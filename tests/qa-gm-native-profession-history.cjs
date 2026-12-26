@@ -61,6 +61,40 @@ server.listen(0,'127.0.0.1',async()=>{
   const player=await native.evaluate(saved=>{const r=deserialize(JSON.parse(saved));if(!r.ok)throw Error('player snapshot invalid');S.step=7;renderFinal();return {work:document.querySelectorAll('[data-gm-profession-work]').length,gear:JSON.stringify(serialize().gear)}},raw);
   assert.equal(player.work,0,'ordinary player card must remain unchanged');assert.equal(player.gear,original);
   await native.close();
+
+  // Standard 2024 recipes are stored in the same canonical native Save fields,
+  // but are not house life skills. Verify the full native GM snapshot separately.
+  const officialSeed=await pageFor({width:1440,height:900});
+  await officialSeed.goto(base+'/index.html');await officialSeed.waitForFunction(()=>typeof window.serialize==='function');
+  const official=await officialSeed.evaluate(f=>{
+   if(!deserialize({...f,v:10,id:'qa-gm-official-craft',meta:{...f.meta,name:'QA Official Craft'}}).ok)throw Error('official fixture invalid');
+   const api=window.HouseRulesP0,work=api.professionOfficialRecipes.find(r=>r.id==='srd52.potion-of-healing'),done=api.professionOfficialRecipes.find(r=>r.id==='srd52.antitoxin'),mat=api.professionOfficialMaterials.find(m=>m.id===work.ingredients[0].id);
+   if(houseP0Enabled()||S.ruleset!=='2024')throw Error('wrong mode');
+   S.gear={...S.gear,professionMaterials24:{[mat.id]:3},professionWork24:{[work.id]:3},professionHistory24:[{recipeId:done.id,hours:done.hours,quantity:1}]};
+   if(!api.professionGearModeOk(S.gear,{ruleset:S.ruleset,profile:null}))throw Error('official craft fixture invalid');
+   return {raw:JSON.stringify(serialize()),mat:mat.name,work:work.name,workHours:work.hours,done:done.name,doneHours:done.hours};
+  },fixture);await officialSeed.close();
+  raw=official.raw;assert.equal(JSON.parse(raw).v,10);assert.equal(JSON.parse(raw).ruleset,'2024');
+  const officialPage=await pageFor();await officialPage.goto(base+'/qa-gm-parent.html');
+  await officialPage.waitForFunction(()=>document.getElementById('status').dataset.rendered==='1'||document.getElementById('status').dataset.failed==='1',null,{timeout:35000});
+  assert.equal(await officialPage.locator('#status').getAttribute('data-failed'),null,'valid standard 2024 native snapshot renders');
+  const oframe=officialPage.frames().find(f=>f.url().includes('gm-native='+nonce));assert(oframe);
+  assert.equal(await oframe.locator('[data-house-profession-sheet]').count(),0,'never present house life skills to standard 2024');
+  const officialView=oframe.locator('[data-gm-official-craft-sheet]');
+  assert.equal(await officialView.count(),1,'standard 2024 native GM sheet missing official crafting history');
+  const ov=await officialView.innerText();console.log('OFFICIAL_GM_CRAFT_READONLY',JSON.stringify(ov));
+  assert(ov.includes(official.mat+' ×3'));assert(ov.includes(official.work+'｜3 / '+official.workHours+' 小時'));
+  assert(ov.includes(official.done+'｜')&&ov.includes('×1｜'+official.doneHours+' 小時'));
+  assert.equal(await officialView.locator('button,input').count(),0);assert.deepEqual(await oframe.evaluate(()=>JSON.parse(JSON.stringify(serialize().gear))),JSON.parse(raw).gear);
+  for(const width of [320,390,1440]){await officialPage.setViewportSize({width,height:900});assert(await officialView.evaluate(e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth+1),'official GM overflow '+width)}
+  await officialPage.close();
+  const officialCompact=await pageFor();await officialCompact.goto(base+'/qa-gm-parent.html?compact=1');
+  await officialCompact.waitForFunction(()=>document.getElementById('status').dataset.rendered==='1'||document.getElementById('status').dataset.failed==='1');
+  assert.equal(await officialCompact.locator('#status').getAttribute('data-failed'),null);
+  assert.equal(await officialCompact.frames().find(f=>f.url().includes('gm-native='+nonce)).locator('[data-gm-official-craft-sheet]').count(),0);await officialCompact.close();
+  const ordinaryOfficial=await pageFor();await ordinaryOfficial.goto(base+'/index.html');await ordinaryOfficial.waitForFunction(()=>typeof window.serialize==='function');
+  const oplayer=await ordinaryOfficial.evaluate(saved=>{if(!deserialize(JSON.parse(saved)).ok)throw Error('official player snapshot invalid');S.step=7;renderFinal();return {count:document.querySelectorAll('[data-gm-official-craft-sheet]').length,gear:JSON.parse(JSON.stringify(serialize().gear))}},raw);
+  assert.equal(oplayer.count,0);assert.deepEqual(oplayer.gear,JSON.parse(raw).gear);await ordinaryOfficial.close();
   assert.deepEqual(errors,[]);console.log('GM_NATIVE_PROFESSION_READONLY_PASS 320/390/1440, compact and player isolation');
  }catch(e){console.error(e.stack);process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}
