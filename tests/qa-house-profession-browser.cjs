@@ -690,10 +690,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await page.locator("[data-hpc-recipe]").count(),230,"initial-tier official recipes visible before profession choice");assert.equal(await page.locator("[data-official-craft-recipe]").count(),230);assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial locked before profession choice");
   await page.locator('[data-hpc-view="materials"]').click();assert(await page.locator("[data-hpc-material]").count()>=60,"mass material catalog");await page.locator("#hpcMaterialTier5R").selectOption("initial");assert(await page.locator("[data-hpc-material]").count()>=20);await page.locator("#hpcMaterialTier5R").selectOption("advanced");assert(await page.locator("[data-hpc-material]").count()>=5);await page.locator("#hpcMaterialTier5R").selectOption("unknown");assert.equal(await page.locator("[data-hpc-material]").count(),1);await page.locator("#hpcMaterialTier5R").selectOption("all");assert(await page.locator("[data-hpc-recipe-link]").count()>=2,"official recipes linked before unlock");assert.match(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水原料（價值 25 GP）/);
   // Existing material catalog shows original art only for exact named house materials.
-  const herbArtIds=["moonmoss","marigold","wormwood","wildberry","mint","emberpepper","frostgrass","starflower","shadowshroom","dragonorchid","phoenixgrass","dreamlotus","bloodginseng","coastal-kelp"];
+  const namedArtIds=h.professionHouseMaterials.map(m=>m.id.slice("house.mat.".length));
+  assert.equal(namedArtIds.length,86,"all current named house materials");
   const materialArt=page.locator("[data-hpc-material] .hpc-material-art5r");
-  assert.equal(await materialArt.count(),14,"14 dedicated watercolor herb illustrations must render");
-  for(const slug of herbArtIds){
+  assert.equal(await materialArt.count(),namedArtIds.length,"all named house materials must render dedicated watercolor illustrations");
+  for(const slug of namedArtIds){
    const card=page.locator('[data-hpc-material="house.mat.'+slug+'"]'),img=card.locator(".hpc-material-art5r");
    assert.equal(await img.count(),1);await img.scrollIntoViewIfNeeded();
    // A lazy image must first complete an actual browser load; older Chromium can reject decode()
@@ -1111,9 +1112,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await gm.locator('[data-hpc-gm-monster="beholder|xmm"] [data-hpc-gm-gear-source]').count(),0);
   await cat.locator('#hpcSearch5R').fill('梟熊');
   const owl=gm.locator('[data-hpc-gm-monster="owlbear|xmm"]');
+  assert.match(await owl.locator('[data-hpc-gm-material="house.mat.beast-hide"] img.hpc-material-art5r').getAttribute("src"),/beast-hide[.]webp$/);
   assert.match(await owl.innerText(),/魔獸皮革/);assert.match(await owl.innerText(),/冬地靴/);const owlBoots=owl.locator('[data-hpc-gm-recipe-ref="house.recipe.boots-winterlands"]');assert.equal(await owlBoots.evaluate(e=>e.open),false,"linked recipes start collapsed");await owlBoots.locator("summary").click();assert.match(await owlBoots.innerText(),/寒冷傷害(?:的)?抗性/);
   await cat.locator('#hpcSearch5R').fill('火元素');
   const gmFire=gm.locator('[data-hpc-gm-monster="fire-elemental|xmm"]');
+  assert.match(await gmFire.locator('[data-hpc-gm-material="house.mat.fire-core"] img.hpc-material-art5r').getAttribute("src"),/fire-core[.]webp$/);
   assert.match(await gmFire.innerText(),/元素火核/);assert.match(await gmFire.innerText(),/爆裂頭環/);const circlet=gmFire.locator('[data-hpc-gm-recipe-ref="house.recipe.circlet-blasting"]');await circlet.locator("summary").click();assert.match(await circlet.innerText(),/灼熱射線/);
   await cat.locator('#hpcSearch5R').fill('Goblin Warrior');
   assert.match(await gm.locator('[data-hpc-gm-monster="goblin-warrior|xmm"]').innerText(),/裝備|戰利品/);
@@ -1161,6 +1164,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.deepEqual(await page.evaluate(()=>({step:S.step,gear:JSON.stringify(S.gear)})),gmBefore);
   await cat.locator('#hpcSearch5R').fill('Adult Red Dragon');
   const red=gm.locator('[data-hpc-gm-monster="adult-red-dragon|xmm"]');
+  assert.match(await red.locator('[data-hpc-gm-material="house.mat.red-dragon-scale"] img.hpc-material-art5r').getAttribute("src"),/red-dragon-scale[.]webp$/);
   assert.match(await red.innerText(),/紅龍鱗片/);assert.match(await red.innerText(),/紅龍鱗甲/);
   assert.doesNotMatch(await red.innerText(),/藍龍鱗片/);
   const redMail=red.locator('[data-hpc-gm-recipe-ref="house.recipe.red-dragon-scale-mail"]');await redMail.locator("summary").click();assert.match(await redMail.innerText(),/火焰傷害/);
