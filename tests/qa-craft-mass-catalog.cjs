@@ -484,3 +484,22 @@ for(const [slug,name,english,profession,tool,weight,effect,price,coin] of [["pap
  const done=api.planProfessionCraft(args);assert(done.ok);assert.deepEqual(done.gear.professionMaterials24,{});
 }
 console.log("PASS craft mass catalog",api.professionRecipes.length,"recipes",api.professionMaterials.length,"materials",byProf,byRarity,byMode);
+
+// Real full-catalogue projection: reverse links are ordered, mode-filtered, and
+// built without scanning every visible recipe once per material.
+{
+ let reverseProbes=0;
+ class CountedIngredients extends Array{
+  some(fn,thisArg){return super.some((value,index,list)=>{reverseProbes++;return fn.call(thisArg,value,index,list)})}
+ }
+ const recipes=api.professionRecipes.map(r=>({...r,ingredients:CountedIngredients.from(r.ingredients)}));
+ for(const scope of [{profile:null,selection:null,totalLevel:20,proficiencyBonus:6},{profile:api.PROFILE,selection:{primary:"alchemy",secondary:"cooking"},totalLevel:1,proficiencyBonus:2},{profile:api.PROFILE,selection:{primary:"alchemy",secondary:"cooking"},totalLevel:20,proficiencyBonus:6,referenceOnly:true}]){
+  reverseProbes=0;
+  const result=api.projectProfessionRecipeCatalog({ruleset:"2024",...scope,recipes,materials:api.professionMaterials});
+  assert(result.ok);
+  const probes=reverseProbes,edges=result.recipes.reduce((n,r)=>n+r.ingredients.length,0);
+  assert(probes<=edges*4,"reverse projection must not scan the full catalogue per material: "+probes+" probes for "+edges+" edges");
+  for(const m of result.materials)assert.deepEqual(m.recipeIds,result.recipes.filter(r=>Array.from(r.ingredients).some(i=>i.id===m.id)).map(r=>r.id));
+ }
+ console.log("PASS exact catalogue reverse links and linear ingredient traversal across official/house/reference scopes");
+}
