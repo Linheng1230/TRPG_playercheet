@@ -2040,7 +2040,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=52e010b2d062491b">
-<script src="assets/session-effects-2024.js?v=17216108d3a33de6"></script>
+<script src="assets/session-effects-2024.js?v=68037636cad126b8"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261223-wow-expansion"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
@@ -4224,6 +4224,17 @@ function expansionRecharge2024(id,slotKey){
 }
 function hollowWrathFeature2024(at=3){return S.classConfirmed===true&&S.subConfirmed===true&&frSubclass("遊俠","空洞守衛",at)&&classLevel("遊俠")>=at}
 function hollowExhaustionImmune2024(play){return play===S.play&&hollowWrathFeature2024(15);}
+// Focused Conjuration changes damage-triggered saves only. Existing named
+// concentration state is authoritative after the player/DM confirms a legal cast.
+function focusedConjuration2024(play){
+ if(play!==S.play||S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","咒法系",10)||classLevel("法師")<10)return null;
+ const known=spells2024ForMode().filter(sp=>sp.identifier&&sp.school==="C"&&sp.con===true);
+ const active=known.some(sp=>sp.n===normalizeSpellName2024(play.concentration2024)||sp.identifier===play.concentration2024||sp.eng===play.concentration2024);
+ const prepared=new Set([...S.prepared,...grantedSpells2024().filter(sp=>sp.mode==="prepared").map(sp=>sp.n)].map(normalizeSpellName2024));
+ const canStart=play.hp>0&&Number(play.exhaustion2024||0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>play.conditions2024?.[k]);
+ const ci=castInfo(),choices=canStart?known.filter(sp=>prepared.has(sp.n)&&sp.lv<=ci?.max).map(sp=>({id:sp.identifier,name:sp.n,label:spellNameText(sp)})):[];
+ return {active,choices};
+}
 function hollowWrathRounds2024(){
  if(!hollowWrathFeature2024()||!(S.play?.hp>0)||Number(S.play.exhaustion2024??0)>=6||["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k]))return 0;
  const rounds=S.play.hollowWrath2024?.rounds;return Number.isSafeInteger(rounds)&&rounds>=1&&rounds<=10?rounds:0;
@@ -7415,6 +7426,7 @@ const S={
 };
 window.CreatorDiceUI?.setContext(()=>S,{resolveD20Mode:expansionDiceMode2024,afterD20:expansionDiceAfterRoll2024});
 window.DND5RSessionEffects?.setExhaustionImmunityResolver?.(hollowExhaustionImmune2024);
+window.DND5RSessionEffects?.setFocusedConjurationResolver?.(focusedConjuration2024);
 // Only a fresh creator session may shorten this optional navigation.
 let freshGuidedCharacterId=null;
 let pendingSubclass=null;
@@ -12005,10 +12017,10 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
  buildPlayStatusJumpNav(root);
  root.querySelector("#psHPAmount").value=oldHPAmount;
  const effectBefore=window.PlayStatusUndo5R?.snapshot(S);
- const shadowEffectPrior=(S.play.shadowBeast2024||S.play.undeadDread2024||S.play.hollowWrath2024||S.play.hollowWrathDrop2024||hollowExhaustionImmune2024(S.play))?JSON.parse(JSON.stringify(S.play)):null;
+ const shadowEffectPrior=(S.play.shadowBeast2024||S.play.undeadDread2024||S.play.hollowWrath2024||S.play.hollowWrathDrop2024||hollowExhaustionImmune2024(S.play)||focusedConjuration2024(S.play))?JSON.parse(JSON.stringify(S.play)):null;
 	 DND5RSessionEffects.bind(root,pl,S.ruleset,renderPlayStatusTab,()=>{
 	  window.PlayStatusUndo5R?.record(S,"專注／狀態效果變更",effectBefore,maxHP);
-	  if(shadowEffectPrior){if(!saveCurrent(true)){S.play=shadowEffectPrior;toast("未保存專注狀態，已還原原有召喚");}return;}
+	  if(shadowEffectPrior){if(!saveCurrent(true)){S.play=shadowEffectPrior;toast("未保存專注狀態，已還原原有紀錄");}return;}
 	  autoSave();
 	 },COMBAT_CONDITIONS_5R,speed?.total||0);
  root.querySelector("#psTempAmount").value=oldTempAmount;
@@ -12508,7 +12520,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     try{if(S.ruleset==="2024"&&wowOriginSpellEffectState5R()?.kind!=="embrace"&&!(!houseP0DlcBlocked(S)&&modifierClassLevel("遊俠")>=13&&DND5RSessionEffects.huntersMark(pl.concentration2024)))DND5RSessionEffects.damage(pl,amt);
     let remain=amt;
     const taken=Math.min(pl.thp||0,remain);pl.thp=(pl.thp||0)-taken;remain-=taken;
-    const oldHP=pl.hp,hollowBefore=hollowWrathRounds2024();pl.hp=Math.max(0,pl.hp-remain);if(oldHP>0&&pl.hp===0){if(hollowBefore&&hollowWrathFeature2024(15))pl.hollowWrathDrop2024={rounds:hollowBefore};else if(pl.hollowWrathDrop2024)pl.hollowWrathDrop2024=null;if(pl.hollowWrath2024)pl.hollowWrath2024=null;}else if(oldHP===0&&amt>0&&pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};if(oldHP>0&&pl.hp===0&&pl.shadowStrengthAttempted2024)pl.shadowStrengthAttempted2024=false;if(pl.hp===0&&pl.undeadDread2024)pl.undeadDread2024=null;if(pl.hp===0&&pl.shadowBeast2024?.concentrating===true&&pl.concentration2024===DND5RSessionEffects.SHADOW_BEAST_CONCENTRATION)DND5RSessionEffects.end(pl);if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)pl.wowMechagnomePending=oldHP>maxHP/2&&pl.hp>0&&pl.hp<=maxHP/2;
+    const oldHP=pl.hp,hollowBefore=hollowWrathRounds2024();pl.hp=Math.max(0,pl.hp-remain);if(oldHP>0&&pl.hp===0){if(hollowBefore&&hollowWrathFeature2024(15))pl.hollowWrathDrop2024={rounds:hollowBefore};else if(pl.hollowWrathDrop2024)pl.hollowWrathDrop2024=null;if(pl.hollowWrath2024)pl.hollowWrath2024=null;}else if(oldHP===0&&amt>0&&pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};if(oldHP>0&&pl.hp===0&&pl.shadowStrengthAttempted2024)pl.shadowStrengthAttempted2024=false;if(pl.hp===0&&pl.undeadDread2024)pl.undeadDread2024=null;if(pl.hp===0&&(focusedConjuration2024(pl)?.active||pl.shadowBeast2024?.concentrating===true&&pl.concentration2024===DND5RSessionEffects.SHADOW_BEAST_CONCENTRATION))DND5RSessionEffects.end(pl);if(wowOriginInfo5R()?.id==="gnome:mechagnome"&&S.spConfirmed)pl.wowMechagnomePending=oldHP>maxHP/2&&pl.hp>0&&pl.hp<=maxHP/2;
     if(auResist){const msg=(vestige?"殘影共享：":stone?"變化石：":"死靈系：")+b.dataset.psDamageType+"抗性，結算 "+amt+" 傷害";if(!undo.record(S,msg,before,maxHP)||!saveCurrent(true))throw Error("未保存抗性傷害");renderPlayStatusTab();toast(msg);return;}}catch(e){if(!auResist)throw e;S.play=auPrior;renderPlayStatusTab();toast("未保存抗性傷害，HP 不變");return;}
    }else{const vb=window.WowPrivateCreatorProjection?.vampiricBlood?.(wowPrivateProvider5R());if(vb&&pl.hp<maxHP){const raw=prompt("確認血族之裔仍有效，輸入本次額外 "+vb.slot+"d6 治療骰總和；若已到期請取消並解除。");if(raw===null)return;const extra=raw.trim()===""?NaN:Number(raw),next=window.WowPrivateCreatorProjection?.vampiricHealing?.(wowPrivateProvider5R(),amt,extra,maxHP);if(next==null){toast("額外治療骰值無效");return}pl.hp=next;}else pl.hp=Math.min(maxHP,pl.hp+amt);if(pl.hp>0&&pl.hollowWrathDrop2024)pl.hollowWrathDrop2024=null; }
   }else if(action==="temp"){const n=num("psTempAmount");if(!Number.isInteger(n)){toast("請輸入有效的暫時生命值");return}pl.thp=Math.max(pl.thp||0,n)}
