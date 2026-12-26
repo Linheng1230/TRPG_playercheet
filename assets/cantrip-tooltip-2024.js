@@ -415,7 +415,8 @@
     const actionHintHTML=actionHint?'<div class="ct-row" data-true-strike-action-hint><strong>攻擊與動作</strong>'+escape(actionHint)+'</div>':"";
     const voiceHint=typeof euphoniousVoiceHint2024==="function"?euphoniousVoiceHint2024(sp):"";
     const voiceHintHTML=voiceHint?'<div class="ct-row" data-euphonious-voice-hint>'+escape(voiceHint)+'</div>':"";
-    return title+facts+row("材料需求",material)+actionHintHTML+voiceHintHTML+details;
+    const craftLink=typeof spellScrollCraftLinkHTML5R==="function"?spellScrollCraftLinkHTML5R(sp):"";
+    return title+facts+row("材料需求",material)+craftLink+actionHintHTML+voiceHintHTML+details;
   }
   spellTipHTML=function(name){
     const spell=S.ruleset==="2024"?SPELLS.find(sp=>sp.n===normalizeSpellName2024(name)):null;

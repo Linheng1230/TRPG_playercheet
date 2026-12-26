@@ -176,7 +176,10 @@ const GROUPS = {
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"1440"}},
-     "qa-phb24-no-m-scribe-craft-browser.cjs",
+    {file:"qa-phb24-no-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-phb24-no-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-phb24-no-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"expansion",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-phb24-no-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"expansion",QA_SCRIBE_WIDTH:"1440"}},
     "qa-craft-catalog-visual-semantic-browser.cjs",
     "qa-subclass-expansion-recharge-browser.cjs",
     "qa-creator-fey-smite-browser.cjs",
@@ -333,8 +336,8 @@ function selectGroup(group, shardIndex, shardTotal) {
 function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
     entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
-  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
-      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]:["supplied-phb","gearA","gearB"])].includes(part)) throw new Error("invalid exact scribe shard");
+  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs","qa-phb24-no-m-scribe-craft-browser.cjs"].includes(file) ||
+      !["390","1440"].includes(width) || !(file==="qa-phb24-no-m-scribe-craft-browser.cjs"?["core","expansion"]:["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]:["supplied-phb","gearA","gearB"])]).includes(part)) throw new Error("invalid exact scribe shard");
   return entries[0];
 }
 function assertMatrixResult(env) {

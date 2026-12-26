@@ -74,6 +74,7 @@ function prMagicItemRulesHTML(x){
  return '<div class="pr-kv">參考價：'+prEsc(price?.label||"DM 核價")+'（'+prEsc(price?.reason||"由 DM 核價")+'）</div><div class="pr-kv">來源：'+(x.source==="SRD52"?"5R 官方 SRD 5.2.1":"2024 地下城主指南")+(x.page?'，第 '+x.page+' 頁':'')+'</div>'+
  (wowPath?'<div class="pr-kv" data-wow-craft-path>'+prEsc(wowPath)+'</div>':'')+
  (z.attunementTextZh?'<div class="pr-kv">同調：'+prEsc(z.attunementTextZh)+'</div>':'')+
+ (typeof magicItemCraftLinkHTML5R==="function"?magicItemCraftLinkHTML5R(x.id):"")+
  (z.sectionsZh?.length?prSectionsZh(z.sectionsZh):'<div class="pr-rule">尚無完整繁中規則，請查閱原書。</div>');
 }
 function prMagicItemPopoverHTML(id){

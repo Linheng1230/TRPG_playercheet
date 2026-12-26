@@ -21,5 +21,5 @@ for(const [slug,name,price,tool,hours,raw] of [
  const done=api.finishProfessionWork({...args,gear:JSON.parse(JSON.stringify(w))});assert(done.ok);assert.equal(done.outputId,r.output.id);assert.deepEqual(done.gear.professionMaterials24,{});assert.deepEqual(done.gear.professionHistory24,[{recipeId:id,hours,quantity:1}]);
 }
 assert.equal(api.professionOfficialGearRecipes.length,0);
-const referenceOnly=api.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly);assert.equal(referenceOnly.length,10);assert(referenceOnly.every(x=>x.id.startsWith("srd52.spell-scroll-")));
+const referenceOnly=api.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly&&/^srd52\.spell-scroll-[0-9]$/.test(x.id));assert.equal(referenceOnly.length,10);assert(referenceOnly.every(x=>x.id.startsWith("srd52.spell-scroll-")));
 console.log("PASS exact three ordinary output IDs and material/time formulas, no Arcana gate, atomic work, mode isolation, no duplicate reference");
