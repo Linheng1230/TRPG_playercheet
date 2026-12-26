@@ -10,7 +10,9 @@ const {chromium}=require("playwright");
 const ROOT=path.resolve(__dirname,"..");
 const OUT=path.join(ROOT,"tmp","qa-watercolor-alpha20","browser");
 const MIMES={".html":"text/html",".js":"application/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".webp":"image/webp",".woff2":"font/woff2"};
-const HOME=["creator","sheet","play","spells","shop","characters","adventures","rules"];
+const HOME=["creator","sheet","play","campaigns","spells","shop","characters","adventures","rules"];
+// The new campaign portal deliberately reuses the existing adventure illustration.
+const HOME_ART_ALIAS=Object.freeze({campaigns:"adventures"});
 const CLASSES=["野蠻人","吟遊詩人","牧師","德魯伊","戰士","武僧","聖武士","遊俠","遊蕩者","術士","邪術師","法師"];
 const SLUGS=["barbarian","bard","cleric","druid","fighter","monk","paladin","ranger","rogue","sorcerer","warlock","wizard"];
 const widths=[320,390,480,768,1440];
@@ -38,7 +40,7 @@ async function check(page,which,width){
         const slot=which==="home"?card.querySelector(".wcs-entry-art"):card;
         const b=art?.getBoundingClientRect(),s=slot.getBoundingClientRect();
         const style=art?getComputedStyle(art):null;
-        return {i,route:card.dataset.route||"",classname:card.dataset.className||"",src:art?.getAttribute("src")||"",
+        return {i,route:card.dataset.route||"",href:card.getAttribute("href")||"",classname:card.dataset.className||"",src:art?.getAttribute("src")||"",
           decoded:!!art&&art.complete&&art.naturalWidth>0&&art.naturalHeight>0,
           naturalWidth:art?.naturalWidth||0,naturalHeight:art?.naturalHeight||0,
           imgCount:card.querySelectorAll(which==="home"?"img.wcs-alpha-icon":"img.wcs-alpha-class-icon").length,
@@ -61,7 +63,7 @@ async function check(page,which,width){
     console.log("OVERFLOW_DEBUG",which,width,JSON.stringify(leaking));
   }
   assert.ok(details.documentOverflow<=1,which+" "+width+" horizontal overflow: "+details.documentOverflow);
-  assert.equal(details.cardCount,which==="home"?8:12);
+  assert.equal(details.cardCount,which==="home"?HOME.length:12);
   if(which==="home")assert.ok(details.watercolorSheet.includes("20261123-seam-v1"),"home stylesheet cache version stale");
   if(which==="home"&&width>=701){
     assert.ok(details.backgroundPosition.includes("155px"),"home artwork did not move downward");
@@ -78,7 +80,9 @@ async function check(page,which,width){
     const expected=which==="home"?HOME[item.i]:SLUGS[item.i];
     assert.equal(item.route||item.classname,which==="home"?expected:CLASSES[item.i],"stable card mapping "+item.i);
     if(which==="class")assert.ok(item.tagFontPx>=12.9&&item.tagFontPx<=13.1&&item.tagLinePx>=18&&item.tagLinePx<=18.6,"class tag readability "+expected+" "+item.tagFontPx+"/"+item.tagLinePx);
-    assert.ok(item.src.split("?")[0].endsWith("/"+expected+".png")&&item.src.includes("?v=original-watercolor-v3"),"incorrect/old cached art identity "+expected+" "+item.src);
+    const artExpected=which==="home"?(HOME_ART_ALIAS[expected]||expected):expected;
+    if(which==="home"&&expected==="campaigns")assert.equal(item.href,"./cloud-vault/","campaign portal href");
+    assert.ok(item.src.split("?")[0].endsWith("/"+artExpected+".png")&&item.src.includes("?v=original-watercolor-v3"),"incorrect/old cached art identity "+expected+" "+item.src);
     assert.equal(item.imgCount,1,"duplicate/missing independent icon "+expected);
     assert.ok(item.decoded,"broken icon file "+expected);
     assert.equal(item.naturalWidth,which==="home"?480:360,"icon dimensions "+expected);
@@ -149,6 +153,6 @@ async function check(page,which,width){
       assert.deepEqual(errors,[],"browser errors "+width);
       await page.close();
     }
-    console.log("PASS BROWSER ALL 5 WIDTHS (home 8 + class 12 + selection mutation)");
+    console.log("PASS BROWSER ALL 5 WIDTHS (home 9 + class 12 + selection mutation)");
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error("FAIL BROWSER ALPHA20",e.stack||e);process.exitCode=1});
