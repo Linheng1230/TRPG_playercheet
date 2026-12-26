@@ -6,8 +6,8 @@ const noop=()=>{},cx={window:{},document:{addEventListener:noop,getElementById:(
 vm.createContext(cx);for(const f of ["assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.js","assets/data/magic-weapons-plus-one-srd52.js","assets/shop-market-5r.js","assets/magic-item-import-5r.js","assets/shop-gear-link-5r.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),cx);
 const imp=cx.window.MagicItemImport5R,market=cx.window.ShopMarket5R,shop=cx.window.ShopGearLink5R,items=cx.window.ZIZI_5R_MAGIC_ITEMS;
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8"),start=html.indexOf("function acInfo(){"),end=html.indexOf("/* 武器計算 */",start);assert(start>=0&&end>start);
-const calc=new Function("S","window","ARMORS","SHIELD","finalScore","mod","armorProf","hasFeatNamed","fmt","resolveUnarmored","validClassStyle2024","bladeSong","frInt","wowOriginInfo5R","ABN",html.slice(start,end)+";return acInfo();");
-const ac=(s,trained=true,monk=false)=>calc(s,cx.window,[{n:"鍊甲",cat:"重甲",ac:16}],{ac:2},a=>a==="dex"?14:16,n=>Math.floor((n-10)/2),()=>({"重甲":true,"盾牌":trained}),()=>false,n=>String(n),()=>({base:10,label:"無甲",noShield:monk}),()=>"",()=>false,()=>0,()=>null,{}).total;
+const calc=new Function("S","window","ARMORS","SHIELD","finalScore","mod","armorProf","hasFeatNamed","fmt","resolveUnarmored","validClassStyle2024","bladeSong","frInt","wowOriginInfo5R","ABN","hollowWrathRounds2024",html.slice(start,end)+";return acInfo();");
+const ac=(s,trained=true,monk=false)=>calc(s,cx.window,[{n:"鍊甲",cat:"重甲",ac:16}],{ac:2},a=>a==="dex"?14:16,n=>Math.floor((n-10)/2),()=>({"重甲":true,"盾牌":trained}),()=>false,n=>String(n),()=>({base:10,label:"無甲",noShield:monk}),()=>"",()=>false,()=>0,()=>null,{},()=>0).total;
 for(const [bonus,rarity,hours,raw,sale] of tiers){
  const slug="shield-plus-"+bonus,id="srd52."+slug,itemId=slug+"|srd52",rawId="srd52.raw-materials."+slug,paid="srd52.paid-base."+slug;
  const r=api.professionOfficialRecipes.find(r=>r.id===id);assert(r,"missing shield recipe "+id);

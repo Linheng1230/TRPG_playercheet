@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+const S={ruleset:'2024',cls:{n:'邪術師'},classConfirmed:true,subConfirmed:true,sub:0,level:6,classLevels:{'邪術師':6},classChoices2024:{'邪術師':{auVestigeType:'天界'}},play:{hp:24,turn:{action:false},res:{}}};
+const c={S,window:{},document:{createElement:()=>({}),head:{appendChild(){}},readyState:'loading',addEventListener(){}},PROG_2024:{'邪術師':{subs:[{n:'殘影宗主'}]}},finalScore:()=>16,spellAttackBonus:()=>6,pb:()=>3,mod:n=>Math.floor((n-10)/2),frKey:()=>'',playStatusSlots:()=>[]};
+vm.createContext(c);vm.runInContext(fs.readFileSync('assets/play-status-creatures-5r.js','utf8'),c);const a=c.window.PlayStatusCreatures5R;
+assert.equal(typeof a.vestigeResistedAmount,'function');
+const calc=(target='owner',type='光耀',n=7,confirmed=true,near=true)=>a.vestigeResistedAmount(S,target,type,n,confirmed,near);
+assert.equal(calc(),3);assert.equal(calc('companion','光耀',7,true,false),3);assert.equal(calc('owner','光耀',1),0);assert.equal(calc('owner','火焰'),null);assert.equal(calc('owner','光耀',7,true,false),null);assert.equal(calc('owner','光耀',7,false,true),null);assert.equal(calc('owner','光耀',-1),null);assert.equal(calc('owner','光耀',1.5),null);
+S.level=3;S.classLevels['邪術師']=3;assert.equal(calc(),null);assert.equal(calc('companion'),3);
+S.level=6;S.classLevels['邪術師']=6;S.play.vestigeCompanion2024={type:'邪魔',status:'present',hp:28};assert.equal(calc(),null);assert.equal(calc('owner','火焰'),3);
+S.play.vestigeCompanion2024.status='dismissed';assert.equal(calc('owner','火焰'),null);assert.equal(calc('companion','火焰'),null);
+S.play.vestigeCompanion2024.status='present';S.play.vestigeAvatar2024={form:'Demon',thp:10,rounds:5};assert.equal(calc('owner','火焰'),null);assert.equal(calc('companion','火焰'),null);
+delete S.play.vestigeAvatar2024;S.ruleset='2014';assert.equal(calc('owner','火焰'),null);S.ruleset='2024';S.dlcId='wow';assert.equal(calc('owner','火焰'),null);delete S.dlcId;S.subConfirmed=false;assert.equal(calc('owner','火焰'),null);
+console.log('PASS typed base Vestige resistance, Lv6/30ft owner gate, companion, type and mode isolation');

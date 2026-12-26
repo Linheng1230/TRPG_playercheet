@@ -1,0 +1,23 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.QA_URL||`http://127.0.0.1:${server.address().port}/index.html?view=creator`,b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:['--no-sandbox']}:{})});
+try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof renderPlayStatusTab==='function'&&!!window.CreatorDiceUI);
+
+
+
+await p.evaluate(()=>{for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n==='法師');S.classConfirmed=true;S.level=6;S.classLevels={'法師':6};S.sub=PROG_2024['法師'].subs.findIndex(x=>x.n==='惑控系');S.subConfirmed=true;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.base={str:10,dex:12,con:14,int:18,wis:12,cha:10};S.name='隔離催眠凝視測試';if(!saveCurrent(true))throw Error('fixture');go(11);renderPlayStatusTab();});
+const host=p.locator('[data-au-enchanter-gaze]'),use=host.locator('[data-ps-action="au-enchanter-gaze"]'),target=host.locator('[data-gaze-target]'),result=host.locator('[data-gaze-result]'),confirm=host.locator('[data-gaze-confirm]');assert.equal(await use.count(),1,'native Hypnotic Gaze');
+const state=()=>p.evaluate(()=>({used:S.play.res[frKey('法師','惑控系','au-enchanter-gaze')]||0,action:S.play.turn.action,targets:S.play.turn.auGazeTargets2024||[],concentration:S.play.concentration2024||null}));
+const old=await state();assert.match(await host.innerText(),/DC 15/);
+await target.fill('敵甲');await result.selectOption('fail');await use.click();assert.deepEqual(await state(),old);
+await target.fill('敵甲');await result.selectOption('fail');await confirm.check();await p.evaluate(()=>{window.__oldSave=saveCurrent;saveCurrent=()=>false});await use.click();assert.deepEqual(await state(),old);await p.evaluate(()=>{saveCurrent=window.__oldSave;delete window.__oldSave});
+await target.fill('敵甲');await result.selectOption('fail');await confirm.check();await use.click();let s=await state();assert.equal(s.used,1);assert.equal(s.action,true);assert.deepEqual(s.targets,[{name:'敵甲',rounds:10}]);assert.equal(s.concentration,old.concentration);assert.equal(await use.isDisabled(),true);
+await p.locator('[data-ps-action="turn-reset"]').click();assert.equal((await state()).targets[0].rounds,9);
+await target.fill('敵乙');await result.selectOption('success');await confirm.check();await use.click();s=await state();assert.equal(s.used,2);assert.equal(s.targets.length,1,'successful saving throw spends use/action but no effect');
+const saved=await p.evaluate(()=>serialize());assert.equal(await p.evaluate(v=>{const r=deserialize(v);go(11);renderPlayStatusTab();return r.ok},saved),true);assert.deepEqual(await state(),s);await p.locator('[data-ps-action="undo"]').click();assert.equal((await state()).used,1);
+const end=host.locator('[data-ps-action="au-gaze-end"]');await end.click();assert.equal((await state()).targets.length,1,'must confirm termination');
+await host.locator('[data-gaze-end-confirm]').check();await end.click();assert.equal((await state()).targets.length,0);
+await p.locator('[data-ps-action="rest-long"]').click();await p.waitForFunction(()=>document.querySelector('#psRestDialog')?.textContent?.includes('長休完成'));await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await state()).used,0);await p.evaluate(()=>{S.sub=0;renderPlayStatusTab()});assert.equal(await host.count(),0);assert.deepEqual(errors,[]);
+console.log('PASS',width,'Hypnotic Gaze native action, INT charges, DC, failed/successful save distinction, manual target condition expiry, undo/rest/mode');await p.close();
+}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

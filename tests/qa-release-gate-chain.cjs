@@ -55,6 +55,12 @@ const GROUPS = {
      "qa-phb24-no-m-scribe-craft.cjs",
      "qa-srd-alias-phb-m-scribe-craft.cjs",
     "qa-subclass-expansion-recharge.cjs",
+    "qa-vestige-native-unit.cjs", // AU 殘影夥伴原生狀態契約
+    "qa-vestige-return-unit.cjs", // AU 殘影復原原子交易
+    "qa-vestige-power-unit.cjs", // AU 神聖力量三型資料與資源
+    "qa-vestige-avatar-unit.cjs", // AU 生命表象與原生臨時生命值
+    "qa-vestige-resistance-unit.cjs", // AU 殘影抗性類型與有效距離條件
+    "qa-magical-cunning-unit.cjs", // 2024 秘法迴流契約位及殘影資源交易
     "qa-au-arcana-dispel.cjs",
     "qa-au-mystic-focus.cjs",
     "qa-au-mystic-short-rest.cjs",
@@ -191,6 +197,7 @@ const GROUPS = {
     "qa-uncanny-metabolism-browser.cjs",
     "qa-au-rhw-feats-browser.cjs",
     "qa-au-warlike-familiar-browser.cjs",
+    "qa-au-battle-familiar-native.cjs",
     "qa-au-magic-connoisseur-browser.cjs",
     "qa-au-spell-resistant-browser.cjs",
     "qa-srd-magic-shield-browser.cjs",
@@ -211,6 +218,32 @@ const GROUPS = {
     "qa-frhof-zhentarim-native.cjs", // FRHoF 先攻、英雄激勵與擲骰收據
     "qa-frhof-fortune-native.cjs", // FRHoF 命運眷顧真實豁免重擲
     "qa-rthw-shadow-strength-native.cjs", // RHW 墓穴之力、豁免、復起及使用限制
+    "qa-rthw-undead-unholy-native.cjs", // RHW 不潔復甦、力竭與短長休
+    "qa-frhof-lords-crit-native.cjs", // FRHoF 領主聯盟重擊激勵、每生物回合限制
+    "qa-frhof-lords-target-native.cjs", // FRHoF 敵人獨立標記與下次攻擊優勢
+    "qa-frhof-zhentarim-oa-native.cjs", // FRHoF 藉機攻擊傷害擲兩組選任一
+    "qa-doki-fishy-breath-native.cjs", // 房規魚類突變累計水下呼吸與條件休息
+    "qa-doki-lucid-native.cjs", // 房規清明夢者動態 DC 與模式隔離
+    "qa-rthw-phantom-inquiry-native.cjs", // RHW 逝者信物靈體詢問
+    "qa-rthw-grave-soul-native.cjs", // RHW 生命收割、六環位原生恢復
+    "qa-rthw-phantom-ghost-native.cjs", // RHW 幽魂漫步飛行、持續與信物恢復
+    "qa-rthw-phantom-wails-native.cjs", // RHW 墓園哀嚎與信物代用
+    "qa-au-trans-boost-native.cjs", // AU 強化變化與實際法術位紀錄
+    "qa-au-archer-shot-native.cjs", // AU 奧術射擊與實際箭術骰
+    "qa-au-enchanter-gaze-native.cjs", // AU 催眠凝視原生動作與目標提示
+    "qa-rthw-grave-sentinel-native.cjs", // RHW 死亡守護反應與本人傷害
+    "qa-rthw-phantom-capture-native.cjs", // RHW 捕獲信物反應及替換
+    "qa-vestige-native-browser.cjs", // AU 殘影夥伴生命值與原生指揮
+    "qa-vestige-return-browser.cjs", // AU 殘影復原使用、撤銷與長休
+    "qa-vestige-power-browser.cjs", // AU 神聖力量治療／詛咒與原生狀態
+    "qa-vestige-avatar-browser.cjs", // AU 生命表象時限、傷害與復原
+    "qa-vestige-resistance-browser.cjs", // AU 本人與夥伴抗性、原生傷害與專注
+    "qa-magical-cunning-browser.cjs", // 2024 秘法迴流契約位與原生殘影連動
+    "qa-rthw-hollow-wrath-native.cjs", // RHW 荒野之怒與遠古之力即時生命交易
+    "qa-rthw-hollow-might-native.cjs", // RHW 飢渴之力重傷回血與每回合限制
+    "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
+    "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複
+    "qa-rthw-hollow-retaliation-native.cjs", // RHW 潛獵報復原生近戰攻擊與反應
     "qa-mobile-run-p0.cjs", // 跑團手機首屏：HUD/狀態列可見、sticky、44px 觸控
     "qa-new-player-academy-browser.js", // 新手學院：quiz→創角真實流程（canonical 入口）
     "qa-academy-guided-http-regressions.js", // 新手學院：存檔遷移/2014 矩陣/模組冒煙子行程

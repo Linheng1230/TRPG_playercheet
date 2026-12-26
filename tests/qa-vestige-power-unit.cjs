@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+const key='class-use:2024:'+['邪術師','殘影宗主','au-vestige-power'].map(encodeURIComponent).join('|');
+let S={ruleset:'2024',cls:{n:'邪術師'},classConfirmed:true,subConfirmed:true,sub:0,level:6,classLevels:{'邪術師':6},classChoices2024:{'邪術師':{auVestigeType:'天界'}},slotsUsed:{pact:1},play:{hp:20,turn:{action:true,bonus:true,reaction:true},res:{[key]:0},conditions2024:{blinded:true,poisoned:true},ds:{s:0,f:0}}};
+const c={S,window:{},document:{createElement:()=>({}),head:{appendChild(){}},readyState:'loading',addEventListener(){}},PROG_2024:{'邪術師':{subs:[{n:'殘影宗主'}]}},finalScore:()=>16,spellAttackBonus:()=>6,pb:()=>3,mod:n=>Math.floor((n-10)/2),frKey:()=>key,playStatusSlots:()=>[{key:'pact',max:2,level:3}]};vm.createContext(c);vm.runInContext(fs.readFileSync('assets/play-status-creatures-5r.js','utf8'),c);const a=c.window.PlayStatusCreatures5R;
+const use=(target,condition,confirmed=true,roll=()=>({total:10}))=>a.vestigePowerMutate(S,target,condition,confirmed,30,roll);
+assert.equal(typeof a.vestigePowerMutate,'function');
+const snapshot=()=>JSON.stringify(S),fail=(...args)=>{const old=snapshot();assert(!use(...args));assert.equal(snapshot(),old)};
+fail('master','deafened');fail('master','',false);fail('master','blinded',true,()=>({total:17}));assert(use('master','blinded'));assert.equal(S.play.hp,30);assert(!S.play.conditions2024.blinded);assert(S.play.conditions2024.poisoned);assert.equal(S.play.res[key],1);assert.deepEqual(S.play.turn,{action:true,bonus:true,reaction:true});assert.equal(S.slotsUsed.pact,1);fail('master','poisoned');
+S.play.res[key]=0;assert(use('external','poisoned'));assert.equal(S.play.hp,30);assert(S.play.conditions2024.poisoned);
+S.play.res[key]=0;S.play.vestigeCompanion2024={type:'邪魔',status:'present',hp:28};fail('master','');assert(use('swap',''));assert.equal(S.play.res[key],1);
+S.play.res[key]=0;S.play.vestigeCompanion2024={type:'不死',status:'present',hp:28};fail('','');assert(use('敵方一號',''));assert.equal(S.play.vestigeCurse2024.target,'敵方一號');assert.equal(S.play.vestigeCurse2024.rounds,10);for(let i=0;i<10;i++)a.vestigeCurseTick(S);assert.equal(S.play.vestigeCurse2024,null);
+S.play.res[key]=0;S.play.vestigeCompanion2024.status='dismissed';fail('敵方一號','');S.play.vestigeCompanion2024.status='present';S.dlcId='wow';fail('敵方一號','');delete S.dlcId;S.ruleset='2014';fail('敵方一號','');
+console.log('PASS Divine Power companion types, HP/condition, resource, no owner action consumption, curse expiry and isolation');

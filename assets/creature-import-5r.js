@@ -256,6 +256,7 @@ function add(kind,id,spell){
  const v=lib(s);
  if(imported(kind,x,s,spell)){go(7);return true;}
  if(kind==="familiar"){
+  if(s.familiar?.battle){alert("請先結束目前戰鬥魔寵，再記錄新形態。");return false;}
   if(s.familiar?.creatureId&&s.familiar.creatureId!==x.id&&!confirm("確定以新魔寵形態替換角色卡上的舊魔寵紀錄？"))return false;
   const record={creatureId:x.id,nickname:"",spirit:s.familiar?.spirit||"fey",notes:s.familiar?.notes||"",status:"present"};
   if(record.spirit==="undead"&&!window.WarlockFamiliar?.isStoredEligible?.(x,s,record))record.spirit="fey";

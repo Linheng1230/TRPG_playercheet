@@ -1359,7 +1359,13 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
   if(referenceOnly===true&&house)return true; // display-only; craft plan never passes this flag
   return !!capFor(x.profession)&&rarities.indexOf(x.rarity)<=rarities.indexOf(capFor(x.profession));
  }).map(x=>({id:x.id,name:x.name,english:x.english||null,profession:x.profession,rarity:x.rarity,tier:tierOf(x.rarity),status:x.status,mode:x.mode||null,sourceLabel:x.sourceLabel||null,sourceRef:x.sourceRef||null,hours:x.hours,effect:x.effect,tools:Array.isArray(x.tools)?[...x.tools]:[],skills:Array.isArray(x.skills)?[...x.skills]:[],...(x.requiredPreparedSpell?{requiredPreparedSpell:x.requiredPreparedSpell}:{}),...(x.scribeSuppliedMaterials?{scribeSuppliedMaterials:x.scribeSuppliedMaterials}:{}),...(x.scribePricedMaterial?{scribePricedMaterial:{...x.scribePricedMaterial}}:{}),...(x.scribeGearMaterial?{scribeGearMaterial:{...x.scribeGearMaterial}}:{}),...(x.requiredPreparedSpells?{requiredPreparedSpells:[...x.requiredPreparedSpells]}:{}),...(x.requiresGMTool?{requiresGMTool:true}:{}),...(x.requiresGMVariant?{requiresGMVariant:true}:{}),...(x.skillOrTool?{skillOrTool:{...x.skillOrTool}}:{}),...(x.requiresPreparedSpellChoice?{requiresPreparedSpellChoice:true,spellLevel:x.spellLevel}:{}),output:x.output?{...x.output}:null,ingredients:x.ingredients.map(m=>({id:m.id,quantity:m.quantity,name:validMats.get(m.id).name}))}));
- const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:visible.filter(x=>x.ingredients.some(i=>i.id===m.id)).map(x=>x.id)}));
+ // Build the reverse links in recipe order once; every projected ingredient is valid and unique.
+ const recipeIdsByMaterial=new Map();
+ for(const recipe of visible)for(const ingredient of recipe.ingredients){
+  const ids=recipeIdsByMaterial.get(ingredient.id);
+  if(ids)ids.push(recipe.id);else recipeIdsByMaterial.set(ingredient.id,[recipe.id]);
+ }
+ const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:recipeIdsByMaterial.get(m.id)||[]}));
  return {ok:true,recipes:visible,materials:projected,professionTiers};
 }
 

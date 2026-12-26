@@ -40,7 +40,7 @@ function wildCompanionCosts(s,slots,wsMax){
  return out;
 }
 function castWildCompanion(s,{creatureId,costKey,confirmed,slots=[],wsMax}={}){
- if(!wildCompanionEligible(s)||confirmed!==true||!s.play?.turn||s.play.turn.action!==false)return {ok:false};
+ if(!wildCompanionEligible(s)||s.familiar?.battle||confirmed!==true||!s.play?.turn||s.play.turn.action!==false)return {ok:false};
  const x=byId(creatureId);
  if(!eligible(x,false))return {ok:false};
  const cost=wildCompanionCosts(s,slots,wsMax).find(v=>v.id===costKey);
@@ -143,7 +143,7 @@ function onClick(e){
  const root=e.target.closest("#warlockFamiliar");if(!root||typeof S==="undefined")return;
  const btn=e.target.closest("button");if(!btn)return;
  if(btn.dataset.wfChoose){
-  if(S.familiar?.wildCompanion)return;
+  if(S.familiar?.wildCompanion||S.familiar?.battle)return;
   const x=byId(btn.dataset.wfChoose);if(!canChoose(x,S))return;
   const necro=necroPermission(S)&&necroForm(x);
   if(necro&&!confirm("確認已依尋獲魔寵合法完成施法？此處只登記魔寵，不會自動扣除材料或法術位。"))return;
