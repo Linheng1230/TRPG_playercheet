@@ -123,9 +123,24 @@ const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
    assert(!(await page.locator("#featureTip").isVisible()));assert.equal(await detail.getAttribute("aria-expanded"),"false");
    await detail.focus();await detail.press("Enter");assert(await page.locator("#featureTip").isVisible());await page.keyboard.press("Escape");assert(!(await page.locator("#featureTip").isVisible()));
    assert.equal(await page.evaluate(()=>S.step),10);
+   // A specific official item offers the same exact recipe link in the shop and encyclopedia.
+   const recipeState=await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed}));
+   if(width===390)await detail.tap();else await detail.click();
+   const shopRecipe=page.locator('#featureTip [data-item-craft-recipe="srd52.potion-of-healing"]');
+   assert.equal(await shopRecipe.count(),1,"shop item has exact official recipe");
+   if(width===390)await shopRecipe.tap();else await shopRecipe.click();
+   const potionRecipe=page.locator('[data-hpc-recipe="srd52.potion-of-healing"]');assert(await potionRecipe.isVisible());
+   assert(!(await page.locator("#featureTip").isVisible()));assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed})),recipeState);
+   await page.evaluate(()=>{itemRefState.q="Potion of Healing";refTab="item";go(13)});
+   const itemDetail=page.locator('[data-pr-price="potion-of-healing|xdmg"]').locator('xpath=ancestor::details');await itemDetail.locator("summary").click();
+   const refRecipe=itemDetail.locator('[data-item-craft-recipe="srd52.potion-of-healing"]');assert.equal(await refRecipe.count(),1,"encyclopedia item has exact official recipe");await refRecipe.click();assert(await potionRecipe.isVisible());
+   assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed})),recipeState);
+   assert(!await page.evaluate(()=>prMagicItemPopoverHTML("spell-scroll-level-1|xdmg").includes("data-item-craft-recipe")),"generic scroll must not imply a particular spell recipe");
+   await page.evaluate(()=>go(10));
    // Every current magic item is resolved by canonical ID, not English name or search.
    const cards=await page.evaluate(()=>{const all=ZIZI_5R_MAGIC_ITEMS;return {count:all.length,missing:all.filter(x=>!prMagicItemPopoverHTML(x.id).includes(prMagicItemRulesHTML(x))).map(x=>x.id)}});
    assert.deepEqual(cards,{count:567,missing:[]});
+   const itemLinks=await page.evaluate(()=>{const recipes=HouseRulesP0.professionOfficialRecipes.filter(r=>r.output?.kind==="magic"&&!r.output?.scribe),items=ZIZI_5R_MAGIC_ITEMS;const byId=new Map(recipes.map(r=>[r.output.id,r.id]));return {count:recipes.length,missing:items.filter(x=>{const html=prMagicItemRulesHTML(x),id=byId.get(x.id);return id?!html.includes('data-item-craft-recipe="'+id+'"'):html.includes("data-item-craft-recipe")}).map(x=>x.id)}});assert.deepEqual(itemLinks,{count:383,missing:[]},"magic item links must exactly match known named recipe identities");
    await page.locator("#shopQ").fill("Bead of Nourishment");
    const bead=page.locator('[data-market-detail="Bead of Nourishment"]');
    await bead.click();assert.match(await page.locator("#featureTip").innerText(),/Bead of Nourishment/);

@@ -101,6 +101,18 @@ jobs:
           - file: qa-srd-m-scribe-craft-browser.cjs
             width: '1440'
             part: gearB
+          - file: qa-phb24-no-m-scribe-craft-browser.cjs
+            width: '390'
+            part: core
+          - file: qa-phb24-no-m-scribe-craft-browser.cjs
+            width: '1440'
+            part: core
+          - file: qa-phb24-no-m-scribe-craft-browser.cjs
+            width: '390'
+            part: expansion
+          - file: qa-phb24-no-m-scribe-craft-browser.cjs
+            width: '1440'
+            part: expansion
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

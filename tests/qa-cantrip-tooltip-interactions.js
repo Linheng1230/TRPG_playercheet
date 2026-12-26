@@ -24,9 +24,18 @@ const {chromium}=require('playwright');
   const stillShown=await page.locator('#spellTip').isVisible();
   if(w>=700)await trigger.click();else await trigger.tap();
   const closed=!(await page.locator('#spellTip').isVisible());
-  checks.push({width:w,shown,full,modeGone,pinned,stillShown,closed,errors,narrow});
+  // An explicit click/tap on the new recipe link must navigate without consuming or creating anything.
+  const before=await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed}));
+  if(w>=700)await trigger.click();else await trigger.tap();
+  const recipeButton=page.locator('#spellTip [data-spell-scroll-recipe="srd52.scribe.prestidigitation"]');
+  const recipeLink=await recipeButton.isVisible();
+  if(recipeLink){if(w>=700)await recipeButton.click();else await recipeButton.tap();}
+  const recipeOpened=await page.locator('[data-hpc-recipe="srd52.scribe.prestidigitation"]').isVisible();
+  const unchanged=before===await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play,slots:S.slotsUsed}));
+  const recipeClosed=!(await page.locator('#spellTip').isVisible());
+  checks.push({width:w,shown,full,modeGone,pinned,stillShown,closed,errors,narrow,recipeLink,recipeOpened,unchanged,recipeClosed});
   await page.close();
  }
  await browser.close();console.log(JSON.stringify(checks,null,2));
- if(checks.some(x=>!x.shown||!x.full||!x.modeGone||!x.pinned||!x.stillShown||!x.closed||x.errors.length||x.narrow.w>Math.min(x.width,390)))process.exit(1);
+ if(checks.some(x=>!x.shown||!x.full||!x.modeGone||!x.pinned||!x.stillShown||!x.closed||!x.recipeLink||!x.recipeOpened||!x.unchanged||!x.recipeClosed||x.errors.length||x.narrow.w>Math.min(x.width,390)))process.exit(1);
 })().catch(e=>{console.error(e.stack||e);process.exit(2)});

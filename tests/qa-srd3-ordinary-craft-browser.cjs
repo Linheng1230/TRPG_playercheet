@@ -25,6 +25,6 @@ try{for(const width of [390,1440]){
   const state=await p.evaluate(({id,gearId,mid})=>{loadChar(S.id);const g=S.gear,receipt=g.shopLedger.findLast(x=>x.id===gearId);return {stock:g.purchases[gearId],raw:g.professionMaterials24[mid]||0,receipt,history:g.professionHistory24.at(-1),weight:MagicItemImport5R.normalWeightSummary(S).rows.find(x=>x.key==="buy:"+gearId)?.weightLb,money:moneyCp(),hp:S.play.hp,armor:g.armor,weapons:JSON.stringify(g.weapons),magic:JSON.stringify(g.magicItems)}},{id,gearId,mid});
   assert.deepEqual(state,{stock:1,raw:0,receipt:{id:gearId,cp:0,shopId:null,source:"craft"},history:{recipeId:id,hours,quantity:1},weight,...before});
  }
- const refs=await p.evaluate(()=>HouseRulesP0.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly).map(x=>x.id));assert.equal(refs.length,10);assert(refs.every(id=>id.startsWith("srd52.spell-scroll-")));
+ const refs=await p.evaluate(()=>HouseRulesP0.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly&&/^srd52\.spell-scroll-[0-9]$/.test(x.id)).map(x=>x.id));assert.equal(refs.length,10);assert(refs.every(id=>id.startsWith("srd52.spell-scroll-")));
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"three ordinary crafted items, actual tools, cancellation, native stock/receipt, weights, persistence, no automatic use");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

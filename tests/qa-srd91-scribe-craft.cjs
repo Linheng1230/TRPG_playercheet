@@ -5,7 +5,7 @@ let seq=0;const cx={window:{HouseRulesP0:api},document:{addEventListener(){},cre
 vm.createContext(cx);
 for(const f of ["assets/data/spells-phb-2024.js","assets/data/magic-items-5r.js","assets/data/magic-items-5r-zh.js","assets/magic-item-import-5r.js"])vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),cx);
 const mi=cx.window.MagicItemImport5R,json=x=>JSON.parse(JSON.stringify(x));
-assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&r.category==="法術卷軸").length,10);
+assert.equal(api.professionOfficialReferenceRecipes.filter(r=>r.referenceOnly&&/^srd52\.spell-scroll-[0-9]$/.test(r.id)).length,10);
 assert(!api.professionOfficialMaterials.some(m=>m.id.startsWith("srd52.scribe-fee.")));
 for(const [slug,name,english,rank,hours,cost,rarity] of rows){
  const r=api.professionOfficialRecipes.find(x=>x.id==="srd52.scribe."+slug);assert(r,slug);assert.deepEqual(r.output.scribe,{spellId:slug,spell:name,rank});assert.equal(r.rarity,rarity);assert.equal(r.hours,hours);
