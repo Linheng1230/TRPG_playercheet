@@ -1,5 +1,5 @@
 "use strict";
-/* 背景／物種擴充第一批（僅 FRHoF 背景 18）資料與接線驗證。
+/* 背景／物種擴充（FRHoF 18 + AU 10 + RTHW 2）資料與接線驗證。
  * 欄位真值：5etools 公開資料（adamrusted/5etools-src 鏡像 data/backgrounds.json、data/feats.json）
  * 於 2026-12-23 逐項核對；Genie Touched 起源專長以其 entries 正文（Magic Initiate (Wizard)）補正結構化欄位缺漏；
  * Mulhorandi Tomb Raider 方案 A 金額 26 GP 依其裝備正文（Waterskin 26 GP）。
@@ -38,13 +38,16 @@ const toolChoices = (() => {
   vm.runInNewContext(html.slice(start, end) + "\n;this.value=Object.fromEntries(Object.entries(BG_TOOL_CHOICES_2024).map(([k,f])=>[k,f()]));", ctx, { timeout: 3000 });
   return ctx.value;
 })();
-assert.equal(backgrounds.length, 34, "背景總數 16 核心 + 18 擴充（FRHoF）");
+assert.equal(backgrounds.length, 46, "背景總數 16 核心 + 18 FRHoF + 10 AU + 2 RTHW 普通起源");
 assert.equal(species.length, 10, "物種總數 10 核心 + 0 擴充");
 const expBg = backgrounds.filter(b => b.expansion2024);
 const expSp = species.filter(s => s.expansion2024);
-assert.equal(expBg.length, 18);
+assert.equal(expBg.length, 30);
 assert.equal(expSp.length, 0, "擴充物種應為 0（EFotA 先不加入）");
 assert.equal(expBg.filter(b => b.source === "frhof-2025").length, 18, "FRHoF 背景 18");
+assert.equal(expBg.filter(b => b.source === "au-2026").length, 10, "AU 背景 10");
+assert.equal(expBg.filter(b => b.source === "rthw-2026").length, 2, "RTHW 普通起源背景2");
+assert.ok(!backgrounds.some(b=>["迷霧行者","通靈媒者"].includes(b.n)), "Dark Gift限定背景不進可選池");
 
 // EFotA 抽除回歸斷言：任何 efa-2025／艾伯倫 條目不得存在
 assert.ok(!backgrounds.some(b => b.source === "efa-2025"), "背景不得含 efa-2025");
@@ -59,7 +62,8 @@ const catalog = win.ZIZI_EXPANSION_FEATS_2024;
 assert.equal(catalog.length, 81, "擴充專長目錄 81");
 assert.equal(catalog.filter(f => f.source === "efa-2025").length, 0, "EFA 龍紋專長應為 0");
 const PHB_ORIGIN = new Set(["警覺","匠人","治療者","幸運","樂師","蠻力攻擊者","多才多藝","酒館鬥士","堅韌","法術新手(牧師)","法術新手(德魯伊)","法術新手(法師)"]);
-const catalogNames = new Set(catalog.map(f => f.n));
+vm.runInNewContext(fs.readFileSync(path.join(root, "assets/data/feat-expansion-au-rhw-2024.js"), "utf8"), win);
+const catalogNames = new Set([...catalog,...win.ZIZI_EXPANSION_AU_RHW_FEATS_2024].map(f => f.n));
 
 // 每項擴充背景欄位實證值（ab/sk/tool/feat/gp 皆對照公開資料）
 const EXPECT = {
@@ -81,6 +85,18 @@ const EXPECT = {
   "影主流亡者": [["dex","int","cha"], ["雜技","隱匿"], "盜賊工具", "蠻力攻擊者", 3],
   "咒火入門者": [["con","int","cha"], ["奧秘","察覺"], "一種賭具", "咒火火花", 36],
   "散塔林傭兵": [["str","dex","cha"], ["威嚇","察覺"], "偽造工具", "散塔林打手", 11],
+  "第九羽筆特工":[["dex", "int", "cha"], ["奧秘", "巧手"], "盜賊工具", "奧術滲透者", 17],
+  "珠光秘會間諜":[["dex", "wis", "cha"], ["欺瞞", "察覺"], "易容工具", "奧術雄辯家", 5],
+  "寰宇黎明實驗體":[["str", "dex", "con"], ["運動", "求生"], "一種工匠工具", "變形者解剖學", 30],
+  "墳墓盟約新兵":[["str", "int", "wis"], ["歷史", "醫藥"], "草藥工具", "奧術送葬者", 16],
+  "熔爐看守追風人":[["str", "con", "int"], ["運動", "自然"], "玻璃工具", "奧術超載", 15],
+  "魔寵訓練師":[["con", "int", "wis"], ["動物馴養", "奧秘"], "一種賭具", "魔寵之友", 44],
+  "地平線織者初學者":[["dex", "con", "wis"], ["雜技", "求生"], "織布工具", "傳送門躍遷者", 18],
+  "幻象馬戲團表演者":[["dex", "con", "cha"], ["欺瞞", "表演"], "易容工具", "奧術藝術家", 12],
+  "先知學徒":[["int", "wis", "cha"], ["歷史", "洞悉"], "領航工具", "奧術預兆", 11],
+  "庇護之手被監護者":[["con", "wis", "cha"], ["洞悉", "醫藥"], "廚具", "奧法庇護", 40],
+  "受縈者":[["con", "wis", "cha"], ["奧秘", "求生"], "一種賭具", "生存者", 14],
+  "調查員":[["int", "wis", "cha"], ["洞悉", "調查"], "易容工具", "銳眼", 16],
 };
 assert.deepEqual(Object.keys(EXPECT).sort(), expBg.map(b => b.n).sort(), "擴充背景名單與實證表一致");
 for (const b of expBg) {
@@ -110,4 +126,4 @@ for (const needle of [
   'if(S.ruleset==="2024"&&S.sp?.ch)for(const c of S.sp.ch)',
 ]) assert.ok(html.includes(needle), "接線存在：" + needle);
 
-console.log("PASS bg-species expansion batch1: 背景 18（FRHoF）欄位實證、EFotA 已依裁決抽除（擴充物種 0、龍紋專長 0、efa-2025 歸零）");
+console.log("PASS bg-species expansion batch1: 背景 30（FRHoF 18 + AU 10 + RTHW 2）欄位實證、EFotA 已依裁決抽除（擴充物種 0、龍紋專長 0、efa-2025 歸零）");

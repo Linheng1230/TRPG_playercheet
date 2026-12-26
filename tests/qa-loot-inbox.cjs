@@ -162,7 +162,7 @@ const { pathToFileURL } = require("node:url");
     /* ---------- UI：角卡裝備區秒記 ---------- */
     await page.evaluate(() => go(7));
     await page.waitForSelector("#finalSheet [data-loot-inbox]", { timeout: 15000 });
-    
+
     await page.locator("#finalSheet [data-loot-inbox] [data-loot-name]").fill("治療藥水");
     await page.locator("#finalSheet [data-loot-inbox] [data-loot-qty]").fill("2");
     await page.locator("#finalSheet [data-loot-inbox] [data-loot-capture]").click();

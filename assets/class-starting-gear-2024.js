@@ -175,7 +175,7 @@ function renderBgGear24(){
  if(claimed)h+='<div style="font-size:13px">✓ 已選 '+gear24Escape(mode)+' 方案 <button type="button" data-bggear-edit style="margin-left:8px">修改方案</button></div>';
  else{
   h+='<div style="font-size:13px"><b>A：</b>'+canonicalInventoryText5R(bg.items)+(bg.weapons&&bg.weapons.length?'、'+bg.weapons.map(n=>displayName5R("weapons",n)).join("、"):"")+'、'+bg.gp+' gp<br><b>B：</b>50 gp</div>';
-  if(S.bg.n==="流浪兒")h+='<div class="gear-ctl" style="margin-top:7px"><span style="font-size:12px">A 包賭具</span><select id="bgGearGame24"><option value="">— 選擇賭具 —</option>'+GAMING_2014.map(x=>'<option value="'+gear24Escape(x)+'"'+(S.bgChoice2024&&S.bgChoice2024.gearGame===x?' selected':'')+'>'+gear24Escape(displayName5R("tools",x))+'</option>').join("")+'</select></div>';
+  if(bgEquipmentGameChoice24())h+='<div class="gear-ctl" style="margin-top:7px"><span style="font-size:12px">A 包賭具</span><select id="bgGearGame24"><option value="">— 選擇賭具 —</option>'+GAMING_2014.map(x=>'<option value="'+gear24Escape(x)+'"'+(S.bgChoice2024&&S.bgChoice2024.gearGame===x?' selected':'')+'>'+gear24Escape(displayName5R("tools",x))+'</option>').join("")+'</select></div>';
   h+='<div style="display:flex;gap:7px;margin-top:8px"><button type="button" data-bggear="A">選擇 A 裝備包</button><button type="button" data-bggear="B">選擇 B：50 gp</button></div>';
  }
  h+='</div>';return h;

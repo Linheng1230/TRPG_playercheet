@@ -50,6 +50,6 @@ r=postCase({});assert.equal(r.S.play.res.s,3);assert.equal(r.saves,1);
 // Exact actual dice roll function must retain valid roll receipt when extra resource update throws.
 const rollSource=d.slice(d.indexOf("function roll("),d.indexOf("function remember("));
 const status={dataset:{}},receipt={expression:"2d20kh1",total:18},diceContext={resolveD20Mode:()=> "adv",afterD20:()=>{throw Error("test postroll")}};
-let used;const roll=new Function("open","mount","sync","mode","diceContext","root","remember","status","console",rollSource+";return roll;")(()=>{},()=>{},()=>{},"normal",diceContext,{SharedDiceCore:{roll:expr=>{used=expr;return receipt}}},r=>r,status,{warn:()=>{}});
-assert.equal(roll("1d20","體質豁免","d20"),receipt);assert.equal(used,"2d20kh1");assert.match(status.textContent,/擲骰成功/);assert.equal(status.dataset.error,undefined);
+let used;const role={id:"qa-receipt"},diceAPI=new Function("open","mount","sync","mode","diceContext","root","remember","status","console","getCharacter","key","revision","let lastSave=null;"+rollSource+";return {roll,readSave:()=>lastSave};")(()=>{},()=>{},()=>{},"normal",diceContext,{SharedDiceCore:{roll:expr=>{used=expr;return receipt}}},r=>r,status,{warn:()=>{}},()=>role,"qa-receipt",1);const roll=diceAPI.roll;
+assert.equal(roll("1d20","體質豁免","d20"),receipt);assert.equal(used,"2d20kh1");assert.match(status.textContent,/擲骰成功/);assert.equal(status.dataset.error,undefined);assert.deepEqual(diceAPI.readSave(),{receipt,name:"體質豁免",role,key:"qa-receipt",revision:1});
 console.log("PASS subclass recharge and Phantom native helpers, confirmation, save failure rollback, and valid dice receipt after callback failure");
