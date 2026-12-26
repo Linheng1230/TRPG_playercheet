@@ -605,7 +605,18 @@ assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow
     assert.deepEqual(frhofResources.rows.map(r=>[r.max,r.rest]),[[1,'short'],[3,'long'],[3,'long']]);
     const frhofRow=r=>page.locator('[data-ps-resource="'+r.k+'"]');
     const frhofUsed=()=>page.evaluate(ks=>ks.map(k=>S.play.res[k]||0),frhofResources.rows.map(r=>r.k));
-    for(const r of frhofResources.rows){assert.equal(await frhofRow(r).count(),1);await frhofRow(r).locator('[data-ps-action="res"][data-ps-delta="1"]').click();}
+    for(const r of frhofResources.rows)assert.equal(await frhofRow(r).count(),1);
+    const cultRow=frhofRow(frhofResources.rows[0]),cultButton=cultRow.locator('[data-ps-action="frhof-cult-inspire"]'),cultCheck=cultRow.locator('[data-cult-inspire-confirm]');
+    const cultState=()=>page.evaluate(k=>({used:S.play.res[k]||0,insp:S.play.insp,turn:S.play.turn}),frhofResources.rows[0].k);
+    assert.equal(await cultRow.locator('[data-ps-action="res"]').count(),0);
+    const cultOriginal=await cultState();await cultButton.click();assert.deepEqual(await cultState(),cultOriginal,'unconfirmed external trigger cannot grant inspiration');
+    await page.evaluate(()=>{S.play.insp=true;renderPlayStatusTab()});assert.equal(await cultButton.isDisabled(),true);
+    await page.evaluate(()=>{S.play.insp=false;renderPlayStatusTab()});
+    await cultCheck.check();await page.evaluate(()=>{window.__oldCultSave=saveCurrent;saveCurrent=()=>false});await cultButton.click();assert.deepEqual(await cultState(),cultOriginal);
+    await page.evaluate(()=>{saveCurrent=window.__oldCultSave;delete window.__oldCultSave});await cultCheck.check();await cultButton.click();
+    assert.deepEqual(await cultState(),{...cultOriginal,used:1,insp:true});assert.equal(await cultButton.isDisabled(),true);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await cultState(),cultOriginal);await cultCheck.check();await cultButton.click();
+    for(const r of frhofResources.rows.slice(1))await frhofRow(r).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
     assert.deepEqual(await frhofUsed(),[1,1,1]);
     await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await frhofUsed(),[1,1,0]);
     await frhofRow(frhofResources.rows[2]).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
