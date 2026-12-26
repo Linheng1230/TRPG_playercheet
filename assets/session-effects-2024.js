@@ -41,7 +41,11 @@ const ICONS={
 };
 const ENGLISH_IDS={frightened:"Frightened"};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function levelOf(play){return Math.max(0,Math.min(6,Math.trunc(Number(play?.exhaustion2024)||0)));}
+let exhaustionImmunityResolver=()=>false;
+function setExhaustionImmunityResolver(resolve){exhaustionImmunityResolver=typeof resolve==="function"?resolve:()=>false;}
+function rawLevelOf(play){return Math.max(0,Math.min(6,Math.trunc(Number(play?.exhaustion2024)||0)));}
+function exhaustionImmune(play){return exhaustionImmunityResolver(play)===true;}
+function levelOf(play){const raw=rawLevelOf(play);return exhaustionImmune(play)&&raw<6?0:raw;}
 function hasCondition(play,id){return !!(play?.conditions2024&&typeof play.conditions2024==="object"&&!Array.isArray(play.conditions2024)&&play.conditions2024[id]);}
 function canonicalInfo(id,canonicalRows){
  const fallback=DEFINITIONS.find(row=>row[0]===id)||[id,id,""];
@@ -65,7 +69,7 @@ function project(play,baseSpeed,movementRemaining=null){
  return {
   exhaustionLevel,d20Penalty:exhaustionLevel?-2*exhaustionLevel:0,characterSpeed,speedAfterExhaustion,
   effectiveSpeed,immobilizedBy,prone,standCost,movementRemaining:remaining,canStand,
-  death:exhaustionLevel===6
+  death:exhaustionLevel===6,...(exhaustionImmune(play)?{exhaustionImmune:true,recordedExhaustion:rawLevelOf(play)}:{})
  };
 }
 function applyD20(value,projectionOrLevel){
@@ -113,10 +117,11 @@ function setCondition(play,id,enabled){
  if(!DEFINITIONS.some(r=>r[0]===id))throw Error("未知狀態");
  if(enabled&&id==="frightened"&&play.undeadDread2024?.rounds>0)return false;
  if(enabled&&BREAKS.has(id)&&play.undeadDread2024)play.undeadDread2024=null;
+ if(enabled&&BREAKS.has(id)){if(play.hollowWrath2024)play.hollowWrath2024=null;if(play.hollowWrathDrop2024?.rounds>0)play.hollowWrathDrop2024={rounds:0};}
  if(enabled)play.conditions2024[id]=true;else delete play.conditions2024[id];
  if(enabled&&BREAKS.has(id))end(play);
 }
-function exhaustion(play,n){normalize(play);if(!Number.isInteger(n)||n<0||n>6)throw Error("力竭必須是 0 至 6 級");play.exhaustion2024=n;if(n===6){if(play.undeadDread2024)play.undeadDread2024=null;end(play);}}
+function exhaustion(play,n){normalize(play);if(!Number.isInteger(n)||n<0||n>6)throw Error("力竭必須是 0 至 6 級");if(exhaustionImmune(play)&&n>rawLevelOf(play))return false;play.exhaustion2024=n;if(n===6){if(play.undeadDread2024)play.undeadDread2024=null;if(play.hollowWrath2024)play.hollowWrath2024=null;if(play.hollowWrathDrop2024?.rounds>0)play.hollowWrathDrop2024={rounds:0};end(play);}}
 function removeActive(play,id){
  if(id==="exhaustion")return exhaustion(play,0);
  if(id==="concentration")return end(play);
@@ -206,6 +211,7 @@ function projectionHTML(play,edition,baseSpeed,canonicalRows){
  if(blocked.length)warnings.push(`<p class="session-projection-warning"><strong>${esc(blocked.join("、"))}：</strong>目前有效速度設為 0；角色原本速度與力竭後速度都沒有被改寫。</p>`);
  if(p.prone)warnings.push(`<p class="session-projection-warning"><strong>倒地：</strong>不會減半角色速度。只能爬行；爬行每移動 1 呎要多花 1 呎移動力。站起要花 ${p.standCost} 呎移動力（目前有效速度 ${p.effectiveSpeed} 呎的一半，無條件捨去），站起後解除倒地；有效速度為 0 或剩餘移動力不足 ${p.standCost} 呎時不能站起。</p>`);
  if(p.death)warnings.push('<p class="session-projection-death" role="alert"><strong>力竭 6 級：角色死亡。</strong></p>');
+ if(p.exhaustionImmune)warnings.push('<p data-hollow-exhaustion-immunity>空洞守衛遠古之力：免疫力竭；原紀錄 '+p.recordedExhaustion+' 級'+(p.death?"已是死亡紀錄，免疫不代表復活":"保留但不產生減值，不能增加力竭") +'。</p>');
  return `<section class="ps-section session-projection" aria-label="狀態衍生數值">
  <h3>狀態影響投影</h3><p class="session-projection-intro">只投影目前效果，不修改屬性、熟練、法術命中來源或角色速度來源。</p>
  <div class="session-projection-grid">
@@ -224,6 +230,7 @@ function dialogContent(play,id,canonicalRows,baseSpeed){
  const extra=[];
  if(id==="exhaustion"){
   extra.push(`目前力竭 ${p.exhaustionLevel} 級：D20 檢定 ${p.d20Penalty?`−${Math.abs(p.d20Penalty)}`:"0"}；角色速度 ${p.characterSpeed} 呎，力竭後 ${p.speedAfterExhaustion} 呎，目前有效速度 ${p.effectiveSpeed} 呎。`);
+  if(p.exhaustionImmune)extra.push("空洞守衛免疫力竭，保留先前原紀錄 "+p.recordedExhaustion+" 級；"+(p.death?"原先死亡不因免疫而復活。":"原紀錄不生效，不能新累積。"));
   if(p.death)extra.push("力竭 6 級：角色死亡。");
  }
  if(id==="prone")extra.push(`目前有效速度 ${p.effectiveSpeed} 呎。爬行 1 呎要花 ${movementCost(1,true)} 呎移動力；站起要花 ${p.standCost} 呎移動力，且剩餘移動力不足或有效速度為 0 時不能站起。`);
@@ -259,7 +266,7 @@ function html(play,edition,canonicalRows){
  <h3 class="pt">狀態效果</h3>
  <p class="session-list-intro">點擊狀態名稱切換目前是否生效；點「規則」查看完整效果。</p>
  <div class="session-condition-grid" aria-label="可用狀態列表">${rows}</div>
- <div class="session-exhaustion"><label for="sessionExhaustion">${watercolorIcon("exhaustion")}力竭等級</label><select id="sessionExhaustion">${Array.from({length:7},(_,i)=>`<option value="${i}" ${i===play.exhaustion2024?"selected":""}>${i} 級</option>`).join("")}</select><details class="session-exhaustion-details"><summary>力竭規則</summary><div class="session-rule-panel">${ruleLines(canonical.get("Exhaustion")?.slice(2,4).join(" ")||DEFINITIONS.find(r=>r[0]==="exhaustion")[2])}</div></details></div>
+ <div class="session-exhaustion"><label for="sessionExhaustion">${watercolorIcon("exhaustion")}力竭等級${exhaustionImmune(play)?"（免疫：只保留原紀錄）":""}</label><select id="sessionExhaustion">${Array.from({length:7},(_,i)=>`<option value="${i}" ${i===play.exhaustion2024?"selected":""} ${exhaustionImmune(play)&&i>rawLevelOf(play)?"disabled":""}>${i} 級</option>`).join("")}</select><details class="session-exhaustion-details"><summary>力竭規則</summary><div class="session-rule-panel">${ruleLines(canonical.get("Exhaustion")?.slice(2,4).join(" ")||DEFINITIONS.find(r=>r[0]==="exhaustion")[2])}</div></details></div>
  <p class="session-note">這裡只記錄目前狀態；持續多久、如何解除，依造成效果的法術、能力與 DM 判定。</p>
 </section>`
 }
@@ -279,7 +286,7 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
    if(e.detail===0)replacement?.focus({preventScroll:true});
   }
  }));
- container.querySelector("#sessionExhaustion")?.addEventListener("change",e=>apply(()=>exhaustion(play,Number(e.target.value))));
+ container.querySelector("#sessionExhaustion")?.addEventListener("change",e=>{const n=Number(e.target.value);if(exhaustionImmune(play)&&n>rawLevelOf(play)){rerender();return;}apply(()=>exhaustion(play,n));});
  const dialog=container.querySelector("#sessionConditionDialog"),title=dialog?.querySelector("#sessionConditionDialogTitle"),body=dialog?.querySelector("[data-session-dialog-body]"),remove=dialog?.querySelector("[data-session-remove]");
  let openId="";
  const closeDialog=()=>{if(dialog?.open)dialog.close();};
@@ -319,5 +326,5 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
   });
  });
 }
-root.DND5RSessionEffects={DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,SHADOW_BEAST_CONCENTRATION,endShadowBeast,tickShadowBeast,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
+root.DND5RSessionEffects={setExhaustionImmunityResolver,DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,SHADOW_BEAST_CONCENTRATION,endShadowBeast,tickShadowBeast,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
 })(typeof globalThis!=="undefined"?globalThis:window);

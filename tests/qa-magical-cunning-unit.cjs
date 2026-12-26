@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+const html=fs.readFileSync('index.html','utf8'),start=html.indexOf('function magicalCunningState2024('),end=html.indexOf('function vestigeAvatarCommit2024(',start);
+assert(start>=0&&end>start,'native Magical Cunning transaction missing');
+const key='class-use:2024:'+['邪術師','','magical-cunning'].map(encodeURIComponent).join('|'),power='class-use:2024:'+['邪術師','殘影宗主','au-vestige-power'].map(encodeURIComponent).join('|');
+const S={ruleset:'2024',cls:{n:'邪術師'},classConfirmed:true,subConfirmed:true,level:11,classLevels:{'邪術師':11},slotsUsed:{pact:3,l1:2},play:{hp:25,turn:{action:true,bonus:false},res:{[key]:0,[power]:1},concentration2024:'Hex'}};
+const c={S,window:{PlayStatusCreatures5R:{vestigeState:()=>({lv:S.level})}},frKey:(...a)=>'class-use:2024:'+a.map(encodeURIComponent).join('|'),houseP0DlcBlocked:s=>!!s.dlcId,playStatusSlots:()=>[{key:'pact',max:S.level>=17?4:3,level:5},{key:'l1',max:4,level:1}]};vm.createContext(c);vm.runInContext(html.slice(start,end),c);
+const undo={snapshot:()=>JSON.parse(JSON.stringify(S)),record:()=>true};const use=(confirm=true,save=()=>true)=>c.magicalCunningCommit2024(confirm,30,undo,save),snapshot=()=>JSON.stringify(S),fail=(...args)=>{const before=snapshot();assert(!use(...args));assert.equal(snapshot(),before)};
+fail(false);fail(true,()=>false);fail(true,()=>{throw Error()});assert(use());assert.equal(S.slotsUsed.pact,1);assert.equal(S.slotsUsed.l1,2);assert.equal(S.play.res[power],0);assert.equal(S.play.res[key],1);assert.equal(S.play.turn.action,true);assert.equal(S.play.concentration2024,'Hex');fail();
+S.play.res[key]=0;S.slotsUsed.pact=2;assert(use());assert.equal(S.slotsUsed.pact,0);
+S.play.res[key]=0;S.play.res[power]=1;assert(use());assert.equal(S.slotsUsed.pact,0);assert.equal(S.play.res[power],0);assert.equal(S.play.res[key],1);
+S.play.res[key]=0;S.level=20;S.classLevels['邪術師']=20;S.slotsUsed.pact=4;assert(use());assert.equal(S.slotsUsed.pact,0);
+S.play.res[key]=0;S.level=5;S.classLevels['邪術師']=5;S.play.res[power]=1;S.slotsUsed.pact=2;assert(use());assert.equal(S.play.res[power],1);
+S.play.res[key]=0;S.ruleset='2014';fail();S.ruleset='2024';S.dlcId='wow';fail();delete S.dlcId;S.wowClassId='wow';fail();delete S.wowClassId;S.level=1;S.classLevels['邪術師']=1;fail();S.level=6;S.classLevels['邪術師']=6;S.classConfirmed=false;fail();S.classConfirmed=true;S.play.hp=0;fail();S.play.hp=25;S.play.conditions2024={incapacitated:true};fail();
+console.log('PASS Magical Cunning exact max-half, full slots allowed, Lv20 all, Vestige Lv6 recharge, rollback and isolation');

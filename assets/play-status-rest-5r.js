@@ -167,7 +167,7 @@
           const ok=data.onUpdate(choice,result);
           if(setupDialog?.open)setupDialog.close();
           if(ok===false)return;
-        }else{if(setupDialog?.open)setupDialog.close();data.onUpdate(choice,result);}
+        }else{if(setupDialog?.open)setupDialog.close();const ok=data.onUpdate(choice,result);if(ok===false)return;}
         showDialog(kindLabel(kind)+"完成",summaryHTML(result),null,null);
       } catch(e) {data.notify(e.message);}
     };

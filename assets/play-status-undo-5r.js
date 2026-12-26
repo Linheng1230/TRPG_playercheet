@@ -5,14 +5,14 @@
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const own = (obj,k) => Object.prototype.hasOwnProperty.call(obj||{},k);
   const fields = ["hp","hpMax","thp","hd","ds","insp","res","resMax","custom"];
-  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","bladesong2024","knowledgeForeknowledge2024","spellfireCrown2024","winterHaunt2024","genieNoble2024","shadowBeast2024","undeadDread2024","shadowStrengthAttempted2024","turn"];
+  const effectFields = ["wowRuneforging2024","wowVampiricBlood2024","concentration2024","concentrationChecks2024","conditions2024","exhaustion2024","wowMovementEffect2024","wowOriginSpellEffect2024","wowOriginTurnUses2024","wowWorgenRounds","wowVulperaPending","wowDracthyrVisage","wowDracthyrFlightRounds","wowMechagnomePending","wowTotem2024","bladesong2024","knowledgeForeknowledge2024","spellfireCrown2024","winterHaunt2024","genieNoble2024","shadowBeast2024","undeadDread2024","shadowStrengthAttempted2024","phantomInquiryCasts2024","phantomGhostWalk2024","vestigeCompanion2024","vestigeCurse2024","vestigeAvatar2024","hollowWrath2024","hollowWrathDrop2024","turn"];
 
   function snapshot(state,includeInventory=false) {
     const play = state.play || {}, out = {};
     [...fields,...effectFields].forEach(k => { out[k] = own(play,k) ? clone(play[k]) : null; });
     out.slotsUsed = clone(state.slotsUsed || {});
-    if(state.ruleset==="2024"&&!state.dlcId&&!state.wowClassId&&(state.familiar?.wildCompanion===true||state.cls?.n==="德魯伊"&&state.level>=2)){
-      out.familiar=clone(state.familiar||null);
+    if(state.ruleset==="2024"&&!state.dlcId&&!state.wowClassId&&!state.spChoices?.wowOriginId){
+      out.familiar=clone(global.WarlockFamiliar?.normalize(state.familiar)||state.familiar||null);
       out.familiarHp=clone(Object.fromEntries(Object.entries(play.creatureHp||{}).filter(([k])=>k.startsWith("familiar|"))));
     }
     if(includeInventory)out.inventory=clone(state.gear||{});

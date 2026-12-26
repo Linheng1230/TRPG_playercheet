@@ -20,6 +20,23 @@ function rollConfirmedD20(expr,name,commit,options={}){
 }
 // Only the latest native saving-throw receipt may be rerolled. Manual or older
 // dice, a changed role/turn, or a consumed receipt never qualify.
+// Two real damage-dice candidates committed as one action before either receipt is logged.
+function rollConfirmedDamage(expr,name,commit){
+ if(typeof commit!=="function"||! /^\d+d(?:4|6|8|10|12|20)(?:\+\d+d(?:4|6|8|10|12|20))*$/.test(String(expr)))return null;
+ mount();sync();const owner=key,expectedRevision=revision,role=getCharacter();if(!owner)return null;
+ try{const r=root.SharedDiceCore.roll(expr);
+  if(!Number.isSafeInteger(r.total)||key!==owner||revision!==expectedRevision||getCharacter()!==role||commit(r)!==true)return null;
+  return remember(r,name);
+ }catch(_){return null;}
+}
+function rollConfirmedDamagePair(expr,name,commit){
+ if(typeof commit!=="function"||! /^\d+d(?:4|6|8|10|12|20)(?:\+\d+d(?:4|6|8|10|12|20))*$/.test(String(expr)))return null;
+ mount();sync();const owner=key,expectedRevision=revision,role=getCharacter();if(!owner)return null;
+ try{const a=root.SharedDiceCore.roll(expr),b=root.SharedDiceCore.roll(expr);
+  if(!Number.isSafeInteger(a.total)||!Number.isSafeInteger(b.total)||key!==owner||revision!==expectedRevision||getCharacter()!==role||commit(a,b)!==true)return null;
+  remember(a,name+"（候選 A）");remember(b,name+"（候選 B）");return {a,b};
+ }catch(_){return null;}
+}
 function clearSaveReceipt(){lastSave=null;}
 function rerollLastSave(commit){
  mount();sync();const a=lastSave;
@@ -62,6 +79,6 @@ function button(expr,name,display,kind="manual"){return '<button type="button" c
 function d20(v,name,display){return typeof v==="number"&&Number.isInteger(v)?button("1d20"+(v>=0?"+":"")+v,name,display,"d20"):esc(display);}
 function mount(){if(panel)return;const host=document.createElement("div");host.id="sharedDiceDock";host.innerHTML='<button type="button" class="sd-toggle" aria-expanded="false" aria-controls="sharedDicePanel"><img src="assets/art/watercolor-academy/web/icons/dice.webp" alt="">擲骰</button><section id="sharedDicePanel" hidden aria-label="擲骰工具"><header><strong>擲骰工具</strong><button type="button" data-sd-close>收合</button></header><div class="sd-modes" role="group" aria-label="擲骰模式">'+["dis","normal","adv"].map(x=>'<button type="button" data-sd-mode="'+x+'" aria-pressed="'+(x==="normal")+'">'+L[x]+'</button>').join("")+'</div><div class="sd-quick">'+[4,6,8,10,12,20,100].map(n=>'<button type="button" data-sd-quick="1d'+n+'">D'+n+'</button>').join("")+'</div><header><strong>擲骰紀錄</strong><button type="button" data-sd-clear>清除</button></header><div class="sd-history"></div><p role="status" aria-live="polite"></p><form><input maxlength="256" aria-label="自訂骰式" placeholder="2d6+3" autocomplete="off"><button type="submit">擲骰</button></form><small>不自動消耗資源；手動單顆骰可取高／低；角色卡優劣勢只適用 D20 檢定，多骰及傷害骰不變。</small></section>';document.body.append(host);panel=host.querySelector("section");toggle=host.querySelector(".sd-toggle");history=host.querySelector(".sd-history");status=host.querySelector('[role="status"]');toggle.onclick=()=>panel.hidden?open():close();host.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.hasAttribute("data-sd-close"))close();if(b.dataset.sdMode){mode=b.dataset.sdMode;host.querySelectorAll("[data-sd-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.sdMode===mode)));}if(b.dataset.sdQuick)roll(b.dataset.sdQuick,b.textContent,"manual");if(b.hasAttribute("data-sd-clear")){sync();rows=[];lastSave=null;persist();paint();delete status.dataset.error;status.textContent="";}});host.querySelector("form").onsubmit=e=>{e.preventDefault();roll(host.querySelector("input").value,"自訂擲骰");};host.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){e.preventDefault();close();}});paint();}
 document.addEventListener("click",e=>{const b=e.target.closest?.("button[data-sd-expr]");if(b){e.preventDefault();roll(b.dataset.sdExpr,b.dataset.sdLabel,b.dataset.sdKind);}});
-root.CreatorDiceUI=Object.freeze({setContext(fn,context={}){getCharacter=fn;diceContext=context;},sync,d20,button,roll,rollConfirmedD20,rerollLastSave,clearSaveReceipt,simpleWeaponReady,prepareWeapon});
+root.CreatorDiceUI=Object.freeze({setContext(fn,context={}){getCharacter=fn;diceContext=context;},sync,d20,button,roll,rollConfirmedD20,rollConfirmedDamage,rollConfirmedDamagePair,rerollLastSave,clearSaveReceipt,simpleWeaponReady,prepareWeapon});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(window);
