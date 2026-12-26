@@ -689,6 +689,17 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await page.locator("#hpCatalogOpen5R").click();
   assert.equal(await page.locator("[data-hpc-recipe]").count(),230,"initial-tier official recipes visible before profession choice");assert.equal(await page.locator("[data-official-craft-recipe]").count(),230);assert.equal(await page.locator('[data-hpc-recipe="kcg107.alchemy.potion.potion-of-healing"]').count(),0,"trial locked before profession choice");
   await page.locator('[data-hpc-view="materials"]').click();assert(await page.locator("[data-hpc-material]").count()>=60,"mass material catalog");await page.locator("#hpcMaterialTier5R").selectOption("initial");assert(await page.locator("[data-hpc-material]").count()>=20);await page.locator("#hpcMaterialTier5R").selectOption("advanced");assert(await page.locator("[data-hpc-material]").count()>=5);await page.locator("#hpcMaterialTier5R").selectOption("unknown");assert.equal(await page.locator("[data-hpc-material]").count(),1);await page.locator("#hpcMaterialTier5R").selectOption("all");assert(await page.locator("[data-hpc-recipe-link]").count()>=2,"official recipes linked before unlock");assert.match(await page.locator("#houseProfessionCatalog5R").innerText(),/治療藥水原料（價值 25 GP）/);
+  // Existing material catalog shows original art only for exact named house materials.
+  const herbArtIds=["moonmoss","marigold","wormwood","wildberry","mint","emberpepper","frostgrass","starflower","shadowshroom","dragonorchid","phoenixgrass","dreamlotus","bloodginseng","coastal-kelp"];
+  const materialArt=page.locator("[data-hpc-material] .hpc-material-art5r");
+  assert.equal(await materialArt.count(),14,"14 dedicated watercolor herb illustrations must render");
+  for(const slug of herbArtIds){
+   const card=page.locator('[data-hpc-material="house.mat.'+slug+'"]'),img=card.locator(".hpc-material-art5r");
+   assert.equal(await img.count(),1);await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());
+   const v=await img.evaluate(e=>{const r=e.getBoundingClientRect(),c=e.closest("article").getBoundingClientRect();return {n:e.naturalWidth,h:e.naturalHeight,url:e.getAttribute("src"),inside:r.left>=c.left&&r.right<=c.right,fit:getComputedStyle(e).objectFit}});
+   assert.equal(v.n,256);assert.equal(v.h,256);assert.match(v.url,new RegExp("/"+slug+"[.]webp$"));assert(v.inside);assert.equal(v.fit,"contain");
+  }
+  assert.equal(await page.locator('[data-hpc-material^="srd52."] .hpc-material-art5r').count(),0,"official abstract materials must not get a fabricated specimen");
   await page.evaluate(()=>go(2));
   assert.equal(await page.locator("#houseProfessionPrimary option").count(),7);
   assert.deepEqual(await page.locator("[data-profession-card] h4").allTextContents(),["採集","煉金","附魔","製作"]);
@@ -799,6 +810,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator("#hpcSearch5R").fill("月光苔");
   assert.equal(await cat.locator("[data-hpc-material]").count(),1);
   assert.match(await cat.locator('[data-hpc-material="house.mat.moonmoss"]').innerText(),/森林/);
+  assert.equal(await cat.locator('[data-hpc-material="house.mat.moonmoss"] .hpc-material-art5r').count(),1);
   assert.match(await cat.locator('[data-hpc-material="house.mat.moonmoss"]').innerText(),/房規.*DM/);
   await cat.locator("#hpcSource5R").selectOption("official");
   assert.equal(await cat.locator("[data-hpc-material]").count(),0);
@@ -820,6 +832,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   await cat.locator('#hpcSearch5R').fill('月光苔');
   const gmMoss=gm.locator('[data-hpc-gm-material="house.mat.moonmoss"]');
   assert.equal(await gmMoss.count(),1);
+  assert.equal(await gmMoss.locator(".hpc-material-art5r").count(),1);
   assert.match(await gmMoss.innerText(),/森林/);assert.match(await gmMoss.innerText(),/攀爬藥水/);
   assert.match(await gmMoss.innerText(),/隱形藥水/);
   const gmLayout=await gm.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
