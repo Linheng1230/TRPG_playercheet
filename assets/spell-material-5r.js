@@ -90,6 +90,10 @@ const CLASS_FOCUS = Object.freeze({
     // SRD 5.2.1 pp.160,115: price and stock are verifiable; dimensions,
     // matching material and suitability for the target remain GM-confirmed.
     const physicalScribe = {
+      "augury":{signature:"2e5a0381a06fdc5f",cost:25,consumed:false,parts:[["占卜用品",2500,false]],condition:"DM 確認為有特殊記號的木籤、骨片、紙牌或其他合格占卜物"},
+      "find-the-path":{signature:"29d52e29a2efdb5a",cost:100,consumed:false,parts:[["占卜用品",10000,false]],condition:"DM 確認為一組合格占卜工具（如紙牌或符文）"},
+      "scrying":{signature:"df84508967c934ce",cost:1000,consumed:false,parts:[["探知專用法器",100000,false]],condition:"DM 確認為合格探知專用法器（如水晶球、鏡子或盛水盆），並非自動取得魔法物品"},
+      "magic-jar":{signature:"3cc1270d2af11374",cost:500,consumed:false,parts:[["魔魂壺用容器",50000,false]],condition:"DM 確認實際容器為合格寶石、水晶或聖物匣"},
       "contingency":{signature:"b99571650be9392c",cost:1500,consumed:false,parts:[["鑲寶石自身小雕像",150000,false]],condition:"DM 確認小雕像為本人外貌；施法後須隨身攜帶以維持法術"},
       "project-image":{signature:"5fe7ca334c06f093",cost:5,consumed:false,parts:[["自身小雕像",500,false]],condition:"DM 確認小雕像為本人外貌"},
       "leomunds-secret-chest":{signature:"a9295619a6a9cc1e",cost:5050,consumed:false,parts:[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],condition:"DM 確認寶箱為 3 × 2 × 2 呎、微型複製品與寶箱同材質"},
@@ -97,7 +101,7 @@ const CLASS_FOCUS = Object.freeze({
     }[id];
     if(scribing&&physicalScribe&&c[5]===physicalScribe.signature&&c[3]===physicalScribe.cost&&!!c[4]===physicalScribe.consumed){
       const components=physicalScribe.parts.map(([label,costCp,consumed])=>({label,key:"mat:"+label,costCp,quantity:1,consumed}));
-      return {kind:"multi-priced",spellId:id,name,components,consumed:physicalScribe.consumed,detail:components.map(x=>x.label+"（至少 "+coinText(x.costCp)+"）"+(x.consumed?"，消耗":"，不消耗")).join("；")+"；"+physicalScribe.condition};
+      return {kind:"multi-priced",spellId:id,name,components,physicalCondition:physicalScribe.condition,consumed:physicalScribe.consumed,detail:components.map(x=>x.label+"（至少 "+coinText(x.costCp)+"）"+(x.consumed?"，消耗":"，不消耗")).join("；")+"；"+physicalScribe.condition};
     }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
@@ -342,14 +346,15 @@ const CLASS_FOCUS = Object.freeze({
       const id = "mat:" + req.key + "|" + req.costCp;
       const row = byId.get(id) || { id, n: "施法材料：" + reqLabel(req) + "（至少 " + coinText(req.costCp) + "）",
         cat: "施法材料", cp: req.costCp, materialKey: req.key, valueCp: req.costCp,
-        marketKind: "material", spells: [], consumedAny: false };
+        marketKind: "material", spells: [], consumedAny: false, physicalConditions: [] };
       row.spells.push(req.name);
+      if(original.physicalCondition&&!row.physicalConditions.includes(original.physicalCondition))row.physicalConditions.push(original.physicalCondition);
       row.consumedAny ||= req.consumed;
       byId.set(id, row);
       }
     }
     return [...byId.values()].map(row => ({ ...row,
-      note: "供 " + row.spells.join("、") + " 使用" + (["mat:稀有材質寶箱","mat:同材質微型寶箱複製品","mat:可密封容器"].includes(row.materialKey) ? " · 抄寫備料候選；實際尺寸／材質／適用對象須由 DM 確認" : row.materialKey==="mat:白金戒指" ? " · 抄寫須備兩枚；施法者與目標各配戴一枚，DM 確認" : row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
+      note: "供 " + row.spells.join("、") + " 使用" + (row.physicalConditions.length ? " · 抄寫備料候選；"+row.physicalConditions.join("；") : row.materialKey==="mat:白金戒指" ? " · 抄寫須備兩枚；施法者與目標各配戴一枚，DM 確認" : row.consumedAny ? " · 施放時會消耗" : " · 不消耗，只需持有") }))
       .sort((a, b) => a.cp - b.cp || a.n.localeCompare(b.n, "zh-Hant"));
   }
   function readiness(state, spells) {
@@ -371,7 +376,7 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone","contingency","project-image"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
+      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone","contingency","project-image","augury","find-the-path","scrying","magic-jar"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
       const purchaseCheck=supply?.req.kind==="multi-priced"?supply:r;
       const buys = !purchaseCheck.ok&&purchaseCheck.req.kind==="multi-priced"?purchaseCheck.missing.map(m=>buyFor({req:m})).filter(Boolean):!purchaseCheck.ok&&purchaseCheck.req.kind==="priced"?[buyFor(purchaseCheck)].filter(Boolean):[];
       const supplyText=supply?.req.kind==="multi-priced"?" · 抄寫材料："+(supply.ok?supply.heldText:missingText(supply)):"";

@@ -105,7 +105,11 @@ for(const [slug,rank,page,hours,componentRows,condition] of [
  ["leomunds-secret-chest",4,160,80,[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],/3.*2.*2.*同材質/],
  ["clone",8,115,480,[["鑽石",100000,true],["可密封容器",200000,false]],/容納.*生物/],
  ["contingency",6,119,320,[["鑲寶石自身小雕像",150000,false]],/DM.*本人.*隨身/],
- ["project-image",7,156,400,[["自身小雕像",500,false]],/DM.*本人/]
+ ["project-image",7,156,400,[["自身小雕像",500,false]],/DM.*本人/],
+ ["augury",2,111,24,[["占卜用品",2500,false]],/DM.*記號.*占卜/],
+ ["find-the-path",6,131,320,[["占卜用品",10000,false]],/DM.*一組.*占卜工具/],
+ ["scrying",5,160,200,[["探知專用法器",100000,false]],/DM.*水晶球.*鏡子.*水盆/],
+ ["magic-jar",6,146,320,[["魔魂壺用容器",50000,false]],/DM.*寶石.*水晶.*聖物匣/]
 ]){
  const sp=by(slug), expected={kind:"multi-priced",components:componentRows.map(([label,costCp,consumed])=>({key:"mat:"+label,costCp,quantity:1,consumed}))};
  assert(M.requirement(sp).manual,slug+": actual cast stays manual");
@@ -126,3 +130,11 @@ for(const [slug,rank,page,hours,componentRows,condition] of [
 }
 
 console.log("PASS Secret Chest and Clone: independent stock, physical DM confirmation, scribe-only automatic deduction, actual cast remains manual");
+
+// Shared divinatory supplies: exact value floors plus explicit DM confirmation of actual type.
+{const low={"mat:占卜用品":{2500:1}},high={"mat:占卜用品":{10000:1}};
+assert(M.planScribingMaterial({materials:low},by("augury"),true).ok);
+assert(!M.planScribingMaterial({materials:low},by("find-the-path"),true).ok);
+assert(!M.planScribingMaterial({materials:high},by("find-the-path"),false).ok);
+assert.deepEqual(M.planScribingMaterial({materials:high},by("find-the-path"),true).gear.materials,high);
+assert.deepEqual(M.planScribingMaterial({materials:high},by("augury"),true).gear.materials,high);}
