@@ -24,12 +24,16 @@ const classes=pick("CLASSES","/* 2024 背景",{ALL_SKILLS:[]});
 const allBackgrounds=pick("BACKGROUNDS_2024","/* 2024 起源專長");
 const allSpecies=pick("SPECIES_2024","/* 2014 PHB 核心起源資料");
 // Academy catalog projects PHB2024 core only; expansion backgrounds/species
-// (FRHoF, marked expansion2024) stay creator-only, same layering as subclasses.
+// (FRHoF/AU/RTHW, marked expansion2024) stay creator-only, same layering as subclasses.
 const backgrounds=allBackgrounds.filter(b=>!b.expansion2024);
 const species=allSpecies.filter(s=>!s.expansion2024);
 const progression=pick("PROG_2024","const PHB14_FEATURES");
-if(classes.length!==12||species.length!==10||backgrounds.length!==16||allBackgrounds.length!==34||allSpecies.length!==10)
+if(classes.length!==12||species.length!==10||backgrounds.length!==16||allBackgrounds.length!==46||allSpecies.length!==10)
   throw Error("Canonical 2024 catalog cardinality mismatch");
+const expandedBG=allBackgrounds.filter(b=>b.expansion2024);
+const bySource=Object.fromEntries(["frhof-2025","au-2026","rthw-2026"].map(src=>[src,expandedBG.filter(b=>b.source===src).length]));
+if(bySource["frhof-2025"]!==18||bySource["au-2026"]!==10||bySource["rthw-2026"]!==2)
+  throw Error("Canonical expansion background sources mismatch: "+JSON.stringify(bySource));
 const names=new Set(classes.map(c=>c.n));
 const subs=Object.fromEntries(classes.map(c=>{
   const entry=progression[c.n];
@@ -69,5 +73,5 @@ if(process.argv.includes("--check")) {
   console.log("PASS academy catalog parity",catalog.sourceSha256);
 } else {
   fs.writeFileSync(dest,content,"utf8");
-  console.log("GENERATED academy catalog",catalog.sourceSha256,"(12 classes/48 core subclasses of 70 creator subclasses/16 core backgrounds of 34/10 core species)");
+  console.log("GENERATED academy catalog",catalog.sourceSha256,"(12 classes/48 core subclasses of 70 creator subclasses/16 core backgrounds of 46/10 core species)");
 }
