@@ -66,8 +66,9 @@ header{padding:clamp(18px,2.4vw,26px) var(--pad) 16px;border-bottom:3px double v
 header h1{font-family:var(--serif);font-size:clamp(20px,1.6vw + 13px,28px);color:var(--gold);letter-spacing:.22em;font-weight:600;text-indent:.22em}
 header .sub{color:var(--muted);font-size:12.5px;letter-spacing:.04em}
 header .hdr-acts{margin-left:auto;display:flex;gap:8px}
-header .hdr-acts button{background:transparent;border:1px solid var(--line);color:var(--text);padding:7px 16px;font-size:13px;letter-spacing:.06em}
-header .hdr-acts button:hover{background:var(--panel);border-color:var(--gold);color:var(--gold)}
+header .hdr-acts button,header .hdr-acts a.hdr-nav-link{background:transparent;border:1px solid var(--line);color:var(--text);padding:7px 16px;font-size:13px;letter-spacing:.06em}
+header .hdr-acts a.hdr-nav-link{text-decoration:none;display:inline-flex;align-items:center}
+header .hdr-acts button:hover,header .hdr-acts a.hdr-nav-link:hover{background:var(--panel);border-color:var(--gold);color:var(--gold)}
 
 /* ══ 目次 ══ */
 nav.steps{display:flex;padding:0 var(--pad);border-bottom:1px solid var(--line);overflow-x:auto;background:var(--panel);position:sticky;top:0;z-index:100;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -1555,7 +1556,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
     <div id="globalSearch5RMount"></div>
     <button id="btnNewPlayerGuide" type="button" title="重新開啟新手引導">新手引導</button>
     <button id="btnRuleset">切換規則</button>
-    <button id="btnRoster">角色庫</button>
+    <button id="btnRoster">角色庫</button>     <a class="hdr-nav-link" href="./cloud-vault/">戰役與跑團桌</a>
     <div id="site-account-root"><a class="wcs-home-toplink" href="./cloud-vault/">登入／註冊</a></div>
   </div>
 </header>
@@ -2289,19 +2290,19 @@ const BACKGROUNDS_2024=[
  {n:"抄寫員",ab:["dex","int","wis"],feat:"多才多藝",sk:["調查","察覺"],tool:"書法用具",desc:"謄抄文書、心細如髮的文員。"},
  {n:"士兵",ab:["str","dex","con"],feat:"蠻力攻擊者",sk:["運動","威嚇"],tool:"一種賭具",desc:"受過操練、歷經戰陣的軍人。"},
  {n:"流浪兒",ab:["dex","wis","cha"],feat:"幸運",sk:["洞悉","隱匿"],tool:"盜賊工具",desc:"在街頭巷尾自力求生的流浪者。"},
- {"n": "瓊達森自由傭兵", "en": "Chondathan Freebooter", "ab": ["str", "dex", "wis"], "feat": "多才多藝", "sk": ["運動", "巧手"], "tool": "織布工具", "desc": "逃離瓊達斯義務兵役、投身內海劫掠的自由船員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "瓊達斯掠劫者", "en": "Chondathan Freebooter", "ab": ["str", "dex", "wis"], "feat": "多才多藝", "sk": ["運動", "巧手"], "tool": "織布工具", "desc": "逃離瓊達斯義務兵役、投身內海劫掠的自由船員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "死魔法區居民", "en": "Dead Magic Dweller", "ab": ["str", "con", "wis"], "feat": "治療者", "sk": ["醫藥", "求生"], "tool": "皮匠工具", "desc": "在魔法失效的死魔法區長大、自力求生的居民。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "拜龍教徒", "en": "Dragon Cultist", "ab": ["dex", "con", "int"], "feat": "拜龍教入門者", "sk": ["欺瞞", "隱匿"], "tool": "書法用具", "desc": "拜龍教的基層信徒，暗中為教團的陰謀效力。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "翡翠結社照護者", "en": "Emerald Enclave Caretaker", "ab": ["con", "int", "wis"], "feat": "翡翠結社雛鳥", "sk": ["自然", "求生"], "tool": "草藥工具", "desc": "照護翡翠結社聖林與傷病野獸的照護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "翠綠閒庭照護者", "en": "Emerald Enclave Caretaker", "ab": ["con", "int", "wis"], "feat": "翠綠閒庭雛鳥", "sk": ["自然", "求生"], "tool": "草藥工具", "desc": "照護翠綠閒庭聖林與傷病野獸的照護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "焰拳傭兵", "en": "Flaming Fist Mercenary", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "鐵匠工具", "desc": "博德之門焰拳傭兵團的雇傭兵。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "巨靈觸碰者", "en": "Genie Touched", "ab": ["dex", "wis", "cha"], "feat": "法術新手(法師)", "sk": ["察覺", "說服"], "tool": "玻璃工具", "desc": "幼時受巨靈魔法觸碰、帶著其印記長大的人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "豎琴手", "en": "Harper", "ab": ["dex", "int", "cha"], "feat": "豎琴手特務", "sk": ["表演", "巧手"], "tool": "易容工具", "desc": "豎琴手同盟的秘密特務，以表演掩護情報工作。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "冰釣者", "en": "Ice Fisher", "ab": ["str", "dex", "con"], "feat": "警覺", "sk": ["動物馴養", "運動"], "tool": "木雕工具", "desc": "在冰風谷凍湖上鑿冰垂釣的漁人。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "鐵手套騎士", "en": "Knight of the Gauntlet", "ab": ["str", "int", "wis"], "feat": "鐵手套新手", "sk": ["運動", "醫藥"], "tool": "鐵匠工具", "desc": "鐵手套騎士團的見習成員，誓言剷除邪惡。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "鐵腕教團騎士", "en": "Knight of the Gauntlet", "ab": ["str", "int", "wis"], "feat": "鐵腕教團新手", "sk": ["運動", "醫藥"], "tool": "鐵匠工具", "desc": "鐵腕教團的見習成員，誓言剷除邪惡。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "領主聯盟封臣", "en": "Lords' Alliance Vassal", "ab": ["str", "int", "cha"], "feat": "領主聯盟特務", "sk": ["洞悉", "說服"], "tool": "書法用具", "desc": "領主聯盟的封臣，為城邦聯盟的利益奔走。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "月井朝聖者", "en": "Moonwell Pilgrim", "ab": ["con", "wis", "cha"], "feat": "法術新手(德魯伊)", "sk": ["自然", "表演"], "tool": "繪畫工具", "desc": "巡禮月海群島月井聖地的朝聖者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "穆霍蘭德盜墓者", "en": "Mulhorandi Tomb Raider", "ab": ["dex", "con", "int"], "feat": "幸運", "sk": ["調查", "宗教"], "tool": "石工工具", "desc": "深入穆霍蘭德古墓尋寶的盜墓者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
- {"n": "迷鎖守護者", "en": "Mythalkeeper", "ab": ["int", "wis", "cha"], "feat": "匠人", "sk": ["奧秘", "歷史"], "tool": "珠寶工具", "desc": "守護古老迷鎖結界的守護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "月井朝聖者", "en": "Moonwell Pilgrim", "ab": ["con", "wis", "cha"], "feat": "法術新手(德魯伊)", "sk": ["自然", "表演"], "tool": "繪畫工具", "desc": "巡禮月影群島月井聖地的朝聖者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "穆爾霍蘭德盜墓者", "en": "Mulhorandi Tomb Raider", "ab": ["dex", "con", "int"], "feat": "幸運", "sk": ["調查", "宗教"], "tool": "石工工具", "desc": "深入穆爾霍蘭德古墓尋寶的盜墓者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
+ {"n": "秘鎖守護者", "en": "Mythalkeeper", "ab": ["int", "wis", "cha"], "feat": "匠人", "sk": ["奧秘", "歷史"], "tool": "珠寶工具", "desc": "守護古老秘鎖結界的守護者。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "紫龍侍從", "en": "Purple Dragon Squire", "ab": ["str", "wis", "cha"], "feat": "紫龍新兵", "sk": ["動物馴養", "洞悉"], "tool": "領航工具", "desc": "科米爾紫龍騎士團的侍從，志在成為紫龍騎士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "萊瑟曼流浪者", "en": "Rashemi Wanderer", "ab": ["str", "con", "cha"], "feat": "堅韌", "sk": ["威嚇", "察覺"], "tool": "製圖工具", "desc": "來自萊瑟曼、在費倫各地流浪的戰士。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
  {"n": "影主流亡者", "en": "Shadowmasters Exile", "ab": ["dex", "int", "cha"], "feat": "蠻力攻擊者", "sk": ["雜技", "隱匿"], "tool": "盜賊工具", "desc": "被影主盜賊公會放逐的前成員。", "expansion2024": true, "source": "frhof-2025", "sourceLabel": "費倫擴充"},
@@ -6271,19 +6272,19 @@ const SHOP_TOOLS=[
 ];
 const BG_GEAR_2024={
  侍僧:{items:"書法用具、祈禱書、聖徽、10 張羊皮紙、長袍",gp:8},工匠:{items:"一種工匠工具、2 個小袋、旅行服裝",gp:32},江湖騙子:{items:"偽造工具、戲服、精美服裝",gp:15},罪犯:{items:"盜賊工具、撬棍、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16},藝人:{items:"一種樂器、2 套戲服、鏡子、香水、旅行服裝",gp:11},農夫:{items:"木匠工具、治療者工具包、鐵鍋、鐵鏟、旅行服裝",weapons:["鐮刀"],gp:30},衛士:{items:"一種賭具、罩燈、手銬、旅行服裝、20 支弩矢",weapons:["矛","輕弩"],gp:12},嚮導:{items:"製圖工具、睡袋、箭袋、帳篷、旅行服裝、20 支箭",weapons:["短弓"],gp:3},隱士:{items:"草藥工具、睡袋、知識書籍、油燈、3 瓶油、旅行服裝",weapons:["木杖"],gp:16},商人:{items:"領航工具、2 個小袋、旅行服裝",gp:22},貴族:{items:"一種賭具、精美服裝、香水",gp:29},賢者:{items:"書法用具、歷史書籍、8 張羊皮紙、長袍",weapons:["木杖"],gp:8},水手:{items:"領航工具、50 呎麻繩、旅行服裝",weapons:["匕首"],gp:20},抄寫員:{items:"書法用具、精美服裝、油燈、3 瓶油、12 張羊皮紙",gp:23},士兵:{items:"一種賭具、治療者工具包、箭袋、旅行服裝、20 支箭",weapons:["矛","短弓"],gp:14},流浪兒:{items:"盜賊工具、一種賭具、睡袋、2 個小袋、旅行服裝",weapons:["匕首","匕首"],gp:16},
- "瓊達森自由傭兵":{"items": "織布工具、背包、滾珠袋、籃子、睡袋、木桶、口糧（3 日份）、50 呎麻繩、信號哨、旅行服裝", "weapons": ["匕首"], "gp": 38},
+ "瓊達斯掠劫者":{"items": "織布工具、背包、滾珠袋、籃子、睡袋、木桶、口糧（3 日份）、50 呎麻繩、信號哨、旅行服裝", "weapons": ["匕首"], "gp": 38},
  "死魔法區居民":{"items": "皮匠工具、睡袋、毛毯、治療者工具包、10 呎長竿、口糧（3 日份）、帳篷、火絨盒、火把、旅行服裝、水袋", "weapons": ["巨棒"], "gp": 32},
  "拜龍教徒":{"items": "書法用具、玻璃瓶、油燈、手銬、油（5 瓶）、2 個小袋、長袍、50 呎麻繩", "weapons": ["匕首"], "gp": 30},
- "翡翠結社照護者":{"items": "草藥工具、睡袋、毛毯、小袋、帳篷、旅行服裝、20 支箭", "weapons": ["短弓"], "gp": 13},
+ "翠綠閒庭照護者":{"items": "草藥工具、睡袋、毛毯、小袋、帳篷、旅行服裝、20 支箭", "weapons": ["短弓"], "gp": 13},
  "焰拳傭兵":{"items": "鐵匠工具、精美服裝、手銬、攜帶型攻城槌", "weapons": ["釘頭錘"], "gp": 4},
  "巨靈觸碰者":{"items": "玻璃工具、精美服裝、油燈、油（3 瓶）、水袋", "weapons": ["輕錘"], "gp": 2},
  "豎琴手":{"items": "易容工具、睡袋、戲服、抓鉤、50 呎麻繩、旅行服裝", "gp": 14},
  "冰釣者":{"items": "木雕工具、籃子、滑輪組、10 呎鐵鍊、狩獵陷阱、網、10 呎長竿、口糧（3 日份）、旅行服裝", "gp": 32},
- "鐵手套騎士":{"items": "鐵匠工具、牛眼提燈、聖徽、手銬、油（5 瓶）、火絨盒、旅行服裝", "weapons": ["矛"], "gp": 9},
+ "鐵腕教團騎士":{"items": "鐵匠工具、牛眼提燈、聖徽、手銬、油（5 瓶）、火絨盒、旅行服裝", "weapons": ["矛"], "gp": 9},
  "領主聯盟封臣":{"items": "書法用具、精美服裝、墨水、墨水筆（5 支）、羊皮紙（9 張）", "weapons": ["標槍", "標槍"], "gp": 13},
  "月井朝聖者":{"items": "繪畫工具、睡袋、鈴鐺、小袋、長袍、細繩、旅行服裝、水袋", "weapons": ["木杖"], "gp": 38},
- "穆霍蘭德盜墓者":{"items": "石工工具、背包、睡袋、撬棍、10 呎梯子、10 呎長竿、2 個小袋、50 呎麻繩、細繩、火絨盒、火把（5 支）、旅行服裝、水袋", "weapons": ["匕首", "輕錘"], "gp": 26},
- "迷鎖守護者":{"items": "珠寶工具、香水、小袋、長袍、鏟子、細繩、水袋", "weapons": ["木杖"], "gp": 16},
+ "穆爾霍蘭德盜墓者":{"items": "石工工具、背包、睡袋、撬棍、10 呎梯子、10 呎長竿、2 個小袋、50 呎麻繩、細繩、火絨盒、火把（5 支）、旅行服裝、水袋", "weapons": ["匕首", "輕錘"], "gp": 26},
+ "秘鎖守護者":{"items": "珠寶工具、香水、小袋、長袍、鏟子、細繩、水袋", "weapons": ["木杖"], "gp": 16},
  "紫龍侍從":{"items": "領航工具、精美服裝", "weapons": ["矛"], "gp": 9},
  "萊瑟曼流浪者":{"items": "製圖工具、背包、睡袋、罩燈、油（3 瓶）、50 呎麻繩、火絨盒、旅行服裝、水袋", "gp": 23},
  "影主流亡者":{"items": "盜賊工具、鐵蒺藜、戲服、抓鉤、鐵釘、鏡子、2 個小袋、50 呎麻繩、旅行服裝", "weapons": ["匕首", "匕首"], "gp": 3},
@@ -7265,7 +7266,7 @@ function syncRulesetUI(){
  PROG=is14?PROG_2014:PROG_2024;
  GFEATS=is14?GFEATS_2014:GFEATS_2024;
  $("rulesetBadge").textContent=wowSelected?"WoW · 2024":houseSelected?"5R 房規 · 2024":is14?"5E · 2014":"5R · 2024";
- $("rulesetSubtitle").textContent=wowSelected?(wowReady?"魔獸世界 DLC｜進階規則檔已載入，13 職業與 40 專精":"魔獸世界 DLC｜WoW 規則選項已啟用，13 職業與 40 專精（註明來源）"):houseSelected?"D&D 5R 2024 房規版｜本角色使用 v12 獨立房規存檔":is14?"D&D 5E 2014 經典規則":"D&D 5R 2024 修訂規則";
+ $("rulesetSubtitle").textContent=wowSelected?(wowReady?"魔獸世界 DLC｜進階規則檔已載入，13 職業與 40 專精":"魔獸世界 DLC｜WoW 規則選項已啟用，13 職業與 40 專精（註明來源）"):houseSelected?"D&D 5R 2024 房規版｜本角色使用獨立房規存檔":is14?"D&D 5E 2014 經典規則":"D&D 5R 2024 修訂規則";
  document.querySelector('[data-step="0"] .step-hint').textContent=wowSelected
    ?(wowReady?"請選擇 WoW 職業與專精；進階能力沿用已載入的規則檔。":"WoW 規則選項已啟用；可查閱目錄並選擇 WoW 擴充內容，進階規則檔為選用載入。")
    :is14
@@ -10955,6 +10956,10 @@ function renderPlayStatusTab(){
  const housePlay=houseP0Enabled();
  if(housePlay)root.dataset.housePlay="true";else delete root.dataset.housePlay;
  if(!S.cls||hpTotal()==null){
+  if(S.cls&&ABILITIES.some(a=>S.base[a.k]==null)){
+   root.innerHTML='<div class="ps-root ps-empty"><h3>這位角色的屬性資料不完整</h3><p>有些屬性還沒有數值，暫時無法計算跑團數值。請到「屬性」步驟重新輸入並確認，完成後就能在這裡查看。</p><button type="button" data-ps-action="abilities" class="ps-primary">前往屬性步驟</button></div>';
+   root.onclick=()=>go(2);root.oninput=null;return;
+  }
   root.innerHTML='<div class="ps-root ps-empty"><h3>尚未建立可使用的角色</h3><p>先完成職業及屬性選擇，或從角色庫讀取已儲存的角色，即可在此查看跑團數值。</p><button type="button" data-ps-action="create" class="ps-primary">返回角色創建</button></div>';
   root.onclick=()=>go(0);root.oninput=null;return;
  }
@@ -11680,6 +11685,27 @@ function validateHouseP0Save(o){
  return {profile:h.profile,groups:h.groups??null,choice:h.choice??null,hp:JSON.parse(JSON.stringify(h.hp)),...(Object.keys(compensation).length?{compensation}:{}),...(Object.keys(lifeSelections).length?{lifeSelections}:{}),...api.restoreProfessionSelectionFields(h)};
 }
 /* 容錯讀取:認不出的條目跳過並彙總告知 */
+/* 2026-12-26 背景／起源專長改名的舊存檔相容:舊名只在讀檔時轉成新名,
+   不回寫舊名、不在玩家介面顯示舊名。 */
+const LEGACY_BG_NAME_ALIASES_2026={"瓊達森自由傭兵":"瓊達斯掠劫者","穆霍蘭德盜墓者":"穆爾霍蘭德盜墓者","翡翠結社照護者":"翠綠閒庭照護者","鐵手套騎士":"鐵腕教團騎士","迷鎖守護者":"秘鎖守護者"};
+const LEGACY_FEAT_NAME_ALIASES_2026={"翡翠結社雛鳥":"翠綠閒庭雛鳥","鐵手套新手":"鐵腕教團新手","迷鎖觸碰者":"秘鎖觸碰者"};
+function applyLegacyNameAliases2024(o){
+ if(!o||typeof o!=="object")return;
+ if(typeof o.bg==="string"&&LEGACY_BG_NAME_ALIASES_2026[o.bg])o.bg=LEGACY_BG_NAME_ALIASES_2026[o.bg];
+ const feat=v=>typeof v==="string"&&LEGACY_FEAT_NAME_ALIASES_2026[v]?LEGACY_FEAT_NAME_ALIASES_2026[v]:v;
+ if(o.spChoices&&typeof o.spChoices==="object"&&!Array.isArray(o.spChoices))for(const k of Object.keys(o.spChoices))if(typeof o.spChoices[k]==="string")o.spChoices[k]=feat(o.spChoices[k]);
+ const walkFeats=(node,depth)=>{
+  if(!node||typeof node!=="object"||depth>4)return;
+  for(const k of Object.keys(node)){
+   const v=node[k];
+   if(k==="feat"&&typeof v==="string")node[k]=feat(v);
+   else if(v&&typeof v==="object")walkFeats(v,depth+1);
+  }
+ };
+ walkFeats(o.asi,0);walkFeats(o.asiByClass,0);walkFeats(o.originFeatChoices,0);
+ if(o.featConfirmed&&typeof o.featConfirmed==="object")for(const k of Object.keys(o.featConfirmed))if(typeof o.featConfirmed[k]==="string")o.featConfirmed[k]=feat(o.featConfirmed[k]);
+ if(o.houseP0&&typeof o.houseP0==="object"&&o.houseP0.compensation&&typeof o.houseP0.compensation==="object")for(const k of Object.keys(o.houseP0.compensation))if(typeof o.houseP0.compensation[k]==="string")o.houseP0.compensation[k]=feat(o.houseP0.compensation[k]);
+}
 function deserialize(o){
  const wowRestore=wowRestoreIdentity5R(o);
  if(!wowRestore.ok)return {ok:false,warn:["WoW 角色未載入："+wowRestore.reason+"。原始存檔保持不變。"]};
@@ -11688,6 +11714,7 @@ function deserialize(o){
  if(!o||typeof o!=="object")return {ok:false,warn:["檔案格式無法識別"]};
  if(o.v>SAVE_VERSION)return {ok:false,warn:[`此角色使用更新的存檔版本 v${o.v}（目前網站僅支援至 v${SAVE_VERSION}）。為避免丟失新版欄位，已拒絕載入或降版儲存；請使用更新的網站開啟，並保留原始 JSON。`]};
  else if(o.v>0&&o.v<LEGACY_SAVE_VERSION)warn.push(`存檔來自舊版本(v${o.v}),缺少的新增內容(如裝備、物種選擇)已置為預設值`);
+ applyLegacyNameAliases2024(o);
  let houseData=null;
  try{houseData=validateHouseP0Save(o)}catch(e){return {ok:false,warn:["房規存檔紀錄不完整或不相容；保留原始 JSON，請由 GM 確認。"]}}
  // A verified ordinary save must not inherit the previously viewed WoW URL or identity.
@@ -11726,7 +11753,17 @@ function deserialize(o){
  }
  S.subConfirmed=S.sub!==null&&o.subConfirmed===true;
  S.method=["array","point","roll","custom"].includes(o.method)||houseData&&o.method==="double-ordered"?o.method:"array";
- ABILITIES.forEach(a=>{S.base[a.k]=o.base&&o.base[a.k]!=null?+o.base[a.k]:null});
+ /* 舊紀錄的基礎屬性可能以數字字串保存，或夾雜無效值（空字串、非數字、NaN 等）。
+    載入時一律轉成有限數字或 null，避免壞值悄悄混進計算；真的缺值不在此編造，
+    由下方偵測提醒玩家補齊。base 非物件（含陣列形）一律視為缺失。 */
+ const baseRaw=o.base&&typeof o.base==="object"&&!Array.isArray(o.base)?o.base:null;
+ const baseValueOf=v=>{
+   if(typeof v==="number")return Number.isFinite(v)?v:null;
+   if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null}
+   return null;
+ };
+ ABILITIES.forEach(a=>{S.base[a.k]=baseValueOf(baseRaw?baseRaw[a.k]:undefined)});
+ const baseIncomplete=!!(S.cls&&ABILITIES.some(a=>S.base[a.k]==null));
  S.rolled=Array.isArray(o.rolled)?o.rolled:[];
  S.bonusMode=o.bonusMode==="111"?"111":"21";
  S.bonus=Object.assign({b2:"",b1:"",c1:"",c2:"",c3:""},o.bonus||{});
@@ -11800,7 +11837,8 @@ function deserialize(o){
  S.spConfirmed=!!(S.sp&&o.spConfirmed===true&&speciesChoicesReady()&&
    (S.ruleset!=="2024"||!S.sp.ch?.length||S.speciesChoicesConfirmed));
  S.abilitiesConfirmed=!!(o.abilitiesConfirmed===true&&S.bgConfirmed&&S.spConfirmed&&abilitiesReady());
- if(o.abilitiesConfirmed===true&&!S.abilitiesConfirmed)warn.push("屬性資料未通過確認檢查，請重新檢查並確認");
+ if(baseIncomplete)warn.push("這位角色的屬性資料不完整：請到「屬性」步驟重新輸入六項屬性並確認，完成後跑團數值就會恢復。");
+ else if(o.abilitiesConfirmed===true&&!S.abilitiesConfirmed)warn.push("屬性資料未通過確認檢查，請重新檢查並確認");
  if(S.skillsConfirmed){ // Legacy absent flags may infer confirmation; explicit false must never be relocked.
     if(S.bg&&o.bgConfirmed===undefined)S.bgConfirmed=true;
     if(S.sp&&o.spConfirmed===undefined)S.spConfirmed=true;
@@ -11832,7 +11870,7 @@ function deserialize(o){
    .forEach(([id,k])=>{$(id).value=id==="fAlign"?normalizeAlignment(m[k]):(m[k]||"")});
  if(migrateLegacyFaithFromAllies())warn.push("已將舊版「盟友與組織」中的信仰資料移至「信仰／神祇」欄位");
  syncRulesetUI();
- return {ok:true,warn};
+ return {ok:true,warn,baseIncomplete};
 }
 
 /* 判斷是否為本程式的原生存檔 */
@@ -12102,7 +12140,8 @@ function handleImport(text){
    Old _save versions did not serialize bgChoice2024; do not guess or bypass the choice gate. */
 function restoreImportedBackgroundTool2024(save,readable){
  if(!save||save.ruleset==="2014"||!readable||readable._save!==save)return;
- if(!save.bg||readable["背景"]!==save.bg||save.bgChoice2024?.tool)return;
+ const legacyBgNames={"瓊達森自由傭兵":"瓊達斯掠劫者","穆霍蘭德盜墓者":"穆爾霍蘭德盜墓者","翡翠結社照護者":"翠綠閒庭照護者","鐵手套騎士":"鐵腕教團騎士","迷鎖守護者":"秘鎖守護者"};/* 與 LEGACY_BG_NAME_ALIASES_2026 同步;本函式被 QA 抽出獨立執行,不得引用外部常數 */
+ if(!save.bg||(legacyBgNames[readable["背景"]]||readable["背景"])!==save.bg||save.bgChoice2024?.tool)return;
  const options=BG_TOOL_CHOICES_2024[save.bg]?.();
  if(!options)return;
  const tool=readable["工具熟練"];
@@ -12176,6 +12215,7 @@ function restoreImportedFeatAbilities2024(save,readable){
    if(!save){alert(pre.join("\n")||"此舊檔缺少可判定的規則版本，已取消匯入。");return}
  }else{alert("無法識別這個檔案。\n\n可匯入的是:\n• 角色庫匯出的單個角色存檔\n• 角色庫的整庫備份\n• 角色卡頁匯出的 JSON(含 _save 欄位)");return}
  if(!rosterBackupRecordValid(save)){alert("這份角色 JSON 缺少必要欄位或包含不合法的角色等級／屬性，已取消匯入；原始檔不會被修改。");return}
+ applyLegacyNameAliases2024(save);
  restoreImportedBackgroundTool2024(save,o);
  restoreImportedLanguages2024(save,o);
  pre.push(...restoreImportedFeatAbilities2024(save,o));
@@ -14232,7 +14272,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  }
  try{sessionStorage.removeItem(retryKey)}catch(_){}
  syncRulesetUI();
- let restored=false;
+ let restored=false,restoredBaseIncomplete=false;
  if(storageAvailable()){
    try{
      const cur=localStorage.getItem(SK.cur);
@@ -14243,11 +14283,12 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
      }
    }catch(e){}
  }
+ if(restored)restoredBaseIncomplete=!!(S.cls&&ABILITIES.some(a=>S.base[a.k]==null));
  if(!restored)freshGuidedCharacterId=S.id=newId();
  syncRulesetUI();
  renderClasses();renderOrigin();renderMethod();renderBonus();
  go(0);update();
- if(restored)setTimeout(()=>toast("已恢復上次編輯的角色"),400);
+ if(restored)setTimeout(()=>toast(restoredBaseIncomplete?"這位角色的屬性資料不完整，請到「屬性」步驟重新輸入並確認":"已恢復上次編輯的角色"),400);
  {
    const startFirstVisit=()=>{
      if(window.DND5RFirstVisitGuide?.bootstrap?.({restored,hasSaved:getRoster().length>0}))return;

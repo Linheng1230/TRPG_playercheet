@@ -57,7 +57,7 @@ const {chromium}=require("playwright"),assert=require("assert");
  });
  assert.deepEqual(errs,[]);
  assert.equal(out.counts.subclasses,48,"exact 48 PHB core subclasses");
- assert.deepEqual(out.bgExpansion,["瓊達森自由傭兵","死魔法區居民","拜龍教徒","翡翠結社照護者","焰拳傭兵","巨靈觸碰者","豎琴手","冰釣者","鐵手套騎士","領主聯盟封臣","月井朝聖者","穆霍蘭德盜墓者","迷鎖守護者","紫龍侍從","萊瑟曼流浪者","影主流亡者","咒火入門者","散塔林傭兵"].sort(),"expansion backgrounds (FRHoF 18) must be 18");
+ assert.deepEqual(out.bgExpansion,["瓊達斯掠劫者","死魔法區居民","拜龍教徒","翠綠閒庭照護者","焰拳傭兵","巨靈觸碰者","豎琴手","冰釣者","鐵腕教團騎士","領主聯盟封臣","月井朝聖者","穆爾霍蘭德盜墓者","秘鎖守護者","紫龍侍從","萊瑟曼流浪者","影主流亡者","咒火入門者","散塔林傭兵"].sort(),"expansion backgrounds (FRHoF 18) must be 18");
  assert.deepEqual(out.spExpansion,[].sort(),"expansion species must be 0 (EFotA held per user ruling 2026-12-24)");
  assert.equal(out.counts.subclassExpansion,22,"expansion subclasses (費倫8+AU8+RTHW6) must be 22; 70 total");
  assert.equal(out.reviewedSubclasses.length,22,"22 reviewed expansion subclass candidates");

@@ -48,7 +48,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  {
   "id": "frhof-2025/emerald-enclave-fledgling",
-  "n": "翡翠結社雛鳥",
+  "n": "翠綠閒庭雛鳥",
   "en": "Emerald Enclave Fledgling",
   "source": "frhof-2025",
   "category": "origin",
@@ -239,7 +239,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  {
   "id": "frhof-2025/tyro-of-the-gauntlet",
-  "n": "鐵手套新手",
+  "n": "鐵腕教團新手",
   "en": "Tyro of the Gauntlet",
   "source": "frhof-2025",
   "category": "origin",
@@ -382,7 +382,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   "purpose": "life",
   "lifeSlotAllowed": false,
   "minLevel": 4,
-  "p": "4級以上；翡翠結社雛鳥專長",
+  "p": "4級以上；翠綠閒庭雛鳥專長",
   "guard": {
    "type": "all",
    "children": [
@@ -571,7 +571,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
  },
  {
   "id": "frhof-2025/mythal-touched",
-  "n": "迷鎖觸碰者",
+  "n": "秘鎖觸碰者",
   "en": "Mythal Touched",
   "source": "frhof-2025",
   "category": "general",
@@ -594,12 +594,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    "cha"
   ],
   "asiBonus": 1,
-  "d": "智力／感知／魅力 +1（上限 20）。法術攻擊命中你或你對法術豁免失敗時，可用反應擲 1d20 觸發隨機迷鎖效應，每長休可用熟練加值次；效應需豁免時 DC＝8＋熟練加值＋所提升屬性調整值。效應表摘要：1–2 你與 15 呎內生物敏捷豁免，失敗受觸發法術環階×1d8 力場傷害（成功減半）；3–7 與施法者心靈連結 1 小時；8–10 以你為中心反轉重力 1 分鐘；11–13 你與施法者體質豁免，失敗震懾至其下回合結束；14–17 AC +2 持續 1 分鐘（可能使觸發的法術攻擊落空）；18–19 施法者 10 呎內未被穿戴攜帶的可燃非魔法物品起火受 1d4 火焰傷害；20 觸發法術消散無效，施展所用動作浪費、法術位不消耗。",
+  "d": "智力／感知／魅力 +1（上限 20）。法術攻擊命中你或你對法術豁免失敗時，可用反應擲 1d20 觸發隨機秘鎖效應，每長休可用熟練加值次；效應需豁免時 DC＝8＋熟練加值＋所提升屬性調整值。效應表摘要：1–2 你與 15 呎內生物敏捷豁免，失敗受觸發法術環階×1d8 力場傷害（成功減半）；3–7 與施法者心靈連結 1 小時；8–10 以你為中心反轉重力 1 分鐘；11–13 你與施法者體質豁免，失敗震懾至其下回合結束；14–17 AC +2 持續 1 分鐘（可能使觸發的法術攻擊落空）；18–19 施法者 10 呎內未被穿戴攜帶的可燃非魔法物品起火受 1d4 火焰傷害；20 觸發法術消散無效，施展所用動作浪費、法術位不消耗。",
   "grants": [],
   "resources": [
    {
     "id": "mythal-ward",
-    "name": "迷鎖守護（反應擲效應表）",
+    "name": "秘鎖守護（反應擲效應表）",
     "uses": "proficiency-bonus",
     "recharge": "long-rest"
    }
@@ -615,7 +615,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   "purpose": "combat",
   "lifeSlotAllowed": false,
   "minLevel": 4,
-  "p": "4級以上；鐵手套新手專長",
+  "p": "4級以上；鐵腕教團新手專長",
   "guard": {
    "type": "all",
    "children": [

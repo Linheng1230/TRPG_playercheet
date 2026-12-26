@@ -128,6 +128,7 @@ const GROUPS = {
   // 不得整批一次加回。node 組 57 支已通過 #527 早期步驟，維持不變。
   browser: [
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
+    "qa-vault-table-layout-browser.cjs", // DND-TABLE：跑團桌寬螢幕版面＋戰役入口（2026-12-26）
     // DND-CRAFT：SRD 配方全矩陣。單寬全段落本機實測約 930-970 秒（每片全目錄
     // render 約 2.4 秒、累計數百次），#435 的雙寬分片仍逾 900 秒特例而於
     // Deploy #554 被 spawnSync ETIMEDOUT 殺掉。故再按段落分片：7 段 x 2 寬共
@@ -236,6 +237,8 @@ const GROUPS = {
     "qa-language-confirmation.js",
     "qa-languages.js",
     "qa-legacy-import-user-path-20261125.js",
+    "qa-load-base-heal.cjs", // DND-CREATOR：舊紀錄 base 缺失載入偵測/正規化/治癒（2026-12-26）
+    "qa-legacy-name-alias.cjs", // DND-CREATOR：背景／專長改名舊存檔別名相容（2026-12-26）
     "qa-magic-item-import-browser.js",
     "qa-mobile-character-preview.js",
     "qa-new-player-academy-critical-uat.js",

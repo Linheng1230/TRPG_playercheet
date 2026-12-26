@@ -55,12 +55,12 @@ function serve(){
       });
       assert.equal(meta.grid,size.cols,size.id+' large columns');
       assert.equal(meta.mini,size.mini,size.id+' journey path columns');
-      assert.equal(meta.cards,8,size.id+' main entry links');
+      assert.equal(meta.cards,9,size.id+' main entry links');
       assert.equal(meta.cats,3,size.id+' journey paths');
-      assert.ok(meta.anchors.every(x=>x.startsWith('./index.html?view=')),size.id+' route href');
+      assert.ok(meta.anchors.every(x=>x.startsWith('./index.html?view=')||x==='./cloud-vault/'),size.id+' route href');
       assert.ok(!meta.overflow,size.id+' horizontal overflow');
       // Alpha20: independent image files, not opaque SVG or CSS sprite.
-      assert.equal(meta.alphaCount,8,size.id+' individual main-entry art');
+      assert.equal(meta.alphaCount,9,size.id+' individual main-entry art');
       assert.ok(meta.alphaDecoded&&meta.spritesInactive,size.id+' all alpha PNGs loaded, old atlas disabled');
       assert.ok(meta.topbar<=65,size.id+' header must be one row '+meta.topbar);
       assert.ok(!meta.nestedFocusable,size.id+' nested links/buttons');
