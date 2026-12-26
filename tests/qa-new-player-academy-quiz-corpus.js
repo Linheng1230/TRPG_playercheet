@@ -64,7 +64,10 @@ function lcg(seed){let a=seed>>>0;return ()=>((a=(Math.imul(a,1664525)+101390422
   }));
   assert.equal(creator.classes.length,12,"real Creator class count");
   assert.equal(Object.values(creator.progression).reduce((n,x)=>n+x.subs.length,0),70,"real Creator subclass count (48 PHB + 22 expansions)");
-  assert.equal(creator.backgrounds.length,34,"real Creator background count (16 PHB + 18 FR)");
+  assert.equal(creator.backgrounds.length,46,"real Creator background count (16 PHB + 18 FR + 10 AU + 2 RTHW)");
+  assert.equal(creator.backgrounds.filter(b=>b.expansion2024&&b.source==="frhof-2025").length,18,"FR backgrounds");
+  assert.equal(creator.backgrounds.filter(b=>b.expansion2024&&b.source==="au-2026").length,10,"AU backgrounds");
+  assert.equal(creator.backgrounds.filter(b=>b.expansion2024&&b.source==="rthw-2026").length,2,"RTHW ordinary backgrounds");
   const sandbox={};sandbox.globalThis=sandbox;
   vm.runInNewContext(fs.readFileSync(path.join(ROOT,"assets/data/academy-catalog-2024.js"),"utf8"),sandbox,{timeout:1000});
   const catalog=JSON.parse(JSON.stringify(sandbox.DND5RAcademyCatalog2024));
@@ -78,7 +81,7 @@ function lcg(seed){let a=seed>>>0;return ()=>((a=(Math.imul(a,1664525)+101390422
    const exactCore=creator.progression[cls.n].subs.filter(s=>!s.expansion2024).map(s=>s.n);
    assert.deepEqual(catalog.progression[cls.n].subs.map(s=>s.n),exactCore,"quiz core subclass IDs match Creator "+cls.n);
   }
-  for(const bg of catalog.backgrounds)assert(creator.backgrounds.some(x=>x.n===bg.n),"quiz background missing in Creator "+bg.n);
+  assert.deepEqual(catalog.backgrounds.map(b=>b.n),creator.backgrounds.filter(b=>!b.expansion2024).map(b=>b.n),"quiz remains exact core backgrounds only");
   assert.deepEqual(catalog.species.map(s=>s.n),creator.species.map(s=>s.n),"quiz species identities match Creator");
   assert.equal(errs.length,0,"page errors: "+errs.join(" | "));
   for(const c of cases){
