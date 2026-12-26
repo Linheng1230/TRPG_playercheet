@@ -695,7 +695,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   assert.equal(await materialArt.count(),14,"14 dedicated watercolor herb illustrations must render");
   for(const slug of herbArtIds){
    const card=page.locator('[data-hpc-material="house.mat.'+slug+'"]'),img=card.locator(".hpc-material-art5r");
-   assert.equal(await img.count(),1);await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());
+   assert.equal(await img.count(),1);await img.scrollIntoViewIfNeeded();
+   // A lazy image must first complete an actual browser load; older Chromium can reject decode()
+   // before the lazy-loading observer begins the request after scrolling.
+   await page.waitForFunction(id=>{const e=document.querySelector('[data-hpc-material="house.mat.'+id+'"] .hpc-material-art5r');return e?.complete&&e.naturalWidth>0},slug,{timeout:15000});
+   await img.evaluate(e=>e.decode());
    const v=await img.evaluate(e=>{const r=e.getBoundingClientRect(),c=e.closest("article").getBoundingClientRect();return {n:e.naturalWidth,h:e.naturalHeight,url:e.getAttribute("src"),inside:r.left>=c.left&&r.right<=c.right,fit:getComputedStyle(e).objectFit}});
    assert.equal(v.n,256);assert.equal(v.h,256);assert.match(v.url,new RegExp("/"+slug+"[.]webp$"));assert(v.inside);assert.equal(v.fit,"contain");
   }
