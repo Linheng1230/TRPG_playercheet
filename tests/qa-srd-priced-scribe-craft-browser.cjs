@@ -8,7 +8,7 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
  await p.goto(url,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof serialize==="function"&&!!window.HouseRulesP0);
  await p.evaluate(()=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6cd5\u5e2b");S.classConfirmed=true;S.classLevels={"\u6cd5\u5e2b":20};S.level=20;S.sp=SPECIES.find(x=>x.n==="\u4eba\u985e")||SPECIES[0];S.bg=BACKGROUNDS.find(b=>b.n==="\u5de5\u5320");for(const a of ABILITIES)S.base[a.k]=16;S.gear.gold={gp:100000,cp:0};S.gear.items="";S.cantrips=new Set();S.spellbook=new Set();S.prepared=new Set();S.skills=new Set(["\u5967\u79d8"]);if(!saveCurrent(true))throw Error("wizard fixture")});
  const core=[["find-familiar",1,8,"initial","priced",1000,true],["identify",1,8,"initial","priced",10000,false],["gentle-repose",2,24,"intermediate","coins",2,true],["summon-beast",2,24,"intermediate","priced",20000,false],["summon-undead",3,40,"intermediate","priced",30000,false]],alias=[["heroes-feast",6,320,"advanced","priced",100000,true],["mordenkainens-magnificent-mansion",7,400,"advanced","priced",1500,false],["mordenkainens-sword",7,400,"advanced","priced",25000,false],["summon-aberration",4,80,"advanced","priced",40000,false],["tashas-bubbling-cauldron",6,320,"advanced","priced",50000,false]],precise=[["summon-construct",4,80,"advanced","priced",40000,false],["summon-celestial",5,200,"advanced","priced",50000,false]];
- const part=process.env.QA_SCRIBE_PART,spellList=["multi","physical","likeness"].includes(part)?[]:part==="precise"?precise:part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias,...precise];
+ const part=process.env.QA_SCRIBE_PART,spellList=["multi","physical","likeness","focusA","focusB","targetA","targetB"].includes(part)?[]:part==="precise"?precise:part==="core"?core:part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias:[...core,...alias,...precise];
  for(const [slug,rank,hours,tier,kind,cp,consumed] of spellList){
   const id=(/^(summon-|tashas-bubbling-cauldron)/.test(slug)?"phb24.scribe.":"srd52.scribe.")+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg";
   const req=await p.evaluate(({slug,kind,cp,consumed})=>{loadChar(S.id);const cls=slug==="heroes-feast"||slug==="summon-celestial"?"牧師":slug==="summon-beast"?"德魯伊":"法師";S.cls=CLASSES.find(x=>x.n===cls);S.classLevels={[cls]:20};S.classConfirmed=true;S.spellbook=new Set();S.prepared=new Set();const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook.add(sp.n);S.prepared.add(sp.n);if(kind==="coins")S.gear.gold.cp=0;if(!saveCurrent(true))throw Error("prepared fixture");go(13);const r=SpellMaterial5R.requirement({...sp,comp:SPELL_META[sp.n]?.comp||""});return {key:r.key,label:r.label,costCp:r.costCp,kind:r.kind,consumed:r.consumed}},{slug,kind,cp,consumed});
@@ -101,15 +101,22 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
    console.log("PASS",width,"Warding Bond: buy two distinct rings, scribe/save both retained, physical wearer confirmation remains manual");
   }
  }
- if((!part||part==="physical"||part==="likeness")&&!process.env.QA_PRICED_ALIAS_ONLY)for(const [slug,rank,hours,parts,condition] of [
+ if((!part||part==="physical"||part==="likeness"||part==="focusA"||part==="focusB"||part==="targetA"||part==="targetB")&&!process.env.QA_PRICED_ALIAS_ONLY)for(const [slug,rank,hours,parts,condition] of [
  ["leomunds-secret-chest",4,80,[["mat:稀有材質寶箱",500000,false],["mat:同材質微型寶箱複製品",5000,false]],/DM 確認.*同材質/],
  ["clone",8,480,[["mat:鑽石",100000,true],["mat:可密封容器",200000,false]],/DM 確認.*容納/],
  ["contingency",6,320,[["mat:鑲寶石自身小雕像",150000,false]],/DM 確認.*本人.*隨身/],
- ["project-image",7,400,[["mat:自身小雕像",500,false]],/DM 確認.*本人/]
- ].filter(x=>!part||(part==="likeness")===["contingency","project-image"].includes(x[0]))){
+ ["project-image",7,400,[["mat:自身小雕像",500,false]],/DM 確認.*本人/],
+ ["augury",2,24,[["mat:占卜用品",2500,false]],/DM 確認.*記號.*占卜/],
+ ["find-the-path",6,320,[["mat:占卜用品",10000,false]],/DM 確認.*一組.*占卜工具/],
+ ["scrying",5,200,[["mat:探知專用法器",100000,false]],/DM 確認.*水晶球.*鏡子.*水盆/],
+ ["magic-jar",6,320,[["mat:魔魂壺用容器",50000,false]],/DM 確認.*寶石.*水晶.*聖物匣/],
+ ["clairvoyance",3,40,[["mat:鷹眼術用法器",10000,false]],/DM 確認.*角笛.*聆聽.*玻璃眼.*觀看/],
+ ["plane-shift",7,400,[["mat:位面調諧分叉金屬棒",25000,false]],/DM 確認.*位面/],
+ ["imprisonment",9,960,[["mat:禁錮對象小雕像",500000,false]],/DM 確認.*目標.*外貌/]
+ ].filter(x=>!part||({physical:["leomunds-secret-chest","clone"],likeness:["contingency","project-image"],focusA:["augury","find-the-path"],focusB:["scrying","magic-jar"],targetA:["clairvoyance","plane-shift"],targetB:["imprisonment"]}[part]||[]).includes(x[0]))){
   const id="srd52.scribe."+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg";
-  const name=await p.evaluate(slug=>{loadChar(S.id);S.cls=CLASSES.find(x=>x.n==="法師");S.classLevels={"法師":20};S.classConfirmed=true;const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook=new Set([sp.n]);S.prepared=new Set([sp.n]);if(!saveCurrent(true))throw Error("physical fixture");go(13);return sp.n},slug);
-  const open=async()=>{await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="advanced"]').click();await p.locator("#hpcSearch5R").fill(name)};
+  const name=await p.evaluate(slug=>{loadChar(S.id);const cls=slug==="find-the-path"?"牧師":"法師";S.cls=CLASSES.find(x=>x.n===cls);S.classLevels={[cls]:20};S.classConfirmed=true;const sp=spells2024ForMode().find(x=>x.identifier===slug);S.spellbook=new Set([sp.n]);S.prepared=new Set([sp.n]);if(!saveCurrent(true))throw Error("physical fixture");go(13);return sp.n},slug);
+  const open=async()=>{await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="'+(rank<=3?"intermediate":"advanced")+'"]').click();await p.locator("#hpcSearch5R").fill(name)};
   await open();const card=p.locator('[data-hpc-recipe="'+id+'"]');
   await card.locator('[data-hpc-material-link="'+fee+'"]').click();await p.locator('[data-hpc-material="'+fee+'"] [data-hpc-add]').click();await p.locator("[data-hpc-return]").click();
   assert(await card.locator('[data-hpc-work="start"]').isDisabled());

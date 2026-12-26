@@ -59,6 +59,48 @@ jobs:
           - file: qa-srd-priced-scribe-craft-browser.cjs
             width: '1440'
             part: likeness
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: focusA
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: focusA
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: focusB
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: focusB
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: targetA
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: targetA
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '390'
+            part: targetB
+          - file: qa-srd-priced-scribe-craft-browser.cjs
+            width: '1440'
+            part: targetB
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '390'
+            part: supplied-phb
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '1440'
+            part: supplied-phb
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '390'
+            part: gearA
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '1440'
+            part: gearA
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '390'
+            part: gearB
+          - file: qa-srd-m-scribe-craft-browser.cjs
+            width: '1440'
+            part: gearB
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

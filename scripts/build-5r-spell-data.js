@@ -122,6 +122,9 @@ function formatCost(cost) {
 // Concise Traditional Chinese material names checked against the SRD 5.2.1.
 // https://www.dndbeyond.com/srd — names below are localized, not imported prose.
 const verifiedMaterialLabels = Object.freeze({
+  // PHB 2024 licensed Roll20 compendium: source facts only, no rules prose.
+  "cordon-of-arrows": "一條裝飾編繩",
+  "telepathy": "一對相連的銀戒",
   // PHB 2024 official material names (Mouth and summon foci).
   "magic-mouth": "翡翠粉末",
   "summon-beast": "裝有羽毛、獸毛與魚尾的鍍金橡實",
@@ -304,7 +307,7 @@ function extractCurrentSpellSummaries(html) {
 const missingSummaries = {
   "hail-of-thorns": "遠端武器命中後引爆棘刺；目標及其 5 呎內生物進行敏捷豁免，承受 1d10 穿刺傷害，成功減半。",
   "beast-sense": "觸碰一隻自願野獸；專注期間可透過牠的感官感知，並使用牠的特殊感官。",
-  "cordon-of-arrows": "將至多四枚箭矢設為警戒；生物靠近或在 30 呎內結束回合時觸發一枚，敏捷豁免失敗受 2d4 穿刺傷害。",
+  "cordon-of-arrows": "須另有至多四枚非魔法箭矢或弩矢；其他生物於任一回合首次進入距彈藥 30 呎內或在此結束回合時觸發一枚，敏捷豁免失敗受 2d4 穿刺傷害；該彈藥隨後摧毀。施法時可指定不受影響的生物。",
   "melfs-acid-arrow": "遠端法術攻擊；命中造成 4d4 酸蝕傷害，並在目標下回合結束再受 2d4；未命中只受一半初始傷害。",
   "nystuls-magic-aura": "觸碰自願生物或未被攜帶的物件，改變偵測魔法所得的生物類型或魔法靈光資訊，持續 24 小時。",
   "crusaders-mantle": "專注維持 30 呎靈光；其中你與盟友的武器或徒手命中額外造成 1d4 光耀傷害。",

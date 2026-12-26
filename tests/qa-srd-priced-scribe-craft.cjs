@@ -105,7 +105,14 @@ for(const [slug,rank,page,hours,componentRows,condition] of [
  ["leomunds-secret-chest",4,160,80,[["稀有材質寶箱",500000,false],["同材質微型寶箱複製品",5000,false]],/3.*2.*2.*同材質/],
  ["clone",8,115,480,[["鑽石",100000,true],["可密封容器",200000,false]],/容納.*生物/],
  ["contingency",6,119,320,[["鑲寶石自身小雕像",150000,false]],/DM.*本人.*隨身/],
- ["project-image",7,156,400,[["自身小雕像",500,false]],/DM.*本人/]
+ ["project-image",7,156,400,[["自身小雕像",500,false]],/DM.*本人/],
+ ["augury",2,111,24,[["占卜用品",2500,false]],/DM.*記號.*占卜/],
+ ["find-the-path",6,131,320,[["占卜用品",10000,false]],/DM.*一組.*占卜工具/],
+ ["scrying",5,160,200,[["探知專用法器",100000,false]],/DM.*水晶球.*鏡子.*水盆/],
+ ["magic-jar",6,146,320,[["魔魂壺用容器",50000,false]],/DM.*寶石.*水晶.*聖物匣/],
+ ["clairvoyance",3,115,40,[["鷹眼術用法器",10000,false]],/DM.*角笛.*聆聽.*玻璃眼.*觀看/],
+ ["plane-shift",7,153,400,[["位面調諧分叉金屬棒",25000,false]],/DM.*位面/],
+ ["imprisonment",9,142,960,[["禁錮對象小雕像",500000,false]],/DM.*目標.*外貌/]
 ]){
  const sp=by(slug), expected={kind:"multi-priced",components:componentRows.map(([label,costCp,consumed])=>({key:"mat:"+label,costCp,quantity:1,consumed}))};
  assert(M.requirement(sp).manual,slug+": actual cast stays manual");
@@ -126,3 +133,48 @@ for(const [slug,rank,page,hours,componentRows,condition] of [
 }
 
 console.log("PASS Secret Chest and Clone: independent stock, physical DM confirmation, scribe-only automatic deduction, actual cast remains manual");
+
+// Shared divinatory supplies: exact value floors plus explicit DM confirmation of actual type.
+{const low={"mat:占卜用品":{2500:1}},high={"mat:占卜用品":{10000:1}};
+assert(M.planScribingMaterial({materials:low},by("augury"),true).ok);
+assert(!M.planScribingMaterial({materials:low},by("find-the-path"),true).ok);
+assert(!M.planScribingMaterial({materials:high},by("find-the-path"),false).ok);
+assert.deepEqual(M.planScribingMaterial({materials:high},by("find-the-path"),true).gear.materials,high);
+assert.deepEqual(M.planScribingMaterial({materials:high},by("augury"),true).gear.materials,high);}
+
+// Actual weapons/quiver are not abstract material stock. Source-checked manual
+// confirmation at completion never buys, fabricates, converts or consumes gear.
+for(const [slug,rank,hours,kind,cp,proficient] of [
+ ["true-strike",0,8,"weapon",1,true],
+ ["conjure-barrage",3,40,"weapon",1,false],
+ ["conjure-volley",5,200,"weapon",1,false],
+ ["steel-wind-strike",5,200,"melee-weapon",10,false],
+ ["swift-quiver",5,200,"quiver",100,false]
+]){
+ const spell=by(slug),id=(slug==="true-strike"?"srd52":"phb24")+".scribe."+slug;
+ const recipe=api.professionOfficialRecipes.find(x=>x.id===id);
+ assert(recipe,slug+": native actual gear scroll missing");
+ const expected={kind:"held-gear",gearType:kind,costCp:cp,proficient,consumed:false};
+ assert.deepEqual(recipe.scribeGearMaterial,expected);
+ assert(M.requirement(spell).manual);
+ assert(M.matchesManualScribingGear(M.requirement(spell,{scribing:true}),expected));
+ const drift=JSON.parse(JSON.stringify(spell));drift[14].c[5]="invalid";
+ assert(!M.matchesManualScribingGear(M.requirement(drift,{scribing:true}),expected));
+ assert(!M.matchesManualScribingGear(M.requirement(spell,{scribing:true}),{...expected,costCp:0}));
+ assert(!M.planScribingMaterial({materials:{}},spell,true).ok);
+ assert.match(recipe.scribeSuppliedMaterials,/DM.*實際/);
+ const fee=recipe.ingredients[0].id;
+ assert.equal(recipe.hours,hours);assert.equal(recipe.output.scribe.rank,rank);
+ const gear={professionMaterials24:{[fee]:1},materials:{"mat:不相干":{100:1}},weapons:["匕首"],purchases:{"g:箭袋":1},gold:{gp:100,cp:3},materialLog:[]};
+ const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear,recipeId:id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:[slug],preparedDaysConfirmed:true,scribeStats:{spellId:slug,casterLevel:20,dc:19,attack:11},timeConfirmed:true,completedHours:hours};
+ const start=api.updateProfessionWork(args,"start");assert(start,slug);
+ const work=api.updateProfessionWork({...args,gear:start,loggedHours:hours},"hours");assert(work);
+ const before=JSON.stringify(work);
+ assert.equal(api.finishProfessionWork({...args,gear:work}).reason,"scribe-material-confirmation-required");
+ assert.equal(JSON.stringify(work),before);
+ const after=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});
+ assert(after.ok,slug);assert.deepEqual(after.gear.professionMaterials24,{});
+ for(const key of ["weapons","purchases","materials","gold","materialLog"])assert.deepEqual(after.gear[key],work[key]);
+ assert.equal(after.output.scribe.spellId,slug);
+}
+console.log("PASS five source-verified actual gear scrolls: held gear and proficiency confirmed manually; no stock or cast mutation");

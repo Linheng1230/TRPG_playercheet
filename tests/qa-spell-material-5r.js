@@ -69,11 +69,11 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
 // Complete 2024 level 1–3 non-substitutable material facts (PHB + AU/Faerûn expansion).
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));
-  assert.equal(rows.length,26);assert.equal(rows.filter(r=>r.consumed).length,12); // +5 expansion (Battle Familiar/Dueling Ground/Death Armor/Deryan compound/Laeral)
+  assert.equal(rows.length,27);assert.equal(rows.filter(r=>r.consumed).length,12); // +5 expansion (Battle Familiar/Dueling Ground/Death Armor/Deryan compound/Laeral)
   assert.equal(rows.filter(r=>r.kind==="unverified").length,0,"every low-level priced material has its verified name");
   for(const [id,re] of [["augury",/占卜.*25 金幣/],["clairvoyance",/角笛.*玻璃眼.*100 金幣/],["conjure-barrage",/近戰或遠程武器.*1 銅幣/]]){
    const r=M.requirement(by(id));assert.equal(r.manual,true);assert.equal(r.consumed,false);assert.match(r.detail,re);
-   assert(!M.catalog(T).some(x=>x.spells.includes(by(id)[3])),"alternatives or existing weapons are not fabricated shop stock");
+   if(id==="clairvoyance"){assert(M.catalog([by(id)]).some(x=>x.materialKey==="mat:鷹眼術用法器"&&x.valueCp===10000&&/DM 確認.*聆聽.*觀看/.test(x.note)));}else if(id==="augury"){const req=M.requirement(by(id),{scribing:true});assert.deepEqual(req.components.map(x=>[x.key,x.costCp,x.consumed]),[["mat:占卜用品",2500,false]]);assert(M.catalog([by(id)]).some(x=>x.materialKey==="mat:占卜用品"&&x.valueCp===2500&&/DM 確認/.test(x.note)));}else assert(!M.catalog(T).some(x=>x.spells.includes(by(id)[3])),"alternatives or existing weapons are not fabricated shop stock");
   }
   for(const [id,cp,re] of [["summon-beast",20000,/羽毛.*獸毛.*魚尾.*鍍金橡實/],["summon-fey",30000,/鍍金花朵/],["summon-undead",30000,/鍍金頭骨/]]){
     const r=M.requirement(by(id));assert.equal(r.kind,"priced");assert.equal(r.costCp,cp);assert.equal(r.consumed,false);assert.match(r.label,re);
@@ -104,7 +104,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   assert.equal(s.gear.materials[r.key][cp],1);assert.equal(s.gear.materials[r.key][cp-1],1);
  }
  for(const [id,component] of [["conjure-volley",/近戰或遠程武器.*1 銅幣/],["steel-wind-strike",/近戰武器.*1 銀幣/],["swift-quiver",/箭袋.*1 金幣/],["scrying",/法器.*1000 金幣.*水晶球.*鏡子.*盛水盆/]]){
-  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,component);assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,component);if(id==="scrying"){assert(M.catalog([t]).some(x=>x.materialKey==="mat:探知專用法器"&&x.valueCp===100000&&/DM 確認/.test(x.note)));}else assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
   const s=state({items:"材料包"});const before=snap(s);assert(!M.cast(s,t,{castId:"x",confirmed:true}).ok);assert.equal(snap(s),before);
   const yes=M.cast(s,t,{castId:"y",confirmed:true,manualConfirmed:true});assert(yes.ok);assert.equal(yes.deducted,null);
  }
@@ -139,7 +139,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  ["plane-shift",/分叉金屬棒.*250 金幣.*位面/],
  ["project-image",/自身.*小雕像.*5 金幣/],
  ["imprisonment",/目標.*小雕像.*5000 金幣/]]){
-  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,re);if(["contingency","project-image"].includes(id)){const supply=M.requirement(t,{scribing:true});assert.equal(supply.kind,"multi-priced");assert.equal(supply.components.length,1);assert(M.catalog([t]).some(x=>x.materialKey===supply.components[0].key&&x.valueCp===supply.components[0].costCp));}else assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
+  const t=by(id),r=M.requirement(t);assert.equal(r.kind,"compound");assert(r.manual);assert.match(r.detail,re);if(["contingency","project-image","find-the-path","scrying","magic-jar","plane-shift","imprisonment"].includes(id)){const supply=M.requirement(t,{scribing:true});assert.equal(supply.kind,"multi-priced");assert.equal(supply.components.length,1);assert(M.catalog([t]).some(x=>x.materialKey===supply.components[0].key&&x.valueCp===supply.components[0].costCp));}else assert(!M.catalog(T).some(x=>x.spells.includes(t[3])));
   const s=state({items:"材料包"}),before=snap(s);assert(!M.cast(s,t,{castId:"a",confirmed:true}).ok);assert.equal(snap(s),before);
   assert.equal(M.cast(s,t,{castId:"b",confirmed:true,manualConfirmed:true}).deducted,null);
  }
