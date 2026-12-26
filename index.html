@@ -4013,6 +4013,27 @@ function gravePowerShortRestApply2024(choice,result){
  result.reminders.push("奧術恢復：已消耗本次使用權"+(choice.confirmed?(beforeEx>0?"；墳墓韌性使力竭降低 1 級。":"；持握法術書，目前無力竭。"):"；未確認持握法術書，不降低力竭。"));
  return true;
 }
+function arcanaModifyState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",3)||classLevel("牧師")<3||!S.play?.res)return null;
+ const lv=classLevel("牧師"),cd=classResources().find(r=>r.k==="cd"),used=S.play.res.cd??0,max=S.play.resMax?.cd??cd?.max;
+ if(!cd||!Number.isSafeInteger(max)||max<0||!Number.isSafeInteger(used)||used<0||used>max)return null;
+ return {lv,used,max,ready:S.play.hp>0&&Number(S.play.exhaustion2024??0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k])};
+}
+function arcanaModifyCommit2024(kind,total,dc,confirmed,replace,maxHP,undo,save){
+ const a=arcanaModifyState2024(),penalty=kind==="penalty";
+ if(!a?.ready||a.used>=a.max||confirmed!==true||!["self","ally","penalty"].includes(kind)||!undo||typeof save!=="function"||penalty&&(!Number.isSafeInteger(total)||total<dc||total>100||!Number.isSafeInteger(dc)||dc<1||dc>40))return false;
+ let message=false;
+ const result=window.CreatorDiceUI?.rollConfirmedDamage(penalty?"1d6":"2d8",penalty?"魔力改造：豁免減值":"魔力改造：臨時生命值骰（另加牧師 "+a.lv+" 級）",r=>{
+  const now=arcanaModifyState2024();if(!now?.ready||now.used!==a.used||now.max!==a.max||now.lv!==a.lv||!Number.isSafeInteger(r.total)||r.total<(penalty?1:2)||r.total>(penalty?6:16))return false;
+  const prior=JSON.parse(JSON.stringify(S.play));
+  try{const before=undo.snapshot(S);S.play.res.cd=a.used+1;
+   if(penalty){const adjusted=total-r.total;message="魔力改造：原 "+total+" − "+r.total+" = "+adjusted+"／DC "+dc+"，"+(adjusted>=dc?"仍成功":"失敗")+"（DM 確認目標結果）";}
+   else{const amount=r.total+a.lv;if(kind==="self")S.play.thp=replace===true?amount:Math.max(S.play.thp||0,amount);message="魔力改造："+amount+" 點臨時生命值"+(kind==="self"?"（自己現有 "+S.play.thp+"）":"（其他法術目標，DM 記錄，不改自己）");}
+   if(!undo.record(S,message,before,maxHP)||!save())throw Error("save");return true;
+  }catch(_){S.play=prior;message=false;return false;}
+ });
+ return result?message:false;
+}
 function arcanaRecoveryState2024(){
  if(S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",6)||!S.play?.res||!S.slotsUsed)return null;
  const rows=classResources(),k=frKey("牧師","奧秘領域","au-arcana-dispel"),r=rows.find(x=>x.k===k),cd=rows.find(x=>x.k==="cd");
@@ -11777,6 +11798,9 @@ function renderPlayStatusTab(){
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
+  if(x.k==="cd"){
+   const a=arcanaModifyState2024();if(a){const disabled=!a.ready||a.used>=a.max?"disabled":"";return `<div class="ps-counter-help" data-arcana-modify><b>魔力改造（AU 原文待核）</b><p>每次消耗 1 次引導神力；不另消耗動作或法術位。一次選擇一個法術目標。</p><label><input type="checkbox" data-arcana-modify-confirm>DM 確認本次合法施法與所選目標；若選豁免減值，目標可見且剛成功通過本法術的首次豁免。</label><label><input type="checkbox" data-arcana-modify-replace>若給自己臨時生命值，即使較低亦選擇取代現有值。</label><button type="button" data-ps-action="au-arcana-modify-self" ${disabled}>自己是目標：2d8＋${a.lv} 臨時生命值</button><button type="button" data-ps-action="au-arcana-modify-ally" ${disabled}>其他目標：擲臨時生命值</button><label>原成功豁免總值<input type="number" data-arcana-modify-total min="1" max="100" inputmode="numeric"></label><label>本法術 DC<input type="number" data-arcana-modify-dc min="1" max="40" inputmode="numeric"></label><button type="button" data-ps-action="au-arcana-modify-penalty" ${disabled}>擲 1d6 並重算豁免</button><small>原施法資源依原流程記錄；外部目標的生命值及豁免結果由 DM 套用。勿對同一觸發重複記錄。</small></div>`;}
+  }
   if(x.k===frKey("邪術師","","magical-cunning")){
    const a=magicalCunningState2024();if(!a)return "";
    const celestial=S.subConfirmed&&S.level>=10&&activeCoreSubclass2024("邪術師")?.n==="天界宗主";
@@ -12098,7 +12122,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
-   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
+   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
    const familiarUndo=Object.hasOwn(availableUndo?.before||{},"familiar")&&(JSON.stringify(availableUndo.before.familiar)!==JSON.stringify(availableUndo.after?.familiar)||JSON.stringify(availableUndo.before.familiarHp)!==JSON.stringify(availableUndo.after?.familiarHp));
    const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar}:null;
    const r=undo?.undo(S,maxHP);
@@ -12277,6 +12301,11 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const msg=mysticFocusCommit2024(slot,confirmed,maxHP,undo,()=>saveCurrent(true));
    if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源均未變更");return;}
    renderPlayStatusTab();toast(msg);return;
+  }
+  if(["au-arcana-modify-self","au-arcana-modify-ally","au-arcana-modify-penalty"].includes(action)){
+   const box=b.closest("[data-arcana-modify]"),raw=box?.querySelector("[data-arcana-modify-total]")?.value?.trim(),rawDC=box?.querySelector("[data-arcana-modify-dc]")?.value?.trim();
+   const msg=arcanaModifyCommit2024(action.slice("au-arcana-modify-".length),raw?Number(raw):NaN,rawDC?Number(rawDC):NaN,box?.querySelector("[data-arcana-modify-confirm]")?.checked===true,box?.querySelector("[data-arcana-modify-replace]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"魔力改造：條件未確認、原豁免未成功、資源不足或未成功儲存");return;
   }
   if(["au-arcana-new","au-arcana-recorded","au-arcana-reset"].includes(action)){
    const resource=b.closest(".ps-resource-entry"),kind=action==="au-arcana-new"?"cast-new":action==="au-arcana-recorded"?"cast-recorded":"reset";
