@@ -200,6 +200,17 @@ const GROUPS = {
     "qa-feat-expansion-browser.cjs", // DND-FEATS：專長瀏覽器流程
     "qa-frhof-background-native-browser.cjs", // FRHoF：背景已授予技能不得重複選取
     "qa-rthw-phantom-voice-native.cjs", // RHW：原生免費施法、短長休及存讀
+    "qa-au-background-native-browser.cjs", // AU 10 背景原生創角/A-B/存讀
+    "qa-rhw-background-native-browser.cjs", // RHW 2 普通起源與戰役限定參考
+    "qa-rthw-hollow-revive-native.cjs", // RHW 0HP復起/資源交易
+    "qa-frhof-target-feats-native.cjs", // FRHoF 命中/盟友附贈動作
+    "qa-frhof-au-hitdice-native.cjs", // FRHoF/AU 原生生命骰傷害
+    "qa-au-necromancy-hd-native.cjs", // AU 普通/契約法術位施法收據與生命骰治療
+    "qa-rthw-spirits-native.cjs", // RHW 靈體守衛、半掩護與專注
+    "qa-rthw-undead-form-native.cjs", // RHW 恐懼形態、免疫、臨時生命與回合
+    "qa-frhof-zhentarim-native.cjs", // FRHoF 先攻、英雄激勵與擲骰收據
+    "qa-frhof-fortune-native.cjs", // FRHoF 命運眷顧真實豁免重擲
+    "qa-rthw-shadow-strength-native.cjs", // RHW 墓穴之力、豁免、復起及使用限制
     "qa-mobile-run-p0.cjs", // 跑團手機首屏：HUD/狀態列可見、sticky、44px 觸控
     "qa-new-player-academy-browser.js", // 新手學院：quiz→創角真實流程（canonical 入口）
     "qa-academy-guided-http-regressions.js", // 新手學院：存檔遷移/2014 矩陣/模組冒煙子行程

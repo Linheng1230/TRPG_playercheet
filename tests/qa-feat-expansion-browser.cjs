@@ -616,10 +616,12 @@ assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow
     await page.evaluate(()=>{saveCurrent=window.__oldCultSave;delete window.__oldCultSave});await cultCheck.check();await cultButton.click();
     assert.deepEqual(await cultState(),{...cultOriginal,used:1,insp:true});assert.equal(await cultButton.isDisabled(),true);
     await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await cultState(),cultOriginal);await cultCheck.check();await cultButton.click();
-    for(const r of frhofResources.rows.slice(1))await frhofRow(r).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
+    const fairyRow=frhofRow(frhofResources.rows[1]),purpleRow=frhofRow(frhofResources.rows[2]);
+    await fairyRow.locator('[data-frhof-feat-confirm]').check();await fairyRow.locator('[data-ps-action="frhof-fairy-strike"]').click();
+    await purpleRow.locator('[data-frhof-feat-confirm]').check();await purpleRow.locator('[data-ps-action="frhof-purple-encourage"]').click();
     assert.deepEqual(await frhofUsed(),[1,1,1]);
     await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await frhofUsed(),[1,1,0]);
-    await frhofRow(frhofResources.rows[2]).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
+    await purpleRow.locator('[data-frhof-feat-confirm]').check();await purpleRow.locator('[data-ps-action="frhof-purple-encourage"]').click();
     const frhofSave=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
     assert.equal(await page.evaluate(v=>{const r=deserialize(v);go(11);renderPlayStatusTab();return r.ok},frhofSave),true);
     assert.deepEqual(await frhofUsed(),[1,1,1]);

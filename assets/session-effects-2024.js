@@ -111,10 +111,12 @@ function resolve(play,success){normalize(play);if(!play.concentrationChecks2024.
 function setCondition(play,id,enabled){
  normalize(play);if(id==="exhaustion")throw Error("力竭請用級數設定");
  if(!DEFINITIONS.some(r=>r[0]===id))throw Error("未知狀態");
+ if(enabled&&id==="frightened"&&play.undeadDread2024?.rounds>0)return false;
+ if(enabled&&BREAKS.has(id)&&play.undeadDread2024)play.undeadDread2024=null;
  if(enabled)play.conditions2024[id]=true;else delete play.conditions2024[id];
  if(enabled&&BREAKS.has(id))end(play);
 }
-function exhaustion(play,n){normalize(play);if(!Number.isInteger(n)||n<0||n>6)throw Error("力竭必須是 0 至 6 級");play.exhaustion2024=n;if(n===6)end(play);}
+function exhaustion(play,n){normalize(play);if(!Number.isInteger(n)||n<0||n>6)throw Error("力竭必須是 0 至 6 級");play.exhaustion2024=n;if(n===6){if(play.undeadDread2024)play.undeadDread2024=null;end(play);}}
 function removeActive(play,id){
  if(id==="exhaustion")return exhaustion(play,0);
  if(id==="concentration")return end(play);
@@ -236,7 +238,7 @@ function html(play,edition,canonicalRows){
  const canonical=new Map((canonicalRows||[]).map(r=>[r[1],r]));
  const rows=DEFINITIONS.filter(r=>r[0]!=="exhaustion").map(([id])=>{
   const info=canonicalInfo(id,canonicalRows);
-  return `<div class="session-condition-row"><button type="button" data-session-condition="${id}" aria-pressed="${!!play.conditions2024[id]}" class="${play.conditions2024[id]?"is-on":""}">${watercolorIcon(id)}${play.conditions2024[id]?"✓ ":""}${esc(info.label)}</button><details class="session-condition-details"><summary aria-label="查看${esc(info.label)}規則">規則</summary><div class="session-rule-panel">${ruleLines(info.rule)}</div></details></div>`;
+  return `<div class="session-condition-row"><button type="button" data-session-condition="${id}" ${id==="frightened"&&play.undeadDread2024?.rounds>0?'disabled title="恐懼形態免疫恐慌"':""} aria-pressed="${!!play.conditions2024[id]}" class="${play.conditions2024[id]?"is-on":""}">${watercolorIcon(id)}${play.conditions2024[id]?"✓ ":""}${esc(info.label)}</button><details class="session-condition-details"><summary aria-label="查看${esc(info.label)}規則">規則</summary><div class="session-rule-panel">${ruleLines(info.rule)}</div></details></div>`;
  }).join("");
  const pending=play.concentrationChecks2024.length?`<div class="session-save-alert" role="alert">體質豁免 DC <strong>${play.concentrationChecks2024[0]}</strong>（${play.concentrationChecks2024.length} 次待判定）<div><button type="button" data-session-save="success">成功，維持專注</button><button type="button" data-session-save="fail">失敗，結束專注</button></div></div>`:"";
  return `

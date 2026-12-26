@@ -746,7 +746,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "fueled-spellfire",
     "name": "消耗生命骰強化光耀",
-    "uses": "每次消耗2枚生命骰",
+    "uses": "每次消耗至多2枚生命骰",
     "recharge": "hit-dice"
    }
   ],
