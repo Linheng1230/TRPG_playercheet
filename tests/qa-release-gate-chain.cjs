@@ -238,6 +238,7 @@ const GROUPS = {
     "qa-languages.js",
     "qa-legacy-import-user-path-20261125.js",
     "qa-load-base-heal.cjs", // DND-CREATOR：舊紀錄 base 缺失載入偵測/正規化/治癒（2026-12-26）
+    "qa-loot-inbox.cjs", // DND-CREATOR：戰利品快速記錄＋事後整理三路分流/變賣/同調上限/舊存檔相容（2026-12-27）
     "qa-legacy-name-alias.cjs", // DND-CREATOR：背景／專長改名舊存檔別名相容（2026-12-26）
     "qa-magic-item-import-browser.js",
     "qa-mobile-character-preview.js",

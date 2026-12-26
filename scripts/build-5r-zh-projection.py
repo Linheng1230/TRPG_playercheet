@@ -308,6 +308,59 @@ clarify_area_origin_records(item_zh, {
     'staff-of-power|xdmg': [('以其為源點的30呎光環範圍內', '從法杖所在位置向四周延伸30呎的光環範圍內', 2)],
     'staff-of-thunder-and-lightning|xdmg': [('以你為源點60呎光環區域內', '從你所佔空間向四周延伸60呎的光環區域內', 2)],
 })
+# Magic-item text fidelity repairs, 2026-12-27 audit vs XDMG English (5etools raw entries).
+# The cn source flattens {@filter}/{@book} tags and keeps only the trailing parameter
+# (e.g. "class=Warlock" -> "=魔契師", "{@book Abyss|XDMG|5|Abyss}" -> "5"), and drops or
+# garbles the clauses listed here. Each repair is pinned with its occurrence count
+# (sectionsZh + bodyZh = 2) so upstream drift fails the build instead of reverting silently.
+clarify_area_origin_records(item_zh, {
+    '1-rod-of-the-pact-keeper|xdmg': [('你的=魔契師的法術攻擊檢定和豁免難度獲得', '你的魔契師法術的法術攻擊檢定和豁免難度獲得', 2), ('你能夠以一個魔法動作恢復一個法術位。該詞條一經使用', '你能夠以一個魔法動作恢復一個已消耗的法術位。此能力一經使用', 2)],
+    '2-rod-of-the-pact-keeper|xdmg': [('你的=魔契師的法術攻擊檢定和豁免難度獲得', '你的魔契師法術的法術攻擊檢定和豁免難度獲得', 2), ('你能夠以一個魔法動作恢復一個法術位。該詞條一經使用', '你能夠以一個魔法動作恢復一個已消耗的法術位。此能力一經使用', 2)],
+    '3-rod-of-the-pact-keeper|xdmg': [('你的=魔契師的法術攻擊檢定和豁免難度獲得', '你的魔契師法術的法術攻擊檢定和豁免難度獲得', 2), ('你能夠以一個魔法動作恢復一個法術位。該詞條一經使用', '你能夠以一個魔法動作恢復一個已消耗的法術位。此能力一經使用', 2)],
+    'hat-of-many-spells|xdmg': [('骰值為1-3，=；骰值為4-5，=；骰值為6，=。', '骰值為1-3，普通；骰值為4-5，非普通；骰值為6，珍稀。', 2)],
+    'candle-of-invocation|xdmg': [('01-05｜5', '01-05｜無底深淵', 2), ('06-10｜5', '06-10｜修羅場', 2), ('11-17｜5', '11-17｜奔放之野', 2), ('18-25｜5', '18-25｜世外桃源', 2), ('26-33｜5', '26-33｜獸鄉', 2), ('34-41｜5', '34-41｜雙生天堂', 2), ('42-46｜5', '42-46｜卡瑟利', 2), ('47-54｜5', '47-54｜極樂境', 2), ('55-59｜5', '55-59｜格赫納', 2), ('60-64｜5', '60-64｜冥界', 2), ('65-69｜5', '65-69｜混沌海', 2), ('70-77｜5', '70-77｜機械境', 2), ('78-85｜5', '78-85｜天堂山', 2), ('86-90｜5', '86-90｜九層地獄', 2), ('91-95｜5', '91-95｜喧癲空隧', 2), ('96-00｜5', '96-00｜伊斯加德', 2), ('微光光照光照', '微光光照', 2)],
+    'potion-of-healing|xdmg': [('當你以附贈動作飲下這瓶藥水時將恢復2d4 + 2生命值。這瓶藥水的紅色藥液在搖晃時總會閃爍。', '這瓶藥水是魔法物品。你可以以一個附贈動作飲下它，或將它餵服給你5呎內的另一名生物。飲下這瓶中魔法紅色液體的生物恢復2d4 + 2生命值。這瓶藥水的紅色藥液在搖晃時總會閃爍。', 2)],
+    'bag-of-holding|xdmg': [('霍華德便利袋、球狀或其他類似物品', '霍華德便利袋、次元洞或其他類似物品', 2)],
+    'mirror-of-life-trapping|xdmg': [('次元袋、全身掩護或其他類似物品', '次元袋、次元洞或其他類似物品', 2)],
+    'enspelled-staff-cantrip|xdmg': [('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-1|xdmg': [('這柄法杖中銘刻了一道=1。', '這柄法杖中銘刻了一道1環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-2|xdmg': [('這柄法杖中銘刻了一道=2。', '這柄法杖中銘刻了一道2環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-3|xdmg': [('這柄法杖中銘刻了一道=3。', '這柄法杖中銘刻了一道3環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-4|xdmg': [('這柄法杖中銘刻了一道=4。', '這柄法杖中銘刻了一道4環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-5|xdmg': [('這柄法杖中銘刻了一道=5。', '這柄法杖中銘刻了一道5環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-6|xdmg': [('這柄法杖中銘刻了一道=6。', '這柄法杖中銘刻了一道6環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-7|xdmg': [('這柄法杖中銘刻了一道=7。', '這柄法杖中銘刻了一道7環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+    'enspelled-staff-level-8|xdmg': [('這柄法杖中銘刻了一道=8。', '這柄法杖中銘刻了一道8環法術。', 2), ('則法杖失去其詞條並變為一把非魔法長棍', '則法杖失去其特性並變為一把非魔法長棍', 2), ('該法術的難度為', '該法術的豁免難度為', 2)],
+})
+# Attunement restriction wording (2026-12-27 user ruling): class and spellcaster
+# restrictions in attunementTextZh read "限定X", not "由X" (displayed as
+# "同調：限定契術師"). Only the attunement field is rewritten, with per-value
+# counts pinned so upstream drift fails the build. Non-class conditions
+# (race/creature requirements) and the separate "需…" phrasings are
+# intentionally untouched, pending a separate ruling.
+def limit_attunement_class_records(records, expected):
+    seen={}
+    for rec in records.values():
+        value=rec.get("attunementTextZh","")
+        if value in expected:
+            rec["attunementTextZh"]="限定"+value[1:]
+            seen[value]=seen.get(value,0)+1
+    if seen!=expected:
+        raise ValueError("Pinned attunement wording drift: "+repr(seen))
+limit_attunement_class_records(item_zh, {
+    '由施法者': 19,
+    '由吟遊詩人': 7,
+    '由魔契師': 4,
+    '由法師': 3,
+    '由術士、魔契師或法師': 3,
+    '由吟遊詩人、牧師、德魯伊、術士、魔契師或法師': 2,
+    '由德魯伊、術士、魔契師或法師': 2,
+    '由牧師或聖武士': 1,
+    '由吟遊詩人、牧師或德魯伊': 1,
+    '由牧師、德魯伊或魔契師': 1,
+    '由德魯伊': 1,
+    '由德魯伊或遊俠': 1,
+})
 clarify_area_origin_records(creature_zh, {
     'gnoll-demoniac|xmm': [('鬣狗人以60呎內其可見的一點為源點，30呎立方區域內咒喚魔法黑暗', '鬣狗人在60呎內指定一個可見點，從該點向選定方向延伸的邊長30呎立方體內召喚魔法黑暗（指定點位於立方體的一個面）', 2)],
     'storm-giant|xmm': [('以500呎內風暴巨人可見一點為源點，半徑10呎、高40呎的柱狀區域內', '在500呎內指定風暴巨人可見的一點，作為圓柱頂面或底面的圓心；半徑10呎、高40呎的圓柱區域內', 2)],

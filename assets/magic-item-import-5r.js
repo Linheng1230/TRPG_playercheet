@@ -34,7 +34,7 @@ function setAttuned(s,id,on){
  if(on){
   if(s.ruleset==="2024"&&protectionRules[id]?.staff&&!staffAllowed(s))return {ok:false,message:"需要術士、邪術師或法師身分才能同調此法杖"};
    if(current.includes(id))return {ok:true,message:"此物品已同調"};
-  if(current.length>=attuneLimit(s))return {ok:false,message:"最多同調 "+attuneLimit(s)+" 件魔法物品，請先解除其他同調"};
+  if(current.length+customAttunedCount(s)>=attuneLimit(s))return {ok:false,message:"最多同調 "+attuneLimit(s)+" 件魔法物品，請先解除其他同調"};
   current.push(id);
  }else{
   if(!current.includes(id))return {ok:true,message:"此物品尚未同調"};
@@ -258,10 +258,17 @@ function protectionModifiers(s){
  }
  result.reason=result.notes.join("；");return result;
 }
+const CUSTOM_KINDS=new Set(["magic","gear","treasure"]),CUSTOM_RARITIES=new Set(["common","uncommon","rare","very rare","legendary","artifact"]);
+function customAttunedCount(s){return customRows(s).filter(x=>x.kind==="magic"&&x.attuned).length}
 function customRows(s){
  const raw=Array.isArray(s?.gear?.customInventory)?s.gear.customInventory:[],seen=new Set();
  return raw.filter(x=>x&&typeof x.id==="string"&&x.id.startsWith("custom:")&&!seen.has(x.id)&&text(x.name,80)&&Number.isSafeInteger(x.qty)&&x.qty>=1&&x.qty<=9999&&(seen.add(x.id),true))
-  .map(x=>({id:x.id,name:text(x.name,80),qty:x.qty,weightLb:weight(x.weightLb),container:text(x.container,80),bagIndex:bagIndex(x.bagIndex),volumeFt3:volume(x.volumeFt3),notes:text(x.notes,500)}));
+  .map(x=>({id:x.id,name:text(x.name,80),qty:x.qty,weightLb:weight(x.weightLb),container:text(x.container,80),bagIndex:bagIndex(x.bagIndex),volumeFt3:volume(x.volumeFt3),notes:text(x.notes,500),
+   ...(CUSTOM_KINDS.has(x.kind)?{kind:x.kind}:{}),
+   ...(CUSTOM_RARITIES.has(x.rarity)?{rarity:x.rarity}:{}),
+   ...(x.attunement===true?{attunement:true}:{}),
+   ...(x.kind==="magic"&&x.attunement===true&&x.attuned===true?{attuned:true}:{}),
+   ...(numeric(x.valueGp)&&Number(x.valueGp)>=0&&Number(x.valueGp)<=1000000000?{valueGp:Number(x.valueGp)}:{})}));
 }
 function setCustom(s,id,raw){
  if(!s?.gear)return {ok:false,message:"找不到角色"};
@@ -271,7 +278,20 @@ function setCustom(s,id,raw){
  const list=customRows(s),at=id?list.findIndex(x=>x.id===id):-1;
  if(id&&at<0)return {ok:false,message:"找不到此自訂物品"};
  if(!id){if(list.length>=500)return {ok:false,message:"自訂物品已達 500 筆"};let n=1;do{id="custom:"+Date.now().toString(36)+":"+n++}while(list.some(x=>x.id===id))}
- const row={id,name,qty,weightLb:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:list[at]?.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:list[at]?.volumeFt3),notes:text(raw.notes,500)};
+ const prev=at>=0?list[at]:{};
+ const kind=Object.hasOwn(raw,"kind")?(CUSTOM_KINDS.has(raw.kind)?raw.kind:"gear"):(prev.kind||"gear");
+ const rarity=Object.hasOwn(raw,"rarity")?(CUSTOM_RARITIES.has(raw.rarity)?raw.rarity:""):(prev.rarity||"");
+ const attunement=Object.hasOwn(raw,"attunement")?raw.attunement===true:prev.attunement===true;
+ const wantAttuned=Object.hasOwn(raw,"attuned")?raw.attuned===true:prev.attuned===true;
+ const attunedFlag=kind==="magic"&&attunement&&wantAttuned;
+ if(attunedFlag&&!(prev.kind==="magic"&&prev.attuned)){
+  const used=attuned(s).length+customRows(s).filter(x=>x.id!==id&&x.kind==="magic"&&x.attuned).length;
+  if(used>=attuneLimit(s))return {ok:false,message:"最多同調 "+attuneLimit(s)+" 件魔法物品，請先解除其他同調"};
+ }
+ const valueGpRaw=Object.hasOwn(raw,"valueGp")?raw.valueGp:prev.valueGp;
+ const valueGp=valueGpRaw!=null&&String(valueGpRaw).trim()!==""&&numeric(valueGpRaw)&&Number(valueGpRaw)>=0&&Number(valueGpRaw)<=1000000000?Number(valueGpRaw):null;
+ const row={id,name,qty,weightLb:weight(w),container:text(raw.container,80),bagIndex:bagIndex(Object.hasOwn(raw,"bagIndex")?raw.bagIndex:list[at]?.bagIndex),volumeFt3:volume(Object.hasOwn(raw,"volumeFt3")?raw.volumeFt3:list[at]?.volumeFt3),notes:text(raw.notes,500),
+  ...(kind!=="gear"?{kind}:{}),...(rarity?{rarity}:{}),...(attunement?{attunement:true}:{}),...(attunedFlag?{attuned:true}:{}),...(valueGp!==null?{valueGp}:{})};
  if(at<0)list.push(row);else list[at]=row;
  const err=validateBag({...s,gear:{...s.gear,customInventory:list}},row.bagIndex);if(err)return {ok:false,message:err};
  s.gear.customInventory=list;return {ok:true,message:"已儲存自訂物品"};
@@ -677,10 +697,18 @@ const modeLabel=(id,v)=>v==="orbit"?"已完成魔法動作，環繞頭部（最�
  (protectionRules[r.id]?'<p>'+esc(protectionRules[r.id].name)+'：穿戴且同調時 '+(protectionRules[r.id].mode?'請明確確認實際持用／環繞，並依規則處理同調及充能。':protectionRules[r.id].unarmored?'未穿甲且未使用盾牌，AC +2。':'AC 與所有豁免 +1。')+'</p>'+(Number(s.gear.miscAC)||0?'<label class="pr-inv-field"><span><input data-inv-field="reviewMiscAC" type="checkbox"'+(d.miscACReview===miscAcSignature(s)&&!miscProtectionDuplicate(s,r.id)?' checked':"")+(miscProtectionDuplicate(s,r.id)?' disabled':"")+'> 我確認其他 AC 加值不包含此物品</span></label>':""):"")+
  (d.maxCharges!==null?field("目前充能（上限 "+d.maxCharges+"；未知可留空）","charges",d.charges,'type="number" min="0" max="'+d.maxCharges+'" step="1"')+'<p>依此物品規則記錄消耗及恢復；不會自動補滿。</p>':"")+'<button type="button" class="pr-magic-attune" data-inv-save-copy>儲存此副本</button></div></details>';
 }
+const CUSTOM_KIND_LABELS={magic:"自訂魔法物品",gear:"一般物品",treasure:"財物"};
+const CUSTOM_RARITY_LABELS={common:"普通",uncommon:"非凡",rare:"稀有","very rare":"非常稀有",legendary:"傳奇",artifact:"神器"};
 function customEditor(s,r={}){
  return '<div data-inv-custom="'+esc(r.id||"")+'">'+field("名稱","name",r.name,'maxlength="80"')+field("數量","qty",r.qty??1,'type="number" min="1" max="9999" step="1"')+
+ '<label class="pr-inv-field">種類<select data-inv-field="kind">'+Object.entries(CUSTOM_KIND_LABELS).map(([v,l])=>'<option value="'+v+'"'+((r.kind||"gear")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+
+ '<label class="pr-inv-field">稀有度（魔法物品）<select data-inv-field="rarity"><option value="">未定</option>'+Object.entries(CUSTOM_RARITY_LABELS).map(([v,l])=>'<option value="'+v+'"'+(r.rarity===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+
+ '<label class="pr-inv-field"><span><input data-inv-field="attunement" type="checkbox"'+(r.attunement?" checked":"")+'> 需要同調（魔法物品）</span></label>'+
+ '<label class="pr-inv-field"><span><input data-inv-field="attuned" type="checkbox"'+(r.attuned?" checked":"")+'> 已同調（計入同調上限）</span></label>'+
+ field("估值（金幣／件，財物）","valueGp",r.valueGp,'type="number" min="0" max="1000000000" step="1"')+
  field("單件重量（磅，未知可留空）","weightLb",r.weightLb,'type="number" min="0" max="100000" step="any"')+field("其他收納位置（備註）","container",r.container,'maxlength="80"')+bagFields(s,r)+field("備註／DM 自訂效果","notes",r.notes,'maxlength="500"')+
- '<button type="button" class="pr-magic-attune" data-inv-save-custom>'+(r.id?"儲存修改":"新增自訂物品")+'</button>'+(r.id?' <button type="button" class="pr-magic-remove" data-inv-remove-custom>移除</button>':"")+'</div>';
+ '<button type="button" class="pr-magic-attune" data-inv-save-custom>'+(r.id?"儲存修改":"新增自訂物品")+'</button>'+(r.id?' <button type="button" class="pr-magic-remove" data-inv-remove-custom>移除</button>':"")+
+ (r.id&&r.kind==="treasure"&&Number(r.valueGp)>0?' <button type="button" class="pr-magic-attune" data-inv-sell-custom>變賣（取得 '+(r.valueGp*r.qty)+' 金幣）</button>':"")+'</div>';
 }
 function ordinaryRowHTML(s,r,bagCount){
  const caption=esc(r.name)+' ×'+r.qty+'：'+(r.weightLb===null?'重量未知':Number((r.qty*r.weightLb).toFixed(3))+' 磅')+'（'+esc(r.source)+(r.manualWeight?'・DM 核定':'')+'）';
@@ -692,7 +720,7 @@ function ordinaryRowHTML(s,r,bagCount){
 function customHTML(s){
  const rows=customRows(s),summary=weightSummary(s),load=carriedSummary(s);
  return '<section class="pr-inv-custom"><div class="pt">背包／自訂物品</div><p>魔法與自訂物品已知重量：'+Number(summary.knownLb.toFixed(3))+' 磅'+(summary.unknownQty?'；'+summary.unknownQty+' 件重量未知':'')+'。不含其他裝備與財物，不是完整負重。</p><p>一般裝備依現有配置、購買紀錄、裝備文字及已登記採集素材概算；無法辨識的項目不當成零。自訂效果由 DM 判定。</p>'+ (s.ruleset==="2024"?'<div data-inventory-carried><b>'+esc(carriedText(s,load))+'</b>'+load.bags.map(b=>'<details><summary>'+esc(bagLabel(b))+'</summary><p>'+esc(b.contents.map(d=>d.name+" ×"+d.qty).join("、")||"空袋")+'</p></details>').join("")+'<details><summary>一般裝備重量明細</summary>'+load.normal.rows.map(r=>ordinaryRowHTML(s,r,load.bags.length)).join("")+'</details></div>':"")+' '+
- rows.map(r=>'<details><summary>'+esc(r.name)+' ×'+r.qty+(r.weightLb===null?' · 重量未知':' · '+r.weightLb+' 磅／件')+'</summary>'+customEditor(s,r)+'</details>').join("")+
+ rows.map(r=>'<details><summary>'+esc(r.name)+' ×'+r.qty+(r.weightLb===null?' · 重量未知':' · '+r.weightLb+' 磅／件')+(r.kind==='magic'?' · 自訂魔法物品'+(r.rarity?' · '+CUSTOM_RARITY_LABELS[r.rarity]:'')+(r.attunement?(r.attuned?' · 已同調':' · 需同調（未同調）'):' · 無須同調'):r.kind==='treasure'?' · 財物'+(r.valueGp!=null?' · 估值 '+r.valueGp+' 金幣／件':' · 未填估值'):'')+'</summary>'+customEditor(s,r)+'</details>').join("")+
  '<details><summary>＋ 新增自訂物品</summary>'+customEditor(s)+'</details></section>';
 }
 function attuneRequirement(x){
@@ -715,12 +743,13 @@ function protectionStatusHTML(s,r,projection){
 function render(s,group){
  if(group!=="weapon")return "";
  const all=rows(s),current=attuned(s),limit=attuneLimit(s),protection=protectionModifiers(s);if(s?.ruleset==="2014"&&!all.length&&!customRows(s).length)return "";
- const header='<div class="play-box" data-magic-inventory><div class="pt">魔法物品與同調管理</div><p>同調 '+current.length+' / '+limit+' 件'+(current.length>limit?' · 已超過上限，請先解除同調':'')+'</p><p>請由魔法物品圖鑑導入戰利品，或由商店購買；同調不等於穿戴。</p><button type="button" class="pr-magic-attune" data-magic-open-reference>查詢／新增魔法物品</button>';
+ const attunedTotal=current.length+customAttunedCount(s);
+ const header='<div class="play-box" data-magic-inventory><div class="pt">魔法物品與同調管理</div><p>同調 '+attunedTotal+' / '+limit+' 件'+(attunedTotal>limit?' · 已超過上限，請先解除同調':'')+'</p><p>請由魔法物品圖鑑導入戰利品，或由商店購買；同調不等於穿戴。</p><button type="button" class="pr-magic-attune" data-magic-open-reference>查詢／新增魔法物品</button>';
  if(!all.length)return header+'<p>尚未持有魔法物品。</p>'+customHTML(s)+'</div>';
  const a=all.slice().sort((a,b)=>Number(current.includes(b.id))-Number(current.includes(a.id))||Number(!!b.x.attunement)-Number(!!a.x.attunement));
  const labels={weapon:"魔法武器",armor:"魔法護甲與盾牌",equipment:"魔法裝備／消耗品"};
  return header+'<p>持有合計 '+a.reduce((n,r)=>n+r.qty,0)+' 件</p>'+Object.keys(labels).map(k=>{const items=a.filter(r=>r.group===k);return items.length?'<div class="pr-magic-box"><div class="pt">'+labels[k]+'</div>'+items.map(r=>{
-  const x=r.x,on=current.includes(r.id),copies=copyRecords(s,x,r.qty),worn=copies.filter(d=>d.worn).length,attuneBtn=x.attunement?'<p class="pr-attune-status">同調狀態：<b>'+(on?"已同調":"未同調")+'</b>（'+current.length+'/'+limit+'） <button type="button" class="pr-magic-attune" data-magic-attune="'+esc(r.id)+'">'+(on?"解除同調":"標記同調")+'</button></p>':"",n=[x.bonusWeapon?"武器加值："+x.bonusWeapon:"",x.bonusAc!=null?"護甲加值："+x.bonusAc:"",x.charges!=null?"充能數："+x.charges:""].filter(Boolean).join(" · ");
+  const x=r.x,on=current.includes(r.id),copies=copyRecords(s,x,r.qty),worn=copies.filter(d=>d.worn).length,attuneBtn=x.attunement?'<p class="pr-attune-status">同調狀態：<b>'+(on?"已同調":"未同調")+'</b>（'+attunedTotal+'/'+limit+'） <button type="button" class="pr-magic-attune" data-magic-attune="'+esc(r.id)+'">'+(on?"解除同調":"標記同調")+'</button></p>':"",n=[x.bonusWeapon?"武器加值："+x.bonusWeapon:"",x.bonusAc!=null?"護甲加值："+x.bonusAc:"",x.charges!=null?"充能數："+x.charges:""].filter(Boolean).join(" · ");
   return '<details class="pr-magic-owned" data-magic-owned-id="'+esc(r.id)+'"><summary><b>'+esc(name(x))+'</b><span>×'+r.qty+' · '+esc(x.rarity)+" · "+titles[r.group]+(x.attunement?(on?" · 已同調":" · 待同調"):" · 無須同調")+(worn?" · 已穿戴／持用 "+worn+" 件":" · 未穿戴／持用")+'</span></summary><div class="pr-magic-detail"><p>來源：2024 地下城主指南'+(x.page?" 第 "+x.page+" 頁":"")+' · ID：'+esc(x.id)+'</p>'+'<p data-magic-attune-requirement><b>同調需求：</b>'+semanticRule(attuneRequirement(x))+'</p>'+(n?'<p>'+semanticRule(n)+'</p>':"")+protectionStatusHTML(s,r,protection)+fullRule(x)+configuredWeaponLines(s,activeWeaponResolver(s)).filter(w=>w.magicId===x.id).map(w=>'<p>已配置 '+esc(w.name)+'：命中 '+(w.atk>=0?'+':'')+w.atk+' · '+esc(w.dmg)+'；'+esc(w.note)+'</p>').join("")+attuneBtn+scribedScrollHTML(s,r)+copyEditor(s,r)+'<button type="button" class="pr-magic-remove" data-magic-remove="'+esc(x.id)+'">移除最後 1 件</button></div></details>';
  }).join("")+'</div>':""}).join("")+customHTML(s)+'<p class="pr-magic-warning">已驗證的條件效果會依實際穿戴及同調狀態計算；其餘效果仍由 DM 依規則判定。</p></div>';
 }
@@ -809,6 +838,22 @@ document.addEventListener("click",e=>{
   const result=setOrdinaryDetails(S,key,editorValues(row));
   if(result.ok){renderFinal();update();autoSave();const next=[...document.querySelectorAll("[data-inv-normal]")].find(x=>x.dataset.invNormal===key);if(next){next.closest("details").open=true;const parent=next.parentElement.closest("details");if(parent)parent.open=true}}
   toast(result.message);return;
+ }
+ const sell=e.target.closest?.("button[data-inv-sell-custom]");
+ if(sell&&document.getElementById("finalSheet")?.contains(sell)){
+  e.preventDefault();e.stopPropagation();
+  const custom=sell.closest("[data-inv-custom]"),id=custom?.dataset.invCustom||"";
+  const row=customRows(S).find(x=>x.id===id);
+  if(!row||row.kind!=="treasure"||!(Number(row.valueGp)>0)){if(typeof toast==="function")toast("這項財物還沒有估值");return}
+  const total=row.valueGp*row.qty;
+  if(!confirm("確定變賣「"+row.name+"」×"+row.qty+"，取得 "+total+" 金幣？"))return;
+  const before=JSON.parse(JSON.stringify(S.gear));
+  S.gear.gold={...(S.gear.gold||{pp:0,gp:0,sp:0,cp:0}),gp:(Number(S.gear.gold?.gp)||0)+total};
+  removeCustom(S,id);
+  let saved=false;try{saved=typeof saveCurrent==="function"&&saveCurrent(true)}catch(_){}
+  if(!saved){S.gear=before;if(typeof renderFinal==="function")renderFinal();if(typeof toast==="function")toast("存檔未完成，變賣已取消");return}
+  if(typeof renderFinal==="function")renderFinal();if(typeof update==="function")update();
+  if(typeof toast==="function")toast("已變賣，取得 "+total+" 金幣");return;
  }
  const inv=e.target.closest?.("button[data-inv-save-copy],button[data-inv-save-custom],button[data-inv-remove-custom]");
  if(inv&&document.getElementById("finalSheet")?.contains(inv)){
