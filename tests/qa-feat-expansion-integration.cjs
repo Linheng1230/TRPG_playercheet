@@ -136,8 +136,12 @@ assert.equal(X.resourceCounters(byEn('Spellfire Spark'))[0].max, 'pb');
 assert.equal(X.modeAllowed(byEn('Hat Trick'),{house:true}),true);
 assert.equal(X.modeAllowed(byEn('Hat Trick'),{house:false}),false);
 assert.deepEqual(X.resourceCounters(byEn('Hat Trick')),[{part:'acquire',label:'取得冒險用品',max:'half-pb',rest:'long'}]);
-assert.equal(X.resourceCounters(byEn('Cult of the Dragon Initiate')).length, 0);
-assert.ok(X.manualResourceNotes(byEn('Cult of the Dragon Initiate')).length >= 1);
+// FRHoF: exact source-reviewed rest cadence and PB counters; conditional triggers remain GM decisions.
+assert.deepEqual(X.resourceCounters(byEn('Cult of the Dragon Initiate')),[{part:'heroic-inspiration-on-frighten',label:'恐慌換取英雄激勵',max:1,rest:'short'}]);
+assert.deepEqual(X.resourceCounters(byEn('Fairy Trickster')),[{part:'flustering-strike',label:'命中令豁免劣勢',max:'pb',rest:'long'}]);
+assert.deepEqual(X.resourceCounters(byEn('Purple Dragon Commandant')),[{part:'encourage-ally',label:'鼓舞盟友臨時生命',max:'pb',rest:'long'}]);
+for (const en of ['Cult of the Dragon Initiate','Fairy Trickster','Purple Dragon Commandant']) assert.deepEqual(X.manualResourceNotes(byEn(en)),[],en);
+for (const en of ["Lords' Alliance Agent",'Zhentarim Ruffian','Spellfire Adept',"Boon of Fortune's Favor"]) assert.equal(X.resourceCounters(byEn(en)).length,0,en+' non-rest event must not become a false daily counter');
 assert.equal(X.pendingCheck(byEn('Spellfire Spark')), false);
 assert.equal(F.filter(f => X.pendingCheck(f)).length, 0);
 assert.equal(X.resourceCounters(byEn('Mythal Touched'))[0].max, 'pb');

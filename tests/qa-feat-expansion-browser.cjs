@@ -587,6 +587,47 @@ assert.equal(wow.ability.int,0);assert.equal(wow.ability.str,0);assert.equal(wow
     assert.deepEqual(outside,{grant:false,resource:false,bonus:false});
     console.log('PASS Archaeomancer: skill bonus, INT grant, unchanged pearl, free/slot transaction, rollback, Undo, rest and mode');
 
+    // Three FRHoF entries already had confirmed source rules, but noncanonical counter strings hid them.
+    const frhofResources=await page.evaluate(()=>{
+      resetState();S.ruleset='2024';S.cls=CLASSES.find(c=>c.n==='戰士');S.classConfirmed=true;
+      S.level=8;S.classLevels={'戰士':8};S.bg=BACKGROUNDS.find(b=>b.n==='拜龍教徒');
+      S.sp=SPECIES_2024.find(s=>s.n==='人類');S.spChoices={hFeat:'警覺',hSkill:'察覺',sizeChoice:'中型'};
+      S.base={str:15,dex:14,con:14,int:10,wis:12,cha:13};S.skills=new Set(['運動','巧手']);S.method='array';
+      S.asi={4:{t:'feat',feat:'妖精騙徒',featAb:'dex'},6:{t:'feat',feat:'紫龍指揮官',featAb:'str'}};S.featConfirmed={};
+      S.play={hp:20,hpMax:null,thp:0,hd:8,ds:{s:0,f:0},insp:false,res:{},resMax:{},custom:[],notes:''};
+      syncRulesetUI();confirmFeatSelection('戰士',4);confirmFeatSelection('戰士',6);go(11);renderPlayStatusTab();
+      const parts=['heroic-inspiration-on-frighten','flustering-strike','encourage-ally'];
+      const rows=playStatusFeatResources();
+      return {confirmed:[featIsConfirmed('戰士',4),featIsConfirmed('戰士',6)],rows:parts.map(part=>rows.find(r=>decodeURIComponent(r.k).endsWith('|'+part))||null)};
+    });
+    assert.deepEqual(frhofResources.confirmed,[true,true]);
+    assert.ok(frhofResources.rows.every(Boolean),'FRHoF fixed-rest resources must appear on play status');
+    assert.deepEqual(frhofResources.rows.map(r=>[r.max,r.rest]),[[1,'short'],[3,'long'],[3,'long']]);
+    const frhofRow=r=>page.locator('[data-ps-resource="'+r.k+'"]');
+    const frhofUsed=()=>page.evaluate(ks=>ks.map(k=>S.play.res[k]||0),frhofResources.rows.map(r=>r.k));
+    for(const r of frhofResources.rows)assert.equal(await frhofRow(r).count(),1);
+    const cultRow=frhofRow(frhofResources.rows[0]),cultButton=cultRow.locator('[data-ps-action="frhof-cult-inspire"]'),cultCheck=cultRow.locator('[data-cult-inspire-confirm]');
+    const cultState=()=>page.evaluate(k=>({used:S.play.res[k]||0,insp:S.play.insp,turn:S.play.turn}),frhofResources.rows[0].k);
+    assert.equal(await cultRow.locator('[data-ps-action="res"]').count(),0);
+    const cultOriginal=await cultState();await cultButton.click();assert.deepEqual(await cultState(),cultOriginal,'unconfirmed external trigger cannot grant inspiration');
+    await page.evaluate(()=>{S.play.insp=true;renderPlayStatusTab()});assert.equal(await cultButton.isDisabled(),true);
+    await page.evaluate(()=>{S.play.insp=false;renderPlayStatusTab()});
+    await cultCheck.check();await page.evaluate(()=>{window.__oldCultSave=saveCurrent;saveCurrent=()=>false});await cultButton.click();assert.deepEqual(await cultState(),cultOriginal);
+    await page.evaluate(()=>{saveCurrent=window.__oldCultSave;delete window.__oldCultSave});await cultCheck.check();await cultButton.click();
+    assert.deepEqual(await cultState(),{...cultOriginal,used:1,insp:true});assert.equal(await cultButton.isDisabled(),true);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await cultState(),cultOriginal);await cultCheck.check();await cultButton.click();
+    for(const r of frhofResources.rows.slice(1))await frhofRow(r).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
+    assert.deepEqual(await frhofUsed(),[1,1,1]);
+    await page.locator('[data-ps-action="undo"]').click();assert.deepEqual(await frhofUsed(),[1,1,0]);
+    await frhofRow(frhofResources.rows[2]).locator('[data-ps-action="res"][data-ps-delta="1"]').click();
+    const frhofSave=await page.evaluate(()=>JSON.parse(JSON.stringify(serialize())));
+    assert.equal(await page.evaluate(v=>{const r=deserialize(v);go(11);renderPlayStatusTab();return r.ok},frhofSave),true);
+    assert.deepEqual(await frhofUsed(),[1,1,1]);
+    await page.locator('#playStatusBody [data-ps-action="rest-short"]').click();await page.locator('#psRestDialog [data-rest-submit]').click();await page.locator('#psRestDialog [data-rest-close]').click();
+    assert.deepEqual(await frhofUsed(),[0,1,1]);
+    await page.locator('#playStatusBody [data-ps-action="rest-long"]').click();await page.locator('#psRestDialog [data-rest-close]').click();assert.deepEqual(await frhofUsed(),[0,0,0]);
+    console.log('PASS FRHoF: native counters, consumption, Undo, save/load and short/long rest');
+
     assert.deepEqual(errors, [], 'page errors: ' + errors.join(' | '));
     console.log('OK feat-expansion browser: 圖鑑92含WoW擴充5/搜尋/起源·一般·恩惠·生活槽/模式/JSON/升級');
   } finally { await browser.close(); }

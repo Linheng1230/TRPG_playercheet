@@ -8689,8 +8689,9 @@ function skillPriorGrantSources(){
  (S.bg?.sk||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>sources.set(x,"背景"));
  speciesSkills().filter(x=>ALL_SKILLS.includes(x)).forEach(x=>{if(!sources.has(x))sources.set(x,"種族")});
  if(S.ruleset==="2024")effectiveOriginFeatChoices().forEach(st=>{
-   if(st?.feat&&featId5R(st.feat)==="skilled")
-     (st.picks||[]).filter(x=>ALL_SKILLS.includes(x)).forEach(x=>{if(!sources.has(x))sources.set(x,"起源專長")});
+   const id=st?.feat&&featId5R(st.feat);
+   if(id==="skilled"||id==="frhof-2025/purple-dragon-rook")
+     (st.picks||[]).filter(x=>id==="skilled"?ALL_SKILLS.includes(x):["洞悉","表演","說服"].includes(x)).forEach(x=>{if(!sources.has(x))sources.set(x,"起源專長")});
  });
  return sources;
 }
@@ -10428,9 +10429,9 @@ function playStatusClassLimitedUseGrants2024(){
    const prior=S.play.resMax[key];
    if(prior!==max){const held=Number.isInteger(prior)?Math.max(0,Math.min(prior,prior-(S.play.res[key]||0))):2;S.play.res[key]=max-Math.min(max,held);S.play.resMax[key]=max;}
   }
-  const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self","au-trans-poly":"Polymorph"})[id];
+  const freeSpellEng=({"au-necro-animate":"Animate Dead","au-trans-alter":"Alter Self","au-trans-poly":"Polymorph","rthw-phantom-voice-of-death":"Speak with Dead"})[id];
   const freeSpell=freeSpellEng?spells2024ForMode().find(sp=>sp.eng===freeSpellEng):null;
-  const fixed=kind==="phantom-trinkets"||["rthw-shadow-umbral","au-archer-arrow","au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-enchanter-split","au-necro-animate","au-necro-buff","au-trans-alter","au-trans-poly","au-trans-shape-mod","uncanny-metabolism"].includes(id);
+  const fixed=kind==="phantom-trinkets"||["rthw-shadow-umbral","au-archer-arrow","au-conjurer-transpose","au-conjurer-double","au-enchanter-reflect","au-enchanter-split","au-necro-animate","au-necro-buff","au-trans-alter","au-trans-poly","au-trans-shape-mod","rthw-phantom-voice-of-death","uncanny-metabolism"].includes(id);
   if(fixed&&kind!=="phantom-trinkets"&&S.subConfirmed&&S.play?.res&&S.play?.resMax){const used=S.play.res[key]??0;if(Number.isSafeInteger(used)&&used>=0)S.play.res[key]=Math.min(used,max);S.play.resMax[key]=max;}
   return {k:key,label,max,effect,recovery:recovery+(id==="au-archer-shot"&&L>=10?"新戰鬥先攻確認後恢復1次。":""),rule,rest:effectiveRest,...(fixed?{fixedMax:true}:{}),...(freeSpell?{freeSpellName:freeSpell.n}:{}),...(id==="au-trans-shape-mod"?{manualRecordName:"自我變形強化",manualRecordConfirm:"確認本次已對自己施展變形術，並選擇使用自我變形強化？此處只記錄使用次數，不施法或變更形態。"}:id==="au-enchanter-split"?{manualRecordName:"分裂惑控",manualRecordConfirm:"DM 確認：本次已另行扣除法術位施展惑控學派法術，且該法術升環可增加額外目標，並已選擇提高有效環階一環？此處僅記錄一次分裂惑控，不另扣位、不自動增加目標。"}:{})};
  });
@@ -10768,18 +10769,31 @@ function playStatusFeatResources(){
    const display=spell?label.replace("自選一環法術",spell).replace("一環法術",spell):label;
    const k="feat-use:"+[S.ruleset,source,id,part].map(encodeURIComponent).join("|");
    const recovery=rest==="short"?"短休或長休恢復全部。":"長休恢復全部；短休不恢復。";
+   const cult=id==="frhof-2025/cult-of-the-dragon-initiate"&&part==="heroic-inspiration-on-frighten";
    const hat=id==="third-party/doki-v9.1/hat-trick"&&part==="acquire";
    const disguise=id==="third-party/doki-v9.1/master-of-disguise"&&part==="nondetection";
    const archaeo=id==="third-party/doki-v9.1/archaeomancer"&&part==="identify";
    if(archaeo&&(!archaeomancerActive5R()||!archaeomancerSpell5R()))continue;
    if(disguise&&(!masterDisguiseActive5R()||!masterDisguiseSpell5R()))continue;
    if(hat&&(!houseP0Enabled()||S.level<4||!allSkills().has("巧手")||!expansionOwnedFeats().some(x=>x.feat.id===id)))continue;
-   out.push({k,label:feat.shown+"： "+display,max,rest,rule:feat.full,source:feat.source,...(hat?{fixedMax:true,triggerOnly:true,hatTrick:true}:{}),...(disguise?{fixedMax:true,triggerOnly:true,masterDisguise:true,freeSpellName:masterDisguiseSpell5R().n}:{}),...(archaeo?{fixedMax:true,triggerOnly:true,archaeomancer:true,freeSpellName:archaeomancerSpell5R().n}:{}),
-    effect:hat?"確認空手與容器空間，以附贈動作取得一件普通冒險用品並扣除標價。":disguise?"本專長以魔法動作對自己施展迴避偵測，持續1小時，不耗法術位；消耗25金幣以上鑽石粉末，與一次專長使用同時登記。":archaeo?"以智力施展鑑定術，確認完成1分鐘施法；每長休免費一次，亦可使用自身法術位。100金幣以上珍珠須持有且不消耗。":"每次使用請手動扣除；觸發條件、限制及效果請點擊完整規則小卡。",
+   out.push({k,label:feat.shown+"： "+display,max,rest,rule:feat.full,source:feat.source,...(cult?{fixedMax:true,triggerOnly:true,cultInspiration:true}:{}),...(hat?{fixedMax:true,triggerOnly:true,hatTrick:true}:{}),...(disguise?{fixedMax:true,triggerOnly:true,masterDisguise:true,freeSpellName:masterDisguiseSpell5R().n}:{}),...(archaeo?{fixedMax:true,triggerOnly:true,archaeomancer:true,freeSpellName:archaeomancerSpell5R().n}:{}),
+    effect:cult?"確認你已使生物陷入恐慌，且目前沒有英雄激勵；取得英雄激勵並記錄一次，不另消耗動作。":hat?"確認空手與容器空間，以附贈動作取得一件普通冒險用品並扣除標價。":disguise?"本專長以魔法動作對自己施展迴避偵測，持續1小時，不耗法術位；消耗25金幣以上鑽石粉末，與一次專長使用同時登記。":archaeo?"以智力施展鑑定術，確認完成1分鐘施法；每長休免費一次，亦可使用自身法術位。100金幣以上珍珠須持有且不消耗。":"每次使用請手動扣除；觸發條件、限制及效果請點擊完整規則小卡。",
     recovery:id==="boon-of-fate"?recovery+"擲先攻時也可手動恢復。":recovery});
   }
  }
  return out;
+}
+
+// FRHoF: the GM confirms the external frightened target; only the character's own inspiration and rest use change.
+function cultInspirationCommit2024(key,confirmed,maxHP,undo,save){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||confirmed!==true||!undo||typeof save!=="function"||S.play?.insp!==false)return false;
+ const r=playStatusFeatResources().find(x=>x.k===key&&x.cultInspiration&&x.fixedMax&&x.max===1),used=S.play?.res?.[key]??0;
+ if(!r||used!==0)return false;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ try{const before=undo.snapshot(S);S.play.insp=true;S.play.res[key]=1;
+  if(!undo.record(S,"拜龍教入門者：恐慌獲得英雄激勵",before,maxHP)||!save())throw Error("save");
+  return true;
+ }catch(_){S.play=previous;return false;}
 }
 
 // Source-specific feat cast, not a learned/prepared spell or ordinary spell-slot grant.
@@ -11015,10 +11029,11 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${help.freeSpellName?`<div><b>免費施法：</b><span class="sref" tabindex="0" role="button" data-sref="${safe(help.freeSpellName)}">${safe(help.freeSpellName)}</span> · 不扣法術位，實際施法由 DM 確認。</div>`:""}${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.cultInspiration||help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
+  if(x.cultInspiration){return `<div class="ps-counter-help"><label><input type="checkbox" data-cult-inspire-confirm> 已確認由我使生物陷入恐慌</label><button type="button" data-ps-action="frhof-cult-inspire" data-ps-key="${safe(x.k)}" ${pl.insp||(pl.res[x.k]??0)!==0?"disabled":""}>獲得英雄激勵</button></div>`;}
   if(x.archaeomancer){
    const spell=archaeomancerSpell5R(),r=archaeomancerResource5R();if(!r||!spell)return "";
    const check=window.SpellMaterial5R.check(S,spell),used=pl.res[r.k]??0,available=archaeomancerAvailableSlots5R(),free=used===0,legal=Number.isSafeInteger(used)&&used>=0&&used<=1;
@@ -11397,6 +11412,10 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   if(action.startsWith("wow-advanced-")){const r=wowOriginAdvancedAction5R(action,root,maxHP);if(!r){toast("條件未確認或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave()}const out=root.querySelector("#wowAdvancedResult");if(out)out.textContent=r.message||"";return;}
   if(action.startsWith("wow-basic-")||action==="wow-origin-hide"){const r=wowOriginBasicAction5R(action,root,maxHP);if(!r){toast("條件未確認、數值無效或資源不足");return;}if(!r.noMutation){undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();}if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
   if(action.startsWith("wow-pulse-")||action.startsWith("wow-embrace-")){const r=wowOriginSpellEffectAction5R(action,root);if(!r){toast("條件未確認、數值無效或資源不足");return;}undo?.record(S,r.label,before,maxHP);renderPlayStatusTab();autoSave();if(r.resultId){const out=root.querySelector("#"+r.resultId);if(out)out.textContent=r.message||"";}return;}
+  if(action==="frhof-cult-inspire"){
+   const panel=b.closest("[data-ps-resource]"),confirmed=panel?.querySelector("[data-cult-inspire-confirm]")?.checked===true;
+   const ok=cultInspirationCommit2024(b.dataset.psKey,confirmed,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(ok?"已獲得英雄激勵":"未獲得英雄激勵：條件不符、已使用或存檔未完成");return;
+  }
   if(action==="wow-heroic-presence"){const h=wowHeroicPresenceResource5R(),g=root.querySelector("#wowHeroicSpell")?.value;if(!h||h.used!==0||pl.insp||root.querySelector("#wowHeroicConfirmed")?.checked!==true||!wowOriginCoreSpellGrants5R().some(x=>x.wowOriginGrantKey===g))return;pl.insp=true;pl.res[h.k]=1;undo?.record(S,"英雄氣概",before,maxHP);renderPlayStatusTab();autoSave();return;}
   if(action==="au-mystic-focus"){
    const resource=b.closest(".ps-resource-entry"),slot=resource?.querySelector("[data-au-mystic-slot]")?.value,confirmed=resource?.querySelector("[data-au-mystic-confirm]")?.checked===true;

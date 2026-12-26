@@ -40,8 +40,8 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "heroic-inspiration-on-frighten",
     "name": "恐慌換取英雄激勵",
-    "uses": "1（短休或長休回復）",
-    "recharge": "rest"
+    "uses": "1",
+    "recharge": "short-or-long-rest"
    }
   ],
   "sourceLabel": "Forgotten Realms: Heroes of Faerûn (2025)"
@@ -444,7 +444,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "flustering-strike",
     "name": "命中令豁免劣勢",
-    "uses": "熟練加值",
+    "uses": "proficiency-bonus",
     "recharge": "long-rest"
    }
   ],
@@ -691,7 +691,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
    {
     "id": "encourage-ally",
     "name": "鼓舞盟友臨時生命",
-    "uses": "熟練加值",
+    "uses": "proficiency-bonus",
     "recharge": "long-rest"
    }
   ],
