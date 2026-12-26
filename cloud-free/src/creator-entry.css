@@ -52,7 +52,6 @@ header .hdr-acts #site-account-root{display:flex;align-items:center;gap:8px;flex
 #site-account-root .sync-start-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 #site-account-root .sync-role-list{display:grid;gap:7px}.sync-role{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #dfd1b6;border-radius:7px;background:#fffdf7}.sync-role>div{min-width:0}.sync-role strong,.sync-role span{display:block}.sync-role span{font-size:12px;color:#73634c}.sync-role.is-active{border-color:#8dab82;background:#edf3e8}.sync-role.is-active strong{color:#365039}
 #site-account-root .sync-primary{font-weight:800}#site-account-root .sync-secondary{background:#6b5946}.sync-notice{padding:9px 10px;border-radius:7px;background:#f0eadc;color:#5f503d}.sync-empty{color:#756650;font-size:13px}
-#site-account-root .sync-usage{color:#756650;font-size:13px;margin:0}
 #site-account-root .sync-conflict{border:2px solid #a3342a;background:#f9e9e4;padding:11px 12px;border-radius:9px;display:grid;gap:8px;color:#5f231b}
 #site-account-root .sync-conflict p{margin:0}
 #site-account-root .sync-import{display:grid;gap:8px}

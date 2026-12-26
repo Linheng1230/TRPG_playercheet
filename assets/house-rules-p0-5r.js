@@ -777,9 +777,15 @@ const professionOfficialReferenceRecipes=Object.freeze([...professionOfficialRec
  * existing official 5R magic items. Source label follows the expansion
  * catalog convention. Item rarity always follows the official item data;
  * the two rows whose book tier disagrees with the official rarity carry a
- * note and keep both values untouched. Cooking rows rest on a single
- * secondary source and stay unlisted (pending verification); the eight
- * book-only entries with no official item stay unlisted as well. */
+ * note and keep both values untouched. Cooking rows were held on
+ * 2026-12-25 (single secondary source); on 2026-12-26 the book's own
+ * Chapter 3 text (two independent full-text renderings) confirmed the
+ * Cooking Apprentice list verbatim, so the four named items are listed.
+ * The eight remaining book entries stay unlisted: four are book-original
+ * items (Philosopher's Stone, Goblin Jumper Cables, Experimental Goblin
+ * Jetpack, Figurine of Wondrous Power (Jeweled Panther)) and four are
+ * the book's powered vehicles (Goblin Trike, Flying Machine, Mechano-Hog,
+ * Mekgineer's Chopper) — none is an official 5R magic item. */
 const wowProfessionSourceLabel="WoW 魔獸世界（擴充）";
 const wowProfessions=Object.freeze([
  Object.freeze({id:"alchemy",name:"鍊金術",en:"Alchemy",tools:Object.freeze(["鍊金工具","草藥工具"])}),
@@ -828,6 +834,10 @@ const wowProfessionPaths=Object.freeze([
  Object.freeze({item:"belt-of-cloud-giant-strength|xdmg",profession:"blacksmithing",bonus:6}),
  Object.freeze({item:"belt-of-storm-giant-strength|xdmg",profession:"blacksmithing",bonus:6}),
  Object.freeze({item:"iron-flask|xdmg",profession:"blacksmithing",bonus:6}),
+ Object.freeze({item:"bead-of-nourishment|xdmg",profession:"cooking",bonus:2}),
+ Object.freeze({item:"bead-of-refreshment|xdmg",profession:"cooking",bonus:2}),
+ Object.freeze({item:"heward-s-handy-spice-pouch|xdmg",profession:"cooking",bonus:2}),
+ Object.freeze({item:"tankard-of-sobriety|xdmg",profession:"cooking",bonus:2}),
  Object.freeze({item:"charlatan-s-die|xdmg",profession:"enchanting",bonus:2}),
  Object.freeze({item:"pot-of-awakening|xdmg",profession:"enchanting",bonus:2}),
  Object.freeze({item:"broom-of-flying|xdmg",profession:"enchanting",bonus:3}),

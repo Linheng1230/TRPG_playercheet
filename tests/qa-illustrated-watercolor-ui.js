@@ -46,16 +46,16 @@ const server=http.createServer((req,res)=>{
     },pageName);
     assert.ok(st.scrollWidth<=st.width,pageName+" "+name+" horizontal overflow "+JSON.stringify(st));
     assert.deepEqual(errors,[],pageName+" "+name+" browser errors");
-    assert.equal(st.cardCount,pageName==="home"?8:12,pageName+" card count");
+    assert.equal(st.cardCount,pageName==="home"?9:12,pageName+" card count");
     if(w>=700||pageName==="index")assert.ok(st.bodyImg.includes("fantasy-watercolor-scene.webp"),"real painted background URL expected");
-    assert.equal(st.art.length,pageName==="home"?8:12,"independent alpha artwork count");
+    assert.equal(st.art.length,pageName==="home"?9:12,"independent alpha artwork count");
     assert.ok(st.art.every(x=>x.decoded&&x.src.includes(".png?v=original-watercolor-v3")),"current versioned transparent watercolor PNG failed to load");
     assert.equal(st.oldSpriteDisplay,"none","opaque sprite pseudo-element still shown");
     if(pageName==="home"){
-      assert.equal(st.navCount,2,"journey home topbar: brand + account");assert.equal(st.navIcons,1,"brand watercolor PNG");
+      assert.equal(st.navCount,3,"journey home topbar: brand + campaigns entry (2026-12-26) + account");assert.equal(st.navIcons,1,"brand watercolor PNG");
       assert.ok(st.navArtwork.every(el=>el.decoded&&el.src.includes("/watercolor-icons-alpha/")&&el.src.endsWith(".png")),"Brand icon must reuse existing transparent watercolor PNG, not SVG placeholder");assert.deepEqual(st.journeyArt,[true,true,true],"three journey path artworks decoded");
       assert.equal(st.columns,w===320?1:w<700?2:3,"journey home tool grid columns");
-      assert.deepEqual(st.homeCardOrder,["play","spells","shop","characters","adventures","rules"],"tool grid order (creator/sheet are journey paths above)");
+      assert.deepEqual(st.homeCardOrder,["play","campaigns","spells","shop","characters","adventures","rules"],"tool grid order (creator/sheet are journey paths above; campaigns added 2026-12-26)");
       if(w>=701)assert(st.homeBackgroundPosition.includes("155px"),"desktop background watercolor must shift down and feather");
       if(w<700)assert.ok(st.journeyArt.every(Boolean),"mobile homepage journey illustration decoded (mural intentionally hidden in fullbleed v4)");
     }

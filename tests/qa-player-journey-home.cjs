@@ -26,7 +26,7 @@ const modeKey="dnd5r:first-visit:mode:v1";
      const paths=[...document.querySelectorAll(".journey-paths>a")],routes=[...document.querySelectorAll(".wcs-home-card")],links=[...document.querySelectorAll("a[href]")].filter(a=>a.getClientRects().length&&!a.closest("dialog:not([open])")).map(a=>a.getAttribute("href"));
      return {paths:paths.map(a=>({label:a.getAttribute("aria-label"),href:a.getAttribute("href"),height:a.getBoundingClientRect().height})),routes:routes.map(a=>a.dataset.route),overflow:document.documentElement.scrollWidth-innerWidth,duplicates:links.filter((v,i)=>v.startsWith("./index.html?view=")&&links.indexOf(v)!==i),images:[...document.querySelectorAll(".journey-path img,.wcs-home-card img")].every(i=>i.complete&&i.naturalWidth>0),primaryTop:paths[0]?.getBoundingClientRect().top};
     });
-    assert.deepEqual(home.routes,["creator","sheet","play","spells","shop","characters","adventures","rules"]);
+    assert.deepEqual(home.routes,["creator","sheet","play","campaigns","spells","shop","characters","adventures","rules"]);
     assert.equal(home.paths.length,3);assert.deepEqual(home.duplicates,[]);assert.equal(home.images,true);assert(home.overflow<=1,JSON.stringify(home));assert(home.paths.every(x=>x.height>=44));assert(home.primaryTop<900);
     await page.screenshot({path:path.join(out,"home-"+width+".png"),fullPage:true});
     if(width===390){

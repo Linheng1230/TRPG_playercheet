@@ -46,10 +46,10 @@ function makeGuestRosterBridge():CloudRosterBridge{
     openCloud:async()=>guestRosterResult,importOne:async()=>guestRosterResult,
     downloadCloud:async()=>guestRosterResult,deleteCloud:async()=>guestRosterResult};
 }
-// Convex Free plan database storage ceiling (plan-wide reference value shown
-// to the user; the panel only measures this account's own stored bytes).
+// Internal near-full reference for the storage warning below. Never shown
+// to the user (2026-12-26 copy ruling: no backend names, plan quotas or
+// byte counts in player-facing UI; warn in plain words only when close).
 const FREE_DB_STORAGE_BYTES=512*1024*1024;
-function formatBytes(n:number){if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/(1024*1024)).toFixed(1)+" MB";}
 export function CreatorCloudSyncEntry({rows,openNative,prepareNative,snapshotNative,resetNative,onSyncStatus,refreshVersion}:{rows:Meta[];openNative?:(id:string)=>void;prepareNative?:()=>void;snapshotNative?:()=>NativeSnapshot|null;resetNative?:()=>void;onSyncStatus?:(status:SyncStatus)=>void;refreshVersion?:number}){
   const auth=useConvexAuth();
   const id=useQuery(anyApi.users.myIdentity,auth.isAuthenticated?{}:"skip") as string|undefined;
@@ -159,8 +159,8 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       // F5 can fast-forward only a clean cloud-bound save; reopen canonical in-memory State.
       if(openNative&&(!resuming||resumed?.refreshed))openNative(result.characterId);
       setBinding({id:result.characterId,revision:result.revision,raw:result.originalJson});
-      setNotice("已確認雲端修訂 "+result.revision+"，自動同步已開啟。");
-      if(resumed?.refreshed)setNotice("\u5df2\u5f9e\u96f2\u7aef\u5b89\u5168\u66f4\u65b0\u81f3\u4fee\u8a02 "+result.revision+"\u3002");
+      setNotice("已同步，自動同步已開啟。");
+      if(resumed?.refreshed)setNotice("已從雲端更新到最新版本。");
     }catch(e){failure(e);}
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
@@ -199,7 +199,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       paused.current=false;setConflictId(null);
       setBinding({id:record.characterId,revision:record.revision,raw:record.originalJson});
       openNative?.(record.characterId);
-      setNotice("已備份本機版並改用雲端修訂 "+record.revision+"，自動同步已開啟。");
+      setNotice("已備份本機版並改用雲端版，自動同步已開啟。");
     }catch(e){failure(e);}
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
@@ -213,7 +213,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       if(!current())return;
       paused.current=false;setConflictId(null);
       setBinding({id:record.characterId,revision:record.revision,raw:record.originalJson});
-      setNotice("已以本機版覆寫雲端，雲端修訂 "+record.revision+"。");
+      setNotice("已以本機版覆寫雲端。");
     }catch(e){failure(e);}
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
@@ -391,7 +391,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
         if(refreshed)openNative?.(result.characterId);
         setBinding({id:b.id,revision:result.revision,raw:refreshed?result.originalJson:(raw??result.originalJson)});
         setNetworkPending(false);retryAt.current=0;
-        if(result.revision!==b.revision)setNotice("\u5df2\u540c\u6b65\u81f3\u96f2\u7aef\u7248\u672c "+result.revision+"\u3002");
+        if(result.revision!==b.revision)setNotice("已同步。");
       }catch(e){if(binding.current===b)failure(e);}
       finally{run.current=false;}
     };
@@ -434,8 +434,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       <div><h2>跨裝置同步</h2><p>同一個 Google 帳號開啟同一位角色後，<strong>等級、法術、裝備、資源與生命值</strong>都會一起更新。</p></div>
       <span className={"sync-state sync-state-"+syncState} role="status"><span aria-hidden="true"></span>{syncLabel}</span>
     </div>
-    {usage&&<p className="sync-usage">雲端用量（此帳號）：{usage.characterCount} 位角色・約 {formatBytes(usage.totalBytes)}。Convex Free 資料庫上限為 0.5 GB（全站共用，此處為此帳號概估）；系統不會自動升級付費方案。</p>}
-    {usage&&usage.totalBytes>=FREE_DB_STORAGE_BYTES*0.8&&<p className="sync-warning" role="alert">此帳號的雲端儲存量已接近 Free 上限參考值，請及早匯出備份或清理不需要的角色。</p>}
+    {usage&&usage.totalBytes>=FREE_DB_STORAGE_BYTES*0.8&&<p className="sync-warning" role="alert">雲端空間快滿了，請及早匯出備份或清理不需要的角色。</p>}
     {conflictId&&<div className="sync-conflict" role="alert">
       <strong>同步衝突</strong>
       <p>這台裝置與雲端各有一份未合併的編輯，系統已停止同步，兩邊資料都還保留。請選擇處理方式：</p>
@@ -447,11 +446,10 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
       <div><strong>{activeRow?.displayName||"目前角色"}</strong><span>這台裝置已連上雲端；其他裝置會自動收到完整角色更新。</span></div>
       {networkPending&&<p className="sync-warning" role="status">目前沒有連線。你可以繼續編輯，資料會先留在這台裝置，網路恢復後自動補同步。</p>}
       {newer>active.revision&&<p className="sync-info" role="status">另一台裝置有新版本，正在安全讀取；尚未送出的編輯不會被直接覆蓋。</p>}
-      <details className="sync-settings"><summary>同步設定與狀態</summary><p>雲端版本 {active.revision}</p>{!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟角色卡（新分頁）</a>}<button type="button" className="sync-secondary" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("這台裝置已暫停自動同步；角色資料仍保留。");}}>暫停這台裝置的同步</button></details>
+      <details className="sync-settings"><summary>同步設定與狀態</summary>{!openNative&&<a href="../index.html?view=sheet" target="_blank" rel="noopener">開啟角色卡（新分頁）</a>}<button type="button" className="sync-secondary" onClick={()=>{paused.current=true;setNetworkPending(false);retryAt.current=0;setBinding(null);setNotice("這台裝置已暫停自動同步；角色資料仍保留。");}}>暫停這台裝置的同步</button></details>
     </div>}
-    <p className="sync-info">角色清單只有一份：開啟其他雲端角色、刪除角色、把本機角色匯入雲端，都在創角器上方的「角色庫」面板完成；這裡只顯示目前角色的同步狀態。</p>
     {!active&&<p className="sync-empty">這台裝置目前沒有正在同步的角色。要把本機角色加入同步，請開啟「角色庫」面板，對標示「僅本機・未同步」的角色按「匯入雲端」。</p>}
-    <details className="sync-help"><summary>房規、生活專長或 WoW 角色可以同步嗎？</summary><p>可以，所有角色（2014／2024 原版、生活專長、房規與 WoW）都開放自動同步。WoW 角色仍需所屬戰役的有效授權，伺服器會在每次儲存時驗證戰役成員資格；驗證未通過時會停止同步並保留本機資料。不同規則模式不能覆寫同一個角色 ID，改用其他模式時請另存為新角色。</p></details>
+    <details className="sync-help"><summary>房規、生活專長或 WoW 角色可以同步嗎？</summary><p>可以，所有角色（原版、生活專長、房規與 WoW）都能自動同步。WoW 角色需要所屬戰役的授權；授權未通過時會停止同步並保留本機資料。同一位角色不能中途改用其他規則模式，要換模式請另存為新角色。</p></details>
     {notice&&<p className="sync-notice" role="status">{notice}{notice.startsWith("此角色存檔格式不符合同步契約")&&<> <a href="./" target="_blank" rel="noopener noreferrer">開啟雲端角色庫</a></>}</p>}
   </section>;
 }

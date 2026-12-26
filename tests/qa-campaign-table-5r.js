@@ -26,7 +26,7 @@ for (const label of ["公開", "私密", "秘密", "團隊戰利品", "跑團桌
   assert(ui.includes(label), `table UI missing: ${label}`);
 
 const main = read("cloud-free/src/main.tsx");
-for (const label of ["進入跑團桌", "dm-table-layout", "dm-table-mobile-nav", "最後更新", "已同步至最新雲端修訂"])
+for (const label of ["進入跑團桌", "dm-table-layout", "dm-table-mobile-nav", "最後更新", "已同步至最新版本"])
   assert(main.includes(label), `campaign hub missing: ${label}`);
 
 const bundleDir = path.join(root, "cloud-vault", "assets");

@@ -21,10 +21,10 @@ assert.deepEqual(api.wowProfessions.map(p=>p.id),["alchemy","blacksmithing","coo
 for(const p of api.wowProfessions)assert(p.name&&p.en&&p.tools.length>=1,p.id);
 assert.deepEqual(Object.keys(api.wowProfessionTiers).map(Number),[2,3,4,5,6]);
 
-// Path rows: 178 rarity-verified + 2 noted book/official rarity mismatches.
+// Path rows: 182 rarity-verified + 2 noted book/official rarity mismatches.
 const paths=api.wowProfessionPaths;
-assert.equal(paths.length,180);
-assert.equal(new Set(paths.map(p=>p.item+"|"+p.profession)).size,180,"duplicate path rows");
+assert.equal(paths.length,184);
+assert.equal(new Set(paths.map(p=>p.item+"|"+p.profession)).size,184,"duplicate path rows");
 const noted=paths.filter(p=>p.note);
 assert.equal(noted.length,2);
 const haversack=paths.find(p=>p.item==="heward-s-handy-haversack|xdmg");
@@ -38,16 +38,19 @@ for(const p of paths){
  assert(api.wowProfessions.some(x=>x.id===p.profession),"bad profession "+p.profession);
  const tier=api.wowProfessionTiers[p.bonus];assert(tier,"bad bonus "+p.bonus);
  if(!p.note)assert.equal(item.rarity,tier.rarity,p.item+" rarity must match its tier");
- assert(!p.item.includes("cooking"),"cooking paths stay unlisted");
 }
 // Split: most paths also surface on an existing registerable recipe card.
 const recipeOutputs=new Set(api.professionRecipes.map(r=>r.output&&r.output.id).filter(Boolean));
-assert.equal(paths.filter(p=>recipeOutputs.has(p.item)).length,129);
+assert.equal(paths.filter(p=>recipeOutputs.has(p.item)).length,131);
 
-// Cooking four rest on a single secondary source: present as items, no path.
+// Cooking four: held in 2026-12-25 on a single secondary source; verified
+// on 2026-12-26 against the book's own Chapter 3 text (Apprentice list
+// verbatim in two independent full-text renderings), so they are listed.
 for(const name of ["Bead of Nourishment","Bead of Refreshment","Heward's Handy Spice Pouch","Tankard of Sobriety"]){
  const item=byName.get(name);assert(item,"cooking item should exist on site: "+name);
- assert.equal(api.wowProfessionPathFor(item.id),null,name+" must stay pending");
+ const path=api.wowProfessionPathFor(item.id);
+ assert(path&&path.profession==="cooking"&&path.bonus===2,name+" must carry a cooking apprentice path");
+ assert.equal(item.rarity,"common",name+" official rarity stays Common");
 }
 // The eight book-only entries have no official item and no path.
 for(const name of ["Philosopher's Stone","Goblin Trike","Goblin Jumper Cables","Flying Machine","Mechano-Hog","Mekgineer's Chopper","Experimental Goblin Jetpack","Figurine of Wondrous Power, Jade Panther"])
@@ -96,5 +99,5 @@ assert(body.includes("data-wow-craft-path")&&body.includes("珠寶加工・工�
 const plain=vm.runInContext('prMagicItemRulesHTML((window.ZIZI_5R_MAGIC_ITEMS||[]).find(x=>x.id==="alchemy-jug|xdmg"))',cx2);
 assert(plain.includes("data-wow-craft-path")&&plain.includes("鍊金術・熟練級"),"rendered path line missing");
 const none=vm.runInContext('prMagicItemRulesHTML((window.ZIZI_5R_MAGIC_ITEMS||[]).find(x=>x.id==="bead-of-nourishment|xdmg"))',cx2);
-assert(!none.includes("data-wow-craft-path"),"pending cooking item must not show a path");
-console.log("qa-wow-profession-craft-paths: PASS (180 paths = 129 recipe-card + 51 compendium-only, 54 categories, 62 mundane refs, counts 937/923/14 unchanged)");
+assert(none.includes("data-wow-craft-path")&&none.includes("烹飪・學徒級"),"verified cooking item must show its path");
+console.log("qa-wow-profession-craft-paths: PASS (184 paths = 131 recipe-card + 53 compendium-only, 54 categories, 62 mundane refs, counts 937/923/14 unchanged)");
