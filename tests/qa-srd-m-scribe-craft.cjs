@@ -31,3 +31,18 @@ for(const [slug,rank,page,label] of rows){
  const done=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});assert(done.ok,slug);assert.deepEqual(done.gear.professionMaterials24,{});assert.deepEqual(done.gear.materials,work.materials);assert.deepEqual(done.gear.purchases,work.purchases);assert.equal(done.output.scribe.spellId,slug);
 }
 console.log("PASS all 117 M-component source-pinned recipes, actual supplied material confirmation, no invented component price or deduction and original fee receipts");
+
+for(const [slug,rank,label] of [["cordon-of-arrows",2,"一條裝飾編繩"],["telepathy",8,"一對相連的銀戒"]]){
+ const r=api.professionOfficialRecipes.find(x=>x.id==="phb24.scribe."+slug);
+ assert(r,slug+": native PHB supplied-material recipe missing");
+ assert.equal(r.scribeSuppliedMaterials,label);assert.equal(r.scribePricedMaterial,undefined);
+ assert.match(r.sourceRef,/roll20\.net\/compendium/);
+ const t=c.SPELLS_2024_TUPLES.find(t=>t[0]===slug);assert.match(t[11],new RegExp(label));
+ assert.equal(M.requirement(t,{scribing:true}).kind,"focus");assert.equal(M.requirement(t,{scribing:true}).consumed,false);
+ if(slug==="cordon-of-arrows"){assert(M.requirement(t).manual);const state={gear:{materials:{},purchases:{"qa-arrow":4}}};assert(!M.cast(state,t,{castId:slug,confirmed:true}).ok);assert(M.cast(state,t,{castId:slug,confirmed:true,manualConfirmed:true}).ok);assert.equal(state.gear.purchases["qa-arrow"],4);}
+ const [hours,fee]=terms[rank];assert.equal(r.hours,hours);const material=r.ingredients[0].id;
+ const args={ruleset:"2024",profile:null,totalLevel:20,proficiencyBonus:6,gear:{professionMaterials24:{[material]:1},materials:{"qa-reusable":{100:1}},purchases:{"qa-ordinary":1}},recipeId:r.id,skillProficiencies:["奧秘"],toolProficiencies:[],heldTools:[],preparedSpellIds:[slug],preparedDaysConfirmed:true,scribeStats:{spellId:slug,casterLevel:20,dc:19,attack:11},timeConfirmed:true,completedHours:hours};
+ const start=api.updateProfessionWork(args,"start"),work=api.updateProfessionWork({...args,gear:start,loggedHours:hours},"hours");assert(work);
+ const before=JSON.stringify(work);assert.equal(api.finishProfessionWork({...args,gear:work}).reason,"scribe-material-confirmation-required");assert.equal(JSON.stringify(work),before);
+ const done=api.finishProfessionWork({...args,gear:work,scribeMaterialConfirmed:true});assert(done.ok,slug);assert.deepEqual(done.gear.materials,work.materials);assert.deepEqual(done.gear.purchases,work.purchases);assert.deepEqual(done.gear.professionMaterials24,{});assert.equal(done.output.scribe.spellId,slug);
+}

@@ -166,6 +166,12 @@ const GROUPS = {
     {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"supplied-phb",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"supplied-phb",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"gearA",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"gearA",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"gearB",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-m-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"gearB",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"core",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"alias",QA_SCRIBE_WIDTH:"390"}},
@@ -304,6 +310,10 @@ const GROUPS = {
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"focusA",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"focusB",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"focusB",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"targetA",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"targetA",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"targetB",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"targetB",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"1440"}},
   ],
@@ -324,7 +334,7 @@ function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
     entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
   if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs"].includes(file) ||
-      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB"]:[])].includes(part)) throw new Error("invalid exact scribe shard");
+      !["390","1440"].includes(width) || !["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]:["supplied-phb","gearA","gearB"])].includes(part)) throw new Error("invalid exact scribe shard");
   return entries[0];
 }
 function assertMatrixResult(env) {

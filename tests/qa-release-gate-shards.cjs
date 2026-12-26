@@ -47,21 +47,23 @@ for(const file of files)for(const width of widths)for(const part of parts){
  assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});
  actual.push(e);
 }
-for(const width of widths)for(const part of ["multi","precise","physical","likeness","focusA","focusB"]){
+for(const width of widths)for(const part of ["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]){
  const e=selectScribeEntry(files[1],width,part);
  assert.deepEqual(e,{file:files[1],env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});
  actual.push(e);
 }
-assert.equal(new Set(actual).size,20,"all original, multi-component and precise shards exercised once");
+for(const part of ["supplied-phb","gearA","gearB"])for(const width of widths){const e=selectScribeEntry(files[0],width,part);assert.deepEqual(e,{file:files[0],env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,30,"all original, multi-component and precise shards exercised once");
 for(const args of [[files[0],"390","multi"],[files[0],"390","precise"],[files[0],"390","physical"],[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 const regression=fs.readFileSync(path.join(workflows,"qa-release-guard-regression.yml"),"utf8");
 assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression must run both parts");
 assert.ok(regression.includes("QA_SCRIBE_WIDTH: $"+ "{{ matrix.width }}")&&regression.includes("QA_SCRIBE_PART: $"+ "{{ matrix.part }}"));
 assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.includes("env:{...process.env,...entry.env},timeout:300000"));
-for(const width of widths)for(const part of ["multi","precise","physical","likeness","focusA","focusB"])assert.ok(regression.includes("          - file: qa-srd-priced-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: "+part),part+" width "+width+" is a blocking PR job");
+for(const width of widths)for(const part of ["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"])assert.ok(regression.includes("          - file: qa-srd-priced-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: "+part),part+" width "+width+" is a blocking PR job");
+for(const part of ["supplied-phb","gearA","gearB"])for(const width of widths)assert.ok(regression.includes("          - file: qa-srd-m-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: "+part));
 const pricedSource=fs.readFileSync(path.join(__dirname,files[1]),"utf8");
 assert.ok(pricedSource.includes('part==="precise"?precise')&&pricedSource.includes('part==="alias"||process.env.QA_PRICED_ALIAS_ONLY?alias')&&pricedSource.includes('[...core,...alias,...precise]'),"both new precise cases run independently without expanding existing alias runtime or dropping default coverage");
-console.log("PASS exact twenty scroll regression shards and 300s budget");
+console.log("PASS exact thirty scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.

@@ -70,6 +70,8 @@ const CLASS_FOCUS = Object.freeze({
   function requirement(spell,{scribing=false}={}) {
     const { id, name, comp, c } = spellFacts(spell);
     if (!c[2]) return { kind: "none", spellId: id, name, consumed: false, detail: "無材料成分" };
+    // PHB 2024: Cordon uses actual ammunition as spell targets, not as formal M component.
+    if(id==="cordon-of-arrows"&&!scribing)return {kind:"compound",spellId:id,name,consumed:false,manual:true,detail:"裝飾編繩無標價、不消耗，可用合適法器或材料包替代；另須實際非魔法箭矢或弩矢作為效果目標，DM 確認並於觸發時處理彈藥"};
     if (OVERRIDES[id]) {
       const o = OVERRIDES[id];
       return { kind: o.coins ? "coins" : "priced", spellId: id, name, label: o.label, key: "mat:" + family(o.label),
@@ -90,6 +92,9 @@ const CLASS_FOCUS = Object.freeze({
     // SRD 5.2.1 pp.160,115: price and stock are verifiable; dimensions,
     // matching material and suitability for the target remain GM-confirmed.
     const physicalScribe = {
+      "clairvoyance":{signature:"a233aecaf8dd856f",cost:100,consumed:false,parts:[["鷹眼術用法器",10000,false]],condition:"DM 確認實際法器為鑲寶石角笛（聆聽）或玻璃眼（觀看），不可互代選定用途"},
+      "plane-shift":{signature:"30d7b6aa1777108a",cost:250,consumed:false,parts:[["位面調諧分叉金屬棒",25000,false]],condition:"DM 確認實際分叉金屬棒已調諧至指定存在位面"},
+      "imprisonment":{signature:"a9f9c72107e49ec6",cost:5000,consumed:false,parts:[["禁錮對象小雕像",500000,false]],condition:"DM 確認小雕像符合指定目標外貌，不自動指定目標"},
       "augury":{signature:"2e5a0381a06fdc5f",cost:25,consumed:false,parts:[["占卜用品",2500,false]],condition:"DM 確認為有特殊記號的木籤、骨片、紙牌或其他合格占卜物"},
       "find-the-path":{signature:"29d52e29a2efdb5a",cost:100,consumed:false,parts:[["占卜用品",10000,false]],condition:"DM 確認為一組合格占卜工具（如紙牌或符文）"},
       "scrying":{signature:"df84508967c934ce",cost:1000,consumed:false,parts:[["探知專用法器",100000,false]],condition:"DM 確認為合格探知專用法器（如水晶球、鏡子或盛水盆），並非自動取得魔法物品"},
@@ -102,6 +107,20 @@ const CLASS_FOCUS = Object.freeze({
     if(scribing&&physicalScribe&&c[5]===physicalScribe.signature&&c[3]===physicalScribe.cost&&!!c[4]===physicalScribe.consumed){
       const components=physicalScribe.parts.map(([label,costCp,consumed])=>({label,key:"mat:"+label,costCp,quantity:1,consumed}));
       return {kind:"multi-priced",spellId:id,name,components,physicalCondition:physicalScribe.condition,consumed:physicalScribe.consumed,detail:components.map(x=>x.label+"（至少 "+coinText(x.costCp)+"）"+(x.consumed?"，消耗":"，不消耗")).join("；")+"；"+physicalScribe.condition};
+    }
+    // Source-checked actual gear, not a synthetic material stock item. The
+    // scribe must confirm the specific physical gear and any proficiency.
+    // No inventory conversion, consumption or automatic casting is inferred.
+    const gearScribe={
+      "true-strike":["36c817d3bffdfd9e",null,"weapon",1,true],
+      "conjure-barrage":["ec0705eaf805e7f5",0.01,"weapon",1,false],
+      "conjure-volley":["ec0705eaf805e7f5",0.01,"weapon",1,false],
+      "steel-wind-strike":["7449c99497d14cfa",0.1,"melee-weapon",10,false],
+      "swift-quiver":["d75dd8497c0c8a87",1,"quiver",100,false]
+    }[id];
+    if(scribing&&gearScribe&&c[5]===gearScribe[0]&&c[3]===gearScribe[1]&&!c[4]){
+      const [, ,gearType,costCp,proficient]=gearScribe;
+      return {kind:"held-gear",spellId:id,name,gearType,costCp,proficient,consumed:false,manual:true,detail:labelFromComp(comp)+"；DM 確認實際持有及條件，不自動購入或扣除"};
     }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
@@ -172,6 +191,9 @@ const CLASS_FOCUS = Object.freeze({
     let left=component.quantity;const allocation=[];
     for(const [valueCp,n] of eligible){const qty=Math.min(left,n);if(qty){allocation.push({valueCp,qty});left-=qty;}if(!left)break;}
     return {component,allocation,qty:component.quantity-left,ok:left===0};
+  }
+  function matchesManualScribingGear(req,expected){
+    return !!req&&!!expected&&req.kind==="held-gear"&&expected.kind===req.kind&&req.manual===true&&req.consumed===false&&expected.consumed===false&&req.gearType===expected.gearType&&req.costCp===expected.costCp&&req.proficient===expected.proficient;
   }
   function matchesScribingRequirement(req, expected) {
     if(!req||!expected||req.manual||req.kind!==expected.kind)return false;
@@ -376,7 +398,7 @@ const CLASS_FOCUS = Object.freeze({
     if (!rows.length && !stock.length) return "";
     const buyFor = r => (catalogRows || []).find(x => x.materialKey === r.req.key && x.valueCp >= r.req.costCp);
     const line = r => {
-      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone","contingency","project-image","augury","find-the-path","scrying","magic-jar"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
+      const supply=r.req.manual&&["warding-bond","leomunds-secret-chest","clone","contingency","project-image","augury","find-the-path","scrying","magic-jar","clairvoyance","plane-shift","imprisonment"].includes(r.req.spellId)?check(state,r.spell,{scribing:true}):null;
       const purchaseCheck=supply?.req.kind==="multi-priced"?supply:r;
       const buys = !purchaseCheck.ok&&purchaseCheck.req.kind==="multi-priced"?purchaseCheck.missing.map(m=>buyFor({req:m})).filter(Boolean):!purchaseCheck.ok&&purchaseCheck.req.kind==="priced"?[buyFor(purchaseCheck)].filter(Boolean):[];
       const supplyText=supply?.req.kind==="multi-priced"?" · 抄寫材料："+(supply.ok?supply.heldText:missingText(supply)):"";
@@ -400,6 +422,6 @@ const CLASS_FOCUS = Object.freeze({
       '<button type="button" data-material-cast="' + esc(spellId) + '">確認施放並處理材料</button>' +
       "<p>確認施放成功後才扣除消耗型材料；取消或材料不足不扣。法術位仍在原有計數器記錄。</p></div>";
   }
-  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, planScribingMaterial, matchesScribingRequirement, catalog, readiness,
+  return Object.freeze({ OVERRIDES, COMPOUND, requirement, check, cast, planScribingMaterial, matchesScribingRequirement, matchesManualScribingGear, catalog, readiness,
     addMaterial, removeMaterial, findStock, stockRows, normalize, shopHTML, deckHTML, missingText, coinText });
 });
