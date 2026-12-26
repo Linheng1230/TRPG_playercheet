@@ -42,6 +42,9 @@ const ICONS={
 const ENGLISH_IDS={frightened:"Frightened"};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let exhaustionImmunityResolver=()=>false;
+let focusedConjurationResolver=()=>null;
+function setFocusedConjurationResolver(resolve){focusedConjurationResolver=typeof resolve==="function"?resolve:()=>null;}
+function focusedConjuration(play){return focusedConjurationResolver(play)||null;}
 function setExhaustionImmunityResolver(resolve){exhaustionImmunityResolver=typeof resolve==="function"?resolve:()=>false;}
 function rawLevelOf(play){return Math.max(0,Math.min(6,Math.trunc(Number(play?.exhaustion2024)||0)));}
 function exhaustionImmune(play){return exhaustionImmunityResolver(play)===true;}
@@ -110,8 +113,8 @@ function start(play,name){
  if(play.winterHaunt2024&&(play.concentration2024||!huntersMark(name)))play.winterHaunt2024=false;
  play.concentration2024=name;play.concentrationChecks2024=[];
 }
-function damage(play,amount){normalize(play);const d=dc(amount);if(d!==null&&play.concentration2024)play.concentrationChecks2024.push(d);return d;}
-function resolve(play,success){normalize(play);if(!play.concentrationChecks2024.length)return false;play.concentrationChecks2024.shift();if(!success)end(play);return true;}
+function damage(play,amount){normalize(play);const d=dc(amount);if(d!==null&&play.concentration2024&&!focusedConjuration(play)?.active)play.concentrationChecks2024.push(d);return d;}
+function resolve(play,success){normalize(play);if(!play.concentrationChecks2024.length)return false;play.concentrationChecks2024.shift();if(!success&&!focusedConjuration(play)?.active)end(play);return true;}
 function setCondition(play,id,enabled){
  normalize(play);if(id==="exhaustion")throw Error("力竭請用級數設定");
  if(!DEFINITIONS.some(r=>r[0]===id))throw Error("未知狀態");
@@ -241,7 +244,8 @@ function dialogContent(play,id,canonicalRows,baseSpeed){
 function html(play,edition,canonicalRows){
  if(edition==="2014")return "";
  normalize(play);
- const name=play.concentration2024;
+ const name=play.concentration2024,focus=focusedConjuration(play);
+ const focusControls=focus&&!name&&focus.choices.length?'<div class="session-help" data-focused-conjuration><b>專注咒法（AU，原文待核）</b><label>已實際施放的咒法學派專注法術<select data-conjuration-concentration-spell><option value="">請選擇</option>'+focus.choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.label)+'</option>').join("")+'</select></label><label><input type="checkbox" data-conjuration-concentration-confirm>DM 確認法術已合法施放，僅開始專注，不額外扣除法術位</label><button type="button" data-conjuration-concentration-start>開始指定法術專注</button></div>':focus?.active?'<p class="session-help" data-focused-conjuration>專注咒法（AU，原文待核）：此法術因傷害產生的專注豁免不會失敗；其他結束專注的條件不變。</p>':"";
  const canonical=new Map((canonicalRows||[]).map(r=>[r[1],r]));
  const rows=DEFINITIONS.filter(r=>r[0]!=="exhaustion").map(([id])=>{
   const info=canonicalInfo(id,canonicalRows);
@@ -253,6 +257,7 @@ function html(play,edition,canonicalRows){
  <h3 class="pt">${watercolorIcon("concentration")} 專注管理</h3>
  <div class="session-concentration-status"><span>目前專注</span><strong>${esc(name||"無")}</strong></div>
  <div class="session-actions"><button type="button" data-session-start ${name?"disabled":""}>開始專注</button><button type="button" data-session-end ${name?"":"disabled"}>結束專注</button></div>
+ ${focusControls}
  ${pending}
  <div class="session-help" role="note">
   <p class="session-help-intro">${semanticText("受到傷害時，要做體質豁免，看看能不能繼續專注。")}</p>
@@ -273,6 +278,7 @@ function html(play,edition,canonicalRows){
 function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
  if(edition==="2014")return;normalize(play);
  const apply=fn=>{try{fn();persist();rerender();}catch(e){alert(e.message);}};
+ container.querySelector("[data-conjuration-concentration-start]")?.addEventListener("click",()=>{const id=container.querySelector("[data-conjuration-concentration-spell]")?.value,choice=focusedConjuration(play)?.choices?.find(s=>s.id===id);if(!choice||play.concentration2024||container.querySelector("[data-conjuration-concentration-confirm]")?.checked!==true)return;apply(()=>start(play,choice.name));});
  container.querySelector("[data-session-start]")?.addEventListener("click",()=>{apply(()=>start(play,"專注中"));});
  container.querySelector("[data-session-end]")?.addEventListener("click",()=>apply(()=>end(play)));
  container.querySelectorAll("[data-session-save]").forEach(b=>b.addEventListener("click",()=>apply(()=>resolve(play,b.dataset.sessionSave==="success"))));
@@ -326,5 +332,5 @@ function bind(container,play,edition,rerender,persist,canonicalRows,baseSpeed){
   });
  });
 }
-root.DND5RSessionEffects={setExhaustionImmunityResolver,DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,SHADOW_BEAST_CONCENTRATION,endShadowBeast,tickShadowBeast,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
+root.DND5RSessionEffects={setFocusedConjurationResolver,setExhaustionImmunityResolver,DEFINITIONS,SPEED_ZERO,normalize,dc,huntersMark,start,end,SHADOW_BEAST_CONCENTRATION,endShadowBeast,tickShadowBeast,damage,resolve,setCondition,exhaustion,removeActive,project,applyD20,movementCost,canonicalInfo,activeItems,summaryHTML,projectionHTML,html,bind,semanticText,ruleLines,highlightElement,d20TestTermHTML,d20TestTextHTML,D20_TEST_DEFINITION,D20_TEST_SHORT};
 })(typeof globalThis!=="undefined"?globalThis:window);
