@@ -13093,6 +13093,16 @@ function renderCombatConditionsRef5R(){
 let craftCatalogPending5R=null;
 function craftCatalogEnabled5R(){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!!window.HouseRulesP0?.professionRecipes?.length}
 function houseProfessionMaterialSummary5R(){if(!houseP0Enabled())return "";return window.HouseRulesP0.professionMaterials.filter(m=>(S.gear.professionMaterials24?.[m.id]||0)>0).map(m=>m.name+" ×"+S.gear.professionMaterials24[m.id]).join("、")||"無";}
+// Native GM full sheet shows existing player-recorded work; it grants no approval or mutation.
+function gmProfessionWorkSummary5R(){
+ if(!window.DND5RGmReadOnly||document.documentElement.hasAttribute("data-gm-summary")||!houseP0Enabled())return "";
+ const api=window.HouseRulesP0,recipes=new Map(api.professionRecipes.map(r=>[r.id,r]));
+ for(const r of api.professionOfficialReferenceRecipes)if(r.referenceOnly&&/^srd52\.spell-scroll-[0-9]$/.test(r.id))recipes.set(r.id,r);
+ const name=r=>escFeatureHTML(r.name)+(r.referenceOnly?"（舊紀錄未指定法術）":"");
+ const work=Object.entries(S.gear.professionWork24||{}).filter(([id])=>recipes.has(id)).map(([id,h])=>{const r=recipes.get(id);return '<li>'+name(r)+'｜'+h+' / '+r.hours+' 小時</li>'});
+ const history=(S.gear.professionHistory24||[]).slice().reverse().filter(h=>recipes.has(h.recipeId)).map(h=>{const r=recipes.get(h.recipeId);return '<li>'+name(r)+'｜'+escFeatureHTML(r.sourceLabel||"")+' ×'+h.quantity+'｜'+h.hours+' 小時</li>'});
+ return '<div data-gm-profession-work><p>玩家登記的製作紀錄（唯讀，非 GM 電子核准）。</p><p><b>進行中</b></p>'+(work.length?'<ul>'+work.join("")+'</ul>':'<p>無</p>')+'<p><b>最近完成</b></p>'+(history.length?'<ul>'+history.join("")+'</ul>':'<p>無</p>')+'</div>';
+}
 function openCraftCatalog5R(){if(craftCatalogEnabled5R()){refTab="craft";go(13)}}
 function openHouseProfessionCatalog5R(){openCraftCatalog5R()}
 // Exact canonical spell IDs link the spell reference and its pinned mini-card to existing recipes.
@@ -13819,7 +13829,7 @@ function renderFinal(){
  if(S.bg&&S.ruleset!=="2014")html+=`<li>工具:${proficiencySummary14().tools}</li>`;
  html+=`<li>語言:${languageSummary().text}</li>`;
  html+=`</ul></div>`;
- if(houseP0Enabled())html+='<div class="fs-sec" data-house-profession-sheet><div class="st">生活技能</div><p>'+escFeatureHTML(houseProfessionSummaryText5R())+'</p><p>採集素材：'+escFeatureHTML(houseProfessionMaterialSummary5R())+'</p></div>';
+ if(houseP0Enabled())html+='<div class="fs-sec" data-house-profession-sheet><div class="st">生活技能</div><p>'+escFeatureHTML(houseProfessionSummaryText5R())+'</p><p>採集素材：'+escFeatureHTML(houseProfessionMaterialSummary5R())+'</p>'+gmProfessionWorkSummary5R()+'</div>';
  const validMasteries=S.ruleset==="2024"?validMasterySet2024():S.mastery;
  if(validMasteries.size){
    html+=`<div class="fs-sec"><div class="st">武器精通(${validMasteries.size}/${masteryCount()})</div><ul>`;
