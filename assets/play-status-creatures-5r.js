@@ -32,7 +32,7 @@ function shadowBeastState(s){
 // Exact English final rules remain pending. DM confirms geometry and creature actions.
 const VESTIGE_TYPES={"天界":"光耀","邪魔":"火焰","不死":"黯蝕"};
 function vestigeState(s){
- if(s!==S||s.ruleset!=="2024"||s.dlcId||s.wowClassId||!s.classConfirmed||!s.subConfirmed||s.cls?.n!=="邪術師"||PROG_2024["邪術師"]?.subs?.[s.sub]?.n!=="殘影宗主")return null;
+ if(s?.ruleset!=="2024"||s.dlcId||s.wowClassId||!s.classConfirmed||!s.subConfirmed||s.cls?.n!=="邪術師"||typeof S==="undefined"||s!==S||typeof PROG_2024==="undefined"||PROG_2024["邪術師"]?.subs?.[s.sub]?.n!=="殘影宗主")return null;
  const lv=Number(s.classLevels?.["邪術師"]??s.level),type0=s.classChoices2024?.["邪術師"]?.auVestigeType,score=finalScore("cha");
  if(!Number.isSafeInteger(lv)||lv<3||lv>20||!Object.hasOwn(VESTIGE_TYPES,type0)||score==null)return null;
  const max=4+4*lv,raw=s.play?.vestigeCompanion2024;
