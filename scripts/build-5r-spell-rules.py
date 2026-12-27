@@ -151,6 +151,30 @@ def expand_readable_stat_labels(identifier,text):
     if identifier=="maze":
         text=text.replace("DC20的智力（調查）檢定","難度 DC20 的智力（調查）檢定")
     return text
+def repair_verified_readability_typos(identifier,text):
+    # Taiwan localization of exact, official-source-confirmed mile units and
+    # malformed OpenCC/source phrases. No numerical change.
+    turns={"command","hex","zone-of-truth","bestow-curse"}
+    if identifier in turns: text=text.replace("回閤","回合")
+    changes={
+        "alarm":[("不超過 1 裡","不超過 1 哩")],
+        "find-steed":[("心靈感應1裡","心靈感應1哩")],
+        "phantom-steed":[("每小時可行進13裡","每小時可行進13哩")],
+        "commune-with-nature":[("3裡內","3哩內")],
+        "mirage-arcane":[("至多 1 裡方形區域","邊長至多1哩的方形區域")],
+        "sequester":[("目標周圍 1 裡範圍內","目標周圍1哩範圍內"),("目標周圍1裡範圍內","目標周圍1哩範圍內")],
+        "shatter":[("如果法術的範圍記憶體在不被任何生物著裝攜帶的非魔法物件，則它也要受到該傷害。","法術範圍內未被任何生物穿戴或攜帶的非魔法物件，也會受到該法術的傷害。")],
+        "command":[("在它自己的下一回合中，其必須服從這道命令列事。","目標在自己的下一回合必須依照命令行動。")],
+        "find-familiar":[("遵循你的命令列事","依照你的命令行動")],
+        "speak-with-plants":[("按你的簡單命令列事","依照你的簡單命令行動")],
+        'animate-objects':[('中型或小型目標計為一個物件', '中型或更小的目標計為一個物件'), ('你以該法術活化的每名生物都是你的盟友（對你的其它盟友亦是如此）。它在戰鬥中使用你的先攻，並在你的回合結束後立即進行其回合。', '每個活化物件都是你及你的其他盟友的盟友。每個活化物件在戰鬥中與你共用先攻值，並在你的回合結束後立即進行自己的回合。'), ('如果你不發令，它將執行迴避動作且只會為躲避危險而移動。', '若你未對某個活化物件下達指令，該活化物件執行迴避動作，且只會為躲避危險而移動。'), ('2d6+3+你的施法調整值（大型）或2d12+3+你的施法調整值（巨型）', '2d6+3+你的施法屬性調整值（大型）或2d12+3+你的施法屬性調整值（巨型）')],
+        'glyph-of-warding':[('已準備的的三環', '已準備的三環'), ('設定為隻影響異怪', '設定為只影響異怪')],
+        'summon-fey':[('免疫：魅惑}', '免疫：魅惑')],
+    }
+    for old,new in changes.get(identifier,[]):
+        if old in text: text=text.replace(old,new,1)
+        elif new not in text: raise ValueError("Reviewed 2024 localization drift: "+identifier)
+    return text
 def repair_verified_source_typos(identifier,text):
     if identifier=="augury":
         original=' \u5409\uff1a\u597d\u7684\u7d50\u679c\u3002 \u5147\uff1a\u58de\u7684\u7d50\u679c\u3002 \u5409\u51f6\u4e26\u5b58\uff1a\u7d50\u679c\u65e2\u6709\u597d\u7684\u65b9\u9762\uff0c\u4e5f\u6709\u58de\u7684\u65b9\u9762\u3002 \u7121\uff1a\u7d50\u679c\u4e26\u7121\u660e\u986f\u7684\u597d\u58de\u5206\u5225'
@@ -226,7 +250,7 @@ for sp in data["spell"]:
     required_rows=VERIFIED_TABLE_ROWS.get(key)
     if required_rows is not None and table_row_count(entries)!=required_rows:
         raise ValueError("Verified PHB2024 rule table changed for "+key)
-    rules[key]=expand_readable_stat_labels(key,expand_readable_save_outcome(key,repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS))))))
+    rules[key]=repair_verified_readability_typos(key,expand_readable_stat_labels(key,expand_readable_save_outcome(key,repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS)))))))
 
 if len(rules)!=391: raise ValueError("Unexpected PHB2024 spell count")
 

@@ -298,7 +298,7 @@ const semanticAnchors2024=Object.freeze({
   "dragons-breath": ["豁免成功只受一半傷害"],
   "gust-of-wind": ["線上狀區域內結束其回合的生物也必須進行同樣的豁免","你可以在自己隨後的回合內用一個附贈動作改變線狀風道的方向"],
   "nystuls-magic-aura": ["偽裝： 選擇一種目標實際生物型別以外的生物類別","虛假靈光： 你改變物件在能夠偵測魔法靈光的偵測法術"],
-  "zone-of-truth": ["生物在一回閤中首次進入該區域","你可以知曉每個受術生物的豁免是成功與否"],
+  "zone-of-truth": ["生物在一回合中首次進入該區域","你可以知曉每個受術生物的豁免是成功與否"],
   "animate-dead": ["若你想將對這些生物的控制時間再延長24小時","你無法用同一具骸骨或遺體喚起多個亡靈生物"],
   "clairvoyance": ["施展該法術時，你可以選擇進行觀察或是聆聽","你能夠以一個附贈動作在觀察和聆聽之間切換"],
   "conjure-barrage": ["每名由你選擇且你可見的位於60呎錐形區域內的生物"],
@@ -371,7 +371,7 @@ function preview(sp,level=1,meta={}){
  // The canonical short text can be intentionally brief but must not override a
  // numeric cap given in the complete 2024 rule. No separate rules catalog.
  if(id==="animate-objects"&&/最大數量等於你的施法屬性調整值/.test(full)){
-   text="依施法屬性調整值決定最多活化物件數量（中／小型計1個、大型計2個、巨型計3個），形成構裝作戰";
+   text="依施法屬性調整值決定最多活化物件數量（中型或更小計1個、大型計2個、巨型計3個），形成構裝作戰";
  }else if(id==="arcane-vigor"&&/一枚或兩枚/.test(full)){
    text="消耗1或2枚未使用生命骰，回復擲骰總和＋施法屬性調整值生命值";
  }

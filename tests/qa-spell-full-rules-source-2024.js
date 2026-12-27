@@ -14,7 +14,7 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"a98f49d7cbc02eb5e04dcd2edbf80ab303b6052a3e385a87bcd3acbee01d6b55","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"2181ea108243840116f51ab8b847bc6e994199f16640ee6a1a3768f563a4ab59","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
@@ -88,6 +88,14 @@ assert(rules["dispel-magic"].includes("檢定難度 DC 10+目標法術環階"));
 assert(rules["contact-other-plane"].includes("難度 DC15 的智力豁免"));
 assert(rules.earthquake.includes("難度 DC20 的力量（運動）檢定"));
 assert(rules.maze.includes("難度 DC20 的智力（調查）檢定"));
+// Taiwan localization: preserve the actual imperial distances and repair the
+// upstream token corruption without deleting timing or object conditions.
+for(const [id,cue] of Object.entries({
+ "alarm":"不超過 1 哩","find-steed":"心靈感應1哩（僅對你生效）","phantom-steed":"每小時可行進13哩",
+ "commune-with-nature":"3哩內","mirage-arcane":"邊長至多1哩的方形區域","sequester":"目標周圍1哩範圍內",
+ "shatter":"法術範圍內未被任何生物穿戴或攜帶的非魔法物件","command":"目標在自己的下一回合必須依照命令行動","find-familiar":"依照你的命令行動","speak-with-plants":"依照你的簡單命令行動"
+}))assert(rules[id].includes(cue),id+" missing corrected phrase "+cue);
+for(const [id,v] of Object.entries(rules))assert(!/(?:\d+|[一二三四五六七八九十]+)\s*裡|回閤|記憶體在|命令列事/.test(v),id+" corrupted unit or turn wording");
 const summonDamageLabels={"summon-beast":1,"find-steed":1,"summon-fey":1,"summon-undead":3,"giant-insect":2,"summon-aberration":3,"summon-construct":1,"summon-elemental":1,"animate-objects":1,"summon-celestial":2,"summon-dragon":1,"summon-fiend":3};
 for(const [id,count] of Object.entries(summonDamageLabels)){
  assert.equal((rules[id].match(/\u50b7\u5bb3\uff1a\s*\d+d\d+/g)||[]).length,count,"Damage dice labels: "+id);
@@ -97,6 +105,13 @@ assert(!rules["summon-undead"].includes("\u6050\u614c}"),"Broken condition marke
 
 assert(rules["summon-celestial"].includes("\u653b\u64ca\u76ee\u6a1910\u544e\u5167"),"Radiant Mace target-relative distance drift");
 assert(rules["animate-objects"].includes("1d4+3\uff08\u4e2d\u578b\u6216\u66f4\u5c0f\uff09"),"Animated Object size label");
+// 2024 Animate Objects uses Medium or smaller, not only Medium/Small.
+assert(rules["animate-objects"].includes("中型或更小的目標計為一個物件"));
+assert(rules["animate-objects"].includes("每個活化物件在戰鬥中與你共用先攻值"));
+assert(rules["animate-objects"].includes("2d6+3+你的施法屬性調整值"));
+assert(!rules["glyph-of-warding"].includes("已準備的的"));
+assert(rules["glyph-of-warding"].includes("感知（察覺）檢定")); // 2024, not 2014 Investigation.
+assert(!rules["summon-fey"].includes("魅惑}"));
 // Official PHB errata p.240 and p.315 (2026-12-02).
 assert(rules["animal-shapes"].includes("你可見的自願生物"));
 assert(rules["animal-shapes"].includes("首次變形的野獸形態"));
@@ -113,7 +128,7 @@ import pathlib
 import sys
 file=pathlib.Path(sys.argv[1])
 tree=ast.parse(file.read_text(encoding="utf-8"))
-wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","expand_readable_save_outcome","expand_readable_stat_labels","clean"}
+wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","expand_readable_save_outcome","expand_readable_stat_labels","repair_verified_readability_typos","clean"}
 nodes=[node for node in tree.body if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id=="VERIFIED_POST66_REPAIRS" for target in node.targets)]
 nodes+=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in nodes if isinstance(node,ast.FunctionDef)}==wanted, "Source builder functions missing"
@@ -137,6 +152,21 @@ assert stats("summon-beast",raw_stats)==fixed_stats
 assert stats("summon-beast",fixed_stats)==fixed_stats
 assert stats("guidance",raw_stats)==raw_stats
 assert stats("hex","若HP降至0")=="若生命值降至0"
+localize=scope["repair_verified_readability_typos"]
+assert localize("find-steed","心靈感應1裡")=="心靈感應1哩"
+assert localize("find-steed","心靈感應1哩")=="心靈感應1哩"
+assert localize("hex","某一回閤中")=="某一回合中"
+assert localize("sequester","目標周圍 1 裡範圍內或目標周圍1裡範圍內")=="目標周圍1哩範圍內或目標周圍1哩範圍內"
+assert localize('animate-objects','中型或小型目標計為一個物件 你以該法術活化的每名生物都是你的盟友（對你的其它盟友亦是如此）。它在戰鬥中使用你的先攻，並在你的回合結束後立即進行其回合。 如果你不發令，它將執行迴避動作且只會為躲避危險而移動。 2d6+3+你的施法調整值（大型）或2d12+3+你的施法調整值（巨型）')=='中型或更小的目標計為一個物件 每個活化物件都是你及你的其他盟友的盟友。每個活化物件在戰鬥中與你共用先攻值，並在你的回合結束後立即進行自己的回合。 若你未對某個活化物件下達指令，該活化物件執行迴避動作，且只會為躲避危險而移動。 2d6+3+你的施法屬性調整值（大型）或2d12+3+你的施法屬性調整值（巨型）'
+assert localize('animate-objects','中型或更小的目標計為一個物件 每個活化物件都是你及你的其他盟友的盟友。每個活化物件在戰鬥中與你共用先攻值，並在你的回合結束後立即進行自己的回合。 若你未對某個活化物件下達指令，該活化物件執行迴避動作，且只會為躲避危險而移動。 2d6+3+你的施法屬性調整值（大型）或2d12+3+你的施法屬性調整值（巨型）')=='中型或更小的目標計為一個物件 每個活化物件都是你及你的其他盟友的盟友。每個活化物件在戰鬥中與你共用先攻值，並在你的回合結束後立即進行自己的回合。 若你未對某個活化物件下達指令，該活化物件執行迴避動作，且只會為躲避危險而移動。 2d6+3+你的施法屬性調整值（大型）或2d12+3+你的施法屬性調整值（巨型）'
+assert localize('glyph-of-warding','已準備的的三環 設定為隻影響異怪')=='已準備的三環 設定為只影響異怪'
+assert localize('glyph-of-warding','已準備的三環 設定為只影響異怪')=='已準備的三環 設定為只影響異怪'
+assert localize('summon-fey','免疫：魅惑}')=='免疫：魅惑'
+assert localize('summon-fey','免疫：魅惑')=='免疫：魅惑'
+try: localize("find-steed","unknown source")
+except ValueError: pass
+else: raise AssertionError("Must reject unexpected source drift")
+
 
 fixture=[{"entries":[{"type":"table","rows":[
  ["吉兆","好結果"],

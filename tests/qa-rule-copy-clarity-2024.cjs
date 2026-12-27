@@ -91,3 +91,11 @@ assert.match(rules["遊俠|極境行者|堅韌魂意|7"],/被選中的每名生�
 assert.match(rules["戰士|旗手|團體恢復|3"],/每名被選中的盟友恢復等於1d4＋戰士等級的生命值/);
 assert.match(context.window.ZIZI_5R_SPECIES_RULES["侏儒|侏儒血統"],/護甲等級為5、生命值為1/);
 console.log("PASS explicit armor class, hit points and proficiency descriptions in eight feature/species rules");
+
+for(const [k,v] of Object.entries(rules))assert(!/回閤/.test(v),k+" malformed turn word");
+
+// Repeated tokens and compressed target names must not obscure a player rule.
+assert(rules["吟遊詩人|魅音學院|激勵斗篷|3"].includes("詩人激勵骰擲出結果的兩倍"));
+assert(!rules["武僧|四象之道|四象神通|17"].includes("造成的的"));
+assert(rules["邪術師|不死宗主|靈魂投射|14"].includes("穿過生物和物件"));
+assert(!rules["吟遊詩人||施法|1"].includes("人心的的"));

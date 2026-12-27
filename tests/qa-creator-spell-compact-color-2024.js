@@ -28,6 +28,9 @@ for(const row of tuples){
   maxMetrics=Math.max(maxMetrics,c.numeric.length);fullChars+=text.length;visibleChars+=glance.length;
  }
 }
+const animateRow=tuples.find(r=>r[0]==="animate-objects");
+const animate=mod.preview({identifier:animateRow[0],n:animateRow[3],d:fulls[animateRow[0]]},5,{time:animateRow[9],range:animateRow[10],dur:animateRow[12]}).text;
+assert(animate.includes("中型或更小計1個")&&!animate.includes("中／小型計1個"));
 const giantRow=tuples.find(r=>r[0]==="giant-insect");
 const giantText=mod.preview({identifier:"giant-insect",n:giantRow[3],d:fulls["giant-insect"]},4,{time:giantRow[9],range:giantRow[10],dur:giantRow[12]}).text;
 const giantCompact=mod.compactParts(giantText);

@@ -109,6 +109,7 @@ const GROUPS = {
     "qa-spell-condition-cards.cjs",
     "qa-spell-condition-semantic-20261120.cjs",
     "qa-spell-full-rules-source-2024.js",
+    "qa-summon-compendium.js", // verify the actual summoned-creature form and scaling contract before release
     "qa-spell-quick-facts-2024.js",
     "qa-creator-fey-smite.cjs",
     "qa-true-strike-action-hint.cjs",
