@@ -2066,7 +2066,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/loot-inbox-5r.js?v=9a8ca1d79c31af95"></script>
 <script src="assets/play-status-creatures-5r.js?v=27d5b87f58a9db68"></script>
 <script src="assets/play-status-rest-5r.js?v=c0ebe12c1f64063c"></script>
-<script src="assets/play-status-undo-5r.js?v=b1d75ba9bd4459bc"></script>
+<script src="assets/play-status-undo-5r.js?v=b5bc0a790e667e2c"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
@@ -4117,6 +4117,33 @@ function arcanaRecoveryCommit2024(action,slotKey,confirmed,maxHP,undo,save){
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;return false;}
+}
+function transMasterState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","變化系",14)||classLevel("法師")<14||!S.play?.turn||!S.slotsUsed)return null;
+ const holder=S.classChoices2024?.["法師"]?.auStoneHolder,able=S.play.hp>0&&Number(S.play.exhaustion2024||0)<6&&!['incapacitated','paralyzed','petrified','stunned','unconscious'].some(x=>S.play.conditions2024?.[x]);
+ const slots=playStatusSlots().filter(s=>s.level>=7&&Number.isSafeInteger(S.slotsUsed[s.key]??0)&&(S.slotsUsed[s.key]??0)>=0&&(S.slotsUsed[s.key]??0)<s.max);
+ return {holder,slots,ready:holder==="自身"&&able&&!S.play.turn.action};
+}
+function transMasterCommit2024(choice,slotKey,confirmed,maxHP,undo,save){
+ const a=transMasterState2024(),kind=["major","elixir-self","elixir-other","revive","youth-self","youth-other"];
+ if(!a?.ready||!kind.includes(choice)||confirmed!==true||!undo||typeof save!=="function")return false;
+ const slot=slotKey?a.slots.find(s=>s.key===slotKey):null;if(slotKey&&!slot)return false;
+ const previous={play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed)),holder:a.holder};let msg=false;
+ const commit=age=>{
+  const now=transMasterState2024();if(!now?.ready||slot&&!now.slots.some(s=>s.key===slot.key)||age!==null&&(!Number.isSafeInteger(age)||age<3||age>30))return false;
+  try{const before=undo.snapshot(S);S.play.turn.action=true;if(slot)S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]??0)+1;else S.classChoices2024["法師"].auStoneHolder="未持有";
+   let result="";
+   if(choice==="major")result="重大轉化：DM 確認等值或較低非魔法物件及質量，需 10 分鐘完成";
+   if(choice==="elixir-self"){const amount=Math.min(maxHP-S.play.hp,Math.floor(maxHP/2));S.play.hp+=Math.max(0,amount);if(S.play.conditions2024){delete S.play.conditions2024.poisoned;delete S.play.conditions2024.petrified;}result="萬靈藥：回復 "+Math.max(0,amount)+" HP，解除原生中毒／石化；疾病及詛咒由 DM 裁定";}
+   if(choice==="elixir-other")result="萬靈藥：DM 結算觸碰生物半數上限 HP（向下取整）及疾病／詛咒／中毒／石化";
+   if(choice==="revive")result="恢復生命：DM 依死者復活法術及合法目標結算，以石代替材料，不另扣施法位";
+   if(choice==="youth-self"||choice==="youth-other"){if(choice==="youth-self")S.play.exhaustion2024=0;result="恢復青春：外表年輕 "+age+" 歲（不低於青年期）；"+(choice==="youth-self"?"自身力竭清零":"DM 結算自願目標力竭清零");}
+   msg="變化大師："+result+"；"+(slot?"已耗 "+slot.label+" 保留變化石":"變化石已碎裂");
+   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return true;
+  }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;S.classChoices2024["法師"].auStoneHolder=previous.holder;msg=false;return false;}
+ };
+ if(choice.startsWith("youth-")){const rolled=window.CreatorDiceUI?.rollConfirmedDamage("3d10","變化大師：恢復青春年數",r=>commit(r.total));return rolled?msg:false;}
+ return commit(null)?msg:false;
 }
 function necroBuffState2024(){
  if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","死靈系",14)||classLevel("法師")<14||!S.play?.res||!S.play?.turn)return null;
@@ -11311,6 +11338,8 @@ function playStatusResourceCanonicalRule(r){
 function frSubclassPlayHTML(){
  const p=S.play||{},t=p.turn||{},rs=classResources();
  let h=hollowOminousHTML2024();
+ const safe=x=>escFeatureHTML(String(x??"")),transMaster=transMasterState2024();if(transMaster)h+=`<section class="ps-section" data-au-trans-master><h4>變化大師（魔法動作）</h4><p>變化石目前：${safe(transMaster.holder||"未選擇")}</p><label>效果<select data-trans-master-choice><option value="">請選擇</option><option value="major">重大轉化（需 10 分鐘完成）</option><option value="elixir-self">萬靈藥（自己）</option><option value="elixir-other">萬靈藥（他人）</option><option value="revive">恢復生命（死者復活）</option><option value="youth-self">恢復青春（自己）</option><option value="youth-other">恢復青春（他人）</option></select></label><label>保留變化石<select data-trans-master-slot><option value="">不扣位：變化石碎裂</option>${transMaster.slots.map(s=>`<option value="${safe(s.key)}">消耗 ${safe(s.label)} 保留石頭</option>`).join("")}</select></label><label><input type="checkbox" data-trans-master-confirm>DM 確認持有自己創造的變化石、合法效果及目標；重大轉化須完成 10 分鐘處理，恢復青春須目標自願。</label><button type="button" data-ps-action="au-trans-master" ${transMaster.ready?"":"disabled"}>確認變化大師</button><small>AU 現有候選規則。石頭碎裂後既有增益停止；新石由長休後依原變化石選項建立。萬靈藥與恢復青春的自身 HP／力竭依原角色結算，其他目標與疾病、詛咒、魔法物件及外表年齡由 DM 更新。</small></section>`;
+
  const remaining=k=>Math.max(0,(rs.find(x=>x.k===k)?.max||0)-(p.res?.[k]||0));
  const rk=(cls,sub,id)=>frKey(cls,sub,id);
  const countInput=(id,max)=>'<input type="number" min="1" max="'+max+'" value="1" '+id+'>';
@@ -12320,12 +12349,12 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
-   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("屍爆：")||availableUndo?.label?.startsWith("收割亡靈：")||availableUndo?.label?.startsWith("不死強化：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
+   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("變化大師：")||availableUndo?.label?.startsWith("屍爆：")||availableUndo?.label?.startsWith("收割亡靈：")||availableUndo?.label?.startsWith("不死強化：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
    const familiarUndo=Object.hasOwn(availableUndo?.before||{},"familiar")&&(JSON.stringify(availableUndo.before.familiar)!==JSON.stringify(availableUndo.after?.familiar)||JSON.stringify(availableUndo.before.familiarHp)!==JSON.stringify(availableUndo.after?.familiarHp));
-   const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar}:null;
+   const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar,stoneHolder:S.classChoices2024?.["法師"]?.auStoneHolder}:null;
    const r=undo?.undo(S,maxHP);
    if(!r?.ok){toast(r?.reason||"撤銷功能尚未載入");renderPlayStatusTab();return}
-   if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;S.familiar=previous.familiar;toast("無法儲存撤銷，已保留原狀態");return}
+   if(previous&&!saveCurrent(true)){S.gear=previous.gear;S.play=previous.play;S.slotsUsed=previous.slotsUsed;S.familiar=previous.familiar;if(previous.stoneHolder!==undefined&&S.classChoices2024?.["法師"])S.classChoices2024["法師"].auStoneHolder=previous.stoneHolder;toast("無法儲存撤銷，已保留原狀態");return}
    renderPlayStatusTab();autoSave();toast("已撤銷："+r.label);
    if(firstLevelPlayHelp&&e.detail===0&&matchMedia("(max-width: 699px)").matches)requestAnimationFrame(()=>{
     if(document.activeElement!==document.body)return;
@@ -12625,6 +12654,9 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   }
   if(action==="au-necro-harvest"){
    const panel=b.closest('[data-au-necro-harvest]'),msg=necroHarvestCommit2024(panel?.querySelector('input')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"沒有符合條件的受傷紀錄、反應不可用、目標未確認或未儲存");return;
+  }
+  if(action==="au-trans-master"){
+   const panel=b.closest('[data-au-trans-master]'),msg=transMasterCommit2024(panel?.querySelector('[data-trans-master-choice]')?.value,panel?.querySelector('[data-trans-master-slot]')?.value,panel?.querySelector('[data-trans-master-confirm]')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"條件不符、石頭或法術位不可用，或未儲存");return;
   }
   if(action==="au-necro-burst"){
    const panel=b.closest('[data-au-necro-burst]'),msg=necroBurstCommit2024(panel?.querySelector('[data-necro-burst-hd]')?.value,panel?.querySelector('[data-necro-burst-cost]')?.value,panel?.querySelector('[data-necro-burst-slot]')?.value,panel?.querySelector('[data-necro-burst-book]')?.checked===true,panel?.querySelector('[data-necro-burst-target]')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"條件不符、反應或法術位不可用，或未儲存");return;
