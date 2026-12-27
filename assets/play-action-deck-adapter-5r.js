@@ -1,7 +1,10 @@
 /* Source bridge: invokes existing character State and canonical spell metadata; no persistence of its own. */
-function playStatusActionDeckHTML(affectedD20=x=>x){
+function playStatusOrdinaryFreeCasts5R(){
+ const species=playStatusSpeciesSpellGrants();
+ return S.ruleset==="2024"?species.concat(playStatusFeatResources().filter(r=>r.freeCastSpell).map(r=>({...r,name:r.freeCastSpell}))):species;
+}
+function playStatusSpellRows5R(affectedD20=x=>x){
  const api=window.PlayActionDeck5R;
- if(!api)return "";
  const edition=S.ruleset;
  const db=edition==="2014"?SPELLS14:SPELLS;
  const byName=new Map(db.map(sp=>[sp.n,sp]));
@@ -9,7 +12,8 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
  const slots=playStatusSlots();
  const profiles=playStatusSpellcasting();
  const profileFor=name=>profiles.find(p=>p.name===name);
- const freeSpeciesNames=new Set(playStatusSpeciesSpellGrants().map(x=>x.name));
+ const speciesGrants=playStatusOrdinaryFreeCasts5R();
+ const freeSpeciesNames=new Set(speciesGrants.map(x=>x.name));
  const hasUsableSlot=lv=>lv>0&&slots.some(x=>x.key==="pact"
   ?(Number(String(x.label).match(/\d+/)?.[0])||0)>=lv
   :Number(String(x.key).slice(1))>=lv);
@@ -25,11 +29,13 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   // A granted spell is not automatically eligible to consume ordinary spell slots.
   const slotEntitled=["已準備","已準備／已知","恆定準備"].includes(sourceText)
    ||raw?.mode==="prepared"||/也可用法術位/.test(String(raw?.note||""));
-  const slotAvailable=slotEntitled&&hasUsableSlot(Number(sp.lv)||0);
+  const slotAvailable=!ritualOnly&&slotEntitled&&hasUsableSlot(Number(sp.lv)||0);
+  const ritualEligible=edition==="2024"&&sp.rit&&(ritualOnly||sourceText==="已準備"||sourceText==="恆定準備"||raw?.mode==="prepared");
   const sourceOnlyIdentify=sp.identifier==="identify"&&!slotEntitled&&sourceText.includes("考古秘法師");
   const id=edition+":"+(sp.identifier||sp.eng||sp.n);
   const existing=byId.get(id);
   if(existing){
+   existing.ritualEligible ||= ritualEligible;
    if(ritualOnly)return;
    existing.freeResource ||= freeSpeciesNames.has(sp.n);
    existing.slotAvailable ||= slotAvailable;
@@ -40,7 +46,7 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const row={
    id,n:sp.n,name:spellNameText(sp),lv:sp.lv,
    time:ritualOnly?"儀式（施法時間另加 10 分鐘）":m.time||"",range:m.range||"",con:sp.con,rit:sp.rit,src:sourceText,ritualOnly,
-   freeResource:freeSpeciesNames.has(sp.n),slotAvailable,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
+   freeResource:!ritualOnly&&freeSpeciesNames.has(sp.n),slotAvailable,ritualEligible,rollProfiles:new Map(profile?[[profile.name,profile]]:[]),rollSpell:sp,
    // Keep the existing character-sheet glance as the *visible* card header.
    // Rule text comes from the same canonical formatter used by the spell encyclopedia.
    materialHtml:edition==="2024"&&!sourceOnlyIdentify&&!houseP0DlcBlocked(S)&&window.SpellMaterial5R?window.SpellMaterial5R.deckHTML(window.SpellMaterial5R.check(S,{...sp,comp:m.comp||""}),sp.identifier||sp.n):"",
@@ -81,7 +87,29 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   const ps=[...r.rollProfiles.values()],profile=ps.length===1?{...ps[0],attack:affectedD20(ps[0].attack)}:null;
   const ranks=r.slotAvailable?slots.filter(x=>x.max>(S.slotsUsed[x.key]||0)).map(x=>x.level):[];
   r.rollOptions=window.SharedSpellDice5R?.options(edition,r.rollSpell,S.level,ranks,profile)||[];
+  if(edition==="2024"&&!houseP0DlcBlocked(S)&&api&&api.classify(r.time)!=="other"){
+   const kind=api.classify(r.time);
+   // Native spells with a dedicated creature or subclass outcome must use
+   // that existing transaction, not spend the same action/slot a second time.
+   if(r.rollSpell.identifier==="battle-familiar"&&window.BattleFamiliar5R)r.specialCastDestination="psCreatures";
+   if(r.rollSpell.identifier==="spirit-guardians"&&S.classConfirmed===true&&S.subConfirmed===true&&frSubclass("吟遊詩人","靈魂學院",6))r.specialCastDestination="psResources";
+   if(r.specialCastDestination)continue;
+   r.castChoices=[];
+   if(Number(r.lv)===0)r.castChoices.push({id:"cantrip",label:"戲法（不耗法術位）"});
+   if(r.slotAvailable)for(const slot of slots.filter(x=>x.level>=Number(r.lv)&&x.max>(S.slotsUsed[x.key]||0)))r.castChoices.push({id:"slot:"+slot.key,label:slot.label+"（剩餘 "+(slot.max-(S.slotsUsed[slot.key]||0))+"）"});
+   for(const grant of speciesGrants.filter(x=>x.name===r.n)){
+    const cap=grant.fixedMax?grant.max:(S.play?.resMax?.[grant.k]??grant.max),used=S.play?.res?.[grant.k]??0;
+    if(Number.isSafeInteger(cap)&&Number.isSafeInteger(used)&&cap>used&&used>=0)r.castChoices.push({id:"free:"+grant.k,label:grant.label+"（剩餘 "+(cap-used)+"）"});
+   }
+   r.castUsed=S.play?.turn?.[kind]===true;
+  }
+
  }
+ return {picked,unmapped,edition,slots};
+}
+function playStatusActionDeckHTML(affectedD20=x=>x){
+ const api=window.PlayActionDeck5R;if(!api)return "";
+ const {picked,unmapped,edition,slots}=playStatusSpellRows5R(affectedD20);
  const crossbowExpert=edition==="2024"&&hasFeatNamed("弩術專家");
  const weaponSource=(w,extra=0)=>{
   const parts=[(w.abn||"屬性")+"調整值 "+fmt(w.ab)];
@@ -133,14 +161,10 @@ function playStatusActionDeckHTML(affectedD20=x=>x){
   if(edition==="2024"&&/徒手戰鬥|Unarmed Fighting/i.test(style||""))note.push("徒手戰鬥風格：1d6"+(sm?fmt(sm):"")+" 鈍擊；未持武器或盾牌時可用 1d8"+(sm?fmt(sm):""));
   unarmed={attack:fmt(affectedD20(sm+pb())),attackBonus:affectedD20(sm+pb()),damage:Math.max(0,1+sm)+" 鈍擊",note:["命中來源：力量調整值 "+fmt(sm)+" · 熟練 "+fmt(pb())+"；傷害不加熟練",...note].join(" · ")};
  }
- let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,houseProfile:S.houseP0?.profile??null,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
- if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  const wf=window.WarlockFamiliar,ws=classResources().find(r=>r.k==="ws");
- if(wf?.wildCompanionEligible?.(S)&&ws){
-   const cap=ws.fixedMax?ws.max:(S.play?.resMax?.ws??ws.max);
-   const card=wf.wildCompanionPlayHTML(S,slots,cap);
-   if(card)html=html.replace(/<\/section>\s*$/,card+"</section>");
- }
+ const specialMain=wf?.wildCompanionEligible?.(S)&&ws?wf.wildCompanionPlayHTML(S,slots,ws.fixedMax?ws.max:(S.play?.resMax?.ws??ws.max)):"";
+ let html=api.render(picked,{escape:x=>escFeatureHTML(String(x??"")),weapons,edition,extraMainHTML:specialMain,houseProfile:S.houseP0?.profile??null,attackCount,unarmed,shield:!!S.gear?.shield,dualWielder:edition==="2024"&&hasFeatNamed("雙武器高手"),crossbowExpert,twoWeaponStyle:/雙武器戰鬥|Two-Weapon Fighting/i.test(style||"")});
+ if(unmapped.size)html=html.replace("</section>",'<p class="ps-ad-explain">有 '+unmapped.size+' 項角色自訂／非標準法術尚無可核對的施法時間，請至法術表查看；未強行分類。</p></section>');
  return html;
 }
 
@@ -290,7 +314,7 @@ function arrangePlayActionWorkspace(root){
  const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase().trim();
  const catalog=groups.map(group=>({
   group,cards:[...group.querySelectorAll(".ps-ad-list > .ps-ad-card")].map(card=>({
-   card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||"")),
+   card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||card.querySelector("summary")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||"")),
    id:card.dataset.psActionSpell?"spell:"+card.dataset.psActionSpell:card.dataset.psWeaponKey?"weapon:"+card.dataset.psWeaponKey:card.hasAttribute("data-ps-action-unarmed")?"unarmed":null
   }))
  }));
@@ -319,7 +343,7 @@ function arrangePlayActionWorkspace(root){
    const category=["all","favorites","recent"].includes(key)||group.dataset.psActionGroup===key;
    let groupMatches=0;
    for(const {card,text,id} of cards){
-    const spell=card.hasAttribute("data-ps-action-spell");
+    const spell=card.hasAttribute("data-ps-action-spell")||card.hasAttribute("data-ps-special-spell");
     const rank=card.dataset.psSpellLevel;
     const levelMatch=level.value==="all"||(spell&&(level.value==="spells"||rank===level.value));
     const tagMatch=tag.value==="all"||(spell&&(tag.value==="con"?card.dataset.psSpellCon==="1":tag.value==="rit"?card.dataset.psSpellRit==="1":rank==="0"||card.dataset.psSpellSlotReady==="1"));
@@ -890,10 +914,11 @@ document.addEventListener("click",e=>{
  const api=window.SpellMaterial5R,result=api.check(S,spell),req=result.req;
  if(req.kind==="none")return;
  if(!result.ok&&!result.manual){toast("材料不足，未施法也未扣除。"+api.missingText(result));return}
- const summary="確認施放「"+sp.n+"」？\n施法材料："+req.detail+"\n"+
+ const longer=b.closest("[data-ps-action-group]")?.dataset.psActionGroup==="other";
+ const summary="確認施放「"+sp.n+"」？"+(longer?"\n已完整花費該模式所需時間；至少1分鐘的施法期間每回合均以魔法動作並維持專注，未完成不扣材料。":"")+"\n施法材料："+req.detail+"\n"+
   (result.manual?"請依原規則確認實際材料或適用法器及持用條件；系統不自動扣除。":
    req.kind==="multi-priced"?"施放成功後只扣除標明消耗的材料，保留其餘材料。":req.consumed?"施放成功後將扣除上述材料。":"此材料不消耗，只檢查持有，不會扣除。")+
-  "\n取消則不扣除任何材料。法術位請在原有計數器記錄。";
+  "\n此為手動材料補登，若已使用整合施法請取消。法術位及動作不在此處扣除。";
  if(!confirm(summary))return;
  if(!materialCastAttempt||materialCastAttempt.spellId!==sp.identifier||materialCastAttempt.characterId!==S.id)
   materialCastAttempt={characterId:S.id,spellId:sp.identifier,castId:"cast-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10)};
@@ -904,4 +929,49 @@ document.addEventListener("click",e=>{
  if(!saveCurrent(true)){S.gear=previous;if(S.play){if(previousUndo===undefined)delete S.play.undo;else S.play.undo=previousUndo;}toast("無法保存本次施法，材料未扣除；請重試（同一施法識別，不會重複扣除）");return}
  materialCastAttempt=null;
  renderPlayStatusTab();toast(cast.message);
+});
+
+/* One confirmed ordinary 2024 cast records its actual action, eligible resource,
+   and material in the original state. Specialized casting features retain their
+   own entry points. No simulated target or automatic spell outcome. */
+document.addEventListener("click",e=>{
+ const button=e.target.closest?.("button[data-ps-cast-record]");
+ if(!button||!button.closest("#psActions")||S.ruleset!=="2024"||houseP0DlcBlocked(S))return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
+ const card=button.closest("[data-ps-action-spell]"),controls=button.closest("[data-ps-cast-controls]");
+ if(!card||!controls||!controls.querySelector("[data-ps-cast-confirm]")?.checked)return;
+ const row=playStatusSpellRows5R().picked.find(x=>x.id===card.dataset.psActionSpell);
+ const kind=window.PlayActionDeck5R?.classify(row?.time),turn=S.play?.turn;
+ if(!row||!["action","bonus","reaction"].includes(kind)||card.closest("[data-ps-action-group]")?.dataset.psActionGroup!==kind||!turn||turn[kind]){toast("此動作已使用或施法來源已變更");return;}
+ if(!S.id){toast("請先儲存角色");return;}
+ if(S.play.hp===0||Number(S.play.exhaustion2024)>=6||["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k])){toast("目前狀態不能施法");return;}
+ const source=controls.querySelector("[data-ps-cast-source]")?.value,choice=row.castChoices?.find(x=>x.id===source);
+ if(!choice){toast("請選擇合法施法來源");return;}
+ const own=kind==="reaction"?controls.querySelector("[data-ps-cast-turn]")?.value==="own":true;
+ if(kind==="reaction"&&!["own","other"].includes(controls.querySelector("[data-ps-cast-turn]")?.value))return;
+ const spendSlot=source.startsWith("slot:");
+ if(spendSlot&&own&&turn.spellSlotCast2024){toast("自己的這個回合已消耗過法術位");return;}
+ const slot=spendSlot?playStatusSlots().find(x=>x.key===source.slice(5)&&x.level>=Number(row.lv)):null;
+ const grant=source.startsWith("free:")?playStatusOrdinaryFreeCasts5R().find(x=>"free:"+x.k===source&&x.name===row.n):null;
+ if(spendSlot&&(!slot||!Number.isSafeInteger(S.slotsUsed[slot.key]??0)||(S.slotsUsed[slot.key]??0)<0||(S.slotsUsed[slot.key]??0)>=slot.max)||source.startsWith("free:")&&!grant||source==="cantrip"&&Number(row.lv)!==0)return;
+ if(grant){const cap=grant.fixedMax?grant.max:(S.play.resMax?.[grant.k]??grant.max),used=S.play.res?.[grant.k]??0;if(!Number.isSafeInteger(cap)||!Number.isSafeInteger(used)||used<0||used>=cap)return;}
+ const materials=window.SpellMaterial5R,spell={...row.rollSpell,comp:SPELL_META[row.n]?.comp||""};
+ if(!materials){toast("施法材料檢查尚未載入");return;}
+ const check=grant?.freeCastNoComponents?null:materials.check(S,spell);
+ if(check&&!check.ok&&!check.manual){toast("材料不足，未消耗動作或法術位。"+materials.missingText(check));return;}
+ const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S,true),maxHP=hpTotal(),prior={gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:{...S.slotsUsed}};
+ if(!before||!Number.isFinite(maxHP))return;
+ try{
+  if(check&&check.req.kind!=="none"){
+   const cast=materials.cast(S,spell,{castId:"run-cast-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2),confirmed:true,manualConfirmed:check.manual===true});
+   if(!cast.ok||cast.duplicate)throw Error(cast.message);
+  }
+  turn[kind]=true;
+  if(slot){S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]||0)+1;if(own)turn.spellSlotCast2024=true;}
+  if(grant)S.play.res[grant.k]=(S.play.res[grant.k]||0)+1;
+  if(!undo.record(S,"施放"+row.n,before,maxHP))throw Error("無法建立施法紀錄");
+  if(slot)S.play.undo.castReceipt2024={spellId:row.rollSpell.identifier,slotKey:slot.key,kind,own,materialLogged:!!check&&check.req.kind!=="none"};
+  if(!saveCurrent(true))throw Error("儲存失敗，未消耗動作、法術位或材料");
+ }catch(error){S.gear=prior.gear;S.play=prior.play;S.slotsUsed=prior.slotsUsed;toast(error.message);renderPlayStatusTab();return;}
+ renderPlayStatusTab();toast("已記錄「"+row.n+"」"+(kind==="action"?"魔法動作":kind==="bonus"?"附贈動作":"反應")+"及對應資源；不要再重扣");
 });

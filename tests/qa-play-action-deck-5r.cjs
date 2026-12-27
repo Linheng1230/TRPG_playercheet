@@ -11,6 +11,18 @@ const samples=[
   ["1分鐘","other"],["10 分鐘","other"],["1 小時","other"],["特殊","other"],["—","other"],["","other"]
 ];
 for(const [time,want] of samples)assert.equal(mod.classify(time),want,JSON.stringify(time));
+// Audit casting routes, not just the first substring of the displayed time.
+assert.equal(mod.classify("魔法動作（反應後才可使用）"),"action","trigger prose must not override the casting action");
+assert.equal(mod.classify("1 分鐘（每回合使用魔法動作）"),"other","long casting is not a one-action cast");
+const plant={id:"2024:plant-growth",n:"植物滋長",lv:3,time:"動作（符合觸發條件時）／8 小時（符合觸發條件時）",slotAvailable:true};
+const detect={id:"2024:detect-magic",n:"偵測魔法",lv:1,time:"動作",rit:true,ritualEligible:true,slotAvailable:true};
+const alarmRitual={id:"2024:alarm",n:"警報術",lv:1,time:"1 分鐘",rit:true,ritualEligible:true,slotAvailable:true};
+const derived=mod.group([plant,detect,alarmRitual]);
+assert.deepEqual(derived.action.map(r=>r.id).sort(),[detect.id,plant.id]);
+assert.deepEqual(derived.other.map(r=>r.id).sort(),[alarmRitual.id,detect.id+":ritual",plant.id+":long"]);
+assert.equal(derived.other.find(r=>r.id.endsWith(":ritual")).slotAvailable,false);
+assert.equal(derived.other.find(r=>r.id===alarmRitual.id).ritualEligible,true);
+assert.equal(derived.other.find(r=>r.id.endsWith(":long")).slotAvailable,true);
 const rows=[
 {id:"cure-wounds",n:"治療傷勢",lv:1,time:"動作",range:"觸及",fullHtml:"<article>CANON</article>"},
 {id:"healing-word",n:"療癒真言",lv:1,time:"附贈動作"},
@@ -36,6 +48,15 @@ assert(canonicalPreview.includes('class="ps-ad-rule"')&&canonicalPreview.include
 assert.equal((canonicalPreview.match(/class="ss-entry"/g)||[]).length,1,"expanded card must not repeat the metadata");
 assert.equal(rows.length,5,"input not modified");
 const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const formatLegacy=Function(index.split("\n").find(x=>x.startsWith("function clean5eText"))+";"+index.split("\n").find(x=>x.startsWith("function spellTime14"))+";return spellTime14")();
+const legacyPlant=require("../assets/data/spells-phb-2014.json").spell.find(s=>s.name==="植物滋長");
+assert.equal(formatLegacy(legacyPlant.time),"動作／8 小時","preserve both canonical 2014 casting times");
+const legacyRows=require("../assets/data/spells-phb-2014.json").spell;
+for(const r of legacyRows){
+ const expected=({action:"action",bonus:"bonus",reaction:"reaction"})[r.time[0].unit]||"other";
+ assert.equal(mod.classify(formatLegacy(r.time)),expected,"2014 actual metadata: "+r.name);
+}
+
 const adapter=fs.readFileSync(path.join(root,"assets/play-action-deck-adapter-5r.js"),"utf8");
 assert(index.includes("playStatusActionDeckHTML(affectedD20)")&&index.includes("buildPlayStatusJumpNav(root)"),"action deck must use live section navigation");
 assert(index.includes('psActions:compact?"行動":"行動速查"')&&index.includes("data-ps-jump"),"action deck anchor must remain reachable");

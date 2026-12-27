@@ -9,6 +9,7 @@ try{for(const width of [390,1440]){
  let f=await fixture(false);
  const deck=p.locator("[data-wild-companion]");
  assert.equal(await deck.count(),1);
+ assert.equal(await deck.evaluate(e=>e.closest("[data-ps-action-group]")?.dataset.psActionGroup),"action","Wild Companion overrides Find Familiar to a Magic action and must be in the primary group");
  assert.equal(await p.evaluate(()=>{const a=classFeatureGrantedSpells2024();return a.filter(x=>x.n===SPELLS.find(x=>x.eng==="Speak with Animals").n&&x.mode==="prepared").length}),1);
  assert.equal(await p.evaluate(()=>classFeatureGrantedSpells2024().some(x=>x.n===SPELLS.find(x=>x.eng==="Find Familiar").n)),false);
  await deck.locator("summary").click();

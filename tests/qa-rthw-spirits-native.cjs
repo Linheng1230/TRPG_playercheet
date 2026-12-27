@@ -9,6 +9,10 @@ const a=await p.evaluate(()=>{const free=classResources().find(x=>x.k.includes('
 const host=p.locator(`[data-ps-resource=${JSON.stringify(a.free)}]`),coverHost=p.locator(`[data-ps-resource=${JSON.stringify(a.cover)}]`);
 const button=host.locator('[data-ps-action="rthw-spirits-cast"]'),confirm=host.locator('[data-rthw-spirits-confirm]'),replace=host.locator('[data-rthw-spirits-replace]'),enhanced=host.locator('[data-rthw-spirits-cover]'),slot=host.locator('[data-rthw-spirits-slot]');
 assert.equal(await button.count(),1,'Spirit Guardians must expose native cast control');
+const deck=p.locator('#psActions [data-ps-action-group="action"] [data-ps-action-spell="2024:spirit-guardians"]');
+assert.equal(await deck.locator('[data-ps-jump="psResources"]').count(),1,"Soul Academy Spirit Guardians points to native feature controls");
+assert.equal(await deck.locator('[data-ps-cast-record]').count(),0,"ordinary card must not pre-spend resource before specialized cast");
+
 const state=()=>p.evaluate(a=>({free:S.play.res[a.free]||0,cover:S.play.res[a.cover]||0,maxFree:S.play.resMax[a.free],maxCover:S.play.resMax[a.cover],action:!!S.play.turn.action,con:S.play.concentration2024,slots:{...S.slotsUsed}}),a);
 const before=await state();assert.equal(before.maxFree,1);assert.equal(before.maxCover,1);
 assert.equal(await host.locator(`[data-sref=${JSON.stringify(a.n)}]`).count(),1);assert.equal(await host.locator('[data-ps-action="res"]').count(),0);assert.equal(await coverHost.locator('[data-ps-action="res"]').count(),0);
@@ -21,6 +25,7 @@ await confirm.check();await enhanced.check();await replace.check();await button.
 await p.locator('[data-ps-action="rest-short"]').click();await p.locator('#psRestDialog [data-rest-submit]').click();await p.waitForFunction(()=>document.querySelector('#psRestDialog')?.textContent?.includes('短休完成'));await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await state()).free,1);assert.equal((await state()).cover,0);
 await p.evaluate(()=>{S.play.turn.action=false;DND5RSessionEffects.end(S.play);if(!saveCurrent(true))throw Error('paid fixture');renderPlayStatusTab()});const paidBefore=await state();
 assert.equal(await slot.locator('option[value="l2"]').count(),0);await slot.selectOption(a.slot3);await confirm.check();await enhanced.check();await button.click();assert.deepEqual(await state(),{...paidBefore,free:1,cover:1,action:true,con:a.n+'（半掩護）',slots:{...paidBefore.slots,[a.slot3]:(paidBefore.slots[a.slot3]||0)+1}});
+assert.equal(await p.evaluate(()=>S.play.turn.spellSlotCast2024),true,"paid Soul Academy cast participates in own turn slot ledger");
 await p.locator('[data-ps-action="rest-long"]').click();await p.waitForFunction(()=>document.querySelector('#psRestDialog')?.textContent?.includes('長休完成'));await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await state()).free,0);assert.equal((await state()).cover,0);
 await setup('靈魂學院',5);assert.equal(await host.count(),0);await setup('傳識學院',6);assert.equal(await host.count(),0);assert.deepEqual(errors,[]);
 console.log('PASS',width,'Spirits Bard Spirit Guardians native cast, free/paid, concentration replacement, half cover, atomic rollback and undo, rest, level/subclass isolation');await p.close();

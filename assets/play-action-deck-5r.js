@@ -10,9 +10,10 @@
   function classify(time){
     const t=String(time||"").trim().replace(/\s+/g," ");
     if(!t||t==="—"||t==="-")return "other";
-    if(/(?:^|\b)reaction\b|反應/i.test(t))return "reaction";
-    if(/bonus\s*action|附贈動作/i.test(t))return "bonus";
-    if(/^(?:1\s*|一個?\s*)?(?:魔法)?動作(?:$|[\s（(；,])|^(?:1\s*)?action(?:$|[\s(])/i.test(t))return "action";
+    // Classify only the casting-time prefix, never words in the trigger.
+    if(/^(?:1\s*|一個?\s*)?(?:反應|reaction)(?:$|[\s（(；,／])/i.test(t))return "reaction";
+    if(/^(?:1\s*|一個?\s*)?(?:附贈動作|bonus\s*action)(?:$|[\s（(；,／])/i.test(t))return "bonus";
+    if(/^(?:1\s*|一個?\s*)?(?:魔法動作|動作|action)(?:$|[\s（(；,／])/i.test(t))return "action";
     return "other";
   }
   function group(rows){
@@ -23,8 +24,15 @@
       const key=String(row.id||row.n).trim().toLowerCase();
       if(seen.has(key))continue;
       seen.add(key);
-      const slot=classify(row.time);
-      out[slot].push(row);
+      const slot=classify(row.time),base={...row,castMode:row.ritualOnly?"ritual":"normal"};
+      const mixed=slot==="action"&&/／\s*8\s*小時/.test(String(row.time||""));
+      if(mixed)base.castModeLabel="魔法動作 · 植物蔓生";
+      if(row.ritualOnly)base.castModeLabel="儀式 · 不耗法術位";
+      if(slot==="other"&&!row.ritualOnly&&row.ritualEligible)base.castModeLabel="通常施法；若選儀式則另加 10 分鐘、不耗法術位";
+      out[slot].push(base);
+      if(mixed)out.other.push({...row,id:(row.id||row.n)+":long",castMode:"long",castModeLabel:"8 小時 · 豐收",rollOptions:[]});
+      if(slot!=="other"&&row.ritualEligible&&!row.ritualOnly)out.other.push({...row,id:(row.id||row.n)+":ritual",castMode:"ritual",castModeLabel:"儀式 · 原施法時間另加 10 分鐘，不耗法術位",ritualOnly:true,freeResource:false,slotAvailable:false,slotReady:false,rollOptions:[]});
+
     }
     for(const k of ORDER)out[k].sort((a,b)=>(Number(a.lv)||0)-(Number(b.lv)||0)||String(a.n).localeCompare(String(b.n),"zh-Hant"));
     return out;
@@ -168,7 +176,7 @@
         (flank?"（夾擊 +2）":"")+(result.minorDmConsequence?"；DM 可裁定輕微情境後果。":"");
     });
   }
-function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false,houseProfile=null}={}){
+function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=false,attackCount=null,shield=false,unarmed=null,dualWielder=false,crossbowExpert=false,houseProfile=null,extraMainHTML=""}={}){
     const dice=typeof window!=="undefined"?window.CreatorDiceUI:null;
     const houseContext={ruleset:edition,profile:houseProfile};
     const houseActive=typeof window!=="undefined"&&window.HouseRulesP0?.enabled(edition,houseProfile)===true;
@@ -216,7 +224,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
         return normal+" "+dice.button(plan.expression,r.name+" "+x.label+" 房規重擊（基礎骰）",x.label+" 房規重擊 "+plan.expression,"damage");
       }catch(_){return normal}
     };
-    const shell=(r)=>{
+    const shell=(r,key)=>{
       const label=(Number(r.lv)||0)===0?"戲法":String(r.lv)+" 環";
       const badge=[label,r.time||"時間待核對",r.range||"",r.src||""].filter(Boolean).map(escape).join(" · ");
       // The existing .ss-entry already contains the canonical quick facts, including
@@ -226,15 +234,19 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
         ||'<div class="ps-ad-fallback"><strong>'+escape(r.name||r.n)+'</strong><small>'+badge+'</small></div>';
       // Use original play-status counters; never create a second spell-use state.
       const shortcuts=[];
-      if(r.freeResource)shortcuts.push('<button type="button" data-ps-jump="psResources">前往免費施法次數</button>');
-      if(r.slotAvailable)shortcuts.push('<button type="button" data-ps-jump="psSlots">前往法術位計數器</button>');
+      if(!r.specialCastDestination&&r.freeResource)shortcuts.push('<button type="button" data-ps-jump="psResources">前往免費施法次數</button>');
+      if(!r.specialCastDestination&&r.slotAvailable)shortcuts.push('<button type="button" data-ps-jump="psSlots">前往法術位計數器</button>');
       const rollOptions=dice&&r.rollOptions?.length?'<div class="ps-ad-usage" data-spell-dice><p>\u4f9d\u898f\u5247\u64f2\u9ab0\uff0c\u4e0d\u81ea\u52d5\u5957\u7528\u689d\u4ef6\u3001\u6d88\u8017\u8cc7\u6e90\u6216\u589e\u6e1b HP\u3002</p>'+r.rollOptions.map(x=>spellRollButton(r,x)).join(" ")+(combat&&r.rollOptions.some(x=>x.attackDamage===true)?'<p>僅確認該次攻擊重擊後使用；多道射線／多個目標分別判定，額外骰與特殊法術效果另依原規則。</p>':"")+'</div>':"";
-      const material=r.materialHtml||"";
-      const usage=shortcuts.length?'<div class="ps-ad-usage"><p>施放後在原有計數器記錄消耗，這裡不另存使用次數。</p>'+shortcuts.join("")+'</div>':"";
+      const material=r.specialCastDestination?"":r.materialHtml||"";
+      const special=r.specialCastDestination?'<div class="ps-ad-usage"><p>這個法術有專屬施法流程，從原控制完成資源及效果，請勿另扣法術位。</p><button type="button" data-ps-jump="'+escape(r.specialCastDestination)+'">前往專屬施法</button></div>':"";
+      const routeNote=r.castModeLabel?'<p class="ps-ad-explain" data-ps-cast-route>'+escape(r.castModeLabel)+'</p>':"";
+      const longNote=key==="other"?'<p class="ps-ad-explain">長時間施法：若施法時間至少 1 分鐘，施法期間每個回合都需魔法動作並維持專注；不是一次主要動作就完成。</p>':"";
+      const casting=key!=="other"&&Array.isArray(r.castChoices)&&r.castChoices.length?'<div class="ps-ad-usage" data-ps-cast-controls><p>確認後一起記錄'+(key==="action"?"魔法動作（主要動作）":LABELS[key])+'、施法來源及材料；不另扣原計數器。專注、目標與效果仍依規則確認。</p><label>施法來源 <select data-ps-cast-source><option value="">選擇</option>'+r.castChoices.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.label)+'</option>').join("")+'</select></label>'+(key==="reaction"?'<label>目前是哪個回合 <select data-ps-cast-turn><option value="">選擇</option><option value="own">我的回合</option><option value="other">其他生物的回合</option></select></label>':"")+'<label><input type="checkbox" data-ps-cast-confirm> 確認施法與觸發條件、材料及持用合法；若耗法術位，本次所在回合尚未耗其他法術位。</label><button type="button" data-ps-cast-record '+(r.castUsed?"disabled":"")+'>'+(r.castUsed?"此動作已使用":"確認施法並記錄")+'</button></div>':"";
+      const usage=shortcuts.length?'<div class="ps-ad-usage"><p>'+(casting?"手動補登：僅在未使用上方整合施法時操作，避免重複扣除。":"施放後在原有計數器記錄消耗，這裡不另存使用次數。")+'</p>'+shortcuts.join("")+'</div>':"";
       // Metadata appears once in the closed summary; opening reveals only the
       // existing canonical full rule and links back to the original resource counters.
       const rule=r.ruleHtml||'<p class="ps-ad-empty-rule">本法術尚無完整正文，請至法術圖鑑查看。</p>';
-      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'" data-ps-spell-level="'+escape(Number(r.lv)||0)+'" data-ps-spell-con="'+(r.con?"1":"0")+'" data-ps-spell-rit="'+(r.rit?"1":"0")+'" data-ps-spell-slot-ready="'+(r.slotReady?"1":"0")+'"><summary><div class="ps-ad-preview">'+preview+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+rollOptions+material+usage+'</div></details>';
+      return '<details class="ps-ad-card" data-ps-action-spell="'+escape(r.id||r.n)+'" data-ps-cast-mode="'+escape(r.castMode||"normal")+'" data-ps-spell-level="'+escape(Number(r.lv)||0)+'" data-ps-spell-con="'+(r.con?"1":"0")+'" data-ps-spell-rit="'+(r.rit?"1":"0")+'" data-ps-spell-slot-ready="'+(r.slotReady?"1":"0")+'"><summary><div class="ps-ad-preview">'+preview+routeNote+'</div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開規則全文</span><span class="ps-ad-close-text">收起規則全文</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+rule+'</div>'+longNote+special+casting+rollOptions+(casting?material.replace('確認施放並處理材料','僅手動補登材料'):material)+usage+'</div></details>';
     };
     const quickGuide=wg.action.some(simpleWeapon)
       ?"先報命中總值，DM 確認後再報基礎傷害。"
@@ -243,8 +255,8 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
        '<h3>行動／附贈動作／反應</h3>'+
        '<p class="ps-ad-explain">'+quickGuide+'</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(dualWielder?'<p class="ps-ad-explain">雙持客：獨立於輕型詞條的附贈動作選項；仍須遵守每回合僅一個附贈動作，迅捷可保留該附贈動作。</p>':"")+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次輕型附贈動作攻擊。</p>':'')+
        (combat&&dice?houseJudgeHTML()+(combat.pushCollision?houseCollisionHTML():""):"")+
-       ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+(groups[key].length+wg[key].length+(key==="action"&&unarmed?1:0))+'）</span></summary>'+
-          (groups[key].length||wg[key].length||(key==="action"&&unarmed)?'<div class="ps-ad-list">'+wg[key].map(weapon).join("")+(key==="action"?unarmedCard:"")+groups[key].map(shell).join("")+'</div>':'<p class="ps-ad-empty">目前沒有此類武器攻擊或法術</p>')+'</details>').join("")+
+       ORDER.map(key=>'<details class="ps-ad-group" data-ps-action-group="'+key+'"'+(key==="other"?"":" open")+'><summary class="ps-ad-group-title"><strong>'+LABELS[key]+'</strong><span>（'+(groups[key].length+wg[key].length+(key==="action"&&unarmed?1:0)+(key==="action"&&extraMainHTML?1:0))+'）</span></summary>'+
+          (groups[key].length||wg[key].length||(key==="action"&&(unarmed||extraMainHTML))?'<div class="ps-ad-list">'+wg[key].map(weapon).join("")+(key==="action"?unarmedCard:"")+groups[key].map(r=>shell(r,key)).join("")+(key==="action"?extraMainHTML:"")+'</div>':'<p class="ps-ad-empty">目前沒有此類武器攻擊或法術</p>')+'</details>').join("")+
        '</section>';
   }
   return Object.freeze({ORDER,LABELS,classify,group,weaponGroups,render});

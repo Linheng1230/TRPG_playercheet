@@ -71,6 +71,30 @@ async function startServer(){
   assert.equal(coverage.total,443,"PHB2024 391 + AU 33 + Faerûn 19 canonical spells");
   assert.deepEqual(coverage.missing,[],"all spell previews must use the canonical casting time without an action label");
   for(const k of ["Shield","Misty Step","Counterspell","Healing Word","Cure Wounds","Alarm"])assert(basics.names[k],"missing canonical 2024 spell: "+k);
+  const modeAudit=await page.evaluate(()=>{
+   const oldPrepared=S.prepared,oldCantrips=S.cantrips;
+   try{
+    S.prepared=new Set(SPELLS.filter(s=>s.lv>0).map(s=>s.n));
+    S.cantrips=new Set(SPELLS.filter(s=>s.lv===0).map(s=>s.n));
+    const doc=new DOMParser().parseFromString(playStatusActionDeckHTML(),"text/html");
+    const nodes=[...doc.querySelectorAll("[data-ps-action-spell]")];
+    const byId=new Map(nodes.map(c=>[c.dataset.psActionSpell,c]));
+    const errors=[],counts={action:0,bonus:0,reaction:0,other:0},getGroup=c=>c?.closest("[data-ps-action-group]")?.dataset.psActionGroup;
+    for(const sp of SPELLS){
+     const id="2024:"+sp.identifier,t=SPELL_META[sp.n]?.time||"",c=byId.get(id);
+     const expected=/^附贈動作/.test(t)?"bonus":/^反應/.test(t)?"reaction":/^動作/.test(t)?"action":"other";
+     counts[expected]++;
+     if(getGroup(c)!==expected)errors.push(id+" expected "+expected+" got "+getGroup(c));
+     if(sp.rit&&expected!=="other"&&getGroup(byId.get(id+":ritual"))!=="other")errors.push(id+" missing ritual route");
+     if(sp.rit&&expected==="other"&&!c?.querySelector("[data-ps-cast-route]")?.textContent.includes("不耗法術位"))errors.push(id+" missing ritual choice");
+     if(id==="2024:plant-growth"&&getGroup(byId.get(id+":long"))!=="other")errors.push(id+" missing eight hour route");
+    }
+    return {total:SPELLS.length,counts,routeCards:nodes.length,errors};
+   }finally{S.prepared=oldPrepared;S.cantrips=oldCantrips}
+  });
+  console.log("ALL_ACTUAL_RUN_CAST_ROUTES",JSON.stringify(modeAudit));
+  assert.deepEqual(modeAudit.errors,[],"all 443 spells must reach their proper actual action group and eligible ritual modes");
+  assert.deepEqual(modeAudit.counts,{action:338,bonus:41,reaction:7,other:57});
   const layout=await page.evaluate(()=>{
    const a=document.querySelector("#psActions"),s=document.querySelector("#psSlots"),r=document.querySelector("#psResources"),w=document.querySelector(".ps-unified-workspace");
    const e=document.querySelector(".ps-ad-explain"),css=getComputedStyle(e);
@@ -147,8 +171,9 @@ async function startServer(){
   assert.match(ritualOnly.unprepared[0].text,/另加 10 分鐘，不耗法術位/);
   assert.equal(ritualOnly.unprepared[0].slot,false);
   assert.equal(ritualOnly.ineligible.length,0,"unprepared non-rituals cannot be cast");
-  assert.equal(ritualOnly.prepared.length,1,"preparing a book ritual cannot duplicate it");
-  assert.equal(ritualOnly.prepared[0].slot,true,"ordinary casting remains available after preparation");
+  assert.equal(ritualOnly.prepared.length,2,"instant and ritual modes must be reachable in separate groups");
+  assert.equal(ritualOnly.prepared.find(x=>x.group==="action").slot,true,"ordinary casting remains available after preparation");
+  assert.equal(ritualOnly.prepared.find(x=>x.group==="other").slot,false,"ritual route must not present a slot deduction button");
   assert(ritualOnly.slotsUnchanged,"reading a spell card cannot spend a slot");
 
   const longer=page.locator('#psActions [data-ps-action-group="other"]');
@@ -434,6 +459,11 @@ async function startServer(){
     S.ruleset=ed;
     const db=spellDb(),meta=spellMetaDb(),failures=[];
     let oneMinute=0,checks=0;
+    if(ed==="2014"){
+     const plant=db.find(sp=>sp.n==="植物滋長");
+     if(!/動作.*／.*8 小時/.test(meta[plant.n]?.time||""))failures.push("legacy Plant Growth lost alternate 8-hour casting time");
+    }
+
     clearSpellRefFilters();renderSpellRefList();
     const refs=new Map([...document.querySelectorAll(".sref-entry")].map(e=>[e.dataset.sref,e]));
     for(const sp of db){
