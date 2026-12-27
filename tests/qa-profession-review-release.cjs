@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const manifest=JSON.parse(read('cloud-vault/build-manifest.json'));
+assert.equal(manifest.mode,'PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED');
+assert.equal(manifest.creatorSync,true,'retain existing login and cloud sync');
+for(const file of ['cloud-free/src/profession-review-panel.tsx','cloud-free/convex/professionReviews.ts','cloud-free/convex/schema.ts'])assert.equal(manifest.sourceInputs[file],hash(Buffer.from(read(file).toString("utf8").replace(/\r\n/g,"\n"))),`review source parity: ${file}`);
+const html=read('cloud-vault/index.html').toString('utf8'),entry=html.match(/<script type="module"[^>]*src="\.\/(assets\/vault-[^"/]+\.js)"/)[1],bundle=read('cloud-vault/'+entry);
+assert.equal(manifest.files.find(f=>f.file===entry)?.sha256,hash(bundle),'active vault entry integrity');
+for(const label of ['professionReviews','gmListCurrent','gmReview','playerListCurrent','5R 製作紀錄核閱','非事前製作核准'])assert(bundle.includes(label),`active bundle must contain ${label}`);
+assert(!bundle.includes('qaStagingFixture'));assert(!bundle.includes('scintillating-hornet-218'));
+assert(!fs.existsSync(path.join(root,'cloud-free/convex/qaStagingFixture.ts')),'staging fixture must never ship');
+console.log('GM_PROFESSION_REVIEW_RELEASE_GATE_PASS: active production portal, exact source parity, no staging fixture');

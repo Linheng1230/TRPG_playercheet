@@ -37,6 +37,15 @@ export default defineSchema({
   })
     .index("by_campaign", ["campaignId"])
     .index("by_character_campaign", ["characterId", "campaignId"]),
+  // GM post-completion review of an identified player declaration at an exact
+  // shared character revision. Does not grant/modify inventory or approve work in advance.
+  professionReviews: defineTable({
+    campaignId:v.id("campaigns"), shareId:v.id("characterShares"), characterId:v.id("characters"),
+    ownerId:v.id("users"), reviewerId:v.id("users"), reviewedRevision:v.number(), receiptId:v.string(),
+    recipeId:v.string(), hours:v.number(), quantity:v.literal(1), decision:v.union(v.literal("reviewed"),v.literal("needs_changes")),
+    note:v.string(), reviewedAt:v.number(),
+  }).index("by_share_revision",["shareId","reviewedRevision"])
+    .index("by_share_receipt_revision",["shareId","receiptId","reviewedRevision"]),
   inviteJoinAttempts: defineTable({
     userId: v.id("users"),
     windowStartedAt: v.number(),

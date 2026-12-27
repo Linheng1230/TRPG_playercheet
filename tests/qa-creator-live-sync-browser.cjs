@@ -326,4 +326,7 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,houseV12Sync:true,houseProfessionCraftSync:true,writes,errors}));
  }finally{await browser.close();server.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().then(()=>{
+ const choice=require("node:child_process").spawnSync(process.execPath,[path.join(root,"cloud-free/tests/qa-profession-review-ui-browser.cjs")],{stdio:"inherit",env:{...process.env,QA_URL:""}});
+ if(choice.error||choice.status!==0)throw choice.error||new Error("GM profession review browser gate failed");
+}).catch(e=>{console.error(e);process.exitCode=1});
