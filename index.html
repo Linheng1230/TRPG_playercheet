@@ -151,7 +151,7 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .bg-guide-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}.bg-guide-status{font-size:12px;font-weight:600;margin:6px 0 0}
 #bgGrid .bg-card-mechanics{font-size:12px;line-height:1.5;margin:7px 0 0;color:var(--muted);overflow-wrap:anywhere}#bgGrid .bg-card-mechanics b{font-weight:700;color:var(--text)}
 .bg-guide-detail{border-left:3px solid var(--gold);padding:8px 10px;margin:6px 0 10px;background:rgba(124,97,48,.05);overflow-wrap:anywhere}.bg-guide-detail p{margin:4px 0;font-size:14px;line-height:1.6}
-@media(max-width:640px){body:has(.step-panel.active[data-step="1"] #bgGuide:not([hidden])) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}}
+@media(max-width:640px){body:has(.step-panel.active[data-step="1"] #bgGuide:not([hidden])):not(:has(.step-panel.active[data-step="1"] #spDetail:not([hidden]))) #sharedDiceDock .sd-toggle[aria-expanded="false"],body:has(.step-panel.active[data-step="1"] #bgGuide:not([hidden]):focus-within) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}}
 @media(max-width:390px){#bgGuide{padding:9px}.bg-guide-filter-grid{gap:4px 5px}#bgGrid .bg-card-mechanics{font-size:12px}}
 
 .subclass-preview{margin:11px 0 16px;padding:12px;border:1px solid var(--line);background:rgba(255,255,255,.3);overflow-wrap:anywhere}
