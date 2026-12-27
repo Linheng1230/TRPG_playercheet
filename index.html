@@ -1562,7 +1562,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/illustrated-watercolor-ui.css?v=20261117-pr50-tag13">
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261221-bookmark2">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
-<link rel="stylesheet" href="assets/play-action-deck-5r.css?v=20261123-preview1">
+<link rel="stylesheet" href="assets/play-action-deck-5r.css?v=c93f684e7183a3ac">
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=591e2faf7105ee1e">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
@@ -2058,8 +2058,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=783dcc769c82fbec"></script>
-<script src="assets/battle-familiar-5r.js?v=d491df1a87e1194c"></script>
+<script src="assets/warlock-familiar-5r.js?v=b61dfd7d94f0353e"></script>
+<script src="assets/battle-familiar-5r.js?v=bf0e0c09ca5114c6"></script>
 <script src="assets/creature-import-5r.js?v=73127db42536bbb7"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=8f5d1d16ce39df7c"></script>
@@ -2083,8 +2083,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/spell-expansion-dice-2024.js?v=20261223-expansion52"></script>
-<script src="assets/play-action-deck-5r.js?v=aa0e7208ca928ce6"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=3afda59f5dc949ae"></script>
+<script src="assets/play-action-deck-5r.js?v=21c772c9cd966a19"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=7e3e1d6ddd41f3c4"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
@@ -4076,7 +4076,9 @@ function arcanaRecoveryState2024(){
 function arcanaRecoveryRecordedSlot2024(slotKey,maxHP,undo,allowPact=false){
  const slot=playStatusSlots().find(s=>s.key===slotKey&&(allowPact||s.key!=="pact")&&s.level>=1),record=undo?.available(S,maxHP),spent=slot?(S.slotsUsed[slot.key]??0):null;
  // 只承認同角色、仍可撤銷的最新原生扣位紀錄；不是法術效果的證明。
- if(!slot||!S.id||!Number.isSafeInteger(spent)||spent<1||spent>slot.max||record?.signature?.id!==String(S.id)||record.label!=="法術位變更")return false;
+ if(!slot||!S.id||!Number.isSafeInteger(spent)||spent<1||spent>slot.max||record?.signature?.id!==String(S.id))return false;
+ const receipt=record.castReceipt2024;
+ if(!receipt&&record.label!=="法術位變更")return false;
  const before=record.before,after=record.after,oldSlots=before?.slotsUsed,newSlots=after?.slotsUsed;
  if(!oldSlots||!newSlots)return false;
  const keys=new Set([...Object.keys(oldSlots),...Object.keys(newSlots)]);
@@ -4086,8 +4088,26 @@ function arcanaRecoveryRecordedSlot2024(slotKey,maxHP,undo,allowPact=false){
   if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0||b-a!==(k===slot.key?1:0))return false;
  }
  if((newSlots[slot.key]??0)!==spent)return false;
- for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(k!=="slotsUsed"&&JSON.stringify(before[k])!==JSON.stringify(after[k]))return false;
+ const allowed=new Set(["slotsUsed"]);
+ if(receipt){
+  const spell=spells2024ForMode().find(x=>x.identifier===receipt.spellId&&x.lv>=1&&x.lv<=slot.level),kind=window.PlayActionDeck5R?.classify(spell?SPELL_META[spell.n]?.time:"");
+  if(!spell||record.label!=="施放"+spell.n||receipt.slotKey!==slot.key||!["action","bonus","reaction"].includes(kind)||receipt.kind!==kind||typeof receipt.own!=="boolean"||kind!=="reaction"&&!receipt.own||typeof receipt.materialLogged!=="boolean")return false;
+  if(!before.turn||before.turn[kind]===true||receipt.own&&before.turn.spellSlotCast2024===true)return false;
+  const expected={...before.turn,[kind]:true,...(receipt.own?{spellSlotCast2024:true}:{})};
+  if(JSON.stringify(after.turn)!==JSON.stringify(expected))return false;
+  allowed.add("turn");
+  if(receipt.materialLogged){
+   const latest=after.inventory?.materialLog?.at(-1);
+   if(!latest||latest.spellId!==spell.identifier||typeof latest.castId!=="string"||!latest.castId.startsWith("run-cast-")||before.inventory?.materialLog?.some(x=>x.castId===latest.castId))return false;
+   allowed.add("inventory");
+  }
+ }
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(!allowed.has(k)&&JSON.stringify(before[k])!==JSON.stringify(after[k]))return false;
  return true;
+}
+function arcanaRecoveryMatchesSpell2024(spellId,maxHP,undo){
+ const receipt=undo?.available(S,maxHP)?.castReceipt2024;
+ return !receipt||receipt.spellId===spellId;
 }
 function arcanaRecoveryAction2024(action,slotKey,confirmed,maxHP,undo){
  const a=arcanaRecoveryState2024();if(!a)return false;
@@ -4219,7 +4239,7 @@ function enchanterRecordedState2024(maxHP,undo){
  if(r?.max!==1||![0,1].includes(used))return null;
  const slot=playStatusSlots().find(x=>arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo));
  const names=new Set([...(S.prepared||[]),...alwaysPrepared().map(x=>x.n)].map(normalizeSpellName2024));
- const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="E"&&names.has(x.n)):[];
+ const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="E"&&names.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {k,used,slot,spells};
 }
 function enchanterRecordedCommit2024(spellId,confirmed,maxHP,undo,save){
@@ -4590,7 +4610,7 @@ function transBoostState2024(maxHP,undo){
  if(r?.max!==max||!Number.isSafeInteger(used)||used<0||used>max)return null;
  const slot=playStatusSlots().find(x=>x.level<9&&arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo));
  const prepared=new Set([...(S.prepared||[]),...grantedSpells2024().filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
- const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.school==="T"&&x.lv>=1&&x.lv<=slot.level&&prepared.has(x.n)):[];
+ const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.school==="T"&&x.lv>=1&&x.lv<=slot.level&&prepared.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {key,used,max,slot,spells};
 }
 function transBoostCommit2024(spellId,confirmed,maxHP,undo,save){
@@ -4700,7 +4720,7 @@ function spiritsGuardiansState2024(){
  const free=S.play.res[f]??0,cover=S.play.res[c]??0;
  if(!sp||!alwaysPrepared().some(x=>x.n===sp.n&&x.src==="靈魂學院")||rows.find(x=>x.k===f)?.max!==1||rows.find(x=>x.k===c)?.max!==1||![0,1].includes(free)||![0,1].includes(cover))return null;
  const ready=S.play.hp!==0&&S.play.turn.action!==true&&Number(S.play.exhaustion2024??0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k]);
- const slots=playStatusSlots().filter(x=>x.level>=3&&Number.isSafeInteger(S.slotsUsed[x.key]??0)&&(S.slotsUsed[x.key]??0)>=0&&(S.slotsUsed[x.key]??0)<x.max);
+ const slots=playStatusSlots().filter(x=>!S.play.turn.spellSlotCast2024&&x.level>=3&&Number.isSafeInteger(S.slotsUsed[x.key]??0)&&(S.slotsUsed[x.key]??0)>=0&&(S.slotsUsed[x.key]??0)<x.max);
  return {f,c,free,cover,ready,slots,spell:sp.n,concentration:S.play.concentration2024||""};
 }
 function spiritsGuardiansCastCommit2024(slotKey,enhanced,confirmed,replace,maxHP,undo,save){
@@ -4710,7 +4730,7 @@ function spiritsGuardiansCastCommit2024(slotKey,enhanced,confirmed,replace,maxHP
  if((slotKey===""&&a.free!==0)||(slotKey!==""&&!slot))return false;
  const previous=JSON.parse(JSON.stringify(S.play)),priorSlots=JSON.parse(JSON.stringify(S.slotsUsed));
  try{
-  const before=undo.snapshot(S);if(slot)S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]??0)+1;else S.play.res[a.f]=1;
+  const before=undo.snapshot(S);if(slot){S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]??0)+1;S.play.turn.spellSlotCast2024=true;}else S.play.res[a.f]=1;
   if(enhanced)S.play.res[a.c]=1;
   DND5RSessionEffects.start(S.play,a.spell+(enhanced?"（半掩護）":""));S.play.turn.action=true;
   const msg=a.spell+"：施展"+(slot?"（消耗 "+slot.label+" 法術位）":"（免費一次）")+(enhanced?"，含半掩護":"")+"；範圍和目標由 DM 結算";
@@ -6204,7 +6224,7 @@ function spellDisplayZh2024(spOrName){
 }
 function spellNameHTML(spOrName){return String(spellNameText(spOrName)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function clean5eText(v){return String(v||"").replace(/\{@\w+\s+([^}]+)\}/g,(_,x)=>{const p=x.split("|");return p[2]||p[0]}).replace(/\s+/g," ").trim()}
-function spellTime14(a){const x=a?.[0];if(!x)return "—";const u={action:"動作",bonus:"附贈動作",reaction:"反應",round:"輪",minute:"分鐘",hour:"小時"}[x.unit]||x.unit;return `${x.number||1} ${u}${x.condition?`（${clean5eText(x.condition)}）`:""}`.replace(/^1 動作$/,"動作").replace(/^1 附贈動作$/,"附贈動作").replace(/^1 反應/,"反應")}
+function spellTime14(a){if(!a?.length)return "—";const units={action:"動作",bonus:"附贈動作",reaction:"反應",round:"輪",minute:"分鐘",hour:"小時"};return a.map(x=>`${x.number||1} ${units[x.unit]||x.unit}${x.condition?`（${clean5eText(x.condition)}）`:""}`.replace(/^1 動作$/,"動作").replace(/^1 附贈動作$/,"附贈動作").replace(/^1 反應/,"反應")).join("／")}
 function spellRange14(r){if(!r)return "—";const d=r.distance||{},unit={self:"自身",touch:"觸碰",feet:"呎",miles:"哩",sight:"視線",unlimited:"無限",plane:"同位面",special:"特殊"}[d.type]||d.type||"";if(["self","touch","sight","unlimited","plane","special"].includes(d.type))return unit;const dist=`${d.amount??""} ${unit}`.trim(),shape={cone:"錐形",cube:"立方體",line:"直線",radius:"半徑",sphere:"球體",hemisphere:"半球體",cylinder:"圓柱",point:""}[r.type]??r.type;return shape?`自身（${dist}${shape}）`:dist}
 function spellComponents14(c){if(!c)return "—";const out=[];if(c.v)out.push("聲音");if(c.s)out.push("姿勢");if(c.m){const m=typeof c.m==="string"?c.m:c.m.text;out.push(`材料${m?`（${clean5eText(m)}）`:""}`)}return out.join("、")||"—"}
 function spellDuration14(a){const d=a?.[0];if(!d)return "—";if(d.type==="instant")return "即效";if(d.type==="special")return "特殊";if(d.type==="permanent")return `永久${d.ends?.length?`（直到${d.ends.map(x=>({dispel:"解除",trigger:"觸發",discharge:"消耗"}[x]||x)).join("或")}）`:""}`;if(d.type==="timed"){const x=d.duration||{},u={round:"輪",minute:"分鐘",hour:"小時",day:"天",week:"週",year:"年"}[x.type]||x.type;return `${x.upTo?"最長 ":""}${x.amount||1} ${u}`}return clean5eText(d.type)}
@@ -6819,7 +6839,7 @@ function featGrantedSpells(options={}){
  spellGrantFeats().forEach(g=>{
    if(g.houseCompensationKey&&!houseCompensationChoiceReady(S.houseP0?.compensation?.[g.houseCompensationKey],g.houseCompensationKey))return;
    const ch=S.featSpells[g.key]||{};
-   const add=(n,note)=>{const canon=normalizeSpellName2024(n),sp=spellDb().find(x=>x.n===canon);if(sp&&!out.some(o=>o.n===sp.n))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:g.def.label+"("+g.src+")",note:g.ability?[note,"施法屬性："+g.ability].filter(Boolean).join("；"):note})};
+   const add=(n,note)=>{const canon=normalizeSpellName2024(n),sp=spellDb().find(x=>x.n===canon);if(sp&&!out.some(o=>o.n===sp.n))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:g.def.label+"("+g.src+")",...(S.ruleset==="2024"&&sp.lv>0&&["magic-initiate","fey-touched","shadow-touched","telepathic","ritual-caster"].includes(featId5R(g.def.base))?{mode:"prepared"}:{}),note:g.ability?[note,"施法屬性："+g.ability].filter(Boolean).join("；"):note})};
    g.def.fixed.forEach(n=>add(n));
    g.def.picks.forEach(pk=>{
      if(pk.raw)return;
@@ -6829,7 +6849,7 @@ function featGrantedSpells(options={}){
    });
  });
  if(S.ruleset==="2024"){
-   const add=(n,src,note="")=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);if(sp&&!out.some(x=>x.n===sp.n&&(!options.keepDistinctSources||x.src===src)))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src,note})};
+   const add=(n,src,note="")=>{const canon=normalizeSpellName2024(n),sp=SPELLS.find(x=>x.n===canon);if(sp&&!out.some(x=>x.n===sp.n&&(!options.keepDistinctSources||x.src===src)))out.push({n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src,note,...(sp.lv>0&&note.includes("也可用法術位")?{mode:"prepared"}:{})})};
    const ab=k=>ABN[k]||"";
    if(S.sp?.n==="阿斯莫")add("光亮術","阿斯莫 · 光輝掌者","施法屬性：魅力");
    if(S.sp?.n==="精靈"&&S.spChoices.eLine){
@@ -11550,7 +11570,15 @@ function playStatusFeatResources(){
    if(archaeo&&(!archaeomancerActive5R()||!archaeomancerSpell5R()))continue;
    if(disguise&&(!masterDisguiseActive5R()||!masterDisguiseSpell5R()))continue;
    if(hat&&(!houseP0Enabled()||S.level<4||!allSkills().has("巧手")||!expansionOwnedFeats().some(x=>x.feat.id===id)))continue;
-   out.push({k,label:feat.shown+"： "+display,max,rest,rule:feat.full,source:feat.source,...(cult?{fixedMax:true,triggerOnly:true,cultInspiration:true}:{}),...(frhofTrigger?{fixedMax:true,triggerOnly:true,frhofTrigger,frhofMod:frhofChoice.modifier}:{}),...(hat?{fixedMax:true,triggerOnly:true,hatTrick:true}:{}),...(disguise?{fixedMax:true,triggerOnly:true,masterDisguise:true,freeSpellName:masterDisguiseSpell5R().n}:{}),...(archaeo?{fixedMax:true,triggerOnly:true,archaeomancer:true,freeSpellName:archaeomancerSpell5R().n}:{}),...(warlike?{fixedMax:true,triggerOnly:true}:{}),
+   // Core 2024 feat free casts are mapped only through the character's actual
+   // legal feat-granted spell choice, never from a translated counter label.
+   const spellGrant=S.ruleset==="2024"?spellGrantFeats().find(g=>g.key===feat.spellKey):null;
+   let freeCastSpell="";
+   if(spellGrant&&["magic-initiate","fey-touched","shadow-touched","telepathic"].includes(id)){
+    if(selectedSpell){const pick=spellGrant.def.picks.find(x=>x.k==="s1"),opts=typeof pick?.opts==="function"?pick.opts(S.featSpells?.[feat.spellKey]||{}):pick?.opts;if(opts?.includes(spell))freeCastSpell=normalizeSpellName2024(spell);}
+    else {const expected={misty:"迷蹤步",invisibility:"隱形術",thoughts:"偵測思想"}[part];if(expected&&spellGrant.def.fixed.includes(expected))freeCastSpell=normalizeSpellName2024(expected);}
+   }
+   out.push({k,label:feat.shown+"： "+display,max,rest,rule:feat.full,source:feat.source,...(freeCastSpell?{freeCastSpell,freeCastNoComponents:id==="telepathic"}:{}),...(cult?{fixedMax:true,triggerOnly:true,cultInspiration:true}:{}),...(frhofTrigger?{fixedMax:true,triggerOnly:true,frhofTrigger,frhofMod:frhofChoice.modifier}:{}),...(hat?{fixedMax:true,triggerOnly:true,hatTrick:true}:{}),...(disguise?{fixedMax:true,triggerOnly:true,masterDisguise:true,freeSpellName:masterDisguiseSpell5R().n}:{}),...(archaeo?{fixedMax:true,triggerOnly:true,archaeomancer:true,freeSpellName:archaeomancerSpell5R().n}:{}),...(warlike?{fixedMax:true,triggerOnly:true}:{}),
     effect:warlike?"在「生物／夥伴／坐騎」區完成戰鬥魔寵施法，免費額度與實際魔法動作、材料及魔寵一次記錄。":cult?"確認你已使生物陷入恐慌，且目前沒有英雄激勵；取得英雄激勵並記錄一次，不另消耗動作。":frhofTrigger==="fairy"?"確認攻擊命中，目標進行感知豁免 DC "+(8+pb()+frhofChoice.modifier)+"；失敗時豁免劣勢至你下回合結束，由 DM 結算。":frhofTrigger==="purple"?"確認 30 呎內可見的非自己盟友，以附贈動作擲 "+"2d6"+fmt(frhofChoice.modifier)+" 點臨時生命；由 DM 套用至該盟友。":hat?"確認空手與容器空間，以附贈動作取得一件普通冒險用品並扣除標價。":disguise?"本專長以魔法動作對自己施展迴避偵測，持續1小時，不耗法術位；消耗25金幣以上鑽石粉末，與一次專長使用同時登記。":archaeo?"以智力施展鑑定術，確認完成1分鐘施法；每長休免費一次，亦可使用自身法術位。100金幣以上珍珠須持有且不消耗。":"每次使用請手動扣除；觸發條件、限制及效果請點擊完整規則小卡。",
     recovery:id==="boon-of-fate"?recovery+"擲先攻時也可手動恢復。":recovery});
   }
@@ -11735,7 +11763,7 @@ function expansionNecroHdState2024(maxHP,undo){
  if(!frhofNativeFeatChoice2024("au-2026/necromancy-adept"))return null;
  const pool=expansionHdPool2024(),slot=playStatusSlots().find(x=>arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo,true));
  const names=new Set([...(S.prepared||[]),...grantedSpells2024().filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
- const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="N"&&names.has(x.n)):[];
+ const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="N"&&names.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {...pool,slot,spells};
 }
 function expansionNecroHdCommit2024(spellId,count,confirmed,maxHP,undo,save){
@@ -12809,7 +12837,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    else if(action==="turn-bonus")turn.bonus=!turn.bonus;
    else if(action==="turn-reaction")turn.reaction=!turn.reaction;
    else if(action==="turn-move"){if(![-5,5].includes(d))return;turn.move=Math.max(0,Math.min(9999,turn.move+d));}
-   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
+   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;delete turn.spellSlotCast2024;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
   else if(action==="slot"){
    const slot=playStatusSlots().find(x=>x.key===b.dataset.psKey);if(!slot)return;
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));

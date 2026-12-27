@@ -56,7 +56,7 @@ function costs(s){
  for(const profile of profiles(s)){
    if(profile.id==="feat"&&free&&(s.play?.res?.[free.k]??0)===0)out.push({id:"feat|free",profile,level:2,freeKey:free.k,label:"戰爭魔寵：免費二環（長休恢復）"});
    for(const slot of playStatusSlots()){
-    if(slot.level<2||slot.level>profile.max)continue;
+    if(s.play?.turn?.spellSlotCast2024||slot.level<2||slot.level>profile.max)continue;
     const used=s.slotsUsed[slot.key]??0;
     if(Number.isSafeInteger(used)&&used>=0&&used<slot.max)out.push({id:profile.id+"|"+slot.key,profile,level:slot.level,slotKey:slot.key,label:profile.label+" · "+slot.label+"（剩餘 "+(slot.max-used)+"）"});
    }
@@ -80,7 +80,7 @@ function commit(s,{costId,form,spirit,confirmed}={},save){
  return atomic(s,"戰鬥魔寵：施法",()=>{
    const result=api.cast(s,row,{castId:"battle-familiar-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2),confirmed:true});
    if(!result.ok||result.deducted||result.duplicate)return false;
-   if(cost.freeKey)s.play.res[cost.freeKey]=1;else s.slotsUsed[cost.slotKey]=(s.slotsUsed[cost.slotKey]??0)+1;
+   if(cost.freeKey)s.play.res[cost.freeKey]=1;else {s.slotsUsed[cost.slotKey]=(s.slotsUsed[cost.slotKey]??0)+1;s.play.turn.spellSlotCast2024=true;}
    // Preserve normal creature identity and current HP; temporary projection only.
    const battle={form,level:cost.level,attack:cost.profile.attack,rounds:600};battle.hp=stats(battle).hp;
    s.familiar=s.familiar?.creatureId?{...s.familiar,battle}:{creatureId:null,spirit,notes:"",status:"present",battle};
@@ -112,7 +112,7 @@ function playHTML(s){
  const choices=costs(s),row=spell(s),ready=row&&window.SpellMaterial5R.check(s,row).ok;
  const independent=!s.familiar?.creatureId;
  const note=independent?"召喚一隻魔寵。":"現有魔寵保留原生命值與身分，僅獲臨時生命值及戰鬥形態。";
- return '<div class="psc-card" data-bf-native><h4>戰鬥魔寵（AU候選）</h4>'+(s.play?.turn?'':'<p>請先開啟跑團狀態，初始化動作與法術位紀錄。</p>')+'<p>'+note+' 1 動作、10 呎、1 小時、不需專注。25GP以上鑽石必須持有、不消耗。</p><p>'+(ready?"材料齊備":"缺少符合價值的鑽石")+'</p><label>施法來源及環階 <select data-bf-cost>'+choices.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.label)+'</option>').join("")+'</select></label><label>形態 <select data-bf-form>'+Object.entries(FORM).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>'+(independent?'<label>靈體 <select data-bf-spirit>'+Object.entries(TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>':'')+'<label><input type="checkbox" data-bf-confirm>確認合法施法、空間、聲語、姿勢及材料</label><button type="button" class="wf-remove" data-bf-start '+(!ready||!choices.length||blocked(s)?"disabled":"")+'>施展戰鬥魔寵</button></div>';
+ return '<div class="psc-card" data-bf-native><h4>戰鬥魔寵（AU候選）</h4>'+(s.play?.turn?'':'<p>請先開啟跑團狀態，初始化動作與法術位紀錄。</p>')+'<p>'+note+' 1 動作、10 呎、1 小時、不需專注。25GP以上鑽石必須持有、不消耗。</p><p>'+(ready?"材料齊備":"缺少符合價值的鑽石")+'</p><label>施法來源及環階 <select data-bf-cost>'+choices.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.label)+'</option>').join("")+'</select></label><label>形態 <select data-bf-form>'+Object.entries(FORM).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>'+(independent?'<label>靈體 <select data-bf-spirit>'+Object.entries(TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>':'')+'<label><input type="checkbox" data-bf-confirm>確認合法施法、空間、聲語、姿勢及材料；若耗法術位，確認目前回合尚未耗用其他法術位</label><button type="button" class="wf-remove" data-bf-start '+(!ready||!choices.length||blocked(s)?"disabled":"")+'>施展戰鬥魔寵</button></div>';
 }
 base.render=s=>{
  if(!valid(s))return baseRender(s);

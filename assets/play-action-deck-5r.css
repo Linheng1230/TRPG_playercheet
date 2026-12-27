@@ -42,3 +42,9 @@
 .ps-ad-usage button:focus-visible{outline:2px solid #7d6438;outline-offset:2px}
 .ps-ad-empty{font-size:14px;line-height:1.6;margin:0 0 8px;color:#57412f;opacity:1}
 @media(max-width:480px){.ps-ad-card > summary{padding:9px 10px}.ps-ad-preview .ss-entry{padding:3px 0}.ps-ad-full{padding:12px 10px}.ps-ad-explain{font-size:15px}}
+
+/* Native cast controls remain readable at 320/390px and within the card. */
+[data-ps-cast-controls] label{display:flex;align-items:center;gap:8px;flex-basis:100%;min-width:0;flex-wrap:wrap;color:#392817;font-size:14px;line-height:1.6}
+[data-ps-cast-controls] select{max-width:100%;min-width:0;min-height:42px}
+[data-ps-cast-controls] input[type=checkbox]{flex:none}
+[data-ps-cast-controls] button:disabled{opacity:.65;cursor:not-allowed}
