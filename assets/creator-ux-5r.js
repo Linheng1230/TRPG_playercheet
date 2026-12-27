@@ -42,7 +42,8 @@ function previewHTML(kind,item,card){
  }
  if(kind==="bg"){
   const old=BG14_DETAILS[item.n];
-  return row("背景",'<b>'+escapeText(bilingualProperTitle5R("backgrounds",item.n))+'</b>')+
+  const guide=S.ruleset==="2024"&&typeof backgroundGuideDetailHTML2024==="function"?backgroundGuideDetailHTML2024(item):"";
+  return row("背景",'<b>'+escapeText(bilingualProperTitle5R("backgrounds",item.n))+'</b>')+guide+
    (S.ruleset==="2014"?textRow("背景特性",item.feature)+textRow("工具／語言",item.tool)+textRow("初始裝備",old?.gear||"")+
     (old?.choices||[]).map(c=>textRow(c.l,c.o.join("、"))).join(""):
     textRow("屬性提升方向",item.ab.map(k=>ABN[k]).join("、"))+row("起源專長",'<b>'+escapeText(bilingualProperTitle5R("feats",item.feat))+'</b><div>'+featureInlineHTML(featDesc(item.feat))+'</div>')+
@@ -66,7 +67,7 @@ function previewHTML(kind,item,card){
     (options?options.map(o=>'<div><b>'+escapeText(o.n)+'</b> '+featureInlineHTML(o.d||"")+'</div>').join(""):Array.isArray(c.opts||c.pool)?'<div>'+escapeText((c.opts||c.pool).join("、"))+'</div>':"")+'</div>';
   }).join("");
   return row("物種",'<b>'+escapeText(bilingualProperTitle5R("species",item.n))+'</b>')+
-   (intro?'<p>'+escapeText(intro)+'</p>':"")+textRow("體型",item.size)+textRow("速度",item.speed+" 呎")+
+   (typeof speciesGuideHTML2024==="function"?speciesGuideHTML2024(item):"")+(typeof speciesLoreHTML5R==="function"?speciesLoreHTML5R(item,intro):(intro?'<p>'+escapeText(intro)+'</p>':""))+textRow("體型",item.size)+textRow("速度",item.speed+" 呎")+
    (old?textRow("種族屬性",Object.entries(item.ab||{}).map(([k,v])=>ABN[k]+" +"+v).join("、")||"依亞種／選項"):"")+
    '<ul class="trait-list">'+traits+'</ul>'+choices;
  }
@@ -158,6 +159,7 @@ function addFeatComparisons(){
     const f=data.find(x=>x.n===name);if(!f)continue;
     const section=document.createElement("section");section.className=formal?"creator-comparison-locked":"creator-comparison-alternative detail-box";
     section.innerHTML='<div class="creator-comparison-heading">'+(formal?"正式選擇｜已鎖定":"唯讀預覽")+'</div><b>'+escapeText(canonicalFeatName5R(f))+'</b>'+
+     (typeof featGuideHTML5R==="function"?featGuideHTML5R(name,f,{category:sel.id==="boonInput"?"boon":FSTYLES.includes(f)?"style":"general",level:Number(sel.closest("[data-asilv]")?.dataset.asilv)}):"")+
      (f.p?textRow("先決條件",f.p):"")+featureInlineHTML(featDesc(name)||f.d||"");
     panel.append(section);
    }
@@ -187,7 +189,8 @@ function place(kind){
  const o=resolve(kind);if(!o)return;
  const {grid,preview,bar}=o;
  const chosen=grid.querySelector(".pick-card.selected");
- const inline=media.matches&&chosen&&!preview.hidden;
+ const correctSubclass=kind!=="subclass"||preview.dataset.subclassViewIndex===chosen?.dataset.sub;
+ const inline=media.matches&&chosen&&!preview.hidden&&correctSubclass;
  if(inline){
   if(bar)chosen.after(preview,bar);
   else chosen.after(preview);

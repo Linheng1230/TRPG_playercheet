@@ -3,6 +3,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const http=require("node:http");
+const {restoreLegacyDraft}=require("./support/legacy-2014-fixture.cjs");
 
 async function gotoOriginViaMenu(page){
  const toggle=page.locator("#stepNav .nav-ux-steps-toggle");
@@ -79,6 +80,7 @@ async function browserTest(){
       page.on("pageerror",e=>failures.push(String(e)));
       await page.goto(URL,{waitUntil:"domcontentloaded"});
       await page.waitForLoadState("networkidle",{timeout:25000}).catch(()=>{});
+      if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
       const close=page.locator("#closeRuleset");
       if(await close.isVisible()) await close.click();
       await page.locator("#btnRuleset").click();
@@ -131,9 +133,9 @@ async function browserTest(){
     const legacy=await browser.newPage({viewport:{width:390,height:900}});
     legacy.on("pageerror",e=>failures.push(String(e)));
     await legacy.goto(URL,{waitUntil:"networkidle"});
+    if(await legacy.locator("#firstVisitModal.open").count())await legacy.locator("#firstVisitExpert").click();
     if(await legacy.locator("#closeRuleset").isVisible())await legacy.locator("#closeRuleset").click();
-    await legacy.locator("#btnRuleset").click();
-    await legacy.locator('.ruleset-card[data-ruleset="2014"]').click();
+    await restoreLegacyDraft(legacy);
     await gotoOriginViaMenu(legacy);
     await legacy.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();
     assert.equal(await legacy.locator(".species-pending-lore").count(),0,"2014 must not show 2024 preview");

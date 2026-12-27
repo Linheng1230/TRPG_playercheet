@@ -209,6 +209,10 @@ const GROUPS = {
     "qa-frhof-background-native-browser.cjs", // FRHoF：背景已授予技能不得重複選取
     "qa-rthw-phantom-voice-native.cjs", // RHW：原生免費施法、短長休及存讀
     "qa-au-background-native-browser.cjs", // AU 10 背景原生創角/A-B/存讀
+    "qa-background-recommendation-browser.cjs", // 46 背景、職業推薦與多維篩選、原生選擇及完整介紹
+    "qa-subclass-compare-guide-browser.cjs", // 70 子職業玩法、逐級比較、原生預覽與鎖定不改角色
+    "qa-species-preview-guide-browser.cjs", // 10 物種的玩法概要、文化展開與原生唯讀比較
+    "qa-feat-preview-guide-browser.cjs", // 起源、通用、史詩恩賜的用途與正確先決條件、唯讀比較
     "qa-rhw-background-native-browser.cjs", // RHW 2 普通起源與戰役限定參考
     "qa-rthw-hollow-revive-native.cjs", // RHW 0HP復起/資源交易
     "qa-frhof-target-feats-native.cjs", // FRHoF 命中/盟友附贈動作
@@ -245,6 +249,7 @@ const GROUPS = {
     "qa-au-conjurer-focus-native.cjs", // AU 專注咒法：確認法術、傷害豁免、存讀與結束條件
     "qa-au-arcana-modify-native.cjs", // AU 魔力改造：引導神力、臨時生命值與首個豁免減值
     "qa-au-conjurer-teleport-native.cjs", // AU 善意傳送：附贈動作、原次數、合法目的地及存讀
+    "qa-au-enchanter-reflection-native.cjs", // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
     "qa-import-late-bootstrap-browser.cjs", // 慢速載入首次導覽：實際匯入角色後不攔截角色卡
     "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
     "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複

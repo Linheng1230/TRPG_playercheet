@@ -53,7 +53,8 @@ const url=process.env.QA_URL||"http://127.0.0.1:19761/index.html";
  if(edition==="2014")await p.evaluate(()=>{S.bgConfirmed=true;renderOrigin()});else await p.locator(".confirm-bg .btn-next").click();
  const bgAlt=bg.filter({hasText:"士兵"}).first();
  assert(await bgAlt.isEnabled());
- await compare("bg",'#bgGrid .pick-card.creator-preview-only:has-text("士兵")',"士兵");
+ const bgCompare=await compare("bg",'#bgGrid .pick-card.creator-preview-only:has-text("士兵")',"士兵");
+ if(edition==="2024"){assert.match(await bgCompare.locator(".creator-comparison-locked").innerText(),/角色前史.*角色扮演靈感/s);assert.match(await bgCompare.locator(".creator-comparison-alternative").innerText(),/角色前史.*角色扮演靈感/s);}
  const sp=p.locator("#spGrid .pick-card");await sp.filter({hasText:"矮人"}).first().click();
  await p.evaluate(()=>{S.spConfirmed=true;renderOrigin()});
  await compare("sp",'#spGrid .pick-card.creator-preview-only:has-text("半身人")',"半身人");
