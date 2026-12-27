@@ -17,6 +17,7 @@
     }
     if(includeInventory)out.inventory=clone(state.gear||{});
     if(state.ruleset==="2024"&&state.spChoices?.wowOriginId==="elf:wowsptBloodElf00"&&typeof state.spChoices.wowBloodCantrip==="string")out.wowBloodCantrip=state.spChoices.wowBloodCantrip;
+    const stone=state.classChoices2024?.["法師"]?.auStoneHolder;if(state.ruleset==="2024"&&state.cls?.n==="法師"&&["自身","他人","未持有"].includes(stone))out.auStoneHolder=stone;
     const deity=state.classChoices2024?.["遊蕩者"]?.scionDeity;if(["班恩","巴爾","米爾寇"].includes(deity))out.scionDeity=deity;
     return out;
   }
@@ -68,6 +69,7 @@
     const old=clone(r.before), label=r.label;
     // 同一份 S.play 保持物件身分；不變動角色筆記、能力選項、裝備與其他資料。
     [...fields,...effectFields].forEach(k => { if(own(old,k))state.play[k]=old[k]; });
+    if(own(old,"auStoneHolder")&&state.classChoices2024?.["法師"])state.classChoices2024["法師"].auStoneHolder=old.auStoneHolder;
     if(own(old,"scionDeity")&&state.classChoices2024?.["遊蕩者"])state.classChoices2024["遊蕩者"].scionDeity=old.scionDeity;
     state.slotsUsed=old.slotsUsed;
     if(own(old,"familiar"))state.familiar=old.familiar;

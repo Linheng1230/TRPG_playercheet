@@ -257,6 +257,7 @@ const GROUPS = {
     "qa-au-necro-thralls-guide.cjs", // dynamic Undead Thralls DM settlement, no creature mutation
     "qa-au-necro-harvest-native.cjs", // fresh damage crossing bloodied, native reaction and heal, DM target // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
     "qa-au-necro-burst-native.cjs", // Death Burst external DM event, native damage roll and conditional reaction/slot
+    "qa-au-trans-master-native.cjs", // Master Transmuter stone holder, magic action and conditional slot
     "qa-import-late-bootstrap-browser.cjs", // 慢速載入首次導覽：實際匯入角色後不攔截角色卡
     "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
     "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複
