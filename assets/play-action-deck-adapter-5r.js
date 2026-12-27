@@ -1,7 +1,78 @@
 /* Source bridge: invokes existing character State and canonical spell metadata; no persistence of its own. */
+function playStatusQuickenedKnown5R(){
+ return S.ruleset==="2024"&&S.classConfirmed===true&&!houseP0DlcBlocked(S)&&S.cls?.n==="術士"&&validMetamagicSet2024().has("加速法術");
+}
 function playStatusOrdinaryFreeCasts5R(){
  const species=playStatusSpeciesSpellGrants();
- return S.ruleset==="2024"?species.concat(playStatusFeatResources().filter(r=>r.freeCastSpell).map(r=>({...r,name:r.freeCastSpell}))):species;
+ if(S.ruleset!=="2024")return species;
+ const feats=playStatusFeatResources().filter(r=>r.freeCastSpell).map(r=>({...r,name:r.freeCastSpell}));
+ const classes=[];
+ if(S.classConfirmed===true&&!houseP0DlcBlocked(S)){
+  const resources=classResources();
+  const add=(k,english,note="",meta={})=>{
+   const resource=resources.find(r=>r.k===k),spell=SPELLS.find(r=>r.eng===english);
+   if(resource&&spell)classes.push({...resource,name:spell.n,label:resource.label+note,...meta});
+  };
+  const grants=classFeatureGrantedSpells2024();
+  const selected=(source,name)=>grants.find(g=>g.n===name&&String(g.src).split("／").some(x=>x===source));
+  const link=(id,g,note="")=>{if(g){const sp=SPELLS.find(x=>x.n===g.n);if(sp)add(frKey(S.cls.n,"",id),sp.eng,note);}};
+  if(S.cls?.n==="邪術師"){
+   for(const lv of [6,7,8,9])link("mystic-arcanum-"+lv,grants.find(g=>g.src.split("／").includes("玄奧秘法 · "+lv+"環")));
+   const inv=validInvocationsSet2024();
+   const invocations=[
+    ["暗影護甲","armor-of-shadows","Mage Armor","僅自身"],
+    ["邪魔活力","fiendish-vigor","False Life","僅自身，固定12臨時生命值"],
+    ["迷霧幻景","misty-visions","Silent Image","原環階"],
+    ["千面面具","mask-of-many-faces","Disguise Self","原環階"],
+    ["異界跳躍","otherworldly-leap","Jump","僅自身"],
+    ["升騰之步","ascendant-step","Levitate","僅自身"],
+    ["萬形大師","master-of-myriad-forms","Alter Self","原環階"],
+    ["陰影同遊","one-with-shadows","Invisibility","僅在昏暗光線或黑暗中對自身施放"],
+    ["冢中低語","whispers-of-the-grave","Speak with Dead","原環階"],
+    ["遠域視界","visions-of-distant-realms","Arcane Eye","原環階"]
+   ];
+   for(const [name,id,eng,note] of invocations)if(inv.has(name)){
+    const sp=SPELLS.find(x=>x.eng===eng);
+    if(sp)classes.push({k:"invocation-"+id,name:sp.n,label:name+"（不限次；"+note+"）",invocation:name,atWill:true,...(id==="fiendish-vigor"?{fixedTempHP:12}:{})});
+   }
+   if(inv.has("深海饋贈")){
+    const sp=SPELLS.find(x=>x.eng==="Water Breathing"),r=resources.find(x=>x.k==="invocation-gift-of-depths");
+    if(sp&&r)classes.push({...r,name:sp.n,invocation:"深海饋贈"});
+   }
+   if(inv.has("鎖鏈之契")){
+    const sp=SPELLS.find(x=>x.eng==="Find Familiar");
+    if(sp)classes.push({k:"pact-chain-familiar",name:sp.n,label:"鎖鏈之契（不限次；仍須材料）",atWill:true,route:"chain"});
+   }
+  }
+  if(S.cls?.n==="法師"){
+   const st=classChoiceStore2024("法師");
+   for(const [i,name] of (st.signatureSpells||[]).entries())if(i<2)link("signature-spell-"+(i+1),selected("招牌法術",normalizeSpellName2024(name)),"（原三環）");
+   for(const [lv,name] of [[1,st.spellMastery1],[2,st.spellMastery2]]){
+    const g=selected("法術精通",normalizeSpellName2024(name));
+    if(g&&g.lv===lv)classes.push({k:"spell-mastery-"+lv,name:g.n,label:"法術精通（原環階，不限次）",atWill:true});
+   }
+  }
+  if(S.cls?.n==="聖武士"){
+   const smite=SPELLS.find(x=>x.eng==="Divine Smite"),steed=SPELLS.find(x=>x.eng==="Find Steed");
+   link("smite-free",selected("聖武斬",smite?.n),"（須先符合命中觸發）");
+   link("steed-free",selected("信實坐騎",steed?.n));
+  }
+  if(S.subConfirmed===true){
+   const sub=activeCoreSubclass2024(S.cls?.n)?.n;
+   const addSub=(id,eng,note,meta={})=>add(frKey(S.cls.n,sub,id),eng,note,{subclassSource:sub,...meta});
+   if(frSubclass("遊俠","精類浪遊者",11))addSub("fey-reinforcements","Summon Fey","（無需材料；可選不專注、持續1分鐘）",{materialWaiver:true});
+   if(frSubclass("遊俠","精類浪遊者",15))addSub("misty-wanderer","Misty Step","（可帶一名5呎內可見自願生物）");
+   if(frSubclass("邪術師","至高妖精宗主",3))addSub("steps-of-the-fey","Misty Step","（選擇解鎖的妖精步伐效果）");
+   if(frSubclass("法師","幻術師",6)){
+    addSub("illusory-creature-beast","Summon Beast","（幻術版本；召喚生物半數HP）");
+    addSub("illusory-creature-fey","Summon Fey","（幻術版本；召喚生物半數HP）");
+   }
+   if(frSubclass("術士","龍族血脈",18))addSub("dragon-companion-free","Summon Dragon","（無需材料；可選不專注、持續1分鐘）",{materialWaiver:true});
+  }
+  if(S.cls?.n==="遊俠")add("hm","Hunter's Mark");
+  if(S.cls?.n==="德魯伊"&&S.subConfirmed===true&&activeCoreSubclass2024("德魯伊")?.n==="星辰結社")add("stars-guiding-bolt","Guiding Bolt","（須持握星圖）");
+ }
+ return species.concat(feats,classes);
 }
 function playStatusSpellRows5R(affectedD20=x=>x){
  const api=window.PlayActionDeck5R;
@@ -13,7 +84,7 @@ function playStatusSpellRows5R(affectedD20=x=>x){
  const profiles=playStatusSpellcasting();
  const profileFor=name=>profiles.find(p=>p.name===name);
  const speciesGrants=playStatusOrdinaryFreeCasts5R();
- const freeSpeciesNames=new Set(speciesGrants.map(x=>x.name));
+ const freeSpeciesNames=new Set(speciesGrants.filter(x=>!x.atWill).map(x=>x.name));
  const hasUsableSlot=lv=>lv>0&&slots.some(x=>x.key==="pact"
   ?(Number(String(x.label).match(/\d+/)?.[0])||0)>=lv
   :Number(String(x.key).slice(1))>=lv);
@@ -29,6 +100,7 @@ function playStatusSpellRows5R(affectedD20=x=>x){
   // A granted spell is not automatically eligible to consume ordinary spell slots.
   const slotEntitled=["已準備","已準備／已知","恆定準備"].includes(sourceText)
    ||raw?.mode==="prepared"||/也可用法術位/.test(String(raw?.note||""));
+  if(edition==="2024"&&!slotEntitled&&raw?.mode==="feature-cast"&&/僅儀式施放/.test(String(raw?.note||"")))ritualOnly=true;
   const slotAvailable=!ritualOnly&&slotEntitled&&hasUsableSlot(Number(sp.lv)||0);
   const ritualEligible=edition==="2024"&&sp.rit&&(ritualOnly||sourceText==="已準備"||sourceText==="恆定準備"||raw?.mode==="prepared");
   const sourceOnlyIdentify=sp.identifier==="identify"&&!slotEntitled&&sourceText.includes("考古秘法師");
@@ -71,7 +143,11 @@ function playStatusSpellRows5R(affectedD20=x=>x){
   [...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
    (S.styleCantrips2024||[]).forEach(n=>add(n,"戲法"));
   [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
-  grantedSpells2024().forEach(x=>add(x,x.src||"特性授予",String(x.src||"").includes("恐怖信誓")?profileFor("恐怖信誓"):null));
+  grantedSpells2024().forEach(x=>{
+   const source=String(x.src||"");
+   const coreProfile=source.split("／").some(t=>t.startsWith("玄奧秘法 · ")||t==="招牌法術"||t==="法術精通")?profileFor(S.cls?.n):null;
+   add(x,x.src||"特性授予",source.includes("恐怖信誓")?profileFor("恐怖信誓"):coreProfile);
+  });
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
   if(edition==="2024"&&S.cls?.n==="法師"&&!houseP0Enabled()&&!houseP0DlcBlocked(S)){
    for(const name of wizardBookNames2024()){
@@ -80,9 +156,40 @@ function playStatusSpellRows5R(affectedD20=x=>x){
    }
   }
  }
+ // Invocation casting rights are explicit; parsing a rule summary must not
+ // be the sole source for granting an ordinary spell card.
+ for(const grant of speciesGrants.filter(g=>g.invocation)){
+  const sp=byName.get(grant.name);
+  if(sp)add(sp,"魔能祈喚 · "+grant.invocation,profileFor(S.cls?.n));
+ }
+ for(const grant of speciesGrants.filter(g=>g.subclassSource)){
+  const sp=byName.get(grant.name);
+  if(sp)add({...sp,mode:"prepared"},grant.subclassSource+" · "+grant.label,profileFor(S.cls?.n));
+ }
+ // Pact of the Chain has its own Magic-action source instead of changing
+ // the ordinary spell's printed one-hour casting time for every character.
+ const chainGrant=speciesGrants.find(g=>g.route==="chain");
+ if(chainGrant){
+  const sp=byName.get(chainGrant.name);
+  if(sp){
+   const id=edition+":"+(sp.identifier||sp.eng||sp.n);
+   if(!byId.has(id))add(sp,"魔能祈喚 · 鎖鏈之契",profileFor(S.cls?.n));
+   const ordinary=byId.get(id);
+   if(ordinary){
+    const alternate={...ordinary,id:id+":chain",src:"魔能祈喚 · 鎖鏈之契",time:"魔法動作",castModeLabel:"鎖鏈之契：魔法動作；不耗法術位，仍須原法術材料。完成後請至魔寵面板更新形態。",sourceRoute:"chain",ritualOnly:false,ritualEligible:false,rit:false,slotAvailable:false,freeResource:false,rollProfiles:new Map(profileFor(S.cls?.n)?[[S.cls.n,profileFor(S.cls.n)]]:[]),
+      fullHtml:spellSheetEntry({n:sp.n,lv:sp.lv,d:sp.d,tag:"魔能祈喚 · 鎖鏈之契",con:sp.con,rit:false},{conditionCards:false,castingTimeOverride:"魔法動作（鎖鏈之契）",hideRitualFlag:true})};
+    if(!ordinary.slotAvailable&&!ordinary.ritualEligible)picked.splice(picked.indexOf(ordinary),1);
+    picked.push(alternate);
+   }
+  }
+ }
  for(const r of picked){
   // A slot filter is a resource hint, not an assertion that casting is legal.
   r.slotReady=r.slotAvailable&&slots.some(x=>x.level>=Number(r.lv)&&x.max>(S.slotsUsed[x.key]||0));
+  if(speciesGrants.some(g=>g.name===r.n&&g.materialWaiver)){
+   r.materialWaiver=true;r.materialHtml="";r.castModeLabel="此子職業施放本法術免材料；仍須確認言語、姿勢及效果。";
+  }
+
   if(r.ritualOnly)continue;
   const ps=[...r.rollProfiles.values()],profile=ps.length===1?{...ps[0],attack:affectedD20(ps[0].attack)}:null;
   const ranks=r.slotAvailable?slots.filter(x=>x.max>(S.slotsUsed[x.key]||0)).map(x=>x.level):[];
@@ -97,13 +204,35 @@ function playStatusSpellRows5R(affectedD20=x=>x){
    r.castChoices=[];
    if(Number(r.lv)===0)r.castChoices.push({id:"cantrip",label:"戲法（不耗法術位）"});
    if(r.slotAvailable)for(const slot of slots.filter(x=>x.level>=Number(r.lv)&&x.max>(S.slotsUsed[x.key]||0)))r.castChoices.push({id:"slot:"+slot.key,label:slot.label+"（剩餘 "+(slot.max-(S.slotsUsed[slot.key]||0))+"）"});
-   for(const grant of speciesGrants.filter(x=>x.name===r.n)){
+   for(const grant of speciesGrants.filter(x=>x.name===r.n&&(x.route||"")===(r.sourceRoute||""))){
+    if(grant.atWill){r.castChoices.push({id:"free:"+grant.k,label:grant.label});continue;}
     const cap=grant.fixedMax?grant.max:(S.play?.resMax?.[grant.k]??grant.max),used=S.play?.res?.[grant.k]??0;
     if(Number.isSafeInteger(cap)&&Number.isSafeInteger(used)&&cap>used&&used>=0)r.castChoices.push({id:"free:"+grant.k,label:grant.label+"（剩餘 "+(cap-used)+"）"});
    }
    r.castUsed=S.play?.turn?.[kind]===true;
   }
 
+ }
+ if(S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&frSubclass("邪術師","至高妖精宗主",6)){
+  const base=picked.find(r=>r.rollSpell.identifier==="misty-step"&&!r.ritualOnly);
+  if(base?.castChoices?.length){
+   picked.push({...base,id:base.id+":misty-escape",time:"反應（受到傷害後）",castModeLabel:"迷霧遁走：受到傷害後以反應施放；與一般迷蹤步共用合法施法來源。",ritualEligible:false,castUsed:S.play?.turn?.reaction===true,
+    fullHtml:spellSheetEntry({n:base.n,lv:base.lv,tag:"至高妖精宗主 · 迷霧遁走",con:base.con,rit:false},{conditionCards:false,castingTimeOverride:"反應（受到傷害後）",hideRitualFlag:true})});
+  }
+ }
+ if(playStatusQuickenedKnown5R()){
+  const turn=S.play?.turn||{},pool=classResources().find(x=>x.k==="sp"),cap=pool&&(S.play?.resMax?.sp??pool.max),used=S.play?.res?.sp??0;
+  const pointReady=Number.isSafeInteger(cap)&&Number.isSafeInteger(used)&&used>=0&&cap-used>=2;
+  const capstone=S.level>=20;
+  for(const r of [...picked]){
+   if(Number(r.lv)>0&&turn.quickenedSpell2024&&api.classify(r.time)!=="reaction")r.castUsed=true;
+   if(api.classify(r.time)!=="action"||r.specialCastDestination||!r.castChoices?.length||r.sourceRoute)continue;
+   const alternate={...r,id:r.id+":quickened",time:"附贈動作",quickened:true,quickenedFreeEligible:capstone,src:r.src+"／加速法術",ritualEligible:false,ritualOnly:false,rit:false,
+    castModeLabel:"加速法術：通常消耗2魔源點。這個回合之前及之後均不得另外施放1環以上法術（含免費施法）。",
+    fullHtml:spellSheetEntry({n:r.n,lv:r.lv,tag:r.src+"／加速法術",con:r.con,rit:false},{conditionCards:false,castingTimeOverride:"附贈動作（加速法術）",hideRitualFlag:true}),
+    castUsed:!!(turn.bonus||turn.leveledSpellCast2024||turn.spellSlotCast2024||turn.quickenedSpell2024||(!pointReady&&!capstone))};
+   picked.push(alternate);
+  }
  }
  return {picked,unmapped,edition,slots};
 }
@@ -202,10 +331,183 @@ function restorePlayWorkspaceLocation(){
  }));
  return true;
 }
+/* Exact source-specific feature action routes. Existing specialized controls stay
+   in their original owner panel. These links do not consume anything.
+   Timing is explicit per control (never regex-search a rule's trigger text). */
+const NATIVE_FEATURE_ACTION_ROUTES_5R=Object.freeze({
+ "au-trans-master":["action","變化大師","魔法動作；重大轉化仍須完整 10 分鐘"],
+ "fr-banneret-recover":["other","團體恢復","使用回氣後觸發，不再消耗附贈動作"],
+ "fr-banneret-share":["reaction","分享不屈","盟友豁免失敗時反應"],
+ "fr-moon-vitality":["other","月之活力","施法治療後觸發"],
+ "fr-moon-free":["other","月之活力（免費）","施法治療後觸發"],
+ "fr-moon-blessing":["other","月光祝福","月華之光豁免結果觸發"],
+ "fr-winter-rime":["other","獵人之霜","施放獵人印記後觸發"],
+ "fr-winter-soul":["action","強韌之魂","魔法動作"],
+ "fr-winter-chill":["reaction","凜冬報復","被攻擊命中時反應"],
+ "fr-winter-haunt":["other","凍寒幽魂","隨獵人印記施法觸發"],
+ "fr-genie-smite":["other","元素懲擊","至聖斬後觸發"],
+ "fr-genie-aura":["other","元素光環","回合開始時切換"],
+ "fr-genie-rebuke":["reaction","元素報復","被攻擊命中時反應"],
+ "fr-genie-noble":["bonus","高貴後裔","附贈動作啟用"],
+ "fr-know-mind":["action","心靈魔法","魔法動作"],
+ "fr-know-fore":["bonus","神聖預知","附贈動作"],
+ "fr-spellfire-burst":["other","魔焰爆發","耗魔源點後觸發"],
+ "fr-spellfire-absorb":["other","魔源回復","反制法術結果觸發"],
+ "fr-spellfire-crown":["bonus","魔焰之冠","附贈動作"],
+ "fr-spellfire-reduce":["other","魔焰之冠減傷","符合受傷觸發條件時"],
+ "fr-spellfire-avoid":["other","魔焰之冠豁免","豁免結果觸發"],
+ "fr-blade-start":["bonus","劍歌","附贈動作"],
+ "fr-blade-defense":["reaction","劍歌防禦","受到傷害時反應"],
+ "fr-blade-cantrip":["action","額外攻擊中的戲法","取代攻擊動作中的一次攻擊"],
+ "fr-blade-victory":["bonus","勝利之歌","以魔法動作施法後"],
+ "fr-scion-blood":["reaction","血裔傳送","受到指定觸發時反應"],
+ "au-arcana-modify-self":["other","魔力改造（自己）","施法時觸發，不額外消耗動作"],
+ "au-arcana-modify-ally":["other","魔力改造（盟友）","施法時觸發，不額外消耗動作"],
+ "au-arcana-modify-penalty":["other","魔力改造（豁免）","施法時觸發，不額外消耗動作"],
+ "magical-cunning":["other","魔法狡智","1 分鐘儀式，非一回合動作"],
+ "frhof-fairy-strike":["other","妖精騙徒","攻擊命中時觸發"],
+ "frhof-purple-encourage":["bonus","紫龍指揮官","附贈動作鼓舞盟友"],
+ "frhof-cult-inspire":["other","拜龍教入門者","使生物陷入恐慌時觸發"],
+ "archaeomancer-cast":["other","考古秘法師：鑑定術","施法 1 分鐘"],
+ "disguise-cast":["other","偽裝大師","施法 1 小時"],
+ "rthw-wrath-start":["bonus","荒野之怒","附贈動作；與獵人印記共用資源"],
+ "rthw-wails-use":["other","哀嚎之聲","偷襲傷害時觸發"],
+ "rthw-ghost-start":["bonus","鬼魅漫步","附贈動作"],
+ "rthw-inquiry-augury":["action","靈體詢問","魔法動作；消耗信物"],
+ "rthw-sentinel-apply":["reaction","死亡守護","符合命中條件時反應"],
+ "rthw-grave-soul-use":["other","生命收割","敵人死亡時觸發"],
+ "au-enchanter-gaze":["action","催眠凝視","動作"],
+ "au-archer-arrow-use":["action","魔法彈藥","魔法動作；確認射程與表面"],
+ "au-archer-shot":["other","奧術箭術","攻擊命中等條件觸發"],
+ "au-trans-boost":["other","變形增強","施法後觸發，沿用原法術位"],
+ "rthw-unholy-revive":["other","不潔復甦","降至 0 HP 時觸發"],
+ "rthw-strength-roll":["other","墓穴之力","降至 0 HP 時觸發"],
+ "rthw-dread-start":["bonus","恐懼形態","附贈動作"],
+ "rthw-spirits-cast":["action","靈魂學院：靈體守衛","魔法動作"],
+ "rthw-hollow-revive":["other","空洞守衛復起","降至 0 HP 時觸發"],
+ "rthw-umbral-new":["bonus","幽影形態","與天生魔源同一次附贈動作"],
+ "rthw-umbral-recorded":["other","幽影形態補登","原附贈動作已記錄"],
+ "au-necro-buff":["bonus","不死強化","附贈動作"],
+ "au-necro-burst":[["other","屍爆（受控不死生物）","可見受控不死生物剛降至0 HP；不另耗動作或法術位"],["reaction","屍爆（非受控不死生物）","可見非受控不死生物剛降至0 HP；反應＋5環以上法術位"]],
+ "au-enchanter-reflection":["reaction","本能魅惑","反應"],
+ "au-enchanter-recorded":["other","恢復本能魅惑","剛施放惑控法術；不重扣原法術位"],
+ "au-conjurer-teleport":["bonus","善意傳送","附贈動作"],
+ "expansion-feat-hitdice":["other","生命骰強化","法術傷害觸發；非額外動作"],
+ "au-necro-hd":["other","死靈專家","死靈法術施法後觸發"],
+ "au-necro-harvest":["reaction","收割亡靈","符合生命值觸發條件時反應"],
+ "au-arcana-new":["other","免費解除魔法（原施法未扣位）","原施法的動作另依其施法時間"],
+ "au-arcana-recorded":["other","免費解除魔法（原施法已扣位）","原法術位已記錄，不再次扣位或動作"],
+ "au-arcana-reset":["other","恢復法術破除效果","使用引導神力恢復次數"],
+ "au-archer-arrow-reset":["other","恢復魔法彈藥","耗回氣恢復；不使用動作"],
+ "au-mystic-focus":["other","神秘專注","無需動作；法術位轉換專注點"],
+ "au-recharge":["other","專屬特性次數恢復","依原控制確認資源、時機及條件"],
+ "fr-blade-end":["other","結束劍歌","狀態管理"],
+ "fr-blade-int":["other","切換劍歌智力加值","已啟用形態內的設定"],
+ "fr-blade-recover":["other","恢復劍歌","確認奧術恢復"],
+ "fr-genie-noble-end":["other","結束高貴後裔","狀態管理"],
+ "fr-genie-noble-recover":["other","恢復高貴後裔","耗法術位恢復次數，非再施法"],
+ "fr-genie-wish":["reaction","微小祈願","D20 檢定失敗時反應"],
+ "fr-know-recover":["other","恢復神聖預知","耗法術位恢復次數"],
+ "fr-spellfire-recover":["other","恢復魔焰之冠","耗魔源點恢復次數"],
+ "fr-winter-haunt-end":["other","結束凍寒幽魂","狀態管理"],
+ "fr-winter-haunt-recover":["other","恢復凍寒幽魂","耗法術位恢復次數"],
+ "rthw-dread-end":["other","結束恐懼形態","狀態管理"],
+ "rthw-ghost-end":["other","幽魂漫步時間到期","狀態管理"],
+ "rthw-ghost-recharge":["other","恢復幽魂漫步","摧毀信物恢復次數"],
+ "rthw-grave-soul-recharge":["other","恢復生命收割","耗法術位恢復次數"],
+ "rthw-hollow-might":["other","飢渴之力","命中等條件觸發，非額外動作"],
+ "rthw-inquiry-question":["action","向已知靈魂詢問","魔法動作；摧毀信物"],
+ "rthw-ominous-record":["other","不祥之力","符合命中條件時觸發"],
+ "rthw-phantom-capture":["reaction","捕獲逝者信物","看見30呎內生物死亡時反應"],
+ "rthw-strength-record":["other","墓穴之力豁免紀錄","降至0 HP 的觸發結果"],
+ "rthw-umbral-reset":["other","恢復幽影形態","耗魔源點恢復次數"],
+ "rthw-wrath-end":["other","結束荒野之怒","狀態管理"],
+ "rthw-wrath-retaliation":["reaction","荒野之怒報復","符合條件時反應藉機攻擊"]
+});
+function playStatusSpeciesActionRows5R(){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||S.spConfirmed!==true)return [];
+ const table={
+  "矮人|石知覺":["bonus","附贈動作"],
+  "阿斯莫|治癒之手":["action","魔法動作；治療目標及骰值由 DM 確認"],
+  "阿斯莫|天界啟示(3級起)":["bonus","附贈動作；現場選擇形態並記錄持續時間"],
+  "龍裔|吐息武器":["attack","取代攻擊動作的一次攻擊，不消耗額外主要動作"],
+  "龍裔|龍族飛翔(5級起)":["bonus","附贈動作；飛行與持續時間由 DM 裁定"],
+  "歌利亞|巨大形態(5級起)":["bonus","附贈動作；確認空間及持續時間"],
+  "獸人|腎上腺衝刺":["bonus","附贈動作疾行；同時獲得熟練加值臨時生命值"],
+  "獸人|不屈堅韌":["reference","生命值降至0且不立即死亡時觸發；非動作，須由 DM 當下裁定"]
+ };
+ const giants={
+  "雲巨人的躍遷":["bonus","附贈動作；確認可見未佔據空間"],
+  "火巨人的灼燒":["trigger","攻擊命中且造成傷害時觸發"],
+  "霜巨人的寒意":["trigger","攻擊命中且造成傷害時觸發"],
+  "山丘巨人的傾覆":["trigger","攻擊命中指定體型且造成傷害時觸發"],
+  "石巨人的堅韌":["reaction","受到傷害時反應"],
+  "風暴巨人的雷霆":["reaction","受到60呎內生物傷害時反應"]
+ };
+ const resources=playStatusSpeciesResources();
+ return playStatusSpeciesFeatures().flatMap(f=>{
+  let route=table[S.sp.n+"|"+f.name];
+  if(f.name==="巨人血統"&&S.sp.n==="歌利亞")route=giants[S.spChoices?.giant];
+  if(S.sp.n==="龍裔"&&!["黑龍","藍龍","黃銅龍","青銅龍","紅銅龍","金龍","綠龍","紅龍","銀龍","白龍"].includes(S.spChoices?.dAnc))return [];
+  if(!route)return [];
+  const resource=resources.find(r=>r.k===f.key);
+  if(!resource)return [];
+  const kind=route[0],group=kind==="attack"?"action":(["trigger","reference"].includes(kind)?"other":kind);
+  const cap=S.play?.resMax?.[resource.k]??resource.max,used=S.play?.res?.[resource.k]??0;
+  return [{...f,kind,group,note:route[1],resource,cap,used}];
+ });
+}
+function projectPlayFeatureActions5R(root,action){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||!action)return;
+ const append=(group,card)=>{
+  const target=action.querySelector('[data-ps-action-group="'+group+'"]');if(!target)return;
+  let list=target.querySelector(":scope > .ps-ad-list");if(!list){target.querySelector(".ps-ad-empty")?.remove();list=document.createElement("div");list.className="ps-ad-list";target.append(list);}
+  list.append(card);const count=target.querySelector(".ps-ad-group-title span");if(count)count.textContent="（"+list.querySelectorAll(":scope > .ps-ad-card").length+"）";
+ };
+ for(const [key,value] of Object.entries(NATIVE_FEATURE_ACTION_ROUTES_5R)){
+  const routes=Array.isArray(value[0])?value:[value];
+  const controls=[...root.querySelectorAll('button[data-ps-action="'+key+'"]')].filter(b=>!action.contains(b));
+  for(let i=0;i<controls.length;i++){
+   const control=controls[i],panel=control.closest(".ps-counter-help")||control.closest(".ps-section")||control;
+   const id=control.id||("ps-native-feature-"+key+"-"+i);control.id=id;control.classList.add("ps-jump-target");
+   for(const [group,label,note] of routes){
+   const card=document.createElement("details");card.className="ps-ad-card";card.dataset.psFeatureRoute=key;card.dataset.psFeatureKey=key+":"+i+":"+group;
+   const detail=key==="expansion-feat-hitdice"?(panel.textContent||"").trim().slice(0,180):"";
+   card.innerHTML='<summary><div class="ps-ad-preview"><strong>'+escFeatureHTML(label)+'</strong><p>'+escFeatureHTML(note)+'</p></div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開特性</span><span class="ps-ad-close-text">收起特性</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule"><p>'+escFeatureHTML(detail||"使用既有原生特性控制，不重複扣除動作、法術位或資源。")+'</p></div><div class="ps-ad-usage"><button type="button" data-ps-jump="'+escFeatureHTML(id)+'">前往專屬特性</button><small>'+(control.disabled?"目前條件未滿足或次數已用完":"請依原控制確認觸發條件")+'</small></div></div>';
+   append(group,card);
+   }
+  }
+ }
+ for(const r of playStatusSpeciesActionRows5R()){
+  const card=document.createElement("details");card.className="ps-ad-card";card.dataset.psSpeciesAction=r.name;card.dataset.psFeatureKey=r.key;
+  const unavailable=!Number.isSafeInteger(r.cap)||!Number.isSafeInteger(r.used)||r.used<0||r.used>=r.cap||(["action","bonus","reaction"].includes(r.kind)&&S.play?.turn?.[r.kind]);
+  const use=r.kind==="reference"?'<p>依觸發條件向 DM 確認，至原資源及 HP 面板補登。</p><button type="button" data-ps-jump="psResources">前往原特性資源</button>':'<label><input type="checkbox" data-ps-species-confirm> DM 已確認本次行動／觸發合法。其餘效果依規則裁定。</label><button type="button" data-ps-species-use '+(unavailable?"disabled":"")+'>記錄本次使用</button>';
+  card.innerHTML='<summary><div class="ps-ad-preview"><strong>'+escFeatureHTML(r.shown+(r.selectedName?" · "+r.selectedName:""))+'</strong><p>'+escFeatureHTML(r.note)+'</p><small>剩餘 '+Math.max(0,r.cap-r.used)+'／'+r.cap+'</small></div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開特性</span><span class="ps-ad-close-text">收起特性</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule"><p>'+escFeatureHTML(r.selectedRule||r.full)+'</p></div><div class="ps-ad-usage">'+use+'<small>使用上方紀錄後，不要再手動扣原計數器；未自動套用的效果交由 DM。</small></div></div>';
+  append(r.group,card);
+ }
+}
+document.addEventListener("click",e=>{
+ const button=e.target.closest?.("button[data-ps-species-use]");if(!button||!button.closest("#psActions")||!S.id)return;
+ const card=button.closest("[data-ps-species-action]");if(!card||!card.querySelector("[data-ps-species-confirm]")?.checked)return;
+ const r=playStatusSpeciesActionRows5R().find(x=>x.name===card.dataset.psSpeciesAction&&x.key===card.dataset.psFeatureKey),turn=S.play?.turn;
+ if(!r||r.kind==="reference"||card.closest("[data-ps-action-group]")?.dataset.psActionGroup!==r.group||!turn||!Number.isSafeInteger(r.cap)||!Number.isSafeInteger(r.used)||r.used<0||r.used>=r.cap)return;
+ if(S.play.hp===0||Number(S.play.exhaustion2024)>=6||["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k]))return;
+ const spends=["action","bonus","reaction"].includes(r.kind);if(spends&&turn[r.kind])return;
+ if(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R())){warnPlaySaveConflict5R();return;}
+ const undo=window.PlayStatusUndo5R,max=hpTotal(),before=undo?.snapshot(S),previous=JSON.parse(JSON.stringify(S.play));if(!before||!Number.isFinite(max))return;
+ try{
+  S.play.res[r.resource.k]=r.used+1;
+  if(spends)turn[r.kind]=true;
+  if(S.sp.n==="獸人"&&r.name==="腎上腺衝刺")S.play.thp=Math.max(S.play.thp||0,pb());
+  if(!undo.record(S,"使用物種特性："+r.name,before,max)||!saveCurrent(true))throw Error("存檔失敗，未消耗特性或動作");
+ }catch(error){S.play=previous;toast(error.message);renderPlayStatusTab();return;}
+ renderPlayStatusTab();toast("已記錄 "+r.shown+"；未自動套用的效果依 DM 裁定");
+});
 function arrangePlayActionWorkspace(root){
  const nav=root?.querySelector(".ps-jump-nav");
  const action=root?.querySelector("#psActions"),slots=root?.querySelector("#psSlots"),resources=root?.querySelector("#psResources");
  if(!nav||!action||!slots||!resources||root.querySelector(".ps-unified-workspace"))return;
+ projectPlayFeatureActions5R(root,action);
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
  // Shared watercolor catalog: new semantic art, not duplicated character state.
  // Decorative images retain accessible text labels.
@@ -315,7 +617,7 @@ function arrangePlayActionWorkspace(root){
  const catalog=groups.map(group=>({
   group,cards:[...group.querySelectorAll(".ps-ad-list > .ps-ad-card")].map(card=>({
    card,text:normalize((card.querySelector(".ps-ad-preview")?.textContent||card.querySelector("summary")?.textContent||"")+" "+(card.dataset.psActionSpell||"")+" "+(card.dataset.psActionWeapon||"")),
-   id:card.dataset.psActionSpell?"spell:"+card.dataset.psActionSpell:card.dataset.psWeaponKey?"weapon:"+card.dataset.psWeaponKey:card.hasAttribute("data-ps-action-unarmed")?"unarmed":null
+   id:card.dataset.psActionSpell?"spell:"+card.dataset.psActionSpell:card.dataset.psWeaponKey?"weapon:"+card.dataset.psWeaponKey:card.hasAttribute("data-ps-action-unarmed")?"unarmed":card.dataset.psFeatureKey?"feature:"+card.dataset.psFeatureKey:null
   }))
  }));
  // A reminder, not a cast or a state transition. Read the same concentration
@@ -950,14 +1252,24 @@ document.addEventListener("click",e=>{
  const own=kind==="reaction"?controls.querySelector("[data-ps-cast-turn]")?.value==="own":true;
  if(kind==="reaction"&&!["own","other"].includes(controls.querySelector("[data-ps-cast-turn]")?.value))return;
  const spendSlot=source.startsWith("slot:");
+ const quickened=row.quickened===true;
+ if(own&&Number(row.lv)>0&&turn.quickenedSpell2024){toast("這個回合已使用加速法術，不能再施放1環以上法術");return;}
+ let metaCost=0;
+ if(quickened){
+  if(!playStatusQuickenedKnown5R()||turn.leveledSpellCast2024||turn.spellSlotCast2024||turn.quickenedSpell2024){toast("這個回合已施放1環以上法術或使用加速法術");return;}
+  const free=row.quickenedFreeEligible===true&&controls.querySelector("[data-ps-quickened-free]")?.checked===true;
+  metaCost=free?0:2;
+  const pool=classResources().find(x=>x.k==="sp"),cap=pool&&(S.play.resMax?.sp??pool.max),used=S.play.res?.sp??0;
+  if(!Number.isSafeInteger(cap)||!Number.isSafeInteger(used)||used<0||cap-used<metaCost){toast("魔源點不足");return;}
+ }
  if(spendSlot&&own&&turn.spellSlotCast2024){toast("自己的這個回合已消耗過法術位");return;}
  const slot=spendSlot?playStatusSlots().find(x=>x.key===source.slice(5)&&x.level>=Number(row.lv)):null;
- const grant=source.startsWith("free:")?playStatusOrdinaryFreeCasts5R().find(x=>"free:"+x.k===source&&x.name===row.n):null;
+ const grant=source.startsWith("free:")?playStatusOrdinaryFreeCasts5R().find(x=>"free:"+x.k===source&&x.name===row.n&&(x.route||"")===(row.sourceRoute||"")):null;
  if(spendSlot&&(!slot||!Number.isSafeInteger(S.slotsUsed[slot.key]??0)||(S.slotsUsed[slot.key]??0)<0||(S.slotsUsed[slot.key]??0)>=slot.max)||source.startsWith("free:")&&!grant||source==="cantrip"&&Number(row.lv)!==0)return;
- if(grant){const cap=grant.fixedMax?grant.max:(S.play.resMax?.[grant.k]??grant.max),used=S.play.res?.[grant.k]??0;if(!Number.isSafeInteger(cap)||!Number.isSafeInteger(used)||used<0||used>=cap)return;}
+ if(grant&&!grant.atWill){const cap=grant.fixedMax?grant.max:(S.play.resMax?.[grant.k]??grant.max),used=S.play.res?.[grant.k]??0;if(!Number.isSafeInteger(cap)||!Number.isSafeInteger(used)||used<0||used>=cap)return;}
  const materials=window.SpellMaterial5R,spell={...row.rollSpell,comp:SPELL_META[row.n]?.comp||""};
  if(!materials){toast("施法材料檢查尚未載入");return;}
- const check=grant?.freeCastNoComponents?null:materials.check(S,spell);
+ const check=grant?.freeCastNoComponents||row.materialWaiver?null:materials.check(S,spell);
  if(check&&!check.ok&&!check.manual){toast("材料不足，未消耗動作或法術位。"+materials.missingText(check));return;}
  const undo=window.PlayStatusUndo5R,before=undo?.snapshot(S,true),maxHP=hpTotal(),prior={gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:{...S.slotsUsed}};
  if(!before||!Number.isFinite(maxHP))return;
@@ -967,10 +1279,14 @@ document.addEventListener("click",e=>{
    if(!cast.ok||cast.duplicate)throw Error(cast.message);
   }
   turn[kind]=true;
+  if(own&&Number(row.lv)>0&&playStatusQuickenedKnown5R())turn.leveledSpellCast2024=true;
+  if(quickened){turn.quickenedSpell2024=true;if(metaCost)S.play.res.sp=(S.play.res.sp||0)+metaCost;}
   if(slot){S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]||0)+1;if(own)turn.spellSlotCast2024=true;}
-  if(grant)S.play.res[grant.k]=(S.play.res[grant.k]||0)+1;
+  if(grant&&!grant.atWill)S.play.res[grant.k]=(S.play.res[grant.k]||0)+1;
+  if(Number.isInteger(grant?.fixedTempHP))S.play.thp=Math.max(Number(S.play.thp)||0,grant.fixedTempHP);
+
   if(!undo.record(S,"施放"+row.n,before,maxHP))throw Error("無法建立施法紀錄");
-  if(slot)S.play.undo.castReceipt2024={spellId:row.rollSpell.identifier,slotKey:slot.key,kind,own,materialLogged:!!check&&check.req.kind!=="none"};
+  if(slot&&!quickened)S.play.undo.castReceipt2024={spellId:row.rollSpell.identifier,slotKey:slot.key,kind,own,materialLogged:!!check&&check.req.kind!=="none"};
   if(!saveCurrent(true))throw Error("儲存失敗，未消耗動作、法術位或材料");
  }catch(error){S.gear=prior.gear;S.play=prior.play;S.slotsUsed=prior.slotsUsed;toast(error.message);renderPlayStatusTab();return;}
  renderPlayStatusTab();toast("已記錄「"+row.n+"」"+(kind==="action"?"魔法動作":kind==="bonus"?"附贈動作":"反應")+"及對應資源；不要再重扣");

@@ -2059,7 +2059,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
 <script src="assets/warlock-familiar-5r.js?v=b61dfd7d94f0353e"></script>
-<script src="assets/battle-familiar-5r.js?v=bf0e0c09ca5114c6"></script>
+<script src="assets/battle-familiar-5r.js?v=92cb14d6ea3c925a"></script>
 <script src="assets/creature-import-5r.js?v=73127db42536bbb7"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=8f5d1d16ce39df7c"></script>
@@ -2083,8 +2083,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/spell-expansion-dice-2024.js?v=20261223-expansion52"></script>
-<script src="assets/play-action-deck-5r.js?v=21c772c9cd966a19"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=7e3e1d6ddd41f3c4"></script>
+<script src="assets/play-action-deck-5r.js?v=0a038d717c67df7b"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=d85f3da0a94b533a"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
@@ -2960,7 +2960,7 @@ const SUBD={
 "龍族堅韌":"你的生命值上限每級增加 1,且未著甲時 AC=10+敏捷調整值+魅力調整值。",
 "元素親和":"你的起源法術傷害加上魅力調整值,並對該傷害類型具有抗性。",
 "龍翼":"以附贈動作展開龍翼1小時,獲得60呎飛行速度;可無需動作提前收翼。每長休免費1次;也可無需動作消耗3點魔源點重置。",
-"龍族夥伴":"你可將召喚巨龍般的法術轉化為持久的龍族同伴,並與之協同作戰。",
+"龍族夥伴":"可不需材料成分施放龍類召喚術，每長休可不耗法術位施放一次。每次施放時可選擇免專注，若如此，持續時間改為1分鐘。",
 "狂野魔法湧動":"每回合一次,施放1環或更高的術士法術後立即擲1d20;擲出20時在狂野魔法湧動表擲d100。若湧動結果是法術,該法術不能受超魔法影響。d100摘要:01–04接下來1分鐘每回合開始再擲表且跳過此結果;05–08隨機友善生物出現60呎內1分鐘;09–12接下來1分鐘每回合開始恢復5HP;13–16接下來1分鐘第一個要求豁免的法術,其目標豁免劣勢;17–20擲1d8獲得1分鐘怪異外觀/第三眼等效果;21–24接下來1分鐘動作施法改為附贈動作;25–28傳送至星光位面直到下回合結束;29–32接下來1分鐘第一個傷害法術傷害骰取最大;33–36接下來1分鐘對所有傷害具有抗性;37–40變植物盆栽至下回合開始,失能且所有傷害易傷;41–44接下來1分鐘每回合可用附贈動作傳送20呎;45–48你與最多3名30呎內生物隱形1分鐘,攻擊/造成傷害/施法後結束;49–52接下來1分鐘AC+2且免疫魔法飛彈;53–56本回合多1個動作;57–60擲1d10隨機施放困惑/火球/雲霧/飛行/油膩/浮空/5環魔法飛彈/鏡影/變形山羊/識破隱形,若通常需專注則此處不需專注且持續至最大時限;61–64接下來1分鐘觸碰未攜帶的可燃非魔法物件會燃燒並受1d4火焰;65–68若1小時內死亡則立即如轉生術復活;69–72恐慌至下回合結束;73–76傳送60呎至可見空位;77–80隨機60呎內生物中毒1d4小時;81–84你發30呎明亮光1分鐘,5呎內結束回合者目盲至其下回合結束;85–88最多3名30呎內可見生物各受1d10黯蝕,你恢復造成總傷害等量HP;89–92最多3名30呎內可見生物各受4d10閃電;93–96你與30呎內所有生物穿刺易傷1分鐘;97–100擲1d6:自己或300呎內盟友恢復2d10HP/最低環階已耗法術位/你恢復全部術法點/同時獲得17–20全部效果。",
 "混沌之潮":"進行D20檢定前可啟用,令該次檢定具有優勢。使用後,直到你以法術位施放一道術士法術或完成長休前不能再用;若在長休前以法術位施放術士法術,你會自動在狂野魔法湧動表擲骰,並恢復混沌之潮使用權。",
 "扭曲運數":"以反應消耗 2 魔源點,為 60 呎內生物的攻擊檢定或豁免加減 1d4。",
@@ -3246,20 +3246,20 @@ const INVOCATIONS=[
  {n:"契約之刃",lv:1,d:"以附贈動作召來契約武器(或繫結持有的武器):可用魅力進行攻擊與傷害,傷害類型可改為黯蝕、心靈或光耀,並可作為法器。"},
  {n:"鎖鏈之契",lv:1,d:"習得尋找魔寵且可不耗法術位施放;魔寵可選小惡魔、偽龍、小妖精、史萊蟾等特殊形態,並可由你以反應指揮攻擊。"},
  {n:"巨冊之契",lv:1,d:"獲得影書:從任意法術列表習得三道戲法與兩道一環儀式法術,恆定準備;影書可作為法器。"},
- {n:"暗影護甲",lv:1,d:"可隨意施放法師護甲(不消耗法術位)。"},
- {n:"魔鬼視界",lv:1,d:"可在魔法與非魔法黑暗中視物,距離 120 呎。"},
+ {n:"暗影護甲",lv:1,d:"可不限次對自己施放法師護甲，不消耗法術位。"},
+ {n:"魔鬼視界",lv:2,d:"可在魔法與非魔法黑暗中視物,距離 120 呎。"},
  {n:"秘法心智",lv:1,d:"你為維持專注所進行的體質豁免具有優勢。"},
- {n:"邪魔活力",lv:1,d:"可隨意以一環施放虛假生命(不耗法術位),臨時生命值取最大值。"},
- {n:"雙心凝視",lv:1,d:"以附贈動作借一名自願人形生物之眼視物,並可以其為原點施放接觸法術。"},
- {n:"迷霧幻景",lv:1,d:"可隨意施放無聲幻影(不耗法術位)。"},
- {n:"先民教誨",lv:1,d:"獲得一項任選的起源專長。可重複選取(需選不同專長)。"},
+ {n:"邪魔活力",lv:2,d:"可隨意以一環施放虛假生命(不耗法術位),臨時生命值取最大值。"},
+ {n:"雙心凝視",lv:5,d:"附贈動作觸碰自願生物，共享其感官至你下回合結束；同位面可用附贈動作延續。共享時獲得其特殊感官；兩者距離60呎內可從自己或該生物位置施法。"},
+ {n:"迷霧幻景",lv:2,d:"可隨意施放無聲幻影(不耗法術位)。"},
+ {n:"先民教誨",lv:2,d:"獲得一項任選的起源專長。可重複選取(需選不同專長)。"},
  {n:"痛苦爆轟",lv:2,req:"需知曉一個造成傷害的邪術師戲法",d:"選擇一個你知曉、會造成傷害的邪術師戲法；該戲法的傷害擲骰加上你的魅力調整值。獲得邪術師等級時可改選。"},
  {n:"斥退爆轟",lv:2,req:"需知曉一個需要攻擊檢定的邪術師戲法",d:"選擇一個你知曉、需要攻擊檢定的邪術師戲法；以該戲法命中大型或更小的生物時，可將其推離你 10 呎。獲得邪術師等級時可改選。"},
  {n:"秘法長矛",lv:2,req:"需知曉一個造成傷害且射程至少10呎的邪術師戲法",d:"選擇一個你知曉、會造成傷害且射程至少 10 呎的邪術師戲法；施展時其射程增加 30 呎×你的邪術師等級。獲得邪術師等級時可改選。"},
  {n:"千面面具",lv:2,d:"可隨意施放易容術(不耗法術位)。"},
  {n:"異界跳躍",lv:2,d:"可隨意對自己施放跳躍術(不耗法術位)。"},
  {n:"升騰之步",lv:5,d:"可隨意對自己施放浮空術(不耗法術位)。"},
- {n:"深海饋贈",lv:5,d:"獲得等於步行速度的游泳速度;每長休可免費施放一次水下呼吸。"},
+ {n:"深海饋贈",lv:5,d:"可在水下呼吸，獲得等於步行速度的游泳速度；每長休可不耗法術位施放一次水下呼吸。"},
  {n:"秘法斬擊",lv:5,req:"需契約之刃",d:"契約武器命中時可消耗一個契約法術位:附加 1d8×(1+法術位環階)力場傷害,並將至多超大型的目標擊倒。"},
  {n:"渴血之刃",lv:5,req:"需契約之刃",d:"以契約武器進行攻擊動作時可攻擊兩次而非一次。"},
  {n:"鎖鏈大師之資",lv:5,req:"需鎖鏈之契",d:"魔寵獲得飛行或游泳速度 40 呎、可由你的附贈動作指揮攻擊、傷害可改為黯蝕、豁免 DC 採用你的,且你可借魔寵感官施法。"},
@@ -10786,7 +10786,7 @@ function spellSheetEntry(r,options={}){
  const field=(label,value,extra="")=>`<div class="ss-entry-field${extra?" "+extra:""}"><span class="ss-k">${label}</span><span class="ss-v">${esc(String(value||"未提供"))}</span></div>`;
  const lv=typeof r.lv==="number"?(r.lv?r.lv+" 環":"戲法"):String(r.lv||(sp?.lv?sp.lv+" 環":"戲法"));
  const title=privateSpell?esc(privateSpell.displayName):sp?`<span class="sref" data-sref="${esc(key)}">${spellNameHTML(sp)}</span>`:esc(name);
- const flags=[sp?.con||r.con?'<span class="ss-flag con">專注</span>':"",sp?.rit||r.rit?'<span class="ss-flag rit">儀式</span>':""].filter(Boolean).join("");
+ const flags=[sp?.con||r.con?'<span class="ss-flag con">專注</span>':"",!options.hideRitualFlag&&(sp?.rit||r.rit)?'<span class="ss-flag rit">儀式</span>':""].filter(Boolean).join("");
  const role=String(r.tag||"").split(/\s*·\s*/).filter(x=>x&&x!=="專注"&&x!=="儀式").join(" · ");
  const actionHint=privateSpell?"":trueStrikeActionHint2024(sp);
  const voiceHint=privateSpell?"":euphoniousVoiceHint2024(sp);
@@ -10814,7 +10814,7 @@ function spellSheetEntry(r,options={}){
  ${voiceHint?`<div class="ss-entry-role" data-euphonious-voice-hint>${esc(voiceHint)}</div>`:""}
  <div class="ss-entry-meta">
  ${quickFields}
- ${field("學派",meta.school)}${field("施法時間",displaySpellCastingTime(meta.time))}
+ ${field("學派",meta.school)}${field("施法時間",options.castingTimeOverride||displaySpellCastingTime(meta.time))}
  ${field("施法距離",meta.range)}${field("持續時間",meta.dur)}
  ${field("聲／勢／材",comp,"ss-comp")}
  </div>
@@ -11286,6 +11286,7 @@ function classResources(){
    window.resolveFeatureRule2024?.("德魯伊","星辰結社","宇宙徵兆",6)||"");
  }
  // 只把原升級表真正授予、且需要獨立追蹤的職業／子職業能力加入既有 S.play.res 流程。
+ if(is24&&n==="邪術師"&&S.classConfirmed===true&&!houseP0DlcBlocked(S)&&validInvocationsSet2024().has("深海饋贈"))add("invocation-gift-of-depths","深海饋贈：水下呼吸（免費施法）",1,"每長休免費施放一次水下呼吸；原法術材料與目標仍依規則。","長休全回。","","long",{fixedMax:true});
  if(is24)playStatusClassLimitedUseGrants2024().forEach(r=>add(r.k,r.label,r.max,r.effect,r.recovery,r.rule,r.rest,{...(r.fixedMax?{fixedMax:true}:{}),...(r.freeSpellName?{freeSpellName:r.freeSpellName}:{}),...(r.manualRecordName?{manualRecordName:r.manualRecordName,manualRecordConfirm:r.manualRecordConfirm}:{})}));
  // 半身人的幸運重骰是不限次數的被動特性，不產生資源計數器。
  return out.map(r=>({...r,...([frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism")].includes(r.k)?{fixedMax:true}:{}),rule:r.rule||playStatusResourceCanonicalRule(r)})).concat(playStatusFeatResources());
@@ -12837,7 +12838,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    else if(action==="turn-bonus")turn.bonus=!turn.bonus;
    else if(action==="turn-reaction")turn.reaction=!turn.reaction;
    else if(action==="turn-move"){if(![-5,5].includes(d))return;turn.move=Math.max(0,Math.min(9999,turn.move+d));}
-   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;delete turn.spellSlotCast2024;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
+   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;delete turn.spellSlotCast2024;delete turn.leveledSpellCast2024;delete turn.quickenedSpell2024;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
   else if(action==="slot"){
    const slot=playStatusSlots().find(x=>x.key===b.dataset.psKey);if(!slot)return;
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));

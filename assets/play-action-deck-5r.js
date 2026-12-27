@@ -6,7 +6,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
   const ORDER=["action","bonus","reaction","other"];
-  const LABELS={action:"主要動作／魔法動作",bonus:"附贈動作",reaction:"反應",other:"較長／特殊施法時間"};
+  const LABELS={action:"主要動作／魔法動作",bonus:"附贈動作",reaction:"反應",other:"其他／較長時間／觸發"};
   function classify(time){
     const t=String(time||"").trim().replace(/\s+/g," ");
     if(!t||t==="—"||t==="-")return "other";
@@ -241,7 +241,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
       const special=r.specialCastDestination?'<div class="ps-ad-usage"><p>這個法術有專屬施法流程，從原控制完成資源及效果，請勿另扣法術位。</p><button type="button" data-ps-jump="'+escape(r.specialCastDestination)+'">前往專屬施法</button></div>':"";
       const routeNote=r.castModeLabel?'<p class="ps-ad-explain" data-ps-cast-route>'+escape(r.castModeLabel)+'</p>':"";
       const longNote=key==="other"?'<p class="ps-ad-explain">長時間施法：若施法時間至少 1 分鐘，施法期間每個回合都需魔法動作並維持專注；不是一次主要動作就完成。</p>':"";
-      const casting=key!=="other"&&Array.isArray(r.castChoices)&&r.castChoices.length?'<div class="ps-ad-usage" data-ps-cast-controls><p>確認後一起記錄'+(key==="action"?"魔法動作（主要動作）":LABELS[key])+'、施法來源及材料；不另扣原計數器。專注、目標與效果仍依規則確認。</p><label>施法來源 <select data-ps-cast-source><option value="">選擇</option>'+r.castChoices.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.label)+'</option>').join("")+'</select></label>'+(key==="reaction"?'<label>目前是哪個回合 <select data-ps-cast-turn><option value="">選擇</option><option value="own">我的回合</option><option value="other">其他生物的回合</option></select></label>':"")+'<label><input type="checkbox" data-ps-cast-confirm> 確認施法與觸發條件、材料及持用合法；若耗法術位，本次所在回合尚未耗其他法術位。</label><button type="button" data-ps-cast-record '+(r.castUsed?"disabled":"")+'>'+(r.castUsed?"此動作已使用":"確認施法並記錄")+'</button></div>':"";
+      const casting=key!=="other"&&Array.isArray(r.castChoices)&&r.castChoices.length?'<div class="ps-ad-usage" data-ps-cast-controls><p>確認後一起記錄'+(key==="action"?"魔法動作（主要動作）":LABELS[key])+'、施法來源及材料；不另扣原計數器。專注、目標與效果仍依規則確認。</p><label>施法來源 <select data-ps-cast-source><option value="">選擇</option>'+r.castChoices.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.label)+'</option>').join("")+'</select></label>'+(r.quickened?'<p>確認本回合尚未施放任何1環以上法術（包含尚未登記或免費施放）。</p>':"")+(r.quickenedFreeEligible?'<label><input type="checkbox" data-ps-quickened-free> DM 確認奧術神化：天生魔源正在生效，且本回合尚未使用任何超魔；本次免費。</label>':"")+(key==="reaction"?'<label>目前是哪個回合 <select data-ps-cast-turn><option value="">選擇</option><option value="own">我的回合</option><option value="other">其他生物的回合</option></select></label>':"")+'<label><input type="checkbox" data-ps-cast-confirm> 確認施法與觸發條件、材料及持用合法；若耗法術位，本次所在回合尚未耗其他法術位。</label><button type="button" data-ps-cast-record '+(r.castUsed?"disabled":"")+'>'+(r.castUsed?"此動作已使用":"確認施法並記錄")+'</button></div>':"";
       const usage=shortcuts.length?'<div class="ps-ad-usage"><p>'+(casting?"手動補登：僅在未使用上方整合施法時操作，避免重複扣除。":"施放後在原有計數器記錄消耗，這裡不另存使用次數。")+'</p>'+shortcuts.join("")+'</div>':"";
       // Metadata appears once in the closed summary; opening reveals only the
       // existing canonical full rule and links back to the original resource counters.
@@ -250,7 +250,7 @@ function render(rows,{escape=String,weapons=[],edition="2024",twoWeaponStyle=fal
     };
     const quickGuide=wg.action.some(simpleWeapon)
       ?"先報命中總值，DM 確認後再報基礎傷害。"
-      :"依目前角色配置的武器及已準備、習得或特性授予的法術整理；點開查看完整規則。僅供速查，不會自動消耗資源。";
+      :"依目前角色配置的武器、法術與特性整理；點開查看完整規則。只有確認使用時才記錄資源；專屬特性連到原控制。";
     return '<section id="psActions" class="ps-section ps-action-deck ps-jump-target" aria-label="武器、行動與反應速查">'+
        '<h3>行動／附贈動作／反應</h3>'+
        '<p class="ps-ad-explain">'+quickGuide+'</p>'+(attackCount?'<p class="ps-ad-explain">通常攻擊動作可攻擊 '+escape(attackCount)+' 次（不計條件式額外攻擊）。</p>':'')+(dualWielder?'<p class="ps-ad-explain">雙持客：獨立於輕型詞條的附贈動作選項；仍須遵守每回合僅一個附贈動作，迅捷可保留該附贈動作。</p>':"")+(wg.bonus.length||wg.action.some(r=>r.mode==="nick")?'<p class="ps-ad-explain">輕型額外攻擊的卡片是互斥選項；同一回合只能取得一次此額外攻擊，迅捷不另外再給一次輕型附贈動作攻擊。</p>':'')+
