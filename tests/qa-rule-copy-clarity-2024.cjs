@@ -99,3 +99,16 @@ assert(rules["吟遊詩人|魅音學院|激勵斗篷|3"].includes("詩人激勵�
 assert(!rules["武僧|四象之道|四象神通|17"].includes("造成的的"));
 assert(rules["邪術師|不死宗主|靈魂投射|14"].includes("穿過生物和物件"));
 assert(!rules["吟遊詩人||施法|1"].includes("人心的的"));
+
+// Both 5R names must resolve to the same reviewed RTHW wording, never legacy text.
+const rthwPairs=[
+ ["遊俠|空洞守衛|飢渴之力|7","遊俠|空洞守望者|饑渴之力|7",["遊俠的體質豁免","遊俠恢復1d10＋遊俠的感知調整值"]],
+ ["遊俠|空洞守衛|腐朽與暴虐|11","遊俠|空洞守望者|腐朽與暴力|11",["荒野之怒啟用期間","額外套用削弱（Sap）或減速（Slow）"]],
+ ["邪術師|不死宗主|恐懼形態|3","邪術師|亡靈宗主|恐怖形態|3",["該目標對契術師陷入恐慌狀態","契術師的下一個回合結束"]],
+ ["邪術師|不死宗主|靈魂投射|14","邪術師|亡靈宗主|至高恐懼|14",["鈍擊、穿刺、揮砍傷害","契術師自己的回合結束","1d10點力場傷害"]],
+ ["術士|幽影術法|幽影形態|18","術士|暗影術法|幽影形態|18",["術士自己的回合結束","只恢復使用次數"]]
+];
+for(const [stored,alias,phrases] of rthwPairs){
+ const text=rules[stored];assert.equal(context.window.ZIZI_5R_SUBCLASS_EXPANSION.rules[alias],text,alias+" describes a different rule");
+ phrases.forEach(p=>assert(text.includes(p),stored+" missing "+p));assert(text.includes("完整官方原文待核"),"candidate status must remain clear");
+}
