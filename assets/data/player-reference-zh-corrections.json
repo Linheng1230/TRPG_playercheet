@@ -71,6 +71,16 @@
       "from": "記憶體入",
       "to": "內存入",
       "reason": "OpenCC s2twp misreads simplified 存入/內存入 as computer-memory term."
+    },
+    {
+      "from": "一回閤中受到至少25傷害",
+      "to": "一回合中受到至少25傷害",
+      "reason": "Hydra XMM: correct the turn glyph without changing the 25-point threshold."
+    },
+    {
+      "from": "在表格中選擇或骰骰子在表格中隨機決定",
+      "to": "在表格中選擇或擲骰隨機決定",
+      "reason": "Bag of Beans XDMG: clarify the same choose-or-roll table rule."
     }
   ]
 }
