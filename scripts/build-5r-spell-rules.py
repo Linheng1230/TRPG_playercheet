@@ -130,6 +130,27 @@ def expand_readable_save_outcome(identifier,text):
     if identifier in {"summon-dragon","summon-fiend","prismatic-spray","prismatic-wall"}:
         return re.sub(r"半傷(?!害)","受到一半傷害",text)
     return text
+def expand_readable_stat_labels(identifier,text):
+    # Only this reviewed stat block group and four fixed difficulty descriptions.
+    # Retain raw AC/HP numeric tokens: creator compact metrics use them.
+    summons={"find-steed","summon-beast","giant-insect","summon-aberration",
+             "summon-construct","summon-elemental","animate-objects","summon-celestial",
+             "summon-dragon","summon-fiend","summon-fey","summon-undead"}
+    if identifier in summons:
+        text=re.sub(r"(?<!護甲等級 )\bAC(?= +[0-9])","護甲等級 AC",text)
+        text=re.sub(r"(?<!生命值 )\bHP(?= +[0-9])","生命值 HP",text)
+        text=re.sub(r"\bPB(?=等(?:於|同於)你的熟練加值)","熟練加值",text)
+    if identifier in {"hex","hunters-mark"}:
+        text=text.replace("HP降至0","生命值降至0")
+    if identifier=="dispel-magic":
+        text=text.replace("（DC 10+目標法術環階）","（檢定難度 DC 10+目標法術環階）")
+    if identifier=="contact-other-plane":
+        text=text.replace("DC15的智力豁免","難度 DC15 的智力豁免")
+    if identifier=="earthquake":
+        text=text.replace("DC20的力量（運動）檢定","難度 DC20 的力量（運動）檢定")
+    if identifier=="maze":
+        text=text.replace("DC20的智力（調查）檢定","難度 DC20 的智力（調查）檢定")
+    return text
 def repair_verified_source_typos(identifier,text):
     if identifier=="augury":
         original=' \u5409\uff1a\u597d\u7684\u7d50\u679c\u3002 \u5147\uff1a\u58de\u7684\u7d50\u679c\u3002 \u5409\u51f6\u4e26\u5b58\uff1a\u7d50\u679c\u65e2\u6709\u597d\u7684\u65b9\u9762\uff0c\u4e5f\u6709\u58de\u7684\u65b9\u9762\u3002 \u7121\uff1a\u7d50\u679c\u4e26\u7121\u660e\u986f\u7684\u597d\u58de\u5206\u5225'
@@ -205,7 +226,7 @@ for sp in data["spell"]:
     required_rows=VERIFIED_TABLE_ROWS.get(key)
     if required_rows is not None and table_row_count(entries)!=required_rows:
         raise ValueError("Verified PHB2024 rule table changed for "+key)
-    rules[key]=expand_readable_save_outcome(key,repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS)))))
+    rules[key]=expand_readable_stat_labels(key,expand_readable_save_outcome(key,repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS))))))
 
 if len(rules)!=391: raise ValueError("Unexpected PHB2024 spell count")
 

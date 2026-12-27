@@ -221,7 +221,7 @@ const semanticAnchors2024=Object.freeze({
   "wall-of-thorns": ["豁免成功，則只受一半傷害"],
   "friends": ["若目標受到傷害，或你進行一次攻擊檢定"],
   "mage-hand": ["如果幽靈手與你之間的距離超過30呎","在後續的回合中，你可以用魔法動作"],
-  "hex": ["如果目標在法術終止前HP降至0"],
+  "hex": ["如果目標在法術終止前生命值降至0"],
   "sanctuary": ["不過此法術無法令受術者免受區域效應的影響","若受保護生物發動一次攻擊"],
   "sleep": ["如果目標受到傷害，或其5呎內有人用一個動作將它搖醒","不需要睡眠的生物"],
   "haste": ["其每個回合都可作出一個額外的動作","法術終止時，目標將泛起一陣倦意"],
@@ -316,7 +316,7 @@ const semanticAnchors2024=Object.freeze({
   "mordenkainens-private-sanctum": ["從下列詞條中選擇一種或多種生效","任何事物無法透過傳送進出被保護區域"],
   "otilukes-resilient-sphere": ["任何事物，包括實體物件、能量或其它法術效應，都不能穿透障壁","被封住的生物可以使用一個動作推動球壁","以球體為目標施展一道解離術"],
   "antilife-shell": ["除亡靈生物和構裝生物之外所有型別的生物","若你移動迫使受影響生物進入護罩內"],
-  "contact-other-plane": ["當你施展該法術時，進行一次DC15的智力豁免","對你施展法術高等復原術將結束該效應"],
+  "contact-other-plane": ["當你施展該法術時，進行一次難度 DC15 的智力豁免","對你施展法術高等復原術將結束該效應"],
   "geas": ["該傷害一日至多生效一次","如果你釋出自殺指令則法術即時終止"],
   "planar-binding": ["生物型別為天族、元素、妖精或邪魔","生物必須在施法過程中一直位於施法距離內"],
   "reincarnate": ["若種族描述中提供了可選選項","其種族特質將以新種族的相應特質做更替"],
@@ -505,11 +505,13 @@ function numericContext(value,remaining){
  const after=remaining.slice(at+value.length,at+115).split(/[；。]/,1)[0];
  // AC / HP formulas are not standalone base numbers: show their exact source
  // addend instead of misleading players into reading AC 11 or HP 30 as totals.
- if(/^(?:AC|HP)\s*\d+/.test(value)){
+ if(/^(?:AC|HP|DC)\s*\d+/.test(value)){
+  const label=value.startsWith("AC")?"護甲等級":value.startsWith("HP")?"生命值":((before.match(/(?:檢定|豁免)?難度\s*$/)||[])[0]||"難度").trim();
+  const explicit=label+" "+value;
   const alternative=after.match(/^(?:（僅[^）]+）(?:或\d+（僅[^）]+）)+[+＋]每比\d+環高的法術環階\d+點)/);
-  if(alternative)return value+alternative[0];
-  const suffix=after.match(/^\s*[+＋]\s*[^\s，,。；]{1,42}/);
-  if(suffix)return value+suffix[0].trim();
+  if(alternative)return explicit+alternative[0];
+  const suffix=after.match(/^\s*[+＋]\s*[^\s，,。；）)]{1,42}/);
+  return explicit+(suffix?suffix[0].trim():"");
  }
  if(/\d+d\d+/.test(value)){
   const modifier=after.match(/^\s*[+＋]\s*(?:法術環階|施法(?:關鍵)?屬性調整值)/);

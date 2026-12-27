@@ -56,3 +56,38 @@ assert.match(monk,/感知是你的施法屬性/);
 assert.equal(monk.split("\n").filter(x=>/^\d+(?:–\d+)? 級：/.test(x)).length,7);
 assert.match(monk,/19–20 級：4 個一環、3 個二環、3 個三環、1 個四環/);
 console.log("PASS 7 expansion rule subjects, effects and complete slot rows");
+
+// Phantom and Arcana Domain: explicit choices, actors and effects, including runtime aliases.
+const phantomKeys=[["亡者低語",3,"亡者低語"],["墓園哀嚎",3,"墓穴哀嚎"],["逝者信物",9,"亡者信物"],["死亡之聲",9,"死亡之聲"],["幽魂漫步",13,"幽靈步"],["死亡之友",17,"死亡之友"]];
+for(const [name,level,alias] of phantomKeys)assert.equal(context.window.ZIZI_5R_SUBCLASS_EXPANSION.rules["遊蕩者|幻影|"+alias+"|"+level],rules["遊蕩者|鬼魅|"+name+"|"+level],name+" alias must expose same complete wording");
+const tokens=byKey("遊蕩者|鬼魅|逝者信物|9");
+assert.equal(tokens.split("\n").filter(x=>/^(死亡喪鐘|生命精華|靈魂詢問|取得信物)：/.test(x)).length,4);
+assert.match(tokens,/不消耗法術位及任何施法成分/);
+assert.match(byKey("遊蕩者|鬼魅|墓園哀嚎|3"),/擲出.*偷襲傷害骰數量的一半（向上取整）/);
+assert.match(byKey("遊蕩者|鬼魅|死亡之聲|9"),/不消耗法術位及任何施法成分/);
+const ghost=byKey("遊蕩者|鬼魅|幽魂漫步|13");
+assert.match(ghost,/遊蕩者自己的回合結束時/);
+assert.equal(ghost.split("\n").filter(x=>/^(飛行|朦朧形體|虛體移動)：/.test(x)).length,3);
+const modify=byKey("牧師|奧秘領域|奧秘引導|3");
+assert.equal(modify.split("\n").filter(x=>/^(強化法術|頑固法術)：/.test(x)).length,2);
+assert.match(modify,/2d8 \+ 牧師等級/);
+assert.match(modify,/從該生物的第一次豁免結果減去擲出的數值/);
+for(const [name,lv,alias] of [["奧秘引導",3,"魔力改造"],["法術破除",6,"驅散回復"],["奧秘精通",17,"魔法精通"]])assert.equal(context.window.ZIZI_5R_SUBCLASS_EXPANSION.rules["牧師|奧秘領域|"+alias+"|"+lv],rules["牧師|奧秘領域|"+name+"|"+lv],name+" alias must match canonical");
+console.log("PASS Phantom and Arcana Domain explicit effect labels and aliases");
+
+// Resource abbreviations should be explicit on newborn player rule cards;
+// retain standard AC/HP tokens after their full name for stat block parsers.
+const beast=rules["遊俠|獸王|原初夥伴|3"];
+assert.equal((beast.match(/護甲等級 AC 13\+/g)||[]).length,3);
+assert.equal((beast.match(/生命值 HP [45]\+/g)||[]).length,3);
+assert.equal((beast.match(/熟練加值等於遊俠的熟練加值/g)||[]).length,3);
+assert.match(rules["野蠻人||不滅之怒|11"],/體質豁免檢定（初始難度為10）/);
+assert.match(rules["德魯伊||德魯伊語|1"],/難度為15的智力（調查）檢定/);
+const partner=rules["邪術師|殘影宗主|殘影夥伴|3"];
+assert.match(partner,/護甲等級：13＋邪術師的魅力調整值/);
+assert.match(partner,/生命值上限：4＋邪術師等級×4/);
+assert.match(rules["遊俠|極境行者|獵人之霜|3"],/臨時生命值等於1d10＋遊俠等級/);
+assert.match(rules["遊俠|極境行者|堅韌魂意|7"],/被選中的每名生物各自恢復等於1d10＋遊俠等級的生命值/);
+assert.match(rules["戰士|旗手|團體恢復|3"],/每名被選中的盟友恢復等於1d4＋戰士等級的生命值/);
+assert.match(context.window.ZIZI_5R_SPECIES_RULES["侏儒|侏儒血統"],/護甲等級為5、生命值為1/);
+console.log("PASS explicit armor class, hit points and proficiency descriptions in eight feature/species rules");
