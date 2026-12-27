@@ -2360,7 +2360,7 @@ const ORIGIN_FEAT_IDENTIFIER_2024=Object.freeze({"警覺":"alert","匠人":"craf
 const FEATS={
  "警覺":"先攻檢定加上你的熟練加值;先攻擲出後,可與一名自願的隊友交換先攻順序;若你或該盟友處於失能狀態則不能交換。",
  "匠人":"獲得三種任選工匠工具的熟練;購買非魔法物品享 8 折;長休時可快速製作簡易器具。",
- "治療者":"戰地醫師:持有醫療包時,以操作動作消耗1次使用額度,治療5呎內生物;目標可消耗1枚生命骰,由你擲骰並恢復=骰面+熟練加值。治療重擲:你以法術或戰地醫師擲恢復生命值的骰子時,可重擲其中擲出1的骰子,但必須採用新結果。",
+ "治療者":"戰地醫師:持有醫療包時,以使用物件動作消耗1次使用額度,治療5呎內生物;目標可消耗1枚生命骰,由你擲骰並恢復=骰面+熟練加值。治療重擲:你以法術或戰地醫師擲恢復生命值的骰子時,可重擲其中擲出1的骰子,但必須採用新結果。",
  "幸運":"擁有等同熟練加值的幸運點;可花費 1 點讓自己的 d20 檢定獲得優勢,或使針對你的攻擊檢定具有劣勢。長休回滿。",
  "法術新手":"從牧師、德魯伊或法師法術列表中選一個列表,習得兩道戲法並總是準備一道一環法術;另從智力、感知、魅力中選施法屬性。該一環法術每長休可免費施放一次,也可消耗法術位施放;升級時可更換其中一道法術。",
  "樂師":"獲得三種任選樂器的熟練;短休或長休結束時演奏,可為至多等同熟練加值數量的隊友授予英雄激勵。",
@@ -2384,7 +2384,7 @@ const SPECIES_2024=[
  {n:"龍裔",size:"中型",speed:30,traits:["龍族血統:選擇一系龍類先祖,決定吐息與抗性的傷害類型","吐息武器:攻擊動作中可用一次攻擊替換為吐息,每次任選15呎錐形或30呎×5呎直線;範圍內生物進行敏捷豁免,DC=8+體質調整值+熟練加值;失敗受1d10對應傷害,成功減半;5/11/17級增至2d10/3d10/4d10;可用次數=熟練加值,長休全恢復","傷害抗性:對先祖對應傷害類型具有抗性","黑暗視覺 60 呎","龍族飛翔(5級起):以附贈動作展開靈翼10分鐘,獲得等於速度的飛行速度;陷入失能或可無需動作主動收翼時提前結束;每長休1次"],desc:"血脈中流淌巨龍之力的龍之子。",ch:[{k:"dAnc",t:"opt",label:"龍族血統",opts:"DRAGON"}]},
  {n:"侏儒",size:"小型",speed:30,traits:["黑暗視覺 60 呎","侏儒的狡黠:智力、感知、魅力豁免具有優勢","侏儒血統:選擇森林或岩石血統;同時選擇智力、感知或魅力作為此特質施法屬性,並獲得對應法術或技藝"],desc:"充滿好奇心與巧思的小小發明家。",ch:[{k:"gLine",t:"opt",label:"侏儒血系",opts:"GNOME"},{k:"gCast",t:"castability",label:"侏儒血系 · 施法屬性"}]},
  {n:"歌利亞",size:"中型(高大)",speed:35,traits:["巨人血統:選擇一系巨人先祖恩惠;所選恩惠可用次數=熟練加值,長休全恢復","強力體格:為擺脫受擒狀態所做的屬性檢定具有優勢;計算負重時視為大一級體型","巨大形態(5級起):以附贈動作變為大型(空間允許時),持續10分鐘或可無需動作提早結束;力量檢定具有優勢且速度+10呎;每長休1次"],desc:"承襲巨人血脈的高山健將。",ch:[{k:"giant",t:"opt",label:"巨人先祖",opts:"GIANT"}]},
- {n:"獸人",size:"中型",speed:30,traits:["黑暗視覺 120 呎","腎上腺衝刺:以附贈動作執行疾行,並獲得=熟練加值的臨時生命值;可用次數=熟練加值,長休全恢復","不屈堅韌:生命值降至0且未立即死亡時可改為1點;每長休1次"],desc:"生命力頑強、衝勁十足的戰鬥民族。"},
+ {n:"獸人",size:"中型",speed:30,traits:["黑暗視覺 120 呎","腎上腺衝刺:以附贈動作執行疾行,並獲得=熟練加值的臨時生命值;可用次數=熟練加值,短休或長休全恢復","不屈堅韌:生命值降至0且未立即死亡時可改為1點;每長休1次"],desc:"生命力頑強、衝勁十足的戰鬥民族。"},
  {n:"提夫林",size:"中型或小型",speed:30,traits:["黑暗視覺 60 呎","異界血統:選擇一份邪魔遺贈並獲得其1級好處;3級與5級各習得對應法術,恆定準備且每道每長休可免費施放1次,也可用相應法術位施放;選擇智力、感知或魅力作為此特質的施法屬性","異界威儀:習得奇術戲法,使用與異界血統相同的施法屬性"],desc:"揹負下界血統印記的凡人後裔。",ch:[{k:"sizeChoice",t:"raw",label:"體型",opts:["中型","小型"]},{k:"fLine",t:"opt",label:"邪魔遺贈",opts:"FIEND"},{k:"fCast",t:"castability",label:"邪魔遺贈 · 施法屬性"}]},
 ];
 
@@ -2936,7 +2936,7 @@ const SUBD={
 "多重打擊":"你的攻擊動作可攻擊三次(與額外攻擊不疊加,須使用指定方式)。",
 "卓越獵手防禦":"受到傷害時,可用反應使該傷害減半(次數與熟練加值相關)。",
 /* 遊蕩者 */
-"巧手速用":"你的靈巧動作附贈動作還可用於使用物品、開鎖或解除陷阱。",
+"巧手速用":"你可用附贈動作進行巧手檢定（用盜賊工具開鎖、解除陷阱或扒竊），或執行使用物件動作、為使用要求魔法動作的魔法物品執行魔法動作。",
 "飛簷走壁":"攀爬不再消耗額外移動;你的跳躍距離增加。",
 "至上潛行":"新增詭詐打擊選項,花費1d6偷襲傷害骰。若你因躲藏動作取得隱形狀態,且回合結束時仍位於四分之三掩護或全身掩護後,本次攻擊不會使該隱形狀態結束。",
 "使用魔法裝置":"可同時同調最多4件魔法物品。使用魔法物品的消耗充能特性時擲d6,結果6則本次不消耗充能。可使用任何法術卷軸並以智力作為施法屬性;戲法與1環卷軸可直接使用,更高環須通過智力(奧秘)檢定,DC=10+法術環階,失敗則卷軸化為塵埃。",
@@ -4714,6 +4714,86 @@ function undeadDreadCommit2024(kind,confirmed,maxHP,undo,save,replaceTemp=false)
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return msg;
  }catch(_){S.play=previous;return false;}
 }
+const SPIRIT_NAMES_2024=Object.freeze(["摯愛","神射手","復仇者","浪人","占卜者","旅人","詭術師","影靈","縱火者","懦夫","暴徒","祭司"]);
+function spiritsChannelState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("吟遊詩人","靈魂學院",3)||!S.play?.res||!S.play?.turn)return null;
+ const lv=classLevel("吟遊詩人"),die=lv>=15?12:lv>=10?10:lv>=5?8:6,max=classResources().find(x=>x.k==="bi")?.max,used=S.play.res.bi??0;
+ const spirits=S.play.spiritsChanneled2024??[];
+ if(lv<3||!Number.isSafeInteger(max)||!Number.isSafeInteger(used)||used<0||used>max||!Array.isArray(spirits)||spirits.some(x=>!x||!Array.isArray(x.options)||!x.options.length||x.options.some(n=>!Number.isInteger(n)||n<1||n>12)||x.chosen!=null&&!x.options.includes(x.chosen)))return null;
+ const ready=S.play.hp>0&&Number(S.play.exhaustion2024??0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k]);
+ return {lv,die,max,used,spirits,ready,bonus:!!S.play.turn.bonus,action:!!S.play.turn.action,dc:playStatusSpellcasting().find(x=>x.name==="吟遊詩人")?.dc??8+pb()+mod(finalScore("cha")??10),cha:mod(finalScore("cha")??10)};
+}
+function spiritsChannelCommit2024(kind,chosen,confirmed,maxHP,undo,save,roll=(expr,label,type)=>window.CreatorDiceUI?.roll(expr,label,type,false)){
+ const a=spiritsChannelState2024();
+ if(!a?.ready||a.bonus||a.used>=a.max||confirmed!==true||!undo||typeof save!=="function"||!["random","controlled"].includes(kind)||kind==="controlled"&&(!Number.isInteger(chosen)||chosen<1||chosen>a.die))return false;
+ const previous=JSON.parse(JSON.stringify(S.play));
+ try{
+  const before=undo.snapshot(S);let options,rolls=[];
+  if(kind==="controlled")options=[chosen];
+  else{
+   for(let i=0;i<(a.lv>=14?2:1);i++){const n=roll("1d"+a.die,"彼世之靈：引導骰 "+(i+1),"damage")?.total;if(!Number.isInteger(n)||n<1||n>a.die)throw Error("invalid die");rolls.push(n);}
+   options=rolls.length===2&&rolls[0]===rolls[1]?SPIRIT_NAMES_2024.map((_,i)=>i+1):[...new Set(rolls)];
+  }
+  S.play.spiritsChanneled2024=[...a.spirits,{options,chosen:options.length===1?options[0]:null,rolls}];
+  S.play.res.bi=a.used+1;S.play.turn.bonus=true;
+  const msg="彼世之靈："+(kind==="random"?"授予激勵並引導（擲骰 "+rolls.join("、")+"）":"控制引導")+"；"+(options.length===1?SPIRIT_NAMES_2024[options[0]-1]:"請從合法結果選一個")+"。消耗一次吟遊激勵。";
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return msg;
+ }catch(_){S.play=previous;return false;}
+}
+function spiritsSelectCommit2024(index,chosen,maxHP,undo,save){
+ const a=spiritsChannelState2024(),row=a?.spirits[index];if(!row||!Number.isInteger(index)||row.chosen!=null||!row.options.includes(chosen)||!undo||typeof save!=="function")return false;
+ const before=undo.snapshot(S),previous=JSON.parse(JSON.stringify(S.play));
+ try{S.play.spiritsChanneled2024=a.spirits.map((x,i)=>i===index?{...x,chosen}:x);const msg="靈界連結：選擇"+SPIRIT_NAMES_2024[chosen-1];if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return msg;}catch(_){S.play=previous;return false;}
+}
+function spiritsReleaseCommit2024(index,confirmed,maxHP,undo,save){
+ const a=spiritsChannelState2024(),row=a?.spirits[index];if(!a?.ready||a.action||!row||!Number.isInteger(index)||!row.chosen||confirmed!==true||!undo||typeof save!=="function")return false;
+ const before=undo.snapshot(S),previous=JSON.parse(JSON.stringify(S.play));
+ try{
+  const number=row.chosen,dice={1:[1,a.cha,"healing"],2:[1,a.cha,"damage"],6:[1,a.lv,"healing"],7:[2,0,"damage"],9:[4,0,"damage"],11:[3,0,"damage"],12:[2,0,"healing"]}[number];
+  let result="";
+  if(dice){const [n,bonus,type]=dice,expr=n+"d"+a.die+(bonus>0?"+"+bonus:bonus<0?String(bonus):""),total=window.CreatorDiceUI?.roll(expr,"彼世之靈："+SPIRIT_NAMES_2024[number-1],type,false)?.total;if(!Number.isSafeInteger(total)||total<n+bonus||total>n*a.die+bonus)throw Error("die");result="，擲得 "+total+"（"+expr+"；由DM結算目標與豁免）";}
+  const msg="魔法動作釋放："+SPIRIT_NAMES_2024[number-1]+result+"；DC "+a.dc+"，不再扣吟遊激勵。";
+  S.play.spiritsChanneled2024=a.spirits.filter((_,i)=>i!==index);S.play.turn.action=true;
+  if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return msg;
+ }catch(_){S.play=previous;return false;}
+}
+function spiritsChannelHTML2024(){
+ const a=spiritsChannelState2024();if(!a)return "";
+ const safe=escFeatureHTML,options=ns=>ns.map(n=>`<option value="${n}">${n} ${safe(SPIRIT_NAMES_2024[n-1])}</option>`).join(""),ready=a.ready&&!a.bonus&&a.used<a.max;
+ const rule=window.resolveFeatureRule2024?.("吟遊詩人","靈魂學院","彼世之靈",3)||"";
+ return `<section class="ps-section" data-rthw-spirits-channel><h4>彼世之靈</h4><p>吟遊激勵 d${a.die}，剩餘 ${a.max-a.used}/${a.max}；法術豁免 DC ${a.dc}。</p><label><input type="checkbox" data-spirit-channel-confirm>DM 確認本次附贈動作合法；隨機引導同次已授予合法目標吟遊激勵。</label><button type="button" data-ps-action="rthw-spirit-channel-random" ${ready?"":"disabled"}>授予吟遊激勵＋隨機引導${a.lv>=14?"（擲兩次）":""}</button><label>控制引導<select data-spirit-controlled><option value="">選擇一個靈魂</option>${options(Array.from({length:a.die},(_,i)=>i+1))}</select></label><button type="button" data-ps-action="rthw-spirit-channel-controlled" ${ready?"":"disabled"}>附贈動作：控制引導</button><p>已引導 ${a.spirits.length} 名；短休／長休後消失。</p>${a.spirits.map((row,i)=>row.chosen==null?`<div data-spirit-row="${i}"><p>靈界連結：擲出 ${row.rolls.join("、")}。</p><label>選定結果<select data-spirit-choice="${i}"><option value="">選擇結果</option>${options(row.options)}</select></label><button type="button" data-ps-action="rthw-spirit-select" data-spirit-index="${i}">確認選定靈魂</button></div>`:`<div data-spirit-row="${i}"><strong>${row.chosen} ${safe(SPIRIT_NAMES_2024[row.chosen-1])}</strong><label><input type="checkbox" data-spirit-release-confirm>DM 確認30呎內可見目標與魔法動作，依表處理效果。</label><button type="button" data-ps-action="rthw-spirit-release" data-spirit-index="${i}" ${a.ready&&!a.action?"":"disabled"}>魔法動作：釋放靈魂</button></div>`).join("")}${a.spirits.some(x=>x.chosen)?"":'<button type="button" data-ps-action="rthw-spirit-release" disabled>魔法動作：尚無可釋放的靈魂</button>'}<details><summary>完整效果表（12種）</summary><p>${safe(rule)}</p></details><small>立即骰值由網站擲出並記錄；延後觸發、外部生物血量、距離、豁免及狀態由DM裁決，不額外扣資源。</small></section>`;
+}
+
+function spiritsPowerReceipt2024(spell,slot,own){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("吟遊詩人","靈魂學院",6)||!S.play?.turn)return;
+ const id=spell?.identifier,known=spell&&([...S.prepared].some(n=>normalizeSpellName2024(n)===spell.n)||id==="spirit-guardians"&&alwaysPrepared().some(g=>g.n===spell.n&&g.src==="靈魂學院"));
+ if(!slot||!known||spell.lv<1||slot.level<spell.lv){delete S.play.turn.spiritsPowerReceipt2024;return;}
+ S.play.turn.spiritsPowerReceipt2024={id,slot:slot.key,spent:S.slotsUsed[slot.key],own:own===true};
+}
+function spiritsPowerState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("吟遊詩人","靈魂學院",6)||!S.play?.turn)return null;
+ const turn=S.play.turn,r=turn.spiritsPowerReceipt2024,spell=r&&spells2024ForMode().find(s=>s.identifier===r.id),used=r?.own===true?turn.spiritsPowerOwn2024:turn.spiritsPowerOther2024;
+ const matching=spell&&Number.isInteger(r.spent)&&r.spent>0&&S.slotsUsed[r.slot]===r.spent&&typeof r.own==="boolean";
+ return {r,spell,ready:!!(matching&&!used&&(r.own?turn.spellSlotCast2024:turn.reaction)&&S.play.hp>0)};
+}
+function spiritsPowerCommit2024(kind,confirmed,maxHP,undo,save){
+ const a=spiritsPowerState2024();if(!a?.ready||confirmed!==true||!["damage","heal"].includes(kind)||!undo||typeof save!=="function")return false;
+ let msg=false;
+ const result=window.CreatorDiceUI?.rollConfirmedDamage("1d6","彼世之力："+(kind==="heal"?"額外治療":"額外傷害"),r=>{
+  if(!spiritsPowerState2024()?.ready||!Number.isInteger(r.total)||r.total<1||r.total>6)return false;
+  const before=undo.snapshot(S),previous=JSON.parse(JSON.stringify(S.play));
+  try{S.play.turn[a.r.own?"spiritsPowerOwn2024":"spiritsPowerOther2024"]=true;
+   msg="彼世之力："+a.spell.n+" "+(kind==="heal"?"總治療量":"任一道傷害骰")+" +"+r.total+"；不重扣法術位或動作（DM結算）。";
+   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return true;
+  }catch(_){S.play=previous;msg=false;return false;}
+ });
+ return result?msg:false;
+}
+function spiritsPowerHTML2024(){
+ const a=spiritsPowerState2024();if(!a)return "";
+ return `<section class="ps-section" data-rthw-spirits-power><h4>彼世之力</h4><p>${a.spell?"最近消耗法術位施放的吟遊法術："+escFeatureHTML(a.spell.n):"等待本回合合法消耗法術位的吟遊詩人法術。"} 每回合一次。</p><label>效果<select data-spirits-power-kind><option value="">選擇本次效果</option><option value="damage">加到任一道傷害擲骰</option><option value="heal">加到恢復的總生命值</option></select></label><label><input type="checkbox" data-spirits-power-confirm>DM 確認該次法術位施法確實造成傷害或恢復生命值；並確認此回合未使用彼世之力。</label><button type="button" data-ps-action="rthw-spirit-power" ${a.ready?"":"disabled"}>擲1d6：彼世之力</button><small>非額外動作、僅加一次；不適用免費施法、未實際造成傷害或恢復生命值的法術。目標結算由DM處理。</small></section>`;
+}
+
 function spiritsGuardiansState2024(){
  if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("吟遊詩人","靈魂學院",6)||classLevel("吟遊詩人")<6||!S.play?.res||!S.play?.turn)return null;
  const f=frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),c=frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),rows=classResources(),sp=spells2024ForMode().find(x=>x.eng==="Spirit Guardians"&&x.lv===3);
@@ -4732,7 +4812,7 @@ function spiritsGuardiansCastCommit2024(slotKey,enhanced,confirmed,replace,maxHP
  try{
   const before=undo.snapshot(S);if(slot){S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]??0)+1;S.play.turn.spellSlotCast2024=true;}else S.play.res[a.f]=1;
   if(enhanced)S.play.res[a.c]=1;
-  DND5RSessionEffects.start(S.play,a.spell+(enhanced?"（半掩護）":""));S.play.turn.action=true;
+  DND5RSessionEffects.start(S.play,a.spell+(enhanced?"（半掩護）":""));S.play.turn.action=true;spiritsPowerReceipt2024(spells2024ForMode().find(x=>x.identifier==="spirit-guardians"),slot,true);
   const msg=a.spell+"：施展"+(slot?"（消耗 "+slot.label+" 法術位）":"（免費一次）")+(enhanced?"，含半掩護":"")+"；範圍和目標由 DM 結算";
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
@@ -6646,7 +6726,7 @@ const SP_OPTS={
   {n:"木精靈",d:"速度提升至 35 呎;習得德魯伊伎倆。3 級起可免費施放大步奔行,5 級起可免費施放行跡無蹤(各每長休一次)。"}],
  GNOME:[
   {n:"森林侏儒",d:"習得次級幻影戲法;恆定準備與動物交談,可不消耗法術位施放=熟練加值次,長休全恢復;也可用法術位施放。"},
-  {n:"岩石侏儒",d:"習得修復術與魔法伎倆;花10分鐘以魔法伎倆製作微型發條裝置(AC5、HP1),建立時選定一項魔法伎倆效果;生物可用附贈動作觸碰啟動;同時最多3個,8小時後解體,也可用操作動作主動拆除。"}],
+  {n:"岩石侏儒",d:"習得修復術與魔法伎倆;花10分鐘以魔法伎倆製作微型發條裝置(AC5、HP1),建立時選定一項魔法伎倆效果;生物可用附贈動作觸碰啟動;同時最多3個,8小時後解體,也可用使用物件動作觸碰並拆除。"}],
  DRAGON:[
   {n:"黑龍",d:"吐息與抗性為酸蝕傷害。"},{n:"藍龍",d:"吐息與抗性為閃電傷害。"},
   {n:"黃銅龍",d:"吐息與抗性為火焰傷害。"},{n:"青銅龍",d:"吐息與抗性為閃電傷害。"},
@@ -11358,7 +11438,7 @@ function playStatusResourceCanonicalRule(r){
 
 function frSubclassPlayHTML(){
  const p=S.play||{},t=p.turn||{},rs=classResources();
- let h=hollowOminousHTML2024();
+ let h=hollowOminousHTML2024()+spiritsChannelHTML2024()+spiritsPowerHTML2024();
  const safe=x=>escFeatureHTML(String(x??"")),transMaster=transMasterState2024();if(transMaster)h+=`<section class="ps-section" data-au-trans-master><h4>變化大師（魔法動作）</h4><p>變化石目前：${safe(transMaster.holder||"未選擇")}</p><label>效果<select data-trans-master-choice><option value="">請選擇</option><option value="major">重大轉化（需 10 分鐘完成）</option><option value="elixir-self">萬靈藥（自己）</option><option value="elixir-other">萬靈藥（他人）</option><option value="revive">恢復生命（死者復活）</option><option value="youth-self">恢復青春（自己）</option><option value="youth-other">恢復青春（他人）</option></select></label><label>保留變化石<select data-trans-master-slot><option value="">不扣位：變化石碎裂</option>${transMaster.slots.map(s=>`<option value="${safe(s.key)}">消耗 ${safe(s.label)} 保留石頭</option>`).join("")}</select></label><label><input type="checkbox" data-trans-master-confirm>DM 確認持有自己創造的變化石、合法效果及目標；重大轉化須完成 10 分鐘處理，恢復青春須目標自願。</label><button type="button" data-ps-action="au-trans-master" ${transMaster.ready?"":"disabled"}>確認變化大師</button><small>AU 現有候選規則。石頭碎裂後既有增益停止；新石由長休後依原變化石選項建立。萬靈藥與恢復青春的自身 HP／力竭依原角色結算，其他目標與疾病、詛咒、魔法物件及外表年齡由 DM 更新。</small></section>`;
 
  const remaining=k=>Math.max(0,(rs.find(x=>x.k===k)?.max||0)-(p.res?.[k]||0));
@@ -11891,7 +11971,7 @@ const PLAY_SPECIES_RESOURCE_META=Object.freeze({
  "2024|龍裔|龍族飛翔(5級起)":{kind:"once",rest:"long"},
  "2024|歌利亞|巨人血統":{kind:"pb",rest:"long"},
  "2024|歌利亞|巨大形態(5級起)":{kind:"once",rest:"long"},
- "2024|獸人|腎上腺衝刺":{kind:"pb",rest:"long"},
+ "2024|獸人|腎上腺衝刺":{kind:"pb",rest:"short"},
  "2024|獸人|不屈堅韌":{kind:"once",rest:"long"},
  "2014|龍裔|吐息武器":{kind:"once",rest:"short"},
  "2014|半獸人|不屈耐力":{kind:"once",rest:"long"}
@@ -12632,6 +12712,18 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const resource=b.closest(".ps-resource-entry"),msg=undeadDreadCommit2024(action==="rthw-dread-start"?"start":"end",resource?.querySelector("[data-rthw-dread-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true),resource?.querySelector("[data-rthw-dread-replace]")?.checked===true);
    renderPlayStatusTab();toast(msg||"條件不符或未保存，原有形態、生命值及資源保留");return;
   }
+  if(action==="rthw-spirit-power"){
+   const panel=b.closest("[data-rthw-spirits-power]"),msg=spiritsPowerCommit2024(panel?.querySelector("[data-spirits-power-kind]")?.value,panel?.querySelector("[data-spirits-power-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"條件不符、已用過或未保存，原有資源保留");return;
+  }
+  if(action.startsWith("rthw-spirit-")){
+   const panel=b.closest("[data-rthw-spirits-channel]"),index=Number(b.dataset.spiritIndex),row=b.closest("[data-spirit-row]");
+   let msg=false;
+   if(action==="rthw-spirit-channel-random"||action==="rthw-spirit-channel-controlled")msg=spiritsChannelCommit2024(action.endsWith("random")?"random":"controlled",Number(panel?.querySelector("[data-spirit-controlled]")?.value),panel?.querySelector("[data-spirit-channel-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   else if(action==="rthw-spirit-select")msg=spiritsSelectCommit2024(index,Number(row?.querySelector("[data-spirit-choice]")?.value),maxHP,undo,()=>saveCurrent(true));
+   else if(action==="rthw-spirit-release")msg=spiritsReleaseCommit2024(index,row?.querySelector("[data-spirit-release-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"條件不符或未保存，原有靈魂、動作及資源保留");return;
+  }
   if(action==="rthw-spirits-cast"){
    const resource=b.closest(".ps-resource-entry"),msg=spiritsGuardiansCastCommit2024(resource?.querySelector("[data-rthw-spirits-slot]")?.value||"",resource?.querySelector("[data-rthw-spirits-cover]")?.checked===true,resource?.querySelector("[data-rthw-spirits-confirm]")?.checked===true,resource?.querySelector("[data-rthw-spirits-replace]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
    renderPlayStatusTab();toast(msg||"條件不符或未保存，原有動作、專注及資源保留");return;
@@ -12765,7 +12857,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    if(!rest){toast("休息功能尚未載入，請重新整理網頁");return}
    const mysticOptions=action==="rest-short"?mysticShortRestChoices2024():[],graveOptions=action==="rest-short"?gravePowerRestOptions2024():[],mysticRole=S,mysticRoleId=S.id,mysticLevel=S.level,mysticSub=S.sub;
    const fishyBefore=fishyBreathState5R(),fishyRestore=fishyBefore?.used>0&&confirm("魚類突變：這次休息是否在可呼吸環境完成？");
-   const shadowRestPrior=(S.play.shadowBeast2024||S.play.undeadDread2024||S.play.shadowStrengthAttempted2024||S.play.phantomGhostWalk2024||S.play.hollowWrath2024||S.play.hollowWrathDrop2024||S.play.turn?.frHollowMightOwn||S.play.turn?.frHollowMightOther?.length||S.play.turn?.frHollowOminousHits?.length||S.play.turn?.frHollowRetaliationLast||window.PlayStatusCreatures5R?.vestigeState(S)||fishyRestore||S.familiar?.battle||action==="rest-long"&&(S.play.phantomInquiryCasts2024>0||hollowExhaustionImmune2024(S.play)&&S.play.exhaustion2024>0))?{play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed)),familiar:S.familiar}:null;
+   const shadowRestPrior=(S.play.shadowBeast2024||S.play.undeadDread2024||S.play.shadowStrengthAttempted2024||S.play.phantomGhostWalk2024||(S.ruleset==="2024"&&(S.play.spiritsChanneled2024?.length||S.play.turn?.spiritsPowerReceipt2024||S.play.turn?.spiritsPowerOwn2024||S.play.turn?.spiritsPowerOther2024))||S.play.hollowWrath2024||S.play.hollowWrathDrop2024||S.play.turn?.frHollowMightOwn||S.play.turn?.frHollowMightOther?.length||S.play.turn?.frHollowOminousHits?.length||S.play.turn?.frHollowRetaliationLast||window.PlayStatusCreatures5R?.vestigeState(S)||fishyRestore||S.familiar?.battle||action==="rest-long"&&(S.play.phantomInquiryCasts2024>0||hollowExhaustionImmune2024(S.play)&&S.play.exhaustion2024>0))?{play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed)),familiar:S.familiar}:null;
    const specialPrior=mysticOptions.length||graveOptions.length?{play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed)),familiar:S.familiar}:null;
    const validateSpecialRest=choice=>shadowRestPrior?!!(undo&&S===mysticRole&&S.id===mysticRoleId&&S.level===mysticLevel&&S.sub===mysticSub&&!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))&&JSON.stringify(undo.snapshot(S))===JSON.stringify(before)):!specialPrior||!!(undo&&S===mysticRole&&S.id===mysticRoleId&&S.level===mysticLevel&&S.sub===mysticSub&&!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))&&JSON.stringify(undo.snapshot(S))===JSON.stringify(before)&&(graveOptions.length?S.subConfirmed===true&&frSubclass("法師","死靈系",6)&&gravePowerRestValid2024(choice):mysticFocusState2024()&&(!choice||mysticShortRestChoices2024().some(x=>x.key===choice))));
    rest.open(action==="rest-short"?"short":"long",{
@@ -12776,7 +12868,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
     longRestChoice:action==="rest-long"&&window.PlayStatusCreatures5R?.vestigeLongRestChoice(S)?window.PlayStatusCreatures5R.vestigeLongRestChoice(S):action==="rest-long"&&banneretRestChoice()?banneretRestChoice():action==="rest-long"&&scionDeity()?{label:"恐怖信誓",current:scionDeity(),options:Object.keys(FR_SCION)}:action==="rest-long"&&S.spConfirmed&&wowBloodCantripChoices5R().length?{label:"血精靈：長休後戲法",current:S.spChoices.wowBloodCantrip,options:wowBloodCantripChoices5R()}:null,
     shortRestChoice:mysticOptions.length?{label:"短休完成後：神秘專注換回一個法術位（可略過）",options:mysticOptions}:graveOptions.length?{label:"奧術恢復：選擇已消耗法術位（環階總和最多 "+Math.ceil(S.level/2)+"，僅 1–5 環）",options:graveOptions,emptyLabel:"本次不使用奧術恢復",confirmLabel:"本次奧術恢復時持握自己的法術書（墳墓韌性：力竭降低 1 級）"}:null,
     beforeShortRest:validateSpecialRest,
-    notify:toast,onUpdate:(choice,result)=>{const finalize=()=>{window.BattleFamiliar5R?.end(S);if(window.PlayStatusCreatures5R?.vestigeCurseState(S))S.play.vestigeCurse2024=null;if(window.PlayStatusCreatures5R?.vestigeAvatarState(S))S.play.vestigeAvatar2024=null;if(fishyRestore&&fishyBreathState5R()?.used===fishyBefore.used)S.play.res[FISHY_BREATH_KEY_5R]=0;window.CreatorDiceUI?.clearSaveReceipt();if(S.play.turn){S.play.turn.frhofFortune2024=false;S.play.turn.frhofPhantomWails2024=false;S.play.turn.auArcherShot2024=false;S.play.turn.auGazeTargets2024=[];S.play.turn.frhofLordsCrit2024=false;S.play.turn.frhofLordsTargets2024=[];S.play.turn.frhofZhentOa2024=null;}if(S.play.shadowBeast2024)DND5RSessionEffects.endShadowBeast(S.play);if(S.play.undeadDread2024)S.play.undeadDread2024=null;if(S.play.phantomGhostWalk2024)S.play.phantomGhostWalk2024=null;if(S.play.hollowWrath2024)S.play.hollowWrath2024=null;if(S.play.hollowWrathDrop2024)S.play.hollowWrathDrop2024=null;resetHollowMightTurn2024(S.play.turn);resetHollowOminousTurn2024(S.play.turn);resetHollowRetaliationTurn2024(S.play.turn);if(action==="rest-long"&&S.play.shadowStrengthAttempted2024)S.play.shadowStrengthAttempted2024=false;if(action==="rest-long"&&S.play.phantomInquiryCasts2024)S.play.phantomInquiryCasts2024=0;if(action==="rest-long"){window.WarlockFamiliar?.clearWildCompanionOnLongRest?.(S);window.PlayStatusCreatures5R?.vestigeLongRestApply(S,choice);if(S.play.turn)S.play.turn.vestigeCommand2024=false;}if(action==="rest-long"&&banneretRestChoice()?.options.includes(choice)){const slot=languageRuleState().slots.find(x=>x.k==="banneret1");setLanguageSlotValue(slot,choice);S.languageLocks[languageSlotKey(slot)]=choice;}if(S.play.turn){S.play.turn.frMoonVitality=false;S.play.turn.frWinterRime=false;S.play.turn.frGenieSmite=false;S.play.turn.frhofSpellfireHd2024=false;S.play.turn.auEvocationHd2024=false;}if(genieActive())S.play.genieNoble2024=null;if(winterActive()&&action==="rest-long")S.play.winterHaunt2024=false;if(bladeActive())S.play.bladesong2024=null;if(knowledgeActive())S.play.knowledgeForeknowledge2024=null;if(spellfireActive())S.play.spellfireCrown2024=null;if(scionActive()&&action==="rest-long"&&Object.hasOwn(FR_SCION,choice))classChoiceStore2024("遊蕩者").scionDeity=choice;if(S.play.turn)S.play.turn.frScionSneak=false;if(wowOriginInfo5R()?.id==="dracthyr")S.play.wowDracthyrFlightRounds=0;S.play.wowWorgenRounds=0;S.play.wowVulperaPending=false;S.play.wowMechagnomePending=false;if(wowOriginInfo5R()?.id==="goblin")S.play.wowOriginTurnUses2024=null;if(wowOriginSpellEffectState5R())S.play[WOW_ORIGIN_SPELL_EFFECT_KEY]=null;if(action==="rest-long"&&choice&&wowBloodCantripChoices5R().includes(choice)){S.spChoices.wowBloodCantrip=choice;renderOrigin();renderSpells();}window.WowPrivateCreatorProjection?.clearMovement?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearTotem?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearVampiricBlood?.(wowPrivateProvider5R());if(action==="rest-long")window.WowPrivateCreatorProjection?.runeLongRest?.(wowPrivateProvider5R());};
+    notify:toast,onUpdate:(choice,result)=>{const finalize=()=>{window.BattleFamiliar5R?.end(S);if(window.PlayStatusCreatures5R?.vestigeCurseState(S))S.play.vestigeCurse2024=null;if(window.PlayStatusCreatures5R?.vestigeAvatarState(S))S.play.vestigeAvatar2024=null;if(fishyRestore&&fishyBreathState5R()?.used===fishyBefore.used)S.play.res[FISHY_BREATH_KEY_5R]=0;window.CreatorDiceUI?.clearSaveReceipt();if(S.play.turn){S.play.turn.frhofFortune2024=false;S.play.turn.frhofPhantomWails2024=false;S.play.turn.auArcherShot2024=false;S.play.turn.auGazeTargets2024=[];S.play.turn.frhofLordsCrit2024=false;S.play.turn.frhofLordsTargets2024=[];S.play.turn.frhofZhentOa2024=null;}if(S.play.shadowBeast2024)DND5RSessionEffects.endShadowBeast(S.play);if(S.play.undeadDread2024)S.play.undeadDread2024=null;if(S.play.phantomGhostWalk2024)S.play.phantomGhostWalk2024=null;if(S.ruleset==="2024"&&S.play.spiritsChanneled2024?.length)S.play.spiritsChanneled2024=[];if(S.ruleset==="2024"&&S.play.turn){delete S.play.turn.spiritsPowerReceipt2024;delete S.play.turn.spiritsPowerOwn2024;delete S.play.turn.spiritsPowerOther2024;}if(S.play.hollowWrath2024)S.play.hollowWrath2024=null;if(S.play.hollowWrathDrop2024)S.play.hollowWrathDrop2024=null;resetHollowMightTurn2024(S.play.turn);resetHollowOminousTurn2024(S.play.turn);resetHollowRetaliationTurn2024(S.play.turn);if(action==="rest-long"&&S.play.shadowStrengthAttempted2024)S.play.shadowStrengthAttempted2024=false;if(action==="rest-long"&&S.play.phantomInquiryCasts2024)S.play.phantomInquiryCasts2024=0;if(action==="rest-long"){window.WarlockFamiliar?.clearWildCompanionOnLongRest?.(S);window.PlayStatusCreatures5R?.vestigeLongRestApply(S,choice);if(S.play.turn)S.play.turn.vestigeCommand2024=false;}if(action==="rest-long"&&banneretRestChoice()?.options.includes(choice)){const slot=languageRuleState().slots.find(x=>x.k==="banneret1");setLanguageSlotValue(slot,choice);S.languageLocks[languageSlotKey(slot)]=choice;}if(S.play.turn){S.play.turn.frMoonVitality=false;S.play.turn.frWinterRime=false;S.play.turn.frGenieSmite=false;S.play.turn.frhofSpellfireHd2024=false;S.play.turn.auEvocationHd2024=false;}if(genieActive())S.play.genieNoble2024=null;if(winterActive()&&action==="rest-long")S.play.winterHaunt2024=false;if(bladeActive())S.play.bladesong2024=null;if(knowledgeActive())S.play.knowledgeForeknowledge2024=null;if(spellfireActive())S.play.spellfireCrown2024=null;if(scionActive()&&action==="rest-long"&&Object.hasOwn(FR_SCION,choice))classChoiceStore2024("遊蕩者").scionDeity=choice;if(S.play.turn)S.play.turn.frScionSneak=false;if(wowOriginInfo5R()?.id==="dracthyr")S.play.wowDracthyrFlightRounds=0;S.play.wowWorgenRounds=0;S.play.wowVulperaPending=false;S.play.wowMechagnomePending=false;if(wowOriginInfo5R()?.id==="goblin")S.play.wowOriginTurnUses2024=null;if(wowOriginSpellEffectState5R())S.play[WOW_ORIGIN_SPELL_EFFECT_KEY]=null;if(action==="rest-long"&&choice&&wowBloodCantripChoices5R().includes(choice)){S.spChoices.wowBloodCantrip=choice;renderOrigin();renderSpells();}window.WowPrivateCreatorProjection?.clearMovement?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearTotem?.(wowPrivateProvider5R());window.WowPrivateCreatorProjection?.clearVampiricBlood?.(wowPrivateProvider5R());if(action==="rest-long")window.WowPrivateCreatorProjection?.runeLongRest?.(wowPrivateProvider5R());};
      if(specialPrior){try{const selected=graveOptions.length?choice?.key:choice;if(!(graveOptions.length?gravePowerShortRestApply2024(choice,result):mysticShortRestApply2024(choice,result)))throw Error("短休換位條件無效");finalize();const label=selected?(graveOptions.length?"短休＋奧術恢復":"短休＋神秘專注換位"):"短休";const changed=undo.record(S,label,before,syncPlayHP());if((selected&&!changed)||!saveCurrent(true))throw Error("未保存短休");}catch(_){S.play=specialPrior.play;S.slotsUsed=specialPrior.slots;S.familiar=specialPrior.familiar;renderPlayStatusTab();toast("短休未保存，原有狀態均已還原");return false;}renderPlayStatusTab();return true;}
      if(shadowRestPrior){try{finalize();const changed=undo.record(S,action==="rest-short"?"短休":"長休",before,syncPlayHP());if((!changed&&!window.PlayStatusCreatures5R?.vestigeState(S))||!saveCurrent(true))throw Error("未保存休息");}catch(_){S.play=shadowRestPrior.play;S.slotsUsed=shadowRestPrior.slots;S.familiar=shadowRestPrior.familiar;renderPlayStatusTab();toast("休息未保存，原有召喚與角色狀態已還原");return false;}renderPlayStatusTab();return true;}
      finalize();undo?.record(S,action==="rest-short"?"短休":"長休",before,syncPlayHP());renderPlayStatusTab();autoSave()}
@@ -12838,7 +12930,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    else if(action==="turn-bonus")turn.bonus=!turn.bonus;
    else if(action==="turn-reaction")turn.reaction=!turn.reaction;
    else if(action==="turn-move"){if(![-5,5].includes(d))return;turn.move=Math.max(0,Math.min(9999,turn.move+d));}
-   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;delete turn.spellSlotCast2024;delete turn.leveledSpellCast2024;delete turn.quickenedSpell2024;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
+   else if(action==="turn-reset"){window.BattleFamiliar5R?.tick(S);window.PlayStatusCreatures5R?.vestigeCurseTick(S);window.PlayStatusCreatures5R?.vestigeAvatarTick(S);DND5RSessionEffects.tickShadowBeast(pl);if(undeadDreadState2024()?.rounds&&!--pl.undeadDread2024.rounds)pl.undeadDread2024=null;if(phantomGhostWalkRounds2024()&&!--pl.phantomGhostWalk2024.rounds)pl.phantomGhostWalk2024=null;if(hollowWrathRounds2024()&&!--pl.hollowWrath2024.rounds)pl.hollowWrath2024=null;if(pl.hollowWrathDrop2024?.rounds>0)pl.hollowWrathDrop2024={rounds:0};resetHollowMightTurn2024(turn);resetHollowOminousTurn2024(turn);resetHollowRetaliationTurn2024(turn);turn.action=false;turn.bonus=false;turn.reaction=false;delete turn.spellSlotCast2024;if(S.ruleset==="2024"){delete turn.spiritsPowerReceipt2024;delete turn.spiritsPowerOwn2024;delete turn.spiritsPowerOther2024;}delete turn.leveledSpellCast2024;delete turn.quickenedSpell2024;turn.move=0;turn.frScionSneak=false;turn.frBladeCantrip=false;turn.frSpellfireBurst=false;turn.frCrownReduce=false;turn.frhofSpellfireHd2024=false;turn.auEvocationHd2024=false;turn.frhofFortune2024=false;turn.vestigeCommand2024=false;turn.frhofPhantomWails2024=false;turn.auArcherShot2024=false;turn.auGazeTargets2024=enchanterGazeTargets2024().filter(x=>x.rounds>1).map(x=>({...x,rounds:x.rounds-1}));turn.frhofLordsCrit2024=false;turn.frhofZhentOa2024=null;turn.frhofLordsTargets2024=lordsTargets2024().filter(x=>x.turns>1).map(x=>({...x,turns:x.turns-1}));window.CreatorDiceUI?.clearSaveReceipt();turn.frMoonVitality=false;turn.frWinterRime=false;turn.frGenieSmite=false;if(genieNobleActive()&&!--pl.genieNoble2024.rounds)pl.genieNoble2024=null;if(knowForeknowledge()&&!--pl.knowledgeForeknowledge2024.rounds)pl.knowledgeForeknowledge2024=null;if(spellfireCrown()&&!--pl.spellfireCrown2024.rounds)pl.spellfireCrown2024=null;if(bladeSong()){pl.bladesong2024.rounds--;if(!pl.bladesong2024.rounds)pl.bladesong2024=null;}}
   else if(action==="slot"){
    const slot=playStatusSlots().find(x=>x.key===b.dataset.psKey);if(!slot)return;
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));

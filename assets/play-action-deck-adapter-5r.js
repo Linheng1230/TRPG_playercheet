@@ -383,6 +383,11 @@ const NATIVE_FEATURE_ACTION_ROUTES_5R=Object.freeze({
  "rthw-unholy-revive":["other","不潔復甦","降至 0 HP 時觸發"],
  "rthw-strength-roll":["other","墓穴之力","降至 0 HP 時觸發"],
  "rthw-dread-start":["bonus","恐懼形態","附贈動作"],
+ "rthw-spirit-power":["other","彼世之力","法術位施法造成傷害或治療時；每回合一次，不另耗動作"],
+ "rthw-spirit-channel-random":["bonus","彼世之靈：授予激勵＋隨機引導","同一次附贈動作及吟遊激勵"],
+ "rthw-spirit-channel-controlled":["bonus","彼世之靈：控制引導","附贈動作；消耗一次吟遊激勵"],
+ "rthw-spirit-select":["other","靈界連結選定靈魂","已擲結果選擇，不新增動作"],
+ "rthw-spirit-release":["action","彼世之靈：釋放靈魂","魔法動作；不再扣激勵"],
  "rthw-spirits-cast":["action","靈魂學院：靈體守衛","魔法動作"],
  "rthw-hollow-revive":["other","空洞守衛復起","降至 0 HP 時觸發"],
  "rthw-umbral-new":["bonus","幽影形態","與天生魔源同一次附贈動作"],
@@ -1282,6 +1287,7 @@ document.addEventListener("click",e=>{
   if(own&&Number(row.lv)>0&&playStatusQuickenedKnown5R())turn.leveledSpellCast2024=true;
   if(quickened){turn.quickenedSpell2024=true;if(metaCost)S.play.res.sp=(S.play.res.sp||0)+metaCost;}
   if(slot){S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]||0)+1;if(own)turn.spellSlotCast2024=true;}
+  if(typeof spiritsPowerReceipt2024==="function")spiritsPowerReceipt2024(row.rollSpell,slot,own);
   if(grant&&!grant.atWill)S.play.res[grant.k]=(S.play.res[grant.k]||0)+1;
   if(Number.isInteger(grant?.fixedTempHP))S.play.thp=Math.max(Number(S.play.thp)||0,grant.fixedTempHP);
 
