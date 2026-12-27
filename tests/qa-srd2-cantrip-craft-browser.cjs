@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
@@ -32,7 +33,7 @@ try{for(const width of [390,1440]){
   assert.equal(await p.evaluate(id=>S.gear.professionMaterials24[id],rawId),1);
   await learn(true);await card.locator('[data-hpc-craft="'+id+'"]').click();assert.match(dialogs.at(-1),/戲法已習得/);
   const after=await p.evaluate(({id,itemId})=>{loadChar(S.id);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items,hp:S.play.hp,stock:S.gear.professionMaterials24,qty:S.gear.magicItems.find(x=>x.id===itemId)?.qty,history:S.gear.professionHistory24.at(-1)}},{id,itemId});
-  assert.deepEqual(after,{...before,stock:{},qty:1,history:{recipeId:id,hours,quantity:1}});
+  assert.deepEqual(after,{...before,stock:{},qty:1,history:{recipeId:id,hours,quantity:1,receiptId:receiptId(after.history)}});
  }
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"actual known cantrips, daily all-of, paid base and save/reload native output; no activation or cash change");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

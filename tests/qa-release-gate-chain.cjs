@@ -29,6 +29,7 @@ const GROUPS = {
   // 本組任何一支 require("playwright") 都會讓 CI 部署在安裝前就失敗
   // （2026-12-21 run 50812374592）。需瀏覽器者一律放 browser 組。
   node: [
+    "qa-profession-receipt-id.cjs", // new craft receipt identity, legacy compatibility, no GM approval
     "qa-blank-character-sheet.cjs", // 5R/2014 原生空白 PDF、AcroForm 空值及靜態標籤
     "qa-spell-material-5r.js", // DND-MATERIAL：施法材料扣料/商店/背包連動
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
@@ -165,6 +166,7 @@ const GROUPS = {
     "qa-srd2-utility-repair-browser.cjs",
     "qa-srd2-cantrip-craft-browser.cjs",
     "qa-srd3-ordinary-craft-browser.cjs",
+    "qa-profession-receipt-browser.cjs", // native unique craft receipts, persistence, failure rollback and GM read-only display
     "qa-srd10-scribe-craft-browser.cjs",
     "qa-srd45-scribe-craft-browser.cjs",
     "qa-srd91-scribe-craft-browser.cjs",
@@ -250,7 +252,9 @@ const GROUPS = {
     "qa-au-conjurer-focus-native.cjs", // AU 專注咒法：確認法術、傷害豁免、存讀與結束條件
     "qa-au-arcana-modify-native.cjs", // AU 魔力改造：引導神力、臨時生命值與首個豁免減值
     "qa-au-conjurer-teleport-native.cjs", // AU 善意傳送：附贈動作、原次數、合法目的地及存讀
-    "qa-au-enchanter-reflection-native.cjs", // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
+    "qa-au-enchanter-reflection-native.cjs",
+    "qa-au-necro-buff-native.cjs", // native necromancer bonus action and DM-mediated temporary HP
+    "qa-au-necro-thralls-guide.cjs", // dynamic Undead Thralls DM settlement, no creature mutation // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
     "qa-import-late-bootstrap-browser.cjs", // 慢速載入首次導覽：實際匯入角色後不攔截角色卡
     "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
     "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複

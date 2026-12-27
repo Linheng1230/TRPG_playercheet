@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
@@ -24,7 +25,7 @@ try{for(const width of [390,1440]){
   await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(hours));await card.locator('[data-hpc-work="hours"]').click();
   await card.locator('[data-hpc-craft="'+id+'"]').click();
   const after=await p.evaluate(({id,itemId})=>{loadChar(S.id);return {gold:moneyCp(),weapons:JSON.stringify(S.gear.weapons),purchases:JSON.stringify(S.gear.purchases),items:S.gear.items,hp:S.play.hp,stock:S.gear.professionMaterials24,qty:S.gear.magicItems.find(x=>x.id===itemId)?.qty,history:S.gear.professionHistory24.at(-1)}},{id,itemId});
-  assert.deepEqual(after,{...before,stock:{},qty:1,history:{recipeId:id,hours,quantity:1}});
+  assert.deepEqual(after,{...before,stock:{},qty:1,history:{recipeId:id,hours,quantity:1,receiptId:receiptId(after.history)}});
   if(slug==="apparatus-of-kwalish"){
    assert.deepEqual(await p.evaluate(itemId=>{const d=MagicItemImport5R.copyDetails(S,itemId,0);return {weight:d.weightLb,fixed:d.fixedWeight,carried:MagicItemImport5R.weightSummary(S).knownLb,charges:d.maxCharges} },itemId),{weight:500,fixed:true,carried:500,charges:null});
    await p.evaluate(()=>{go(7);renderFinal()});const editor=p.locator('[data-magic-copy-editor="'+itemId+'"]');await editor.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==="DETAILS")x.open=true});const weight=editor.locator('[data-inv-field="weightLb"]');assert.equal(await weight.inputValue(),"500");assert(await weight.getAttribute("readonly")!==null);

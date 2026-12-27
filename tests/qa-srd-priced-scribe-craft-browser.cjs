@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
@@ -40,7 +41,7 @@ try{for(const width of process.env.QA_SCRIBE_WIDTH?[Number(process.env.QA_SCRIBE
   await card.locator('[data-hpc-craft="'+id+'"]').click();
   const after=await p.evaluate(({key,cp,kind,itemId,fee})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty;return {qty:kind==="coins"?S.gear.gold.cp:S.gear.materials[key]?.[cp]||0,fee:S.gear.professionMaterials24[fee]||0,gold:moneyCp(),slots:JSON.stringify(S.slotsUsed),logs:JSON.stringify(S.gear.materialLog||[]),copies:q,rec:MagicItemImport5R.scribeRecord(S,itemId,q-1),history:S.gear.professionHistory24.at(-1)}},{key:req.key,cp,kind,itemId,fee});
   if(legacyKey)assert.equal(await p.evaluate(({legacyKey,cp})=>S.gear.materials[legacyKey]?.[cp],{legacyKey,cp}),1,"legacy stock unchanged through actual manufacture");
-  assert.equal(after.qty,consumed?before.qty-(kind==="coins"?cp:1):before.qty);assert.equal(after.fee,0);assert.equal(after.gold,before.gold-(kind==="coins"&&consumed?cp:0));assert.equal(after.logs,before.logs);assert.equal(after.slots,before.slots);assert.equal(after.copies,before.copies+1);assert.equal(after.rec.spellId,slug);assert.deepEqual(after.history,{recipeId:id,hours,quantity:1});
+  assert.equal(after.qty,consumed?before.qty-(kind==="coins"?cp:1):before.qty);assert.equal(after.fee,0);assert.equal(after.gold,before.gold-(kind==="coins"&&consumed?cp:0));assert.equal(after.logs,before.logs);assert.equal(after.slots,before.slots);assert.equal(after.copies,before.copies+1);assert.equal(after.rec.spellId,slug);assert.deepEqual(after.history,{recipeId:id,hours,quantity:1,receiptId:receiptId(after.history)});
  }
  if((part==="multi"||part===undefined)&&!process.env.QA_PRICED_ALIAS_ONLY){
   const slug="legend-lore",id="srd52.scribe.legend-lore",fee="srd52.raw-materials.spell-scroll-5",itemId="spell-scroll-level-5|xdmg";

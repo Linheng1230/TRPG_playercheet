@@ -1270,10 +1270,23 @@ const professionRecipes=Object.freeze([...professionOfficialRecipes,...professio
 const canonicalMaterial=id=>professionMaterials.find(m=>m.id===id);
 const canonicalRecipe=id=>professionRecipes.find(r=>r.id===id);
 const savedRecipe=id=>canonicalRecipe(id)||srdScrollRecipes52.find(r=>r.id===id);
+// Receipt IDs identify separate local completions; they are not GM approvals. Older receipts remain unchanged.
+const validProfessionReceiptId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+function createProfessionReceiptId(randomSource=root.crypto){
+ try{
+  if(typeof randomSource?.randomUUID==="function"){const id=randomSource.randomUUID();if(validProfessionReceiptId(id))return id;}
+  if(typeof randomSource?.getRandomValues!=="function")return null;
+  const bytes=new Uint8Array(16);randomSource.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const h=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join("-");
+ }catch{return null;}
+}
 function validateProfessionGear(gear){
  const stock=gear?.professionMaterials24,tracked=gear?.professionTracked24,work=gear?.professionWork24,history=gear?.professionHistory24;
  if(work!==undefined&&(!work||typeof work!=="object"||Array.isArray(work)||Object.entries(work).some(([id,n])=>!savedRecipe(id)||!Number.isSafeInteger(n)||n<0||n>savedRecipe(id).hours)))return false;
- if(history!==undefined&&(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity"].includes(k))||!savedRecipe(h.recipeId)||h.hours!==savedRecipe(h.recipeId).hours||h.quantity!==1)))return false;
+ if(history!==undefined){
+  if(!Array.isArray(history)||history.length>50||history.some(h=>!h||Object.keys(h).some(k=>!["recipeId","hours","quantity","receiptId"].includes(k))||!savedRecipe(h.recipeId)||h.hours!==savedRecipe(h.recipeId).hours||h.quantity!==1||(Object.hasOwn(h,"receiptId")&&!validProfessionReceiptId(h.receiptId))))return false;
+  const ids=history.filter(h=>Object.hasOwn(h,"receiptId")).map(h=>h.receiptId);if(new Set(ids).size!==ids.length)return false;
+ }
  if(stock!==undefined&&(stock===null||typeof stock!=="object"||Array.isArray(stock)||Object.entries(stock).some(([id,n])=>!canonicalMaterial(id)||!Number.isSafeInteger(n)||n<1||n>9999)))return false;
  if(tracked!==undefined&&(!Array.isArray(tracked)||new Set(tracked).size!==tracked.length||tracked.some(id=>!savedRecipe(id))))return false;
  return true;
@@ -2055,13 +2068,16 @@ function updateProfessionWork(args,action){
 function finishProfessionWork(args){
  const {gear,recipeId}=args||{},recipe=canonicalRecipe(recipeId);
  if(!recipe||!validateProfessionGear(gear)||gear?.professionWork24?.[recipeId]!==recipe.hours)return {ok:false,reason:"work-incomplete"};
+ const receiptId=args.receiptId;
+ if(receiptId!==undefined&&!validProfessionReceiptId(receiptId))return {ok:false,reason:"invalid-receipt-id"};
+ if(receiptId!==undefined&&(gear.professionHistory24||[]).some(h=>h.receiptId===receiptId))return {ok:false,reason:"duplicate-receipt-id"};
  const plan=planProfessionCraft({...args,completedHours:recipe.hours});
  if(!plan.ok)return plan;
  const jobs={...gear.professionWork24};delete jobs[recipeId];
- const history=[...(gear.professionHistory24||[]),{recipeId,hours:recipe.hours,quantity:plan.quantity}].slice(-50);
+ const history=[...(gear.professionHistory24||[]),{recipeId,hours:recipe.hours,quantity:plan.quantity,...(receiptId===undefined?{}:{receiptId})}].slice(-50);
  return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
 }
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,projectProfessionGMReference,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,wowProfessionSourceLabel,wowProfessions,wowProfessionTiers,wowProfessionPaths,wowProfessionCategories,wowProfessionMundaneRecipes,wowProfessionPathFor,wowProfessionPathText,validateProfessionGear,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,projectProfessionGMReference,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,wowProfessionSourceLabel,wowProfessions,wowProfessionTiers,wowProfessionPaths,wowProfessionCategories,wowProfessionMundaneRecipes,wowProfessionPathFor,wowProfessionPathText,validateProfessionGear,createProfessionReceiptId,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

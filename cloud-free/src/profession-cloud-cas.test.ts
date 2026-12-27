@@ -30,8 +30,9 @@ function prepared(house:boolean){const profile=house?h.PROFILE:null, selection=h
  const gear={armor:"",weapons:[],magicItems:[],magicAttuned:[],items:"",gold:{gp:10},professionMaterials24:Object.fromEntries(craft.ingredients.map((i:any)=>[i.id,i.quantity]))};
  let work=h.updateProfessionWork({...base,gear},"start");expect(work).toBeTruthy();
  for(let i=0;i<craft.hours;i++){work=h.updateProfessionWork({...base,gear:work},"hour");expect(work).toBeTruthy();}
- const done=h.finishProfessionWork({...base,gear:work,timeConfirmed:true});expect(done.ok).toBe(true);expect(done.gear.professionMaterials24).toEqual({});expect(done.outputId).toBe("potion-of-healing|xdmg");
- expect(done.gear.professionHistory24).toEqual([{recipeId:craft.id,hours:craft.hours,quantity:1}]);
+ const receiptId=house?"e63a931b-f0ff-4269-a92e-ef91efcf3610":"bbf0052b-7c3e-45ae-a70d-4b93bb02ffc2";
+ const done=h.finishProfessionWork({...base,gear:work,timeConfirmed:true,receiptId});expect(done.ok).toBe(true);expect(done.gear.professionMaterials24).toEqual({});expect(done.outputId).toBe("potion-of-healing|xdmg");
+ expect(done.gear.professionHistory24).toEqual([{recipeId:craft.id,hours:craft.hours,quantity:1,receiptId}]);
  // These are the actual plan receipts; existing native browser QA separately tests output insertion.
  const save=(g:any,ts:number)=>JSON.stringify({v:house?12:10,id:characterId,ruleset:"2024",level:5,ts,meta:{name:"Synthetic Craft"},...(house?{houseP0:{profile,hp:{},professionChoices:selection}}:{}),gear:g});
  return {started:save(work,1),finished:save(done.gear,2)};
