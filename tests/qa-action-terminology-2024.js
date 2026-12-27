@@ -7,6 +7,8 @@ const source=read('index.html'),phb14=source.indexOf('const PHB14_FEAT_DESC=');
 assert(phb14>0,'2014 boundary');
 assert(!source.slice(0,phb14).includes('疾走'),'2024 in-page features have old Dash');
 assert(source.includes('快速撤離|SKW|C|可用附贈動作疾行'),'2024 spell summary Dash');
+assert(!source.slice(0,phb14).includes('操作動作'),'2024 creator text must use canonical Utilize');
+for(const f of ['assets/data/feature-5r-full-rules.js','assets/data/feat-5r-full-rules.js','assets/data/species-5r-full-rules.js'])assert(!read(f).includes('操作動作'),f+' old Utilize alias');
 assert(source.slice(phb14).includes('疾走動作'),'2014 action terminology preserved');
 const expected={'assets/data/feat-5r-full-rules.js':3,'assets/data/feature-5r-full-rules.js':4,'assets/data/maneuvers-5r.js':1,'assets/data/species-5r-full-rules.js':1,'assets/data/spell-rules-2024.js':6,'assets/data/spells-phb-2024.js':1,'assets/data/creatures-5r-zh.js':12,'assets/data/magic-items-5r-zh.js':2};
 for(const [f,n] of Object.entries(expected)){const s=read(f);assert(!s.includes('疾走'),f+' has 2014 Dash alias');assert((s.split('疾行').length-1)>=n,f+' missing canonical Dash occurrences');}

@@ -222,6 +222,8 @@ const GROUPS = {
     "qa-frhof-au-hitdice-native.cjs", // FRHoF/AU 原生生命骰傷害
     "qa-au-necromancy-hd-native.cjs", // AU 普通/契約法術位施法收據與生命骰治療
     "qa-rthw-spirits-native.cjs", // RHW 靈體守衛、半掩護與專注
+    "qa-rthw-spirits-channel.cjs", // RHW 彼世之靈、共享激勵、回合與休息、靈界連結
+    "qa-species-rule-recovery-native.cjs", // 2024 物種正確短休、躲藏條件與使用物件動作
     "qa-rthw-undead-form-native.cjs", // RHW 恐懼形態、免疫、臨時生命與回合
     "qa-frhof-zhentarim-native.cjs", // FRHoF 先攻、英雄激勵與擲骰收據
     "qa-frhof-fortune-native.cjs", // FRHoF 命運眷顧真實豁免重擲
