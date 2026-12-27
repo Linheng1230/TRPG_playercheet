@@ -1391,7 +1391,7 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   .step-panel[data-step="7"]{display:block!important}
   .step-panel[data-step="7"] .step-title,.step-panel[data-step="7"] .step-hint{display:none}
   .final-sheet{box-shadow:none;border:1px solid #999;max-width:none;background:#fff;padding:0}
-  textarea.fs-ta{border:1px solid #bbb;resize:none;overflow:visible;background:#fff;background-image:repeating-linear-gradient(transparent,transparent 25.9px,#ddd 25.9px,#ddd 26px)}
+  textarea.fs-ta{border:1px solid #bbb;resize:none;overflow:visible;height:auto!important;max-height:none!important;field-sizing:content;background:#fff;background-image:repeating-linear-gradient(transparent,transparent 25.9px,#ddd 25.9px,#ddd 26px)}
   .ft{border-bottom:none}
   .versal{color:#7a6320}
   .portrait-acts{display:none!important}
@@ -1544,7 +1544,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/site-wide-width.css?v=20261125-v3-final-sheet-fullwidth">
 <link rel="stylesheet" href="assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
 <link rel="stylesheet" href="assets/first-visit-onboarding-5r.css?v=20261206-guide">
-<link rel="stylesheet" href="assets/global-search-5r.css?v=20261211-5r-search">
+<link rel="stylesheet" href="assets/global-search-5r.css?v=20261227-search-upgrade">
 </head>
 <body class="wcs-inner">
 
@@ -1817,6 +1817,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
           <button type="button" onclick="window.print()">列印或儲存為 PDF</button>
           <button type="button" onclick="exportCharacterWorkbook()">匯出試算表 XLSX</button>
           <button type="button" onclick="exportJSON()">匯出 JSON</button>
+          <button type="button" onclick="exportShareJSON()">匯出分享版 JSON</button>
         </div>
       </details>
     </div>
@@ -1977,6 +1978,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
   <div class="export-bar">
     <button onclick="exportCharacterWorkbook()">匯出試算表 XLSX</button>
     <button onclick="exportJSON()">匯出 JSON</button>
+    <button onclick="exportShareJSON()">匯出分享版 JSON</button>
     <button onclick="exportOfficialCharacterSheet()">下載正式角色紙</button>
     <button onclick="window.print()">列印</button>
     <button onclick="resetAll()">重置</button>
@@ -2022,7 +2024,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/shop-stores-5r.js?v=20261114-townstores-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=6578c2f3bf45df07"></script>
-<script src="assets/player-reference-5r.js?v=dda021b38f07c66c"></script>
+<script src="assets/search-match-5r.js?v=6915dfbf0a5ed229"></script>
+<script src="assets/player-reference-5r.js?v=bdfea14515c1aca1"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=8847a2b8dd5fa980"></script>
@@ -2031,7 +2034,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/battle-familiar-5r.js?v=d491df1a87e1194c"></script>
 <script src="assets/creature-import-5r.js?v=73127db42536bbb7"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
-<script src="assets/shop-gear-link-5r.js?v=72fd8cba9e531493"></script>
+<script src="assets/shop-gear-link-5r.js?v=8f5d1d16ce39df7c"></script>
 <script src="assets/loot-inbox-5r.js?v=9a8ca1d79c31af95"></script>
 <script src="assets/play-status-creatures-5r.js?v=27d5b87f58a9db68"></script>
 <script src="assets/play-status-rest-5r.js?v=c0ebe12c1f64063c"></script>
@@ -10304,6 +10307,7 @@ function enhanceCreatorSpellSelection2024(root){
 /* 法術來源篩選（比照專長來源篩選）：core＝2024 本體，其餘為法術物件 expansion 代碼（AU／FRHOF／WOW…）。
    僅影響選法術清單顯示，已選法術永遠保留可見可取消；不新增第二套來源資料。 */
 let spellSourceFilter2024="all";
+let spellPickQuery2024="";
 const SPELL_SOURCE_LABELS_2024={core:"2024 本體（玩家手冊）",AU:"奧術覺醒 Arcana Unleashed",FRHOF:"費倫 Heroes of Faerûn",WOW:"WoW 魔獸世界（擴充）"};
 function spellSourceOf2024(sp){return sp.expansion||"core"}
 function spellSourceLabel2024(code){return SPELL_SOURCE_LABELS_2024[code]||globalThis.SPELL_EXPANSION_2024?.sourceLabels?.[code]||code}
@@ -10358,11 +10362,17 @@ function renderSpells(){
    h+=`<div class="ref-quick-row spell-src-row"><span class="ref-quick-label">法術來源</span><div class="ref-quick-chips">${[["all","全部來源"],...order.map(c=>[c,spellSourceLabel2024(c)])].map(([id,label])=>`<button type="button" data-spell-src="${id}" class="${spellSourceFilter2024===id?"active":""}" aria-pressed="${spellSourceFilter2024===id}">${label}</button>`).join("")}</div><span class="cnt">已選法術不受篩選隱藏</span></div>`;
  }
 
+ /* 文字搜尋：與來源篩選同時生效（共用比對 smMatch5R，欄位同法術圖鑑）；
+    已選／固定授予／指定法術不被搜尋隱藏，比照來源篩選原則。 */
+ const pq=spellPickQuery2024.trim(),pickHit=sp=>smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":"PHB 2024",spellNameText(sp)],pq),pickOK=sp=>!pq||pickHit(sp);
+ {let pickCount=0;for(let lv=0;lv<=ci.max;lv++)pickCount+=spellsFor(ci.code,lv).filter(pickHit).length;
+  h+=`<div class="ref-quick-row spell-pick-search-row"><span class="ref-quick-label">搜尋法術</span><input id="spellPickQ" type="search" placeholder="搜尋法術名稱、英文或說明…" value="${escFeatureHTML(spellPickQuery2024)}" oninput="spellPickQuery2024=this.value;scheduleSearchRender('spellPickQ',renderSpells)" style="flex:1;min-width:180px">${pq?`<span class="cnt">符合 ${pickCount} 道 · 已選法術不受搜尋隱藏</span>`:""}</div>`}
+
  /* 戲法 */
  if(ci.cant>0){
    const over=S.cantrips.size>ci.cant;
    h+=`<div class="lvl-head"><h4>戲法</h4><span class="cnt${over?" ":""}" style="color:${over?"var(--danger)":"var(--muted)"}">已選 ${S.cantrips.size} / ${ci.cant}</span></div><div class="spell-grid">`;
-   spellsFor(ci.code,0).filter(sp=>srcOK(sp)||S.cantrips.has(sp.n)||grantMap.has(sp.n)||requiredCantrips.has(sp.n)).forEach(sp=>{
+   spellsFor(ci.code,0).filter(sp=>(srcOK(sp)&&pickOK(sp))||S.cantrips.has(sp.n)||grantMap.has(sp.n)||requiredCantrips.has(sp.n)).forEach(sp=>{
      const on=S.cantrips.has(sp.n),fixed=grantMap.get(sp.n),required=requiredCantrips.has(sp.n);
      h+=`<button class="spell-chip${on||fixed?" selected":""}" data-cant="${sp.n}"${(fixed&&!(on&&fixed.originOnly))||required||(!on&&S.cantrips.size>=ci.cant)?" disabled":""}>
        <span class="sn"><span class="sref" data-sref="${sp.n}">${spellNameHTML(sp)}</span><span class="tags">${sp.srcLabel?sp.srcLabel+" ":""}${fixed?"固定 · "+fixed.src+" ":required?"祈喚指定 · 佔戲法名額 ":""}${sp.con?"專注 ":""}${sp.rit?"儀式":""}</span></span>
@@ -10378,8 +10388,8 @@ function renderSpells(){
    <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px">法師須先將法術抄入法術書,再從中準備。抄錄額外法術卷軸不受此上限限制,可自行超出記錄。</p>`;
    for(let lv=1;lv<=ci.max;lv++){
      const allList=spellsFor("W",lv);if(!allList.length)continue;
-     const list=allList.filter(sp=>srcOK(sp)||S.spellbook.has(sp.n)||freeBook.has(sp.n)||grantMap.has(sp.n));
-     if(!list.length){h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">所選來源下無其他可選法術</span></div>`;continue}
+     const list=allList.filter(sp=>(srcOK(sp)&&pickOK(sp))||S.spellbook.has(sp.n)||freeBook.has(sp.n)||grantMap.has(sp.n));
+     if(!list.length){h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">${pq?"搜尋與所選來源下無其他可選法術":"所選來源下無其他可選法術"}</span></div>`;continue}
      h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4></div><div class="spell-grid">`;
      list.forEach(sp=>{
        const on=S.spellbook.has(sp.n),fixed=grantMap.get(sp.n),free=freeBook.has(sp.n);
@@ -10425,10 +10435,10 @@ function renderSpells(){
  for(let lv=1;lv<=ci.max;lv++){
    let list=bardSecrets?SPELLS.filter(sp=>sp.lv===lv&&/[BCDW]/.test(sp.cls)):spellsFor(ci.code,lv);
    if(ci.book)list=list.filter(sp=>S.spellbook.has(sp.n)||freeBook.has(sp.n)||grantMap.has(sp.n));
-   if(!ci.book)list=list.filter(sp=>srcOK(sp)||S.prepared.has(sp.n)||grantMap.has(sp.n));
+   if(!ci.book)list=list.filter(sp=>(srcOK(sp)&&pickOK(sp))||S.prepared.has(sp.n)||grantMap.has(sp.n));
    if(!list.length){
      if(ci.book)h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">法術書中尚無此環法術</span></div>`;
-     else if(spellSourceFilter2024!=="all")h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">所選來源下無可準備法術</span></div>`;
+     else if(spellSourceFilter2024!=="all"||pq)h+=`<div class="lvl-head"><h4 style="font-size:14px">${lv} 環</h4><span class="cnt">${pq?"搜尋與所選來源下無可準備法術":"所選來源下無可準備法術"}</span></div>`;
      continue;
    }
    const picked=list.filter(sp=>S.prepared.has(sp.n)).length;
@@ -10717,7 +10727,7 @@ function spellSheet(){
 let shopFilter={q:"",cat:"全部",tier:"town",showAll:false};
 function renderShop(){
  const root=$("shopBody");if(!root)return;if($("featureTip")?.hasAttribute("data-magic-item-popup"))closeRulePopover("feature",true);const all=shopCatalog(),q=shopFilter.q.trim().toLowerCase(),market=S.ruleset==="2024"?window.ShopMarket5R:null,stores=S.ruleset==="2024"?window.ShopStores5R:null,shop=stores?.selected()||null;const offer=x=>shop?stores.offer(x,shop):null;const houseBlocked=x=>market?.housePurchaseRestriction?.(S,x,shop)||"";
- const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||(label+" "+x.n+" "+x.note).toLowerCase().includes(q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
+ const matched=all.filter(x=>{const label=x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n;return (shopFilter.cat==="全部"||x.cat===shopFilter.cat)&&(!q||smMatch5R([label,x.n,x.note],shopFilter.q))&&(!shop||shopFilter.showAll||offer(x)?.listed)&&(!market||shop||shopFilter.showAll||market.availability(x,shopFilter.tier).available)});const shown=matched.slice(0,100);
  const balance=moneyCp(),owned=Object.entries(shopBought()),lookup=new Map(all.map(x=>[x.id,x]));
  root.innerHTML=`<div class="shop-balance">目前持有：${priceText(balance)}（${balance} cp）</div>
  <div class="shop-owned"><h3>已取得裝備</h3>${owned.length?`<ul>${owned.map(([id,qty])=>{const x=lookup.get(id);return x?`<li><span>${x.cat==="武器"?displayName5R("weapons",x.n):x.cat==="護甲"?displayName5R("armors",x.n):x.cat==="工具"?displayName5R("tools",x.n):x.n} ×${qty} <small class="dim">${x.cat}</small></span><b>${shopPaidTotal(id,qty,x)==null?"原成交價待查":priceText(shopPaidTotal(id,qty,x))}</b><button data-refund="${id}">${(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="craft"?"移除製作成品（不退費）":(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="loot"?"移除登記物品（不退費）":(S.gear.shopLedger||[]).findLast(r=>r.id===id)?.source==="feat"?"移除專長取得物品（不退費）":houseP0Enabled()&&x.marketKind==="magic"?"更正誤買":"退回 1 件"}</button></li>`:""}).join("")}</ul>`:`<p class="dim">尚未取得任何物品。</p>`}</div>
@@ -12978,7 +12988,7 @@ function migrateReadable(o,warn){
    allies:bio["盟友與組織"]||"",notes:bio["備註"]||""};
  sv.meta={name:g("姓名")||"",player:g("玩家")||"",align:normalizeAlignment(g("陣營")),
    faith:g("信仰")||"",gender:g("性別")||"",age:g("年齡")||""};
- warn.push("裝備、跑團狀態與物種血統選擇在舊版檔案中不存在,需要重新填寫");
+ warn.push("以下內容在舊版檔案中不存在、無法恢復,請重新填寫:裝備與金錢、魔法物品(包含已經同調的)、自訂物品、自訂法術、角色肖像、跑團狀態(目前生命、已用的法術位等)、物種血統選擇");
  return sv;
 }
 /* ── 角色庫 ── */
@@ -13239,7 +13249,7 @@ function restoreImportedFeatAbilities2024(save,readable){
  if(o._save&&looksLikeSave(o._save))save=o._save;          /* 新版可讀匯出 */
  else if(looksLikeSave(o))save=o;                          /* 裸存檔 */
  else if(looksLikeReadable(o)){                            /* 舊版純可讀匯出:盡力遷移 */
-   if(!confirm("這是舊版本匯出的「可讀」檔案,不含完整存檔資料。\n\n是否嘗試盡力恢復?職業、背景、物種、等級、技能、法術等可以恢復,但部分內容需要你重新確認。"))return;
+   if(!confirm("這是舊版本匯出的「可讀」檔案,不含完整存檔資料。\n\n可以恢復:職業、背景、物種、等級、屬性、技能、法術、專長名稱、角色設定文字。\n\n以下內容不在這個檔案裡,匯入後需要重新填寫:\n・裝備與金錢\n・魔法物品(包含已經同調的)\n・自訂物品與自訂法術\n・角色肖像\n・跑團狀態(目前生命、已用的法術位等)\n・物種的血統選擇\n・背景的屬性加值分配(請到「屬性」步驟重新指定)\n\n是否嘗試盡力恢復?"))return;
    save=migrateReadable(o,pre);
    if(!save){alert(pre.join("\n")||"此舊檔缺少可判定的規則版本，已取消匯入。");return}
  }else{alert("無法識別這個檔案。\n\n可匯入的是:\n• 角色庫匯出的單個角色存檔\n• 角色庫的整庫備份\n• 角色卡頁匯出的 JSON(含 _save 欄位)");return}
@@ -13398,8 +13408,12 @@ function spellComponentFlags(sp){
  const comp=String(spellMetaDb()[sp.n]?.comp||"");
  return {v:/聲|言/.test(comp),s:/姿/.test(comp),m:/材/.test(comp)};
 }
+/* Shared search matching (assets/search-match-5r.js): whitespace-token AND +
+ * global-search normalization, one behavior for every search surface in this
+ * file. Legacy whole-string includes remains only as a load-failure fallback. */
+function smMatch5R(fields,q){return window.SearchMatch5R?SearchMatch5R.matches(fields,q):fields.filter(Boolean).join(" ").toLowerCase().includes(String(q??"").trim().toLowerCase())}
 function spellRefMatches(sp,q){
- if(q&&!((sp.n+" "+(sp.eng||"")+" "+sp.d+" "+(sp.srcLabel||"")+" "+(sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":"PHB 2024")+" "+(S.ruleset==="2024"?spellNameText(sp):"")+(sp.identifier==="guiding-bolt"?" 光導箭 光導劍 翼光彈":"")).toLowerCase().includes(String(q).toLowerCase())))return false;
+ if(q&&!smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":"PHB 2024",S.ruleset==="2024"?spellNameText(sp):""],q))return false;
  if(srefFilter.src.size&&!srefFilter.src.has(sp.expansion||"PHB"))return false;
  if(srefFilter.lv.size&&!srefFilter.lv.has(String(sp.lv)))return false;
  if(srefFilter.cls.size&&![...srefFilter.cls].some(c=>sp.cls.includes(c)))return false;
@@ -13788,7 +13802,7 @@ function liveSearchIsComposing(id,e){return Boolean((e&&e.isComposing)||LIVE_SEA
 function rerenderSearchInput(id,renderFn){const cur=$(id),start=cur&&cur.selectionStart,end=cur&&cur.selectionEnd;renderFn();const next=$(id);if(!next)return;next.focus({preventScroll:true});if(Number.isInteger(start)&&Number.isInteger(end)&&typeof next.setSelectionRange==="function"){const max=next.value.length;next.setSelectionRange(Math.min(start,max),Math.min(end,max))}}
 const LIVE_SEARCH_TIMERS=new Map();
 function scheduleSearchRender(id,renderFn,replaceInput=true){const input=$(id),step=S.step;for(const [key,timer] of LIVE_SEARCH_TIMERS){if(key!==id){clearTimeout(timer);LIVE_SEARCH_TIMERS.delete(key)}}clearTimeout(LIVE_SEARCH_TIMERS.get(id));LIVE_SEARCH_TIMERS.set(id,setTimeout(()=>{LIVE_SEARCH_TIMERS.delete(id);/* An obsolete input must never rerender a different catalog or step. */if(!input?.isConnected||$(id)!==input||S.step!==step)return;if(document.activeElement&&document.activeElement.id&&document.activeElement.id!==id)return;replaceInput?rerenderSearchInput(id,renderFn):renderFn()},110))}
-function flushSearchComposition(id){if(id==="abilityRefQ"||id==="gfeatRefQ"||id==="itemRefQ"||id==="creatureRefQ"||id==="toolRefQ")scheduleSearchRender(id,renderRef);else if(id==="shopQ")scheduleSearchRender(id,renderShop);else if(id==="srefQ"&&S.step===9)scheduleSearchRender(id,renderSpellRefList,false)}
+function flushSearchComposition(id){if(id==="abilityRefQ"||id==="gfeatRefQ"||id==="itemRefQ"||id==="creatureRefQ"||id==="toolRefQ")scheduleSearchRender(id,renderRef);else if(id==="shopQ")scheduleSearchRender(id,renderShop);else if(id==="spellPickQ"&&S.step===6)scheduleSearchRender(id,renderSpells);else if(id==="srefQ"&&S.step===9)scheduleSearchRender(id,renderSpellRefList,false)}
 document.addEventListener("compositionstart",e=>{if(e.target&&e.target.id)LIVE_SEARCH_COMPOSING.add(e.target.id)});
 document.addEventListener("compositionend",e=>{const id=e.target&&e.target.id;if(!id)return;LIVE_SEARCH_COMPOSING.delete(id);flushSearchComposition(id)});
 /* ============ 速查頁 ============ */
@@ -13958,7 +13972,7 @@ function filteredGeneralFeats5R(){
    if(gfeatRefFilter.abilities.size&&![...gfeatRefFilter.abilities].some(a=>a==="none"?!abs.length:abs.includes(a)))return false;
 
    const category=GFEAT_CATEGORY_LABEL_5R[f.category]||"";
-   if(q&&!(`${canonicalFeatName5R(f)} ${f.en||""} ${window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||""} ${featPurposeLabel5R(f.id)} ${featSecondaryLabels5R(f.id).join(" ")} ${featSourceLabel5R(f)} ${category} ${f.p||""} ${f.d||""} ${f.expansion&&window.FeatExpansion2024.pendingCheck(f)?"待核":""}${f.presumed?" 推定選入":""}${f.hold?" 暫停選取":""}`).toLowerCase().includes(q))return false;
+   if(q&&!smMatch5R([canonicalFeatName5R(f),f.en||"",window.ZIZI_5R_FEAT_RULES?.[f.id]?.eng||"",featPurposeLabel5R(f.id),featSecondaryLabels5R(f.id).join(" "),featSourceLabel5R(f),category,f.p||"",f.d||"",f.expansion&&window.FeatExpansion2024.pendingCheck(f)?"待核":"",f.presumed?"推定選入":"",f.hold?"暫停選取":""],gfeatRefFilter.q))return false;
    return true;
  });
 }
@@ -13988,13 +14002,14 @@ function renderGeneralFeatQuick5R(){
    <div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
    <div class="ref-quick-note" role="status">${targetHint}。通用專長可直接導入升級；起源專長請在創角時選擇，史詩恩賜需達 19 級。Doki 生活專長另可放入房規生活槽（4/8/12/16 級）。</div>
    <div class="ref-quick-note">專長清單 ${rows.length} / ${all.length} 項（含擴充 81 項：費倫 34＋Doki 26＋奧術覺醒 16＋WoW 魔獸世界 5）；另有 10 項戰鬥風格可在戰鬥風格頁查看。</div>
+   ${gfeatRefFilter.q.trim()&&!rows.length?`<div class="ref-quick-note">找不到符合的專長。可以試試只輸入名稱的一部分，或改用英文名稱搜尋。</div>`:""}
   </div>`;
 }
 function renderHouseThirdPartyFeats5R(){
  const approved=new Set((window.FeatExpansion2024?.catalog()||[]).filter(f=>f.source==="doki-v9.1").map(f=>f.id.split("/").pop()));["stout-sturdy","leomund-s-renovation"].forEach(x=>approved.add(x)); // 第三方清單 slug 別名
  const all=(window.ZIZI_HOUSE_2024_THIRD_PARTY_FEATS||[]).filter(f=>!approved.has(f.id.split("/").pop()));
  const q=gfeatRefFilter.q.trim().toLowerCase();
- const rows=all.filter(f=>(gfeatRefFilter.purpose==="all"||f.lane===gfeatRefFilter.purpose)&&(!q||(`${f.en} ${f.category} ${f.source_provenance.work_title} ${f.source_provenance.version} ${f.source_pages}`).toLowerCase().includes(q)));
+ const rows=all.filter(f=>(gfeatRefFilter.purpose==="all"||f.lane===gfeatRefFilter.purpose)&&(!q||smMatch5R([f.en,f.category,f.source_provenance.work_title,f.source_provenance.version,f.source_pages],gfeatRefFilter.q)));
  const results=rows.map(f=>{
   const src=f.source_provenance,label=featSourceLabel5R({id:f.id,source_provenance:src});
   const link=src.source_url;
@@ -14323,7 +14338,7 @@ function renderCraftCatalog5R(host){
   const sourcesFor=m=>[...(materialSources.get(m.id)?.values()||[])];
   const placesFor=m=>m.mode==="trial"&&m.region?(ref.locationTemplates||[]).filter(l=>l.materialIds.includes(m.id)):[];
 
-  const q=search.value.trim().toLowerCase(),matches=parts=>!q||parts.filter(Boolean).join(" ").toLowerCase().includes(q);
+  const q=search.value.trim().toLowerCase(),matches=parts=>!q||smMatch5R(parts,search.value);
   const makeOpts=(rows,value)=>rows.map(([id,name])=>'<option value="'+esc(id)+'"'+(value===id?' selected':'')+'>'+esc(name)+'</option>').join("");
   const rlabel=r=>r.mode==="official"?"5R 官方":"房規（DM 裁定）";
   const gmIngredient=i=>mById.has(i.id)?'<button type="button" data-hpc-gm-ingredient="'+esc(i.id)+'" aria-label="查閱素材來源：'+esc(i.name)+'，需要 '+esc(i.quantity)+'">'+esc(i.name)+' ×'+esc(i.quantity)+'</button>':esc(i.name)+' ×'+esc(i.quantity);
@@ -14379,7 +14394,7 @@ function renderCraftCatalog5R(host){
   return data.professionTiers.some(p=>p.selected&&p[id])||id==="initial";
  };
  function render(){
-  const isRecipes=view==="recipes",isMaterials=["materials","region","monster","bag"].includes(view),q=search.value.trim().toLowerCase(),matches=text=>!q||text.toLowerCase().includes(q);
+  const isRecipes=view==="recipes",isMaterials=["materials","region","monster","bag"].includes(view),q=search.value.trim().toLowerCase(),matches=text=>!q||smMatch5R([text],search.value);
   root.querySelectorAll("[data-hpc-view]").forEach(b=>{const a=b.dataset.hpcView===view;b.classList.toggle("active",a);b.setAttribute("aria-pressed",String(a))});
   if(view==="official"){
    root.querySelector(".hp-catalog-controls5r").style.display="none";root.querySelector("#hpcReadyLabel5R").hidden=true;tierHost.hidden=true;tierHost.style.display="none";root.querySelector("#hpcReturn5R").hidden=true;
@@ -14401,7 +14416,7 @@ function renderCraftCatalog5R(host){
    if(!tierUnlocked(tier))tier="initial";
    tierHost.innerHTML=tiers.map(([id,label,level])=>'<button type="button" data-hpc-tier="'+id+'"'+(!tierUnlocked(id)?' disabled aria-disabled="true"':'')+' class="'+(tier===id&&tierUnlocked(id)?"active":"")+'" aria-pressed="'+(tier===id&&tierUnlocked(id))+'">'+label+(!tierUnlocked(id)?'（未解鎖｜'+level+'）':'')+'</button>').join("");
    const rows=tierUnlocked(tier)?data.recipes.filter(r=>(!prof.value||r.profession===prof.value)&&(source.value==="all"||r.mode===source.value)&&r.tier===tier&&(!readyOnly.checked||readyRecipe(r))&&matches([r.name,r.english,craftSearchEffect(r),craftProductRule(r),craftProductAttunement(r),r.sourceLabel,...r.tools,...r.ingredients.map(x=>x.name)].join(" "))):[];
-   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':'<p>'+(readyOnly.checked?"目前沒有材料與工具齊全且符合資格的配方；可取消篩選查看其他配方。":"此階級目前沒有符合篩選的已核准配方。")+'</p>';
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':'<p>'+(q?"找不到符合的配方。可以試試只輸入名稱的一部分，或放寬篩選。":readyOnly.checked?"目前沒有材料與工具齊全且符合資格的配方；可取消篩選查看其他配方。":"此階級目前沒有符合篩選的已核准配方。")+'</p>';
   }else if(view==="work"){
    const jobs=data.recipes.filter(r=>S.gear.professionWork24?.[r.id]!==undefined&&matches(r.name));const displayJob=id=>rmap.get(id)||legacyScrollMap.get(id),history=(S.gear.professionHistory24||[]).slice().reverse().filter(h=>displayJob(h.recipeId)&&matches(displayJob(h.recipeId).name));const archived=[...legacyScrollMap.values()].filter(r=>S.gear.professionWork24?.[r.id]!==undefined&&matches(r.name)).map(r=>'<article class="hp-card5r"><h4>'+esc(r.name)+'</h4><p>原紀錄 '+S.gear.professionWork24[r.id]+' / '+r.hours+' 小時；未指定法術，不能繼續。取消不扣材料。</p><button type="button" data-hpc-legacy-cancel="'+esc(r.id)+'"'+(canRecord?"":" disabled")+'>取消舊工作</button></article>').join("");
    results.innerHTML='<h4>進行中</h4>'+(jobs.length||archived?'<div class="hp-grid5r">'+jobs.map(recipeCard).join("")+archived+'</div>':"<p>目前沒有可查閱的製作工作。</p>")+'<h4>最近完成（最多 50 筆）</h4>'+(history.length?'<ul>'+history.map(h=>'<li data-hpc-history>'+esc(displayJob(h.recipeId).name)+'（'+esc(displayJob(h.recipeId).sourceLabel||"")+(legacyScrollMap.has(h.recipeId)?'；舊紀錄未指定法術':'')+'） ×'+h.quantity+'｜'+h.hours+' 小時</li>').join("")+"</ul>":"<p>尚無可查閱的製作紀錄。</p>");
@@ -14413,7 +14428,7 @@ function renderCraftCatalog5R(host){
    results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':"<p>目前沒有符合篩選的追蹤配方。</p>";
   }else{
    const rows=data.materials.filter(m=>(source.value==="all"||m.mode===source.value)&&(materialTier.value==="all"||mt(m)===materialTier.value)&&(view!=="bag"||stock(m.id)>0)&&(view!=="region"||m.region)&&(view!=="monster"||m.monster)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel].filter(Boolean).join(" ")));
-   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":"沒有符合的素材。")+'</p>';
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>';
   }
  }
  root.addEventListener("click",e=>{
@@ -15216,6 +15231,58 @@ function exportJSON(){
  downloadBlob(data,($("fName").value.trim()||"角色")+"-5R.json");
  toast("已匯出(可再次匯入)");
 }
+/* 分享版 JSON(第三種匯出,2026-12-27):給人閱讀、傳給別人讀回的精簡格式。
+   備份格式 exportJSON 不動;分享版去肖像、去商店帳本、去 null 欄位、
+   物品一律以名稱表示,_save 採備份子集,仍走既有 _save 匯入路徑讀回。 */
+function shareSaveSubset5R(save){
+ const ledgerKeys=new Set(["shopLedger","shopOrders","shopHistory","shopMounts"]);
+ const clean=(value,insideGear)=>{
+  if(Array.isArray(value))return value.map(v=>clean(v,false));
+  if(value&&typeof value==="object"){
+   const out={};
+   for(const [k,v] of Object.entries(value)){
+    if(insideGear&&ledgerKeys.has(k))continue;
+    if(k==="houseP0"){out[k]=v;continue} /* 房規結構整段保留,不剝內部 null */
+    if(v===null)continue;
+    out[k]=clean(v,k==="gear");
+   }
+   return out;
+  }
+  return value;
+ };
+ const cloned=JSON.parse(JSON.stringify(save));
+ cloned.portrait="";
+ return clean(cloned,false);
+}
+function exportShareJSON(){
+ if(S.spChoices?.wowOriginId!==undefined&&!wowOriginInfo5R()){toast("WoW 物種來源未通過驗證");return;}
+ if(S.wowClassId&&!wowPrivateProvider5R()){toast("WoW 進階規則檔未載入;請從角色庫匯出原始備份");return;}
+ const magicRows=window.MagicItemImport5R?.readable(S)||[];
+ const customShare=(window.MagicItemImport5R?.inventoryReadable(S)?.自訂物品||[]).map(x=>({名稱:x.name,數量:x.qty,...(x.weightLb!=null?{單件重量磅:x.weightLb}:{}),...(x.container?{容器:x.container}:{}),...(x.notes?{備註:x.notes}:{})}));
+ const customSpellLines=S.customSpells.map(c=>`${c.lv?c.lv+"環":"戲法"} ${c.n}${c.note?"("+c.note+")":""}`);
+ const data={
+  版本:S.ruleset==="2014"?"D&D 5e PHB (2014)":"D&D 5R (2024)",等級:S.level,熟練加值:pb(),
+  姓名:$("fName").value,玩家:$("fPlayer").value,陣營:$("fAlign").value,
+  職業:S.wowClassId&&wowPrivateProvider5R()?wowClassLabel5R(S.wowClassId):S.cls?displayName5R("classes",S.cls.n):null,
+  子職業:S.wowSpecializationId&&wowPrivateProvider5R()?wowSpecLabel5R(S.wowSpecializationId):(S.sub!=null&&prog())?(S.ruleset==="2024"?displayName5R("subclasses",prog().subs[S.sub].n):prog().subs[S.sub].n):null,
+  背景:S.ruleset==="2024"&&S.bg?displayName5R("backgrounds",S.bg.n):(S.bg?.n??null),
+  物種:S.ruleset==="2024"&&S.sp?displayName5R("species",S.sp.n):(S.sp?.n??null),
+  屬性:Object.fromEntries(ABILITIES.map(a=>[a.n,{基礎:S.base[a.k],最終:finalScore(a.k),調整值:finalScore(a.k)!=null?mod(finalScore(a.k)):null}])),
+  技能熟練:[...allSkills()].map(n=>S.ruleset==="2024"?displayName5R("skills",n):n),
+  法術:S.ruleset==="2014"
+   ?{各職業施法:Object.fromEntries(castingProfiles2014().map(ci=>{const st=spellStore2014(ci.name);const part={戲法:st.cantrips};if(ci.kind==="known")part.已知法術=st.known;if(ci.kind==="prepared")part.已準備法術=st.prepared;if(ci.kind==="book"){part.法術書=st.book;part.已準備法術=st.prepared}return [ci.name,part]})),自訂法術:customSpellLines}
+   :{戲法:[...S.cantrips].map(n=>spellDisplayZh2024(n)),已準備法術:[...S.prepared].map(n=>spellDisplayZh2024(n)),恆定與授予法術:grantedSpells2024().map(x=>`${x.lv?x.lv+"環":"戲法"} ${spellDisplayZh2024(x.n)}`),自訂法術:customSpellLines},
+  魔法物品:magicRows.map(r=>`${r.名稱}${r.數量>1?" ×"+r.數量:""}${r.已同調?"(已同調)":""}`),
+  自訂物品:customShare,
+  金錢:{...S.gear.gold},
+  角色設定:{外貌:S.bio.look,性格:S.bio.traits,背景故事:S.bio.story,盟友與組織:S.bio.allies,備註:S.bio.notes}
+ };
+ Object.keys(data).forEach(k=>{if(data[k]===null)delete data[k]});
+ data._save=shareSaveSubset5R(serialize());
+ data._說明="分享版檔案:不含角色肖像與商店交易紀錄,適合傳給別人看或讀回;可透過「角色庫 → 匯入存檔檔案」讀回(讀取 _save 欄位),讀回後肖像與商店紀錄是空白的。完整備份請改用「匯出 JSON」。";
+ downloadBlob(data,($("fName").value.trim()||"角色")+"-5R-分享版.json");
+ toast("已匯出分享版(不含肖像與商店紀錄)");
+}
 function resetAll(){
  if(!confirm("確定要清空目前編輯內容,重新建立一個角色嗎?\n(已儲存進角色庫的角色不受影響)"))return;
  if(!legacy2014PublicCreation5R&&S.ruleset==="2014"){S.ruleset="2024";syncRulesetUI()}
@@ -15368,7 +15435,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=1609ae937897482a"></script>
-<script src="assets/character-sheet-export.js?v=836ac3e9296a03e6"></script>
+<script src="assets/character-sheet-export.js?v=7d8248e33798d1d7"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
@@ -15380,7 +15447,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261223-wow-expansion-5bcafb5a" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261227-search-upgrade-dcc7803e" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=dd3e492a3eb534b0"></script>
 </body>

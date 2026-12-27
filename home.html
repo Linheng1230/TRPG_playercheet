@@ -15,10 +15,23 @@
 <link rel="stylesheet" href="./assets/dossier-watercolor-unification.css?v=20261125-dossier-1">
 <link rel="stylesheet" href="./assets/player-journey-home-5r.css?v=20261216-journey-tap44">
 <link rel="stylesheet" href="./assets/new-player-academy.css?v=20261205-inline-home-wide">
+<style>
+.home-search{display:flex;gap:6px;align-items:center;flex:1;min-width:0;max-width:430px;margin:0 14px}
+.home-search input{flex:1 1 0%;width:0;min-width:0;min-height:36px;padding:7px 10px;border:1px solid #a58d63;border-radius:4px;background:#fbf7ec;color:#49382e;font:13px/1.35 system-ui,sans-serif}
+.home-search button{min-height:36px;padding:7px 14px;border:1px solid #a58d63;border-radius:4px;background:#f0dfcc;color:#49382e;font:13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.home-search .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:900px){.home-search{margin:0 8px}}
+@media(max-width:480px){.wcs-home-brand span{display:none}.home-search button{padding:7px 8px}}
+</style>
 </head>
 <body class="wcs-demo wcs-home">
 <div class="wcs-home-topbar">
   <a class="wcs-home-brand journey-brand" href="./home.html" aria-current="page"><img src="./assets/watercolor-icons-alpha/adventures.png" alt="" aria-hidden="true">D&amp;D 5R <span>冒險手札</span></a>
+  <form class="home-search" action="./index.html" method="get" role="search">
+    <label class="sr-only" for="homeSearchQ">搜尋法術、物品、生物與專長</label>
+    <input id="homeSearchQ" type="search" name="gsq" placeholder="搜尋法術、物品、生物、專長…" autocomplete="off">
+    <button type="submit">搜尋</button>
+  </form>
   <div style="display:flex;gap:10px;align-items:center">
     <a class="wcs-home-toplink" href="./cloud-vault/">戰役與跑團桌</a>
     <div id="site-account-root"><a class="wcs-home-toplink" href="./cloud-vault/">登入／註冊</a></div>

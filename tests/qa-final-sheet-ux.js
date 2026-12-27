@@ -117,7 +117,9 @@ async function makeCharacter(page,ruleset,cls){
    assert(ui.inputs.every(x=>x.height>=43&&x.font>=15),"equipment controls touch-size and legibility");
    assert.equal(ui.exportInitiallyClosed,true);
    assert.equal(ui.quickStepButtons,2,"no duplicate global navigation buttons in toolbar");
-   assert.equal(ui.buttons.length,6,"six distinct actions, not old seven");
+   assert.equal(ui.buttons.length,7,"six original distinct actions plus the explicit share JSON export");
+   assert.deepEqual(ui.buttons.filter(x=>x.onclick).map(x=>x.onclick),["exportOfficialCharacterSheet()","window.print()","exportCharacterWorkbook()","exportJSON()","exportShareJSON()"],"five distinct original/added export operations; no duplicate navigation");
+   assert.equal(new Set(ui.buttons.map(x=>x.step||x.onclick)).size,7,"each toolbar action is unique");
    assert.deepEqual(ui.buttons.filter(x=>x.step).map(x=>x.step),["11","5"]);
    assert(ui.navKeys.includes("spells")&&ui.navKeys.includes("equipment")&&ui.navKeys.includes("skills"),"existing section nav retained");
    assert.equal(ui.navCount,1,"no second section nav created");
@@ -133,7 +135,8 @@ async function makeCharacter(page,ruleset,cls){
    const exportMenu=page.locator(".step-panel[data-step='7'] .fs-export-options");
    await exportMenu.locator("summary").click();
    assert(await exportMenu.evaluate(el=>el.open),"other export menu opens");
-   assert.equal(await exportMenu.locator("button").count(),3);
+   assert.equal(await exportMenu.locator("button").count(),4);
+   assert.equal(await exportMenu.locator('button[onclick="exportShareJSON()"]').count(),1,"share JSON is a distinct menu action");
    await page.screenshot({path:path.join(screenshots,"wizard-"+width+".png"),fullPage:false});
    const savedAfterDisplay=await page.evaluate(()=>JSON.stringify(serialize()));
    assert.deepEqual(stableState(savedAfterDisplay),stableState(baseline.serialized),"view controls must not mutate character save state (ignore volatile updated timestamp)");

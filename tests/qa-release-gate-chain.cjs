@@ -135,6 +135,7 @@ const GROUPS = {
   browser: [
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
     "qa-vault-table-layout-browser.cjs", // DND-TABLE：跑團桌寬螢幕版面＋戰役入口（2026-12-26）
+    "qa-search-upgrade-5r.cjs", // 搜尋精進批：共用分詞比對／別名表／各面 0 結果建議／挑法術搜尋／首頁入口（2026-12-27）
     // DND-CRAFT：SRD 配方全矩陣。單寬全段落本機實測約 930-970 秒（每片全目錄
     // render 約 2.4 秒、累計數百次），#435 的雙寬分片仍逾 900 秒特例而於
     // Deploy #554 被 spawnSync ETIMEDOUT 殺掉。故再按段落分片：7 段 x 2 寬共
@@ -290,6 +291,8 @@ const GROUPS = {
     "qa-load-base-heal.cjs", // DND-CREATOR：舊紀錄 base 缺失載入偵測/正規化/治癒（2026-12-26）
     "qa-loot-inbox.cjs", // DND-CREATOR：戰利品快速記錄＋事後整理三路分流/變賣/同調上限/舊存檔相容（2026-12-27）
     "qa-legacy-name-alias.cjs", // DND-CREATOR：背景／專長改名舊存檔別名相容（2026-12-26）
+    "qa-export-ui-roundtrip.cjs", // DND-CREATOR：真 UI 實建角色備份／分享版 round-trip＋舊可讀層警告逐項點名（2026-12-27）
+    "qa-pdf-spell-overflow.cjs", // DND-CREATOR：PDF 法術／武器溢出附頁＋自訂法術併入＋列印長文完整（2026-12-27）
     "qa-magic-item-import-browser.js",
     "qa-mobile-character-preview.js",
     "qa-new-player-academy-critical-uat.js",

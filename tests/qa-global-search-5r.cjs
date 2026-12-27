@@ -85,6 +85,37 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  log.push({staleNativeTimer:true});
  const official=await p.evaluate(()=>({count:GlobalSearch5R.count(),alchemy:GlobalSearch5R.results('alchemy').filter(x=>x.type==='profession')}));
  assert.equal(official.alchemy.length,0);
+ // Search upgrade (2026-12-27): shared token-AND matching, body-before-derived
+ // ranking, raised cap with total count, zero-result suggestions.
+ const up=await p.evaluate(()=>({
+  heal:GlobalSearch5R.results('治療 傷勢').map(x=>x.name),
+  fire:GlobalSearch5R.results('火球 傷害').map(x=>x.name),
+  cloak:GlobalSearch5R.results('cloak protection').map(x=>x.name+':'+x.type),
+  cloakZh:GlobalSearch5R.results('斗篷').map(x=>x.name+':'+x.type),
+  healZh:GlobalSearch5R.results('治療').map(x=>x.name+':'+x.type),
+  kit:GlobalSearch5R.results('herbalismkit').map(x=>x.name+':'+x.type),
+  broad:(()=>{for(const q of ['龍','藥水','戒指','卷軸','治療','護甲','武器']){const t=GlobalSearch5R.total(q);if(t>36)return {q,t,n:GlobalSearch5R.results(q).length}}return null})()
+ }));
+ assert(up.heal.includes('療傷術'),'token AND + shared alias: 治療 傷勢 finds 療傷術: '+JSON.stringify(up.heal));
+ assert.equal(up.fire.length,0,'global index is name-only: 火球 傷害 has no name match (body match lives in the spell compendium; suggestions cover it below)');
+ assert.equal(up.cloak[0],'防護斗篷:item','cloak protection (missing "of") finds Cloak of Protection first: '+JSON.stringify(up.cloak));
+ assert(up.cloakZh.slice(0,5).includes('防護斗篷:item'),'斗篷 body entry 防護斗篷 in front segment: '+JSON.stringify(up.cloakZh.slice(0,6)));
+ const lastBodyIdx=up.cloakZh.reduce((m,x,i)=>/:recipe$|:material$/.test(x)?m:i,-1),firstDerivedIdx=up.cloakZh.findIndex(x=>/:recipe$|:material$/.test(x));
+ assert(firstDerivedIdx===-1||firstDerivedIdx>lastBodyIdx,'derived entries rank after body entries for 斗篷: '+JSON.stringify(up.cloakZh));
+ assert(up.healZh.some(x=>x.startsWith('治療藥水')),'治療 body entry 治療藥水 present: '+JSON.stringify(up.healZh));
+ assert(up.healZh.indexOf('治療藥水:item')<up.healZh.findIndex(x=>/:recipe$|:material$/.test(x)),'治療藥水 body ranks before derived entries: '+JSON.stringify(up.healZh));
+ assert(up.kit.some(x=>x.includes('草藥')),'herbalismkit finds herbalism kit entries: '+JSON.stringify(up.kit));
+ assert(up.broad&&up.broad.n===36,'broad query capped at 36 with total reported: '+JSON.stringify(up.broad));
+ await p.locator('#globalSearch5RInput').fill(up.broad.q);
+ await p.locator('[data-gs-index]').first().waitFor();
+ assert.equal(await p.locator('[data-gs-index]').count(),36,'broad query renders 36 rows');
+ const countText=await p.locator('.gs5r-count').textContent();
+ assert(countText.includes('共 '+up.broad.t+' 項'),'count line shows total '+up.broad.t+': '+countText);
+ await p.locator('#globalSearch5RInput').fill('火球 傷害');
+ await p.locator('.gs5r-empty').waitFor();
+ const sugNames=await p.locator('[data-gs-suggest] .gs5r-name').allTextContents();
+ assert(sugNames.length>0&&sugNames.some(n=>n.includes('火球術')),'zero-result suggestions for 火球 傷害 include 火球術: '+JSON.stringify(sugNames));
+ log.push({searchUpgrade:{broad:up.broad,suggestions:sugNames}});
  await p.locator('#btnRuleset').click();await p.locator('#houseRulesEntry').click();
  assert(await p.evaluate(()=>houseP0Enabled()));
  await check(p,'alchemy','profession','alchemy','[data-profession-card="alchemy"].flash');
