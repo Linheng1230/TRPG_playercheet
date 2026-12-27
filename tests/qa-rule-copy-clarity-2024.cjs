@@ -112,3 +112,11 @@ for(const [stored,alias,phrases] of rthwPairs){
  const text=rules[stored];assert.equal(context.window.ZIZI_5R_SUBCLASS_EXPANSION.rules[alias],text,alias+" describes a different rule");
  phrases.forEach(p=>assert(text.includes(p),stored+" missing "+p));assert(text.includes("完整官方原文待核"),"candidate status must remain clear");
 }
+
+vm.runInNewContext(fs.readFileSync(require("node:path").resolve(__dirname,"../assets/data/maneuvers-5r.js"),"utf8"),context);
+const maneuvers=context.window.ZIZI_5R_MANEUVERS;
+assert(maneuvers["突刺攻擊"].includes("本回合中直線移動至少5呎"));
+assert(maneuvers["格擋"].includes("卓越骰的擲骰結果＋你的力量或敏捷調整值"));
+for(const k of ["戰士|靈能武士|防護力場|3","戰士|靈能武士|靈能打擊|3"])assert(rules[k].includes("擲靈能骰的結果加你的智力調整值"),k);
+assert(!/回閤|骰骰值|骰骰出的/.test(JSON.stringify({maneuvers,rules})));
+console.log("PASS precise Battle Master and Psi Warrior dice wording");

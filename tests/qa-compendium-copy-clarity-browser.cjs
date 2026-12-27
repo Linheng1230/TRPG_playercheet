@@ -5,7 +5,7 @@ const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on("pageerror
 await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html")+"?compendium-copy="+width,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof renderCreatureRef==="function");
 await p.waitForTimeout(350);if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
 await p.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(13)});
-for(const [tab,q,search,css,phrase] of [["creature","Steam Mephit","#creatureRefQ",".creature-card","僅受到一半傷害"],["item","Rival Coin","#itemRefQ",".item-card","僅受一半傷害"]]){
+for(const [tab,q,search,css,phrase] of [["creature","Steam Mephit","#creatureRefQ",".creature-card","僅受到一半傷害"],["item","Rival Coin","#itemRefQ",".item-card","僅受一半傷害"],["creature","Hydra","#creatureRefQ",".creature-card","一回合中受到至少25傷害"],["item","Bag of Beans","#itemRefQ",".item-card","擲骰隨機決定"]]){
 await p.locator('[data-r='+JSON.stringify(tab)+']').click();if(tab==='creature'){await p.locator('button[data-pr-filter=\"mode\"][data-pr-value=\"all\"]').click();await p.locator('button[data-pr-filter=\"source\"][data-pr-value=\"all\"]').click();}// Search replaces the catalog asynchronously; do not click a card in the old DOM.
 const input=p.locator(search),oldInput=await input.elementHandle();assert(oldInput);
 await input.fill(q);await p.waitForFunction(el=>!el.isConnected,oldInput);await oldInput.dispose();
