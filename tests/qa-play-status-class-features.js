@@ -87,6 +87,13 @@ async function setCharacter(page, name, ruleset, level, subclass = 0) {
    const l15=await setCharacter(page,"野蠻人","2024",15,0);
    assert(l15.features>barbarian.features,"Progression should reveal higher class features");
    assert((await page.locator('[data-ps-res-help="rage"]').innerText()).includes("擲先攻"),"Level 15 rage additional recovery");
+   // Every advancement milestone must link to the same existing mastery rule.
+   for (const [name,level,expected] of [["野蠻人",15,2],["戰士",20,3]]) {
+    await setCharacter(page,name,"2024",level,0);
+    const milestones=await page.evaluate(()=>[...document.querySelectorAll('#psFeatures [data-ps-feature-key]')].filter(el=>JSON.parse(el.dataset.psFeatureKey)[3].startsWith('武器掌握增至')).map(el=>({tip:el.querySelector('[data-tip]')?.dataset.tip||'',canonical:window.resolveFeatureRule2024(JSON.parse(el.dataset.psFeatureKey)[0],'','武器掌握',JSON.parse(el.dataset.psFeatureKey)[2])})));
+    assert.equal(milestones.length,expected,name+" mastery milestones");
+    for(const m of milestones)assert(m.tip&&m.tip===m.canonical,name+" mastery milestone must link exact existing rules");
+   }
    const classCoverage=[];
    for (const name of barbarian.classes) {
     const result=await setCharacter(page,name,"2024",3,0);
