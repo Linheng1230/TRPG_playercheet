@@ -33,6 +33,7 @@ const GROUPS = {
     "qa-blank-character-sheet.cjs", // 5R/2014 原生空白 PDF、AcroForm 空值及靜態標籤
     "qa-spell-material-5r.js", // DND-MATERIAL：施法材料扣料/商店/背包連動
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
+    "qa-compendium-copy-clarity-2024.cjs", // 5R 怪物與物品的完整豁免結果用語
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
     "qa-craft-mass-catalog.cjs", // DND-CRAFT：製作配方大量目錄
     "qa-wow-profession-craft-paths.cjs", // WOW-CRAFT：九大生產專業路徑 184 項（2026-12-25 上線 180、2026-12-26 補烹飪 4）
@@ -76,6 +77,7 @@ const GROUPS = {
     "qa-academy-catalog-2024.js",
     "qa-academy-quiz-dialogue.js",
     "qa-action-terminology-2024.js",
+    "qa-core-feat-full-rules-completeness.cjs",
     "qa-background-json-import-2024.js",
     "qa-background-language-json-import-2024.js",
     "qa-class-fit-quiz-5r.js",
@@ -222,8 +224,12 @@ const GROUPS = {
     "qa-frhof-au-hitdice-native.cjs", // FRHoF/AU 原生生命骰傷害
     "qa-au-necromancy-hd-native.cjs", // AU 普通/契約法術位施法收據與生命骰治療
     "qa-rthw-spirits-native.cjs", // RHW 靈體守衛、半掩護與專注
+    "qa-compendium-copy-clarity-browser.cjs", // 5R 實際圖鑑怪物／物品完整豁免敘述
+    "qa-rule-copy-clarity-browser.cjs", // 5R numbered rules independent, explicit actor and dice
     "qa-rthw-spirits-channel.cjs", // RHW 彼世之靈、共享激勵、回合與休息、靈界連結
     "qa-species-rule-recovery-native.cjs", // 2024 物種正確短休、躲藏條件與使用物件動作
+    "qa-core-feat-action-routes-native.cjs", // 5R 核心專長能力正確時機與巧手速用原生記錄
+    "qa-frhof-origin-rule-completeness.cjs", // FRHoF 起源法術屬性、固定準備、語言替代、龍之恐怖
     "qa-rthw-undead-form-native.cjs", // RHW 恐懼形態、免疫、臨時生命與回合
     "qa-frhof-zhentarim-native.cjs", // FRHoF 先攻、英雄激勵與擲骰收據
     "qa-frhof-fortune-native.cjs", // FRHoF 命運眷顧真實豁免重擲

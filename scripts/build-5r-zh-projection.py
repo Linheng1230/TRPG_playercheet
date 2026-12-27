@@ -76,6 +76,9 @@ def zh_text(s,pairs):
     # Restore protected dice and formulas after removing Latin prose.
     s=re.sub(r"[A-Za-z][A-Za-z0-9'’._-]*(?:\s+[A-Za-z][A-Za-z0-9'’._-]*)*","",s)
     for i,v in enumerate(protected): s=s.replace(f"§{i}§",v)
+    # 2024 projection only: expand ambiguous short save outcome wording.
+    s=re.sub(r"豁免成功：：?\s*(僅)?半傷(?!害)",lambda m:"豁免成功："+(m[1] or "")+"受到一半傷害",s)
+    s=re.sub(r"半傷(?!害)","一半傷害",s)
     s=re.sub(r"[ \t]+"," ",s)
     s=re.sub(r"\s+([，。；：！？、）])",r"\1",s)
     return s.strip()

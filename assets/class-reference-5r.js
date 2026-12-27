@@ -12,6 +12,38 @@ function cr5rRuleText5R(value){return typeof featureSemanticHTML5R==="function"?
 function cr5rRuleHTML(value){
  const source=String(value||"").replace(/\r\n?/g,"\n").trim();
  if(!source)return "";
+ // Explicitly numbered, named entries are authored as one line each; render
+ // them separately instead of packing two unrelated options into one paragraph.
+ const lines=source.split("\n").map(s=>s.trim()).filter(Boolean);
+ const named=/^(\d{1,2})[ \t]+([^：:\n]{1,20})[：:]\s*(.+)$/u;
+ if(lines.filter(line=>named.test(line)).length>=2){
+  const blocks=[];let prose=[];
+  const flush=()=>{if(prose.length){blocks.push(cr5rRuleHTML(prose.join(" ")));prose=[];}};
+  for(const line of lines){
+   const entry=line.match(named);
+   if(!entry){
+    // Explicit introductory labels are separated too; don't join two different
+    // timing or resource rules into a single heading-less paragraph.
+    const intro=line.match(/^(隨機引導|控制引導|持續時間|釋放靈魂|學習選項|使用時機|使用次數|豁免DC)[:：]\s*(.+)$/u);
+    if(intro){flush();blocks.push('<p class="cr5r-rule-lead"><strong>'+cr5rEsc(intro[1])+'：</strong>'+cr5rRuleText5R(intro[2])+'</p>');}
+    else prose.push(line);
+    continue;
+   }
+   flush();
+   blocks.push('<section class="cr5r-numbered-option" data-cr5r-numbered-option="'+cr5rEsc(entry[1])+'"><h4 class="cr5r-rule-heading">'+cr5rEsc(entry[1]+" "+entry[2])+'</h4>'+cr5rRuleHTML(entry[3])+'</section>');
+  }
+  flush();return blocks.join("");
+ }
+ // Expansions with explicitly authored effect labels or slot rows are not
+ // prose paragraphs. Keep one readable line per label/level, including on phones.
+ const explicit=/^(遠古護甲|潛獵報復|不安靈光|武器掌握|暗影|開鎖|藤蔓|戲法|準備法術|準備法術數量（按武僧等級）|法術位數量（按武僧等級）|\d+(?:–\d+)? 級)[:：]\s*(.*)$/u;
+ if(lines.filter(line=>explicit.test(line)).length>=2){
+  return lines.map(line=>{
+   const entry=line.match(explicit);
+   if(entry)return '<p class="cr5r-explicit-rule-line"><strong>'+cr5rEsc(entry[1])+'：</strong>'+cr5rRuleText5R(entry[2])+'</p>';
+   return '<p>'+cr5rRuleText5R(line)+'</p>';
+  }).join("")+(typeof conditionCardsHTML5R==="function"?conditionCardsHTML5R(source,{edition:"2024"}):"");
+ }
  // 上游以空格串接子項與條列，先還原可識別的自然分界。
  const prepared=source.replace(/：[ \t]+(?=[\u3400-\u9fff])/g,"：\n");
  const chunks=(prepared.match(/[^。！？\n]+(?:[。！？]+)?[ \t]*|\n+/g)||[])

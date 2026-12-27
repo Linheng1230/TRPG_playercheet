@@ -14,7 +14,7 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"0795d3d97418b50799e951cbf1504a85224b121469fe7706d7b4f4dda65ba599","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"a67e5cdf1422baea7ecdb9fef467d9eb336c57006a10b034ac5ad9e1a8b3f712","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
@@ -100,7 +100,7 @@ import pathlib
 import sys
 file=pathlib.Path(sys.argv[1])
 tree=ast.parse(file.read_text(encoding="utf-8"))
-wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","clean"}
+wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","expand_readable_save_outcome","clean"}
 nodes=[node for node in tree.body if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id=="VERIFIED_POST66_REPAIRS" for target in node.targets)]
 nodes+=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in nodes if isinstance(node,ast.FunctionDef)}==wanted, "Source builder functions missing"
@@ -112,6 +112,11 @@ count=scope["table_row_count"]
 repair=scope["repair_verified_source_typos"]
 post66=scope["apply_verified_post66_repair"]
 clean=scope["clean"]
+expand=scope["expand_readable_save_outcome"]
+for n in ("summon-dragon","summon-fiend","prismatic-spray","prismatic-wall"):
+ assert expand(n,"成功：半傷。")== "成功：受到一半傷害。"
+ assert expand(n,expand(n,"成功：半傷。")) == expand(n,"成功：半傷。")
+assert expand("guidance","半傷") == "半傷"
 fixture=[{"entries":[{"type":"table","rows":[
  ["吉兆","好結果"],
  {"row":["凶兆","壞結果"]},

@@ -1,6 +1,7 @@
 const {chromium}=require("playwright");
 const assert=require("assert");
 require("./qa-subclass-source-corrections.cjs");
+require("./qa-rule-copy-clarity-2024.cjs");
 const subclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 // Reuse the exact adopted source identities and HOLD checks, not just counts.
 require("node:child_process").execFileSync(process.execPath,[require("node:path").join(__dirname,"qa-feat-expansion-catalog-data.mjs")],{stdio:"inherit"});

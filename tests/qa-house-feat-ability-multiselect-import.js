@@ -95,7 +95,7 @@ for(const width of [1440,390,320]){
   await page.evaluate(()=>{S.sp=SPECIES_2024.find(x=>x.n==="人類");S.bg=BACKGROUNDS_2024.find(x=>x.n==="賢者");update()});
   const housePdf=await readFeatPdf(page);
   assert(housePdf.includes("房規生活專長"),"PDF house feat projection must describe no ASI");
-  assert(!housePdf.includes("智力或感知+1"),"PDF must not keep old +1 benefit");
+  assert(!/智力或感知(?:\+1|提升1)|屬性值提升：/.test(housePdf),"House PDF must not grant an ability increase in either old or explicit wording");
   assert(housePdf.includes("敏銳觀察")&&housePdf.includes("快速搜尋"),"house PDF must preserve ALL other full canon feat mechanics");
  }
  const rule=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.asi[4].feat)?.full||"");
@@ -115,7 +115,7 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>serialize().v),10,"untouched official selections must preserve legacy v10 file contract");
  if(width===1440){
   const officialPdf=await readFeatPdf(page);
-  assert(officialPdf.includes("智力或感知+1"),"official PDF feat must preserve +1");
+  assert(officialPdf.includes("屬性值提升：智力或感知提升1（上限20）"),"official PDF must state the +1 ability increase and cap explicitly");
   assert(!officialPdf.includes("房規生活專長"),"official PDF cannot be contaminated by house view");
   assert(officialPdf.includes("敏銳觀察")&&officialPdf.includes("快速搜尋"),"official PDF must retain full canonical feat rule text");
  }

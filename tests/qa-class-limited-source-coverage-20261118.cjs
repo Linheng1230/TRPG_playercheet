@@ -23,7 +23,8 @@ const noSeparateCounter=Object.freeze({
  "野蠻人||不滅之怒|11":"無次數限制；豁免 DC 在同一短休間遞增",
  "牧師|光明領域|強化護衛閃光|6":"改善既有護衛閃光並使原資源改為短休恢復；非額外次數",
  "法師||法術精通|18":"可不限次數以最低環階施放，禁止虛構每日次數",
- "牧師|詭術領域|詭術師祝福|3":"持續到長休或再次使用，並非使用一次後不能重用"
+ "牧師|詭術領域|詭術師祝福|3":"持續到長休或再次使用，並非使用一次後不能重用",
+ "吟遊詩人|靈魂學院|彼世之靈|3":"隨機及控制引導均使用已有吟遊激勵，不新增次數；休息結束靈魂"
 });
 const key4=m=>m[0]+"|"+m[1]+"|"+m[2]+"|"+m[3];
 const metadataSource=new Map();
@@ -66,6 +67,12 @@ const wildCompanionKey="德魯伊||荒野夥伴|2";
 assert.match(rules[wildCompanionKey],/消耗一個法術位或一次荒野變形使用次數/);
 assert.match(rules[wildCompanionKey],/完成長休時消失/);
 assert(!metadataSource.has(wildCompanionKey),"Wild Companion must use existing slots or Wild Shape, not an independent counter");
+const spiritKey="吟遊詩人|靈魂學院|彼世之靈|3";
+assert.match(rules[spiritKey],/消耗一次吟遊激勵使用次數/);
+assert.match(rules[spiritKey],/此引導不額外消耗吟遊激勵/);
+assert.match(rules[spiritKey],/完成短休或長休/);
+assert(!metadataSource.has(spiritKey),"Spirit channel must spend existing Bardic Inspiration, never a second counter");
+assert.match(html,/S\.play\.res\.bi=a\.used\+1;S\.play\.turn\.bonus=true/);
 const candidates=[];
 const unresolved=[];
 for(const [k,rule] of Object.entries(rules)){

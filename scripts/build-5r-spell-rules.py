@@ -125,6 +125,11 @@ def apply_verified_post66_repair(identifier,text):
         elif text.count(corrected)!=1:
             raise ValueError("Pinned 2024 source drift: "+identifier)
     return text
+def expand_readable_save_outcome(identifier,text):
+    # Apply after source repairs, preserving the pinned repair idempotence.
+    if identifier in {"summon-dragon","summon-fiend","prismatic-spray","prismatic-wall"}:
+        return re.sub(r"半傷(?!害)","受到一半傷害",text)
+    return text
 def repair_verified_source_typos(identifier,text):
     if identifier=="augury":
         original=' \u5409\uff1a\u597d\u7684\u7d50\u679c\u3002 \u5147\uff1a\u58de\u7684\u7d50\u679c\u3002 \u5409\u51f6\u4e26\u5b58\uff1a\u7d50\u679c\u65e2\u6709\u597d\u7684\u65b9\u9762\uff0c\u4e5f\u6709\u58de\u7684\u65b9\u9762\u3002 \u7121\uff1a\u7d50\u679c\u4e26\u7121\u660e\u986f\u7684\u597d\u58de\u5206\u5225'
@@ -200,7 +205,7 @@ for sp in data["spell"]:
     required_rows=VERIFIED_TABLE_ROWS.get(key)
     if required_rows is not None and table_row_count(entries)!=required_rows:
         raise ValueError("Verified PHB2024 rule table changed for "+key)
-    rules[key]=repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS))))
+    rules[key]=expand_readable_save_outcome(key,repair_verified_source_typos(key,clean(" ".join(flat(entries,key in VERIFIED_TABLE_ROWS)))))
 
 if len(rules)!=391: raise ValueError("Unexpected PHB2024 spell count")
 
