@@ -27,6 +27,14 @@ assert.equal(T.length, 443, "runtime tuples 391+52");
 assert.equal(Object.keys(R).length, 443, "runtime rules 391+52");
 assert.deepEqual({ ...X.counts }, { AU: 33, FRHOF: 19, total: 52 });
 
+// Spell rule text must identify actual native/verified reference stat data.
+assert.match(R["battle-familiar"],/跑團狀態.*生物/);
+assert.doesNotMatch(R["battle-familiar"],/尚未收錄/);
+for(const [id,parts] of [["summon-plant",["50＋10×（環階−5）","11＋環階","火焰易傷","1d10＋3＋環階","1d4＋環階","3d4","撤離"]],["summon-dinosaur",["60＋10×（環階−6）","11＋環階","2d10＋5＋環階","1d10＋5＋環階","20 呎","束縛","力量與體質豁免"]]]){
+ for(const part of parts)assert.ok(R[id].includes(part),id+" missing "+part);
+ assert.match(R[id],/使用者指定資料.*官方原文待核/);
+ assert.doesNotMatch(R[id],/數據表尚未收錄/);
+}
 const expansion = T.filter((r) => r[15]);
 assert.equal(expansion.length, 52);
 assert.equal(expansion.filter((r) => r[15] === "AU").length, 33);

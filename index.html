@@ -2015,7 +2015,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
 <script src="assets/data/spells-phb-2024.js?v=7a44f4ce53ae7261"></script>
 <script src="assets/data/spell-rules-2024.js?v=0795d3d97418b507"></script>
-<script src="assets/data/spell-expansion-2024-catalog.js?v=20261223-expansion52"></script>
+<script src="assets/data/spell-expansion-2024-catalog.js?v=20261227-summon-rule-text"></script>
 <script src="assets/spell-quick-facts-2024.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/creator-spell-preview-2024.js?v=sem391-30525926162d"></script>
 <script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
@@ -11430,7 +11430,7 @@ function playStatusFeatureCards(){
  const safe=x=>escFeatureHTML(String(x??""));
  const append=(cls,sub,level,raw)=>{
   for(const token of String(raw||"").split("、").map(x=>x.trim()).filter(Boolean)){
-   const key=token.split("(")[0].trim();
+   const key=token.split("(")[0].trim().replace(/^武器掌握增至\s*\d+\s*種$/,"武器掌握");
    const full=S.ruleset==="2024"?(wowP0BaseFeatureRule5R(cls,sub,key,Number(level))||(sub?wowPrivateFeature5R(prog()?.subs?.[S.sub],Number(level),key):"")||window.resolveFeatureRule2024?.(cls,sub,key,Number(level))||""):(ALLDESC14?.[key]||"");
    const title=S.ruleset==="2024"?displayFeatureLabel5R(cls,sub,token,Number(level)):token;
    const name=sub?(S.ruleset==="2024"?displayName5R("subclasses",sub):sub):(S.ruleset==="2024"?displayName5R("classes",cls):cls);
