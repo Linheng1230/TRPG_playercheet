@@ -4132,6 +4132,31 @@ function necroBuffCommit2024(book,targets,maxHP,undo,save){
  if(!undo.record(S,msg,before,maxHP)||!save())throw Error('save');return msg;
  }catch(_){S.play=previous;return false;}
 }
+function necroBurstState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","死靈系",14)||classLevel("法師")<14||!S.play?.turn||!S.slotsUsed)return null;
+ const able=S.play.hp>0&&Number(S.play.exhaustion2024||0)<6&&!['incapacitated','paralyzed','petrified','stunned','unconscious'].some(x=>S.play.conditions2024?.[x]);
+ const slots=playStatusSlots().filter(s=>s.level>=5&&Number.isSafeInteger(S.slotsUsed[s.key]??0)&&(S.slotsUsed[s.key]??0)>=0&&(S.slotsUsed[s.key]??0)<s.max);
+ return {dc:8+pb()+frInt(),able,reaction:able&&!S.play.turn.reaction,slots};
+}
+function necroBurstCommit2024(hd,cost,slotKey,book,target,maxHP,undo,save){
+ const a=necroBurstState2024(),n=typeof hd==="string"&&/^\d+$/.test(hd)?Number(hd):NaN;
+ if(!a?.able||book!==true||target!==true||!Number.isSafeInteger(n)||n<0||n>2000||!["controlled","uncontrolled"].includes(cost))return false;
+ const paid=cost==="uncontrolled",slot=paid?a.slots.find(s=>s.key===slotKey):null;
+ if(paid&&(!a.reaction||!slot||!undo||typeof save!=="function"))return false;
+ const dice=Math.max(1,Math.ceil(n/2));
+ let msg=false;
+ const result=window.CreatorDiceUI?.rollConfirmedDamage(dice+"d6","屍爆：黯蝕傷害",receipt=>{
+  if(!Number.isSafeInteger(receipt.total)||receipt.total<dice||receipt.total>6*dice)return false;
+  const current=necroBurstState2024();if(!current?.able||current.dc!==a.dc||paid&&(!current.reaction||!current.slots.some(s=>s.key===slot.key)))return false;
+  msg="屍爆：敏捷豁免 DC "+a.dc+"，失敗 "+receipt.total+" 點黯蝕傷害且不能反應，成功 "+Math.floor(receipt.total/2)+" 點；DM 結算 10 呎範圍";
+  if(!paid)return true;
+  const previous={play:JSON.parse(JSON.stringify(S.play)),slots:JSON.parse(JSON.stringify(S.slotsUsed))};
+  try{const before=undo.snapshot(S);S.play.turn.reaction=true;S.slotsUsed[slot.key]=(S.slotsUsed[slot.key]??0)+1;
+   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");return true;
+  }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;msg=false;return false;}
+ });
+ return result?msg:false;
+}
 function necroHarvestState2024(maxHP,undo){
  if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","死靈系",10)||classLevel("法師")<10||!S.play?.turn||!Number.isSafeInteger(maxHP)||maxHP<1)return null;
  const hp=S.play.hp,level=classLevel("法師"),r=undo?.available(S,maxHP);
@@ -12064,8 +12089,8 @@ function renderPlayStatusTab(){
    return `<div class="ps-counter-help" data-au-necro-thralls><b>不死僕從：結算速查</b><p>持握自己的法術書，且由你的死靈學派法術創造或召喚的不死生物：生命值上限及目前生命值各增加 ${hpBonus} 點（智力調整值＋法師等級一半，向下取整）。</p><p>你控制、60 呎內的不死生物以攻擊檢定命中時：額外 ${damage} 點黯蝕傷害（智力調整值，至少 1 點）。</p><p>施展活化死屍時，可選擇將有效環階視為高一環階；免費施法記次或原法術位照常，不額外扣位。</p><small>來源：AU 現有候選規則，DM 確認來源法術、法術書、距離、合法目標與個別數值；不自動改寫角色本人或未驗證生物的生命值。</small></div>`;
   }
   if(x.k===frKey("法師","死靈系","au-necro-buff")){
-   const a=necroBuffState2024();if(!a)return "";
-   return `<div class="ps-counter-help" data-au-necro-buff><p>不死強化（附贈動作）：各獲得 ${a.amount} 點臨時生命值。</p><label><input type="checkbox" data-necro-buff-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-buff-targets>DM 已確認選定 60 呎內任意數量、由你的死靈學派法術創造或召喚的不死生物。</label><button type="button" data-ps-action="au-necro-buff" ${a.ready?"":"disabled"}>確認不死強化</button><small>消耗附贈動作與一次使用權；每長休恢復。臨時生命值不疊加，實際目標及其個別數值由 DM 結算，不修改角色本人或無來源的生物收藏。</small></div>`;
+   const a=necroBuffState2024(),necrob=necroBurstState2024();if(!a)return "";
+   return `<div class="ps-counter-help" data-au-necro-buff><p>不死強化（附贈動作）：各獲得 ${a.amount} 點臨時生命值。</p><label><input type="checkbox" data-necro-buff-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-buff-targets>DM 已確認選定 60 呎內任意數量、由你的死靈學派法術創造或召喚的不死生物。</label><button type="button" data-ps-action="au-necro-buff" ${a.ready?"":"disabled"}>確認不死強化</button><small>消耗附贈動作與一次使用權；每長休恢復。臨時生命值不疊加，實際目標及其個別數值由 DM 結算，不修改角色本人或無來源的生物收藏。</small></div>`+(necrob?`<div class="ps-counter-help" data-au-necro-burst><b>屍爆：敏捷豁免 DC ${necrob.dc}</b><p>對可見不死生物剛降至 0 HP 的事件，依其未消耗生命骰的一半（向上取整、至少 1 顆）擲 d6。10 呎擴散範圍內失敗承受全額黯蝕傷害且至自己下回合開始前無法反應，成功承受半額。</p><label>未消耗生命骰顆數 <input type="number" data-necro-burst-hd min="0" max="2000" step="1" inputmode="numeric"></label><label>不死生物是否受你控制<select data-necro-burst-cost><option value="">請選擇</option><option value="controlled">受控：無需反應或法術位</option><option value="uncontrolled">非受控：反應＋5 環以上法術位</option></select></label><label>非受控才選法術位<select data-necro-burst-slot><option value="">請選擇</option>${necrob.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><label><input type="checkbox" data-necro-burst-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-burst-target>DM 確認可見不死生物剛降至 0 HP、生命骰與控制關係，且本次事件未曾結算。</label><button type="button" data-ps-action="au-necro-burst" ${necrob.able?"":"disabled"}>確認屍爆擲骰</button><small>來源為 AU 現有候選規則。非受控需可用反應與法術位；受控不另耗資源。外部目標、死亡事件去重及個別豁免均由 DM 結算，不改角色或生物資料。</small></div>`:"");
   }
   if(x.k===frKey("法師","惑控系","au-enchanter-reflect")){
    const a=enchanterRecordedState2024(maxHP,window.PlayStatusUndo5R),reflect=enchanterReflectionState2024();if(!a||!reflect)return "";
@@ -12295,7 +12320,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
-   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("收割亡靈：")||availableUndo?.label?.startsWith("不死強化：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
+   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("屍爆：")||availableUndo?.label?.startsWith("收割亡靈：")||availableUndo?.label?.startsWith("不死強化：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
    const familiarUndo=Object.hasOwn(availableUndo?.before||{},"familiar")&&(JSON.stringify(availableUndo.before.familiar)!==JSON.stringify(availableUndo.after?.familiar)||JSON.stringify(availableUndo.before.familiarHp)!==JSON.stringify(availableUndo.after?.familiarHp));
    const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar}:null;
    const r=undo?.undo(S,maxHP);
@@ -12600,6 +12625,9 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   }
   if(action==="au-necro-harvest"){
    const panel=b.closest('[data-au-necro-harvest]'),msg=necroHarvestCommit2024(panel?.querySelector('input')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"沒有符合條件的受傷紀錄、反應不可用、目標未確認或未儲存");return;
+  }
+  if(action==="au-necro-burst"){
+   const panel=b.closest('[data-au-necro-burst]'),msg=necroBurstCommit2024(panel?.querySelector('[data-necro-burst-hd]')?.value,panel?.querySelector('[data-necro-burst-cost]')?.value,panel?.querySelector('[data-necro-burst-slot]')?.value,panel?.querySelector('[data-necro-burst-book]')?.checked===true,panel?.querySelector('[data-necro-burst-target]')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"條件不符、反應或法術位不可用，或未儲存");return;
   }
   if(action==="au-necro-buff"){
    const panel=b.closest('[data-au-necro-buff]'),msg=necroBuffCommit2024(panel?.querySelector('[data-necro-buff-book]')?.checked===true,panel?.querySelector('[data-necro-buff-targets]')?.checked===true,maxHP,undo,()=>saveCurrent(true));
