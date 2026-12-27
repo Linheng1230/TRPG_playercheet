@@ -14,7 +14,7 @@ const canonicalSha256=crypto.createHash("sha256").update(normalizedCanonical,"ut
 // CI has no Windows 5RTools snapshot. Pin the exact output bytes instead of
 // falsely claiming to rebuild from unavailable source; the AST producer
 // fixture below remains hermetic, while local pre-release runs --check.
-assert.equal(canonicalSha256,"a67e5cdf1422baea7ecdb9fef467d9eb336c57006a10b034ac5ad9e1a8b3f712","Canonical 2024 rule projection SHA drift");
+assert.equal(canonicalSha256,"a98f49d7cbc02eb5e04dcd2edbf80ab303b6052a3e385a87bcd3acbee01d6b55","Canonical 2024 rule projection SHA drift");
 require("../assets/data/spells-phb-2024.js");
 assert.equal(globalThis.SPELLS_2024_SOURCE.sha256,"9a45afaea0ad571011fb80b7af80c17a2aa1d321d39c4cb96dbf2d73f43ad0ea","PHB2024 source snapshot identity drift");
 assert.equal(Object.keys(rules).length,391,"PHB2024 canonical full-rule count");
@@ -75,6 +75,19 @@ assert(rules["summon-beast"].includes("\u7121\u9700\u6d88\u8017\u4f60\u7684\u52d
 assert(rules["summon-beast"].includes("\u667a\u529b 4\uff08-3\uff09"),"2024 Bestial Spirit Intelligence drift");
 for (const cue of ["\u908a\u95775\u544e", "4d4\u9ede\u63ee\u780d\u50b7\u5bb3", "\u751f\u7269\u9032\u5165\u8a72\u5340\u57df", "\u5728\u8a72\u5340\u57df\u5167\u7d50\u675f\u5176\u56de\u5408", "\u79fb\u5165\u751f\u7269\u6240\u5360\u64da\u7684\u7a7a\u9593", "\u6bcf\u56de\u5408\u6700\u591a\u53d7\u5230\u4e00\u6b21", "\u9b54\u6cd5\u52d5\u4f5c", "\u50b3\u9001\u81f3\u591a30\u544e", "\u589e\u52a02d4"]) assert(rules["cloud-of-daggers"].includes(cue), "Cloud of Daggers mechanic missing: "+cue);
 for (const bad of ["\u4e00\u56de\u95a4", "\u79fb\u52d5\u5230\u4e00\u540d\u751f\u7269\u5340\u57df\u5167"]) assert(!rules["cloud-of-daggers"].includes(bad), "Cloud of Daggers broken wording: "+bad);
+// 2024 spell display must explain the stat-block abbreviations while preserving
+// exact numeric tokens used by the compact preview and derived summon cards.
+const summonStatIds=["find-steed","summon-beast","giant-insect","summon-aberration","summon-construct","summon-elemental","animate-objects","summon-celestial","summon-dragon","summon-fiend"];
+for(const id of summonStatIds){
+ assert.match(rules[id],/護甲等級 AC +\d+/,id+" missing explicit armor label");
+ assert.match(rules[id],/生命值 HP +\d+/,id+" missing explicit hit point label");
+}
+for(const id of [...summonStatIds,"summon-fey","summon-undead"])assert.match(rules[id],/熟練加值等(?:於|同於)你的熟練加值/,id+" missing explicit proficiency scaling");
+for(const id of ["hex","hunters-mark"])assert(rules[id].includes("生命值降至0"),id+" unclear zero hit point trigger");
+assert(rules["dispel-magic"].includes("檢定難度 DC 10+目標法術環階"));
+assert(rules["contact-other-plane"].includes("難度 DC15 的智力豁免"));
+assert(rules.earthquake.includes("難度 DC20 的力量（運動）檢定"));
+assert(rules.maze.includes("難度 DC20 的智力（調查）檢定"));
 const summonDamageLabels={"summon-beast":1,"find-steed":1,"summon-fey":1,"summon-undead":3,"giant-insect":2,"summon-aberration":3,"summon-construct":1,"summon-elemental":1,"animate-objects":1,"summon-celestial":2,"summon-dragon":1,"summon-fiend":3};
 for(const [id,count] of Object.entries(summonDamageLabels)){
  assert.equal((rules[id].match(/\u50b7\u5bb3\uff1a\s*\d+d\d+/g)||[]).length,count,"Damage dice labels: "+id);
@@ -100,7 +113,7 @@ import pathlib
 import sys
 file=pathlib.Path(sys.argv[1])
 tree=ast.parse(file.read_text(encoding="utf-8"))
-wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","expand_readable_save_outcome","clean"}
+wanted={"flat","table_row_count","repair_verified_source_typos","apply_verified_post66_repair","expand_readable_save_outcome","expand_readable_stat_labels","clean"}
 nodes=[node for node in tree.body if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id=="VERIFIED_POST66_REPAIRS" for target in node.targets)]
 nodes+=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in nodes if isinstance(node,ast.FunctionDef)}==wanted, "Source builder functions missing"
@@ -117,6 +130,14 @@ for n in ("summon-dragon","summon-fiend","prismatic-spray","prismatic-wall"):
  assert expand(n,"成功：半傷。")== "成功：受到一半傷害。"
  assert expand(n,expand(n,"成功：半傷。")) == expand(n,"成功：半傷。")
 assert expand("guidance","半傷") == "半傷"
+stats=scope["expand_readable_stat_labels"]
+raw_stats="AC 11+法術環階 HP 20+每環10點 PB等於你的熟練加值"
+fixed_stats="護甲等級 AC 11+法術環階 生命值 HP 20+每環10點 熟練加值等於你的熟練加值"
+assert stats("summon-beast",raw_stats)==fixed_stats
+assert stats("summon-beast",fixed_stats)==fixed_stats
+assert stats("guidance",raw_stats)==raw_stats
+assert stats("hex","若HP降至0")=="若生命值降至0"
+
 fixture=[{"entries":[{"type":"table","rows":[
  ["吉兆","好結果"],
  {"row":["凶兆","壞結果"]},

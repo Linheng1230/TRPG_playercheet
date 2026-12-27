@@ -36,7 +36,7 @@ function cr5rRuleHTML(value){
  }
  // Expansions with explicitly authored effect labels or slot rows are not
  // prose paragraphs. Keep one readable line per label/level, including on phones.
- const explicit=/^(遠古護甲|潛獵報復|不安靈光|武器掌握|暗影|開鎖|藤蔓|戲法|準備法術|準備法術數量（按武僧等級）|法術位數量（按武僧等級）|\d+(?:–\d+)? 級)[:：]\s*(.*)$/u;
+ const explicit=/^(遠古護甲|潛獵報復|不安靈光|武器掌握|暗影|開鎖|藤蔓|死亡喪鐘|生命精華|靈魂詢問|取得信物|飛行|朦朧形體|虛體移動|死亡輓歌|死亡吸引|強化法術|頑固法術|傷害|使用次數|目標|戲法|準備法術|準備法術數量（按武僧等級）|法術位數量（按武僧等級）|\d+(?:–\d+)? 級)[:：]\s*(.*)$/u;
  if(lines.filter(line=>explicit.test(line)).length>=2){
   return lines.map(line=>{
    const entry=line.match(explicit);

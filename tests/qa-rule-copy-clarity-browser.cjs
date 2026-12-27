@@ -23,15 +23,36 @@ for(const [cls,sub,feature,n] of [['吟遊詩人','靈魂學院','彼世之靈',
 for(const [cls,sub,feature,lv,labels] of [
  ['遊俠','空洞守衛','荒野之怒',3,['遠古護甲','潛獵報復','不安靈光']],
  ['戰士','奧術射手','奧術箭矢',7,['暗影','開鎖','藤蔓']],
- ['武僧','神秘武者','神秘施法',3,['3 級','4–6 級','7–9 級','10–12 級','13–15 級','16–18 級','19–20 級']]
+ ['武僧','神秘武者','神秘施法',3,['3 級','4–6 級','7–9 級','10–12 級','13–15 級','16–18 級','19–20 級']],
+ ['遊蕩者','鬼魅','逝者信物',9,['死亡喪鐘','生命精華','靈魂詢問','取得信物']],
+ ['遊蕩者','鬼魅','幽魂漫步',13,['飛行','朦朧形體','虛體移動']],
+ ['牧師','奧秘領域','奧秘引導',3,['強化法術','頑固法術']]
 ]){
  const click=async l=>{await l.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await l.click()};
  await click(p.locator('[data-cr5r-class='+JSON.stringify(cls)+']'));await click(p.locator('[data-cr5r-sub='+JSON.stringify(sub)+']'));
  const card=p.locator('[data-cr5r-feature='+JSON.stringify([cls,sub,feature,lv].join('|'))+']');
+ const summary=p.locator('#cr5rLv'+lv+' > summary');if(!await card.isVisible())await click(summary);assert(await card.isVisible(),feature+' card must be visible');
  const heads=await card.locator('.cr5r-explicit-rule-line > strong').allTextContents();
  for(const label of labels)assert(heads.includes(label+'：'),feature+' missing a separate labeled line '+label);
  assert(await card.evaluate(c=>c.scrollWidth-c.clientWidth<=2),feature+' horizontal overflow');
  console.log('PASS',width,feature,labels.length,'labeled rule lines');
+}
+for(const [cls,sub,feature,lv,cues] of [
+ ['遊俠','獸王','原初夥伴',3,['護甲等級 AC 13','生命值 HP 5','生命值 HP 4','野獸的熟練加值等於遊俠的熟練加值']],
+ ['邪術師','殘影宗主','殘影夥伴',3,['殘影夥伴的生命值降至0','護甲等級：13','生命值上限：4']],
+ ['遊俠','極境行者','獵人之霜',3,['臨時生命值等於1d10']],
+ ['遊俠','極境行者','堅韌魂意',7,['各自恢復等於1d10＋遊俠等級的生命值']],
+ ['戰士','旗手','團體恢復',3,['每名被選中的盟友恢復等於1d4＋戰士等級的生命值']]
+]){
+ const click=async l=>{await l.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await l.click()};
+ const card=p.locator('[data-cr5r-feature='+JSON.stringify([cls,sub,feature,lv].join('|'))+']');
+ if(!await card.count()){await click(p.locator('[data-cr5r-class='+JSON.stringify(cls)+']'));await click(p.locator('[data-cr5r-sub='+JSON.stringify(sub)+']'));}
+ if(!await card.isVisible())await click(p.locator('#cr5rLv'+lv+' > summary'));
+ assert(await card.isVisible(),feature+' card must be visible');
+ const text=(await card.innerText()).replace(/\s+/g,' ');
+ for(const cue of cues)assert(text.includes(cue),feature+' missing explicit label '+cue+' actual '+text);
+ assert(await card.evaluate(c=>c.scrollWidth-c.clientWidth<=2),feature+' horizontal overflow');
+ console.log('PASS',width,feature,'explicit resource labels');
 }
 assert.deepEqual(errors,[]);await p.close();
 }

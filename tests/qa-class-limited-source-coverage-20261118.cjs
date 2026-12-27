@@ -24,7 +24,8 @@ const noSeparateCounter=Object.freeze({
  "牧師|光明領域|強化護衛閃光|6":"改善既有護衛閃光並使原資源改為短休恢復；非額外次數",
  "法師||法術精通|18":"可不限次數以最低環階施放，禁止虛構每日次數",
  "牧師|詭術領域|詭術師祝福|3":"持續到長休或再次使用，並非使用一次後不能重用",
- "吟遊詩人|靈魂學院|彼世之靈|3":"隨機及控制引導均使用已有吟遊激勵，不新增次數；休息結束靈魂"
+ "吟遊詩人|靈魂學院|彼世之靈|3":"隨機及控制引導均使用已有吟遊激勵，不新增次數；休息結束靈魂",
+ "遊蕩者|鬼魅|亡者低語|3":"休息後更換一項技能或工具熟練；由既有選擇欄取代，不設消耗次數"
 });
 const key4=m=>m[0]+"|"+m[1]+"|"+m[2]+"|"+m[3];
 const metadataSource=new Map();
@@ -73,6 +74,12 @@ assert.match(rules[spiritKey],/此引導不額外消耗吟遊激勵/);
 assert.match(rules[spiritKey],/完成短休或長休/);
 assert(!metadataSource.has(spiritKey),"Spirit channel must spend existing Bardic Inspiration, never a second counter");
 assert.match(html,/S\.play\.res\.bi=a\.used\+1;S\.play\.turn\.bonus=true/);
+const whispersKey="遊蕩者|鬼魅|亡者低語|3";
+assert.match(rules[whispersKey],/完成短休或長休後/);
+assert.match(rules[whispersKey],/更換選擇時，遊蕩者失去之前透過亡者低語獲得的熟練/);
+assert(!metadataSource.has(whispersKey),"Whispers is a replaceable proficiency, not an independent resource");
+assert.match(html,/sel\("phantomWhisper","亡者低語 · 休息後更換熟練（可不選）",phantomWhisperOptions2024\(\)\)/);
+assert.match(html,/ALL_SKILLS\.includes\(cs\.phantomWhisper\).*skills\.add\(cs\.phantomWhisper\)/);
 const candidates=[];
 const unresolved=[];
 for(const [k,rule] of Object.entries(rules)){

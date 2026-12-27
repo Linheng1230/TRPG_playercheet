@@ -33,8 +33,9 @@ const giantText=mod.preview({identifier:"giant-insect",n:giantRow[3],d:fulls["gi
 const giantCompact=mod.compactParts(giantText);
 assert(giantCompact.numeric.includes("1d6+3"),"Giant Insect must show attack damage dice");
 assert(mod.numericContext("1d6+3",giantCompact.remaining).includes("1d6+3+法術環階"),"Summon damage must retain spell-level modifier in visible metrics");
-assert(mod.numericContext("AC 11",giantCompact.remaining).includes("AC 11+法術環"),"Summon AC must retain slot-level formula");
-assert(mod.numericContext("HP 30",giantCompact.remaining).includes("HP 30+每比四環高一法術環階10"),"Summon HP must retain higher-slot formula");
+assert(mod.numericContext("AC 11",giantCompact.remaining).includes("護甲等級 AC 11+法術環"),"Summon AC must retain full label and slot-level formula");
+assert(mod.numericContext("HP 30",giantCompact.remaining).includes("生命值 HP 30+每比四環高一法術環階10"),"Summon HP must retain full label and higher-slot formula");
+assert.equal(mod.numericContext("DC 10","（檢定難度 DC 10+目標法術環階）"),"檢定難度 DC 10+目標法術環階");
 const fiend=tuples.find(r=>r[0]==="summon-fiend");
 const fiendPreview=mod.preview({identifier:fiend[0],n:fiend[3],d:fulls[fiend[0]]},5,{time:fiend[9],range:fiend[10],dur:fiend[12]}).text;
 const fiendCompact=mod.compactParts(fiendPreview);
