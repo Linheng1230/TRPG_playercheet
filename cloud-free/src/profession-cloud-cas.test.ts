@@ -2,6 +2,7 @@ import {describe,expect,it,vi} from "vitest";
 import {createRequire} from "node:module";
 vi.mock("@convex-dev/auth/server",()=>({getAuthUserId:vi.fn(async(ctx:{authUserId:string|null})=>ctx.authUserId)}));
 import {listMine,getMineForDownload,upload} from "../convex/characters";
+import {dmReadShared} from "../convex/campaigns";
 import {syncNativeSave,readNativeCloudSave,saveDigest,type CloudApi} from "./creator-cloud-sync";
 import {characterStorageKey,importCloudSaveToLocal,readLocalRaw,type RosterStorage} from "./local-roster";
 const req=createRequire(import.meta.url), h=req("../../assets/house-rules-p0-5r.js");
@@ -13,13 +14,15 @@ function device(initial?:string){const m=new Map<string,string>();const storage:
 // exported Convex handlers run; no live user, OAuth, or backend deployment.
 function syntheticBackend(){
  let row:any=null, writes=0;
- const db={get:async(id:string)=>id===owner||id==="player-b"?{_id:id,role:"user"}:id===rowId?row:null,
- query:(table:string)=>({withIndex:(_index:string,select:(q:any)=>unknown)=>{if(table!=="characters")throw Error("UNEXPECTED_TABLE");const filters:Record<string,string>={};const q={eq:(name:string,value:string)=>{filters[name]=value;return q;}};select(q);const match=()=>row&&Object.entries(filters).every(([k,v])=>row[k]===v)?row:null;return {unique:async()=>match(),collect:async()=>match()?[match()]:[]};}}),
+ const gm="gm-qa",campaign="craft-campaign",otherGm="gm-other",otherCampaign="other-campaign";
+ let member=true,shared=true;
+ const db={get:async(id:string)=>id===owner||id==="player-b"?{_id:id,role:"user"}:id===gm||id===otherGm?{_id:id,role:"admin"}:id===campaign?{_id:campaign,ownerId:gm}:id===otherCampaign?{_id:otherCampaign,ownerId:otherGm}:id===rowId?row:null,
+ query:(table:string)=>({withIndex:(_index:string,select:(q:any)=>unknown)=>{const filters:Record<string,string>={};const q={eq:(name:string,value:string)=>{filters[name]=value;return q;}};select(q);const match=()=>{const source=table==="characters"?row:table==="memberships"&&member?{campaignId:campaign,userId:owner}:table==="characterShares"&&shared?{campaignId:campaign,characterId:rowId,ownerId:owner}:null;return source&&Object.entries(filters).every(([k,v])=>source[k]===v)?source:null;};return {unique:async()=>match(),collect:async()=>match()?[match()]:[]};}}),
  insert:async(table:string,value:object)=>{if(table!=="characters"||row)throw Error("UNEXPECTED_INSERT");row={_id:rowId,...value};writes++;return rowId;},
  patch:async(id:string,value:object)=>{if(id!==rowId||!row)throw Error("UNEXPECTED_PATCH");row={...row,...value};writes++;}};
  const ctx=(authUserId:string|null)=>({db,authUserId});
  const api=(authUserId:string):CloudApi=>({list:async()=>(listMine as any)._handler(ctx(authUserId),{}),read:async(id)=>(getMineForDownload as any)._handler(ctx(authUserId),{id}),upload:async(args)=>(upload as any)._handler(ctx(authUserId),args),remove:async()=>{throw Error("NOT_TESTED");}});
- return {api,ctx,get row(){return row},get writes(){return writes}};
+ return {api,ctx,gm,campaign,otherGm,otherCampaign,revokeShare:()=>{shared=false},leave:()=>{member=false},get row(){return row},get writes(){return writes}};
 }
 function prepared(house:boolean){const profile=house?h.PROFILE:null, selection=house?{primary:"alchemy",secondary:"gathering"}:null;
  const craft=(house?h.professionTrialRecipes:h.professionOfficialRecipes).find((r:any)=>r.id===(house?"kcg107.alchemy.potion.potion-of-healing":"srd52.potion-of-healing"));
@@ -44,5 +47,23 @@ describe("native crafting receipts through actual cloud save handlers",()=>{
   expect(server.writes).toBe(2);expect(server.row.originalJson).toBe(p.finished);
   await readNativeCloudSave(c,api,owner,rowId,active);expect(readLocalRaw(c,characterId)).toBe(p.finished);expect(await saveDigest(readLocalRaw(c,characterId))).toBe(await saveDigest(p.finished));
   await expect(server.api("player-b").read(rowId)).rejects.toThrow("FORBIDDEN");expect(server.writes).toBe(2);
+ });
+});
+
+describe("actual GM shared craft receipt access is read-only",()=>{
+ for(const house of [false,true])it(`${house?"house":"official"} GM sees exact revision only while shared and member`,async()=>{
+   const p=prepared(house),a=device(p.started),s=syntheticBackend(),api=s.api(owner);
+   const read=(uid:string,campaignId=s.campaign)=> (dmReadShared as any)._handler(s.ctx(uid),{campaignId,characterId:rowId});
+   await syncNativeSave(a,api,owner,characterId,active);
+   expect(await read(s.gm)).toMatchObject({originalJson:p.started,revision:1,characterId,ruleset:"2024"});
+   await expect(read(s.otherGm)).rejects.toThrow("FORBIDDEN");
+   await expect(read(s.otherGm,s.otherCampaign)).rejects.toThrow("SHARE_REVOKED");
+   await expect(read(owner)).rejects.toThrow("FORBIDDEN");
+   a.setItem(characterStorageKey(characterId),p.finished);await syncNativeSave(a,api,owner,characterId,active);
+   expect(await read(s.gm)).toMatchObject({originalJson:p.finished,revision:2});
+   expect(s.writes).toBe(2);s.revokeShare();await expect(read(s.gm)).rejects.toThrow("SHARE_REVOKED");
+   const t=syntheticBackend(),b=device(p.started);await syncNativeSave(b,t.api(owner),owner,characterId,active);t.leave();
+   await expect((dmReadShared as any)._handler(t.ctx(t.gm),{campaignId:t.campaign,characterId:rowId})).rejects.toThrow("SHARE_REVOKED");
+   expect(s.writes).toBe(2);expect(t.writes).toBe(1);
  });
 });

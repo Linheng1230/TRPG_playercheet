@@ -243,6 +243,8 @@ const GROUPS = {
     "qa-rthw-hollow-might-native.cjs", // RHW 飢渴之力重傷回血與每回合限制
     "qa-au-conjurer-focus-native.cjs", // AU 專注咒法：確認法術、傷害豁免、存讀與結束條件
     "qa-au-arcana-modify-native.cjs", // AU 魔力改造：引導神力、臨時生命值與首個豁免減值
+    "qa-au-conjurer-teleport-native.cjs", // AU 善意傳送：附贈動作、原次數、合法目的地及存讀
+    "qa-import-late-bootstrap-browser.cjs", // 慢速載入首次導覽：實際匯入角色後不攔截角色卡
     "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
     "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複
     "qa-rthw-hollow-retaliation-native.cjs", // RHW 潛獵報復原生近戰攻擊與反應
