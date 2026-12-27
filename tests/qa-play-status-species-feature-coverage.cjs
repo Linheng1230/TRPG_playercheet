@@ -169,7 +169,7 @@ async function dismissBootModals(page,appearTimeoutMs){
    ["2024","龍裔","德魯伊",5,false],
    ["2024","阿斯莫","牧師",3,false],
    ["2024","歌利亞","遊俠",5,false],
-   ["2024","獸人","術士",9,false],
+   ["2024","獸人","術士",9,true],
    ["2014","龍裔","法師",3,true],
    ["2014","半獸人","邪術師",5,false]
   ]:[])){
