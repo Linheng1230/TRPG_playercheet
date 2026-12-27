@@ -4016,6 +4016,27 @@ function gravePowerShortRestApply2024(choice,result){
  result.reminders.push("奧術恢復：已消耗本次使用權"+(choice.confirmed?(beforeEx>0?"；墳墓韌性使力竭降低 1 級。":"；持握法術書，目前無力竭。"):"；未確認持握法術書，不降低力竭。"));
  return true;
 }
+function arcanaModifyState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",3)||classLevel("牧師")<3||!S.play?.res)return null;
+ const lv=classLevel("牧師"),cd=classResources().find(r=>r.k==="cd"),used=S.play.res.cd??0,max=S.play.resMax?.cd??cd?.max;
+ if(!cd||!Number.isSafeInteger(max)||max<0||!Number.isSafeInteger(used)||used<0||used>max)return null;
+ return {lv,used,max,ready:S.play.hp>0&&Number(S.play.exhaustion2024??0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>S.play.conditions2024?.[k])};
+}
+function arcanaModifyCommit2024(kind,total,dc,confirmed,replace,maxHP,undo,save){
+ const a=arcanaModifyState2024(),penalty=kind==="penalty";
+ if(!a?.ready||a.used>=a.max||confirmed!==true||!["self","ally","penalty"].includes(kind)||!undo||typeof save!=="function"||penalty&&(!Number.isSafeInteger(total)||total<dc||total>100||!Number.isSafeInteger(dc)||dc<1||dc>40))return false;
+ let message=false;
+ const result=window.CreatorDiceUI?.rollConfirmedDamage(penalty?"1d6":"2d8",penalty?"魔力改造：豁免減值":"魔力改造：臨時生命值骰（另加牧師 "+a.lv+" 級）",r=>{
+  const now=arcanaModifyState2024();if(!now?.ready||now.used!==a.used||now.max!==a.max||now.lv!==a.lv||!Number.isSafeInteger(r.total)||r.total<(penalty?1:2)||r.total>(penalty?6:16))return false;
+  const prior=JSON.parse(JSON.stringify(S.play));
+  try{const before=undo.snapshot(S);S.play.res.cd=a.used+1;
+   if(penalty){const adjusted=total-r.total;message="魔力改造：原 "+total+" − "+r.total+" = "+adjusted+"／DC "+dc+"，"+(adjusted>=dc?"仍成功":"失敗")+"（DM 確認目標結果）";}
+   else{const amount=r.total+a.lv;if(kind==="self")S.play.thp=replace===true?amount:Math.max(S.play.thp||0,amount);message="魔力改造："+amount+" 點臨時生命值"+(kind==="self"?"（自己現有 "+S.play.thp+"）":"（其他法術目標，DM 記錄，不改自己）");}
+   if(!undo.record(S,message,before,maxHP)||!save())throw Error("save");return true;
+  }catch(_){S.play=prior;message=false;return false;}
+ });
+ return result?message:false;
+}
 function arcanaRecoveryState2024(){
  if(S.subConfirmed!==true||!frSubclass("牧師","奧秘領域",6)||!S.play?.res||!S.slotsUsed)return null;
  const rows=classResources(),k=frKey("牧師","奧秘領域","au-arcana-dispel"),r=rows.find(x=>x.k===k),cd=rows.find(x=>x.k==="cd");
@@ -4211,6 +4232,20 @@ function archerAmmunitionCommit2024(kind,choice,confirmed,maxHP,undo,save){
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=previous;return false;}
+}
+function conjurerTeleportState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","咒法系",3)||classLevel("法師")<3||!S.play?.res||!S.play?.turn)return null;
+ const k=frKey("法師","咒法系","au-conjurer-transpose"),r=classResources().find(x=>x.k===k),used=S.play.res[k]??0;
+ if(!r||!Number.isSafeInteger(r.max)||r.max<1||!Number.isSafeInteger(used)||used<0||used>r.max)return null;
+ const range=classLevel("法師")>=6?60:30,able=S.play.hp>0&&Number(S.play.exhaustion2024||0)<6&&!['incapacitated','paralyzed','petrified','stunned','unconscious'].some(x=>S.play.conditions2024?.[x]);
+ return {k,used,max:r.max,range,ready:able&&!S.play.turn.bonus&&used<r.max};
+}
+function conjurerTeleportCommit2024(choice,confirmed,maxHP,undo,save){
+ const a=conjurerTeleportState2024();if(!a?.ready||confirmed!==true||!['space','swap'].includes(choice)||!undo||typeof save!=="function")return false;
+ const prior=JSON.parse(JSON.stringify(S.play));try{const before=undo.snapshot(S);S.play.res[a.k]=a.used+1;S.play.turn.bonus=true;
+ const msg="善意傳送："+(choice==='space'?"移至可見空位":"與自願的中型或更小生物交換位置")+"（"+a.range+"呎內，DM 結算位置）";
+ if(!undo.record(S,msg,before,maxHP)||!save())throw Error('save');return msg;
+ }catch(_){S.play=prior;return false;}
 }
 function expansionRechargeRule2024(id){
  const rules={"au-conjurer-transpose":{at:6,min:3,label:"善意傳送"},"au-conjurer-double":{at:14,min:5,label:"雙重召喚"}};
@@ -11783,10 +11818,13 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${help.freeSpellName?`<div><b>免費施法：</b><span class="sref" tabindex="0" role="button" data-sref="${safe(help.freeSpellName)}">${safe(help.freeSpellName)}</span> · 不扣法術位，實際施法由 DM 確認。</div>`:""}${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.frhofTrigger||help?.cultInspiration||help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.frhofTrigger||help?.cultInspiration||help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
+  if(x.k==="cd"){
+   const a=arcanaModifyState2024();if(a){const disabled=!a.ready||a.used>=a.max?"disabled":"";return `<div class="ps-counter-help" data-arcana-modify><b>魔力改造（AU 原文待核）</b><p>每次消耗 1 次引導神力；不另消耗動作或法術位。一次選擇一個法術目標。</p><label><input type="checkbox" data-arcana-modify-confirm>DM 確認本次合法施法與所選目標；若選豁免減值，目標可見且剛成功通過本法術的首次豁免。</label><label><input type="checkbox" data-arcana-modify-replace>若給自己臨時生命值，即使較低亦選擇取代現有值。</label><button type="button" data-ps-action="au-arcana-modify-self" ${disabled}>自己是目標：2d8＋${a.lv} 臨時生命值</button><button type="button" data-ps-action="au-arcana-modify-ally" ${disabled}>其他目標：擲臨時生命值</button><label>原成功豁免總值<input type="number" data-arcana-modify-total min="1" max="100" inputmode="numeric"></label><label>本法術 DC<input type="number" data-arcana-modify-dc min="1" max="40" inputmode="numeric"></label><button type="button" data-ps-action="au-arcana-modify-penalty" ${disabled}>擲 1d6 並重算豁免</button><small>原施法資源依原流程記錄；外部目標的生命值及豁免結果由 DM 套用。勿對同一觸發重複記錄。</small></div>`;}
+  }
   if(x.k===frKey("邪術師","","magical-cunning")){
    const a=magicalCunningState2024();if(!a)return "";
    const celestial=S.subConfirmed&&S.level>=10&&activeCoreSubclass2024("邪術師")?.n==="天界宗主";
@@ -11889,9 +11927,11 @@ function renderPlayStatusTab(){
    return `<div class="ps-counter-help"><label>剛施放的惑控法術<select data-au-enchanter-spell><option value="">選擇已準備法術</option>${a.spells.map(s=>`<option value="${safe(s.identifier)}">${safe(s.n)}（${s.lv}環）</option>`).join("")}</select></label><label><input type="checkbox" data-au-enchanter-confirm>確認最近一次扣位確為上列法術的施放。</label><button type="button" data-ps-action="au-enchanter-recorded" ${a.used!==1||!a.spells.length?"disabled":""}>恢復本能魅惑</button><small>先記錄原法術位消耗，再恢復次數；不會重複扣位。其他合法法術來源或已有其他操作時，請由 DM 核定手動恢復。</small></div>`;
   }
   const id=["au-conjurer-transpose","au-conjurer-double"].find(id=>x.k===frKey("法師","咒法系",id)),rule=expansionRechargeRule2024(id);
-  if(!rule)return "";
+  const tele=x.k===frKey("法師","咒法系","au-conjurer-transpose")?conjurerTeleportState2024():null;
+  const teleportHTML=tele?`<div class="ps-counter-help" data-au-conjurer-teleport><label>善意傳送（附贈動作，${tele.range}呎）<select><option value="">選擇傳送方式</option><option value="space">移至可見空位</option><option value="swap">與自願的中型或更小生物交換位置</option></select></label><label><input type="checkbox">DM 確認範圍、可見目的地及合法位置／自願生物。</label><button type="button" data-ps-action="au-conjurer-teleport" ${tele.ready?"":"disabled"}>確認善意傳送</button><small>消耗一次及附贈動作，不扣法術位或移動速度；實際地圖位置由 DM 處理。</small></div>`:"";
+  if(!rule)return teleportHTML;
   const available=slots.filter(s=>s.key!=="pact"&&s.level>=rule.min&&(S.slotsUsed[s.key]??0)<s.max);
-  return `<div class="ps-counter-help"><label>花費法術位恢復一次<select data-au-recharge-slot><option value="">選擇環階</option>${available.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-recharge" data-ps-key="${safe(id)}" ${!available.length||!(pl.res[x.k]>0)?"disabled":""}>確認恢復一次</button></div>`;
+  return teleportHTML+`<div class="ps-counter-help"><label>花費法術位恢復一次<select data-au-recharge-slot><option value="">選擇環階</option>${available.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><button type="button" data-ps-action="au-recharge" data-ps-key="${safe(id)}" ${!available.length||!(pl.res[x.k]>0)?"disabled":""}>確認恢復一次</button></div>`;
  };
  const hdFeatHTML=Object.keys(EXPANSION_HD_DAMAGE_FEATS_2024).map(kind=>{
   const a=expansionHdDamageState2024(kind);if(!a)return "";
@@ -12108,7 +12148,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
-   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
+   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
    const familiarUndo=Object.hasOwn(availableUndo?.before||{},"familiar")&&(JSON.stringify(availableUndo.before.familiar)!==JSON.stringify(availableUndo.after?.familiar)||JSON.stringify(availableUndo.before.familiarHp)!==JSON.stringify(availableUndo.after?.familiarHp));
    const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar}:null;
    const r=undo?.undo(S,maxHP);
@@ -12288,6 +12328,11 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源均未變更");return;}
    renderPlayStatusTab();toast(msg);return;
   }
+  if(["au-arcana-modify-self","au-arcana-modify-ally","au-arcana-modify-penalty"].includes(action)){
+   const box=b.closest("[data-arcana-modify]"),raw=box?.querySelector("[data-arcana-modify-total]")?.value?.trim(),rawDC=box?.querySelector("[data-arcana-modify-dc]")?.value?.trim();
+   const msg=arcanaModifyCommit2024(action.slice("au-arcana-modify-".length),raw?Number(raw):NaN,rawDC?Number(rawDC):NaN,box?.querySelector("[data-arcana-modify-confirm]")?.checked===true,box?.querySelector("[data-arcana-modify-replace]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"魔力改造：條件未確認、原豁免未成功、資源不足或未成功儲存");return;
+  }
   if(["au-arcana-new","au-arcana-recorded","au-arcana-reset"].includes(action)){
    const resource=b.closest(".ps-resource-entry"),kind=action==="au-arcana-new"?"cast-new":action==="au-arcana-recorded"?"cast-recorded":"reset";
    const slot=resource?.querySelector(kind==="cast-new"?"[data-au-arcana-new]":"[data-au-arcana-recorded]")?.value,confirmed=resource?.querySelector("[data-au-arcana-confirm]")?.checked===true;
@@ -12411,6 +12456,10 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const msg=enchanterRecordedCommit2024(resource?.querySelector("[data-au-enchanter-spell]")?.value,resource?.querySelector("[data-au-enchanter-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
    if(!msg){renderPlayStatusTab();toast("條件不符或未保存，原有資源不變");return;}
    renderPlayStatusTab();toast(msg);return;
+  }
+  if(action==="au-conjurer-teleport"){
+   const panel=b.closest('[data-au-conjurer-teleport]'),msg=conjurerTeleportCommit2024(panel?.querySelector('select')?.value,panel?.querySelector('input')?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"條件不符或未保存，原次數與附贈動作不變");return;
   }
   if(action==="au-recharge"){
    const id=b.dataset.psKey,rule=expansionRechargeRule2024(id),slot=b.closest(".ps-resource-entry")?.querySelector("[data-au-recharge-slot]")?.value;
@@ -12548,7 +12597,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   if(r.triggerOnly||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(r.k))return;
+   if(r.triggerOnly||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(r.k))return;
    if(r.freeSpellName||r.manualRecordName){if(r.manualRecordName&&d===1&&!confirm(r.manualRecordConfirm))return;const msg=freeSubclassCastCommit2024(r.k,d,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"未保存使用紀錄，原次數不變");return;}
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
@@ -15366,6 +15415,9 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
  if(restored)setTimeout(()=>toast(restoredBaseIncomplete?"這位角色的屬性資料不完整，請到「屬性」步驟重新輸入並確認":"已恢復上次編輯的角色"),400);
  {
    const startFirstVisit=()=>{
+     // A slow onboarding asset must not reopen edition prompts over a character
+     // already selected or imported while the page was interactive.
+     if(!restored&&S.cls)return;
      if(window.DND5RFirstVisitGuide?.bootstrap?.({restored,hasSaved:getRoster().length>0}))return;
      const params=new URLSearchParams(location.search);
      if(params.get("academy")!=="1"&&params.get("view")==="sheet"&&params.get("entry")==="roster"){
