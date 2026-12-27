@@ -5,12 +5,16 @@ on:
     paths:
       - index.html
       - tests/qa-approved-spell-names.js
+      - tests/qa-5r-zh-name-parity.js
+      - tests/qa-subclass-expansion-2024.js
       - .github/workflows/qa-approved-spell-names.yml
   push:
     branches: [main]
     paths:
       - index.html
       - tests/qa-approved-spell-names.js
+      - tests/qa-5r-zh-name-parity.js
+      - tests/qa-subclass-expansion-2024.js
       - .github/workflows/qa-approved-spell-names.yml
   workflow_run:
     workflows: [Deploy GitHub Pages]

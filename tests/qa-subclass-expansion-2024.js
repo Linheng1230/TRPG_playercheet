@@ -1,93 +1,92 @@
 "use strict";
-/* 子職業擴充 QA：費倫 8 + AU 8 + Ravenloft 6（奇械師排除），PHB2024 48 分層。
- * 純 Node、無瀏覽器需求；未納入部署閘門串接（閘門擴充小批原則，待 CI 實跑驗證後再議）。 */
+/* Canonical 2024 expansion coverage. Test the actual creator projection and
+ * exact reviewed identities, not the retired src/name aliases in the fallback.
+ * Candidate reference rules remain candidate, not licensed official text. */
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const root=path.resolve(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-function pick(name,next){
-  const start=html.indexOf("const "+name+"=");
-  const end=html.indexOf(next,start);
-  assert(start>=0&&end>start,"canonical source boundary changed: "+name);
-  const context={};
-  vm.runInNewContext(html.slice(start,end)+"\n;this.value="+name+";",context,{timeout:3000});
-  return JSON.parse(JSON.stringify(context.value));
+const fixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
+function extract(start,next,context={}){
+  const a=html.indexOf(start),b=html.indexOf(next,a+start.length);
+  assert(a>=0&&b>a,"canonical source boundary changed: "+start);
+  vm.runInNewContext(html.slice(a,b),context,{timeout:3000});
+  return context;
 }
-const prog=pick("PROG_2024","const PHB14_FEATURES");
+const a=html.indexOf("const PROG_2024="),b=html.indexOf("const PHB14_FEATURES",a);
+const prog=vm.runInNewContext(html.slice(a,b)+";JSON.stringify(PROG_2024)");
+const projection=JSON.parse(prog);
 global.window=globalThis;
 require(path.join(root,"assets/data/subclass-expansion-2024.js"));
 require(path.join(root,"assets/data/subclass-spells-5r.js"));
 require(path.join(root,"assets/data/spells-phb-2024.js"));
+require(path.join(root,"assets/data/spell-expansion-2024-catalog.js"));
 require(path.join(root,"assets/data/feature-5r-full-rules.js"));
 require(path.join(root,"assets/feature-resolver-5r.js"));
 const expansion=globalThis.ZIZI_5R_SUBCLASS_EXPANSION;
+const full=globalThis.ZIZI_5R_FULL_FEATURE_RULES;
 const spellTables=globalThis.ZIZI_5R_SUBCLASS_SPELLS_ENG;
 const spellEngs=new Set(globalThis.SPELLS_2024_TUPLES.map(x=>String(x[2]).toLowerCase()));
-
-const all=Object.entries(prog).flatMap(([cls,p])=>p.subs.map(s=>({cls,...s})));
-assert.equal(all.length,70,"total subclasses 70");
-assert.equal(all.filter(s=>!s.src).length,48,"PHB2024 subclasses stay 48");
-for(const [src,count] of [["faerun",8],["arcana",8],["ravenloft",6]])
-  assert.equal(all.filter(s=>s.src===src).length,count,src+" subclasses "+count);
-const perClass=Object.fromEntries(Object.entries(prog).map(([cls,p])=>[cls,p.subs.length]));
-assert.deepEqual(perClass,{野蠻人:4,吟遊詩人:6,牧師:7,德魯伊:4,戰士:6,武僧:5,聖武士:5,遊俠:6,遊蕩者:6,術士:6,邪術師:6,法師:9},"per-class subclass counts");
-// PHB four stay first per class so saved S.sub indices keep meaning.
-for(const [cls,p] of Object.entries(prog))
-  assert(p.subs.slice(0,4).every(s=>!s.src),cls+" PHB four must stay first");
-
-let features=0;
-for(const sub of all.filter(s=>s.src)){
-  const meta=expansion.names[sub.cls+"|"+sub.n];
-  assert(meta,sub.cls+"/"+sub.n+" missing expansion name meta");
-  assert.equal(meta.src,sub.src,sub.n+" src mismatch");
-  assert.equal(meta.en,sub.en,sub.n+" en mismatch");
+const all=Object.entries(projection).flatMap(([cls,p])=>p.subs.map(s=>({cls,...s})));
+const core=all.filter(s=>!s.expansion2024&&!s.src);
+const ext=all.filter(s=>s.expansion2024||s.src);
+assert.equal(all.length,70);
+assert.equal(core.length,48);
+assert.equal(ext.length,22);
+assert.deepEqual(ext.map(s=>({className:s.cls,name:s.n,source:s.source,status:s.sourceStatus,en:s.en,id:s.id})),fixture.subclasses);
+assert.equal(new Set(ext.map(s=>s.id)).size,22);
+assert.deepEqual(Object.fromEntries(Object.entries(projection).map(([cls,p])=>[cls,p.subs.length])),{野蠻人:4,吟遊詩人:6,牧師:7,德魯伊:4,戰士:6,武僧:5,聖武士:5,遊俠:6,遊蕩者:6,術士:6,邪術師:6,法師:9});
+for(const [cls,p] of Object.entries(projection))assert(p.subs.slice(0,4).every(s=>!s.expansion2024&&!s.src),cls+" original four must stay first");
+const featureKeys=[];
+for(const sub of ext){
   assert(sub.d&&sub.d.trim(),sub.n+" missing intro");
-  const levels=Object.keys(sub.f).map(Number).sort((a,b)=>a-b);
-  assert.equal(levels[0],3,sub.n+" subclass features start at 3");
-  for(const [lv,raw] of Object.entries(sub.f)){
-    for(const token of String(raw).split("、").map(x=>x.trim()).filter(Boolean)){
-      features++;
-      const key=[sub.cls,sub.n,token,lv].join("|");
-      assert(expansion.featureNames[key]?.en,key+" missing feature EN name");
-      assert(expansion.rules[key]?.trim(),key+" missing rule text");
-      assert.equal(globalThis.resolveFeatureRule2024(sub.cls,sub.n,token,+lv),expansion.rules[key],key+" resolver must return expansion rule");
-    }
+  assert.equal(Math.min(...Object.keys(sub.f).map(Number)),3);
+  for(const [lv,raw] of Object.entries(sub.f))for(const token of String(raw).split("、").map(x=>x.trim()).filter(Boolean)){
+    const key=[sub.cls,sub.n,token,lv].join("|");
+    featureKeys.push(key);
+    assert(full[key]?.trim(),key+" exact primary body missing");
+    assert.equal(globalThis.resolveFeatureRule2024(sub.cls,sub.n,token,+lv),full[key],key+" exact rule must resolve");
+    if(sub.sourceStatus==="candidate")assert.match(full[key],/待核/,key+" must retain candidate source qualification");
   }
 }
-assert.equal(features,119,"expansion feature count");
-assert.equal(Object.keys(expansion.rules).length,119,"expansion rule count");
-assert.equal(Object.keys(expansion.names).length,22,"expansion name count");
+assert.equal(featureKeys.length,119);
+assert.equal(new Set(featureKeys).size,119);
+assert.deepEqual(featureKeys.slice().sort(),fixture.expansionKeys.slice().sort());
+assert.equal(Object.keys(expansion.names).length,22,"legacy aliases retained for old display records");
+assert.equal(Object.keys(expansion.rules).length,119,"legacy fallback records retained");
 
-// Fixed-prepared spell tables: same subclass-spells data, every referenced
-// spell body must exist in the current spell library (no 待接 references).
-const expansionTables=["月亮學院","知識領域","巨靈之誓","極境行者","魔焰術法","奧秘領域","死靈師","變化師","靈魂學院","墳墓領域","空洞守望者","幽影術法","不死宗主"];
+// The creator preview's actual anchor must refer to an actual feature and table.
+const anchorContext=extract("function expansionSubclassSpellAnchor5R(","// Independent display guide",{});
+const expectedTables=["月亮學院","知識領域","巨靈之誓","極境行者","魔焰術法","奧秘領域","死靈系","變化系","靈魂學院","墳墓領域","空洞守衛","幽影術法","不死宗主"];
+const actualTables=ext.filter(s=>spellTables[s.n]).map(s=>s.n).sort();
+assert.deepEqual(actualTables,expectedTables.slice().sort());
 let spellRefs=0;
-for(const name of expansionTables){
-  const table=spellTables[name];
-  assert(table,name+" missing fixed-prepared spell table");
+for(const name of expectedTables){
+  const sub=ext.find(s=>s.n===name),table=spellTables[name];
+  assert(sub&&table,name+" missing actual spell table");
+  const matches=Object.entries(sub.f).flatMap(([lv,raw])=>raw.split("、").filter(k=>anchorContext.expansionSubclassSpellAnchor5R(name,k,+lv)));
+  assert.equal(matches.length,1,name+" must have exactly one existing preview anchor");
   for(const [lv,names] of Object.entries(table)){
-    assert(+lv>=3&&+lv<=20,name+" table level "+lv);
-    for(const en of names){spellRefs++;assert(spellEngs.has(en.toLowerCase()),name+" references missing spell body: "+en);}
+    assert(+lv>=3&&+lv<=20,name+" invalid grant level "+lv);
+    assert(names.length&&new Set(names).size===names.length,name+" empty/duplicate spell grant");
+    for(const en of names){spellRefs++;assert(spellEngs.has(en.toLowerCase()),name+" references missing spell: "+en);}
   }
-  const triggers=expansion.spellFeatures[name];
-  assert(triggers?.length,name+" missing spell-preview trigger feature");
-  const sub=all.find(s=>s.n===name);
-  const tokens=Object.values(sub.f).flatMap(raw=>String(raw).split("、").map(x=>x.trim()));
-  for(const t of triggers)assert(tokens.includes(t),name+" spell trigger not a feature: "+t);
 }
-// Vestige Patron chooses a Cleric domain table; no single fixed table may be
-// fabricated for it (choice UI pending, rule text points at domain tables).
-assert(!spellTables["殘影宗主"],"Vestige Patron must not fake a single domain table");
-assert(!expansion.spellFeatures["殘影宗主"],"Vestige Patron spell preview pending choice UI");
 
-// Mystic Arts third casting wired (sorcerer list / Wisdom), not faked in text only.
-assert(html.includes('const THIRD_SUBS=["魔能騎士","奧術騙徒","神秘武者"]'),"THIRD_SUBS must include 神秘武者");
-assert(html.includes('code:mystic?"S":"W"')&&html.includes('ability:mystic?"感知":"智力"'),"castInfo must use sorcerer list + Wisdom for 神秘武者");
+assert.equal(spellRefs,93,"93 reviewed fixed-table grants");
+
+// Use the existing domain-selection path rather than a fabricated fixed Vestige table.
+const domains=["生命領域","光明領域","詭術領域","戰爭領域"];
+assert(!spellTables["殘影宗主"]&&!spellTables["遺跡宗主"]);
+for(const domain of domains)assert(spellTables[domain],domain+" missing domain table");
+assert(html.includes('subN==="殘影宗主"')&&html.includes('table=SUB_SPELLS[S.classChoices2024["邪術師"].auVestigeDomain]'));
+assert(html.includes('sel("auVestigeDomain"')&&html.includes('st.auVestigeDomain'));
+assert(html.includes('const THIRD_SUBS=["魔能騎士","奧術騙徒","神秘武者","秘術武者"]'));
+assert(html.includes('const mystic=sub==="神秘武者"||sub==="秘術武者"'));
+assert(html.includes('code:mystic?"S":"W"')&&html.includes('ability:mystic?"感知":"智力"'));
 const metrics=fs.readFileSync(path.join(root,"assets/class-resource-metrics-5r.js"),"utf8");
-assert(metrics.includes('cls==="武僧"&&sub==="神秘武者"'),"resource metrics must include 神秘武者 third casting");
-// Expansion data loaded before the inline creator script.
-assert(html.indexOf("subclass-expansion-2024.js")<html.indexOf("const PROG_2024"),"expansion data must load before creator inline script");
-
-console.log("PASS qa-subclass-expansion-2024: 70 subclasses (48 PHB2024 + 費倫8 + AU8 + Ravenloft6), "+features+" expansion features with rules, "+expansionTables.length+" fixed-prepared tables / "+spellRefs+" spell refs all in library, Vestige domain choice pending (no fake table)");
+assert(metrics.includes('cls==="武僧"&&sub==="神秘武者"'));
+assert(html.indexOf("subclass-expansion-2024.js")<a);
+console.log("PASS qa-subclass-expansion-2024: 70 subclasses, 119 exact primary rules, 13 real preview anchors, "+spellRefs+" spell refs, Vestige domain selection");

@@ -5,6 +5,7 @@ require("./qa-rule-copy-clarity-2024.cjs");
 const subclassFixture=require("./fixtures/expected-expansion-subclass-sources-2024.json");
 // Reuse the exact adopted source identities and HOLD checks, not just counts.
 require("node:child_process").execFileSync(process.execPath,[require("node:path").join(__dirname,"qa-feat-expansion-catalog-data.mjs")],{stdio:"inherit"});
+require("node:child_process").execFileSync(process.execPath,[require("node:path").join(__dirname,"qa-subclass-expansion-2024.js")],{stdio:"inherit"});
 const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();return JSON.stringify(aa)===JSON.stringify(bb)?null:{have:aa,want:bb}};
 (async()=>{
  let b;try{
