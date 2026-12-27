@@ -50,7 +50,7 @@ function spell(s){
  return req?.kind==="priced"&&req.costCp===2500&&req.key==="mat:鑽石"&&!req.consumed?row:null;
 }
 function costs(s){
- if(!valid(s)||s!==S||!spell(s))return [];
+ if(!valid(s)||s!==S||!spell(s)||s.play?.turn?.quickenedSpell2024)return [];
  const out=[];
  const free=typeof playStatusFeatResources==="function"?playStatusFeatResources().find(r=>r.k.split("|").map(decodeURIComponent).includes("au-2026/warlike-familiar")&&r.k.split("|").map(decodeURIComponent).includes("exp-au-battle-familiar")):null;
  for(const profile of profiles(s)){
@@ -84,7 +84,7 @@ function commit(s,{costId,form,spirit,confirmed}={},save){
    // Preserve normal creature identity and current HP; temporary projection only.
    const battle={form,level:cost.level,attack:cost.profile.attack,rounds:600};battle.hp=stats(battle).hp;
    s.familiar=s.familiar?.creatureId?{...s.familiar,battle}:{creatureId:null,spirit,notes:"",status:"present",battle};
-   s.play.turn.action=true;
+   s.play.turn.action=true;if(typeof playStatusQuickenedKnown5R==="function"&&playStatusQuickenedKnown5R())s.play.turn.leveledSpellCast2024=true;
    return true;
  },save,true);
 }

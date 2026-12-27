@@ -33,6 +33,7 @@ on:
       - tests/qa-play-action-deck-5r.cjs
       - tests/qa-play-action-deck-browser-5r.cjs
       - tests/qa-play-spell-cast-native.cjs
+      - tests/qa-play-feature-action-route-matrix.cjs
       - .github/workflows/qa-play-status-sticky-jump.yml
   pull_request:
     paths:
@@ -63,6 +64,7 @@ on:
       - tests/qa-play-action-deck-5r.cjs
       - tests/qa-play-action-deck-browser-5r.cjs
       - tests/qa-play-spell-cast-native.cjs
+      - tests/qa-play-feature-action-route-matrix.cjs
       - .github/workflows/qa-play-status-sticky-jump.yml
 
 permissions:
@@ -106,6 +108,7 @@ jobs:
           node tests/qa-play-action-deck-5r.cjs
           node tests/qa-play-action-deck-browser-5r.cjs
           node tests/qa-play-spell-cast-native.cjs
+          QA_URL=http://127.0.0.1:18766/index.html node tests/qa-play-feature-action-route-matrix.cjs
       - name: Verify 2024 always-prepared spell grants, no duplicate selections, play status, and 2014 isolation
         env:
           QA_URL: http://127.0.0.1:18766/index.html
