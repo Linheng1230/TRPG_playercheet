@@ -37,6 +37,7 @@ const base=process.env.QA_BASE?.replace(/\/?$/,"/")||("file:///"+root.replace(/\
    if(width>=700)await page.locator("#next0").click();
    else assert.equal(await page.evaluate(()=>S.step),1,"mobile confirm continues to origin");
    if(caster){
+    if(await page.locator("#bgGuide [data-bg-view=all]").isVisible())await page.locator("#bgGuide [data-bg-view=all]").click();
     await page.locator("#bgGrid .pick-card").filter({has:page.locator(".name",{hasText:/士兵/})}).click();
     await page.locator("#spGrid .pick-card").filter({has:page.locator(".name",{hasText:/矮人/})}).click();
    }

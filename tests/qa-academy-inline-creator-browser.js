@@ -71,6 +71,7 @@ async function quizToCreator(browser,width,recommendationRank){
    const sp=SPECIES.find(x=>x.n!==S.sp.n);
    return {bg:bg.n,sp:sp.n,bgIndex:BACKGROUNDS.indexOf(bg),spIndex:SPECIES.indexOf(sp)};
   });
+  if(await page.locator("#bgGuide [data-bg-view=all]").isVisible())await page.locator("#bgGuide [data-bg-view=all]").click();
   await page.locator("#bgGrid > button").nth(alternative.bgIndex).click();
   await page.locator("#spGrid > button").nth(alternative.spIndex).click();
   assert.deepEqual(await page.evaluate(()=>({bg:S.bg.n,sp:S.sp.n})),{bg:alternative.bg,sp:alternative.sp},"manual selections take precedence");

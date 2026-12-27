@@ -140,6 +140,20 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .pick-card .name{font-family:var(--serif);font-size:clamp(16px,.4vw + 14.6px,18px);color:var(--parch);font-weight:600;margin-bottom:1px;letter-spacing:.04em}
 .pick-card .tag{font-size:12px;color:var(--lapis);letter-spacing:.04em;margin-bottom:5px;font-family:var(--sans)}
 .pick-card .desc{font-size:13px;color:var(--muted);line-height:1.6}
+#bgGuide{border:1px solid var(--line-soft);background:var(--panel);padding:12px;margin:8px 0 14px;border-radius:12px;max-width:100%;overflow-wrap:anywhere}
+#bgGuide[hidden],#bgGrid>.pick-card[hidden],#bgGuide [data-bg-suggestion-bar][hidden]{display:none!important}
+.bg-guide-heading{font-weight:700;font-size:15px;margin:0 0 5px}.bg-guide-note{font-size:12px;color:var(--muted);line-height:1.5;margin:4px 0 8px}
+.bg-guide-actions,.bg-guide-suggestions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+#bgGuide button{font-size:13px;min-height:44px;max-width:100%;white-space:normal;padding:7px 11px;border:1px solid var(--line-soft);border-radius:9px;background:var(--panel);color:var(--text)}
+#bgGuide button[aria-pressed="true"]{border-color:var(--gold);background:#e4ebd9;font-weight:700;color:#354c34}
+#bgGuide input,#bgGuide select{min-width:0;width:100%;max-width:100%;min-height:44px;margin:3px 0 6px;font-size:14px;box-sizing:border-box}
+#bgGuide label{display:block;font-size:12px;font-weight:600;min-width:0}#bgGuide details summary{cursor:pointer;min-height:36px;padding:5px 0}
+.bg-guide-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}.bg-guide-status{font-size:12px;font-weight:600;margin:6px 0 0}
+#bgGrid .bg-card-mechanics{font-size:12px;line-height:1.5;margin:7px 0 0;color:var(--muted);overflow-wrap:anywhere}#bgGrid .bg-card-mechanics b{font-weight:700;color:var(--text)}
+.bg-guide-detail{border-left:3px solid var(--gold);padding:8px 10px;margin:6px 0 10px;background:rgba(124,97,48,.05);overflow-wrap:anywhere}.bg-guide-detail p{margin:4px 0;font-size:14px;line-height:1.6}
+@media(max-width:640px){body:has(.step-panel.active[data-step="1"] #bgGuide:not([hidden])) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}}
+@media(max-width:390px){#bgGuide{padding:9px}.bg-guide-filter-grid{gap:4px 5px}#bgGrid .bg-card-mechanics{font-size:12px}}
+
 .subclass-preview{margin:11px 0 16px;padding:12px;border:1px solid var(--line);background:rgba(255,255,255,.3);overflow-wrap:anywhere}
 .subclass-preview-heading{font-weight:700;font-size:16px;margin-bottom:4px}
 .subclass-preview-help{font:14px/1.65 "PingFang TC","Microsoft JhengHei",sans-serif;color:var(--muted);margin:2px 0 10px}
@@ -147,6 +161,16 @@ h3.group-title::before{content:"¶ ";color:var(--gold);opacity:.6}
 .subclass-preview-tier summary{cursor:pointer;font-size:15px;line-height:1.7;white-space:normal;overflow-wrap:anywhere}
 .subclass-preview-tier summary b{color:var(--gold-dim)}
 .subclass-preview-items{padding:6px 6px 8px 15px}
+.subclass-play-guide{padding:9px 12px;margin:7px 0 12px;border-left:3px solid var(--gold);background:rgba(124,97,48,.055);overflow-wrap:anywhere;font:14px/1.65 var(--sans)}
+.subclass-play-guide p{margin:4px 0}.subclass-role-chip{display:inline-block;padding:2px 8px;border-radius:8px;background:#e4ebd9;color:#354c34;font-size:12px;font-weight:700;margin-top:3px}
+#subLevelCompare{border:1px solid var(--line-soft);border-radius:12px;padding:11px;margin:8px 0 12px;background:var(--panel);max-width:100%;overflow-wrap:anywhere}
+#subLevelCompare summary{cursor:pointer;min-height:44px;padding:8px 0;font-weight:700;color:var(--text)}.subcompare-controls,.subcompare-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#subLevelCompare label{display:block;min-width:0;font-size:12px;font-weight:600}#subLevelCompare select{width:100%;max-width:100%;min-width:0;min-height:44px;font-size:14px;margin:3px 0}
+#subLevelCompare button{min-height:44px;max-width:100%;width:100%;white-space:normal;font-size:13px;border:1px solid var(--line-soft);background:var(--panel);color:var(--text);border-radius:8px}
+.subcompare-column{min-width:0;padding:8px;border:1px solid var(--line-soft);border-radius:8px;font-size:13px;line-height:1.6}.subcompare-column b{color:var(--text)}.subcompare-tier{margin:10px 0;border-top:1px solid var(--line-soft);padding-top:8px}.subcompare-tier h4{margin:0 0 4px;font-size:14px;color:var(--text)}
+#subLevelCompare [data-subcompare-output]{margin-top:8px}.subcompare-name{font-size:12px;font-weight:700;color:var(--leaf);display:block;margin-bottom:2px}
+@media(max-width:640px){.subcompare-two{grid-template-columns:1fr;gap:5px}body:has(.step-panel.active[data-step="5"] #subLevelCompare[open]) #sharedDiceDock .sd-toggle[aria-expanded="false"]{display:none!important}}
+
 .subclass-feature-row{padding:7px 0;border-bottom:1px dotted var(--line)}
 .subclass-feature-row:last-child{border-bottom:0}
 .subclass-feature-row b{font-size:14px}
@@ -1663,6 +1687,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
     <h2 class="step-title">二、決定起源</h2>
     <p class="step-hint">2024 規則中,角色起源 = 背景 + 物種。背景提供屬性值提升的方向、一個起源專長、兩項技能熟練與一種工具熟練;物種提供體型、速度與種族特性(不再提供屬性加值)。</p>
     <h3 class="group-title">背景</h3>
+    <section id="bgGuide" hidden aria-label="背景篩選與推薦"></section>
     <div class="card-grid" id="bgGrid"></div>
     <div class="detail-box" id="bgDetail" hidden></div>
     <h3 class="group-title">物種</h3>
@@ -2002,6 +2027,9 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/feature-resolver-5r.js?v=20261026-ref-v1"></script>
 <script src="assets/data/species-5r-full-rules.js"></script>
 <script src="assets/data/species-lore-2024.js"></script>
+<script src="assets/data/species-guide-2024.js?v=20261227-01"></script>
+<script src="assets/data/background-guide-2024.js?v=20261227-01"></script>
+<script src="assets/data/subclass-guide-2024.js?v=20261227-01"></script>
 <script src="assets/data/feat-5r-full-rules.js?v=20261223-tough"></script>
 <script src="assets/feat-purpose-5r.js?v=20261223-wow-expansion-8382d7d3"></script>
 <script src="assets/data/feat-house-2024-catalog.js"></script>
@@ -2062,7 +2090,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
 <script src="assets/data/maneuvers-5r.js"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
-<script src="assets/creator-ux-5r.js?v=20261114-creator-b3"></script>
+<script src="assets/creator-ux-5r.js?v=20261227-feat-guide"></script>
 <script>
 /* ============ 資料 ============ */
 const ABILITIES=[
@@ -4089,6 +4117,20 @@ function arcanaRecoveryCommit2024(action,slotKey,confirmed,maxHP,undo,save){
   if(!undo.record(S,msg,before,maxHP)||!save())throw Error("save");
   return msg;
  }catch(_){S.play=previous.play;S.slotsUsed=previous.slots;return false;}
+}
+function enchanterReflectionState2024(){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","惑控系",10)||classLevel("法師")<10||!S.play?.res||!S.play?.turn)return null;
+ const k=frKey("法師","惑控系","au-enchanter-reflect"),r=classResources().find(x=>x.k===k),used=S.play.res[k]??0;
+ if(r?.max!==1||![0,1].includes(used))return null;
+ const able=S.play.hp>0&&Number(S.play.exhaustion2024||0)<6&&!['incapacitated','paralyzed','petrified','stunned','unconscious'].some(x=>S.play.conditions2024?.[x]);
+ return {k,used,dc:8+pb()+frInt(),ready:able&&!S.play.turn.reaction&&used===0};
+}
+function enchanterReflectionCommit2024(result,confirmed,maxHP,undo,save){
+ const a=enchanterReflectionState2024();if(!a?.ready||confirmed!==true||!['success','fail'].includes(result)||!undo||typeof save!=="function")return false;
+ const previous=JSON.parse(JSON.stringify(S.play));try{const before=undo.snapshot(S);S.play.res[a.k]=1;S.play.turn.reaction=true;
+ const msg=result==='success'?"本能魅惑：攻擊者豁免成功，原攻擊照常；已消耗反應與次數":"本能魅惑：原攻擊落空；DM 以原攻擊擲骰結算合法替代目標";
+ if(!undo.record(S,msg,before,maxHP)||!save())throw Error('save');return msg;
+ }catch(_){S.play=previous;return false;}
 }
 function enchanterRecordedState2024(maxHP,undo){
  if(S.subConfirmed!==true||!frSubclass("法師","惑控系",10)||!S.play?.res)return null;
@@ -8521,6 +8563,46 @@ function protectChoiceGrid(grid,kind,committed){
  grid.after(bar);
 }
 
+// Display-only background guide and transient filters. The canonical BACKGROUNDS / S.bg remain authoritative.
+let bgGuideFilter=null;
+function backgroundGuideEnabled2024(){return S.ruleset==="2024"&&!S.dlcId&&!S.wowClassId&&!S.spChoices?.wowOriginId&&!!window.DND5RBackgroundGuide2024}
+function backgroundGuideRow2024(b){return backgroundGuideEnabled2024()?window.DND5RBackgroundGuide2024.rows[b?.n]||null:null}
+function backgroundGuideSource2024(b){return b.source||"core"}
+function backgroundGuideBook2024(b){return ({core:"玩家手冊 2024", "frhof-2025":"費倫英雄", "au-2026":"奧術浩劫", "rthw-2026":"Ravenloft"})[backgroundGuideSource2024(b)]||"擴充"}
+function backgroundGuideDetailHTML2024(b){const row=backgroundGuideRow2024(b);if(!row)return "";const src=b.source==="au-2026"?(b.n==="魔寵訓練師"?"https://www.dndbeyond.com/backgrounds":"https://www.dndbeyond.com/posts/2206-choose-your-magical-faction-with-9-of-the-new"):null;return `<section class="bg-guide-detail"><p><b>角色前史：</b>${escFeatureHTML(row[0])}</p><p><b>角色扮演靈感：</b>${escFeatureHTML(row[1])}</p><p><b>玩法方向：</b>${row[2].map(k=>escFeatureHTML(window.DND5RBackgroundGuide2024.roleNames[k])).join("、")} <span class="dim">（建議，非限制）</span></p>${src?`<p><a href="${src}" target="_blank" rel="noopener">官方背景介紹</a></p>`:""}</section>`;}
+function renderBackgroundGuide2024(bg){
+ const host=$("bgGuide");if(!host)return;host.hidden=!backgroundGuideEnabled2024();if(host.hidden){host.innerHTML="";bgGuideFilter=null;return;}
+ const api=window.DND5RBackgroundGuide2024,novice=window.DND5RFirstVisitGuide?.getMode?.()==="novice"||new URLSearchParams(location.search).get("academy")==="1"||new URLSearchParams(location.search).get("guide")==="start",className=S.cls?.n||"",id=S.id||"",recommended=api.recommend(BACKGROUNDS,S.cls),recNames=new Set(recommended.map(x=>x.b.n));
+ const initial=()=>({id,className,novice,view:novice&&recommended.length?"recommended":"all",source:"all",ability:"all",role:"all",feat:"all",q:"",advanced:false});
+ if(!bgGuideFilter||bgGuideFilter.className!==className||bgGuideFilter.novice!==novice||(bgGuideFilter.id&&bgGuideFilter.id!==id))bgGuideFilter=initial();else bgGuideFilter.id=id;
+ const f=bgGuideFilter,esc=escFeatureHTML,option=(v,n,cur)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(n)}</option>`,featList=[...new Set(BACKGROUNDS.map(b=>b.feat))];
+ host.innerHTML=`<div class="bg-guide-heading">${S.cls?esc(S.cls.n)+"的背景推薦":"快速選背景"}</div><p class="bg-guide-note">${S.cls?"先從可提升主要屬性的背景開始。推薦僅供參考，任何可選背景都能選。":"確認職業後可取得屬性搭配推薦。"}</p><div class="bg-guide-actions"><button type="button" data-bg-view="recommended" ${!recommended.length?"disabled":""}>推薦 ${recommended.length} 個</button><button type="button" data-bg-view="all">全部 ${BACKGROUNDS.length} 個</button><button type="button" data-bg-reset>清除篩選</button></div><div class="bg-guide-suggestions" data-bg-suggestion-bar>${recommended.map(x=>`<button type="button" data-bg-suggest="${esc(x.b.n)}">${esc(x.b.n)}</button>`).join("")}</div><label>搜尋背景、技能、專長或英文名<input data-bg-search type="search" value="${esc(f.q)}" placeholder="例如：魔寵、隱匿、賢者" /></label><details ${f.advanced?"open":""}><summary>更多篩選（屬性、擴充書、起源專長、玩法）</summary><div class="bg-guide-filter-grid"><label>能力屬性<select data-bg-ability>${option("all","全部屬性",f.ability)}${Object.entries(api.abilities).map(([k,n])=>option(k,n,f.ability)).join("")}</select></label><label>擴充書<select data-bg-source>${[["all","全部來源"],["core","玩家手冊 2024"],["frhof-2025","費倫英雄"],["au-2026","奧術浩劫"],["rthw-2026","Ravenloft"]].map(([k,n])=>option(k,n,f.source)).join("")}</select></label><label>起源專長<select data-bg-feat>${option("all","全部專長",f.feat)}${featList.map(n=>option(n,n,f.feat)).join("")}</select></label><label>玩法方向<select data-bg-role>${option("all","全部玩法",f.role)}${Object.entries(api.roleNames).map(([k,n])=>option(k,n,f.role)).join("")}</select></label></div></details><p class="bg-guide-status" role="status" aria-live="polite" data-bg-count></p>`;
+ const norm=v=>String(v||"").normalize("NFKC").toLowerCase().trim();
+ const apply=()=>{let matches=0,retained=0;const search=norm(f.q);
+ for(const card of bg.querySelectorAll(":scope > .pick-card[data-bg-name]")){const b=BACKGROUNDS.find(x=>x.n===card.dataset.bgName),row=api.rows[b?.n];if(!b)continue;
+ const found=(f.view!=="recommended"||recNames.has(b.n))&&(f.source==="all"||backgroundGuideSource2024(b)===f.source)&&(f.ability==="all"||b.ab.includes(f.ability))&&(f.role==="all"||row?.[2].includes(f.role))&&(f.feat==="all"||b.feat===f.feat)&&(!search||norm([b.n,b.en,b.feat,b.tool,b.sk.join(" "),row?.[0],backgroundGuideBook2024(b)].join(" ")).includes(search));
+ if(found)matches++;else if(S.bg===b)retained++;card.hidden=!found&&S.bg!==b;
+ }host.querySelectorAll('[data-bg-view]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.bgView===f.view)));host.querySelector('[data-bg-suggestion-bar]').hidden=f.view==="recommended"||!recommended.length;
+ host.querySelector('[data-bg-count]').textContent=(matches?"符合 "+matches+" / "+BACKGROUNDS.length+" 個":"無符合的背景，請調整篩選。")+(retained?"；目前已選背景仍顯示。":"");};
+ host.querySelectorAll('[data-bg-view]').forEach(b=>b.onclick=()=>{f.view=b.dataset.bgView;if(f.view==="recommended"){f.source=f.ability=f.role=f.feat="all";f.q="";renderBackgroundGuide2024(bg);}else apply();});
+ host.querySelector('[data-bg-reset]').onclick=()=>{bgGuideFilter=initial();renderBackgroundGuide2024(bg);};
+ host.querySelectorAll('[data-bg-suggest]').forEach(b=>b.onclick=()=>{f.view="recommended";f.source=f.ability=f.role=f.feat="all";f.q="";renderBackgroundGuide2024(bg);const card=[...bg.querySelectorAll(':scope > .pick-card')].find(c=>c.dataset.bgName===b.dataset.bgSuggest);if(card&&!card.hidden&&!card.disabled)card.click();});
+ for(const k of ["source","ability","role","feat"]){host.querySelector('[data-bg-'+k+']').onchange=e=>{f[k]=e.target.value;f.view="all";apply();};}
+ host.querySelector('[data-bg-search]').oninput=e=>{f.q=e.target.value;f.view="all";apply();};host.querySelector('details').ontoggle=e=>{f.advanced=e.target.open;};apply();
+}
+function speciesGuideInfo2024(item){if(S.ruleset!=="2024"||S.dlcId||S.wowClassId||S.spChoices?.wowOriginId)return null;const r=window.DND5RSpeciesGuide2024?.[item?.n];return r?{summary:r[0],fit:r[1],role:r[2]}:null;}
+function speciesGuideHTML2024(item){const g=speciesGuideInfo2024(item);return g?`<section class="bg-guide-detail" data-species-guide><p><b>玩法特色：</b>${escFeatureHTML(g.summary)}</p><p><b>適合誰：</b>${escFeatureHTML(g.fit)}</p><span class="subclass-role-chip">${escFeatureHTML(g.role)}</span><p class="dim">2024：物種提供特性；屬性加值由背景選擇，任何職業均可搭配。</p></section>`:"";}
+function speciesLoreHTML5R(item,speciesIntro){if(!speciesIntro)return "";const e=escFeatureHTML(speciesIntro);return speciesGuideInfo2024(item)?`<details class="species-lore"><summary class="species-lore-title">物種故事與文化</summary><p>${e}</p></details>`:`<section class="species-lore"><div class="species-lore-title">物種介紹</div><p>${e}</p></section>`;}
+// Shared, display-only feat preview. Source, eligibility, ASI and rule content remain canonical.
+function featGuideHTML5R(name,def=null,opts={}){
+ if(S.ruleset!=="2024"||S.dlcId||S.wowClassId||!name)return "";
+ const id=def?.id||featId5R(name),f=def||expansionFeatOf(id||name)||GFEATS.find(x=>x.n===name)||{id,n:name},cat=opts.category||"general";
+ const labels={origin:"起源專長",general:"通用專長",style:"戰鬥風格",boon:"史詩恩賜"},purpose=featPurpose5R(id),tags=featSecondaryLabels5R(id),category=labels[cat]||labels.general;
+ const usage=purpose==="unknown"?"未分類":featPurposeLabel5R(id),requirement=cat==="origin"?"背景或物種授予；依原選項確認":f.p&&f.p!=="—"?f.p:cat==="boon"?"19 級":cat==="style"?"需具備戰鬥風格特性":"無額外標示";
+ const ability=opts.houseLife?"房規生活專長：不增加屬性值":cat==="origin"||cat==="style"?"無額外屬性加值":cat==="boon"?((f.ab?.length?f.ab.map(k=>ABN[k]).join("／"):"任選屬性")+" +1（上限 30，依原恩賜選擇）"):f.ab?.length?f.ab.map(k=>ABN[k]+" +1").join("／")+"（依原專長選擇）":"無額外標示";
+ const reason=cat==="general"&&Number.isInteger(opts.level)&&GFEATS.some(x=>x.id===id)?featEligibility2024(f,opts.level):null;
+ return `<section class="bg-guide-detail" data-feat-guide><p><b>${escFeatureHTML(category)}</b>　<b>用途：</b>${escFeatureHTML(usage)}${tags.length?"・"+escFeatureHTML(tags.join("・")):""}</p><p><b>來源：</b>${escFeatureHTML(featSourceLabel5R(f))}</p><p><b>先決條件：</b>${escFeatureHTML(requirement)}${reason!==null?`<br><span class="${reason?"warn":"dim"}">${escFeatureHTML(reason||"目前符合先決條件")}</span>`:""}</p><p><b>屬性加值：</b>${escFeatureHTML(ability)}</p></section>`;
+}
 function renderOrigin(){
  window.CreatorUX5R?.beforeRender("bg");
  window.CreatorUX5R?.beforeRender("sp");
@@ -8528,11 +8610,13 @@ function renderOrigin(){
  BACKGROUNDS.forEach(b=>{
    const e=document.createElement("button");
    e.className="pick-card"+(S.bg===b?" selected":"");
-   e.innerHTML=`<div class="name">${bilingualProperTitle5R("backgrounds",b)}</div><div class="tag">${S.ruleset==="2014"?b.sk.join(" · "):b.ab.map(k=>ABN[k]).join(" · ")}</div><div class="desc">${b.desc}</div>`;
+   const guide=backgroundGuideRow2024(b);e.dataset.bgName=b.n;
+   e.innerHTML=`<div class="name">${bilingualProperTitle5R("backgrounds",b)}</div><div class="tag">${S.ruleset==="2014"?b.sk.join(" · "):b.ab.map(k=>ABN[k]).join(" · ")}</div><div class="desc">${guide?escFeatureHTML(guide[0]):escFeatureHTML(b.desc)}</div>${guide?`<div class="bg-card-mechanics" data-bg-card-mechanics><b>專長：</b>${escFeatureHTML(b.feat)}<br><b>技能：</b>${escFeatureHTML(b.sk.map(x=>displayName5R("skills",x)).join("、"))}　<b>工具：</b>${escFeatureHTML(displayName5R("tools",b.tool))}<br><span class="dim">${escFeatureHTML(backgroundGuideBook2024(b))} · ${guide[2].map(k=>escFeatureHTML(window.DND5RBackgroundGuide2024.roleNames[k])).join("／")}</span></div>`:""}`;
    e.onclick=()=>{if(S.bgConfirmed||S.skillsConfirmed||S.bg===b)return;if(S.ruleset==="2024"&&S.bg?.n!==b.n&&S.gear.bgPackage24&&!rollbackStartingGear24("bg"))return;S.bg=b;S.bgChoices14={};S.bgChoice2024={tool:""};S.originFeatChoices.background={};delete S.featSpells.ogbg;S.bonus={b2:"",b1:"",c1:"",c2:"",c3:""};pendingSkills=null;renderOrigin();renderBonus();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
    bg.appendChild(e);
  });
  protectChoiceGrid(bg,"bg",!!S.bg);
+ renderBackgroundGuide2024(bg);
  $("rhwBackgroundReference")?.remove();
  if(S.ruleset==="2024"&&!S.wowClassId&&!S.spChoices?.wowOriginId){
    const reference=document.createElement("section");
@@ -8548,11 +8632,12 @@ function renderOrigin(){
    bd.innerHTML=S.ruleset==="2014"?`<div class="row"><span class="label">背景特性</span><b>${S.bg.feature}</b></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.join("、")}</b></div>
    <div class="row"><span class="label">工具／語言</span>${S.bg.tool}</div><div class="row"><span class="label">初始裝備</span>${bg14?.gear||""}</div>${(bg14?.choices||[]).map(c=>`<div class="row"><span class="label">${c.l}</span><select data-bg14="${c.k}"><option value="">— 選擇 —</option>${c.o.filter(x=>x===(S.bgChoices14[c.k]||"")||!Object.values(S.bgChoices14).includes(x)).map(x=>`<option value="${x}"${S.bgChoices14[c.k]===x?" selected":""}>${x}</option>`).join("")}</select></div>`).join("")}`:`<div class="row"><span class="label">${coreBonusPreview?"可加值的屬性":"屬性值"}</span>${coreBonusPreview?"":"提升方向:"}<b>${S.bg.ab.map(k=>ABN[k]).join("、")}</b>${coreBonusPreview?"<div>在「屬性」步驟選一項 +2、另一項 +1，或三項各 +1。</div>":""}</div>
-   <div class="row"><span class="label">起源專長</span><b>${bilingualProperTitle5R("feats",S.bg.feat)}</b><br><div class="bg-rule-preview">${featureInlineHTML(featDesc(S.bg.feat))}</div></div>
+   <div class="row"><span class="label">起源專長</span><b>${bilingualProperTitle5R("feats",S.bg.feat)}</b><br>${featGuideHTML5R(S.bg.feat,null,{category:"origin"})}<div class="bg-rule-preview">${featureInlineHTML(featDesc(S.bg.feat))}</div></div>
    <div class="row"><span class="label">技能熟練</span><b>${S.bg.sk.map(x=>displayName5R("skills",x)).join("、")}</b></div>
    <div class="row"><span class="label">工具熟練</span>${displayName5R("tools",S.bg.tool)}</div>`;
  }else bd.hidden=true;
  if(S.ruleset==="2024"&&S.bg){
+   const backgroundGuideHTML=backgroundGuideDetailHTML2024(S.bg);if(backgroundGuideHTML)bd.insertAdjacentHTML("afterbegin",backgroundGuideHTML);
    if(S.bg.darkGiftAlternative)bd.insertAdjacentHTML("beforeend",'<div class="row"><span class="label">Ravenloft 擴充限定選項</span>本背景目前採普通起源專長。原規則的 Dark Gift 替代選項需 Ravenloft 戰役及 DM 許可，本站尚未開放。</div>');
    const toolFactory=BG_TOOL_CHOICES_2024[S.bg.n],toolOpts=toolFactory?toolFactory():null;
    if(toolOpts){
@@ -8572,7 +8657,7 @@ function renderOrigin(){
  SPECIES.forEach(s=>{
    const e=document.createElement("button");
    e.className="pick-card"+(S.sp===s&&!S.spChoices.wowOriginId?" selected":"");
-   e.innerHTML=`<div class="name">${bilingualProperTitle5R("species",s.n)}</div><div class="tag">${s.size} · 速度 ${s.speed} 呎</div><div class="desc">${s.desc}</div>`;
+   const sg=speciesGuideInfo2024(s);e.innerHTML=`<div class="name">${bilingualProperTitle5R("species",s.n)}</div><div class="tag">${s.size} · 速度 ${s.speed} 呎</div><div class="desc">${sg?escFeatureHTML(sg.summary):escFeatureHTML(s.desc)}</div>${sg?`<div data-species-fit class="subclass-role-chip">${escFeatureHTML(sg.role)}</div>`:""}`;
    const artKey=SPECIES_WATERCOLOR_5R[s.n];
    if(artKey){
      const portrait=document.createElement("img");
@@ -8611,8 +8696,8 @@ function renderOrigin(){
    const sr=S.ruleset==="2014"?SUBRACE14[S.spChoices.subrace]:null;
    const speciesLoreData=S.ruleset==="2024"?globalThis.ZIZI_5R_SPECIES_LORE_2024:null;
    const speciesIntro=speciesLoreData?.species?.[S.sp.n]||"";
-   const speciesLoreBlock=speciesIntro?`<section class="species-lore"><div class="species-lore-title">物種介紹</div><p>${escFeatureHTML(speciesIntro)}</p></section>`:"";
-   let sh=`${speciesLoreBlock}${S.ruleset==="2014"?`<div class="row"><span class="label">種族屬性</span><b>${Object.entries(S.sp.ab||{}).map(([k,v])=>`${ABN[k]} +${v}`).join("、")||"依亞種／選項"}</b></div>`:""}<div class="row"><span class="label">特性</span></div><ul class="${S.ruleset==="2024"?"trait-list":""}"${S.ruleset==="2014"?' style="margin-left:18px"':""}>${wowOriginTraitList5R().map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
+   const speciesLoreBlock=speciesLoreHTML5R(S.sp,speciesIntro);
+   let sh=`${speciesGuideHTML2024(S.sp)}${speciesLoreBlock}${S.ruleset==="2014"?`<div class="row"><span class="label">種族屬性</span><b>${Object.entries(S.sp.ab||{}).map(([k,v])=>`${ABN[k]} +${v}`).join("、")||"依亞種／選項"}</b></div>`:""}<div class="row"><span class="label">特性</span></div><ul class="${S.ruleset==="2024"?"trait-list":""}"${S.ruleset==="2014"?' style="margin-left:18px"':""}>${wowOriginTraitList5R().map(traitLine).join("")}${sr?sr.traits.map(traitLine).join(""):""}</ul>`;
    if(S.sp.ch&&S.sp.ch.length){
      sh+=`<div class="species-choice-section" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
        <div class="species-choice-heading">${S.sp.n}需要做出的選擇</div>`;
@@ -9448,6 +9533,23 @@ function expansionSubclassSpellAnchor5R(sub,key,lv){
  const anchors={"月亮學院":["月光祝福",6],"極境行者":["極境行者法術",3],"巨靈之誓":["巨靈法術",3],"奧秘領域":["奧秘領域法術",3],"死靈系":["不死僕從",6],"變化系":["變形法術",3],"知識領域":["知識領域法術",3],"魔焰術法":["魔焰法術",3],"不死宗主":["不死法術",3],"幽影術法":["幽影法術",3],"墳墓領域":["墳墓領域法術",3],"靈魂學院":["強化引導",6],"空洞守衛":["空洞守衛法術",3]};
  const a=anchors[sub];return !!a&&a[0]===key&&a[1]===+lv;
 }
+// Independent display guide: use the canonical subclass's existing source and tier map.
+function subclassGuideInfo2024(sub,cls=S.cls?.n){if(S.ruleset!=="2024"||S.dlcId||S.wowClassId||!sub||!cls)return null;const row=window.DND5RSubclassGuide2024?.[sub.n];return row?{summary:row[0],fit:row[1],role:row[2]}:null;}
+function subclassGuideCardHTML5R(sub){const g=subclassGuideInfo2024(sub);return `<div class="desc">${escFeatureHTML(g?.summary||sub.d||"")}</div>${g?`<span class="subclass-role-chip">${escFeatureHTML(g.role)}</span>`:""}`;}
+function subclassGuidePreviewHTML5R(sub){const g=subclassGuideInfo2024(sub);return g?`<section class="subclass-play-guide" data-subclass-guide><p><b>玩法特色：</b>${escFeatureHTML(g.summary)}</p><p><b>適合誰：</b>${escFeatureHTML(g.fit)}</p><span class="subclass-role-chip">${escFeatureHTML(g.role)}</span></section>`:"";}
+let subclassCompareView2024=null;
+function subclassCompareHTML2024(p){if(S.ruleset!=="2024"||S.dlcId||S.wowClassId||!S.cls||p?.subs?.length<2)return "";
+ const key=(S.id||"")+"|"+S.cls.n;if(!subclassCompareView2024||subclassCompareView2024.key!==key)subclassCompareView2024={key,a:0,b:1,open:false};const state=subclassCompareView2024;
+ const opts=v=>p.subs.map((s,i)=>`<option value="${i}" ${i===v?"selected":""}>${escFeatureHTML(displayName5R("subclasses",s.n)+(subclassSourceLabel5R(s)?" · "+subclassSourceLabel5R(s):""))}</option>`).join("");
+ return `<details id="subLevelCompare" ${state.open?"open":""}><summary>快速比較兩個子職業</summary><p class="step-hint">先比較角色定位和能力取得等級，再選擇想深入看的規則。不會替你選擇或提前獲得能力。</p><div class="subcompare-controls"><label>方案 A<select data-subcompare-a>${opts(state.a)}</select></label><label>方案 B<select data-subcompare-b>${opts(state.b)}</select></label><button type="button" data-subcompare-open="a">查看 A 完整規則</button><button type="button" data-subcompare-open="b">查看 B 完整規則</button></div><div data-subcompare-output aria-live="polite"></div></details>`;
+}
+function bindSubclassCompare2024(body,p){const host=body.querySelector("#subLevelCompare"),state=subclassCompareView2024;if(!host||!state)return;
+ const esc=escFeatureHTML,output=host.querySelector('[data-subcompare-output]'),label=s=>displayName5R("subclasses",s.n),draw=()=>{const a=p.subs[state.a],b=p.subs[state.b];if(!a||!b)return;if(state.a===state.b){output.innerHTML='<p class="pb-info">請選擇兩個不同的子職業比較。</p>';return;}
+ const sides=[a,b],intro=s=>{const g=subclassGuideInfo2024(s);return `<div class="subcompare-column"><span class="subcompare-name">${esc(label(s))}</span><b>${esc(g?.role||"")}</b><div>${esc(g?.summary||s.d||"")}</div><div>${esc(g?.fit||"")}</div>${subclassSourceLabel5R(s)?`<div class="dim">${esc(subclassSourceLabel5R(s))}</div>`:""}</div>`;};
+ const tiers=[...new Set(sides.flatMap(s=>Object.keys(s.f||{}).map(Number)))].sort((x,y)=>x-y);
+ output.innerHTML='<div class="subcompare-two">'+sides.map(intro).join("")+'</div>'+tiers.map(lv=>`<section class="subcompare-tier" data-subcompare-tier="${lv}"><h4>${lv} 級取得</h4><div class="subcompare-two">${sides.map(s=>`<div class="subcompare-column"><span class="subcompare-name">${esc(label(s))}</span>${esc(String(s.f?.[lv]||"").split("、").map(n=>n.trim()).filter(Boolean).map(n=>displayFeatureName5R(S.cls.n,s.n,n,lv)).join("、")||"此級沒有新增子職業能力")}</div>`).join("")}</div></section>`).join("");};
+ host.ontoggle=()=>{state.open=host.open;};for(const side of ["a","b"]){host.querySelector('[data-subcompare-'+side+']').onchange=e=>{const i=Number(e.target.value);if(Number.isInteger(i)&&p.subs[i]){state[side]=i;draw();}};host.querySelector('[data-subcompare-open="'+side+'"]').onclick=()=>{const btn=body.querySelector('[data-sub-preview="'+state[side]+'"]');if(btn){btn.click();body.querySelector('#subclassPreview')?.scrollIntoView({block:"start",behavior:"auto"});}};}draw();
+}
 function subclassPreview5R(p,index){
  const sub=p?.subs?.[index];if(!sub||!S.cls)return "";
  const cls=S.cls.n,rows=Object.entries(sub.f||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -9463,7 +9565,7 @@ function subclassPreview5R(p,index){
   }).join("");
   return `<details class="subclass-preview-tier"${i===0?" open":""}><summary><b>${lv} 級</b>　${escFeatureHTML(items.map(n=>displayFeatureName5R(cls,sub.n,n,lv)).join("、"))}</summary><div class="subclass-preview-items">${list}</div></details>`;
  }).join("");
- return `<section class="subclass-preview" id="subclassPreview" aria-live="polite"><div class="subclass-preview-heading">子職業特性預覽｜${escFeatureHTML(sub.wowLabel||bilingualProperTitle5R("subclasses",sub,cls))}</div><p class="subclass-preview-help">${subclassSourceLabel5R(sub)?escFeatureHTML(subclassSourceLabel5R(sub))+"。":""}選擇前可先閱讀各等級特性；展開等級查看完整效果，尚未確認不會鎖定。</p>${body}</section>`;
+ return `<section class="subclass-preview" id="subclassPreview" data-subclass-view-index="${index}" aria-live="polite"><div class="subclass-preview-heading">子職業特性預覽｜${escFeatureHTML(sub.wowLabel||bilingualProperTitle5R("subclasses",sub,cls))}</div><p class="subclass-preview-help">${subclassSourceLabel5R(sub)?escFeatureHTML(subclassSourceLabel5R(sub))+"。":""}選擇前可先閱讀各等級特性；展開等級查看完整效果，尚未確認不會鎖定。</p>${subclassGuidePreviewHTML5R(sub)}${body}</section>`;
 }
 /* ============ 第6步:升級 ============ */
 function renderLevel(){
@@ -9664,11 +9766,11 @@ function renderLevel(){
 
  /* 子職業 */
  if(pcLevel>=subLevel()){
-  html+=`<h3 class="group-title">${S.wowClassId?p.subAtName:"子職業 · "+p.subAtName}(${subLevel()} 級選擇)</h3><div class="card-grid" id="subGrid">`;
+  html+=`<h3 class="group-title">${S.wowClassId?p.subAtName:"子職業 · "+p.subAtName}(${subLevel()} 級選擇)</h3>${subclassCompareHTML2024(p)}<div class="card-grid" id="subGrid">`;
    p.subs.forEach((s,i)=>{
      const lvls=Object.keys(s.f).join(" / ");
      html+=`<button type="button" class="pick-card${(pendingSubclass??S.sub)===i?" selected":""}" data-sub="${i}" ${S.subConfirmed?"disabled aria-disabled=\"true\"":""}>
-       <div class="name">${s.wowLabel||bilingualProperTitle5R("subclasses",s,S.cls?.n)}</div><div class="tag">特性等級:${lvls}${subclassSourceLabel5R(s)?" · "+escFeatureHTML(subclassSourceLabel5R(s)):""}</div><div class="desc">${s.d}</div></button>`;
+       <div class="name">${s.wowLabel||bilingualProperTitle5R("subclasses",s,S.cls?.n)}</div><div class="tag">特性等級:${lvls}${subclassSourceLabel5R(s)?" · "+escFeatureHTML(subclassSourceLabel5R(s)):""}</div>${subclassGuideCardHTML5R(s)}</button>`;
    });
    html+=`</div>`;
    if(S.ruleset==="2024")html+=`<div class="bonus-mode" style="flex-wrap:wrap;margin:10px 0" role="group" aria-label="預覽與比較各子職業能力">${p.subs.map((sub,i)=>`<button type="button" data-sub-preview="${i}" aria-pressed="${(pendingSubclass??S.sub)===i}" class="${(pendingSubclass??S.sub)===i?"active":""}">先看 ${sub.wowLabel||displayName5R("subclasses",sub.n)}</button>`).join("")}</div>`;
@@ -9681,7 +9783,7 @@ function renderLevel(){
    }
  }else if(S.ruleset==="2024"){
    html+=`<h3 class="group-title">提前預覽${S.wowClassId?p.subAtName:"子職業"}（${subLevel()} 級正式選擇）</h3><p class="step-hint">現在可先閱讀全部${S.wowClassId?p.subAtName:"子職業"}的各級能力；預覽不會替你選擇，也不會提前給予能力，升至 ${subLevel()} 級後才可確認。</p>`;
-   html+=`<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${sub.wowLabel||bilingualProperTitle5R("subclasses",sub,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}${subclassSourceLabel5R(sub)?" · "+escFeatureHTML(subclassSourceLabel5R(sub)):""}</div><div class="desc">${sub.d}</div><div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
+   html+=`${subclassCompareHTML2024(p)}<div class="card-grid" id="subPreviewGrid">${p.subs.map((sub,i)=>`<button type="button" class="pick-card" data-sub-preview="${i}" aria-pressed="false"><div class="name">${sub.wowLabel||bilingualProperTitle5R("subclasses",sub,S.cls?.n)}</div><div class="tag">能力等級：${Object.keys(sub.f).join(" / ")}${subclassSourceLabel5R(sub)?" · "+escFeatureHTML(subclassSourceLabel5R(sub)):""}</div>${subclassGuideCardHTML5R(sub)}<div class="tag">點擊閱讀完整能力</div></button>`).join("")}</div><div id="subEarlyPreview" aria-live="polite"></div>`;
  }else{
    html+=`<div class="pb-info">升至 <b>${subLevel()} 級</b>後選擇${p.subAtName}。</div>`;
  }
@@ -9711,6 +9813,7 @@ function renderLevel(){
          ${S.ruleset==="2024"?featPurposeOptionGroups5R(GFEATS.filter(x=>!x.expansion||v.feat===x.n||window.FeatExpansion2024?.modeAllowed({...expansionFeatOf(x.id||x.n),hold:false,presumed:false},expansionModeContext5R())),rows=>rows.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")):`<optgroup label="通用專長">${GFEATS.map(x=>{const reason=S.ruleset==="2024"?featEligibility2024(x,lv):!featEligible14(x)?"未達先決條件":featTakenElsewhere14(x.n,`${S.cls.n}:${lv}`)?"已取得":"";return `<option value="${x.n}"${v.feat===x.n?" selected":""}${v.feat!==x.n&&reason?" disabled":""}>${S.ruleset==="2024"?canonicalFeatName5R(x):x.n}${reason?"（"+reason+"）":""}</option>`}).join("")}</optgroup>`}
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
+       ${gf?featGuideHTML5R(gf.n,gf,{category:"general",level:lv,houseLife}):sf?featGuideHTML5R(sf.n,sf,{category:"style"}):""}
        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${featureSemanticHTML5R(effect)}`:sf?featureSemanticHTML5R(effect):"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}${gf?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(gf))} · ${featPurposeLabel5R(gf.id)}${window.FeatExpansion2024.pendingCheck(gf)?' · <span data-expansion-pending="1">待核</span>':""}</div>`:""}${gf?.expansion?expansionGrantNotes(gf,v).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}${gf?.expansion?window.FeatExpansion2024.eligibility(gf,expansionGuardContext2024(lv)).warnings.map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>`;
        if(houseLife&&gf?.ab)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">房規生活專長：不增加屬性值。</div>`;
        if(gf?.ab?.length&&(!houseLife||featNeedsAbilityChoice2024(gf,v))){
@@ -9736,6 +9839,7 @@ function renderLevel(){
    html+=`<div class="asi-block"><div class="t">19 級 · 史詩恩賜 <button type="button" class="feat-ref-shortcut" data-boon-browse="1">查看史詩恩賜速查 ↗</button></div>
      <select id="boonInput" ${S.boonConfirmed?"disabled":""}><option value="">— 選擇史詩恩賜 —</option>${BOONS.map(x=>{const r=x.expansion?window.FeatExpansion2024.eligibility(x,expansionGuardContext2024(19)):{ok:true,reasons:[]};const reason=r.ok?"":r.reasons.join("；");return `<option value="${x.n}"${S.boon===x.n?" selected":""}${S.boon!==x.n&&reason?" disabled":""}>${canonicalFeatName5R(x)}${x.en?" "+escFeatureHTML(x.en):""}${reason?"（"+escFeatureHTML(reason)+"）":""}</option>`}).join("")}</select>
      <div class="feat-lock-note">${S.boonConfirmed?"✓ 已確認史詩恩賜，無法修改。":"選好史詩恩賜後，按「確定史詩恩賜」。確認後無法修改。"}</div>${S.boonConfirmed?"":`<button type="button" id="confirmBoon" class="feat-confirm-button" ${S.boon?"":"disabled"}>確定史詩恩賜</button>`}
+     ${bn?featGuideHTML5R(bn.n,bn,{category:"boon",houseLife:isHouseLifeBoonChoice5R()}):""}
      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?featureSemanticHTML5R(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}${bn?conditionCardsHTML5R(bn.d):""}${bn?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(bn))} · ${featPurposeLabel5R(bn.id)}${window.FeatExpansion2024.pendingCheck(bn)?' · <span data-expansion-pending="1">待核</span>':""}</div>`+expansionGrantNotes(bn).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>
      ${isHouseLifeBoonChoice5R()?`<p class="feat-import-hint" data-house-life-boon-no-asi="1">2024 房規生活專長：本恩賜不增加屬性值。</p>`:""}
       ${bn?.ab&&!isHouseLifeBoonChoice5R()?(bn.ab.length===1
@@ -9946,6 +10050,9 @@ function renderLevel(){
  body.querySelectorAll("[data-sub-preview]").forEach(btn=>btn.onclick=()=>{
    const host=body.querySelector("#subEarlyPreview")||body.querySelector("#subComparisonPreview"),index=Number(btn.dataset.subPreview);
    if(!host||!Number.isInteger(index)||!p.subs[index])return;
+   // The responsive preview can be physically moved into the selected card. Restore/remove it before replacing the one canonical panel.
+   window.CreatorUX5R?.beforeRender("subclass");
+   body.querySelectorAll("#subclassPreview").forEach(old=>old.remove());
    host.innerHTML=subclassPreview5R(p,index);
    body.querySelectorAll("[data-sub-preview]").forEach(el=>{const viewing=el===btn;el.classList.toggle("selected",viewing);el.classList.toggle("active",viewing);el.setAttribute("aria-pressed",String(viewing))});
  });
@@ -10121,6 +10228,7 @@ function renderLevel(){
       "不用升級，完成下方的 1 級特性選擇即可。";
   }
  syncGuidedSpellNavigation();
+ bindSubclassCompare2024(body,p);
  window.CreatorUX5R?.afterRender("subclass");
  window.CreatorUX5R?.afterLevelRender?.();
 }
@@ -11818,7 +11926,7 @@ function renderPlayStatusTab(){
   // Display-only projection of the existing used/max values. Large pools use a proportional track.
   const progress=max>0?`<div class="ps-counter-progress" role="meter" aria-label="${safe(label)}剩餘次數" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${remaining}" aria-valuetext="剩餘 ${remaining}／${max}">${max<=12?Array.from({length:max},(_,i)=>`<span class="ps-segment ${i<remaining?"ps-segment-ready":"ps-segment-spent"}" aria-hidden="true"></span>`).join(""):`<span class="ps-segment-track" aria-hidden="true"><span class="ps-segment-fill" style="width:${Math.round(100*remaining/max)}%"></span></span>`}</div>`:"";
   const hint=help?.effect?`<div class="ps-counter-help ps-resource-hint" data-ps-res-help="${safe(key)}"><div><b>效果：</b>${DND5RSessionEffects.semanticText(help.effect)}</div><div><b>恢復：</b>${DND5RSessionEffects.semanticText(help.recovery)}</div>${help.freeSpellName?`<div><b>免費施法：</b><span class="sref" tabindex="0" role="button" data-sref="${safe(help.freeSpellName)}">${safe(help.freeSpellName)}</span> · 不扣法術位，實際施法由 DM 確認。</div>`:""}${conditionCardsHTML5R(help.effect)}</div>`:"";
-  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.frhofTrigger||help?.cultInspiration||help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
+  return `<div class="ps-counter"><div><div class="ps-counter-name">${labelTip}</div><div class="ps-counter-info">已使用 ${used} / ${max}</div></div><div class="ps-count" aria-label="剩餘次數">剩餘 ${max-used}</div>${progress}${hint}${help?.frhofTrigger||help?.cultInspiration||help?.hatTrick||help?.masterDisguise||help?.archaeomancer||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-reflect"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(key)?"":`<div class="ps-counter-actions"><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="1" ${used>=max?"disabled":""}>消耗 −1</button><button type="button" data-ps-action="${type}" data-ps-key="${safe(key)}" data-ps-delta="-1" ${used<=0?"disabled":""}>恢復 ＋1</button></div>`}</div>`;
  };
  const slotHTML=slots.map(x=>counter("slot",x.key,x.label,x.max,S.slotsUsed[x.key]||0)).join("")||'<p>目前沒有可使用的法術位。</p>';
  const rechargeHTML=x=>{
@@ -11923,8 +12031,8 @@ function renderPlayStatusTab(){
     <button type="button" data-ps-action="au-arcana-reset" ${a.used!==1||a.cdUsed>=a.cdMax?"disabled":""}>耗1次引導神力恢復</button><small>不另耗法術位或動作；原施法動作依原流程記錄。若最近扣位紀錄已被其他操作取代，請 DM 手動裁定，不要重扣位。目標與效果由 DM 結算。</small></div>`;
   }
   if(x.k===frKey("法師","惑控系","au-enchanter-reflect")){
-   const a=enchanterRecordedState2024(maxHP,window.PlayStatusUndo5R);if(!a)return "";
-   return `<div class="ps-counter-help"><label>剛施放的惑控法術<select data-au-enchanter-spell><option value="">選擇已準備法術</option>${a.spells.map(s=>`<option value="${safe(s.identifier)}">${safe(s.n)}（${s.lv}環）</option>`).join("")}</select></label><label><input type="checkbox" data-au-enchanter-confirm>確認最近一次扣位確為上列法術的施放。</label><button type="button" data-ps-action="au-enchanter-recorded" ${a.used!==1||!a.spells.length?"disabled":""}>恢復本能魅惑</button><small>先記錄原法術位消耗，再恢復次數；不會重複扣位。其他合法法術來源或已有其他操作時，請由 DM 核定手動恢復。</small></div>`;
+   const a=enchanterRecordedState2024(maxHP,window.PlayStatusUndo5R),reflect=enchanterReflectionState2024();if(!a||!reflect)return "";
+   return `<div class="ps-counter-help" data-au-enchanter-reflection><p>本能魅惑（反應）：感知豁免 DC ${reflect.dc}。</p><label>攻擊者豁免結果<select><option value="">請選擇 DM 已結算結果</option><option value="success">成功：原攻擊照常</option><option value="fail">失敗：原攻擊落空，改向合法目標</option></select></label><label><input type="checkbox">DM 確認 30 呎內可見攻擊者剛以攻擊命中自己，且已結算豁免。</label><button type="button" data-ps-action="au-enchanter-reflection" ${reflect.ready?"":"disabled"}>確認本能魅惑</button><small>失敗時沿用原攻擊擲骰，由 DM 結算可用替代目標（不選攻擊者）；不自動改寫敵方或角色生命值。</small></div><div class="ps-counter-help"><label>剛施放的惑控法術<select data-au-enchanter-spell><option value="">選擇已準備法術</option>${a.spells.map(s=>`<option value="${safe(s.identifier)}">${safe(s.n)}（${s.lv}環）</option>`).join("")}</select></label><label><input type="checkbox" data-au-enchanter-confirm>確認最近一次扣位確為上列法術的施放。</label><button type="button" data-ps-action="au-enchanter-recorded" ${a.used!==1||!a.spells.length?"disabled":""}>恢復本能魅惑</button><small>先記錄原法術位消耗，再恢復次數；不會重複扣位。其他合法法術來源或已有其他操作時，請由 DM 核定手動恢復。</small></div>`;
   }
   const id=["au-conjurer-transpose","au-conjurer-double"].find(id=>x.k===frKey("法師","咒法系",id)),rule=expansionRechargeRule2024(id);
   const tele=x.k===frKey("法師","咒法系","au-conjurer-transpose")?conjurerTeleportState2024():null;
@@ -12451,6 +12559,10 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const msg=archerAmmunitionCommit2024(kind,resource?.querySelector("[data-au-archer-choice]")?.value,resource?.querySelector("[data-au-archer-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
    renderPlayStatusTab();toast(msg||"條件不符或未保存，原有資源不變");return;
   }
+  if(action==="au-enchanter-reflection"){
+   const panel=b.closest('[data-au-enchanter-reflection]'),msg=enchanterReflectionCommit2024(panel?.querySelector('select')?.value,panel?.querySelector('input')?.checked===true,maxHP,undo,()=>saveCurrent(true));
+   renderPlayStatusTab();toast(msg||"條件不符或未保存，原反應及次數不變");return;
+  }
   if(action==="au-enchanter-recorded"){
    const resource=b.closest(".ps-resource-entry");
    const msg=enchanterRecordedCommit2024(resource?.querySelector("[data-au-enchanter-spell]")?.value,resource?.querySelector("[data-au-enchanter-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
@@ -12597,7 +12709,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    S.slotsUsed[slot.key]=Math.max(0,Math.min(slot.max,(S.slotsUsed[slot.key]||0)+d));
   }else if(action==="res"){
    const r=[...classResources(),...playStatusSpeciesSpellGrants().filter(x=>x.max>0),...playStatusSpeciesResources()].find(x=>x.k===b.dataset.psKey);if(!r)return;
-   if(r.triggerOnly||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(r.k))return;
+   if(r.triggerOnly||[frKey("術士","幽影術法","rthw-shadow-umbral"),frKey("戰士","奧術射手","au-archer-arrow"),frKey("牧師","奧秘領域","au-arcana-dispel"),frKey("武僧","","uncanny-metabolism"),frKey("遊俠","空洞守衛","rthw-hollow-persistent-wrath"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-free"),frKey("吟遊詩人","靈魂學院","rthw-spirits-guardian-cover"),frKey("邪術師","不死宗主","rthw-undead-form"),frKey("術士","幽影術法","rthw-shadow-strength"),frKey("邪術師","不死宗主","rthw-undead-unholy"),frKey("牧師","墳墓領域","rthw-grave-soul"),frKey("遊蕩者","鬼魅","rthw-phantom-ghost-walk"),frKey("遊蕩者","鬼魅","rthw-phantom-wails"),frKey("法師","咒法系","au-conjurer-transpose"),frKey("法師","變化系","au-trans-boost"),frKey("戰士","奧術射手","au-archer-shot"),frKey("法師","惑控系","au-enchanter-reflect"),frKey("法師","惑控系","au-enchanter-gaze"),frKey("牧師","墳墓領域","rthw-grave-sentinel"),frKey("邪術師","殘影宗主","au-vestige-recover"),frKey("邪術師","殘影宗主","au-vestige-power"),frKey("邪術師","殘影宗主","au-vestige-avatar"),frKey("邪術師","","magical-cunning")].includes(r.k))return;
    if(r.freeSpellName||r.manualRecordName){if(r.manualRecordName&&d===1&&!confirm(r.manualRecordConfirm))return;const msg=freeSubclassCastCommit2024(r.k,d,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"未保存使用紀錄，原次數不變");return;}
    const limit=r.fixedMax?r.max:(pl.resMax[r.k]??r.max);
    if(r.fixedMax&&(!["1","-1"].includes(b.dataset.psDelta)||!Number.isSafeInteger(pl.res[r.k]??0)||(pl.res[r.k]??0)<0||(pl.res[r.k]??0)>limit))return;
@@ -13830,7 +13942,8 @@ function renderRoleCatalog5R(kind){
   const core=kind==="species"
    ?`<p><b>體型：</b>${esc(item.size)}　<b>速度：</b>${esc(item.speed)} 呎</p><ul>${(item.traits||[]).map(t=>`<li>${featureSemanticHTML5R(t)}</li>`).join("")}</ul>`
    :`<p><b>技能：</b>${esc((item.sk||[]).map(x=>displayName5R("skills",x)).join("、"))}</p><p><b>工具／語言：</b>${esc(item.tool)}</p>${item.feat?`<p><b>起源專長：</b>${esc(item.feat)}</p><div class="bg-rule-preview">${featureInlineHTML(featDesc(item.feat))}</div>`:""}`;
-  return `<article class="asi-block"><h3 class="t">${title}</h3><div class="catalog-description"><p>${esc(item.desc)}</p>${core}</div></article>`;
+  const guide=kind==="background"||kind==="backgrounds"?backgroundGuideDetailHTML2024(item):kind==="species"?speciesGuideHTML2024(item):"";
+  return `<article class="asi-block"><h3 class="t">${title}</h3><div class="catalog-description">${guide||`<p>${esc(item.desc)}</p>`}${core}</div></article>`;
  }).join("")+'</div>';
 }
 

@@ -58,6 +58,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.goto((process.env.QA_BASE||"http://127.0.0.1:18766/")+"index.html?view=creator",{waitUntil:"domcontentloaded"});
  await click("#firstVisitBeginner");await click('#rulesetModal.open [data-ruleset="2024"]');await click("#firstVisitStartGuide");
  await click('#classGrid [data-class-name="'+profession+'"]');await mark(".class-confirm-controls button.btn-next");await click(".class-confirm-controls button.btn-next");if(!mobile)await advance("#next0");else await p.waitForFunction(()=>S.step===1);
+ await click("#bgGuide [data-bg-view=all]");
  await p.locator("#bgGrid .pick-card").filter({hasText:"工匠"}).first().click();
  await mark("[data-bg24tool]");await pick("[data-bg24tool]");await mark("#bgDetail [data-originpick]");for(let i=0;i<3&&!await l(".confirm-bg button.btn-next").isEnabled();i++)await p.locator("#bgDetail [data-originpick]").nth(i).click();await mark(".confirm-bg button.btn-next");await click(".confirm-bg button.btn-next");
  await p.locator("#spGrid .pick-card").filter({hasText:"精靈"}).first().click();

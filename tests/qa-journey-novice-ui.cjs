@@ -142,6 +142,7 @@ for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"di
  }
  await click(".class-confirm-controls button.btn-next");assert.equal(await p.evaluate(()=>S.cls.n),"野蠻人");if(width>=700)await click("#next0");
  await active(1);
+ await click("#bgGuide [data-bg-view=all]");
  for(const [background,allowed] of [["隱士","體質、感知、魅力"],["士兵","力量、敏捷、體質"]]){
   await p.locator("#bgGrid .pick-card").filter({hasText:background}).first().click();
   const preview=loc("#bgDetail .row");
