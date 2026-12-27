@@ -42,6 +42,25 @@ async function makeCharacter(page,ruleset,cls){
   return {values,serialized:JSON.stringify(serialize())};
  },{ruleset,cls});
 }
+async function verifyBlankSheet(page,ruleset){
+ const ctx=page.context(),menu=page.locator(".step-panel[data-step='7'] .fs-export-options");
+ if(!await menu.evaluate(e=>e.open))await menu.locator("summary").click();
+ const expected=ruleset==="2014"?"DnD5E-中文角色卡-2014.pdf":ruleset==="2024"?"dnd-2024-blank-teaching.pdf":"dnd-2024-中文角色紙.pdf";
+ const snapshot=await page.evaluate(()=>JSON.stringify(serialize()));
+ const existing=new Set(ctx.pages());
+ // Intercept only the new tab's navigation, not the original character export or app assets.
+ // The actual template's blank AcroForm values/bytes are checked separately.
+ let seen;const pattern="**/assets/character-sheets/**";
+ const handler=async route=>{seen=route.request().url();await route.fulfill({status:200,contentType:"text/html",body:"<!doctype html><title>blank PDF navigation verified</title>"})};
+ await ctx.route(pattern,handler);
+ try{
+  await menu.getByRole("button",{name:"列印空白角色紙 PDF",exact:true}).click();
+  for(let i=0;i<60&&!seen;i++)await page.waitForTimeout(100);
+  assert(seen,"blank PDF action must navigate to the corresponding print template");
+  const url=new URL(seen);assert.equal(decodeURIComponent(url.pathname).split("/").pop(),expected);assert.deepEqual([...url.searchParams.keys()],["v"],"no character data in the blank template URL");
+  assert.deepEqual(stableState(await page.evaluate(()=>JSON.stringify(serialize()))),stableState(snapshot),"blank PDF never mutates the character");
+ }finally{await ctx.unroute(pattern,handler);for(const tab of ctx.pages())if(!existing.has(tab))await tab.close();}
+}
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const screenshots=path.join(__dirname,"..","tmp","qa-final-sheet-ux");
@@ -118,7 +137,7 @@ async function makeCharacter(page,ruleset,cls){
    assert.equal(ui.exportInitiallyClosed,true);
    assert.equal(ui.quickStepButtons,2,"no duplicate global navigation buttons in toolbar");
    assert.equal(ui.buttons.length,7,"six original distinct actions plus the explicit share JSON export");
-   assert.deepEqual(ui.buttons.filter(x=>x.onclick).map(x=>x.onclick),["exportOfficialCharacterSheet()","window.print()","exportCharacterWorkbook()","exportJSON()","exportShareJSON()"],"five distinct original/added export operations; no duplicate navigation");
+   assert.deepEqual(ui.buttons.filter(x=>x.onclick).map(x=>x.onclick),["exportOfficialCharacterSheet()","openBlankCharacterSheet()","exportCharacterWorkbook()","exportJSON()","exportShareJSON()"],"five distinct export operations, including blank PDF; no duplicate navigation");
    assert.equal(new Set(ui.buttons.map(x=>x.step||x.onclick)).size,7,"each toolbar action is unique");
    assert.deepEqual(ui.buttons.filter(x=>x.step).map(x=>x.step),["11","5"]);
    assert(ui.navKeys.includes("spells")&&ui.navKeys.includes("equipment")&&ui.navKeys.includes("skills"),"existing section nav retained");
@@ -137,6 +156,16 @@ async function makeCharacter(page,ruleset,cls){
    assert(await exportMenu.evaluate(el=>el.open),"other export menu opens");
    assert.equal(await exportMenu.locator("button").count(),4);
    assert.equal(await exportMenu.locator('button[onclick="exportShareJSON()"]').count(),1,"share JSON is a distinct menu action");
+   await verifyBlankSheet(page,"2024");
+   if(width===1440){
+    const prior=await page.evaluate(()=>({house:S.houseP0,dlc:S.dlcId}));
+    try{
+     await page.evaluate(()=>{S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};});
+     assert(await page.evaluate(()=>expansionModeContext5R().house));await verifyBlankSheet(page,"house");
+     await page.evaluate(()=>{S.houseP0=null;S.dlcId="wow-2026";});
+     assert(await page.evaluate(()=>expansionModeContext5R().wow));await verifyBlankSheet(page,"wow");
+    }finally{await page.evaluate(p=>{S.houseP0=p.house;S.dlcId=p.dlc},prior);}
+   }
    await page.screenshot({path:path.join(screenshots,"wizard-"+width+".png"),fullPage:false});
    const savedAfterDisplay=await page.evaluate(()=>JSON.stringify(serialize()));
    assert.deepEqual(stableState(savedAfterDisplay),stableState(baseline.serialized),"view controls must not mutate character save state (ignore volatile updated timestamp)");
@@ -173,6 +202,7 @@ async function makeCharacter(page,ruleset,cls){
    assert(classicUI.gear>=2,"2014 weapons must remain");
    assert(classicUI.overflow<=2,"2014 no overflow "+width);
    assert.deepEqual(stableState(classicUI.saved),stableState(classic.serialized),"2014 rendering may not mutate save (ignore volatile updated timestamp)");
+   await verifyBlankSheet(page,"2014");
    await page.screenshot({path:path.join(screenshots,"2014-"+width+".png"),fullPage:false});
    assert.deepEqual(errors,[],"no page JS errors "+width);
    console.log("PASS final-sheet UX "+width+"px 2024+2014: hierarchy, six ability sources, equipment, spells, shortcuts, print and no overflow");
