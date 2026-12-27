@@ -28,3 +28,31 @@ for(const [label,dict] of Object.entries({...context.window,SPELLS_2024_FULL_RUL
  }
 }
 console.log("PASS high-confidence abbreviation guard",count,"canonical 5R text records");
+
+// Additional source-reviewed expansion rules: explicit subject, separate choices and readable slot table.
+const byKey=k=>rules[k].split(/（(?:AU|RTHW)：/)[0];
+const fury=byKey("遊俠|空洞守衛|荒野之怒|3");
+assert.match(fury,/消耗一次宿敵獵殺使用次數/);
+assert.match(fury,/以遊俠為中心.{0,10}10 呎/);
+assert.match(fury,/遊俠的下一個回合開始/);
+const rot=byKey("遊俠|空洞守衛|腐朽與暴虐|11");
+assert.match(rot,/削弱（Sap）|削弱（Sap\)/); // The full raw rule contains the second language in parentheses.
+assert.match(rot,/減速（Slow）/);
+const grave=byKey("牧師|墳墓領域|歸墓之途|3");
+assert.match(grave,/消耗一次引導神力使用次數/);
+assert.match(grave,/攻擊檢定及豁免檢定具有劣勢/);
+const reaper=byKey("牧師|墳墓領域|生命收割|17");
+assert.match(reaper,/恢復等於牧師等級的兩倍的生命值/);
+assert.match(reaper,/完成短休或長休/);
+const arrow=byKey("戰士|奧術射手|奧術箭矢|7");
+assert.equal(arrow.split("\n").filter(x=>/^(暗影|開鎖|藤蔓)：/.test(x)).length,3);
+assert.match(arrow,/消耗一次回氣使用次數/);
+assert.match(arrow,/不會恢復生命值/);
+const stone=byKey("法師|變化系|精進變化石|10");
+assert.match(stone,/消耗法術位施展變化學派法術/);
+assert.match(stone,/以法師自己為目標/);
+const monk=byKey("武僧|神秘武者|神秘施法|3");
+assert.match(monk,/感知是你的施法屬性/);
+assert.equal(monk.split("\n").filter(x=>/^\d+(?:–\d+)? 級：/.test(x)).length,7);
+assert.match(monk,/19–20 級：4 個一環、3 個二環、3 個三環、1 個四環/);
+console.log("PASS 7 expansion rule subjects, effects and complete slot rows");

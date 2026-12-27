@@ -34,6 +34,16 @@ function cr5rRuleHTML(value){
   }
   flush();return blocks.join("");
  }
+ // Expansions with explicitly authored effect labels or slot rows are not
+ // prose paragraphs. Keep one readable line per label/level, including on phones.
+ const explicit=/^(遠古護甲|潛獵報復|不安靈光|武器掌握|暗影|開鎖|藤蔓|戲法|準備法術|準備法術數量（按武僧等級）|法術位數量（按武僧等級）|\d+(?:–\d+)? 級)[:：]\s*(.*)$/u;
+ if(lines.filter(line=>explicit.test(line)).length>=2){
+  return lines.map(line=>{
+   const entry=line.match(explicit);
+   if(entry)return '<p class="cr5r-explicit-rule-line"><strong>'+cr5rEsc(entry[1])+'：</strong>'+cr5rRuleText5R(entry[2])+'</p>';
+   return '<p>'+cr5rRuleText5R(line)+'</p>';
+  }).join("")+(typeof conditionCardsHTML5R==="function"?conditionCardsHTML5R(source,{edition:"2024"}):"");
+ }
  // 上游以空格串接子項與條列，先還原可識別的自然分界。
  const prepared=source.replace(/：[ \t]+(?=[\u3400-\u9fff])/g,"：\n");
  const chunks=(prepared.match(/[^。！？\n]+(?:[。！？]+)?[ \t]*|\n+/g)||[])

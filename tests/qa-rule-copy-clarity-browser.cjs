@@ -20,6 +20,19 @@ for(const [cls,sub,feature,n] of [['吟遊詩人','靈魂學院','彼世之靈',
  if(process.env.QA_OUTPUT)await card.screenshot({path:process.env.QA_OUTPUT+'/'+width+'-'+feature+'.png'});
  console.log('PASS',width,feature,n,'independently labeled and readable options');
 }
+for(const [cls,sub,feature,lv,labels] of [
+ ['遊俠','空洞守衛','荒野之怒',3,['遠古護甲','潛獵報復','不安靈光']],
+ ['戰士','奧術射手','奧術箭矢',7,['暗影','開鎖','藤蔓']],
+ ['武僧','神秘武者','神秘施法',3,['3 級','4–6 級','7–9 級','10–12 級','13–15 級','16–18 級','19–20 級']]
+]){
+ const click=async l=>{await l.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await l.click()};
+ await click(p.locator('[data-cr5r-class='+JSON.stringify(cls)+']'));await click(p.locator('[data-cr5r-sub='+JSON.stringify(sub)+']'));
+ const card=p.locator('[data-cr5r-feature='+JSON.stringify([cls,sub,feature,lv].join('|'))+']');
+ const heads=await card.locator('.cr5r-explicit-rule-line > strong').allTextContents();
+ for(const label of labels)assert(heads.includes(label+'：'),feature+' missing a separate labeled line '+label);
+ assert(await card.evaluate(c=>c.scrollWidth-c.clientWidth<=2),feature+' horizontal overflow');
+ console.log('PASS',width,feature,labels.length,'labeled rule lines');
+}
 assert.deepEqual(errors,[]);await p.close();
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

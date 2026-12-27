@@ -243,7 +243,7 @@ const ruleText=await p.evaluate(()=>Object.fromEntries([['死靈法術',3],['不
 assert.match(ruleText['死靈法術'],/野獸形態.*指定生物類型為不死生物.*不限其生物類型/);
 assert.match(ruleText['不死僕從'],/生命值上限與目前生命值.*皆可選擇視同提高一環.*尋獲魔寵屬咒法學派/);
 assert.match(ruleText['不死強化'],/任意數量.*死靈學派法術創造或召喚.*長休回復一次/);
-assert.match(ruleText['屍爆'],/下回合開始前不能使用反應.*不受你控制/);
+assert.match(ruleText['屍爆'],/該名受傷生物的下一個回合開始前不能使用反應.*該不死生物不受你控制.*消耗反應及5環以上法術位/);
 await setup('法師','死靈系',14);
 const buff=await p.evaluate(()=>{let r=classResources().find(v=>v.k.includes('au-necro-buff'));S.play.resMax[r.k]=99;S.play.res[r.k]=0;renderPlayStatusTab();r=classResources().find(v=>v.k.includes('au-necro-buff'));return {k:r.k,max:r.max,fixed:r.fixedMax,storedMax:S.play.resMax[r.k],rule:r.rule}});
 assert.equal(buff.max,1);assert.equal(buff.storedMax,1);assert.equal(buff.fixed,true);
