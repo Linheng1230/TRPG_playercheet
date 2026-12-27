@@ -98,6 +98,7 @@ const GROUPS = {
     "qa-play-action-deck-5r.cjs",
     "qa-pr78-five-p0-source-20261120.js",
     "qa-pr78-five-renderer-condition-20261120.js",
+    "qa-rule-copy-clarity-2024.cjs", // canonical 5R text clarity before browser-only name parity
     "qa-rule-semantic-preview.js",
     "qa-search-input-stability.js",
     "qa-session-effects-2024.js",
