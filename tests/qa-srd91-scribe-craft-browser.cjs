@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
@@ -22,7 +23,7 @@ try{for(const width of [390,1440]){
   decline=true;await card.locator('[data-hpc-craft="'+id+'"]').click();assert.equal(await p.evaluate(fee=>S.gear.professionMaterials24[fee],fee),1);
   await card.locator('[data-hpc-craft="'+id+'"]').click();
   const after=await p.evaluate(({id,itemId,fee})=>{loadChar(S.id);const q=S.gear.magicItems.find(x=>x.id===itemId).qty,rec=MagicItemImport5R.scribeRecord(S,itemId,1);return {q,rec,fee:S.gear.professionMaterials24[fee]||0,history:S.gear.professionHistory24.at(-1),gold:moneyCp(),hp:S.play.hp,slots:JSON.stringify(S.slotsUsed),paid:S.gear.purchases["magic:"+itemId],ledger:JSON.stringify(S.gear.shopLedger),generic:MagicItemImport5R.copyDetails(S,itemId,0).notes}},{id,itemId,fee});
-  assert.equal(after.q,2);assert.equal(after.rec.spellId,slug);assert.equal(after.rec.rank,rank);assert.equal(after.rec.casterLevel,before.casterLevel);assert.equal(after.rec.dc,before.stats.dc);assert.equal(after.rec.attack,before.stats.attack);assert.equal(after.fee,0);assert.deepEqual(after.history,{recipeId:id,hours,quantity:1});
+  assert.equal(after.q,2);assert.equal(after.rec.spellId,slug);assert.equal(after.rec.rank,rank);assert.equal(after.rec.casterLevel,before.casterLevel);assert.equal(after.rec.dc,before.stats.dc);assert.equal(after.rec.attack,before.stats.attack);assert.equal(after.fee,0);assert.deepEqual(after.history,{recipeId:id,hours,quantity:1,receiptId:receiptId(after.history)});
   for(const key of ["gold","hp","slots","paid","ledger"])assert.deepEqual(after[key],before[key],key);assert.equal(after.generic,"generic purchased");
   await p.evaluate(()=>{go(7);renderFinal()});const detail=p.locator('[data-magic-owned-id="'+itemId+'"]');await detail.evaluate(e=>e.open=true);const row=detail.locator('[data-scribed-scroll-copy="'+itemId+':1"]');assert.match(await row.innerText(),new RegExp("Lv"+before.casterLevel));
   decline=true;await row.locator("[data-scribe-consume]").click();assert.equal(await p.evaluate(itemId=>S.gear.magicItems.find(x=>x.id===itemId).qty,itemId),2);

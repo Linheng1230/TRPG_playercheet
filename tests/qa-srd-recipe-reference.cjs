@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
@@ -158,7 +159,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   const crafted=await page.evaluate(()=>{const g=JSON.parse(localStorage.getItem(SK.char(S.id))).gear;return {qty:g.magicItems.find(x=>x.id==="potion-of-healing|xdmg")?.qty||0,stock:g.professionMaterials24,work:g.professionWork24,history:g.professionHistory24}});
   assert.equal(crafted.qty,1,"finished potion enters gear.magicItems");
   assert.deepEqual(crafted.stock,{});assert.deepEqual(crafted.work,{});
-  assert.deepEqual(crafted.history,[{recipeId:"srd52.potion-of-healing",hours:8,quantity:1}]);
+  assert.deepEqual(crafted.history,[{recipeId:"srd52.potion-of-healing",hours:8,quantity:1,receiptId:receiptId(crafted.history[0])}]);
   assert.equal(await page.evaluate(()=>deserialize(serialize()).ok),true,"general craft save round-trips");
   assert.equal(await page.evaluate(()=>{const s=serialize();s.gear.professionMaterials24={"classic-wow.item.2447":1};return deserialize(s).ok}),false,"trial stock rejected in general save");
   await page.evaluate(()=>loadChar(S.id));
@@ -211,7 +212,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   const afterBarding=await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem(SK.char(S.id)));return {item:saved.gear.customInventory.find(x=>x.name==="獸甲（皮甲）"),stock:saved.gear.professionMaterials24,armor:saved.gear.armor,gold:JSON.stringify(saved.gear.gold),hp:saved.play.hp,history:saved.gear.professionHistory24.at(-1)}});
   assert.equal(afterBarding.item.qty,1);assert.equal(+afterBarding.item.weightLb,20);assert.deepEqual(afterBarding.stock,{});
   assert.deepEqual({armor:afterBarding.armor,gold:afterBarding.gold,hp:afterBarding.hp},beforeBarding);
-  assert.deepEqual(afterBarding.history,{recipeId:"srd52.barding-leather-armor",hours:32,quantity:1});
+  assert.deepEqual(afterBarding.history,{recipeId:"srd52.barding-leather-armor",hours:32,quantity:1,receiptId:receiptId(afterBarding.history)});
   assert.equal(await page.evaluate(()=>{const id=S.id;loadChar(id);return S.gear.customInventory.find(x=>x.name==="獸甲（皮甲）").qty;}),1);
   // All remaining wearable armor: real material registration, logging, crafting,
   // then explicit native equip and persisted AC (never auto-equip or auto-charge gold).
@@ -258,7 +259,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    await row.locator('[data-hpc-work="hours"]').click();
    await row.locator('[data-hpc-craft="'+id+'"]').click();
    const state=await page.evaluate(({id,gearId,mid})=>{const s=JSON.parse(localStorage.getItem(SK.char(S.id)));const receipt=s.gear.shopLedger.findLast(x=>x.id===gearId);return {stock:s.gear.purchases[gearId],raw:s.gear.professionMaterials24[mid]||0,receipt,history:s.gear.professionHistory24.at(-1),weight:MagicItemImport5R.normalWeightSummary(S).rows.find(x=>x.key==="buy:"+gearId)?.weightLb,money:moneyCp(),hp:S.play.hp,armor:S.gear.armor};},{id,gearId,mid});
-   assert.deepEqual(state,{stock:1,raw:0,receipt:{id:gearId,cp:0,shopId:null,source:"craft"},history:{recipeId:id,hours,quantity:1},weight,...before});
+   assert.deepEqual(state,{stock:1,raw:0,receipt:{id:gearId,cp:0,shopId:null,source:"craft"},history:{recipeId:id,hours,quantity:1,receiptId:receiptId(state.history)},weight,...before});
    assert.equal(await page.evaluate(gearId=>{const id=S.id;loadChar(id);return S.gear.purchases[gearId]},gearId),1);
    if(slug==="component-pouch"){
     assert.equal(await page.evaluate(()=>SpellMaterial5R.check(S,SPELLS.find(x=>x.identifier==="fireball")).ok),true,"crafted component pouch counts for unpriced material");
@@ -313,7 +314,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await openAnimal();await animal.locator("[data-hpc-log-hours]").fill("24");await animal.locator('[data-hpc-work="hours"]').click();
   await animal.locator('[data-hpc-craft="'+animalId+'"]').click();
   const animalDone=await page.evaluate(({animalId,animalMid,animalName})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,gold:JSON.stringify(S.gear.gold),qty:S.gear.magicItems.find(x=>x.id===animalName)?.qty,stock:S.gear.professionMaterials24[animalMid]||0,work:S.gear.professionWork24[animalId]??null,history:S.gear.professionHistory24.at(-1)};},{animalId,animalMid,animalName});
-  assert.deepEqual(animalDone,{...animalBefore,qty:1,stock:0,work:null,history:{recipeId:animalId,hours:40,quantity:1}});
+  assert.deepEqual(animalDone,{...animalBefore,qty:1,stock:0,work:null,history:{recipeId:animalId,hours:40,quantity:1,receiptId:receiptId(animalDone.history)}});
   console.log("PASS",width,"Animal Friendship prepared spell, declined work, pause when unprepared, save, 40h, native magic item");
   // Two explicitly named spells: use the same prepared spell sources and existing work record.
   const multiId="srd52.helm-of-telepathy",multiMid="srd52.raw-materials.helm-of-telepathy";
@@ -330,7 +331,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await page.evaluate(()=>{S.prepared.add(SPELLS.find(s=>s.identifier==="detect-thoughts").n);if(!saveCurrent(true))throw Error("multi reprepare");go(13)});
   await openMulti();await multi.locator("[data-hpc-log-hours]").fill("79");await multi.locator('[data-hpc-work="hours"]').click();
   await multi.locator('[data-hpc-craft="'+multiId+'"]').click();
-  assert.deepEqual(await page.evaluate(({multiId,multiMid})=>{loadChar(S.id);return {qty:S.gear.magicItems.find(x=>x.id==="helm-of-telepathy|xdmg")?.qty,stock:S.gear.professionMaterials24[multiMid]||0,work:S.gear.professionWork24[multiId]??null,history:S.gear.professionHistory24.at(-1)}},{multiId,multiMid}),{qty:1,stock:0,work:null,history:{recipeId:multiId,hours:80,quantity:1}});
+  const multiDone=await page.evaluate(({multiId,multiMid})=>{loadChar(S.id);return {qty:S.gear.magicItems.find(x=>x.id==="helm-of-telepathy|xdmg")?.qty,stock:S.gear.professionMaterials24[multiMid]||0,work:S.gear.professionWork24[multiId]??null,history:S.gear.professionHistory24.at(-1)}},{multiId,multiMid});assert.deepEqual(multiDone,{qty:1,stock:0,work:null,history:{recipeId:multiId,hours:80,quantity:1,receiptId:receiptId(multiDone.history)}});
   console.log("PASS",width,"two-spell craft blocks partial selection and reload, logs and finishes native item");
   // A multi-spell staff uses the existing separate, full-price paid weapon base receipt.
   const staffId="srd52.staff-of-charming",staffRaw="srd52.raw-materials.staff-of-charming",staffPaid="srd52.paid-base.staff-of-charming";
@@ -365,7 +366,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    await ring.locator("[data-hpc-log-hours]").fill(String(hours));await ring.locator('[data-hpc-work="hours"]').click();
    await ring.locator('[data-hpc-craft="'+ringId+'"]').click();
    const state=await page.evaluate(({ringId,ringMid,ringItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===ringItem)?.qty,stock:S.gear.professionMaterials24[ringMid]||0,work:S.gear.professionWork24[ringId]??null,history:S.gear.professionHistory24.at(-1)};},{ringId,ringMid,ringItem});
-   assert.deepEqual(state,{...ringBefore,qty:1,stock:0,work:null,history:{recipeId:ringId,hours,quantity:1}});
+   assert.deepEqual(state,{...ringBefore,qty:1,stock:0,work:null,history:{recipeId:ringId,hours,quantity:1,receiptId:receiptId(state.history)}});
   }
   console.log("PASS",width,"three native rings incl rare resistance (400h), daily prepared spell gate, exact material and saved magic inventory");
   // Wondrous jewelry: exact tool, material deduction and native saved magic inventory.
@@ -376,7 +377,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await jewel.locator('[data-hpc-material-link="'+jewelMid+'"]').click();await page.locator('[data-hpc-material="'+jewelMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
   await jewel.locator('[data-hpc-work="start"]').click();await jewel.locator("[data-hpc-log-hours]").fill("80");await jewel.locator('[data-hpc-work="hours"]').click();await jewel.locator('[data-hpc-craft="'+jewelId+'"]').click();
   const jewelDone=await page.evaluate(({jewelId,jewelMid,jewelItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===jewelItem)?.qty,stock:S.gear.professionMaterials24[jewelMid]||0,work:S.gear.professionWork24[jewelId]??null,history:S.gear.professionHistory24.at(-1)};},{jewelId,jewelMid,jewelItem});
-  assert.deepEqual(jewelDone,{...jewelBefore,qty:1,stock:0,work:null,history:{recipeId:jewelId,hours:80,quantity:1}});
+  assert.deepEqual(jewelDone,{...jewelBefore,qty:1,stock:0,work:null,history:{recipeId:jewelId,hours:80,quantity:1,receiptId:receiptId(jewelDone.history)}});
   console.log("PASS",width,"native wondrous brooch, Tinker’s Tools, 80h, exact saved inventory");
   const bootId="srd52.boots-of-striding-and-springing",bootMid="srd52.raw-materials.boots-of-striding-and-springing",bootItem="boots-of-striding-and-springing|xdmg";
   const bootBefore=await page.evaluate(()=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"修補工具"};S.skills=new Set(["奧秘"]);S.gear.items="修補工具";S.prepared=new Set();if(!saveCurrent(true))throw Error("boots fixture");go(13);return {money:moneyCp(),hp:S.play.hp};});
@@ -385,7 +386,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await boot.locator('[data-hpc-material-link="'+bootMid+'"]').click();await page.locator('[data-hpc-material="'+bootMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
   await boot.locator('[data-hpc-work="start"]').click();await boot.locator("[data-hpc-log-hours]").fill("80");await boot.locator('[data-hpc-work="hours"]').click();await boot.locator('[data-hpc-craft="'+bootId+'"]').click();
   const bootDone=await page.evaluate(({bootId,bootMid,bootItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===bootItem)?.qty,stock:S.gear.professionMaterials24[bootMid]||0,work:S.gear.professionWork24[bootId]??null,history:S.gear.professionHistory24.at(-1)};},{bootId,bootMid,bootItem});
-  assert.deepEqual(bootDone,{...bootBefore,qty:1,stock:0,work:null,history:{recipeId:bootId,hours:80,quantity:1}});
+  assert.deepEqual(bootDone,{...bootBefore,qty:1,stock:0,work:null,history:{recipeId:bootId,hours:80,quantity:1,receiptId:receiptId(bootDone.history)}});
   console.log("PASS",width,"native wondrous boots, Tinker’s Tools, 80h, exact saved inventory");
   const nextCraftId="srd52.gem-of-seeing",nextCraftMid="srd52.raw-materials.gem-of-seeing",nextCraftItem="gem-of-seeing|xdmg";
   const nextCraftBefore=await page.evaluate(()=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"修補工具"};S.skills=new Set(["奧秘"]);S.gear.items="修補工具";S.prepared=new Set();if(!saveCurrent(true))throw Error("nextCrafts fixture");go(13);return {money:moneyCp(),hp:S.play.hp};});
@@ -394,7 +395,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await nextCraft.locator('[data-hpc-material-link="'+nextCraftMid+'"]').click();await page.locator('[data-hpc-material="'+nextCraftMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
   await nextCraft.locator('[data-hpc-work="start"]').click();await nextCraft.locator("[data-hpc-log-hours]").fill("400");await nextCraft.locator('[data-hpc-work="hours"]').click();await nextCraft.locator('[data-hpc-craft="'+nextCraftId+'"]').click();
   const nextCraftDone=await page.evaluate(({nextCraftId,nextCraftMid,nextCraftItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===nextCraftItem)?.qty,stock:S.gear.professionMaterials24[nextCraftMid]||0,work:S.gear.professionWork24[nextCraftId]??null,history:S.gear.professionHistory24.at(-1)};},{nextCraftId,nextCraftMid,nextCraftItem});
-  assert.deepEqual(nextCraftDone,{...nextCraftBefore,qty:1,stock:0,work:null,history:{recipeId:nextCraftId,hours:400,quantity:1}});
+  assert.deepEqual(nextCraftDone,{...nextCraftBefore,qty:1,stock:0,work:null,history:{recipeId:nextCraftId,hours:400,quantity:1,receiptId:receiptId(nextCraftDone.history)}});
   console.log("PASS",width,"native next craft gem, Tinker’s Tools, 400h, exact saved inventory");
   const oilCraftId="srd52.oil-of-slipperiness",oilCraftMid="srd52.raw-materials.oil-of-slipperiness",oilCraftItem="oil-of-slipperiness|xdmg";
   const oilCraftBefore=await page.evaluate(()=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"草藥工具"};S.skills=new Set(["奧秘"]);S.gear.items="草藥工具";S.prepared=new Set();if(!saveCurrent(true))throw Error("oilCrafts fixture");go(13);return {money:moneyCp(),hp:S.play.hp};});
@@ -403,7 +404,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await oilCraft.locator('[data-hpc-material-link="'+oilCraftMid+'"]').click();await page.locator('[data-hpc-material="'+oilCraftMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
   await oilCraft.locator('[data-hpc-work="start"]').click();await oilCraft.locator("[data-hpc-log-hours]").fill("40");await oilCraft.locator('[data-hpc-work="hours"]').click();await oilCraft.locator('[data-hpc-craft="'+oilCraftId+'"]').click();
   const oilCraftDone=await page.evaluate(({oilCraftId,oilCraftMid,oilCraftItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===oilCraftItem)?.qty,stock:S.gear.professionMaterials24[oilCraftMid]||0,work:S.gear.professionWork24[oilCraftId]??null,history:S.gear.professionHistory24.at(-1)};},{oilCraftId,oilCraftMid,oilCraftItem});
-  assert.deepEqual(oilCraftDone,{...oilCraftBefore,qty:1,stock:0,work:null,history:{recipeId:oilCraftId,hours:40,quantity:1}});
+  assert.deepEqual(oilCraftDone,{...oilCraftBefore,qty:1,stock:0,work:null,history:{recipeId:oilCraftId,hours:40,quantity:1,receiptId:receiptId(oilCraftDone.history)}});
   console.log("PASS",width,"native oil, Herbalism Kit, 40h, exact saved inventory");
   const strengthCraftId="srd52.potion-of-storm-giant-strength",strengthCraftMid="srd52.raw-materials.potion-of-storm-giant-strength",strengthCraftItem="potion-of-storm-giant-strength|xdmg";
   const strengthCraftBefore=await page.evaluate(()=>{S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.bgChoice2024={tool:"鍊金工具"};S.skills=new Set(["奧秘"]);S.gear.items="鍊金工具";S.prepared=new Set();if(!saveCurrent(true))throw Error("strengthCrafts fixture");go(13);return {money:moneyCp(),hp:S.play.hp};});
@@ -412,7 +413,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
   await strengthCraft.locator('[data-hpc-material-link="'+strengthCraftMid+'"]').click();await page.locator('[data-hpc-material="'+strengthCraftMid+'"] [data-hpc-add]').click();await page.locator("[data-hpc-return]").click();
   await strengthCraft.locator('[data-hpc-work="start"]').click();await strengthCraft.locator("[data-hpc-log-hours]").fill("1000");await strengthCraft.locator('[data-hpc-work="hours"]').click();await strengthCraft.locator('[data-hpc-craft="'+strengthCraftId+'"]').click();
   const strengthCraftDone=await page.evaluate(({strengthCraftId,strengthCraftMid,strengthCraftItem})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===strengthCraftItem)?.qty,stock:S.gear.professionMaterials24[strengthCraftMid]||0,work:S.gear.professionWork24[strengthCraftId]??null,history:S.gear.professionHistory24.at(-1)};},{strengthCraftId,strengthCraftMid,strengthCraftItem});
-  assert.deepEqual(strengthCraftDone,{...strengthCraftBefore,qty:1,stock:0,work:null,history:{recipeId:strengthCraftId,hours:1000,quantity:1}});
+  assert.deepEqual(strengthCraftDone,{...strengthCraftBefore,qty:1,stock:0,work:null,history:{recipeId:strengthCraftId,hours:1000,quantity:1,receiptId:receiptId(strengthCraftDone.history)}});
   console.log("PASS",width,"native storm strength potion, Alchemist’s Supplies, 1000h, exact saved inventory");
   assert.deepEqual(errors,[]);
   }
@@ -429,7 +430,7 @@ const server=process.env.QA_URL?null:http.createServer((req,res)=>{try{const fil
    if(spell){cancelNext=true;await card.locator('[data-hpc-work="hours"]').click();assert.equal(await page.evaluate(id=>S.gear.professionWork24[id],recipeId),0);}
    await card.locator('[data-hpc-work="hours"]').click();await card.locator('[data-hpc-craft="'+recipeId+'"]').click();
    const state=await page.evaluate(({recipeId,mid,item})=>{const id=S.id;loadChar(id);return {money:moneyCp(),hp:S.play.hp,qty:S.gear.magicItems.find(x=>x.id===item)?.qty,stock:S.gear.professionMaterials24[mid]||0,work:S.gear.professionWork24[recipeId]??null,history:S.gear.professionHistory24.at(-1)};},{recipeId,mid,item});
-   assert.deepEqual(state,{...before,qty:1,stock:0,work:null,history:{recipeId,hours,quantity:1}});
+   assert.deepEqual(state,{...before,qty:1,stock:0,work:null,history:{recipeId,hours,quantity:1,receiptId:receiptId(state.history)}});
   }
   console.log("PASS",width,"native rod, wand, carpet, sending pair, elemental vessel, gem, bead, belt, figurines, Ioun stone, nourishment bead, feather, manual, amulet and robe; prepared spell, materials, reload");
   assert.deepEqual(errors,[]);

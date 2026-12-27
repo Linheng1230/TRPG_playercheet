@@ -1,4 +1,5 @@
 "use strict";
+const receiptId=require("./qa-profession-receipt-assert.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
@@ -23,7 +24,7 @@ try{for(const width of [390,1440]){
   await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(hours));await card.locator('[data-hpc-work="hours"]').click();
   await card.locator('[data-hpc-craft="'+id+'"]').click();
   const state=await p.evaluate(({id,gearId,mid})=>{loadChar(S.id);const g=S.gear,receipt=g.shopLedger.findLast(x=>x.id===gearId);return {stock:g.purchases[gearId],raw:g.professionMaterials24[mid]||0,receipt,history:g.professionHistory24.at(-1),weight:MagicItemImport5R.normalWeightSummary(S).rows.find(x=>x.key==="buy:"+gearId)?.weightLb,money:moneyCp(),hp:S.play.hp,armor:g.armor,weapons:JSON.stringify(g.weapons),magic:JSON.stringify(g.magicItems)}},{id,gearId,mid});
-  assert.deepEqual(state,{stock:1,raw:0,receipt:{id:gearId,cp:0,shopId:null,source:"craft"},history:{recipeId:id,hours,quantity:1},weight,...before});
+  assert.deepEqual(state,{stock:1,raw:0,receipt:{id:gearId,cp:0,shopId:null,source:"craft"},history:{recipeId:id,hours,quantity:1,receiptId:receiptId(state.history)},weight,...before});
  }
  const refs=await p.evaluate(()=>HouseRulesP0.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly&&/^srd52\.spell-scroll-[0-9]$/.test(x.id)).map(x=>x.id));assert.equal(refs.length,10);assert(refs.every(id=>id.startsWith("srd52.spell-scroll-")));
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"three ordinary crafted items, actual tools, cancellation, native stock/receipt, weights, persistence, no automatic use");
