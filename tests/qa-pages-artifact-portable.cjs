@@ -51,6 +51,7 @@ const currentVaultAsset=fs.readFileSync(path.join(output,"cloud-vault/index.html
 assert(currentVaultAsset,"Current vault JavaScript entry missing");
 const currentVaultCompiled=fs.readFileSync(path.join(output,"cloud-vault/assets",currentVaultAsset),"utf8");
 assert(manifest.sourceInputs["cloud-free/src/invite-qr.ts"],"Invite QR source must be tied to the cloud-vault manifest");
+for(const f of ["cloud-free/src/profession-review-panel.tsx","cloud-free/convex/professionReviews.ts","cloud-free/convex/schema.ts"])assert(manifest.sourceInputs[f],"Craft review source must be tied to exact cloud-vault candidate: "+f);
 assert(currentVaultCompiled.includes("同一組邀請碼可以給整團使用"),"Reusable multi-player campaign invite copy must ship in current vault entry");
 assert(currentVaultCompiled.includes("取得多人邀請碼"),"GM reusable invite primary action must ship");
 assert(currentVaultCompiled.includes("換新碼並停用舊碼"),"GM must be able to rotate a campaign invite safely");
