@@ -1,7 +1,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("assert");
 const index=fs.readFileSync("index.html","utf8"),player=fs.readFileSync("assets/player-reference-5r.js","utf8");
 const required=[
- ["abilityRefQ",index],["gfeatRefQ",index],["itemRefQ",player],["creatureRefQ",player],["shopQ",index],["srefQ",index],["hpcSearch5R",index]
+ ["abilityRefQ",index],["gfeatRefQ",index],["itemRefQ",player],["creatureRefQ",player],["shopQ",index],["srefQ",index],["hpcSearch5R",index],["spellPickQ",index]
 ];
 for(const [id,src] of required)assert(src.includes(id),id+" search input/handler missing");
 const covered=new Set(required.map(x=>x[0]));

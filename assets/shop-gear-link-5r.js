@@ -156,14 +156,18 @@ function lootRows(s,catalog){
   ids.add(x.id);
   const category={工具:"tools",武器:"weapons",護甲:"armors"}[x.cat];
   const name=category&&typeof displayName5R==="function"?displayName5R(category,x.n):x.n;
-  out.push({...x,lootName:name||x.n,...(x.id==="t:草藥工具"?{lootAliases:"草藥師工具 草藥工具組 Herbalism Kit"}:{})});
+  out.push({...x,lootName:name||x.n});
  }
  return out;
 }
 const lootNorm=value=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase("zh-TW");
 function lootMatches(s,catalog,query){
  const q=lootNorm(query);if(!q)return [];
- return lootRows(s,catalog).filter(x=>[x.n,x.lootName,x.en,x.cat,x.sourceLabel,x.lootAliases].some(v=>lootNorm(v).includes(q)));
+ /* Shared token matcher + shared alias table (assets/search-match-5r.js):
+  * multi-word queries and spaceless English behave like every other
+  * surface; the former per-item hard-coded alias now lives in that table. */
+ if(window.SearchMatch5R)return lootRows(s,catalog).filter(x=>SearchMatch5R.matches([x.n,x.lootName,x.en,x.cat,x.sourceLabel],query));
+ return lootRows(s,catalog).filter(x=>[x.n,x.lootName,x.en,x.cat,x.sourceLabel].some(v=>lootNorm(v).includes(q)));
 }
 function acquireLoot(s,id,quantity,catalog,{confirmedProfession=false}={}){
  if(!lootEnabled(s)||!Number.isSafeInteger(quantity)||quantity<1||quantity>500)return {ok:false,message:"請確認角色與數量（1–500）"};

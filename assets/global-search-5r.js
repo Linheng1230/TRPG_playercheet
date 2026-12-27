@@ -19,7 +19,7 @@ function reveal(target,tries=24){
 function ref(step,tab,prepare,target){refTab=tab;prepare?.();go(step);/* Combat cards are rendered synchronously by go(); do not defer their open state to animation frames. */if((tab==="conditions"||tab==="actions")&&show(target?.()))return;later(()=>reveal(target))}
 function add(type,name,aliases,open,meta="",id=""){
  if(!name)return;
- const names=[...new Set([name,...(aliases||[])].filter(Boolean).map(String))];
+ const names=[...new Set([name,...(aliases||[]),...(window.SearchMatch5R?.aliasesFor(name)||[])].filter(Boolean).map(String))];
  all.push({type,name:String(name),aliases:names,keys:[...new Set(names.map(N).filter(Boolean))],open,meta,id});
 }
 function aliasIndex(){
@@ -161,17 +161,42 @@ function build(){
   }))},"生活技能",p.id);
  }
 }
+const derived=x=>(x.type==="recipe"||x.type==="material")?1:0;
+let lastTotal=0;
 function rows(q){
  if(indexedMode!==mode())build();
  const needle=N(q);if(!needle)return [];
  const matched=[];
  for(let i=0;i<all.length;i++){
   const x=all[i];let score=9;
-  for(const v of x.keys){if(v===needle){score=0;break}if(v.startsWith(needle))score=Math.min(score,1);else if(v.includes(needle))score=Math.min(score,2)}
+  if(window.SearchMatch5R){const s=SearchMatch5R.score(x.keys,q);score=s<0?9:s}
+  else for(const v of x.keys){if(v===needle){score=0;break}if(v.startsWith(needle))score=Math.min(score,1);else if(v.includes(needle))score=Math.min(score,2)}
   if(score<9)matched.push({...x,s:score,i});
  }
- return matched.sort((a,b)=>a.s-b.s||Number(a.type==="ability")-Number(b.type==="ability")||a.name.localeCompare(b.name,"zh-Hant")||a.i-b.i).slice(0,18);
+ matched.sort((a,b)=>a.s-b.s||derived(a)-derived(b)||Number(a.type==="ability")-Number(b.type==="ability")||a.name.localeCompare(b.name,"zh-Hant")||a.i-b.i);
+ lastTotal=matched.length;
+ return matched.slice(0,36);
 }
-function render(){const input=$("globalSearch5RInput"),box=$("globalSearch5RResults"),r=rows(input.value);active=r.length&&active>=0?Math.min(active,r.length-1):-1;box.hidden=!input.value.trim();input.setAttribute("aria-expanded",String(!box.hidden));input.setAttribute("aria-activedescendant",active<0?"":"gs5r-option-"+active);box._rows=r;box.innerHTML=r.length?r.map((x,i)=>'<button id="gs5r-option-'+i+'" type="button" class="gs5r-result" role="option" aria-selected="'+(i===active)+'" data-gs-index="'+i+'"><span class="gs5r-name">'+E(x.name)+'</span><span class="gs5r-type">'+E(labels[x.type]||x.type)+'</span><span class="gs5r-meta">'+E(x.meta||x.aliases.find(a=>a!==x.name)||"")+'</span></button>').join(""):'<div class="gs5r-empty" role="status">'+(wow()?'找不到 WoW 目錄名稱。':'找不到目前規則版本可用的項目。')+'</div>'}
+function suggest(q){
+ const SM=window.SearchMatch5R;if(!SM)return [];
+ const ts=SM.terms(q),needle=SM.norm(q);if(!needle)return [];
+ const cand=[];
+ for(let i=0;i<all.length;i++){
+  const x=all[i];let rank=9;
+  for(const k of x.keys){
+   if(k.length>=2&&needle.includes(k))rank=Math.min(rank,0);
+   else if(ts.some(t=>t.length>=2&&k.includes(t)))rank=Math.min(rank,1);
+   else if(needle.length>=2&&k.startsWith(needle.slice(0,2)))rank=Math.min(rank,2);
+  }
+  if(rank<9)cand.push({x,rank,i});
+ }
+ return cand.sort((a,b)=>a.rank-b.rank||derived(a.x)-derived(b.x)||a.x.name.localeCompare(b.x.name,"zh-Hant")||a.i-b.i).slice(0,5).map(c=>c.x);
+}
+function render(){const input=$("globalSearch5RInput"),box=$("globalSearch5RResults"),r=rows(input.value);active=r.length&&active>=0?Math.min(active,r.length-1):-1;box.hidden=!input.value.trim();input.setAttribute("aria-expanded",String(!box.hidden));input.setAttribute("aria-activedescendant",active<0?"":"gs5r-option-"+active);box._rows=r;box._suggests=[];
+ if(r.length)box.innerHTML=(lastTotal>r.length?'<div class="gs5r-count" role="status">共 '+lastTotal+' 項結果，顯示前 '+r.length+' 項</div>':"")+r.map((x,i)=>'<button id="gs5r-option-'+i+'" type="button" class="gs5r-result" role="option" aria-selected="'+(i===active)+'" data-gs-index="'+i+'"><span class="gs5r-name">'+E(x.name)+'</span><span class="gs5r-type">'+E(labels[x.type]||x.type)+'</span><span class="gs5r-meta">'+E(x.meta||x.aliases.find(a=>a!==x.name)||"")+'</span></button>').join("");
+ else if(input.value.trim()){const sug=suggest(input.value);box._suggests=sug;box.innerHTML='<div class="gs5r-empty" role="status">'+(wow()?'找不到 WoW 目錄名稱。':'找不到符合的項目。')+'</div>'+(sug.length?'<div class="gs5r-suggest-label">你是不是要找：</div>'+sug.map((x,i)=>'<button type="button" class="gs5r-result" data-gs-suggest="'+i+'"><span class="gs5r-name">'+E(x.name)+'</span><span class="gs5r-type">'+E(labels[x.type]||x.type)+'</span><span class="gs5r-meta">'+E(x.meta||x.aliases.find(a=>a!==x.name)||"")+'</span></button>').join(""):"")}
+ else box.innerHTML='<div class="gs5r-empty" role="status">'+(wow()?'找不到 WoW 目錄名稱。':'找不到目前規則版本可用的項目。')+'</div>'}
 function choose(i){const box=$("globalSearch5RResults"),x=box._rows?.[i],input=$("globalSearch5RInput");if(!x)return;if(indexedMode!==mode()){build();active=-1;render();return}box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");x.open()}
-function install(){const mount=$("globalSearch5RMount");if(!mount)return;mount.innerHTML='<div class="gs5r"><label class="gs5r-sr" for="globalSearch5RInput">全域規則搜尋</label><input id="globalSearch5RInput" class="gs5r-input" type="search" role="combobox" autocomplete="off" spellcheck="false" aria-controls="globalSearch5RResults" aria-expanded="false" aria-autocomplete="list" placeholder="搜尋規則、法術、裝備…"><span class="gs5r-key" aria-hidden="true">Ctrl K</span><div id="globalSearch5RResults" class="gs5r-results" role="listbox" hidden></div></div>';const input=$("globalSearch5RInput"),box=$("globalSearch5RResults");input.addEventListener("compositionstart",()=>ime=true);input.addEventListener("compositionend",()=>{ime=false;active=-1;render()});input.addEventListener("input",()=>{if(!ime){active=-1;render()}});input.addEventListener("focus",render);input.addEventListener("keydown",e=>{if(ime||e.isComposing)return;const r=box._rows||[];if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(r.length){active=active<0?(e.key==="ArrowDown"?0:r.length-1):(active+(e.key==="ArrowDown"?1:r.length-1))%r.length;render()}}else if(e.key==="Enter"&&r.length){e.preventDefault();choose(active<0?0:active)}else if(e.key==="Escape"){box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.blur()}});box.addEventListener("click",e=>{const b=e.target.closest("[data-gs-index]");if(b)choose(+b.dataset.gsIndex)});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();input.focus();input.select()}});document.addEventListener("click",e=>{if(!mount.contains(e.target)){box.hidden=true;input.setAttribute("aria-expanded","false")}});build();window.GlobalSearch5R=Object.freeze({rebuild:()=>{build();active=-1;render()},refreshMode:()=>{if(indexedMode!==mode()){build();active=-1;render()}},count:()=>{if(indexedMode!==mode())build();return all.length},results:q=>rows(q).map(x=>({name:x.name,type:x.type,id:x.id}))})}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",install,{once:true}):install()})();
+function chooseSuggest(i){const box=$("globalSearch5RResults"),x=box._suggests?.[i],input=$("globalSearch5RInput");if(!x)return;if(indexedMode!==mode()){build();active=-1;render();return}box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");x.open()}
+function install(){const mount=$("globalSearch5RMount");if(!mount)return;mount.innerHTML='<div class="gs5r"><label class="gs5r-sr" for="globalSearch5RInput">全域規則搜尋</label><input id="globalSearch5RInput" class="gs5r-input" type="search" role="combobox" autocomplete="off" spellcheck="false" aria-controls="globalSearch5RResults" aria-expanded="false" aria-autocomplete="list" placeholder="搜尋規則、法術、裝備…"><span class="gs5r-key" aria-hidden="true">Ctrl K</span><div id="globalSearch5RResults" class="gs5r-results" role="listbox" hidden></div></div>';const input=$("globalSearch5RInput"),box=$("globalSearch5RResults");input.addEventListener("compositionstart",()=>ime=true);input.addEventListener("compositionend",()=>{ime=false;active=-1;render()});input.addEventListener("input",()=>{if(!ime){active=-1;render()}});input.addEventListener("focus",render);input.addEventListener("keydown",e=>{if(ime||e.isComposing)return;const r=box._rows||[];if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(r.length){active=active<0?(e.key==="ArrowDown"?0:r.length-1):(active+(e.key==="ArrowDown"?1:r.length-1))%r.length;render()}}else if(e.key==="Enter"&&r.length){e.preventDefault();choose(active<0?0:active)}else if(e.key==="Escape"){box.hidden=true;input.value="";input.setAttribute("aria-expanded","false");input.blur()}});box.addEventListener("click",e=>{const b=e.target.closest("[data-gs-index]");if(b)choose(+b.dataset.gsIndex);const s=e.target.closest("[data-gs-suggest]");if(s)chooseSuggest(+s.dataset.gsSuggest)});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();input.focus();input.select()}});document.addEventListener("click",e=>{if(!mount.contains(e.target)){box.hidden=true;input.setAttribute("aria-expanded","false")}});build();window.GlobalSearch5R=Object.freeze({rebuild:()=>{build();active=-1;render()},refreshMode:()=>{if(indexedMode!==mode()){build();active=-1;render()}},count:()=>{if(indexedMode!==mode())build();return all.length},total:q=>{rows(q);return lastTotal},results:q=>rows(q).map(x=>({name:x.name,type:x.type,id:x.id}))});
+ const gsq=new URLSearchParams(location.search).get("gsq");if(gsq){input.value=gsq;active=-1;render()}}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",install,{once:true}):install()})();

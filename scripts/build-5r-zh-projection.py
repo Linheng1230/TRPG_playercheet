@@ -361,6 +361,107 @@ limit_attunement_class_records(item_zh, {
     '由德魯伊': 1,
     '由德魯伊或遊俠': 1,
 })
+# Magic-item cosmetic text-fidelity repairs, 2026-12-27 (second audit pass).
+# The cn source renders every "property" as 詞條. Per-context corrections:
+# artifact random properties and item properties -> 特性; use-lockout
+# references to a usable property -> 能力 (following the pact-keeper rod
+# precedent); weapon properties (thrown/finesse) -> 屬性, following the
+# in-file dwarven-thrower precedent. Also restores the Rival Coin example
+# names flattened to "8" (Iggwilv = 伊格薇爾伏, the site's own Demonomicon
+# rendering; Mordenkainen = 莫登凱南; Tiamat = 提亞瑪特; Venger has no
+# established Traditional Chinese rendering and stays in English, pending
+# review), moves the Candle of Invocation Gate paragraph out of the heading
+# field, and fixes the scattered typos/word order listed in the audit.
+# Attunement "需..." phrasings and race conditions are intentionally not
+# touched here (pending a separate ruling).
+clarify_area_origin_records(item_zh, {
+    'axe-of-the-dwarvish-lords|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 2), ('具有投擲（20/60呎）詞條', '具有投擲（20/60呎）屬性', 2), ('該詞條一經使用', '此能力一經使用', 4)],
+    'book-of-exalted-deeds|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4)],
+    'book-of-vile-darkness|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 4)],
+    'demonomicon-of-iggwilv|xdmg': [('隨機詞條', '隨機特性', 2), ('增益詞條', '增益特性', 2), ('減益詞條', '減益特性', 4), ('具有以下隨機屬性', '具有以下隨機特性', 2)],
+    'eye-of-vecna|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 2), ('法眼詞條', '法眼特性', 2)],
+    'hand-of-vecna|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 2), ('魔掌詞條', '魔掌特性', 2)],
+    'orb-of-dragonkind|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 2), ('減益詞條', '減益特性', 4), ('該詞條一經使用', '此能力一經使用', 2)],
+    'sword-of-kas|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 4), ('祈願詞條', '祈願特性', 2)],
+    'wand-of-orcus|xdmg': [('隨機詞條', '隨機特性', 4), ('增益詞條', '增益特性', 4), ('減益詞條', '減益特性', 6), ('該詞條一經使用', '此能力一經使用', 2)],
+    'wave|xdmg': [('該詞條一經使用', '此能力一經使用', 2), ('法術法術無效結界', '法術無效結界', 2)],
+    'whelm|xdmg': [('具有投擲（射程60/180呎）詞條', '具有投擲（射程60/180呎）屬性', 2), ('該詞條一經使用', '此能力一經使用', 2)],
+    'clockwork-amulet|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'dark-shard-amulet|xdmg': [('再次使用該詞條', '再次使用該能力', 2)],
+    'hat-of-wizardry|xdmg': [('此詞條一經使用', '此能力一經使用', 2)],
+    'ruby-of-the-war-mage|xdmg': [('要使該詞條生效', '要使該特性生效', 2)],
+    'armor-of-invulnerability|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'rod-of-lordly-might|xdmg': [('三個額外詞條', '三個額外特性', 2), ('詞條的描述見下文', '特性的描述見下文', 2), ('該詞條一經使用', '此能力一經使用', 6)],
+    'tome-of-the-stilled-tongue|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'boots-of-speed|xdmg': [('該靴子的詞條', '該靴子的特性', 2)],
+    'cloak-of-displacement|xdmg': [('該詞條將被壓制', '該特性將被壓制', 2)],
+    'cloak-of-the-bat|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'rod-of-rulership|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'staff-of-charming|xdmg': [('以下詞條', '以下特性', 2), ('這項詞條一經使用', '這項能力一經使用', 2)],
+    'staff-of-the-woodlands|xdmg': [('失去其所有詞條', '失去其所有特性', 2)],
+    'sun-blade|xdmg': [('具有靈巧詞條的魔法長劍', '具有靈巧屬性的魔法長劍', 2)],
+    'javelin-of-lightning|xdmg': [('該詞條都無法再使用', '該能力都無法再使用', 2)],
+    'saddle-of-the-cavalier|xdmg': [('此詞條在你處於失能狀態期間失效', '此特性在你處於失能狀態期間失效', 2)],
+    'staff-of-the-python|xdmg': [('再次使用法杖的詞條', '再次使用法杖的能力', 2)],
+    'cauldron-of-rebirth|xdmg': [('此項詞條', '此項能力', 2)],
+    'cloak-of-arachnida|xdmg': [('該詞條一經使用', '此能力一經使用', 2)],
+    'hat-of-many-spells|xdmg': [('具有以下詞條', '具有以下特性', 2), ('再次使用此詞條', '再次使用此能力', 2)],
+    'quarterstaff-of-the-acrobat|xdmg': [('以下額外詞條', '以下額外特性', 2), ('該詞條在你完成一次短或長休前無法再次使用', '該能力在你完成一次短或長休前無法再次使用', 2), ('具有投擲（30/120）詞條', '具有投擲（30/120）屬性', 2)],
+    'ring-of-shooting-stars|xdmg': [('使用以下詞條', '使用以下特性', 2)],
+    'rod-of-alertness|xdmg': [('具有以下詞條', '具有以下特性', 2), ('該詞條一經使用', '此能力一經使用', 2)],
+    'rod-of-security|xdmg': [('該詞條被使用後', '此能力被使用後', 2), ('如同花費了1個生命值骰一般地恢復生命值', '如同花費了1個生命骰一般地恢復生命值', 2)],
+    'shield-of-the-cavalier|xdmg': [('以下額外詞條', '以下額外特性', 2), ('此詞條一經使用', '此能力一經使用', 2)],
+    'staff-of-power|xdmg': [('其他所有詞條', '其他所有特性', 2)],
+    'staff-of-thunder-and-lightning|xdmg': [('以下額外詞條', '以下額外特性', 2), ('其中的某項詞條一經使用', '其中的某項能力一經使用', 2), ('電閃和雷鳴詞條', '電閃和雷鳴特性', 2), ('雷霆詞條的使用次數', '雷霆特性的使用次數', 2)],
+    'thunderous-greatclub|xdmg': [('以下附加詞條', '以下附加特性', 2), ('這項詞條一經使用', '這項能力一經使用', 2)],
+    'heward-s-handy-haversack|xdmg': [('一個附贈動作動作（由你選擇）', '一個附贈動作（由你選擇）', 2), ('揹包的每個袋子都容納有足夠其中需呼吸生物呼吸10除以該袋內呼吸生物的數量分鐘數的空氣', '揹包的每個袋子都含有足夠的空氣，供呼吸10分鐘，再除以袋內呼吸生物的數量', 2), ('星光位面', '星界位面', 4)],
+    'portable-hole|xdmg': [('星光位面', '星界位面', 4)],
+    'mirror-of-life-trapping|xdmg': [('星光位面', '星界位面', 4)],
+    'sovereign-glue|xdmg': [('被粘在一起的東西就只能用萬溶劑、以太化之油或法術祈願術才能分開', '被粘在一起的東西就只能用萬溶劑、以太化之油，或施展祈願術，才能分開', 2)],
+    'bag-of-beans|xdmg': [('任意麵數的骰子', '任意面數的骰子', 4), ('從地下爬出來併發起攻擊', '從地下爬出來並發起攻擊', 2)],
+    'spell-scroll-level-7|xdmg': [('法術卷軸上的巫師法術可以被抄寫到法術書中', '法術卷軸上的法師法術可以被抄寫到法術書中', 2)],
+    'rival-coin|xdmg': [('例如，一枚勁敵硬幣的一面可能是8，而另一面是8；或者一面是8，另一面是8。', '例如，一枚勁敵硬幣的一面可能是伊格薇爾伏，而另一面是莫登凱南；或者一面是Venger，另一面是提亞瑪特。', 2)],
+    'candle-of-invocation|xdmg': [('"h":"另外，當你首次點亮祈神蠟燭時，你可以用它施展一次法術異界之門。這樣做會立刻摧毀這根蠟燭，而此法術所創造的傳送門會連線至某一特定的外層位面，由地城主選擇或擲以下表格決定","t":"1d100｜外層位面', '"h":"","t":"另外，當你首次點亮祈神蠟燭時，你可以用它施展一次法術異界之門。這樣做會立刻摧毀這根蠟燭，而此法術所創造的傳送門會連線至某一特定的外層位面，由地城主選擇或擲以下表格決定。 1d100｜外層位面', 1), ('另外，當你首次點亮祈神蠟燭時，你可以用它施展一次法術異界之門。這樣做會立刻摧毀這根蠟燭，而此法術所創造的傳送門會連線至某一特定的外層位面，由地城主選擇或擲以下表格決定：1d100｜外層位面', '另外，當你首次點亮祈神蠟燭時，你可以用它施展一次法術異界之門。這樣做會立刻摧毀這根蠟燭，而此法術所創造的傳送門會連線至某一特定的外層位面，由地城主選擇或擲以下表格決定。 1d100｜外層位面', 1)],
+    'ring-of-elemental-command-air|xdmg': [('以下兩種詞條', '以下兩種特性', 2), ('額外詞條', '額外特性', 2)],
+    'ring-of-elemental-command-earth|xdmg': [('以下兩種詞條', '以下兩種特性', 2), ('額外詞條', '額外特性', 2)],
+    'ring-of-elemental-command-fire|xdmg': [('以下兩種詞條', '以下兩種特性', 2), ('額外詞條', '額外特性', 2)],
+    'ring-of-elemental-command-water|xdmg': [('以下兩種詞條', '以下兩種特性', 2), ('額外詞條', '額外特性', 2)],
+    'figurine-of-wondrous-power-bronze-griffon|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-ebony-fly|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-golden-lions|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-ivory-goats|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-marble-elephant|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-onyx-dog|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-serpentine-owl|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-silver-raven|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+    'figurine-of-wondrous-power-obsidian-steed|xdmg': [('異能塑像的詞條', '異能塑像的特性', 2)],
+})
+# Magic-item name-restoration repairs, 2026-12-27 (third audit pass).
+# Same cn tag-flattening defect as the Rival Coin: seven more items had a
+# proper name reduced to "8". Pairings cross-checked against the 2024 DMG
+# text on Roll20 / D&D Beyond / dnd2024.wikidot (the repo English file is
+# flattened the same way and cannot serve as evidence):
+# Vecna (Book of Vile Darkness, Eye/Hand of Vecna, Sword of Kas, Tome of
+# the Stilled Tongue) = 維克那, the dominant in-file rendering (52x, incl.
+# the items' own nameZh and later sentences of the same items); Iggwilv =
+# 伊格薇爾伏 (site Demonomicon precedent); Tiamat = 提亞瑪特 (5Rtool
+# precedent); Baba Yaga = 芭芭·雅嘎 (this item's own nameZh; 5Rtool's
+# dominant form). The Eye/Hand lore paragraphs also carry a truncated
+# 維克 for the same person and a 維克納 variant inside the three Vecna
+# items; both are unified to 維克那 here. Wave's 法術無效結界 was audited
+# and is NOT a defect: Wave grants Globe of Invulnerability, whose site
+# spell name is 法術無效結界 (反魔法場 is Antimagic Field) -- do not
+# "fix" it.
+clarify_area_origin_records(item_zh, {
+    'book-of-vile-darkness|xdmg': [('巫妖之神8撰寫了', '巫妖之神維克那撰寫了', 2)],
+    'demonomicon-of-iggwilv|xdmg': [('由8撰寫', '由伊格薇爾伏撰寫', 2)],
+    'eye-of-vecna|xdmg': [('8是一名強大的法師', '維克那是一名強大的法師', 2), ('擁有強大力量的維克依然畏懼死亡', '擁有強大力量的維克那依然畏懼死亡', 2), ('維克納', '維克那', 8)],
+    'hand-of-vecna|xdmg': [('8是一名強大的法師', '維克那是一名強大的法師', 2), ('擁有強大力量的維克依然畏懼死亡', '擁有強大力量的維克那依然畏懼死亡', 2), ('維克納', '維克那', 4)],
+    'sword-of-kas|xdmg': [('侍奉8的強大戰士', '侍奉維克那的強大戰士', 2), ('維克納', '維克那', 4)],
+    'orb-of-dragonkind|xdmg': [('傳播8信仰', '傳播提亞瑪特信仰', 2), ('龍族神祇（如8）', '龍族神祇（如提亞瑪特）', 2)],
+    'tome-of-the-stilled-tongue|xdmg': [('背叛了巫妖8的僕人', '背叛了巫妖維克那的僕人', 2)],
+    'baba-yaga-s-dancing-broom|xdmg': [('至高妖精8精心製作了', '至高妖精芭芭·雅嘎精心製作了', 2)],
+})
 clarify_area_origin_records(creature_zh, {
     'gnoll-demoniac|xmm': [('鬣狗人以60呎內其可見的一點為源點，30呎立方區域內咒喚魔法黑暗', '鬣狗人在60呎內指定一個可見點，從該點向選定方向延伸的邊長30呎立方體內召喚魔法黑暗（指定點位於立方體的一個面）', 2)],
     'storm-giant|xmm': [('以500呎內風暴巨人可見一點為源點，半徑10呎、高40呎的柱狀區域內', '在500呎內指定風暴巨人可見的一點，作為圓柱頂面或底面的圓心；半徑10呎、高40呎的圓柱區域內', 2)],
