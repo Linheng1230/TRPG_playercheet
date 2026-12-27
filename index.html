@@ -4132,6 +4132,21 @@ function necroBuffCommit2024(book,targets,maxHP,undo,save){
  if(!undo.record(S,msg,before,maxHP)||!save())throw Error('save');return msg;
  }catch(_){S.play=previous;return false;}
 }
+function necroHarvestState2024(maxHP,undo){
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","死靈系",10)||classLevel("法師")<10||!S.play?.turn||!Number.isSafeInteger(maxHP)||maxHP<1)return null;
+ const hp=S.play.hp,level=classLevel("法師"),r=undo?.available(S,maxHP);
+ const damage=!!r&&(/^(?:受傷(?: [15] 點)?|死靈系：黯蝕抗性，結算 [0-9]+ 傷害)$/.test(r.label));
+ const crossing=damage&&r.before?.hp>maxHP/2&&r.after?.hp>0&&r.after.hp<=maxHP/2&&r.after.hp===hp;
+ const able=hp>0&&Number(S.play.exhaustion2024||0)<6&&!['incapacitated','paralyzed','petrified','stunned','unconscious'].some(x=>S.play.conditions2024?.[x]);
+ return {level,heal:Math.min(level,Math.max(0,maxHP-hp)),ready:!!crossing&&able&&!S.play.turn.reaction};
+}
+function necroHarvestCommit2024(confirmed,maxHP,undo,save){
+ const a=necroHarvestState2024(maxHP,undo);if(!a?.ready||confirmed!==true||!undo||typeof save!=="function")return false;
+ const previous=JSON.parse(JSON.stringify(S.play));try{const before=undo.snapshot(S);S.play.hp=Math.min(maxHP,S.play.hp+a.heal);S.play.turn.reaction=true;
+ const msg="收割亡靈：回復 "+a.heal+" 點生命值，消耗反應；DM 結算選定不死生物降至 0 HP";
+ if(!undo.record(S,msg,before,maxHP)||!save())throw Error('save');return msg;
+ }catch(_){S.play=previous;return false;}
+}
 function enchanterReflectionState2024(){
  if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","惑控系",10)||classLevel("法師")<10||!S.play?.res||!S.play?.turn)return null;
  const k=frKey("法師","惑控系","au-enchanter-reflect"),r=classResources().find(x=>x.k===k),used=S.play.res[k]??0;
@@ -12070,6 +12085,8 @@ function renderPlayStatusTab(){
  }).join("");
  const necroHd=expansionNecroHdState2024(maxHP,window.PlayStatusUndo5R);
  const necroHdHTML=necroHd?`<div class="ps-counter-help" data-ps-necro-hd><b>死靈專家 · 生命操控</b><p>${necroHd.supported?"先以原生法術位按鈕記錄本次施法，再確認死靈學派法術；使用同一扣位紀錄。":"角色有不同種類生命骰，需手動結算。"}</p>${necroHd.supported?`<div>剩餘 ${necroHd.remaining}d${necroHd.die}；本次法術位 ${necroHd.slot?safe(necroHd.slot.label):"尚無有效紀錄"}</div><label>本次死靈法術<select data-ps-necro-hd-spell><option value="">選擇</option>${necroHd.spells.map(sp=>`<option value="${safe(sp.identifier)}">${safe(sp.n)}</option>`).join("")}</select></label><label>消耗枚數<select data-ps-necro-hd-count>${Array.from({length:Math.min(2,necroHd.remaining)},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label><input type="checkbox" data-ps-necro-hd-confirm> 已確認本次消耗法術位施展所選死靈法術</label><button type="button" data-ps-action="au-necro-hd" ${!necroHd.slot||!necroHd.spells.length||necroHd.remaining<1||pl.hp<1||pl.hp>=maxHP?"disabled":""}>擲生命骰並恢復生命值</button>`:""}</div>`:"";
+ const necroHarvest=necroHarvestState2024(maxHP,window.PlayStatusUndo5R);
+ const necroHarvestHTML=necroHarvest?`<div class="ps-counter-help" data-au-necro-harvest><b>收割亡靈（反應）</b><p>最近一次原生受傷必須讓你從未浴血變為浴血且仍高於 0 HP。回復法師等級 ${necroHarvest.level} 點生命值（不超過上限）。</p><label><input type="checkbox">DM 確認選定一名你可見且受你控制的不死生物，可作為本次反應的代價；記錄成功後由 DM 將其降至 0 HP。</label><button type="button" data-ps-action="au-necro-harvest" ${necroHarvest.ready?"":"disabled"}>確認收割亡靈</button><small>AU 現有候選規則；只結算自己的生命值與反應，不自動修改不死生物收藏或外部 HP；若撤銷請同步與 DM 核對外部目標。</small></div>`:"";
  const resHTML=resources.map(x=>`<div class="ps-resource-entry" data-ps-resource="${safe(x.k)}">${counter("res",x.k,x.label,x.fixedMax?x.max:(pl.resMax[x.k]??x.max),pl.res[x.k]||0,x)}${rechargeHTML(x)}</div>`).join("")
   +pl.custom.map((x,i)=>counter("custom",String(i),x.n+"（"+({short:"短休恢復",long:"長休恢復",manual:"手動恢復"}[x.rest||"manual"]||"手動恢復")+"）",x.max,x.used)).join("");
  const speciesHTML=speciesSpells.length?'<div class="ps-line"><b>物種／種族免費施法</b></div>'+
@@ -12161,7 +12178,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   ${wowOriginInfo5R()?.id==="pandaren"&&S.spConfirmed?"<div id=\"wowPandarenOriginalRun\" class=\"ps-line\"><b>震掌 · 條件檢查</b><div><label><input type=\"checkbox\" data-wow-panda-check=\"0\">自身回合</label> <label><input type=\"checkbox\" data-wow-panda-check=\"1\">近戰攻擊命中</label> <label><input type=\"checkbox\" data-wow-panda-check=\"2\">目標是生物</label> <label><input type=\"checkbox\" data-wow-panda-check=\"3\">移動涉及同一目標</label> <label><input type=\"checkbox\" data-wow-panda-check=\"4\">仍在該回合內</label> <button type=\"button\" data-ps-action=\"wow-pandaren-quake\">檢查</button><span id=\"wowPandarenQuakeResult\" role=\"status\"></span></div></div>":""}
   <section id="psDeath" class="ps-section ps-jump-target"><h3>死亡豁免與英雄激勵</h3>${phantomSoulHeld2024()?.held>0?'<p>持有靈魂信物：體質與死亡豁免有優勢（劣勢抵銷）。</p>':""}${pl.hp===0&&phantomSoulHeld2024()!=null?'<div class="ps-line">'+creatorDiceD20(affectedD20(saveAura()+(window.MagicItemImport5R?.protectionModifiers(S)?.saves||0)),"死亡豁免","擲死亡豁免")+'<small>依骰面與加值手動記錄成功或失敗；自然1記兩次失敗、自然20恢復1 HP。</small></div>':""}${ds("s","成功")}${ds("f","失敗")}<div id="psInspiration" class="ps-line ps-jump-target"><b>英雄激勵</b><button type="button" data-ps-action="inspiration" class="${pl.insp?"ps-on":""}" aria-pressed="${!!pl.insp}">${pl.insp?"已持有 ✓":"未持有"}</button></div></section>
   <section id="psSlots" class="ps-section ps-jump-target"><h3>法術位</h3>${slotHTML}</section>
-  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${frSubclassPlayHTML()}${hdFeatHTML}${necroHdHTML}${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${heroicHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
+  <section id="psResources" class="ps-section ps-jump-target"><h3>特性／專長資源</h3>${frSubclassPlayHTML()}${hdFeatHTML}${necroHdHTML}${necroHarvestHTML}${resHTML||(!speciesHTML&&!speciesPowerHTML?"<p>目前沒有需要追蹤的內建特性資源。</p>":"")}${speciesPowerHTML}${heroicHTML}${speciesHTML}${speciesFeatureHTML}${featureHTML}${selectedFeatHTML}${window.MagicItemImport5R?.playChargeHTML(S)||""}<div class="ps-line"><button type="button" data-ps-action="addcustom">＋自訂計數器</button></div></section>
   ${creatureHTML}
   ${wowOriginBasicHTML5R()}
   ${wowOriginAdvancedHTML5R()}
@@ -12278,7 +12295,7 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
   const action=b.dataset.psAction,d=Number(b.dataset.psDelta||0);
   const undo=window.PlayStatusUndo5R;
   if(action==="undo"){
-   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
+   const availableUndo=undo?.available(S,maxHP),inventoryUndo=availableUndo?.before?.inventory,shadowUndo=availableUndo?.before?.shadowBeast2024||availableUndo?.after?.shadowBeast2024||availableUndo?.before?.undeadDread2024||availableUndo?.after?.undeadDread2024||availableUndo?.before?.shadowStrengthAttempted2024||availableUndo?.after?.shadowStrengthAttempted2024||availableUndo?.label?.startsWith("墓穴之力：")||availableUndo?.label?.startsWith("不潔復甦：")||availableUndo?.label?.startsWith("收割亡靈：")||availableUndo?.label?.startsWith("不死強化：")||availableUndo?.label?.startsWith("靈體詢問：")||availableUndo?.label?.startsWith("幽魂漫步：")||availableUndo?.before?.phantomGhostWalk2024||availableUndo?.after?.phantomGhostWalk2024||availableUndo?.label?.startsWith("魔力改造：")||availableUndo?.label?.startsWith("死亡守護：")||availableUndo?.label?.startsWith("荒野之怒：")||availableUndo?.label?.startsWith("持續怒火：")||availableUndo?.before?.hollowWrath2024||availableUndo?.after?.hollowWrath2024||availableUndo?.before?.hollowWrathDrop2024||availableUndo?.after?.hollowWrathDrop2024||availableUndo?.label?.startsWith("飢渴之力：")||availableUndo?.label?.startsWith("不祥打擊：")||availableUndo?.label?.startsWith("潛獵報復：")||hollowExhaustionImmune2024(S.play)&&availableUndo?.label==="專注／狀態效果變更"||availableUndo?.before?.vestigeCompanion2024||availableUndo?.after?.vestigeCompanion2024;
    const familiarUndo=Object.hasOwn(availableUndo?.before||{},"familiar")&&(JSON.stringify(availableUndo.before.familiar)!==JSON.stringify(availableUndo.after?.familiar)||JSON.stringify(availableUndo.before.familiarHp)!==JSON.stringify(availableUndo.after?.familiarHp));
    const previous=inventoryUndo||shadowUndo||familiarUndo?{gear:S.gear,play:JSON.parse(JSON.stringify(S.play)),slotsUsed:S.slotsUsed,familiar:S.familiar}:null;
    const r=undo?.undo(S,maxHP);
@@ -12580,6 +12597,9 @@ ${S.ruleset==="2024"&&!housePlay&&!houseP0DlcBlocked(S)?`<div class="ps-mobile-q
    const resource=b.closest(".ps-resource-entry"),kind=action==="au-archer-arrow-use"?"use":"reset";
    const msg=archerAmmunitionCommit2024(kind,resource?.querySelector("[data-au-archer-choice]")?.value,resource?.querySelector("[data-au-archer-confirm]")?.checked===true,maxHP,undo,()=>saveCurrent(true));
    renderPlayStatusTab();toast(msg||"條件不符或未保存，原有資源不變");return;
+  }
+  if(action==="au-necro-harvest"){
+   const panel=b.closest('[data-au-necro-harvest]'),msg=necroHarvestCommit2024(panel?.querySelector('input')?.checked===true,maxHP,undo,()=>saveCurrent(true));renderPlayStatusTab();toast(msg||"沒有符合條件的受傷紀錄、反應不可用、目標未確認或未儲存");return;
   }
   if(action==="au-necro-buff"){
    const panel=b.closest('[data-au-necro-buff]'),msg=necroBuffCommit2024(panel?.querySelector('[data-necro-buff-book]')?.checked===true,panel?.querySelector('[data-necro-buff-targets]')?.checked===true,maxHP,undo,()=>saveCurrent(true));

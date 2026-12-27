@@ -254,7 +254,8 @@ const GROUPS = {
     "qa-au-conjurer-teleport-native.cjs", // AU 善意傳送：附贈動作、原次數、合法目的地及存讀
     "qa-au-enchanter-reflection-native.cjs",
     "qa-au-necro-buff-native.cjs", // native necromancer bonus action and DM-mediated temporary HP
-    "qa-au-necro-thralls-guide.cjs", // dynamic Undead Thralls DM settlement, no creature mutation // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
+    "qa-au-necro-thralls-guide.cjs", // dynamic Undead Thralls DM settlement, no creature mutation
+    "qa-au-necro-harvest-native.cjs", // fresh damage crossing bloodied, native reaction and heal, DM target // AU 本能魅惑：反應、共用次數、豁免結果與原生恢復
     "qa-import-late-bootstrap-browser.cjs", // 慢速載入首次導覽：實際匯入角色後不攔截角色卡
     "qa-rthw-hollow-exhaustion-native.cjs", // RHW 遠古之力力竭免疫、保留原紀錄
     "qa-rthw-hollow-ominous-native.cjs", // RHW 不祥打擊同次命中傷害加值與防重複
