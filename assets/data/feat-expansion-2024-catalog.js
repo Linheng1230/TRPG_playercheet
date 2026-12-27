@@ -29,11 +29,12 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "習得龍語。以魔法動作令 30 呎內可見生物作感知豁免（DC＝8＋熟練加值＋感知調整值），失敗則恐慌至你的下一回合結束，成功或效果結束後 24 小時內免疫。你造成恐慌時若無英雄激勵可獲得之，每短休或長休一次。",
+  "d": "習得龍語；若取得專長前已掌握龍語，改選玩家手冊或費倫語言表的一門語言。以魔法動作令 30 呎內可見生物作感知豁免（DC＝8＋熟練加值＋感知調整值），失敗則恐慌至你的下一回合結束，成功或效果結束後 24 小時內免疫。你使生物恐慌且你是其恐慌來源時，若無英雄激勵可獲得之，每短休或長休一次。",
   "grants": [
    {
     "kind": "language",
-    "value": "draconic"
+    "value": "draconic",
+    "duplicateChoice": "phb-fr-language"
    }
   ],
   "resources": [
@@ -67,12 +68,15 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "動物交談恆常備妥，以法術位施展，儀式施展持續 8 小時。協助動作時可與 5 呎內自願盟友交換位置，不引發藉機攻擊，盟友失能時不可。",
+  "originChoice": "casting",
+  "d": "固定準備動物交談；取得時選智力、感知或魅力為此法術施法屬性。可用現有法術位施展；儀式施法持續8小時（一般施法依原法術）。協助動作時可與 5 呎內自願盟友交換位置，不引發藉機攻擊，盟友失能時不可。",
   "grants": [
    {
     "kind": "spell",
     "spell": "speak-with-animals",
-    "note": "恆常備妥，法術位施展；儀式 8 小時"
+    "alwaysPrepared": true,
+    "abilityChoice": ["int", "wis", "cha"],
+    "note": "儀式施法持續8小時；一般施法依原法術"
    }
   ],
   "resources": [],
@@ -169,7 +173,7 @@ window.ZIZI_EXPANSION_FEATS_2024=Object.freeze(
   },
   "ab": [],
   "asiBonus": 0,
-  "d": "自洞悉、表演、說服擇一獲得熟練。擲先攻且未失能時，令 30 呎內可見、數量等於熟練加值的生物獲得英雄激勵，每長休一次。",
+  "d": "自洞悉、表演、說服擇一獲得熟練。擲先攻且未失能時，令 30 呎內可見、至多等同熟練加值數量的生物獲得英雄激勵，每長休一次。",
   "grants": [
    {
     "kind": "choice",

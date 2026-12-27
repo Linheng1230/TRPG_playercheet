@@ -147,6 +147,12 @@ function playStatusSpellRows5R(affectedD20=x=>x){
    const source=String(x.src||"");
    const coreProfile=source.split("／").some(t=>t.startsWith("玄奧秘法 · ")||t==="招牌法術"||t==="法術精通")?profileFor(S.cls?.n):null;
    add(x,x.src||"特性授予",source.includes("恐怖信誓")?profileFor("恐怖信誓"):coreProfile);
+   // Faction origin's ritual duration is a source-specific exception, not a change to the canonical spell.
+   if(source.includes("翠綠閒庭雛鳥")&&x.mode==="prepared"&&x.note?.includes("儀式施法持續8小時")){
+    const sp=byName.get(x.n),row=byId.get(edition+":"+(sp?.identifier||sp?.eng||sp?.n));
+    if(row){const note='<p class="ps-ad-explain">翠綠閒庭雛鳥：'+escFeatureHTML(x.note)+'</p>';row.fullHtml+=note;row.ruleHtml+=note;}
+   }
+
   });
   (S.customSpells||[]).forEach(x=>add(x,"自訂法術"));
   if(edition==="2024"&&S.cls?.n==="法師"&&!houseP0Enabled()&&!houseP0DlcBlocked(S)){
@@ -367,6 +373,8 @@ const NATIVE_FEATURE_ACTION_ROUTES_5R=Object.freeze({
  "magical-cunning":["other","魔法狡智","1 分鐘儀式，非一回合動作"],
  "frhof-fairy-strike":["other","妖精騙徒","攻擊命中時觸發"],
  "frhof-purple-encourage":["bonus","紫龍指揮官","附贈動作鼓舞盟友"],
+ "cult-terror-action":["action","龍之恐怖","魔法動作；感知豁免與24小時免疫由DM確認"],
+ "cult-terror-bonus":["bonus","龍痕：龍之恐怖","攻擊或魔法動作造成傷害後的附贈動作"],
  "frhof-cult-inspire":["other","拜龍教入門者","使生物陷入恐慌時觸發"],
  "archaeomancer-cast":["other","考古秘法師：鑑定術","施法 1 分鐘"],
  "disguise-cast":["other","偽裝大師","施法 1 小時"],
@@ -383,6 +391,9 @@ const NATIVE_FEATURE_ACTION_ROUTES_5R=Object.freeze({
  "rthw-unholy-revive":["other","不潔復甦","降至 0 HP 時觸發"],
  "rthw-strength-roll":["other","墓穴之力","降至 0 HP 時觸發"],
  "rthw-dread-start":["bonus","恐懼形態","附贈動作"],
+ "boon-fate-use":["other","時來運轉","D20檢定成敗時2d4調整；不另耗動作"],
+ "boon-fate-reset":["other","時來運轉：先攻恢復","新戰鬥先攻後恢復，不需動作"],
+ "thief-fast-hands":["bonus","巧手速用","附贈動作：巧手、使用物件、或使用要求魔法動作的魔法物品"],
  "rthw-spirit-power":["other","彼世之力","法術位施法造成傷害或治療時；每回合一次，不另耗動作"],
  "rthw-spirit-channel-random":["bonus","彼世之靈：授予激勵＋隨機引導","同一次附贈動作及吟遊激勵"],
  "rthw-spirit-channel-controlled":["bonus","彼世之靈：控制引導","附贈動作；消耗一次吟遊激勵"],
@@ -429,6 +440,69 @@ const NATIVE_FEATURE_ACTION_ROUTES_5R=Object.freeze({
  "rthw-wrath-end":["other","結束荒野之怒","狀態管理"],
  "rthw-wrath-retaliation":["reaction","荒野之怒報復","符合條件時反應藉機攻擊"]
 });
+// Qualified, explicitly sourced PHB 2024 action timings, not keyword inference.
+// These are references to the existing feat rules, not a second set of mechanics.
+const CORE_FEAT_ACTION_ROUTES_5R=Object.freeze({
+ "alert":[["other","先攻互換","先攻擲完立即與自願且未失能盟友互換，不額外耗動作"]],
+ "crafter":[["other","快速製作","完成長休時依原工具、熟練及物品表製作；不是戰鬥動作"]],
+ "musician":[["other","鼓舞之歌","完成短休或長休時可給予至多熟練加值名盟友英雄激勵"]],
+ "savage-attacker":[["other","武器傷害擲兩組","武器命中每回合一次，依規則選擇武器傷害骰組"]],
+ "crusher":[["other","鈍擊命中效果","合法命中目標每回合一次移動5呎；鈍擊重擊效果依規則"]],
+ "piercer":[["other","穿刺傷害擲骰","每回合一次重擲一枚傷害骰；穿刺重擊追加一骰"]],
+ "slasher":[["other","揮砍命中效果","命中減速每回合一次；重擊攻擊劣勢依規則"]],
+ "sentinel":[["reaction","守護者藉機攻擊","5呎內生物撤離或命中你以外的目標後；命中速度歸零"]],
+ "inspiring-leader":[["other","激勵演出","短休或長休完成時，為合法目標提供臨時生命值"]],
+ "mounted-combatant":[["other","我身作盾","騎乘且未失能時將命中坐騎的攻擊轉為命中自己，不另耗反應"]],
+ "unarmed-fighting":[["other","擒抱傷害","自己的回合開始可對被你擒抱的生物造成1d4鈍擊傷害"]],
+ "boon-of-combat-prowess":[["other","無雙鎖定","攻擊失手可改為命中；自己的下回合開始前用一次"]],
+ "boon-of-fortitude":[["other","額外恢復生命","恢復生命值時可加體質調整值；自己的下回合開始前用一次"]],
+ "boon-of-irresistible-offense":[["other","無阻打擊","攻擊檢定自然20時依提升的屬性值追加傷害"]],
+ "boon-of-spell-recall":[["other","免費施法判定","消耗1至4環法術位施法時擲d4；同環階則該法術位不消耗"]],
+ "healer":[["action","戰地醫師","使用物件動作；5呎內目標、醫療包1次使用及目標生命骰由DM確認"]],
+ "tavern-brawler":[["other","推離","自己的回合命中攻擊動作中的徒手打擊；每回合一次，不另耗動作"]],
+ "charger":[["other","衝鋒攻擊","攻擊前直線移動至少10呎並命中；傷害或推離，不另耗動作"]],
+ "chef":[["bonus","享用零嘴","持有已製成且未過期零嘴的生物可用附贈動作吃掉；確認物品和臨時HP"]],
+ "defensive-duelist":[["reaction","防禦式決鬥","持靈巧武器而被近戰攻擊命中時，以反應提高AC"]],
+ "dual-wielder":[["bonus","強化雙持","自己回合用輕型武器攻擊後，以另一把合法近戰武器追加攻擊"]],
+ "durable":[["bonus","高速恢復","消耗並擲一枚自己的生命骰，恢復骰值生命值"]],
+ "grappler":[["other","連擒帶打","攻擊動作徒手打擊命中時結合傷害及擒抱；每回合一次"]],
+ "great-weapon-master":[["other","重武器掌握","自己的攻擊動作重型武器命中後追加熟練加值傷害"],["bonus","追加攻擊","近戰武器重擊或使生物降至0HP後，立即以同一武器攻擊"]],
+ "keen-mind":[["bonus","快速研究","附贈動作執行研究"]],
+ "observant":[["bonus","快速搜尋","附贈動作執行搜尋"]],
+ "poisoner":[["bonus","塗上毒藥","對武器或彈藥塗用一劑已製成毒藥，另核對物品"]],
+ "polearm-master":[["bonus","武器另一端","合法長柄武器執行攻擊動作後，立即附贈動作攻擊"],["reaction","觸及範圍攻擊","生物進入所持合法長柄武器觸及範圍時反應攻擊"]],
+ "shield-master":[["other","盾擊","攻擊動作近戰武器命中5呎內生物後；每回合一次"],["reaction","盾牌防護","持盾時，若你通過一次敏捷豁免原本仍受一半傷害，可以使用反應使自己不受此次傷害"]],
+ "telekinetic":[["bonus","念力推撞","30呎內可見目標，依規則進行力量豁免"]],
+ "war-caster":[["reaction","反應施法","生物離開觸及並引發藉機攻擊時，改施正常動作且僅以該生物為目標的法術；依法術來源扣位"]],
+ "interception":[["reaction","攔截","符合持械或持盾及近距離盟友被命中條件時減傷"]],
+ "protection":[["reaction","守護","持盾、符合攻擊對象及距離時施加劣勢"]],
+ "boon-of-dimensional-travel":[["other","閃爍步","攻擊動作或魔法動作後立即傳送，不另耗動作"]],
+ "boon-of-energy-resistance":[["reaction","傷害導流","承受指定型別傷害時，依規則向60呎內目標傳導"]],
+ "boon-of-recovery":[["other","背水一戰","生命值將降至0時依規則觸發；長休一次"],["bonus","重獲生機","消耗治療池中的d10，原資源計數器與本人HP須依實際結果結算"]],
+ "boon-of-speed":[["bonus","逃脫大師","附贈動作撤離，解除自身受擒狀態"]],
+ "boon-of-the-night-spirit":[["bonus","融身入影","微光或黑暗中獲隱形，執行動作／附贈動作／反應後結束"]],
+ "lucky":[["other","幸運點","合法D20檢定時依規則使用，不額外消耗動作"]],
+ "mage-slayer":[["other","審慎護心","指定心智豁免失敗時依規則改為成功；不額外耗反應"]]
+});
+function coreFeatActionOwned5R(f,id){
+ if(f.blocked||!f.full||!id)return false;
+ if(f.originKey==="background")return S.bgConfirmed===true&&featId5R(S.bg?.feat)===id;
+ if(f.originKey==="human")return S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&featId5R(S.spChoices?.hFeat)===id;
+ if(f.source.includes("升級專長"))return asiEntries().some(({className,lv,v})=>v?.t==="feat"&&featId5R(v.feat)===id&&featIsConfirmed(className,lv));
+ if(f.source.includes("史詩恩賜"))return S.level>=19&&S.boonConfirmed===true&&featId5R(S.boon)===id;
+ if(f.source.includes("戰鬥風格"))return S.classConfirmed===true&&(featId5R(validClassStyle2024())===id||S.subConfirmed===true&&frSubclass("戰士","冠軍",7)&&featId5R(classChoiceStore2024("戰士").championStyle)===id);
+ if(f.source.includes("魔能祈喚"))return S.classConfirmed===true&&validLessonInvocationSelections2024().some(x=>featId5R(x.feat)===id);
+ return false;
+}
+function playStatusCoreFeatActionRows5R(){
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S))return [];
+ const seen=new Set(),rows=[];
+ for(const f of playStatusSelectedFeats()){
+  const id=featId5R(f.name),routes=CORE_FEAT_ACTION_ROUTES_5R[id];if(!routes||!coreFeatActionOwned5R(f,id)||seen.has(id))continue;
+  seen.add(id);for(const [group,label,note] of routes)rows.push({id,group,label,note,shown:f.shown,rule:f.full});
+ }return rows;
+}
+
 function playStatusSpeciesActionRows5R(){
  if(S.ruleset!=="2024"||houseP0DlcBlocked(S)||S.spConfirmed!==true)return [];
  const table={
@@ -482,6 +556,11 @@ function projectPlayFeatureActions5R(root,action){
    append(group,card);
    }
   }
+ }
+ for(const r of playStatusCoreFeatActionRows5R()){
+  const card=document.createElement("details");card.className="ps-ad-card";card.dataset.psCoreFeatAction=r.id;card.dataset.psFeatureKey="corefeat:"+r.id+":"+r.group+":"+r.label;
+  card.innerHTML='<summary><div class="ps-ad-preview"><strong>'+escFeatureHTML(r.shown+" · "+r.label)+'</strong><p>'+escFeatureHTML(r.note)+'</p><small>規則速查・需確認觸發</small></div><span class="ps-ad-cue"><span class="ps-ad-open-text">展開專長</span><span class="ps-ad-close-text">收起專長</span></span></summary><div class="ps-ad-full"><div class="ps-ad-rule">'+featureInlineHTML(r.rule)+'</div><button type="button" data-ps-jump="psSelectedFeats">前往原專長</button><small>此卡只分類與提示，並非自動處理武器、法術位、物品、生命值或額外動作；依原操作及 DM 裁決。</small></div>';
+  append(r.group,card);
  }
  for(const r of playStatusSpeciesActionRows5R()){
   const card=document.createElement("details");card.className="ps-ad-card";card.dataset.psSpeciesAction=r.name;card.dataset.psFeatureKey=r.key;

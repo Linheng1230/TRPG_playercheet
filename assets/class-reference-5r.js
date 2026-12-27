@@ -12,6 +12,28 @@ function cr5rRuleText5R(value){return typeof featureSemanticHTML5R==="function"?
 function cr5rRuleHTML(value){
  const source=String(value||"").replace(/\r\n?/g,"\n").trim();
  if(!source)return "";
+ // Explicitly numbered, named entries are authored as one line each; render
+ // them separately instead of packing two unrelated options into one paragraph.
+ const lines=source.split("\n").map(s=>s.trim()).filter(Boolean);
+ const named=/^(\d{1,2})[ \t]+([^：:\n]{1,20})[：:]\s*(.+)$/u;
+ if(lines.filter(line=>named.test(line)).length>=2){
+  const blocks=[];let prose=[];
+  const flush=()=>{if(prose.length){blocks.push(cr5rRuleHTML(prose.join(" ")));prose=[];}};
+  for(const line of lines){
+   const entry=line.match(named);
+   if(!entry){
+    // Explicit introductory labels are separated too; don't join two different
+    // timing or resource rules into a single heading-less paragraph.
+    const intro=line.match(/^(隨機引導|控制引導|持續時間|釋放靈魂|學習選項|使用時機|使用次數|豁免DC)[:：]\s*(.+)$/u);
+    if(intro){flush();blocks.push('<p class="cr5r-rule-lead"><strong>'+cr5rEsc(intro[1])+'：</strong>'+cr5rRuleText5R(intro[2])+'</p>');}
+    else prose.push(line);
+    continue;
+   }
+   flush();
+   blocks.push('<section class="cr5r-numbered-option" data-cr5r-numbered-option="'+cr5rEsc(entry[1])+'"><h4 class="cr5r-rule-heading">'+cr5rEsc(entry[1]+" "+entry[2])+'</h4>'+cr5rRuleHTML(entry[3])+'</section>');
+  }
+  flush();return blocks.join("");
+ }
  // 上游以空格串接子項與條列，先還原可識別的自然分界。
  const prepared=source.replace(/：[ \t]+(?=[\u3400-\u9fff])/g,"：\n");
  const chunks=(prepared.match(/[^。！？\n]+(?:[。！？]+)?[ \t]*|\n+/g)||[])

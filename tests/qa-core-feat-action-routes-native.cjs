@@ -1,0 +1,48 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.QA_URL||`http://127.0.0.1:${server.address().port}/index.html?view=creator`,b=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:['--no-sandbox']}:{})});
+try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof renderPlayStatusTab==='function'&&!!window.CreatorDiceUI);
+
+const setup=async({cls='戰士',sub='',lv=8,ids=[],bg='隱士',locked=true,boon='',style=''})=>p.evaluate(({cls,sub,lv,ids,bg,locked,boon,style})=>{for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n===cls);S.level=lv;S.classLevels={[cls]:lv};S.classConfirmed=true;S.sub=sub?PROG_2024[cls].subs.findIndex(x=>x.n===sub):null;S.subConfirmed=!!sub;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024.find(x=>x.n===bg);S.bgConfirmed=locked;S.spConfirmed=locked;S.style=style;S.base={str:16,dex:16,con:16,int:16,wis:16,cha:16};S.name='隔離特性行動測試';S.asi={};S.featConfirmed={};for(let i=0;i<ids.length;i++){let f=GFEATS.find(x=>x.id===ids[i]),l=PROG_2024[cls].asi[i];S.asi[l]={t:'feat',feat:f.n,featAb:f.ab?.[0]};if(locked)S.featConfirmed[cls+'|'+l]=f.n;}if(boon){S.boon=BOONS.find(x=>x.id===boon).n;S.boonConfirmed=locked;}if(!saveCurrent(true))throw Error('fixture');go(11);renderPlayStatusTab();},{cls,sub,lv,ids,bg,locked,boon,style});
+const row=(id,group)=>p.locator('#psActions [data-ps-action-group="'+group+'"] [data-ps-core-feat-action="'+id+'"]');
+await setup({ids:['polearm-master','great-weapon-master','shield-master']});
+const corpus=await p.evaluate(()=>({general:GFEATS_2024.filter(f=>ZIZI_5R_FEAT_RULES[f.id]?.kind==="general").map(f=>({id:f.id,rule:featRuleText(f.n)})),styles:FSTYLES.filter(f=>ZIZI_5R_FEAT_RULES[f.id]?.kind==="styles").map(f=>({id:f.id,rule:featRuleText(f.n)})),boons:BOONS.filter(x=>ZIZI_5R_FEAT_RULES[x.id]?.kind==="boons").map(f=>({id:f.id,rule:featRuleText(f.n)}))}));
+assert.equal(corpus.general.length,43);
+for(const f of corpus.general)assert.match(f.rule,/先決條件：角色等級4級以上/,f.id);
+for(const f of corpus.styles)assert.match(f.rule,/先決條件：具有戰鬥風格特性/,f.id);
+for(const f of corpus.boons)assert.match(f.rule,/先決條件：角色等級19級以上/,f.id);
+assert.match(await row('polearm-master','bonus').locator('.ps-ad-rule').textContent(),/屬性值提升：?力量或敏捷提升1/);
+
+assert.equal(await row('healer','action').count(),1,'Healer Battle Medic in action; kit and target dice handled by DM');
+assert.equal(await row('polearm-master','bonus').count(),1);assert.equal(await row('polearm-master','reaction').count(),1);assert.equal(await row('polearm-master','action').count(),0);
+assert.equal(await row('great-weapon-master','bonus').count(),1);assert.equal(await row('great-weapon-master','other').count(),1);
+assert.equal(await row('shield-master','reaction').count(),1);assert.equal(await row('shield-master','other').count(),1);
+assert.equal(await row('healer','action').locator('[data-ps-action]').count(),0,'reference must not fabricate native consumption');
+await setup({ids:['polearm-master'],locked:false});assert.equal(await row('polearm-master','bonus').count(),0);assert.equal(await row('healer','action').count(),0);
+await setup({ids:['defensive-duelist','dual-wielder','durable']});assert.equal(await row('defensive-duelist','reaction').count(),1);assert.equal(await row('dual-wielder','bonus').count(),1);assert.equal(await row('durable','bonus').count(),1);
+await setup({cls:'法師',lv:12,ids:['war-caster','telekinetic','keen-mind']});assert.equal(await row('war-caster','reaction').count(),1);assert.equal(await row('war-caster','action').count(),0);assert.equal(await row('telekinetic','bonus').count(),1);assert.equal(await row('keen-mind','bonus').count(),1);
+await setup({ids:['sentinel','piercer','slasher']});assert.equal(await row('sentinel','reaction').count(),1);assert.equal(await row('piercer','other').count(),1);assert.equal(await row('slasher','other').count(),1);
+await setup({lv:19,boon:'boon-of-recovery'});assert.equal(await row('boon-of-recovery','bonus').count(),1);assert.equal(await row('boon-of-recovery','other').count(),1);
+await setup({lv:19,boon:'boon-of-fate'});
+const fate=p.locator('[data-boon-fate]'),fateBtn=fate.locator('[data-ps-action="boon-fate-use"]');assert.equal(await fate.count(),1,'Fate boon uses real 2d4 and own existing resource');
+const fateKey=await p.evaluate(()=>playStatusFeatResources().find(x=>x.k.includes('boon-of-fate')).k);
+const fateState=()=>p.evaluate(k=>({used:S.play.res[k]||0,turn:S.play.turn,slots:{...S.slotsUsed}}),fateKey);
+const fateBefore=await fateState();await fate.locator('[data-boon-fate-kind]').selectOption('subtract');await fateBtn.click();assert.deepEqual(await fateState(),fateBefore);
+await fate.locator('[data-boon-fate-kind]').selectOption('subtract');await fate.locator('[data-boon-fate-confirm]').check();await fateBtn.click();assert.deepEqual(await fateState(),{...fateBefore,used:1});assert(await fateBtn.isDisabled());
+await p.evaluate(()=>window.CreatorDiceUI.roll('1d20+3','先攻','d20',false));assert.deepEqual(await fateState(),fateBefore,'new combat actual initiative restores Fate boon');await p.locator('[data-ps-action="undo"]').click();assert.equal((await fateState()).used,1);
+await p.locator('[data-ps-action="rest-short"]').click();await p.locator('#psRestDialog [data-rest-submit]').click();await p.waitForFunction(()=>document.querySelector('#psRestDialog')?.textContent?.includes('短休完成'));await p.locator('#psRestDialog [data-rest-close]').click();assert.equal((await fateState()).used,0);
+assert.equal(await p.locator('[data-ps-resource='+JSON.stringify(fateKey)+'] [data-ps-action="res"]').count(),0,'no duplicate generic fate resource button');
+await fate.locator('[data-boon-fate-kind]').selectOption('add');await fate.locator('[data-boon-fate-confirm]').check();
+await p.evaluate(()=>{window.fateSave=saveCurrent;saveCurrent=()=>false});await fateBtn.click();assert.equal((await fateState()).used,0);await p.evaluate(()=>{saveCurrent=window.fateSave;delete window.fateSave});
+await fate.locator('[data-boon-fate-kind]').selectOption('add');await fate.locator('[data-boon-fate-confirm]').check();await fateBtn.click();assert.equal((await fateState()).used,1);
+await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.equal((await fateState()).used,1);
+await fate.locator('[data-boon-fate-initiative-confirm]').check();await fate.locator('[data-ps-action="boon-fate-reset"]').click();assert.equal((await fateState()).used,0);
+
+await setup({cls:'遊蕩者',sub:'盜賊',lv:3});const fast=p.locator('[data-thief-fast-hands]'),btn=fast.locator('[data-ps-action="thief-fast-hands"]');assert.equal(await fast.count(),1);assert.equal(await p.locator('#psActions [data-ps-action-group="bonus"] [data-ps-feature-route="thief-fast-hands"]').count(),1);
+const before=await p.evaluate(()=>JSON.stringify(S.play.turn));await fast.locator('[data-fast-hands-kind]').selectOption('magic');await btn.click();assert.equal(await p.evaluate(()=>JSON.stringify(S.play.turn)),before);
+await fast.locator('[data-fast-hands-kind]').selectOption('magic');await fast.locator('[data-fast-hands-confirm]').check();await btn.click();assert.equal(await p.evaluate(()=>S.play.turn.bonus),true);assert.equal(await p.evaluate(()=>S.play.turn.action),false);
+assert(await btn.isDisabled());await p.locator('[data-ps-action="undo"]').click();assert.equal(await p.evaluate(()=>JSON.stringify(S.play.turn)),before);
+await setup({cls:'遊蕩者',sub:'盜賊',lv:2});assert.equal(await fast.count(),0);
+assert.deepEqual(errors,[]);console.log('PASS',width,'core feat verified action references and full text, Thief Fast Hands, Fate boon 2d4/initiative/short rest, rollback/readback/undo');await p.close();
+}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

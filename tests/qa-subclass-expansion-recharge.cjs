@@ -39,9 +39,9 @@ for(const [n,pass,error] of run(i,d)){assert(pass,n+(error?": "+error:""));}
 // Invoke the actual post-roll function against isolated state with a simulated persistence failure.
 const post=i.slice(i.indexOf("function expansionDiceAfterRoll2024("),i.indexOf("function frSubclass("));
 function postCase({accept=true,save=true,stale=false,owner=true}={}){
- const S={id:owner?"qa":null,level:17,play:{res:{s:4},resMax:{s:4},undo:{prior:true}}};let saves=0,prompts=0,render=0;const prior=JSON.stringify(S.play);
- const f=new Function("S","phantomSoulHeld2024","localPlayRevision","playSaveConflict5R","newestPlaySave5R","warnPlaySaveConflict5R","window","hpTotal","confirm","phantomInitiative2024","saveCurrent","renderPlayStatusTab","toast",post+";return expansionDiceAfterRoll2024;")(S,()=>({held:4-S.play.res.s}),{id:S.id},()=>stale,()=>({}),()=>{}, {PlayStatusUndo5R:{snapshot:()=>({}),record:()=>{S.play.undo={new:true};return true}}},()=>10,()=>{prompts++;return accept},()=>{S.play.res.s=3;return true},()=>{saves++;return save},()=>render++,()=>{});
- f("體質豁免");assert.equal(prompts,0);f("先攻");return {S,prior,saves,prompts,render};
+ const S={id:owner?"qa":null,level:17,play:{res:{s:4},resMax:{s:4},undo:{prior:true}}};let saves=0,prompts=0,render=0,fateCalls=[];const prior=JSON.stringify(S.play);
+ const f=new Function("S","phantomSoulHeld2024","localPlayRevision","playSaveConflict5R","newestPlaySave5R","warnPlaySaveConflict5R","window","hpTotal","confirm","phantomInitiative2024","saveCurrent","renderPlayStatusTab","toast","boonFateAfterInitiative2024",post+";return expansionDiceAfterRoll2024;")(S,()=>({held:4-S.play.res.s}),{id:S.id},()=>stale,()=>({}),()=>{}, {PlayStatusUndo5R:{snapshot:()=>({}),record:()=>{S.play.undo={new:true};return true}}},()=>10,()=>{prompts++;return accept},()=>{S.play.res.s=3;return true},()=>{saves++;return save},()=>render++,()=>{},(name)=>fateCalls.push(name));
+ f("體質豁免");assert.equal(prompts,0);f("先攻");assert.deepEqual(fateCalls,["體質豁免","先攻"]);return {S,prior,saves,prompts,render};
 }
 let r=postCase({accept:false});assert.equal(r.prompts,1);assert.equal(JSON.stringify(r.S.play),r.prior);assert.equal(r.saves,0);
 r=postCase({save:false});assert.equal(r.saves,1);assert.equal(JSON.stringify(r.S.play),r.prior);
