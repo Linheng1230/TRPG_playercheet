@@ -1828,7 +1828,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
   <!-- 第 8 步:角色卡 -->
   <section class="step-panel" data-step="7">
     <h2 class="step-title">七、角色卡</h2>
-    <p class="step-hint">這是你的完整角色卡。下方留有外貌、性格與背景故事等區域供你自由撰寫,內容會隨列印與 JSON 匯出一併儲存。</p>
+    <p class="step-hint">這是你的完整角色卡。下方留有外貌、性格與背景故事等區域供你自由撰寫,內容會隨下載角色紙 PDF 與 JSON 匯出一併儲存；亦可開啟空白角色紙列印（5R 官方版附手填公式）。</p>
     <nav class="final-jump-nav" id="finalJumpNav" aria-label="角色卡章節快速導覽" hidden></nav>
     <div class="fs-toolbar" aria-label="角色卡常用操作">
       <div class="fs-primary-actions">
@@ -1839,7 +1839,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
       <details class="fs-export-options">
         <summary>其他匯出／列印</summary>
         <div class="fs-export-actions">
-          <button type="button" onclick="window.print()">列印或儲存為 PDF</button>
+          <button type="button" onclick="openBlankCharacterSheet()" title="5R 官方版含新手手填公式；其他規則版本開啟原始空白角色紙，可直接列印或下載">列印空白角色紙 PDF</button>
           <button type="button" onclick="exportCharacterWorkbook()">匯出試算表 XLSX</button>
           <button type="button" onclick="exportJSON()">匯出 JSON</button>
           <button type="button" onclick="exportShareJSON()">匯出分享版 JSON</button>
@@ -15548,7 +15548,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=1609ae937897482a"></script>
-<script src="assets/character-sheet-export.js?v=7d8248e33798d1d7"></script>
+<script src="assets/character-sheet-export.js?v=8d5ffa02204c0065"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
