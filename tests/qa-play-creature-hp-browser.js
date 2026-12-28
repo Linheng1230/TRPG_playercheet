@@ -5,9 +5,9 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
 async function checkAllCreatureProjections(page){
  const result=await page.evaluate(()=>{
   const all=window.ZIZI_5R_CREATURES, ci=window.CreatureImport5R, ps=window.PlayStatusCreatures5R, wf=window.WarlockFamiliar, shop=window.ShopGearLink5R;
-  const counts={wildShape:0,mount:0,summon:0,familiar:0,chain:0,companion:0,ownedMount:0,negative:0};
+  const counts={wildShape:0,mount:0,summon:0,familiar:0,chain:0,companion:0,ownedMount:0,negative:0,defenseParity:0,defenseNegative:0};
   const parse=html=>{const el=document.createElement("template");el.innerHTML=html;return el.content};
-  const selector=".ci-stat-grid,.ci-abilities,.ci-rules,.ci-companion-actual,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note";
+  const selector=".ci-stat-grid,.ci-defense,.ci-abilities,.ci-rules,.ci-companion-actual,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note";
   const content=(el,sel=selector)=>[...el.children].filter(x=>x.matches(sel)).map(x=>x.outerHTML).join("");
   const same=(a,b,key)=>{if(!a||!b||a!==b)throw Error("Creature parity missing or divergent: "+key)};
   const fresh=(cls="戰士",level=20)=>({...S,cls:CLASSES.find(c=>c.n===cls),ruleset:"2024",level,classLevels:{[cls]:level},sub:null,classChoices2024:{},creatureLibrary:{wildShape:[],mounts:[],summons:[]},familiar:null,gear:{purchases:{},weapons:[]},play:{}});
@@ -18,6 +18,18 @@ async function checkAllCreatureProjections(page){
    const shared=p.querySelector(".psc-shared-stats");
    same(content(f),shared?.innerHTML,kind+" "+x.id+" "+spell);
    if(!shared.querySelector(".ci-abilities"))throw Error("six attributes missing "+x.id);
+   // Defense rows are new shared content, not card-only controls. Preserve exact parity
+   // and explicitly prove the gate rejects a missing defense block.
+   if(f.querySelector(".ci-defense")){
+    same(f.querySelector(".ci-defense").outerHTML,shared.querySelector(".ci-defense")?.outerHTML,"defense "+kind+" "+x.id);
+    counts.defenseParity++;
+    if(counts.defenseNegative===0){
+     const broken=shared.cloneNode(true);broken.querySelector(".ci-defense").remove();
+     let rejected=false;try{same(content(f),broken.innerHTML,"defense mutation");}catch{rejected=true;}
+     if(!rejected)throw Error("parity gate accepted omitted defenses");
+     counts.defenseNegative++;
+    }
+   }
    if(counts.negative===0){
     const broken=shared.cloneNode(true);broken.querySelector(".ci-abilities").remove();
     let rejected=false;try{same(content(f),broken.innerHTML,"mutation");}catch{rejected=true;}
@@ -96,7 +108,7 @@ async function checkSteedPlayerPath(browser,width){
   await add.click();
   const sheet=page.locator('#ciSheet .ci-card[data-ci-kind="summon"][data-ci-id="otherworldly-steed|xphb"]');
   await sheet.locator(":scope > summary").click();
-  const cardContent=await sheet.evaluate(el=>[...el.children].filter(x=>x.matches(".ci-stat-grid,.ci-abilities,.ci-rules,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note")).map(x=>x.textContent).join(""));
+  const cardContent=await sheet.evaluate(el=>[...el.children].filter(x=>x.matches(".ci-stat-grid,.ci-defense,.ci-abilities,.ci-rules,.ci-material,.ci-summon-config,.ci-summon-attacks,.ci-note")).map(x=>x.textContent).join(""));
   assert.equal(await sheet.locator(".ci-abilities > span").count(),6);
   await nav("跑團狀態").click();
   const steed=page.locator('#psCreatures .psc-card[data-psc-kind="summon"][data-psc-id="otherworldly-steed|xphb"]');
