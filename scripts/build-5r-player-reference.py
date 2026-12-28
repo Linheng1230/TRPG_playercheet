@@ -212,6 +212,22 @@ def main():
             if row[key]!=before:
                 raise ValueError("Pinned conditional defense drift: "+row["id"])
             row[key]=after
+    # The original flat projection omits structured spell usage lists. Restore only
+    # individually verified SRD 5.2.1 spell lists, pinned to the exact missing header.
+    srdfacts=json.loads((REPO/"scripts/srd-2024-monster-spell-lists.json").read_text(encoding="utf-8"))["records"]
+    for row in creatures:
+        if row["id"] not in srdfacts: continue
+        fact=srdfacts[row["id"]]
+        if fact.get("splitHeader"):
+            # The short priest header was parsed as a second empty heading, not a description.
+            rows=row["spellcasting"]
+            matches=[i for i in range(len(rows)-1) if rows[i]=={"h":"Spellcasting","t":""} and rows[i+1]=={"h":fact["enBefore"],"t":""}]
+            if len(matches)!=1: raise ValueError("Pinned SRD split spellcasting header drift: "+row["id"])
+            i=matches[0]; rows[i:i+2]=[{"h":"Spellcasting","t":fact["enHeader"]+" "+fact["en"]+"."}]
+        else:
+            match=[v for v in row["spellcasting"] if v["h"]=="Spellcasting" and v["t"]==fact["enBefore"]]
+            if len(match)!=1: raise ValueError("Pinned SRD spellcasting header drift: "+row["id"])
+            match[0]["t"]+=" "+fact["en"]+"."
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
           "rawXDMGItems":len(xdmg),"magicItems":len(magic),
