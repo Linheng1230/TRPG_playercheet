@@ -6,7 +6,7 @@ try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,heig
 await p.evaluate(()=>{
  for(const id of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(id)?.classList.remove('open');
  resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n==='法師');S.level=5;S.classLevels={'法師':5};S.classConfirmed=true;S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.base={str:10,dex:14,con:14,int:18,wis:12,cha:10};
- const n=e=>SPELLS.find(s=>s.eng===e).n;S.cantrips=new Set([n('Mage Hand')]);S.spellbook=new Set(['Misty Step','Shield','Magic Missile','Alarm','Chromatic Orb','Gentle Repose'].map(n));S.prepared=new Set(S.spellbook);document.getElementById('fName').value='施法驗收';
+ const n=e=>SPELLS.find(s=>s.eng===e).n;S.cantrips=new Set([n('Mage Hand'),n('Booming Blade'),n('Green-Flame Blade')]);S.spellbook=new Set(['Misty Step','Shield','Magic Missile','Alarm','Chromatic Orb','Gentle Repose'].map(n));S.prepared=new Set(S.spellbook);document.getElementById('fName').value='施法驗收';
  if(!saveCurrent(true))throw Error('fixture');go(11);
 });
 const state=()=>p.evaluate(()=>({turn:{action:!!S.play.turn.action,bonus:!!S.play.turn.bonus,reaction:!!S.play.turn.reaction,ownSlot:!!S.play.turn.spellSlotCast2024},slots:{...S.slotsUsed},gear:JSON.stringify(S.gear)}));
@@ -40,6 +40,23 @@ await use("gentle-repose","slot:l2");const coinsAfter=await state();
 assert.equal(JSON.parse(coinsAfter.gear).gold.cp,8);assert.equal(coinsAfter.turn.action,true);assert.equal(coinsAfter.slots.l2,2);
 await p.evaluate(()=>{loadChar(S.id);go(11)});assert.deepEqual(await state(),coinsAfter,"actual character reload restores cast state");
 await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await state(),coinsBefore,"undo restores copper and action/slot");
+// Actual SCAG weapon cantrips: no pouch substitution or coin payment.
+for(const id of ["booming-blade","green-flame-blade"]){
+ await p.locator('[data-ps-action="turn-reset"]').click();
+ await p.evaluate(()=>{S.gear.items="材料包";if(!saveCurrent(true))throw Error("SCAG fixture");renderPlayStatusTab()});
+ const baseline=await state(),c=await open(id);
+ assert.match(await c.innerText(),/近戰武器.*1 銀幣.*不可用法器或材料包替代/);
+ assert.equal(await c.evaluate(e=>e.closest("[data-ps-action-group]")?.dataset.psActionGroup),"action");
+ await c.locator('[data-ps-cast-source]').selectOption("cantrip");
+ await c.locator('[data-ps-cast-record]').click();
+ assert.deepEqual(await state(),baseline,"without explicit actual weapon confirmation do not consume action");
+ // DM confirms the required actual weapon; tracking is manual, not auto-inferred.
+ await use(id,"cantrip");const after=await state();
+ assert.equal(after.turn.action,true);assert.deepEqual(after.slots,baseline.slots);
+ assert.deepEqual(JSON.parse(after.gear).gold,JSON.parse(baseline.gear).gold);
+ assert.equal(JSON.parse(after.gear).materialLog.at(-1).deducted,null);
+ await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await state(),baseline);
+}
 // An actual high elf fighter can cast its species spell without a slot.
 await p.evaluate(()=>{
  resetAll();S.ruleset='2024';syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="戰士");S.level=5;S.classLevels={"戰士":5};S.classConfirmed=true;

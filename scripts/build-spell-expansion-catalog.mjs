@@ -54,7 +54,7 @@ const C = {
   s: [false, true, false, null, false, ""],
   vm: (mat) => [true, false, true, null, false, hash16(mat)],
   vsm: (mat) => [true, true, true, null, false, hash16(mat)],
-  sm: (mat) => [false, true, true, null, false, hash16(mat)],
+  sm: (mat, gp = null) => [false, true, true, gp, false, hash16(mat)],
   priced: (mat, gp, consumed) => [true, true, true, gp, !!consumed, hash16(mat)],
 };
 const D = {
@@ -312,11 +312,11 @@ const SPELLS = [
 ["SCAG","booming-blade","Booming Blade","轟雷劍",0,"V",0,0,"AKSW","動作","自身","姿勢、材料（一把近戰武器、價值至少 1 銀幣）","1 輪",
  "近戰武器攻擊命中附加轟鳴能量，目標自願移動 5 呎以上受 1d8 雷鳴傷害",
  "你揮舞施法所用的武器，對 5 呎內一名生物進行一次近戰武器攻擊。命中時，目標承受該武器攻擊的正常效應，並被轟鳴能量包覆，直到你的下一個回合開始。若目標在此之前自願移動 5 呎以上，它受到 1d8 點雷鳴傷害，法術結束。 戲法強化：到達特定等級後，近戰攻擊命中時額外造成雷鳴傷害，且移動觸發的傷害提高：5級（命中額外 1d8、移動 2d8）、11級（命中額外 2d8、移動 3d8）、17級（命中額外 3d8、移動 4d8）。",
- {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP"),d:D.round(1)}],
+ {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP", 0.1),d:D.round(1)}],
 ["SCAG","green-flame-blade","Green-Flame Blade","翠炎劍",0,"V",0,0,"AKSW","動作","自身","姿勢、材料（一把近戰武器、價值至少 1 銀幣）","即效",
  "近戰武器攻擊命中時，翠綠火焰跳向第一目標 5 呎內的另一名生物，造成等同施法屬性調整值的火焰傷害",
  "你揮舞施法所用的武器，對 5 呎內一名生物進行一次近戰武器攻擊。命中時，目標承受該武器攻擊的正常效應，翠綠火焰隨即自目標躍向其 5 呎內另一名你能看見且由你選擇的不同生物，該生物受到等同你施法屬性調整值的火焰傷害。 戲法強化：到達特定等級後，近戰攻擊命中時額外造成火焰傷害，且第二名生物受到的傷害提高：5級（命中額外 1d8、第二名 1d8＋施法屬性調整值）、11級（命中額外 2d8、第二名 2d8＋施法屬性調整值）、17級（命中額外 3d8、第二名 3d8＋施法屬性調整值）。",
- {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP"),d:D.instant}],
+ {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP", 0.1),d:D.instant}],
 ["SCAG","lightning-lure","Lightning Lure","閃電誘引",0,"V",0,0,"AKSW","動作","自身","聲語","即效",
  "15 呎內一名生物力量豁免，失敗被朝你拉近至多 10 呎，進入你 5 呎內受 1d8 閃電傷害",
  "你創造一道閃電套索，擊向 15 呎內一名你能看見的生物。目標必須成功通過一次力量豁免，否則被沿直線朝你拉近至多 10 呎；若它因此進入你 5 呎內，它受到 1d8 點閃電傷害。 戲法強化：到達特定等級後，此戲法的傷害將增加 1d8：5級（2d8）、11級（3d8）、17級（4d8）。",
