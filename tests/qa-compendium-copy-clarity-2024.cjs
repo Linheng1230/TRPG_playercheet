@@ -121,3 +121,23 @@ for(const [id,en,zh] of [
  const rows=english.find(x=>x.id===id).spellcasting,z=localized[id];assert.equal(rows.length,2,id+' must collapse split header');assert.equal(rows[0].h,'Spellcasting');assert.equal(rows[0].t,en);assert.equal(z.spellcastingZh[0].t,zh);assert(z.bodyZh.includes(zh));assert.equal(rows[1].h.startsWith('Divine Aid'),true);
 }
 console.log('PASS Priest Acolyte and Priest spell lists, spell save DC13, and preserved Divine Aid');
+
+// 2024 monster Initiative is an explicit stat block field, not Dexterity alone.
+// SRD 5.2.1 and current official MM errata / Invisible Stalker entry.
+const initiativeExpected={
+ "adult-black-dragon|xmm":[12,22,"SRD 5.2.1"],
+ "animated-armor|xmm":[2,12,"SRD 5.2.1"],
+ "ankheg|xmm":[0,10,"SRD 5.2.1"],
+ "galeb-duhr|xmm":[2,12,"MM 勘誤"],
+ "performer-legend|xmm":[9,19,"MM 勘誤"],
+ "performer-maestro|xmm":[7,17,"MM 勘誤"],
+ "violet-fungus|xmm":[-5,5,"MM 勘誤"],
+ "invisible-stalker|xmm":[7,17,"MM 現行數值"],
+};
+const initById=new Map(english.map(x=>[x.id,x]));
+assert.deepEqual(Object.entries(initiativeExpected).filter(([id,exp])=>{const i=initById.get(id)?.initiative;return !i||JSON.stringify([i.bonus,i.score,i.source])!==JSON.stringify(exp)}).map(([id])=>id),[],"verified initiative not retained in creature data");
+assert.equal(english.filter(x=>x.initiative!=null).length,295,"only 295 source-verified records");
+assert.deepEqual(JSON.parse(JSON.stringify(initById.get("invisible-stalker|xmm").initiative.alternate)),{bonus:7,score:22,source:"SRD 5.2.1"});
+assert.equal(initById.get("elemental-spirit|xphb").initiative,undefined,"dynamic summon: do not invent initiative");
+assert.equal(initById.get("pixie|xmm").initiative,undefined,"unverified monster: do not infer from dexterity");
+console.log("PASS 295 verified initiative fields, independent source checks and explicit conflicting score");

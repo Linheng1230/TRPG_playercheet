@@ -228,6 +228,14 @@ def main():
             match=[v for v in row["spellcasting"] if v["h"]=="Spellcasting" and v["t"]==fact["enBefore"]]
             if len(match)!=1: raise ValueError("Pinned SRD spellcasting header drift: "+row["id"])
             match[0]["t"]+=" "+fact["en"]+"."
+    # Monster initiative modifier and score are separate source facts, not a DEX-only formula.
+    # Preserve documented source differences and leave unknown/dynamic stat blocks unassigned.
+    initiative_facts=json.loads((REPO/"scripts/srd-2024-monster-initiative.json").read_text(encoding="utf-8"))["records"]
+    if len(initiative_facts)!=295 or not set(initiative_facts).issubset({z["id"] for z in creatures}):
+        raise ValueError("Pinned monster initiative source identity drift")
+    for row in creatures:
+        if row["id"] in initiative_facts:
+            row["initiative"]=initiative_facts[row["id"]]
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
           "rawXDMGItems":len(xdmg),"magicItems":len(magic),
