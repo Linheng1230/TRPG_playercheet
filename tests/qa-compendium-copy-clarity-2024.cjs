@@ -47,3 +47,16 @@ assert(erinyes.traitsZh.some(r=>r.h==="魔法繩索"&&r.t.includes("魔繩距離
 assert(erinyes.bodyZh.includes("魔繩距離罪魔至少5呎達1小時或更久"));
 assert(!JSON.stringify(erinyes).includes("優勢優勢"));
 console.log("PASS Erinyes Magic Rope threshold and Magic Resistance wording");
+
+// XDMG source parity: area (square feet), interior dimensions, and ground targets.
+const magic=c.window.ZIZI_5R_MAGIC_ITEMS_ZH;
+const solvent=magic["universal-solvent|xdmg"], bag=magic["bag-of-holding|xdmg"], whelm=magic["whelm|xdmg"];
+const itemChecks=[
+  [solvent,"每盎司萬溶劑將立刻溶解它接觸到的至多1平方呎的粘合劑"],
+  [bag,"內部約為長2呎、寬2呎、深4呎"],
+  [bag,"以傳送門為中心、半徑10呎的球狀區域"],
+  [whelm,"你選擇的每名距離撞擊點60呎內且位於地面上的生物"],
+  [whelm,"那道法術直到次日黎明前都無法再次透過此武器施展"],
+];
+assert.deepEqual(itemChecks.filter(([r,phrase])=>!r.bodyZh.includes(phrase)||!r.sectionsZh.some(s=>s.t.includes(phrase))).map(([,phrase])=>phrase),[]);
+console.log("PASS XDMG item dimensions, origin and per-spell limits");

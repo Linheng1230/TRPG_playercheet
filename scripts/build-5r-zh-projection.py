@@ -506,6 +506,14 @@ clarify_area_origin_records(creature_zh, {
     'gelatinous-cube|xmm': [('豁免成功：受到一半傷害，且目標被移動至5呎內的一處未佔據空間中。若5呎內沒有未佔據空間，則目標的此次豁免改為失敗。', '豁免成功：目標僅受到一半傷害，並移動至距離方塊5呎內的一處未佔據空間。若距離方塊5呎內沒有未佔據空間，則目標此次豁免改為失敗。', 2), ('見泥怪立方特質','見泥怪方塊特質',1)],
 })
 
+# XDMG dimension and adjudication repairs verified against official Basic Rules
+# and licensed 2024 Compendium Whelm. No English rules or mechanical data changed.
+clarify_area_origin_records(item_zh, {
+    'universal-solvent|xdmg': [('至多1呎立方的粘合劑', '至多1平方呎的粘合劑', 2)],
+    'bag-of-holding|xdmg': [('從內部看，袋口約兩平方呎，深約4呎', '內部約為長2呎、寬2呎、深4呎', 2), ('在門扉周邊10呎球狀區域內', '在以傳送門為中心、半徑10呎的球狀區域內', 2)],
+    'whelm|xdmg': [('位於你60呎內的每個你選擇的生物', '你選擇的每名距離撞擊點60呎內且位於地面上的生物', 2), ('一旦你施展任一項法術，直至次日黎明你都無法再次從中施展法術', '一旦你施展其中一道法術，那道法術直到次日黎明前都無法再次透過此武器施展', 2)],
+})
+
 out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
 (out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
