@@ -9,6 +9,19 @@ await p.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(13)});
 const expectedGaps=["Aarakocra Aeromancer","Aberrant Cultist","Animal Lord","Arcanaloth","Arch-hag","Archpriest","Azer Pyromancer","Bandit Deceiver","Barlgura","Bone Naga","Bullywug Bog Sage","Cambion","Centaur Warden","Cultist Hierophant","Cyclops Oracle","Dao","Death Cultist","Death Knight","Death Knight Aspirant","Death Slaad","Dracolich","Elemental Cultist","Empyrean","Empyrean Iota","Faerie Dragon Adult","Faerie Dragon Youth","Fiend Cultist","Flameskull","Ghast Gravecaller","Githyanki Dracomancer","Githyanki Knight","Githyanki Warrior","Githzerai Monk","Githzerai Psion","Githzerai Zerth","Goblin Hexer","Gray Slaad","Green Slaad","Kuo-toa Archpriest","Lizardfolk Geomancer","Mage Apprentice","Marid","Merfolk Wavebender","Mezzoloth","Mind Flayer","Mind Flayer Arcanist","Noble Prodigy","Performer Legend","Performer Maestro","Pixie","Pixie Wonderbringer","Quaggoth Thonot","Questing Knight","Sahuagin Priest","Sphinx of Secrets","Thri-kreen Psion","Ultroloth","Yochlol","Yuan-ti Abomination","Yuan-ti Infiltrator","Yuan-ti Malison (Type 1)","Yuan-ti Malison (Type 2)","Yuan-ti Malison (Type 3)"];
 await p.locator('[data-r="creature"]').click();await p.locator('button[data-pr-filter="mode"][data-pr-value="all"]').click();await p.locator('button[data-pr-filter="source"][data-pr-value="all"]').click();
 assert.equal(await p.locator('.creature-card').count(),520);
+// The real creature catalog exposes the verified initiative modifier and static score separately.
+assert.equal(await p.locator('.creature-card [data-pr-initiative="verified"]').count(),295,'verified initiative coverage');
+assert.equal(await p.locator('.creature-card [data-pr-initiative="unknown"]').count(),225,'unknown initiative must not be guessed');
+for(const [name,expected] of [["Adult Black Dragon","先攻調整值 +12；先攻值 22"],["Ankheg","先攻調整值 +0；先攻值 10"],["Violet Fungus","先攻調整值 −5；先攻值 5"],["Invisible Stalker","先攻調整值 +7；先攻值 17"],["Pixie","先攻：待核"]]){
+ const card=p.locator('.creature-card').filter({has:p.locator('summary .pr-name').filter({hasText:new RegExp('｜'+name+'$')})});
+ await card.locator(':scope > summary').evaluate(x=>x.scrollIntoView({block:'center',behavior:'instant'}));await card.locator(':scope > summary').click();
+ const field=card.locator('[data-pr-initiative]');await field.waitFor({state:'visible'});assert((await field.innerText()).includes(expected),name+' initiative label');
+ if(name==='Invisible Stalker')assert((await field.innerText()).includes('SRD 5.2.1：+7（22）'),'source discrepancy remains visible');
+ assert(await card.locator('.pr-body').evaluate(x=>x.scrollWidth-x.clientWidth<=2),name+' initiative must fit mobile card');
+ await card.locator(':scope > summary').click();
+ console.log('PASS',width,name,expected);
+}
+
 const marked=await p.locator('.creature-card:has([data-pr-spellcasting-gap])').evaluateAll(cards=>cards.map(x=>x.querySelector('.pr-name').textContent.split('｜').pop()).sort());
 assert.deepEqual(marked,expectedGaps,'63 unresolved spell lists must be clearly identified; resolved 46 must not be flagged');
 const gapCard=p.locator('.creature-card').filter({has:p.locator('summary .pr-name').filter({hasText:/｜Pixie$/})});await gapCard.locator(':scope > summary').click();const gap=gapCard.locator('[data-pr-spellcasting-gap]');await gap.waitFor({state:'visible'});assert.match(await gap.innerText(),/施法清單待核.*不代表不能施法/);console.log('PASS',width,'exact 63 unresolved spellcasting warnings and 457 unflagged catalog records');

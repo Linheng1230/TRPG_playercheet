@@ -1,0 +1,1489 @@
+{
+  "sourceUrls": {
+    "SRD 5.2.1": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+    "MM 勘誤": "https://www.dndbeyond.com/sources/dnd/sae/monster-manual",
+    "MM 現行數值": "https://www.dndbeyond.com/monsters/5195089-invisible-stalker"
+  },
+  "records": {
+    "air-elemental|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "animated-armor|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "animated-flying-sword|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "animated-rug-of-smothering|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "ankheg|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "assassin|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "axe-beak|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "azer-sentinel|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "balor|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "bandit|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "bandit-captain|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "barbed-devil|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "bearded-devil|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "behir|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "berserker|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "black-dragon-wyrmling|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "young-black-dragon|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "adult-black-dragon|xmm": {
+      "bonus": 12,
+      "score": 22,
+      "source": "SRD 5.2.1"
+    },
+    "blink-dog|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "blue-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-blue-dragon|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "adult-blue-dragon|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-blue-dragon|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "bone-devil|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "brass-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-brass-dragon|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "adult-brass-dragon|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-brass-dragon|xmm": {
+      "bonus": 12,
+      "score": 22,
+      "source": "SRD 5.2.1"
+    },
+    "bronze-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-bronze-dragon|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "adult-bronze-dragon|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-bronze-dragon|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "bugbear-stalker|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "bugbear-warrior|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "bulette|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "centaur-trooper|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "chain-devil|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "chimera|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "chuul|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "clay-golem|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "cloaker|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "cloud-giant|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "cockatrice|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "commoner|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "copper-dragon-wyrmling|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "young-copper-dragon|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "adult-copper-dragon|xmm": {
+      "bonus": 11,
+      "score": 21,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-copper-dragon|xmm": {
+      "bonus": 15,
+      "score": 25,
+      "source": "SRD 5.2.1"
+    },
+    "couatl|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-crawling-claws|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "cultist|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "cultist-fanatic|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "darkmantle|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "death-dog|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "deva|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "djinni|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "doppelganger|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "dragon-turtle|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "dretch|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "drider|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "druid|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "dryad|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "efreeti|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "erinyes|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "ettercap|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "fire-elemental|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "fire-giant|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "frost-giant|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "gargoyle|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "ghast|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "ghost|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "ghoul|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "glabrezu|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "gladiator|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "gnoll-warrior|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "goblin-minion|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "goblin-warrior|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "goblin-boss|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "gold-dragon-wyrmling|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "young-gold-dragon|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "adult-gold-dragon|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-gold-dragon|xmm": {
+      "bonus": 16,
+      "score": 26,
+      "source": "SRD 5.2.1"
+    },
+    "gorgon|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "green-dragon-wyrmling|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "young-green-dragon|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "adult-green-dragon|xmm": {
+      "bonus": 11,
+      "score": 21,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-green-dragon|xmm": {
+      "bonus": 15,
+      "score": 25,
+      "source": "SRD 5.2.1"
+    },
+    "green-hag|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "grick|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "griffon|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "grimlock|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "guardian-naga|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "guard|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "harpy|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "hell-hound|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "hezrou|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "hill-giant|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "hippogriff|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "hobgoblin-warrior|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "hobgoblin-captain|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "homunculus|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "horned-devil|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "hydra|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "ice-devil|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "imp|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "invisible-stalker|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "MM 現行數值",
+      "alternate": {
+        "bonus": 7,
+        "score": 22,
+        "source": "SRD 5.2.1"
+      }
+    },
+    "iron-golem|xmm": {
+      "bonus": 9,
+      "score": 19,
+      "source": "SRD 5.2.1"
+    },
+    "knight|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "kobold-warrior|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "kraken|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "lamia|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "lich|xmm": {
+      "bonus": 17,
+      "score": 27,
+      "source": "SRD 5.2.1"
+    },
+    "mage|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "archmage|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "magmin|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "manticore|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "marilith|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "medusa|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "dust-mephit|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "ice-mephit|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "magma-mephit|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "steam-mephit|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "merfolk-skirmisher|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "merrow|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "mimic|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "minotaur-of-baphomet|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "mummy-lord|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "nalfeshnee|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "night-hag|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "nightmare|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "noble|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "otyugh|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "owlbear|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "pegasus|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "phase-spider|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "pit-fiend|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "planetar|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "priest-acolyte|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "priest|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "pseudodragon|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "purple-worm|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "quasit|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "rakshasa|xmm": {
+      "bonus": 8,
+      "score": 18,
+      "source": "SRD 5.2.1"
+    },
+    "red-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-red-dragon|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "adult-red-dragon|xmm": {
+      "bonus": 12,
+      "score": 22,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-red-dragon|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "remorhaz|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "roc|xmm": {
+      "bonus": 8,
+      "score": 18,
+      "source": "SRD 5.2.1"
+    },
+    "roper|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "rust-monster|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "sahuagin-warrior|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "salamander|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "satyr|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "scout|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "sea-hag|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "silver-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-silver-dragon|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-silver-dragon|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "skeleton|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "warhorse-skeleton|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "minotaur-skeleton|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "solar|xmm": {
+      "bonus": 20,
+      "score": 30,
+      "source": "SRD 5.2.1"
+    },
+    "specter|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "sphinx-of-wonder|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "sphinx-of-lore|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "sphinx-of-valor|xmm": {
+      "bonus": 12,
+      "score": 22,
+      "source": "SRD 5.2.1"
+    },
+    "spirit-naga|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "sprite|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "spy|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "stirge|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "stone-giant|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "stone-golem|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "storm-giant|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "SRD 5.2.1"
+    },
+    "succubus|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "tarrasque|xmm": {
+      "bonus": 18,
+      "score": 28,
+      "source": "SRD 5.2.1"
+    },
+    "tough|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "treant|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "troll|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "unicorn|xmm": {
+      "bonus": 8,
+      "score": 18,
+      "source": "SRD 5.2.1"
+    },
+    "vampire-spawn|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "vampire|xmm": {
+      "bonus": 14,
+      "score": 24,
+      "source": "SRD 5.2.1"
+    },
+    "vrock|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "warrior-infantry|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "warrior-veteran|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "water-elemental|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "werebear|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "wereboar|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "wererat|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "weretiger|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "werewolf|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "white-dragon-wyrmling|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "young-white-dragon|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "adult-white-dragon|xmm": {
+      "bonus": 10,
+      "score": 20,
+      "source": "SRD 5.2.1"
+    },
+    "ancient-white-dragon|xmm": {
+      "bonus": 12,
+      "score": 22,
+      "source": "SRD 5.2.1"
+    },
+    "wight|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "will-o-wisp|xmm": {
+      "bonus": 9,
+      "score": 19,
+      "source": "SRD 5.2.1"
+    },
+    "winter-wolf|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "worg|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "wraith|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "wyvern|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "xorn|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "allosaurus|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "ankylosaurus|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "ape|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "archelon|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "baboon|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "badger|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "bat|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "black-bear|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "blood-hawk|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "boar|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "brown-bear|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "cat|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "constrictor-snake|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "crab|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "crocodile|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "deer|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "dire-wolf|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "draft-horse|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "eagle|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "elk|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "flying-snake|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "frog|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-ape|xmm": {
+      "bonus": 5,
+      "score": 15,
+      "source": "SRD 5.2.1"
+    },
+    "giant-badger|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "giant-bat|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-boar|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "giant-centipede|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "giant-constrictor-snake|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "giant-crab|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-eagle|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-elk|xmm": {
+      "bonus": 6,
+      "score": 16,
+      "source": "SRD 5.2.1"
+    },
+    "giant-fire-beetle|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "giant-frog|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-goat|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-hyena|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "giant-lizard|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-octopus|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-owl|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "giant-rat|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-scorpion|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-seahorse|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-shark|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-spider|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-toad|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "giant-venomous-snake|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "giant-vulture|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "giant-wasp|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "giant-weasel|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "giant-wolf-spider|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "goat|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "hawk|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "hunter-shark|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "hyena|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "jackal|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "killer-whale|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "lion|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "lizard|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "mammoth|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "mastiff|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "mule|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "octopus|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "owl|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "panther|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "piranha|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "plesiosaurus|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "polar-bear|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "pony|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "pteranodon|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "rat|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "raven|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "reef-shark|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "riding-horse|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "saber-toothed-tiger|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "scorpion|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "seahorse|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "spider|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-bats|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-insects|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-piranhas|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-rats|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-ravens|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "swarm-of-venomous-snakes|xmm": {
+      "bonus": 4,
+      "score": 14,
+      "source": "SRD 5.2.1"
+    },
+    "tiger|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "tyrannosaurus-rex|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "venomous-snake|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "vulture|xmm": {
+      "bonus": 0,
+      "score": 10,
+      "source": "SRD 5.2.1"
+    },
+    "warhorse|xmm": {
+      "bonus": 1,
+      "score": 11,
+      "source": "SRD 5.2.1"
+    },
+    "weasel|xmm": {
+      "bonus": 3,
+      "score": 13,
+      "source": "SRD 5.2.1"
+    },
+    "wolf|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "SRD 5.2.1"
+    },
+    "galeb-duhr|xmm": {
+      "bonus": 2,
+      "score": 12,
+      "source": "MM 勘誤"
+    },
+    "performer-legend|xmm": {
+      "bonus": 9,
+      "score": 19,
+      "source": "MM 勘誤"
+    },
+    "performer-maestro|xmm": {
+      "bonus": 7,
+      "score": 17,
+      "source": "MM 勘誤"
+    },
+    "violet-fungus|xmm": {
+      "bonus": -5,
+      "score": 5,
+      "source": "MM 勘誤"
+    }
+  }
+}
