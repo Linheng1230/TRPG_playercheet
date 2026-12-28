@@ -265,3 +265,8 @@ Release 必須額外通過 qa-module-smoke.js、qa-feature-no-overrides.js、qa-
 `5etools-src English canonical → ENG_name/source identity → 5etools-cn cn2.0 → OpenCC s2twp → zh projection`
 
 目前覆蓋：XDMG 魔法物品 435/435、生物 520/520。名稱保留繁中＋英文，其餘顯示全部繁中。若未來 upstream 新增項目，先檢查 5etools-cn 是否已有同 identity 翻譯；只有在正式來源確實缺漏時才另開缺口處理，不得直接把機翻變成 canonical projection。
+
+
+### Player-facing rule presentation review (2026-12-29)
+The owner approved removing editorial review annotations from player-facing 2024 subclass and related live controls. The 14 AU/RTHW subclasses' 77 feature bodies were previously reviewed against the owner-designated Traditional Chinese reference (see `qa-subclass-source-corrections.cjs`); source book identity, candidate source status, and original reference-review sentences remain intact in canonical source records. This is approval of the site's reviewed presentation, not a claim of having acquired or independently verified the complete official English book. Keep genuine unresolved mechanics, access restrictions, applicable GM decisions, triggers and usage conditions visible in actionable terms.
+Use `resolveFeatureRuleSource2024` for exact audit data and `resolveFeatureRule2024` for player-facing text. The latter removes only the two exact editorial suffixes; direct canonical reads by the class reference and PDF apply the same projection. Do not apply a blanket deletion of "待核" or change rule execution, eligibility, source status, or 2014/private campaign data. Browser regressions cover subclass preview, class reference, and source labels; source regressions retain original review evidence.

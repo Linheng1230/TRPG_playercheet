@@ -35,6 +35,13 @@ for(const [id,parts] of [["summon-plant",["50＋10×（環階−5）","11＋環�
  assert.match(R[id],/使用者指定資料.*官方原文待核/);
  assert.doesNotMatch(R[id],/數據表尚未收錄/);
 }
+for(const id of ["battle-familiar","summon-plant","summon-dinosaur"]){
+ const clean=globalThis.playerSpellRuleText2024(id,R[id]);
+ assert(!/官方(?:英文)?原文待核|使用者指定資料/.test(clean),id+" editorial source note leaked");
+ assert(R[id].includes("待核"),id+" raw provenance must remain");
+ if(id!=="battle-familiar")assert(clean.includes("由 DM 結算"),id+" manual creature adjudication must remain");
+}
+assert.equal(globalThis.playerSpellRuleText2024("unverified-other", "尚未收錄，原文待核。"),"尚未收錄，原文待核。");
 const expansion = T.filter((r) => r[15]);
 assert.equal(expansion.length, 52);
 assert.equal(expansion.filter((r) => r[15] === "AU").length, 33);

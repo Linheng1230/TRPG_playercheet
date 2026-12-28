@@ -245,7 +245,7 @@ function html(play,edition,canonicalRows){
  if(edition==="2014")return "";
  normalize(play);
  const name=play.concentration2024,focus=focusedConjuration(play);
- const focusControls=focus&&!name&&focus.choices.length?'<div class="session-help" data-focused-conjuration><b>專注咒法（AU，原文待核）</b><label>已實際施放的咒法學派專注法術<select data-conjuration-concentration-spell><option value="">請選擇</option>'+focus.choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.label)+'</option>').join("")+'</select></label><label><input type="checkbox" data-conjuration-concentration-confirm>DM 確認法術已合法施放，僅開始專注，不額外扣除法術位</label><button type="button" data-conjuration-concentration-start>開始指定法術專注</button></div>':focus?.active?'<p class="session-help" data-focused-conjuration>專注咒法（AU，原文待核）：此法術因傷害產生的專注豁免不會失敗；其他結束專注的條件不變。</p>':"";
+ const focusControls=focus&&!name&&focus.choices.length?'<div class="session-help" data-focused-conjuration><b>專注咒法</b><label>已實際施放的咒法學派專注法術<select data-conjuration-concentration-spell><option value="">請選擇</option>'+focus.choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.label)+'</option>').join("")+'</select></label><label><input type="checkbox" data-conjuration-concentration-confirm>DM 確認法術已合法施放，僅開始專注，不額外扣除法術位</label><button type="button" data-conjuration-concentration-start>開始指定法術專注</button></div>':focus?.active?'<p class="session-help" data-focused-conjuration>專注咒法：此法術因傷害產生的專注豁免不會失敗；其他結束專注的條件不變。</p>':"";
  const canonical=new Map((canonicalRows||[]).map(r=>[r[1],r]));
  const rows=DEFINITIONS.filter(r=>r[0]!=="exhaustion").map(([id])=>{
   const info=canonicalInfo(id,canonicalRows);
