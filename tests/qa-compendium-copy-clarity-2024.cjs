@@ -60,3 +60,16 @@ const itemChecks=[
 ];
 assert.deepEqual(itemChecks.filter(([r,phrase])=>!r.bodyZh.includes(phrase)||!r.sectionsZh.some(s=>s.t.includes(phrase))).map(([,phrase])=>phrase),[]);
 console.log("PASS XDMG item dimensions, origin and per-spell limits");
+
+// Six 2024 creature defense fields with nested metadata or cross-references.
+// Official 2024 Basic Rules and licensed 2024 MM stat blocks; conditions remain explicit.
+const conditionalDefenses=[
+  ["vampire-familiar|xmm","conditionImmune","Charmed (except from its vampire master)","魅惑（吸血鬼尊長施加的魅惑除外）"],
+  ["archmage|xmm","conditionImmune","Charmed (with Mind Blank)","魅惑（心靈屏障生效時）"],
+  ["rakshasa|xmm","vulnerable","Piercing damage from weapons wielded by creatures under the effect of Bless","受祝福術影響的生物以武器造成的穿刺傷害"],
+  ["half-dragon|xmm","resist","Damage type chosen for the Draconic Origin trait below","龍族起源特性所指定的傷害類型（地城主選擇）"],
+  ["juvenile-shadow-dragon|xmm","resist","See Living Shadow","身處微光光照或黑暗時，對力場、心靈及光耀以外的傷害具有抗性（活體幽影）"],
+  ["shadow-dragon|xmm","resist","See Living Shadow","身處微光光照或黑暗時，對力場、心靈及光耀以外的傷害具有抗性（活體幽影）"],
+];
+assert.deepEqual(conditionalDefenses.filter(([id,key,en,zh])=>english.find(x=>x.id===id)[key]!==en||localized[id][key+"Zh"]!==zh).map(([id,key])=>id+" "+key),[]);
+console.log("PASS six conditional creature defense fields, English and Traditional Chinese");

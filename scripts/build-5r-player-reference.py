@@ -197,6 +197,21 @@ def main():
         raise ValueError("Pinned Elemental Spirit defense projection drift")
     elemental["resist"]="Lightning and Thunder (Air only); Piercing and Slashing (Earth only); Acid (Water only)"
     elemental["immune"]="Poison; Fire (Fire only)"
+    # Official 2024 SRD stat blocks: damage type or condition was lost by simple().
+    # https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks
+    # https://www.dndbeyond.com/srd (Vampire Familiar, SRD 5.2.1)
+    conditional_defense_fixes = {
+        'vampire-familiar|xmm': ('conditionImmune', '(except from its vampire master)', 'Charmed (except from its vampire master)'),
+        'archmage|xmm': ('conditionImmune', '(with Mind Blank)', 'Charmed (with Mind Blank)'),
+        'rakshasa|xmm': ('vulnerable', 'damage from weapons wielded by creatures under the effect of a Bless spell', 'Piercing damage from weapons wielded by creatures under the effect of Bless'),
+    }
+    for row in creatures:
+        fix=conditional_defense_fixes.get(row["id"])
+        if fix:
+            key, before, after=fix
+            if row[key]!=before:
+                raise ValueError("Pinned conditional defense drift: "+row["id"])
+            row[key]=after
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
           "rawXDMGItems":len(xdmg),"magicItems":len(magic),
