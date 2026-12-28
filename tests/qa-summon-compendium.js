@@ -21,6 +21,14 @@ const cases={
  "otherworldly-steed":[2,10,10,{Celestial:25,Fey:25,Fiend:25}],
  "undead-spirit":[3,11,10,{Ghostly:30,Putrid:30,Skeletal:20}],
 };
+// Source: 2024 PHB p325, licensed Roll20 Elemental Spirit stat block.
+// Conditional damage resistance must not vanish in the projections.
+const elemental=window.ZIZI_5R_CREATURES.find(x=>x.id==="elemental-spirit|xphb");
+const ez=window.ZIZI_5R_CREATURES_ZH[elemental.id];
+assert.equal(elemental.resist,"Lightning and Thunder (Air only); Piercing and Slashing (Earth only); Acid (Water only)");
+assert.equal(elemental.immune,"Poison; Fire (Fire only)");
+assert.equal(ez.resistZh,"閃電、雷鳴（僅氣）；穿刺、揮砍（僅土）；強酸（僅水）");
+assert.equal(ez.immuneZh,"毒素；火焰（僅火）");
 const count=Object.keys(cases).length;let combos=0;
 for(const [key,[min,acBase,growth,forms]] of Object.entries(cases)){
  const id=key+"|xphb",x=window.ZIZI_5R_CREATURES.find(x=>x.id===id),spell=x.summonedBySpell.split("|")[0];
@@ -47,6 +55,15 @@ for(const [key,[min,acBase,growth,forms]] of Object.entries(cases)){
    assert.match(html,/data-ci-form/);assert.match(html,/data-ci-slot/);
    assert.match(html,/攻擊數值/);
    if(key==="bestial-spirit"){assert.equal(!!m.speed.fly,form==="Air");assert.equal(!!m.speed.climb,form==="Land");assert.equal(!!m.speed.swim,form==="Water");assert(html.includes("1d8+"+(slot+4)+" 穿刺"));}
+   if(key==="elemental-spirit"){
+    const expected={Air:["閃電、雷鳴","毒素"],Earth:["穿刺、揮砍","毒素"],Fire:["無","毒素、火焰"],Water:["強酸","毒素"]}[form];
+    const defenses=html.match(/<div class="ci-defense">([\s\S]*?)<\/div>/)?.[1]||"";
+    assert(defenses.includes("傷害抗性："+expected[0]),form+": selected resistance");
+    assert(defenses.includes("傷害免疫："+expected[1]),form+": selected immunity");
+    assert(defenses.includes("狀態免疫：力竭、麻痺、石化、中毒"),form+": selected condition immunities");
+    for(const [other,data] of Object.entries({Air:["閃電","雷鳴"],Earth:["穿刺","揮砍"],Fire:["火焰"],Water:["強酸"]}))
+      if(other!==form)for(const type of data)assert(!defenses.includes(type),form+": other form "+type+" leaked");
+   }
    if(key==="otherworldly-steed")assert.equal(!!m.speed.fly,slot>=4);
    combos++;
  }
