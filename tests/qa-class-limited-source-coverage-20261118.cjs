@@ -11,6 +11,10 @@ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const match=html.match(/const PLAY_CLASS_LIMITED_USE_META_2024=Object\.freeze\(\[\s*([\s\S]*?)\n\]\);/);
 assert(match,"Missing class limited-use projection metadata");
 const meta=match[1].split("\n").map(v=>v.trim()).filter(v=>v.startsWith("[")).map(v=>JSON.parse(v.replace(/,\s*$/,"")));
+// Player resource labels are not provenance. Keep source rule audit records and execution metadata separate.
+const expMeta=meta.filter(m=>/^(?:au|rthw)-/.test(m[4]));
+assert(expMeta.length>=24,"all expansion resource counters remain represented");
+assert(expMeta.every(m=>!/待核|候選|審查/.test(m[7])), "internal review label on player resource counter");
 const classes=new Set(["野蠻人","吟遊詩人","牧師","德魯伊","戰士","武僧","聖武士","遊俠","遊蕩者","術士","邪術師","法師"]);
 const alreadyTracked=new Set([
  "野蠻人||狂暴","吟遊詩人||吟遊激勵","吟遊詩人||激勵之泉","牧師||引導神力","德魯伊||荒野變身","戰士||回氣","戰士||動作如潮","戰士||不屈","武僧||武僧的專注",
