@@ -45,6 +45,7 @@ const server=http.createServer((req,res)=>{
       // reconnecting the MutationObservers. Browser DOM/style is checked below.
       const detached=document.createElement("div");detached.innerHTML=subclassPreview5R(prog,i);
       const rows=[...detached.querySelectorAll(".subclass-feature-body")];
+      if(prog.subs[i].sourceStatus==="candidate"&&/指定繁中參考規則已逐項核對|原文待核|擴充候選/.test(detached.textContent))failures.push("internal review copy leaked "+prog.subs[i].n);
       const sub=prog.subs[i].n,land=sub==="大地結社";
       const tables=land?Object.entries(LAND_SPELLS):SUB_SPELLS[sub]?[[sub,SUB_SPELLS[sub]]]:[];
       const preview=detached.querySelector("[data-subclass-prepared-preview]");

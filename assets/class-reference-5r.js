@@ -94,7 +94,7 @@ function cr5rRule(cls,sub,raw,level){
   candidates.push(cls+"|"+(sub||"")+"|"+k+"|"+level);
   if(sub)candidates.push(cls+"||"+k+"|"+level);
  });
- for(const id of candidates)if(db[id])return {text:db[id],canonical:true};
+ for(const id of candidates)if(db[id])return {text:window.playerFeatureRuleText2024?.(db[id])??db[id],canonical:true};
  // 只能取同一職業／子職業之原有特性；不把其他職業的同名特性混進來。
  if(typeof window.resolveFeatureRule2024==="function"){
   for(const k of keys){

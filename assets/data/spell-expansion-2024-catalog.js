@@ -26,6 +26,14 @@ for (var i = 0; i < TUPLES.length; i++) {
   if (!rules[row[0]]) rules[row[0]] = RULES[row[0]];
   byId[row[0]] = row[15];
 }
+// Player presentation removes audited editorial provenance only; raw source
+// text is retained for review and manual adjudication remains explicit.
+globalThis.playerSpellRuleText2024 = function(id,value){
+  var text=String(value||"");
+  if(id==="battle-familiar")return text.replace("數值依使用者指定資料整理，官方英文原文待核。","");
+  if(id==="summon-plant"||id==="summon-dinosaur")return text.replace("來源：使用者指定資料，數值為規則參考；官方原文待核，尚未連動專屬生物面板，由DM結算。","召喚生物的行動與效果由 DM 結算。");
+  return text;
+};
 globalThis.SPELL_EXPANSION_2024 = Object.freeze({
   sourceLabels: Object.freeze(SOURCE_LABELS),
   sourceById: Object.freeze(byId),

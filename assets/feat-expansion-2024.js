@@ -57,9 +57,9 @@ function modeBlockReason(feat,{ruleset="2024",house=false,wow=false}={}){
  if(!feat)return "未知專長";
  if(ruleset!=="2024")return "擴充專長僅適用 2024（5R）";
  if(wow&&feat.source!=="wow")return "目前單獨啟用 WoW 規則；非 WoW 來源擴充專長不授予效果";
- if(isHeld(feat))return "暫停選取："+(feat.holdReason||"GM 地圖幾何待驗")+"（hold）";
+ if(isHeld(feat))return "暫停選取：此專長目前僅供查閱，請與 GM 確認。";
  if(!OFFICIAL_SOURCES.has(feat.source)&&!house)return "第三方（Doki）專長僅限房規模式";
- if(feat.presumed)return "名單待確認：暫停新選取";
+ if(feat.presumed)return "暫停選取：此專長目前僅供查閱。";
  return "";
 }
 function sourceLabel(feat){
@@ -69,6 +69,10 @@ function sourceLabel(feat){
  if(feat.source==="wow")return "擴充｜WoW 魔獸世界";
  if(feat.source==="au-2026"||feat.source==="rthw-2026")return "官方擴充｜"+(feat.sourceLabel||feat.source);
  return "第三方｜Doki《Revised Feats for 5th Edition》v9.1（房規限定）";
+}
+function playerRuleText(feat,value=feat?.d){
+ const text=String(value||"");
+ return feat?.id==="third-party/doki-v9.1/leomunds-renovation"?text.replace(/^【hold：GM 地圖幾何待驗】/u,""):text;
 }
 function pendingCheck(feat){return !!feat&&String(feat.d||"").includes("待核")}
 function presumedSelection(feat){return !!feat&&feat.presumed===true}
@@ -121,8 +125,8 @@ function eligibility(feat,ctx={}){
  const block=modeBlockReason(feat,ctx);
  if(block)reasons.push(block);
  if(feat){
-  if(feat.presumed)warnings.push("名單待確認：暫停新選取；既有存檔保留讀取，待原審查名單對齊");
-  if(isHeld(feat))warnings.push("此專長已暫停選取（"+(feat.holdReason||"hold")+"）；既有存檔保留讀取，請與 GM 確認是否更換");
+  if(feat.presumed)warnings.push("此專長目前僅供查閱；既有角色仍可讀取。");
+  if(isHeld(feat))warnings.push("此專長目前僅供查閱；既有角色仍可讀取，請與 GM 確認是否更換。");
   const g=evalGuard(feat.guard,{level:ctx.level??1,score:ctx.score,ownedFeatIds:ctx.ownedFeatIds,canCast:ctx.canCast,proficiencies:ctx.proficiencies});
   reasons.push(...g.reasons);warnings.push(...g.warnings);
  }
@@ -174,7 +178,7 @@ function manualResourceNotes(feat){
   .map(r=>r.name+"：次數／回復「"+r.uses+"／"+r.recharge+"」未自動計次，請手動記錄");
 }
 const api=Object.freeze({catalog,byId,byName,isExpansionId,modeAllowed,modeBlockReason,sourceLabel,
- pendingCheck,presumedSelection,evalGuard,eligibility,LIFE_SLOT_LEVELS,lifeSlotId,lifeFeatOptions,
+ playerRuleText,pendingCheck,presumedSelection,evalGuard,eligibility,LIFE_SLOT_LEVELS,lifeSlotId,lifeFeatOptions,
  validateLifeSelections,lifeSelectionsKnown,resourceCounters,manualResourceNotes,ABILITY_ZH});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.FeatExpansion2024=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

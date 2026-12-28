@@ -2018,16 +2018,16 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
 <script src="assets/data/spells-phb-2024.js?v=7a44f4ce53ae7261"></script>
 <script src="assets/data/spell-rules-2024.js?v=2181ea1082438401"></script>
-<script src="assets/data/spell-expansion-2024-catalog.js?v=20261228-scag4"></script>
+<script src="assets/data/spell-expansion-2024-catalog.js?v=44bf58140e16134c"></script>
 <script src="assets/spell-quick-facts-2024.js?v=20261223-fey-smite-v1"></script>
-<script src="assets/creator-spell-preview-2024.js?v=sem391-22c67b4c066d"></script>
-<script src="assets/creator-spell-glance-2024.js?v=c57ba35ce68547f5"></script>
+<script src="assets/creator-spell-preview-2024.js?v=sem391-5afb3b78d8bd"></script>
+<script src="assets/creator-spell-glance-2024.js?v=f325bce970cb9a49"></script>
 <script src="assets/subclass-preview-readability-5r.js?v=20261123-a1"></script>
 <script src="assets/data/feature-5r-full-rules.js?v=d588e40e1b2f625b"></script>
 <script src="assets/data/feature-5r-nested-choice-rules.js"></script>
 <script src="assets/data/feature-names-5r.js?v=d297cefe9a955ed0"></script>
 <script src="assets/data/subclass-expansion-2024.js?v=3a34daea979abb9f"></script>
-<script src="assets/feature-resolver-5r.js?v=20261026-ref-v1"></script>
+<script src="assets/feature-resolver-5r.js?v=876feb78edc44be8"></script>
 <script src="assets/data/species-5r-full-rules.js?v=6eb1d35857792c6e"></script>
 <script src="assets/data/species-lore-2024.js"></script>
 <script src="assets/data/species-guide-2024.js?v=20261227-01"></script>
@@ -2038,7 +2038,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/feat-house-2024-catalog.js"></script>
 <script src="assets/data/feat-expansion-2024-catalog.js?v=45dd2a19dd345887"></script>
 <script src="assets/data/feat-expansion-au-rhw-2024.js?v=20261223-01"></script>
-<script src="assets/feat-expansion-2024.js?v=1212bb0060939033"></script>
+<script src="assets/feat-expansion-2024.js?v=80531be206ab3f5c"></script>
 <script src="assets/data/active-options-5r-full-rules.js?v=506ab6c7d938e098"></script>
 <script src="assets/data/magic-items-5r.js?v=50569d2c106b7b09-ref-v1"></script>
 <script src="assets/data/magic-items-5r-zh.js?v=8b41a77dfefe0e85"></script>
@@ -2059,22 +2059,22 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/player-reference-5r.js?v=a6f17da7be7fdbbf"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
-<script src="assets/class-reference-5r.js?v=8fbab529cbf21ffd"></script>
+<script src="assets/class-reference-5r.js?v=9f12aaae3847e602"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
 <script src="assets/warlock-familiar-5r.js?v=b61dfd7d94f0353e"></script>
-<script src="assets/battle-familiar-5r.js?v=92cb14d6ea3c925a"></script>
+<script src="assets/battle-familiar-5r.js?v=0f873da1bc5b5621"></script>
 <script src="assets/creature-import-5r.js?v=7053dba0ec5aff77"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=8f5d1d16ce39df7c"></script>
 <script src="assets/loot-inbox-5r.js?v=9a8ca1d79c31af95"></script>
-<script src="assets/play-status-creatures-5r.js?v=27d5b87f58a9db68"></script>
+<script src="assets/play-status-creatures-5r.js?v=4e4cb9ddce47c4c5"></script>
 <script src="assets/play-status-rest-5r.js?v=c0ebe12c1f64063c"></script>
 <script src="assets/play-status-undo-5r.js?v=ebbe3022f4360c26"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
 <link rel="stylesheet" href="assets/mobile-run-p0.css?v=20261119-p0">
 <link rel="stylesheet" href="assets/house-rules-ui-polish.css?v=64f95279c3c01a88">
 <link rel="stylesheet" href="assets/play-status-ui-polish.css?v=52e010b2d062491b">
-<script src="assets/session-effects-2024.js?v=68037636cad126b8"></script>
+<script src="assets/session-effects-2024.js?v=8ed45492b0808774"></script>
 <script src="assets/save-compat.js?v=20261026-hardening-v1"></script>
 <script src="assets/ability-lookup.js?v=20261223-wow-expansion"></script>
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
@@ -2135,7 +2135,7 @@ function bilingualProperTitle5R(kind,name,ownerClass=""){
  if(!en||zh===en||zh.endsWith(" "+en))return zh;
  return zh+" "+en;
 }
-function subclassSourceLabel5R(sub){if(sub?.expansion2024){const label=sub.sourceLabel||(sub.source==="RTHW"?"RTHW 擴充":"擴充");return sub.sourceStatus==="candidate"&&!label.includes("待核")?label+"（原文待核）":label;}if(!sub?.src||(typeof S!=="undefined"&&S?.ruleset==="2014"))return "";return globalThis.ZIZI_5R_SUBCLASS_EXPANSION?.sources?.[sub.src]?.label||"";}
+function subclassSourceLabel5R(sub){if(sub?.expansion2024){const label=sub.sourceLabel||(sub.source==="RTHW"?"RTHW 擴充":"擴充");return label.replace(/（原文待核）$/u,"");}if(!sub?.src||(typeof S!=="undefined"&&S?.ruleset==="2014"))return "";return globalThis.ZIZI_5R_SUBCLASS_EXPANSION?.sources?.[sub.src]?.label||"";}
 function canonicalFeatName5R(objOrName){
  if(typeof S!=="undefined"&&S?.ruleset==="2014")return typeof objOrName==="object"?objOrName?.n||"":String(objOrName||"");
  if(objOrName&&typeof objOrName==="object"&&objOrName.id)return NAMES5R.feats?.[objOrName.id]?.zh||objOrName.n||"";
@@ -2470,7 +2470,7 @@ const PROG_2024={
   {n:"魅音學院",d:"承襲妖精宮廷的魅惑之藝。",f:{3:"蠱惑魔法、激勵斗篷",6:"威嚴斗篷",14:"不可摧折的威嚴"}},
   {n:"傳識學院",d:"博聞強識,以知識為武器。",f:{3:"額外熟練、機鋒譏刺",6:"魔法發現",14:"無雙技藝"}},
   {n:"勇氣學院",d:"歌頌英雄,亦親赴戰陣。",f:{3:"戰鬥激勵、武具訓練",6:"額外攻擊",14:"戰鬥魔法"}},
-  {n:"靈魂學院",en:"College of Spirits",id:"rthw-2026/college-of-spirits",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"靈魂引導者、彼世之靈","6":"強化引導","14":"靈界連結"}}]},
+  {n:"靈魂學院",en:"College of Spirits",id:"rthw-2026/college-of-spirits",d:"藉由故事和靈體引動額外效果，讓吟遊激勵帶來變化與超自然支援。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"靈魂引導者、彼世之靈","6":"強化引導","14":"靈界連結"}}]},
 "牧師":{asi:[4,8,12,16],subAtName:"牧師子職",caster:"full",
  f:{1:"施法、神聖秩序",2:"引導神力、神力波湧",5:"摧毀不死生物",6:"引導神力(3 次)",7:"受祝打擊",10:"神聖介入",14:"強化受祝打擊",18:"引導神力(4 次)",20:"至高神聖介入"},
  subs:[
@@ -2478,9 +2478,9 @@ const PROG_2024={
   {n:"光明領域",d:"驅散黑暗的聖光使者。",f:{3:"領域法術、黎明光輝、護衛閃光",6:"強化護衛閃光",17:"光輝之冕"}},
   {n:"詭術領域",d:"以幻影與詭計侍奉神明。",f:{3:"領域法術、詭術師祝福、引導神力：召現分身",6:"詭術換位",17:"精通分身"}},
   {n:"戰爭領域",d:"沙場上的神意執行者。",f:{3:"領域法術、導引打擊、戰爭祭司",6:"戰神賜福",17:"戰爭化身"}},
-  {n:"墳墓領域",en:"Grave Domain",id:"rthw-2026/grave-domain",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"墳墓領域法術、生死輪迴、歸墓之途","6":"死亡守護者","17":"神聖收割者、生命收割"}},
+  {n:"墳墓領域",en:"Grave Domain",id:"rthw-2026/grave-domain",d:"守護生死界線，利用神術拯救瀕死者、干擾不死生物與支援同伴面對致命威脅。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"墳墓領域法術、生死輪迴、歸墓之途","6":"死亡守護者","17":"神聖收割者、生命收割"}},
   {"n":"知識領域","id":"frhof-2025/knowledge-domain","source":"frhof-2025","en":"Knowledge Domain","expansion2024":true,"sourceStatus":"factual-verified","sourceLabel":"費倫擴充","d":"費倫英雄擴充。","f":{"3":"知識祝福、知識領域法術、心靈魔法","6":"無礙心智","17":"神聖預知"}},
-  {"n":"奧秘領域","id":"au-2026/arcana-domain","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Arcana Domain","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"奧秘領域法術、奧秘入門、奧秘引導","6":"法術破除","17":"奧秘精通"}}]},
+  {"n":"奧秘領域","id":"au-2026/arcana-domain","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Arcana Domain","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"結合神術與奧術知識，以額外法師魔法和神力調整法術效果、解除威脅。","f":{"3":"奧秘領域法術、奧秘入門、奧秘引導","6":"法術破除","17":"奧秘精通"}}]},
 "德魯伊":{asi:[4,8,12,16],subAtName:"德魯伊子職",caster:"full",
  f:{1:"施法、德魯伊語、原初秩序",2:"荒野變身、荒野夥伴",5:"荒野復甦",7:"元素之怒",15:"元素神威",18:"獸形法術",20:"大德魯伊"},
  subs:[
@@ -2495,7 +2495,7 @@ const PROG_2024={
   {n:"冠軍",d:"以純粹武勇追求完美一擊。",f:{3:"強化重擊、運動健將",7:"額外戰鬥風格",10:"英勇戰士",15:"超凡重擊",18:"百折不撓"}},
   {n:"魔能騎士",d:"劍與奧術並舉的武裝法師。",f:{3:"施法、戰爭繫結",7:"戰爭魔法",10:"魔能打擊",15:"奧術衝鋒",18:"強化戰爭魔法"}},
   {n:"靈能武士",d:"以心靈之力增幅武技。",f:{3:"靈能力量、防護力場、靈能打擊、念動移物",7:"念動精通",10:"守護心靈",15:"力場壁壘",18:"念動大師"}},
-  {"n":"奧術射手","id":"au-2026/arcane-archer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Arcane Archer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"奧術射手知識、奧術射擊","7":"導引射擊、奧術箭矢","10":"不竭射擊","15":"奧術閃移","18":"奧術反擊"}}]},
+  {"n":"奧術射手","id":"au-2026/arcane-archer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Arcane Archer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"在遠程武器攻擊上加入不同魔法箭術，依目標和戰場情況選擇傷害或控制效果。","f":{"3":"奧術射手知識、奧術射擊","7":"導引射擊、奧術箭矢","10":"不竭射擊","15":"奧術閃移","18":"奧術反擊"}}]},
 "武僧":{asi:[4,8,12,16],subAtName:"武僧子職",caster:null,
  f:{1:"武術、無甲防禦",2:"武僧的專注、無甲移動、非凡代謝",3:"偏斜攻擊",4:"緩身墜落",5:"額外攻擊、震懾打擊",6:"強化專注打擊",7:"閃避",9:"雜技移動",10:"出神入化、返本還元",13:"偏斜能量",14:"守心明性",15:"完美專注",18:"超凡防禦",20:"身心合一"},
  subs:[
@@ -2503,7 +2503,7 @@ const PROG_2024={
   {n:"慈悲之手",d:"一手濟世,一手斷命。",f:{3:"傷害之手、治療之手、慈悲器具",6:"醫者之觸",11:"療傷與致傷連擊",17:"至上慈悲之手"}},
   {n:"陰影之道",d:"行於暗影之間的潛行者。",f:{3:"暗影技藝",6:"暗影步",11:"強化暗影步",17:"暗影斗篷"}},
   {n:"四象之道",d:"驅使地火水風的元素武僧。",f:{3:"元素歸引",6:"操控元素",11:"元素疾步",17:"四象神通"}},
-  {"n":"神秘武者","id":"au-2026/warrior-of-mystic-arts","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Warrior of Mystic Arts","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"神秘施法","6":"法術連擊","11":"震懾法術","17":"神秘連擊"}}]},
+  {"n":"神秘武者","id":"au-2026/warrior-of-mystic-arts","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Warrior of Mystic Arts","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"將武僧的身體技巧與施法結合，在攻擊、法術位與專注點之間調配能力。","f":{"3":"神秘施法","6":"法術連擊","11":"震懾法術","17":"神秘連擊"}}]},
 "聖武士":{asi:[4,8,12,16],subAtName:"聖武士子職",caster:"half",
  f:{1:"聖療、施法、武器掌握(2 種)",2:"戰鬥風格、聖光揮擊",3:"引導神力",5:"額外攻擊、忠誠坐騎",6:"守護靈光",9:"斥喝敵人",10:"勇氣靈光",11:"光輝打擊",14:"恢復之觸",18:"靈光擴展"},
  subs:[
@@ -2518,7 +2518,7 @@ const PROG_2024={
   {n:"精類浪遊者",d:"沾染妖精之魅的界域行者。",f:{3:"流派法術、恐怖打擊、異界魅力",7:"妖思魅縷",11:"妖精增援",15:"迷霧漫遊者"}},
   {n:"幽域追獵者",d:"潛入至暗之地的伏擊專家。",f:{3:"流派法術、恐懼伏擊者、陰影視野",7:"鋼鐵意志",11:"追獵如風",15:"如影隨行"}},
   {n:"獵人",d:"以萬變技藝應對萬類獵物。",f:{3:"獵手學識、獵手的殺技",7:"防禦戰術",11:"高階獵殺技藝",15:"高階防守戰術"}},
-  {n:"空洞守衛",en:"Hollow Warden",id:"rthw-2026/hollow-warden",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"空洞守衛法術、荒野之怒","7":"飢渴之力","11":"腐朽與暴虐","15":"遠古之力"}}]},
+  {n:"空洞守衛",en:"Hollow Warden",id:"rthw-2026/hollow-warden",d:"從荒野深處的恐怖力量取得變形與戰鬥能力，能以可怕形態保護自己的領域。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"空洞守衛法術、荒野之怒","7":"飢渴之力","11":"腐朽與暴虐","15":"遠古之力"}}]},
 "遊蕩者":{asi:[4,8,10,12,16],subAtName:"遊蕩者子職",caster:null,
  f:{1:"專精、偷襲、盜賊黑話、武器掌握(2 種)",2:"靈巧動作",3:"穩定瞄準",5:"狡詐打擊、直覺閃避",6:"專精(再兩項)",7:"閃避、可靠才能",11:"強化狡詐打擊",14:"詭詐打擊",15:"滑溜心靈",18:"靈動難捉",20:"命運一擊"},
  subs:[
@@ -2526,7 +2526,7 @@ const PROG_2024={
   {n:"刺客",d:"一擊斃命的暗殺者。",f:{3:"暗殺、刺客工具",9:"滲透專精",13:"淬毒武器",17:"奪命打擊"}},
   {n:"奧術騙徒",d:"以幻術與戲法佐助盜藝。",f:{3:"施法、魔法巧手",9:"魔法伏擊",13:"多才騙徒",17:"法術竊賊"}},
   {n:"靈魂之刃",d:"凝聚心靈為無形之刃。",f:{3:"靈能力量、念刃",9:"靈魂之刃",13:"靈能面紗",17:"撕裂心智"}},
-  {n:"鬼魅",en:"Phantom",id:"rthw-2026/phantom",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"墓園哀嚎、亡者低語","9":"逝者信物、死亡之聲","13":"幽魂漫步","17":"死亡之友"}},
+  {n:"鬼魅",en:"Phantom",id:"rthw-2026/phantom",d:"借用死亡的力量強化遊蕩技藝，以靈體般的行動及亡者相關資源擴大威脅。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"墓園哀嚎、亡者低語","9":"逝者信物、死亡之聲","13":"幽魂漫步","17":"死亡之友"}},
   {"n":"三神後裔","id":"frhof-2025/scion-of-the-three","source":"frhof-2025","en":"Scion of the Three","expansion2024":true,"sourceStatus":"factual-verified","sourceLabel":"費倫擴充","d":"藉死亡三神追擊受傷敵人。","f":{"3":"嗜血渴望、恐怖信誓","9":"恐懼打擊","13":"惡意靈光","17":"恐懼化身"}}]},
 "術士":{asi:[4,8,12,16],subAtName:"術士子職",caster:"full",
  f:{1:"施法、天生魔源",2:"魔源之泉、超魔法",5:"術法恢復",7:"魔源化身",10:"超魔法(再兩項)",17:"超魔法(再兩項)",20:"奧術神化"},
@@ -2535,7 +2535,7 @@ const PROG_2024={
   {n:"狂野魔法",d:"駕馭混沌湧動的不可測魔力。",f:{3:"狂野魔法湧動、混沌之潮",6:"扭曲運數",14:"受控混沌",18:"馴服湧動"}},
   {n:"時鐘靈魂",d:"秩序位面賦予的精密法則。",f:{3:"起源法術、恢復平衡",6:"律法壁壘",14:"序列意識",18:"時械矩陣"}},
   {n:"異怪心靈",d:"被異界心智觸碰的靈能者。",f:{3:"起源法術、心靈感應",6:"靈能術法、心靈防禦",14:"血肉啟示",18:"扭曲內爆"}},
-  {n:"幽影術法",en:"Shadow Sorcery",id:"rthw-2026/shadow-sorcery",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"幽影法術、暗影之力","6":"凶兆之獸","14":"暗影行走","18":"幽影形態"}},
+  {n:"幽影術法",en:"Shadow Sorcery",id:"rthw-2026/shadow-sorcery",d:"從黑暗汲取魔源，運用陰影形態、特殊召喚及抵抗危險的能力控制戰場。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"幽影法術、暗影之力","6":"凶兆之獸","14":"暗影行走","18":"幽影形態"}},
   {"n":"魔焰術法","id":"frhof-2025/spellfire-sorcery","source":"frhof-2025","en":"Spellfire Sorcery","expansion2024":true,"sourceStatus":"factual-verified","sourceLabel":"費倫擴充","d":"費倫英雄擴充。","f":{"3":"魔焰爆發、魔焰法術","6":"吸收法術","14":"精鍊魔焰","18":"魔焰之冠"}}]},
 "邪術師":{asi:[4,8,12,16],subAtName:"契術師子職",caster:"pact",
  f:{1:"魔能祈喚、契約魔法",2:"魔法機巧",9:"聯絡宗主",11:"秘傳奧法(六環)",13:"秘傳奧法(七環)",15:"秘傳奧法(八環)",17:"秘傳奧法(九環)",20:"魔能大師"},
@@ -2544,8 +2544,8 @@ const PROG_2024={
   {n:"天界宗主",d:"上界存在授予的聖光之力。",f:{3:"宗主法術、治療之光",6:"光輝之魂",10:"天界堅韌",14:"灼熱復仇"}},
   {n:"邪魔宗主",d:"與下界魔鬼做成的危險交易。",f:{3:"宗主法術、黑暗祝福",6:"黑暗獨運",10:"邪魔堅韌",14:"直墜噩夢"}},
   {n:"舊日支配者",d:"聆聽宇宙深處古老意志的低語。",f:{3:"宗主法術、覺醒心靈、靈能法術",6:"千里眼鬥士",10:"駭異惡咒、思維護盾",14:"創造奴僕"}},
-  {n:"不死宗主",en:"Undead Patron",id:"rthw-2026/undead-patron",d:"拉文洛夫擴充候選，正式原文及數值待核。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"不死法術、恐懼形態","6":"墓地之觸","10":"腐朽軀殼","14":"靈魂投射"}},
-  {"n":"殘影宗主","id":"au-2026/vestige-patron","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Vestige Patron","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"殘影領域、殘影夥伴、神力恩賜","6":"共享神力","10":"神力歸還","14":"殘影化身"}}]},
+  {n:"不死宗主",en:"Undead Patron",id:"rthw-2026/undead-patron",d:"借不死存在的力量顯現恐怖形態，透過恐懼、黯蝕魔法與強韌能力作戰。",source:"RTHW",expansion2024:true,sourceStatus:"candidate",sourceUrl:"https://www.dndbeyond.com/posts/2191-become-the-monster-in-the-shadows-with-7",f:{"3":"不死法術、恐懼形態","6":"墓地之觸","10":"腐朽軀殼","14":"靈魂投射"}},
+  {"n":"殘影宗主","id":"au-2026/vestige-patron","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Vestige Patron","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"與衰落神祇或其力量殘影締約，由專屬夥伴提供攻擊、支援與神力能力。","f":{"3":"殘影領域、殘影夥伴、神力恩賜","6":"共享神力","10":"神力歸還","14":"殘影化身"}}]},
 "法師":{asi:[4,8,12,16],subAtName:"法師子職",caster:"full",
  f:{1:"施法、奧術恢復、儀式專家",2:"學者",5:"記憶置換法術",18:"法術精通",20:"招牌法術"},
  subs:[
@@ -2554,10 +2554,10 @@ const PROG_2024={
   {n:"塑能師",d:"操縱毀滅能量的戰鬥法師。",f:{3:"塑能學派專家、強力戲法",6:"法術塑形",10:"強化塑能",14:"過載施法"}},
   {n:"幻術師",d:"以假亂真的幻象大師。",f:{3:"幻術學派專家、精進幻象",6:"幻影造物",10:"幻影自身",14:"亦真亦幻"}},
   {"n":"劍詠者","id":"frhof-2025/bladesinger","source":"frhof-2025","en":"Bladesinger","expansion2024":true,"sourceStatus":"factual-verified","sourceLabel":"費倫擴充","d":"結合劍歌、武技與施法。","f":{"3":"劍歌、戰歌訓練","6":"額外攻擊","10":"防禦之歌","14":"勝利之歌"}},
-  {"n":"咒法系","id":"au-2026/conjurer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Conjurer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"咒法學者、善意傳送","6":"強化咒法","10":"專注咒法","14":"雙重召喚"}},
-  {"n":"惑控系","id":"au-2026/enchanter","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Enchanter","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"惑控學者、迷人魅力、催眠凝視","6":"分裂惑控","10":"本能魅惑","14":"改變記憶"}},
-  {"n":"死靈系","id":"au-2026/necromancer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Necromancer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"死靈學者、死靈法術、不死治癒","6":"不死僕從","10":"生命抽取","14":"不死強化、屍爆"}},
-  {"n":"變化系","id":"au-2026/transmuter","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Transmuter","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"Arcana Unleashed 擴充候選；已整合可核實項，正式原文及不確定效果待核。","f":{"3":"變化學者、變化石、變形法術","6":"強化變化","10":"精進變化石","14":"變化大師"}}]}
+  {"n":"咒法系","id":"au-2026/conjurer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Conjurer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"精通傳送、位置交換與召喚魔法，隨等級增加強化召喚生物和專注。","f":{"3":"咒法學者、善意傳送","6":"強化咒法","10":"專注咒法","14":"雙重召喚"}},
+  {"n":"惑控系","id":"au-2026/enchanter","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Enchanter","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"擅長以魔法操控心神、強化社交技能、增加惑控目標並反制敵人的攻擊。","f":{"3":"惑控學者、迷人魅力、催眠凝視","6":"分裂惑控","10":"本能魅惑","14":"改變記憶"}},
+  {"n":"死靈系","id":"au-2026/necromancer","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Necromancer","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"研究死亡與不死生物的力量，利用死靈法術、特殊魔寵及召喚的不死生物作戰。","f":{"3":"死靈學者、死靈法術、不死治癒","6":"不死僕從","10":"生命抽取","14":"不死強化、屍爆"}},
+  {"n":"變化系","id":"au-2026/transmuter","source":"au-2026","sourceUrl":"https://www.dndbeyond.com/posts/2209-harness-magical-might-with-these-8-arcana","en":"Transmuter","expansion2024":true,"sourceStatus":"candidate","sourceLabel":"AU 擴充（原文待核）","d":"改變物質和生物形態，借變化石的不同效果調整防禦、感官與法術運用。","f":{"3":"變化學者、變化石、變形法術","6":"強化變化","10":"精進變化石","14":"變化大師"}}]}
 };
 PROG_2024["戰士"].subs.push({"n":"旗手","id":"frhof-2025/banneret","source":"frhof-2025","en":"Banneret","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"鼓舞同伴並以戰術帶領隊伍。","f":{"3":"騎士使者、團體恢復","7":"團隊戰術","10":"召集激增","15":"共享韌性","18":"鼓舞指揮官"}});
 PROG_2024["遊俠"].subs.push({"n":"極境行者","id":"frhof-2025/winter-walker","source":"frhof-2025","en":"Winter Walker","expansion2024":true,"sourceStatus":"factual-reviewed","sourceLabel":"費倫擴充","d":"藉冰霜魔法守護獵手與同伴。","f":{"3":"極境行者法術、極境探勘者、獵人之霜","7":"堅韌魂意","11":"凜冬報復","15":"凍寒幽魂"}});
@@ -3141,7 +3141,7 @@ const BOON_ENERGY_2024=["酸蝕","寒冷","火焰","閃電","黯蝕","毒素","�
 (function mergeExpansionFeats2024(){
  const rows=window.FeatExpansion2024?.catalog()||[];
  for(const f of rows){
-  const row={...f,expansion:true};
+  const row={...f,d:window.FeatExpansion2024.playerRuleText(f),expansion:true};
   if(f.category==="origin"){if(!(f.n in FEATS))FEATS[f.n]=f.d}
   else if(f.category==="general"){if(!GFEATS_2024.some(x=>x.id===f.id))GFEATS_2024.push(row)}
   else if(f.category==="boon"){if(!BOONS.some(x=>x.id===f.id))BOONS.push(row)}
@@ -5180,7 +5180,7 @@ function renderClassChoices2024(name,lv){
   if(lv>=17)for(const sl of [6,7,8,9])h+=spellSelect("auArcana"+sl,"奧秘精通 · "+sl+"環",classChoiceSpellOptions2024("W",sl,{level:sl}));
  }
  if(sub==="奧術射手"&&name==="戰士"&&lv>=3)h+=spellSelect("auArcherCantrip","奧術射手知識 · 戲法（智力）",spells2024ForMode().filter(x=>["Druidcraft","Prestidigitation"].includes(x.eng)).map(x=>x.n));
- if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3)h+=sel("auVestigeDomain","殘影領域 · 固定準備法術（待核）",["生命領域","光明領域","詭術領域","戰爭領域"]);
+ if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3)h+=sel("auVestigeDomain","殘影領域 · 固定準備法術",["生命領域","光明領域","詭術領域","戰爭領域"]);
  if(sub==="殘影宗主"&&name==="邪術師"&&lv>=3){
  h+=sel("auVestigeType","殘影夥伴 · 初始類型",["天界","邪魔","不死"]);
  const cha=mod(finalScore("cha")??10);
@@ -5551,7 +5551,7 @@ function featRuleText(name){
  if(canonical)return canonical;
  const pool=S.ruleset==="2024"?[...(GFEATS_2024||[]),...(BOONS||[])]:GFEATS;
  const hit=pool.find(x=>x.n===base||canonicalFeatName5R(x)===base||x.id===id);
- return hit?.d||featDesc(name)||"";
+ return S.ruleset==="2024"&&hit?.expansion?(window.FeatExpansion2024?.playerRuleText(hit,hit.d)??hit.d):(hit?.d||featDesc(name)||"");
 }
 function featRefSpan(name,label="",houseLifeNoAsi=false){
  const shown=label||canonicalFeatName5R(name),raw=houseLifeNoAsi?houseLifeFeatRuleText5R(featRuleText(name)):featRuleText(name);
@@ -6405,7 +6405,7 @@ const SPELLS=[];
 if(Array.isArray(globalThis.SPELLS_2024_TUPLES)&&globalThis.SPELLS_2024_TUPLES.length){
  globalThis.SPELLS_2024_TUPLES.forEach(row=>SPELLS.push({
   identifier:row[0],fvttItemId:row[1],eng:row[2],n:row[3],lv:+row[4],school:row[5],
-  con:!!row[6],rit:!!row[7],cls:row[8],d:(globalThis.SPELLS_2024_FULL_RULES?.[row[0]]||row[13]),signature:row[14],expansion:row[15]||"",srcLabel:globalThis.SPELL_EXPANSION_2024?.sourceLabels?.[row[15]]||""
+  con:!!row[6],rit:!!row[7],cls:row[8],d:(globalThis.playerSpellRuleText2024?.(row[0],globalThis.SPELLS_2024_FULL_RULES?.[row[0]]||row[13])??(globalThis.SPELLS_2024_FULL_RULES?.[row[0]]||row[13])),signature:row[14],expansion:row[15]||"",srcLabel:globalThis.SPELL_EXPANSION_2024?.sourceLabels?.[row[15]]||""
  }));
 }else{
  Object.entries(SPELL_RAW).forEach(([lv,arr])=>arr.forEach(str=>{
@@ -9169,7 +9169,7 @@ function houseFeatSlotsHTML(){
    +(sel&&!feat?'<option value="'+escFeatureHTML(sel)+'" selected>未識別的已存選擇（'+escFeatureHTML(sel)+'，保留不授予效果）</option>':"")
    +'</select></label>'
    +(feat?'<div style="margin-top:6px">'+featureInlineHTML(feat.d)
-     +'<div class="feat-import-hint">'+escFeatureHTML(featSourceLabel5R(feat))+' · 生活專長 · 不增加屬性值'+(window.FeatExpansion2024.pendingCheck(feat)?' · <span data-expansion-pending="1">待核</span>':"")+'</div>'
+     +'<div class="feat-import-hint">'+escFeatureHTML(featSourceLabel5R(feat))+' · 生活專長 · 不增加屬性值'+(window.FeatExpansion2024.pendingCheck(feat)?' · <span data-expansion-pending="1">部分效果請依規則裁定</span>':"")+'</div>'
      +(warn.length?'<div class="feat-import-hint">'+escFeatureHTML(warn.join("；"))+'</div>':"")+'</div>':"")
    +'</div>';
  }).join("");
@@ -10079,7 +10079,7 @@ function renderLevel(){
          ${styleOK?`<optgroup label="戰鬥風格專長(需具有戰鬥風格特性)">${FSTYLES.filter(x=>S.cls.n==="遊俠"||!x.n.includes("僅遊俠")).map(x=>`<option value="${x.n}"${v.feat===x.n?" selected":""}>${canonicalFeatName5R(x)}</option>`).join("")}</optgroup>`:""}
        </select>
        ${gf?featGuideHTML5R(gf.n,gf,{category:"general",level:lv,houseLife}):sf?featGuideHTML5R(sf.n,sf,{category:"style"}):""}
-       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${featureSemanticHTML5R(effect)}`:sf?featureSemanticHTML5R(effect):"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}${gf?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(gf))} · ${featPurposeLabel5R(gf.id)}${window.FeatExpansion2024.pendingCheck(gf)?' · <span data-expansion-pending="1">待核</span>':""}</div>`:""}${gf?.expansion?expansionGrantNotes(gf,v).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}${gf?.expansion?window.FeatExpansion2024.eligibility(gf,expansionGuardContext2024(lv)).warnings.map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>`;
+       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${gf?`<span style="color:var(--gold-dim)">先決條件:${gf.p}</span> · ${featureSemanticHTML5R(effect)}`:sf?featureSemanticHTML5R(effect):"通用專長可在獲得屬性值提升的等級改選;先決條件請對照速查頁專長表。"}${conditionCardsHTML5R(effect)}${gf?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(gf))} · ${featPurposeLabel5R(gf.id)}${window.FeatExpansion2024.pendingCheck(gf)?' · <span data-expansion-pending="1">部分效果請依規則裁定</span>':""}</div>`:""}${gf?.expansion?expansionGrantNotes(gf,v).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}${gf?.expansion?window.FeatExpansion2024.eligibility(gf,expansionGuardContext2024(lv)).warnings.map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>`;
        if(houseLife&&gf?.ab)html+=`<div class="feat-import-hint" data-house-life-no-asi="1">房規生活專長：不增加屬性值。</div>`;
        if(gf?.ab?.length&&(!houseLife||featNeedsAbilityChoice2024(gf,v))){
           if(gf.ab.length===1){
@@ -10105,7 +10105,7 @@ function renderLevel(){
      <select id="boonInput" ${S.boonConfirmed?"disabled":""}><option value="">— 選擇史詩恩賜 —</option>${BOONS.map(x=>{const r=x.expansion?window.FeatExpansion2024.eligibility(x,expansionGuardContext2024(19)):{ok:true,reasons:[]};const reason=r.ok?"":r.reasons.join("；");return `<option value="${x.n}"${S.boon===x.n?" selected":""}${S.boon!==x.n&&reason?" disabled":""}>${canonicalFeatName5R(x)}${x.en?" "+escFeatureHTML(x.en):""}${reason?"（"+escFeatureHTML(reason)+"）":""}</option>`}).join("")}</select>
      <div class="feat-lock-note">${S.boonConfirmed?"✓ 已確認史詩恩賜，無法修改。":"選好史詩恩賜後，按「確定史詩恩賜」。確認後無法修改。"}</div>${S.boonConfirmed?"":`<button type="button" id="confirmBoon" class="feat-confirm-button" ${S.boon?"":"disabled"}>確定史詩恩賜</button>`}
      ${bn?featGuideHTML5R(bn.n,bn,{category:"boon",houseLife:isHouseLifeBoonChoice5R()}):""}
-     <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?featureSemanticHTML5R(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}${bn?conditionCardsHTML5R(bn.d):""}${bn?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(bn))} · ${featPurposeLabel5R(bn.id)}${window.FeatExpansion2024.pendingCheck(bn)?' · <span data-expansion-pending="1">待核</span>':""}</div>`+expansionGrantNotes(bn).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>
+     <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${bn?featureSemanticHTML5R(isHouseLifeBoonChoice5R()?houseLifeFeatEffectText5R(bn.d):bn.d):"19 級時獲得一項史詩恩賜,其屬性提升可突破 20 上限(至多 30)。"}${bn?conditionCardsHTML5R(bn.d):""}${bn?.expansion?`<div class="feat-import-hint">${escFeatureHTML(featSourceLabel5R(bn))} · ${featPurposeLabel5R(bn.id)}${window.FeatExpansion2024.pendingCheck(bn)?' · <span data-expansion-pending="1">部分效果請依規則裁定</span>':""}</div>`+expansionGrantNotes(bn).map(n=>`<div class="feat-import-hint">${escFeatureHTML(n)}</div>`).join(""):""}</div>
      ${isHouseLifeBoonChoice5R()?`<p class="feat-import-hint" data-house-life-boon-no-asi="1">2024 房規生活專長：本恩賜不增加屬性值。</p>`:""}
       ${bn?.ab&&!isHouseLifeBoonChoice5R()?(bn.ab.length===1
        ?`<div style="font-size:12.5px;color:var(--ok);margin-top:6px">✔ ${ABN[bn.ab[0]]} +1 已計入最終屬性(上限 30)</div>`
@@ -11239,23 +11239,23 @@ function gearPanel(){
  * 此處僅記載原規則有獨立次數的資源 metadata，不複製規則全文。
  * 消耗既有法術位、引導神力、荒野變身等能力不重複建立計數器。 */
 const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
- ["牧師","奧秘領域","法術破除",6,"au-arcana-dispel","one","short","法術破除（待核）","耗位施法並治療生命值或解除生物狀態後，同一動作、附贈動作或反應可免費施展解除魔法；短休、長休或耗1次引導神力恢復。"],
- ["戰士","奧術射手","奧術射擊",3,"au-archer-shot","int","short","奧術射擊（待核）","DM確認命中、每回合一次及箭術效果。"],
+ ["牧師","奧秘領域","法術破除",6,"au-arcana-dispel","one","short","法術破除","耗位施法並治療生命值或解除生物狀態後，同一動作、附贈動作或反應可免費施展解除魔法；短休、長休或耗1次引導神力恢復。"],
+ ["戰士","奧術射手","奧術射擊",3,"au-archer-shot","int","short","奧術射擊","DM確認命中、每回合一次及箭術效果。"],
  ["戰士","奧術射手","奧術箭矢",7,"au-archer-arrow","one","short","魔法彈藥（AU）","魔法動作選暗影、開鎖或藤蔓；DM 確認非魔法彈藥及合法表面。短長休恢復，亦可消耗回氣重置而不治療。"],
- ["法師","咒法系","善意傳送",3,"au-conjurer-transpose","int","long","善意傳送（待核）","6級可耗3環以上法術位回復一次。"],
- ["法師","咒法系","雙重召喚",14,"au-conjurer-double","one","long","雙重召喚（待核）","耗5環以上位可恢復。"],
- ["法師","惑控系","催眠凝視",3,"au-enchanter-gaze","int","long","催眠凝視（待核）","DM確認條件。"],
+ ["法師","咒法系","善意傳送",3,"au-conjurer-transpose","int","long","善意傳送","6級可耗3環以上法術位回復一次。"],
+ ["法師","咒法系","雙重召喚",14,"au-conjurer-double","one","long","雙重召喚","耗5環以上位可恢復。"],
+ ["法師","惑控系","催眠凝視",3,"au-enchanter-gaze","int","long","催眠凝視","DM確認條件。"],
  ["法師","惑控系","分裂惑控",6,"au-enchanter-split","int-zero","long","分裂惑控（AU）","僅記錄已扣除法術位、且升環可增加額外目標的惑控法術；由 DM 確認選擇提高一環及合法目標。此計數不另扣位或施法。"],
- ["法師","惑控系","本能魅惑",10,"au-enchanter-reflect","one","long","本能魅惑（待核）","耗位惑控法術可恢復。"],
- ["法師","死靈系","不死僕從",6,"au-necro-animate","one","long","操縱死屍免費（待核）","DM確認升環。"],
+ ["法師","惑控系","本能魅惑",10,"au-enchanter-reflect","one","long","本能魅惑","耗位惑控法術可恢復。"],
+ ["法師","死靈系","不死僕從",6,"au-necro-animate","one","long","操縱死屍免費","DM確認升環。"],
  ["法師","死靈系","不死強化",14,"au-necro-buff","one","long","不死強化（AU）","持握自己的法術書；60 呎內由死靈學派法術創造或召喚的任意不死生物，各獲得法師等級點臨時生命值，DM 確認目標。"],
- ["法師","變化系","變形法術",3,"au-trans-alter","one","long","變身術免費（待核）","DM確認形態。"],
- ["法師","變化系","強化變化",6,"au-trans-boost","int","long","強化變化（待核）","DM確認法術。"],
+ ["法師","變化系","變形法術",3,"au-trans-alter","one","long","變身術免費","DM確認形態。"],
+ ["法師","變化系","強化變化",6,"au-trans-boost","int","long","強化變化","DM確認法術。"],
  ["法師","變化系","精進變化石",10,"au-trans-poly","one","long","變形術免費（AU）","長休回復一次免費施法；不消耗法術位，但仍依原法術處理形態及專注。"],
  ["法師","變化系","精進變化石",10,"au-trans-shape-mod","one","long","自我變形強化（AU）","只在以自身為目標施展變形術、選擇保留能力時記錄一次；與免費施法各自獨立，手動裁定形態、保留特性及可施法限制。"],
- ["邪術師","殘影宗主","神力恩賜",3,"au-vestige-power","one","long","神聖力量（神力恩賜，待核）","夥伴依天界／邪魔／不死形態使用原生效果；6級起短休或長休回復，其他來源觸發由DM確認。"],
- ["邪術師","殘影宗主","神力歸還",10,"au-vestige-recover","one","long","殘影復原（神力歸還，待核）","夥伴即將降至0HP時，可消耗反應和一個契約法術位回復至滿HP，每長休一次；由DM確認原位置30呎內可見空位。"],
- ["邪術師","殘影宗主","殘影化身",14,"au-vestige-avatar","one","long","生命表象（殘影化身，待核）","原生精魂形態與臨時HP，維持最多一小時；臨時HP耗盡即還原原夥伴，不耗法術位、不占用專注。"],
+ ["邪術師","殘影宗主","神力恩賜",3,"au-vestige-power","one","long","神聖力量（神力恩賜）","夥伴依天界／邪魔／不死形態使用原生效果；6級起短休或長休回復，其他來源觸發由DM確認。"],
+ ["邪術師","殘影宗主","神力歸還",10,"au-vestige-recover","one","long","殘影復原（神力歸還）","夥伴即將降至0HP時，可消耗反應和一個契約法術位回復至滿HP，每長休一次；由DM確認原位置30呎內可見空位。"],
+ ["邪術師","殘影宗主","殘影化身",14,"au-vestige-avatar","one","long","生命表象（殘影化身）","原生精魂形態與臨時HP，維持最多一小時；臨時HP耗盡即還原原夥伴，不耗法術位、不占用專注。"],
  ["戰士","旗手","團體恢復",3,"group-recovery","one","short","團體恢復","回氣時恢復盟友；短或長休重置。"],
  ["吟遊詩人","月亮學院","月光祝福",6,"moonlight","one","long","月光祝福","修改月華之光；長休重置。"],
  ["遊俠","極境行者","堅韌魂意",7,"fortifying-soul","one","long","堅韌魂意","魔法動作治療；長休重置。"],
@@ -11295,19 +11295,19 @@ const PLAY_CLASS_LIMITED_USE_META_2024=Object.freeze([
  ["戰士","戰鬥大師","戰鬥優勢",3,"superiority-dice","superiority","short","卓越骰／戰技骰","消耗卓越骰使用戰技；完成短休或長休恢復全部。"],
  ["戰士","靈能武士","靈能力量",3,"psi-energy-dice","pb2","short-one","靈能骰","靈能骰數量等於熟練加值兩倍；短休恢復一枚，長休全回。"],
  ["遊蕩者","靈魂之刃","靈能力量",3,"psi-energy-dice","pb2","short-one","靈能骰","靈能骰數量等於熟練加值兩倍；短休恢復一枚，長休全回。"],
- ["邪術師","不死宗主","恐懼形態",3,"rthw-undead-form","cha","long","恐懼形態（待核）","記錄附贈動作及1分鐘形態；DM確認臨時HP與恐慌。"],
- ["邪術師","不死宗主","腐朽軀殼",10,"rthw-undead-unholy","one","short","腐朽軀殼（待核）","降至0HP時DM確認，依規則調整HP與力竭。"],
- ["術士","幽影術法","暗影之力",3,"rthw-shadow-strength","one","long","暗影之力（待核）","成功避免降至0HP後記錄一次；DM確認豁免與HP。"],
+ ["邪術師","不死宗主","恐懼形態",3,"rthw-undead-form","cha","long","恐懼形態","記錄附贈動作及1分鐘形態；DM確認臨時HP與恐慌。"],
+ ["邪術師","不死宗主","腐朽軀殼",10,"rthw-undead-unholy","one","short","腐朽軀殼","降至0HP時DM確認，依規則調整HP與力竭。"],
+ ["術士","幽影術法","暗影之力",3,"rthw-shadow-strength","one","long","暗影之力","成功避免降至0HP後記錄一次；DM確認豁免與HP。"],
  ["術士","幽影術法","幽影形態",18,"rthw-shadow-umbral","one","long","幽影形態（RTHW）","與同一次天生魔源同時啟動；無需動作耗6魔源點只恢復次數。"],
- ["牧師","墳墓領域","死亡守護者",6,"rthw-grave-sentinel","wis","long","死亡守護者（待核）","DM確認反應觸發、減傷與重擊。"],
- ["牧師","墳墓領域","生命收割",17,"rthw-grave-soul","one","short","生命收割（待核）","DM確認死亡觸發；可耗至少6環法術位恢復。"],
- ["吟遊詩人","靈魂學院","強化引導",6,"rthw-spirits-guardian-free","one","long","靈體守衛免費施法（待核）","無須耗法術位施放一次；正常施法仍使用法術位及專注。"],
- ["吟遊詩人","靈魂學院","強化引導",6,"rthw-spirits-guardian-cover","one","short","靈體守衛半掩護（待核）","施放時可追加半掩護，DM確認光環範圍。"],
- ["遊蕩者","鬼魅","墓園哀嚎",3,"rthw-phantom-wails","dex","long","墓園哀嚎（待核）","DM確認第二目標與完整偷襲骰，或耗信物代替使用次數。"],
- ["遊蕩者","鬼魅","逝者信物",9,"rthw-phantom-soul-trinkets","phantom-trinkets","long-floor-two","靈魂信物（待核）","DM確認反應捕獲魂片，手動增減；17級零信物擲先攻補1。"],
- ["遊蕩者","鬼魅","死亡之聲",9,"rthw-phantom-voice-of-death","one","short","死亡之聲免費施法（待核）","免費施放死者交談術；可選信物作目標。"],
- ["遊蕩者","鬼魅","幽魂漫步",13,"rthw-phantom-ghost-walk","one","long","幽魂漫步（待核）","附贈動作10分鐘，可耗信物重置。"],
- ["遊俠","空洞守衛","遠古之力",15,"rthw-hollow-persistent-wrath","one","long","持續怒火（待核）","荒野之怒期間降至0HP而未死亡時，DM確認後使用；免費一次已用完才可消耗至少4環位再次復起。"],
+ ["牧師","墳墓領域","死亡守護者",6,"rthw-grave-sentinel","wis","long","死亡守護者","DM確認反應觸發、減傷與重擊。"],
+ ["牧師","墳墓領域","生命收割",17,"rthw-grave-soul","one","short","生命收割","DM確認死亡觸發；可耗至少6環法術位恢復。"],
+ ["吟遊詩人","靈魂學院","強化引導",6,"rthw-spirits-guardian-free","one","long","靈體守衛免費施法","無須耗法術位施放一次；正常施法仍使用法術位及專注。"],
+ ["吟遊詩人","靈魂學院","強化引導",6,"rthw-spirits-guardian-cover","one","short","靈體守衛半掩護","施放時可追加半掩護，DM確認光環範圍。"],
+ ["遊蕩者","鬼魅","墓園哀嚎",3,"rthw-phantom-wails","dex","long","墓園哀嚎","DM確認第二目標與完整偷襲骰，或耗信物代替使用次數。"],
+ ["遊蕩者","鬼魅","逝者信物",9,"rthw-phantom-soul-trinkets","phantom-trinkets","long-floor-two","靈魂信物","DM確認反應捕獲魂片，手動增減；17級零信物擲先攻補1。"],
+ ["遊蕩者","鬼魅","死亡之聲",9,"rthw-phantom-voice-of-death","one","short","死亡之聲免費施法","免費施放死者交談術；可選信物作目標。"],
+ ["遊蕩者","鬼魅","幽魂漫步",13,"rthw-phantom-ghost-walk","one","long","幽魂漫步","附贈動作10分鐘，可耗信物重置。"],
+ ["遊俠","空洞守衛","遠古之力",15,"rthw-hollow-persistent-wrath","one","long","持續怒火","荒野之怒期間降至0HP而未死亡時，DM確認後使用；免費一次已用完才可消耗至少4環位再次復起。"],
  ["遊俠","精類浪遊者","妖精增援",11,"fey-reinforcements","one","long","妖精增援：妖精召喚術免費施法","免費施放妖精召喚術一次，不消耗法術位；可改為無專注一分鐘。"],
  ["遊俠","精類浪遊者","迷霧漫遊者",15,"misty-wanderer","wis","long","迷霧漫遊者：迷蹤步免費施法","依感知調整值次數免費施放迷蹤步，長休全回。"],
  ["術士","龍族血脈","龍翼",14,"dragon-wings","one","long","龍翼：免費啟用","附贈動作展開飛行龍翼；可消耗三點魔源點重置。"],
@@ -11523,7 +11523,7 @@ function playStatusResourceCanonicalRule(r){
 function frSubclassPlayHTML(){
  const p=S.play||{},t=p.turn||{},rs=classResources();
  let h=hollowOminousHTML2024()+spiritsChannelHTML2024()+spiritsPowerHTML2024()+thiefFastHandsHTML2024()+cultTerrorHTML2024();
- const safe=x=>escFeatureHTML(String(x??"")),transMaster=transMasterState2024();if(transMaster)h+=`<section class="ps-section" data-au-trans-master><h4>變化大師（魔法動作）</h4><p>變化石目前：${safe(transMaster.holder||"未選擇")}</p><label>效果<select data-trans-master-choice><option value="">請選擇</option><option value="major">重大轉化（需 10 分鐘完成）</option><option value="elixir-self">萬靈藥（自己）</option><option value="elixir-other">萬靈藥（他人）</option><option value="revive">恢復生命（死者復活）</option><option value="youth-self">恢復青春（自己）</option><option value="youth-other">恢復青春（他人）</option></select></label><label>保留變化石<select data-trans-master-slot><option value="">不扣位：變化石碎裂</option>${transMaster.slots.map(s=>`<option value="${safe(s.key)}">消耗 ${safe(s.label)} 保留石頭</option>`).join("")}</select></label><label><input type="checkbox" data-trans-master-confirm>DM 確認持有自己創造的變化石、合法效果及目標；重大轉化須完成 10 分鐘處理，恢復青春須目標自願。</label><button type="button" data-ps-action="au-trans-master" ${transMaster.ready?"":"disabled"}>確認變化大師</button><small>AU 現有候選規則。石頭碎裂後既有增益停止；新石由長休後依原變化石選項建立。萬靈藥與恢復青春的自身 HP／力竭依原角色結算，其他目標與疾病、詛咒、魔法物件及外表年齡由 DM 更新。</small></section>`;
+ const safe=x=>escFeatureHTML(String(x??"")),transMaster=transMasterState2024();if(transMaster)h+=`<section class="ps-section" data-au-trans-master><h4>變化大師（魔法動作）</h4><p>變化石目前：${safe(transMaster.holder||"未選擇")}</p><label>效果<select data-trans-master-choice><option value="">請選擇</option><option value="major">重大轉化（需 10 分鐘完成）</option><option value="elixir-self">萬靈藥（自己）</option><option value="elixir-other">萬靈藥（他人）</option><option value="revive">恢復生命（死者復活）</option><option value="youth-self">恢復青春（自己）</option><option value="youth-other">恢復青春（他人）</option></select></label><label>保留變化石<select data-trans-master-slot><option value="">不扣位：變化石碎裂</option>${transMaster.slots.map(s=>`<option value="${safe(s.key)}">消耗 ${safe(s.label)} 保留石頭</option>`).join("")}</select></label><label><input type="checkbox" data-trans-master-confirm>DM 確認持有自己創造的變化石、合法效果及目標；重大轉化須完成 10 分鐘處理，恢復青春須目標自願。</label><button type="button" data-ps-action="au-trans-master" ${transMaster.ready?"":"disabled"}>確認變化大師</button><small>石頭碎裂後既有增益停止；新石由長休後依原變化石選項建立。萬靈藥與恢復青春的自身 HP／力竭依原角色結算，其他目標與疾病、詛咒、魔法物件及外表年齡由 DM 更新。</small></section>`;
 
  const remaining=k=>Math.max(0,(rs.find(x=>x.k===k)?.max||0)-(p.res?.[k]||0));
  const rk=(cls,sub,id)=>frKey(cls,sub,id);
@@ -12209,12 +12209,12 @@ function renderPlayStatusTab(){
  const rechargeHTML=x=>{
   if(x.boonFate)return boonFateHTML2024();
   if(x.k==="cd"){
-   const a=arcanaModifyState2024();if(a){const disabled=!a.ready||a.used>=a.max?"disabled":"";return `<div class="ps-counter-help" data-arcana-modify><b>魔力改造（AU 原文待核）</b><p>每次消耗 1 次引導神力；不另消耗動作或法術位。一次選擇一個法術目標。</p><label><input type="checkbox" data-arcana-modify-confirm>DM 確認本次合法施法與所選目標；若選豁免減值，目標可見且剛成功通過本法術的首次豁免。</label><label><input type="checkbox" data-arcana-modify-replace>若給自己臨時生命值，即使較低亦選擇取代現有值。</label><button type="button" data-ps-action="au-arcana-modify-self" ${disabled}>自己是目標：2d8＋${a.lv} 臨時生命值</button><button type="button" data-ps-action="au-arcana-modify-ally" ${disabled}>其他目標：擲臨時生命值</button><label>原成功豁免總值<input type="number" data-arcana-modify-total min="1" max="100" inputmode="numeric"></label><label>本法術 DC<input type="number" data-arcana-modify-dc min="1" max="40" inputmode="numeric"></label><button type="button" data-ps-action="au-arcana-modify-penalty" ${disabled}>擲 1d6 並重算豁免</button><small>原施法資源依原流程記錄；外部目標的生命值及豁免結果由 DM 套用。勿對同一觸發重複記錄。</small></div>`;}
+   const a=arcanaModifyState2024();if(a){const disabled=!a.ready||a.used>=a.max?"disabled":"";return `<div class="ps-counter-help" data-arcana-modify><b>魔力改造</b><p>每次消耗 1 次引導神力；不另消耗動作或法術位。一次選擇一個法術目標。</p><label><input type="checkbox" data-arcana-modify-confirm>DM 確認本次合法施法與所選目標；若選豁免減值，目標可見且剛成功通過本法術的首次豁免。</label><label><input type="checkbox" data-arcana-modify-replace>若給自己臨時生命值，即使較低亦選擇取代現有值。</label><button type="button" data-ps-action="au-arcana-modify-self" ${disabled}>自己是目標：2d8＋${a.lv} 臨時生命值</button><button type="button" data-ps-action="au-arcana-modify-ally" ${disabled}>其他目標：擲臨時生命值</button><label>原成功豁免總值<input type="number" data-arcana-modify-total min="1" max="100" inputmode="numeric"></label><label>本法術 DC<input type="number" data-arcana-modify-dc min="1" max="40" inputmode="numeric"></label><button type="button" data-ps-action="au-arcana-modify-penalty" ${disabled}>擲 1d6 並重算豁免</button><small>原施法資源依原流程記錄；外部目標的生命值及豁免結果由 DM 套用。勿對同一觸發重複記錄。</small></div>`;}
   }
   if(x.k===frKey("邪術師","","magical-cunning")){
    const a=magicalCunningState2024();if(!a)return "";
    const celestial=S.subConfirmed&&S.level>=10&&activeCoreSubclass2024("邪術師")?.n==="天界宗主";
-   return `<div class="ps-counter-help" data-magical-cunning><p>已消耗 ${a.spent}／${a.slot.max}，本次恢復 ${a.recover} 個契約位。${a.refresh?"同時恢復殘影神聖力量（AU，原文待核）。":""}${celestial?"天界韌性的臨時HP及盟友選擇另由DM結算。":""}</p><label><input type="checkbox" data-magical-cunning-confirm>確認已合法完成1分鐘秘法迴流儀式；即使無已消耗契約位，仍消耗本次特性。</label><button type="button" data-ps-action="magical-cunning" ${a.ready?"":"disabled"}>完成儀式並恢復契約位</button></div>`;
+   return `<div class="ps-counter-help" data-magical-cunning><p>已消耗 ${a.spent}／${a.slot.max}，本次恢復 ${a.recover} 個契約位。${a.refresh?"同時恢復殘影神聖力量。":""}${celestial?"天界韌性的臨時HP及盟友選擇另由DM結算。":""}</p><label><input type="checkbox" data-magical-cunning-confirm>確認已合法完成1分鐘秘法迴流儀式；即使無已消耗契約位，仍消耗本次特性。</label><button type="button" data-ps-action="magical-cunning" ${a.ready?"":"disabled"}>完成儀式並恢復契約位</button></div>`;
   }
 
   if(x.frhofTrigger){const fairy=x.frhofTrigger==="fairy",empty=(pl.res[x.k]??0)>=x.max;return `<div class="ps-counter-help"><label><input type="checkbox" data-frhof-feat-confirm> ${fairy?"已確認我的攻擊命中":"已確認 30 呎內可見的非自己盟友"}</label><button type="button" data-ps-action="${fairy?"frhof-fairy-strike":"frhof-purple-encourage"}" data-ps-key="${safe(x.k)}" ${empty||!fairy&&pl.turn.bonus?"disabled":""}>${fairy?"使用擾亂打擊":"鼓舞盟友（附贈動作）"}</button></div>`;}
@@ -12310,11 +12310,11 @@ function renderPlayStatusTab(){
   }
   if(x.k===frKey("法師","死靈系","au-necro-animate")&&S.classConfirmed===true&&S.subConfirmed===true&&frSubclass("法師","死靈系",6)){
    const L=classLevel("法師"),hpBonus=frInt()+Math.floor(L/2),damage=Math.max(1,frInt());
-   return `<div class="ps-counter-help" data-au-necro-thralls><b>不死僕從：結算速查</b><p>持握自己的法術書，且由你的死靈學派法術創造或召喚的不死生物：生命值上限及目前生命值各增加 ${hpBonus} 點（智力調整值＋法師等級一半，向下取整）。</p><p>你控制、60 呎內的不死生物以攻擊檢定命中時：額外 ${damage} 點黯蝕傷害（智力調整值，至少 1 點）。</p><p>施展活化死屍時，可選擇將有效環階視為高一環階；免費施法記次或原法術位照常，不額外扣位。</p><small>來源：AU 現有候選規則，DM 確認來源法術、法術書、距離、合法目標與個別數值；不自動改寫角色本人或未驗證生物的生命值。</small></div>`;
+   return `<div class="ps-counter-help" data-au-necro-thralls><b>不死僕從：結算速查</b><p>持握自己的法術書，且由你的死靈學派法術創造或召喚的不死生物：生命值上限及目前生命值各增加 ${hpBonus} 點（智力調整值＋法師等級一半，向下取整）。</p><p>你控制、60 呎內的不死生物以攻擊檢定命中時：額外 ${damage} 點黯蝕傷害（智力調整值，至少 1 點）。</p><p>施展活化死屍時，可選擇將有效環階視為高一環階；免費施法記次或原法術位照常，不額外扣位。</p><small>DM 確認來源法術、法術書、距離、合法目標與個別數值；不自動改寫角色本人或未驗證生物的生命值。</small></div>`;
   }
   if(x.k===frKey("法師","死靈系","au-necro-buff")){
    const a=necroBuffState2024(),necrob=necroBurstState2024();if(!a)return "";
-   return `<div class="ps-counter-help" data-au-necro-buff><p>不死強化（附贈動作）：各獲得 ${a.amount} 點臨時生命值。</p><label><input type="checkbox" data-necro-buff-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-buff-targets>DM 已確認選定 60 呎內任意數量、由你的死靈學派法術創造或召喚的不死生物。</label><button type="button" data-ps-action="au-necro-buff" ${a.ready?"":"disabled"}>確認不死強化</button><small>消耗附贈動作與一次使用權；每長休恢復。臨時生命值不疊加，實際目標及其個別數值由 DM 結算，不修改角色本人或無來源的生物收藏。</small></div>`+(necrob?`<div class="ps-counter-help" data-au-necro-burst><b>屍爆：敏捷豁免 DC ${necrob.dc}</b><p>對可見不死生物剛降至 0 HP 的事件，依其未消耗生命骰的一半（向上取整、至少 1 顆）擲 d6。10 呎擴散範圍內失敗承受全額黯蝕傷害且至自己下回合開始前無法反應，成功承受半額。</p><label>未消耗生命骰顆數 <input type="number" data-necro-burst-hd min="0" max="2000" step="1" inputmode="numeric"></label><label>不死生物是否受你控制<select data-necro-burst-cost><option value="">請選擇</option><option value="controlled">受控：無需反應或法術位</option><option value="uncontrolled">非受控：反應＋5 環以上法術位</option></select></label><label>非受控才選法術位<select data-necro-burst-slot><option value="">請選擇</option>${necrob.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><label><input type="checkbox" data-necro-burst-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-burst-target>DM 確認可見不死生物剛降至 0 HP、生命骰與控制關係，且本次事件未曾結算。</label><button type="button" data-ps-action="au-necro-burst" ${necrob.able?"":"disabled"}>確認屍爆擲骰</button><small>來源為 AU 現有候選規則。非受控需可用反應與法術位；受控不另耗資源。外部目標、死亡事件去重及個別豁免均由 DM 結算，不改角色或生物資料。</small></div>`:"");
+   return `<div class="ps-counter-help" data-au-necro-buff><p>不死強化（附贈動作）：各獲得 ${a.amount} 點臨時生命值。</p><label><input type="checkbox" data-necro-buff-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-buff-targets>DM 已確認選定 60 呎內任意數量、由你的死靈學派法術創造或召喚的不死生物。</label><button type="button" data-ps-action="au-necro-buff" ${a.ready?"":"disabled"}>確認不死強化</button><small>消耗附贈動作與一次使用權；每長休恢復。臨時生命值不疊加，實際目標及其個別數值由 DM 結算，不修改角色本人或無來源的生物收藏。</small></div>`+(necrob?`<div class="ps-counter-help" data-au-necro-burst><b>屍爆：敏捷豁免 DC ${necrob.dc}</b><p>對可見不死生物剛降至 0 HP 的事件，依其未消耗生命骰的一半（向上取整、至少 1 顆）擲 d6。10 呎擴散範圍內失敗承受全額黯蝕傷害且至自己下回合開始前無法反應，成功承受半額。</p><label>未消耗生命骰顆數 <input type="number" data-necro-burst-hd min="0" max="2000" step="1" inputmode="numeric"></label><label>不死生物是否受你控制<select data-necro-burst-cost><option value="">請選擇</option><option value="controlled">受控：無需反應或法術位</option><option value="uncontrolled">非受控：反應＋5 環以上法術位</option></select></label><label>非受控才選法術位<select data-necro-burst-slot><option value="">請選擇</option>${necrob.slots.map(s=>`<option value="${safe(s.key)}">${safe(s.label)}</option>`).join("")}</select></label><label><input type="checkbox" data-necro-burst-book>確認持握自己的法術書。</label><label><input type="checkbox" data-necro-burst-target>DM 確認可見不死生物剛降至 0 HP、生命骰與控制關係，且本次事件未曾結算。</label><button type="button" data-ps-action="au-necro-burst" ${necrob.able?"":"disabled"}>確認屍爆擲骰</button><small>非受控需可用反應與法術位；受控不另耗資源。外部目標、死亡事件去重及個別豁免均由 DM 結算，不改角色或生物資料。</small></div>`:"");
   }
   if(x.k===frKey("法師","惑控系","au-enchanter-reflect")){
    const a=enchanterRecordedState2024(maxHP,window.PlayStatusUndo5R),reflect=enchanterReflectionState2024();if(!a||!reflect)return "";
@@ -12335,7 +12335,7 @@ function renderPlayStatusTab(){
  const necroHd=expansionNecroHdState2024(maxHP,window.PlayStatusUndo5R);
  const necroHdHTML=necroHd?`<div class="ps-counter-help" data-ps-necro-hd><b>死靈專家 · 生命操控</b><p>${necroHd.supported?"先以法術位按鈕記錄本次施法，再確認死靈學派法術。網站自動扣除生命骰並恢復生命值，不會再次扣除法術位；不要再次手動扣除生命骰。":"角色有不同種類生命骰，需手動結算。"}</p>${necroHd.supported?`<div>剩餘 ${necroHd.remaining}d${necroHd.die}；本次法術位 ${necroHd.slot?safe(necroHd.slot.label):"尚無有效紀錄"}</div><label>本次死靈法術<select data-ps-necro-hd-spell><option value="">選擇</option>${necroHd.spells.map(sp=>`<option value="${safe(sp.identifier)}">${safe(sp.n)}</option>`).join("")}</select></label><label>消耗枚數<select data-ps-necro-hd-count>${Array.from({length:Math.min(2,necroHd.remaining)},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label><input type="checkbox" data-ps-necro-hd-confirm> 已確認本次消耗法術位施展所選死靈法術</label><button type="button" data-ps-action="au-necro-hd" ${!necroHd.slot||!necroHd.spells.length||necroHd.remaining<1||pl.hp<1||pl.hp>=maxHP?"disabled":""}>擲生命骰並恢復生命值</button>`:""}</div>`:"";
  const necroHarvest=necroHarvestState2024(maxHP,window.PlayStatusUndo5R);
- const necroHarvestHTML=necroHarvest?`<div class="ps-counter-help" data-au-necro-harvest><b>收割亡靈（反應）</b><p>最近一次原生受傷必須讓你從未浴血變為浴血且仍高於 0 HP。回復法師等級 ${necroHarvest.level} 點生命值（不超過上限）。</p><label><input type="checkbox">DM 確認選定一名你可見且受你控制的不死生物，可作為本次反應的代價；記錄成功後由 DM 將其降至 0 HP。</label><button type="button" data-ps-action="au-necro-harvest" ${necroHarvest.ready?"":"disabled"}>確認收割亡靈</button><small>AU 現有候選規則；只結算自己的生命值與反應，不自動修改不死生物收藏或外部 HP；若撤銷請同步與 DM 核對外部目標。</small></div>`:"";
+ const necroHarvestHTML=necroHarvest?`<div class="ps-counter-help" data-au-necro-harvest><b>收割亡靈（反應）</b><p>最近一次原生受傷必須讓你從未浴血變為浴血且仍高於 0 HP。回復法師等級 ${necroHarvest.level} 點生命值（不超過上限）。</p><label><input type="checkbox">DM 確認選定一名你可見且受你控制的不死生物，可作為本次反應的代價；記錄成功後由 DM 將其降至 0 HP。</label><button type="button" data-ps-action="au-necro-harvest" ${necroHarvest.ready?"":"disabled"}>確認收割亡靈</button><small>只結算自己的生命值與反應，不自動修改不死生物收藏或外部 HP；若撤銷請同步與 DM 核對外部目標。</small></div>`:"";
  const resHTML=resources.map(x=>`<div class="ps-resource-entry" data-ps-resource="${safe(x.k)}">${counter("res",x.k,x.label,x.fixedMax?x.max:(pl.resMax[x.k]??x.max),pl.res[x.k]||0,x)}${rechargeHTML(x)}</div>`).join("")
   +pl.custom.map((x,i)=>counter("custom",String(i),x.n+"（"+({short:"短休恢復",long:"長休恢復",manual:"手動恢復"}[x.rest||"manual"]||"手動恢復")+"）",x.max,x.used)).join("");
  const speciesHTML=speciesSpells.length?'<div class="ps-line"><b>物種／種族免費施法</b></div>'+
@@ -14464,7 +14464,7 @@ function renderGeneralFeatQuick5R(){
   return `<button type="button" data-gf-ability="${id}" class="${selected?"active":""}" aria-pressed="${selected}">${label}</button>`;
  }).join("");
  const purposeButtons=[["all","全部"],["life","生活專長"],["combat","戰鬥專長"]].map(([id,label])=>'<button type="button" data-gf-purpose="'+id+'" class="'+(gfeatRefFilter.purpose===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.purpose===id)+'">'+label+'</button>').join("");
- const sourceButtons=[["all","全部來源"],["phb","玩家手冊 2024"],["frhof","費倫 Heroes of Faerûn"],["au","奧術覺醒 Arcana Unleashed"],["doki","Doki v9.1（房規）"],["wow","WoW 魔獸世界（擴充）"]].map(([id,label])=>'<button type="button" data-gf-source="'+id+'" class="'+(gfeatRefFilter.source===id?'active':'')+'" aria-pressed="'+(gfeatRefFilter.source===id)+'">'+label+'</button>').join("");
+ const sourceButtons=[["all","全部來源"],["phb","玩家手冊 2024"],["frhof","費倫 Heroes of Faerûn"],["au","奧術覺醒／Ravenloft"],["doki","Doki v9.1（房規）"],["wow","WoW 魔獸世界（擴充）"]].map(([id,label])=>'<button type="button" data-gf-source="'+id+'" class="'+(gfeatRefFilter.source===id?'active':'')+'" aria-pressed="'+(gfeatRefFilter.source===id)+'">'+label+'</button>').join("");
  const editionButtons=[["official","2024 官方版"],["house","2024 房規版"]].map(([id,label])=>'<button type="button" data-gfeat-edition="'+id+'" class="'+(gfeatRefFilter.edition===id?"active":"")+'" aria-pressed="'+(gfeatRefFilter.edition===id)+'">'+label+'</button>').join("");
  const slots=featImportSlots(),selected=featImportSelectedSlot();
  const slotButtons=slots.map(slot=>`<button type="button" data-feat-import-slot="${escFeatureHTML(slot.key)}" class="${selected?.key===slot.key?"active":""}" aria-pressed="${selected?.key===slot.key}">${escFeatureHTML(displayName5R("classes",slot.className))} ${slot.lv} 級</button>`).join("");
@@ -14481,7 +14481,7 @@ function renderGeneralFeatQuick5R(){
    <div class="ref-quick-row"><span class="ref-quick-label">資格</span><div class="ref-quick-chips"><label><input type="checkbox" data-gf-eligible-only ${gfeatRefFilter.eligibleOnly?"checked":""}> 只顯示目前符合資格的通用專長</label></div></div>
    <div class="ref-quick-row"><span class="ref-quick-label">導入至</span><div class="ref-quick-chips">${slotButtons||"<span>沒有可用欄位</span>"}</div></div>
    <div class="ref-quick-note" role="status">${targetHint}。通用專長可直接導入升級；起源專長請在創角時選擇，史詩恩賜需達 19 級。Doki 生活專長另可放入房規生活槽（4/8/12/16 級）。</div>
-   <div class="ref-quick-note">專長清單 ${rows.length} / ${all.length} 項（含擴充 81 項：費倫 34＋Doki 26＋奧術覺醒 16＋WoW 魔獸世界 5）；另有 10 項戰鬥風格可在戰鬥風格頁查看。</div>
+   <div class="ref-quick-note">專長清單 ${rows.length} / ${all.length} 項（含擴充 ${all.filter(f=>f.expansion).length} 項：費倫 ${all.filter(f=>f.source==="frhof-2025").length}＋奧術覺醒 ${all.filter(f=>["au-2026","arcana-unleashed"].includes(f.source)).length}＋Ravenloft ${all.filter(f=>f.source==="rthw-2026").length}＋Doki ${all.filter(f=>f.source==="doki-v9.1").length}＋WoW 魔獸世界 ${all.filter(f=>f.source==="wow").length}）；另有 10 項戰鬥風格可在戰鬥風格頁查看。</div>
    ${gfeatRefFilter.q.trim()&&!rows.length?`<div class="ref-quick-note">找不到符合的專長。可以試試只輸入名稱的一部分，或改用英文名稱搜尋。</div>`:""}
   </div>`;
 }
@@ -14494,13 +14494,13 @@ function renderHouseThirdPartyFeats5R(){
   const src=f.source_provenance,label=featSourceLabel5R({id:f.id,source_provenance:src});
   const link=src.source_url;
   return `<tr data-house-feat-id="${escFeatureHTML(f.id)}" data-house-feat-lane="${f.lane}">
-   <td>${escFeatureHTML(f.en)}<div class="feat-import-hint">${f.lane==="life"?"生活專長":"戰鬥專長"} · 待核准，無法選取</div></td>
+   <td>${escFeatureHTML(f.en)}<div class="feat-import-hint">${f.lane==="life"?"生活專長":"戰鬥專長"} · 僅供查閱，無法選取</div></td>
    <td>${escFeatureHTML(f.category)} · 原書頁 ${escFeatureHTML(f.source_pages||"—")}</td>
    <td><a href="${escFeatureHTML(link)}" target="_blank" rel="noopener noreferrer" data-third-party-source="1">${escFeatureHTML(label)} · 檢視原始來源</a></td></tr>`;
  }).join("");
  return `<section data-house-thirdparty="1" aria-label="第三方專長來源目錄">
    <h3 style="margin:18px 0 10px">第三方專長來源（${rows.length} / ${all.length}）</h3>
-   <p class="ref-quick-note">此區僅公開其餘未核准第三方專長名稱與來源書目，不含規則效果；已核准的 Doki 26 項見上方專長清單（來源篩選 Doki v9.1）。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
+   <p class="ref-quick-note">此區僅列第三方專長名稱與來源書目，不提供規則效果或選取；可使用的 Doki 26 項見上方專長清單（來源篩選 Doki v9.1）。第三方僅使用上方的搜尋與生活／戰鬥分類，其他取得類型與屬性篩選只套用官方清單。</p>
    <details ${q?"open":""}><summary>展開第三方來源清單（${rows.length} 項，唯讀）</summary>
    <div style="overflow-x:auto"><table class="ref-table"><thead><tr><th>專長（英文原名）</th><th>原書分類與頁數</th><th>第三方來源</th></tr></thead>
    <tbody>${results||'<tr><td colspan="3">沒有符合條件的第三方專長</td></tr>'}</tbody></table></div></details>
@@ -15086,7 +15086,7 @@ function renderRef(){
             ?'<span class="feat-import-hint">於升級頁直接分配屬性</span>'
             :`<button type="button" class="feat-import-btn" data-feat-import="${escFeatureHTML(id)}" data-feat-category="${category}">${category==="boon"?"導入史詩恩賜":"導入升級"}</button>`;
        const effect=S.ruleset==="2024"&&gfeatRefFilter.edition==="house"&&featPurpose5R(id)==="life"?houseLifeFeatEffectText5R(f.d):f.d;
-       const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">待核</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取（hold）</span>':""}${f.presumed?' · <span data-expansion-presumed="1">推定選入</span>':""}</div>`:"";
+       const badges=f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}${f.lifeSlotAllowed?" · 可放房規生活槽（零屬性加值）":""}${window.FeatExpansion2024.pendingCheck(f)?' · <span data-expansion-pending="1">部分效果請依規則裁定</span>':""}${f.hold?' · <span data-expansion-hold="1">暫停選取</span>':""}${f.presumed?' · <span data-expansion-presumed="1">僅供查閱</span>':""}</div>`:"";
        return `<tr data-gfeat-id="${escFeatureHTML(id)}" data-feat-category="${category}"${f.expansion?' data-expansion-feat="1" data-feat-source-key="'+featRefSourceKey5R(f)+'"':""}><td>${S.ruleset==="2024"?bilingualProperTitle5R("feats",f):f.n}${S.ruleset==="2024"?`${gfeatRefFilter.edition==="house"&&!f.expansion?`<div class="feat-import-hint" data-feat-main-class="${featPrimaryGroup5R(id)}">${featPurposeLabel5R(id)}</div>`:""}${badges}<div class="feat-import-hint" data-feat-source="${escFeatureHTML(id)}">${escFeatureHTML(featSourceLabel5R(f))}</div>`:""}<div class="feat-import-action">${action}</div></td><td>${abBadges}</td><td>${preBadge}</td><td>${featureSemanticHTML5R(effect)}${conditionCardsHTML5R(effect)}</td></tr>`;
      }).join(""));
    if(S.ruleset==="2024"&&gfeatRefFilter.edition==="house")h+=renderHouseThirdPartyFeats5R();
@@ -15917,13 +15917,13 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
 <script src="assets/data/cantrip-tooltip-meta-expansion-2024.js?v=20261228-scag4"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=1609ae937897482a"></script>
-<script src="assets/character-sheet-export.js?v=8d5ffa02204c0065"></script>
+<script src="assets/character-sheet-export.js?v=109d94b6d85fbc39"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">
 <script src="assets/watercolor-site-bridge.js?v=20261115-b2"></script>
 <script src="assets/class-fit-quiz-5r.js?v=20261116-remediate-1"></script>
-<script src="assets/data/academy-catalog-2024.js?v=3e11cc2fcc8f036d"></script>
+<script src="assets/data/academy-catalog-2024.js?v=459111df5fe4652f"></script>
 <script src="assets/new-player-academy-bridge.js?v=20261116-30-2"></script>
 <script src="assets/new-player-academy-creator.js?v=inline-20261205-home"></script>
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>

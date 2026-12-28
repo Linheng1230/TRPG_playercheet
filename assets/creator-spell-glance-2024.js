@@ -75,7 +75,8 @@
     // characters). Optional short follow-up is included only when self-contained.
     // Never append disjoint "；豁免 感知", "；傷害 1d8" or raw source paragraphs.
     const id = String(sp?.identifier || "");
-    const full = String(g.SPELLS_2024_FULL_RULES?.[id] || sp?.d || "");
+    const sourceRule=g.SPELLS_2024_FULL_RULES?.[id]||sp?.d||"";
+    const full=String(g.playerSpellRuleText2024?.(id,sourceRule)??sourceRule);
     const preferred = auditedShort(id, full);
     // A changed/missing canonical anchor must not fall back to a stale teaser.
     if (guardedShortCues[id] && !preferred)

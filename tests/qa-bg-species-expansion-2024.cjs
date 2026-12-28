@@ -43,6 +43,8 @@ assert.equal(species.length, 10, "物種總數 10 核心 + 0 擴充");
 const expBg = backgrounds.filter(b => b.expansion2024);
 const expSp = species.filter(s => s.expansion2024);
 assert.equal(expBg.length, 30);
+assert(expBg.every(b=>!/原文待核|擴充候選|已核對|審核中|使用者指定/.test([b.desc,b.sourceLabel].join(" "))),"player background descriptions must not expose internal reviewer notes");
+assert(species.every(b=>!/原文待核|擴充候選|已核對|審核中|使用者指定/.test([b.desc,...b.traits].join(" "))),"species cards must not expose internal review notes");
 assert.equal(expSp.length, 0, "擴充物種應為 0（EFotA 先不加入）");
 assert.equal(expBg.filter(b => b.source === "frhof-2025").length, 18, "FRHoF 背景 18");
 assert.equal(expBg.filter(b => b.source === "au-2026").length, 10, "AU 背景 10");

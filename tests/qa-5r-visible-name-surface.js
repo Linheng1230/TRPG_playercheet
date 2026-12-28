@@ -29,7 +29,7 @@ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  assert.equal(out.visible.wantSubclasses.length,70,"exact 48 core + 22 reviewed expansion identities");
  assert(same(out.visible.subclasses,out.visible.wantSubclasses),"subclass cards not canonical: "+JSON.stringify(out.visible.subclasses.filter(x=>!out.visible.wantSubclasses.includes(x))));
  assert.equal(out.expansionTags.length,22,"all expansion cards source-tagged");
- for(const x of expectedExpansion){const tag=out.expansionTags.find(z=>z.id===x.id)?.tag||"";assert(x.source==="RTHW"?(tag.includes("RTHW")||tag.includes("Ravenloft")):tag.includes(x.source==="au-2026"?"AU":"費倫"),"source label "+x.id);if(x.status==="candidate")assert(tag.includes("原文待核"),"candidate source status "+x.id);}
+ for(const x of expectedExpansion){const tag=out.expansionTags.find(z=>z.id===x.id)?.tag||"";assert(x.source==="RTHW"?(tag.includes("RTHW")||tag.includes("Ravenloft")):tag.includes(x.source==="au-2026"?"AU":"費倫"),"source label "+x.id);if(x.status==="candidate")assert(!tag.includes("原文待核"),"internal source status leaked "+x.id);}
  assert.deepEqual(out.traitLegacy,[],"legacy species trait label visible");
  assert.deepEqual(out.optionLegacy,[],"legacy species option label visible");
  assert.deepEqual(out.classOptionLegacy,[],"legacy class option label visible");

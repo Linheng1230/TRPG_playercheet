@@ -13,7 +13,11 @@ assert.equal(X.modeAllowed(byEn('Cold Caster'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: false }), false);
 assert.equal(X.modeAllowed(byEn('Fisherman'), { house: true }), true);
 assert.equal(X.modeAllowed(byEn("Leomund's Renovation"), { house: true }), false);
-assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /hold/);
+assert.match(X.modeBlockReason(byEn("Leomund's Renovation"), { house: true }), /暫停選取/);
+assert.equal(byEn("Leomund's Renovation").hold,true);
+assert.match(byEn("Leomund's Renovation").d,/【hold：GM 地圖幾何待驗】/);
+assert(!/hold|待驗/.test(X.playerRuleText(byEn("Leomund's Renovation"))));
+assert(!/hold|待驗/.test(X.modeBlockReason(byEn("Leomund's Renovation"),{house:true})));
 // Exact reviewed options; three unresolved provider/event contracts remain hold.
 // Voice is an ordinary house-only feat. The speaking/singing circumstance is a DM check,
 // never an automatic waiver of verbal components or of leveled-spell somatic components.

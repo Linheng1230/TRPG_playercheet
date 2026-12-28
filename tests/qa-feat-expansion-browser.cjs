@@ -57,6 +57,7 @@ const URL = process.env.QA_URL || 'http://127.0.0.1:18766/index.html';
     assert.equal(ref.expansion, 92); // 擴充 92（含 WoW 5，百科列）
     assert.equal(ref.pending, 0);
     assert.match(ref.hold, /暫停選取/);
+    assert(!/hold|待驗/.test(ref.hold),"player-facing feat shows status, not engineering notes");
     assert.equal(ref.wrongVehicle, false); assert.equal(ref.held, 1);
     assert.equal(ref.presumed, 0, '名單不得有推定選入');
     assert.match(ref.dokiBlocked, /房規/);

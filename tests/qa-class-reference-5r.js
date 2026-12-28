@@ -66,6 +66,7 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
        if(!card){failures.push(id+" missing card");continue;}
        const body=card.querySelector(".cr5r-rule");
        if(!body||!norm(body.textContent))failures.push(id+" empty body");
+       if(spec.sourceStatus==="candidate"&&body&&/指定繁中參考規則已逐項核對|原文待核|擴充候選/.test(body.textContent))failures.push(id+" internal review text leaked");
        const nested=window.ZIZI_5R_NESTED_CHOICE_RULES?.[id];
        if(nested){
         const actual=[...card.querySelectorAll("[data-cr5r-option]")];

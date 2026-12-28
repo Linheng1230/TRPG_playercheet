@@ -47,11 +47,19 @@ for(const sub of ext){
     const key=[sub.cls,sub.n,token,lv].join("|");
     featureKeys.push(key);
     assert(full[key]?.trim(),key+" exact primary body missing");
-    assert.equal(globalThis.resolveFeatureRule2024(sub.cls,sub.n,token,+lv),full[key],key+" exact rule must resolve");
+    assert.equal(globalThis.resolveFeatureRuleSource2024(sub.cls,sub.n,token,+lv),full[key],key+" exact source rule must resolve");
+    const clean=globalThis.resolveFeatureRule2024(sub.cls,sub.n,token,+lv);
+    const expected=full[key].replace(/\s*（(?:AU：指定繁中參考規則已逐項核對；正式原文待核。|RTHW：指定繁中參考規則已逐項核對；完整官方原文待核，目標與非自動效果由DM確認。)）\s*$/u,"");
+    assert.equal(clean,expected,key+" only editorial provenance may be removed");
+    assert(!/指定繁中參考規則已逐項核對|完整官方原文待核|正式原文待核/.test(clean),key+" review annotation leaked to player");
     if(sub.sourceStatus==="candidate")assert.match(full[key],/待核/,key+" must retain candidate source qualification");
   }
 }
 assert.equal(featureKeys.length,119);
+assert.equal(globalThis.playerFeatureRuleText2024("尚未確認的額外效果，請由 DM 裁定。"),"尚未確認的額外效果，請由 DM 裁定。");
+assert.equal(globalThis.playerFeatureRuleText2024("例：原文待核（非審核後綴）"),"例：原文待核（非審核後綴）");
+assert.equal(ext.filter(s=>s.sourceStatus==="candidate").length,14);
+assert(ext.filter(s=>s.sourceStatus==="candidate").every(s=>!/擴充候選|原文待核|已整合可核實項/.test(s.d)),"player-facing subclasses must contain play-style introductions");
 assert.equal(new Set(featureKeys).size,119);
 assert.deepEqual(featureKeys.slice().sort(),fixture.expansionKeys.slice().sort());
 assert.equal(Object.keys(expansion.names).length,22,"legacy aliases retained for old display records");

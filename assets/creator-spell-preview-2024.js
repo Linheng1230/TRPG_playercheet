@@ -363,7 +363,8 @@ function semanticSourceAddenda(id,full,visible){
 function preview(sp,level=1,meta={}){
  const id=String(sp?.identifier||"");
  const row=rows.get(id);
- const full=String(g.SPELLS_2024_FULL_RULES?.[id]||sp?.d||"").trim();
+ const sourceRule=g.SPELLS_2024_FULL_RULES?.[id]||sp?.d||"";
+ const full=String(g.playerSpellRuleText2024?.(id,sourceRule)??sourceRule).trim();
  if(!row)return {text:full||"",numbers:values(full)};
  const short=String(row[13]||"").replace(/\s+/g," ").trim();
  const fact=g.ZIZI_5R_SPELL_QUICK_FACTS_2024?.(sp,level)||{};
