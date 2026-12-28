@@ -16,6 +16,7 @@ on:
       - tests/qa-all-card-conditions*.cjs
       - tests/qa-spell-condition-cards*.cjs
       - tests/qa-spell-picker-conditions.cjs
+      - tests/qa-compendium-copy-clarity-browser.cjs
       - tests/fixtures/feature-nested-labels-2024.json
       - .github/workflows/qa-translation-projection.yml
       - PROJECT_RULES.md
@@ -35,6 +36,7 @@ on:
       - tests/qa-all-card-conditions*.cjs
       - tests/qa-spell-condition-cards*.cjs
       - tests/qa-spell-picker-conditions.cjs
+      - tests/qa-compendium-copy-clarity-browser.cjs
       - tests/fixtures/feature-nested-labels-2024.json
       - .github/workflows/qa-translation-projection.yml
   workflow_dispatch:
@@ -91,6 +93,8 @@ jobs:
           node tests/qa-all-card-conditions.cjs
           node tests/qa-all-card-conditions-browser.cjs
           node tests/qa-spell-picker-conditions.cjs
+      - name: Verify actual monster and item reference cards on mobile and desktop
+        run: node tests/qa-compendium-copy-clarity-browser.cjs
       - name: Upload representative Feature card screenshots
         if: always()
         uses: actions/upload-artifact@v4
