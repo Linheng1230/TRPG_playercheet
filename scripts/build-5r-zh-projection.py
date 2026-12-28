@@ -471,6 +471,32 @@ clarify_area_origin_records(creature_zh, {
     'elemental-cataclysm|xmm': [('以 150 呎內地面上一點為源點，90呎立方區域內', '在150呎內指定地面上的一點，從該點所在的一面延伸成邊長90呎的立方體範圍內', 2)],
 })
 
+
+# Fix only confirmed 2024 actor/template and duplicate-token errors. The matching
+# pinned English Pounce and Spellcasting entries refer to their own dragon.
+clarify_area_origin_records(creature_zh, {
+    'adult-brass-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '黃銅龍移動至多等於其速度一半的距離', 2)],
+    'adult-white-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '白龍移動至多等於其速度一半的距離', 2)],
+    'shadow-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '幽影龍移動至多等於其速度一半的距離', 2)],
+    'adult-copper-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '赤銅龍移動至多等於其速度一半的距離', 2), ('D20 檢定檢定', 'D20 檢定', 2)],
+    'adult-bronze-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '青銅龍移動至多等於其速度一半的距離', 2)],
+    'adult-green-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '綠龍移動至多等於其速度一半的距離', 2)],
+    'adult-silver-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '銀龍移動至多等於其速度一半的距離', 2)],
+    'adult-gold-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '金龍移動至多等於其速度一半的距離', 2)],
+    'ancient-brass-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '黃銅龍移動至多等於其速度一半的距離', 2)],
+    'ancient-white-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '白龍移動至多等於其速度一半的距離', 2)],
+    'ancient-black-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '黑龍移動至多等於其速度一半的距離', 2)],
+    'ancient-copper-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '赤銅龍移動至多等於其速度一半的距離', 2), ('D20 檢定檢定', 'D20 檢定', 2)],
+    'ancient-bronze-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '青銅龍移動至多等於其速度一半的距離', 2)],
+    'ancient-green-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '綠龍移動至多等於其速度一半的距離', 2)],
+    'ancient-silver-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '銀龍移動至多等於其速度一半的距離', 2), ('紅龍施展以下一道法術', '銀龍施展以下一道法術', 2)],
+    'ancient-gold-dragon|xmm': [('紅龍移動至多等於其速度一半的距離', '金龍移動至多等於其速度一半的距離', 2)],
+    'aboleth|xmm': [('生物。。豁免', '生物。豁免', 2)],
+})
+clarify_area_origin_records(item_zh, {
+    'cloak-of-billowing|xdmg': [('附贈動作動作', '附贈動作', 2)],
+})
+
 out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
 (out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
