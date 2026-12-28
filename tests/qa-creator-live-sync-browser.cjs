@@ -21,14 +21,17 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
  const send=(res,status,body)=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(body))};
  const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://127.0.0.1");
-  if(["/qa/list","/qa/poll-list"].includes(u.pathname))return send(res,200,row?[{_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:"QA Sync Wizard"}]:[]);
+  if(["/qa/list","/qa/poll-list"].includes(u.pathname)){
+   const saved=row&&JSON.parse(row.originalJson);
+   return send(res,200,row?[{_id:row._id,ownerId:row.ownerId,characterId:row.characterId,revision:row.revision,displayName:saved.meta?.name,updatedAt:row.updatedAt??Date.UTC(2026,11,28,13,44),ruleset:saved.ruleset,summary:{className:saved.cls,level:saved.level}}]:[]);
+  }
   if(u.pathname==="/qa/read")return send(res,row?200:404,row||{});
   if(u.pathname==="/qa/upload"){
    const chunks=[];for await(const b of req)chunks.push(b);
    const a=JSON.parse(Buffer.concat(chunks).toString());
    if(a.expectedOwnerId!=="ownerA"||a.expectedRevision!==(row?.revision??null))return send(res,409,{error:"REVISION_CONFLICT"});
    const id=JSON.parse(a.originalJson).id;if(row&&id!==row.characterId)return send(res,409,{error:"IDENTITY_MISMATCH"});
-   row={_id:"cloudRow",ownerId:"ownerA",characterId:id,revision:(row?.revision??0)+1,originalJson:a.originalJson};writes++;
+   row={_id:"cloudRow",ownerId:"ownerA",characterId:id,revision:(row?.revision??0)+1,originalJson:a.originalJson,updatedAt:Date.UTC(2026,11,28,13,44)+(row?.revision??0)*60000};writes++;
    return send(res,200,{id:row._id,revision:row.revision});
   }
   if(u.pathname==="/qa/app.js"||u.pathname==="/qa/boot.js"){res.writeHead(200,{"Content-Type":"application/javascript; charset=utf-8"});return res.end(u.pathname.endsWith("app.js")?code:bootstrap)}
@@ -84,6 +87,7 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   const hp=async p=>p.evaluate(()=>serialize().play.hp);
   assert.equal(await hp(a),17);assert.equal(await hp(b),17);
   assert.equal(writes,0,"opening the same role must not create or overwrite a cloud row");
+  const staleCache=await a.evaluate(()=>({raw:localStorage.getItem("dnd5r:char:qa-sync-wizard"),roster:localStorage.getItem("dnd5r:roster"),binding:localStorage.getItem("dnd5r:convex-sync:qa-sync-wizard")}));
   // Exercise complete native state, not a selected-field sync. The fixture
   // makes normal creator choices directly, then uses the existing render/save.
   await b.evaluate(()=>{
@@ -123,6 +127,57 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   assert.deepEqual(await a.evaluate(()=>serialize().prepared),await b.evaluate(()=>serialize().prepared));
   assert.deepEqual(await a.evaluate(()=>serialize().slotsUsed),await b.evaluate(()=>serialize().slotsUsed));
   console.log("PHONE->DESKTOP WHOLE CARD WITHOUT RELOAD PASS, fields="+fields);
+  // A third client has the same ID but still has the old inactive cache.
+  // Its roster must render the server's level/revision/date rather than
+  // dress up its own older level and local timestamp with a cloud badge.
+  const oldContext=await browser.newContext({viewport:{width:1440,height:900}});
+  await oldContext.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  for(const dirty of [false,true]){
+   const oldPage=await oldContext.newPage();
+   await oldPage.goto(base+"/index.html?view=sheet");
+   await oldPage.waitForFunction(()=>typeof serialize==="function"&&!!window.__dnd5rCloudRosterBridge?.getSnapshot().authenticated);
+   const raw=dirty?JSON.stringify({...JSON.parse(staleCache.raw),bio:{notes:"QA preserve local pending edit"}}):staleCache.raw;
+   await oldPage.evaluate(({raw,roster,binding})=>{
+    for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open");
+    localStorage.setItem("dnd5r:char:qa-sync-wizard",raw);
+    localStorage.setItem("dnd5r:roster",roster);
+    localStorage.setItem("dnd5r:convex-sync:qa-sync-wizard",binding);
+    localStorage.removeItem("dnd5r:current");
+    sessionStorage.clear();
+    resetState();
+    openRoster();
+   },{...staleCache,raw});
+   const target=oldPage.locator('#rosterModal .roster-row').filter({hasText:"QA Sync Wizard"});
+   await target.locator('.rname small').filter({hasText:/11 級/}).waitFor();
+   const expectedTime=await oldPage.evaluate(t=>{const d=new Date(t);const pad=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;},row.updatedAt);
+   assert.match(await target.locator('.rname small').innerText(),new RegExp("雲端版本 "+row.revision+" · "+expectedTime));
+   assert.equal(await target.locator('[data-load]').count(),0);
+   await target.getByRole('button',{name:"開啟雲端版"}).waitFor();
+   const beforeWrites=writes;
+   await target.getByRole('button',{name:"開啟雲端版"}).click();
+   if(dirty){
+    await oldPage.locator('#toast').filter({hasText:/開啟未完成|無法開啟/}).waitFor();
+    assert.equal(await oldPage.evaluate(()=>localStorage.getItem("dnd5r:char:qa-sync-wizard")),raw,"dirty local bytes must not be replaced");
+   }else{
+    await oldPage.waitForFunction(()=>serialize().id==="qa-sync-wizard"&&serialize().level===11);
+    assert.equal(await oldPage.evaluate(()=>localStorage.getItem("dnd5r:char:qa-sync-wizard")),row.originalJson,"clean inactive cache opens exact cloud bytes");
+   }
+   assert.equal(writes,beforeWrites,"opening newer cloud version never overwrites cloud");
+   await oldPage.evaluate(()=>{localStorage.clear();sessionStorage.clear();});await oldPage.close();
+  }
+  await oldContext.close();
+  // Both current devices see the same server metadata. Current role opens
+  // the genuine sync status dialog, not the bridge's same-role no-op.
+  for(const p of [a,b]){
+   await p.locator('#btnRoster').click();
+   const target=p.locator('#rosterModal .roster-row').filter({hasText:"QA Sync Wizard"});
+   await target.locator('.rname small').filter({hasText:/11 級/}).waitFor();
+   assert.match(await target.locator('.rname small').innerText(),new RegExp("雲端版本 "+row.revision));
+   await target.getByRole('button',{name:"查看同步狀態"}).click();
+   await p.locator('.site-cloud-sync-dialog[open]').waitFor();
+   await p.locator('.site-cloud-sync-dialog').getByRole('button',{name:"關閉同步視窗"}).click();
+  }
+  console.log("SHARED-ID ROSTER AUTHORITATIVE LEVEL/DATE; CLEAN OPEN, DIRTY PRESERVED, CURRENT STATUS PASS");
   await a.evaluate(()=>{
    S.level=12;S.classLevels[S.cls.n]=12;S.base.wis=12;
    const old=[...S.prepared][0],replacement=[...S.spellbook].find(x=>!S.prepared.has(x));
@@ -250,6 +305,17 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   console.log("HOUSE V12 OPEN AND AUTOSAVE SYNC PASS");
   // Exercise the existing native profession UI over the same CAS fixture.
   // The transport is isolated, not a real user, GM, or deployed Convex account.
+  await hd.getByRole("button",{name:"關閉同步視窗"}).click();
+  // House P0 Save v12 is a supported 2024 non-DLC role too. Metadata uses
+  // the same server projection and the action must not attempt a new upload.
+  await c.locator('#btnRoster').click();
+  const houseRoster=c.locator('#rosterModal .roster-row').filter({hasText:"QA House Wizard"});
+  await houseRoster.locator('.rname small').filter({hasText:new RegExp("雲端版本 "+row.revision)}).waitFor();
+  assert.match(await houseRoster.locator('.rname small').innerText(),new RegExp(storedHouse.level+" 級"));
+  const beforeHouseRoster=writes;
+  await houseRoster.getByRole('button',{name:"查看同步狀態"}).click();
+  await hd.getByText("已同步",{exact:true}).waitFor();
+  assert.equal(writes,beforeHouseRoster,"viewing house roster sync status must not upload");
   await hd.getByRole("button",{name:"關閉同步視窗"}).click();
   c.on("dialog",d=>d.accept());
   const housePhoneContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
