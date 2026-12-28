@@ -415,7 +415,15 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
    S.level=1;S.classLevels={"戰士":1};S.method="custom";S.base={str:16,dex:13,con:15,int:10,wis:12,cha:8};S.bonusMode="21";S.bonus={b2:"con",b1:"str",c1:"",c2:"",c3:""};
    S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;S.speciesChoicesConfirmed=true;S.abilitiesConfirmed=false;
    document.getElementById("fName").value="QA Cloud First";
-   if(!saveCurrent(true))throw Error("first native save failed");go(2);return S.id;
+   if(!saveCurrent(true))throw Error("first native save failed");
+   // The fixture seeds confirmed origin/base state directly, as above.
+   // newChar() already rendered the empty disabled confirmation bar; go(2)
+   // only navigates, so render the native ability controls and update before
+   // attempting the real confirmation. Do not force the button or change the
+   // actual validation/confirmation state.
+   go(2);renderMethod();renderBonus();update();
+   if(!abilitiesReady()||document.getElementById("confirmAbilities")?.disabled!==false)throw Error("native draft ability setup not ready");
+   return S.id;
   });
   const firstId=await makeDraft(fresh),initialWrites=writes;
   await fresh.waitForFunction(id=>JSON.parse(localStorage.getItem("dnd5r:convex-sync:"+id)||"null")?.pendingFirst===true,firstId);
