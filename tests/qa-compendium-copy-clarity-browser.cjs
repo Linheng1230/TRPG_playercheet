@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),{chromium}=require("playwright");
-(async()=>{const b=await chromium.launch({headless:true});try{for(const width of [320,390,1440]){
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.QA_BROWSER||undefined});try{for(const width of [320,390,1440]){
 const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on("pageerror",e=>errors.push(String(e)));
 await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html")+"?compendium-copy="+width,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof renderCreatureRef==="function");
 await p.waitForTimeout(350);if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();if(await p.locator("#rulesetModal.open").count())await p.locator("#closeRuleset").click();
@@ -9,6 +9,20 @@ await p.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(13)});
 const expectedGaps=["Aarakocra Aeromancer","Aberrant Cultist","Animal Lord","Arcanaloth","Arch-hag","Archpriest","Azer Pyromancer","Bandit Deceiver","Barlgura","Bone Naga","Bullywug Bog Sage","Cambion","Centaur Warden","Cultist Hierophant","Cyclops Oracle","Dao","Death Cultist","Death Knight","Death Knight Aspirant","Death Slaad","Dracolich","Elemental Cultist","Empyrean","Empyrean Iota","Faerie Dragon Adult","Faerie Dragon Youth","Fiend Cultist","Flameskull","Ghast Gravecaller","Githyanki Dracomancer","Githyanki Knight","Githyanki Warrior","Githzerai Monk","Githzerai Psion","Githzerai Zerth","Goblin Hexer","Gray Slaad","Green Slaad","Kuo-toa Archpriest","Lizardfolk Geomancer","Mage Apprentice","Marid","Merfolk Wavebender","Mezzoloth","Mind Flayer","Mind Flayer Arcanist","Noble Prodigy","Performer Legend","Performer Maestro","Pixie","Pixie Wonderbringer","Quaggoth Thonot","Questing Knight","Sahuagin Priest","Sphinx of Secrets","Thri-kreen Psion","Ultroloth","Yochlol","Yuan-ti Abomination","Yuan-ti Infiltrator","Yuan-ti Malison (Type 1)","Yuan-ti Malison (Type 2)","Yuan-ti Malison (Type 3)"];
 await p.locator('[data-r="creature"]').click();await p.locator('button[data-pr-filter="mode"][data-pr-value="all"]').click();await p.locator('button[data-pr-filter="source"][data-pr-value="all"]').click();
 assert.equal(await p.locator('.creature-card').count(),520);
+const typeCard=name=>p.locator('.creature-card').filter({has:p.locator('summary .pr-name').filter({hasText:new RegExp('｜'+name+'$')})});
+for(const [name,label] of [['Empyrean','天族／邪魔（擇一）'],['Empyrean Iota','天族／邪魔（擇一）'],['Otherworldly Steed','天族／妖精／邪魔（擇一）']]){
+ assert.equal(await typeCard(name).count(),1,name);
+ assert((await typeCard(name).locator('.pr-meta').innerText()).includes(label),name+' must display the alternatives, not a generic creature type');
+}
+for(const [type,names] of [['celestial',['Empyrean','Empyrean Iota','Otherworldly Steed']],['fiend',['Empyrean','Empyrean Iota','Otherworldly Steed']],['fey',['Otherworldly Steed']],['other',[]]]){
+ await p.locator('button[data-pr-filter="type"][data-pr-value="all"]').click();
+ await p.locator('button[data-pr-filter="type"][data-pr-value="'+type+'"]').click();
+ for(const name of ['Empyrean','Empyrean Iota','Otherworldly Steed'])assert.equal(await typeCard(name).count(),names.includes(name)?1:0,name+' '+type+' filtered membership');
+}
+await p.locator('button[data-pr-filter="type"][data-pr-value="all"]').click();
+assert.equal(await p.locator('.creature-card').count(),520);
+console.log('PASS',width,'three existing alternative creature types are visibly labeled and findable by each valid filter');
+
 // Passive Perception is independent of special senses: every canonical record must display its own value.
 const passiveShown=await p.locator('.creature-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('.pr-name').textContent.split('｜').pop(),rows:[...card.querySelectorAll('.pr-kv')].flatMap(row=>Array.from(row.textContent.matchAll(/被動察覺[：:]?\s*(\d+)/g),m=>Number(m[1]))),senses:[...card.querySelectorAll('.pr-kv')].filter(row=>row.textContent.startsWith('感官：')).map(row=>row.textContent)})));
 const passiveCanon=await p.evaluate(()=>window.ZIZI_5R_CREATURES.map(x=>({name:x.name,passive:x.passive,senses:window.ZIZI_5R_CREATURES_ZH[x.id]?.sensesZh||''})));
