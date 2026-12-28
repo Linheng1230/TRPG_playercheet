@@ -22,8 +22,8 @@
   srefFilter.school.clear();
   return {total:rows.length,ids:new Set(ids).size,counts,correctedSchools:Object.fromEntries(rows.filter(x=>["aura-of-vitality","glibness","mass-cure-wounds","planar-binding","stoneskin","wind-wall"].includes(x.identifier)).map(x=>[x.identifier,x.school])),flamingSphereSchool:rows.find(x=>x.identifier==="flaming-sphere")?.school,mismatch,controls,results,expected,union,intersection,expectedIntersection,schoolMarker,tooltip,legacyFilterCount,legacyNecromancy:sample.length,savedHasSchool:saveFields.includes('school'),stateRuleset:S.ruleset};
  });
- assert.equal(data.total,443);assert.equal(data.ids,443); // PHB 391 + expansion 52
- assert.deepStrictEqual(data.counts,{V:72,A:63,N:40,I:34,T:69,E:48,D:38,C:79}); // PHB 391 + expansion 52
+ assert.equal(data.total,447);assert.equal(data.ids,447); // PHB 391 + expansion 56
+ assert.deepStrictEqual(data.counts,{V:75,A:63,N:40,I:34,T:69,E:48,D:38,C:80}); // PHB 391 + expansion 56
  assert.equal(data.flamingSphereSchool,"V","Official PHB 2024 errata p.275");
  assert.deepStrictEqual(data.correctedSchools,{"aura-of-vitality":"A","glibness":"E","mass-cure-wounds":"A","planar-binding":"A","stoneskin":"T","wind-wall":"V"});
  assert.deepStrictEqual(data.mismatch,[]);assert.equal(data.controls.length,8);

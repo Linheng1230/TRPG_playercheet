@@ -1,5 +1,5 @@
 "use strict";
-/* Expansion spells: AU 33 + Faerûn 19 appended to the pinned PHB 391.
+/* Expansion spells: AU 33 + Faerûn 19 + SCAG 4 appended to the pinned PHB 391.
    Verifies counts, tuple/signature shape, source labels, creator glance,
    quick facts, dice merge, material requirements, and WoW isolation. */
 const assert = require("node:assert/strict");
@@ -23,9 +23,9 @@ const material = load("assets/spell-material-5r.js");
 const T = globalThis.SPELLS_2024_TUPLES;
 const R = globalThis.SPELLS_2024_FULL_RULES;
 const X = globalThis.SPELL_EXPANSION_2024;
-assert.equal(T.length, 443, "runtime tuples 391+52");
-assert.equal(Object.keys(R).length, 443, "runtime rules 391+52");
-assert.deepEqual({ ...X.counts }, { AU: 33, FRHOF: 19, total: 52 });
+assert.equal(T.length, 447, "runtime tuples 391+56");
+assert.equal(Object.keys(R).length, 447, "runtime rules 391+56");
+assert.deepEqual({ ...X.counts }, { AU: 33, FRHOF: 19, SCAG: 4, total: 56 });
 
 // Spell rule text must identify actual native/verified reference stat data.
 assert.match(R["battle-familiar"],/跑團狀態.*生物/);
@@ -43,12 +43,13 @@ for(const id of ["battle-familiar","summon-plant","summon-dinosaur"]){
 }
 assert.equal(globalThis.playerSpellRuleText2024("unverified-other", "尚未收錄，原文待核。"),"尚未收錄，原文待核。");
 const expansion = T.filter((r) => r[15]);
-assert.equal(expansion.length, 52);
+assert.equal(expansion.length, 56);
 assert.equal(expansion.filter((r) => r[15] === "AU").length, 33);
 assert.equal(expansion.filter((r) => r[15] === "FRHOF").length, 19);
+assert.equal(expansion.filter((r) => r[15] === "SCAG").length, 4);
 for (const key of [0, 2, 3]) {
   const values = T.map((r) => r[key]);
-  assert.equal(new Set(values).size, 443, "unique tuple field " + key);
+  assert.equal(new Set(values).size, 447, "unique tuple field " + key);
 }
 
 const SCHOOLS = new Set("ACDEVINT");
@@ -61,7 +62,7 @@ for (const row of expansion) {
   assert.equal(fvtt, "", id + " must not fabricate an FVTT id");
   assert.ok(X.sourceLabels[src], id + " source label");
   assert.equal(X.sourceById[id], src, id + " sourceById");
-  assert.ok(lv >= 1 && lv <= 9, id + " level");
+  assert.ok(lv >= 0 && lv <= 9, id + " level");
   assert.ok(SCHOOLS.has(school), id + " school");
   assert.ok(cls.length && [...cls].every((c) => CLASSES.has(c)), id + " classes " + cls);
   assert.equal(new Set(cls).size, cls.length, id + " duplicate class code");
@@ -97,7 +98,7 @@ for (const row of expansion) {
   assert.equal(!!con, dCon, id + " concentration flag vs signature");
   if (dType === "instant") assert.equal(dur, "即效", id + " instant duration text");
   if (dType === "timed") {
-    const unitZh = { minute: "分鐘", hour: "小時" }[dUnit];
+    const unitZh = { minute: "分鐘", hour: "小時", round: "輪" }[dUnit];
     assert.equal(dur, (dCon ? "專注，最長 " : "") + dAmount + " " + unitZh, id + " duration text vs signature");
   }
   if (rit) assert.ok(["動作", "10 分鐘"].includes(time), id + " ritual casting time");
@@ -151,6 +152,19 @@ for (const id of ["doomtide", "spellfire-storm", "songals-elemental-suffusion", 
 // Artificer appears in AU class lists and is preserved, not dropped.
 assert.ok(expansion.some((r) => r[8].includes("A")), "Artificer class code preserved");
 
+// SCAG cantrips ship the TCE reprint facts under the SCAG source tag.
+for (const id of ["booming-blade", "green-flame-blade", "lightning-lure", "sword-burst"]) {
+  assert.equal(byId[id][15], "SCAG", id + " source tag");
+  assert.equal(byId[id][8], "AKSW", id + " TCE class list");
+  assert.equal(byId[id][4], 0, id + " cantrip level");
+}
+assert.equal(byId["booming-blade"][12], "1 輪", "Booming Blade TCE duration");
+assert.ok(R["booming-blade"].includes("自願移動 5 呎以上"), "Booming Blade TCE move trigger");
+assert.ok(R["green-flame-blade"].includes("不同生物"), "Green-Flame Blade TCE distinct second target");
+assert.equal(diceOf("Lightning Lure").parts[0].scale["17"], "4d8");
+assert.equal(diceOf("Sword Burst").parts[0].scale["17"], "4d6");
+assert.ok(!diceOf("Booming Blade") && !diceOf("Green-Flame Blade"), "weapon-attack cantrips carry no dice entry (PHB policy)");
+
 // Index wiring: catalog loads after PHB rules, before quick-facts/preview/glance.
 const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const at = (needle) => { const i = index.indexOf(needle); assert.ok(i >= 0, "index missing " + needle); return i; };
@@ -162,6 +176,7 @@ assert.ok(at("spell-expansion-2024-catalog.js") < at("creator-spell-glance-2024.
 assert.ok(at("data/shared-spell-dice-5r.js") < at("spell-expansion-dice-2024.js"));
 assert.ok(index.includes('data-sf-group="src" data-sf-value="AU"'), "source filter AU chip");
 assert.ok(index.includes('data-sf-group="src" data-sf-value="FRHOF"'), "source filter Faerûn chip");
+assert.ok(index.includes('data-sf-group="src" data-sf-value="SCAG"'), "source filter SCAG chip");
 assert.ok(index.includes('data-sf-group="cls" data-sf-value="A"'), "Artificer filter chip");
 
 // WoW spells are not fabricated into the expansion catalog; the WoW entry
@@ -173,5 +188,5 @@ assert.ok(!wowEntry.includes("pending-authorization"), "no WoW pending-authoriza
 assert.ok(!wowEntry.includes("待授權"), "no WoW authorization-waiting copy");
 
 console.log("SPELL_EXPANSION_2024_PASS", JSON.stringify({
-  phb: 391, au: 33, faerun: 19, total: T.length, diceSpells, priced, consumed,
+  phb: 391, au: 33, faerun: 19, scag: 4, total: T.length, diceSpells, priced, consumed,
 }));

@@ -7,7 +7,7 @@ for(const rel of ["assets/data/spells-phb-2024.js","assets/data/spell-rules-2024
 const tuples=globalThis.SPELLS_2024_TUPLES,fulls=globalThis.SPELLS_2024_FULL_RULES,mod=globalThis.ZIZI_CREATOR_SPELL_PREVIEW_2024;
 const norm=s=>String(s||"").replace(/\s+/g,"").replace(/＋/g,"+");
 let failures=[],compact=0,fullChars=0,visibleChars=0,maxMetrics=0;
-assert.equal(tuples.length,443,"2024 spell dataset must have 443 items (PHB 391 + expansion 52)");
+assert.equal(tuples.length,447,"2024 spell dataset must have 447 items (PHB 391 + expansion 56)");
 for(const row of tuples){
  const id=row[0];
  for(const lv of [1,5,11,17]){

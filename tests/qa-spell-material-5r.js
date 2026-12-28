@@ -143,7 +143,7 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
   const s=state({items:"材料包"}),before=snap(s);assert(!M.cast(s,t,{castId:"a",confirmed:true}).ok);assert.equal(snap(s),before);
   assert.equal(M.cast(s,t,{castId:"b",confirmed:true,manualConfirmed:true}).deducted,null);
  }
- assert.equal(T.map(M.requirement).filter(r=>r.kind==="unverified").length,0,"all 443 spell material requirements (PHB 391 + expansion 52) resolved or explicit manual");
+ assert.equal(T.map(M.requirement).filter(r=>r.kind==="unverified").length,0,"all 447 spell material requirements (PHB 391 + expansion 56) resolved or explicit manual");
 }
 // Shortage: explicit missing prompt, cast mutates nothing.
 {

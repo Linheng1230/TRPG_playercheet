@@ -14,7 +14,7 @@ for(const [width,height] of [[1280,850],[390,844],[320,700]]){
   const spells=SPELLS.filter(sp=>sp.lv===0);
   const source=globalThis.CANTRIP_TOOLTIP_META_2024;
   if(!globalThis.cantripTooltip2024Ready)failures.push("script not loaded");
-  if(spells.length!==34)failures.push("unexpected 2024 cantrip count "+spells.length);
+  if(spells.length!==38)failures.push("unexpected 2024 cantrip count "+spells.length);
   if(Object.keys(source||{}).length!==spells.length)failures.push("metadata projection count mismatch");
   let material=0,saves=0,full=0,scroll=0;
   for(const sp of spells){
@@ -58,5 +58,5 @@ for(const [width,height] of [[1280,850],[390,844],[320,700]]){
 }
 await browser.close();
 console.log(JSON.stringify(reports,null,2));
-assert(reports.every(r=>r.total===34&&r.full===34&&r.material===10&&r.saves===8&&!r.failures.length&&!r.errors.length),"2024 cantrip compact tooltip regression");
+assert(reports.every(r=>r.total===38&&r.full===38&&r.material===12&&r.saves===10&&!r.failures.length&&!r.errors.length),"2024 cantrip compact tooltip regression");
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1;});

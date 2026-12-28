@@ -1941,8 +1941,9 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
         <button type="button" class="spell-filter-chip" data-sf-group="src" data-sf-value="PHB">PHB 2024</button>
         <button type="button" class="spell-filter-chip" data-sf-group="src" data-sf-value="AU">擴充 AU</button>
         <button type="button" class="spell-filter-chip" data-sf-group="src" data-sf-value="FRHOF">擴充 費倫</button>
+        <button type="button" class="spell-filter-chip" data-sf-group="src" data-sf-value="SCAG">擴充 SCAG</button>
       </div></div>
-      <div class="spell-filter-note">同一列為「任一符合」，不同列會同時套用。可一次勾選多個環位、職業與條件。擴充法術（AU／費倫）與 PHB 法術同池顯示並標示來源。</div>
+      <div class="spell-filter-note">同一列為「任一符合」，不同列會同時套用。可一次勾選多個環位、職業與條件。擴充法術（AU／費倫／SCAG）與 PHB 法術同池顯示並標示來源。</div>
     </div>
     <div id="srefBody"></div>
     <div class="step-nav"><button class="btn-back" data-go="8">← 返回速查</button><button data-go="10">購物清單 →</button></div>
@@ -2017,7 +2018,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/name-migrations-5r.js?v=20261203-display-projection-v1"></script>
 <script src="assets/data/spells-phb-2024.js?v=7a44f4ce53ae7261"></script>
 <script src="assets/data/spell-rules-2024.js?v=2181ea1082438401"></script>
-<script src="assets/data/spell-expansion-2024-catalog.js?v=a7ff3de54500cb36"></script>
+<script src="assets/data/spell-expansion-2024-catalog.js?v=44bf58140e16134c"></script>
 <script src="assets/spell-quick-facts-2024.js?v=20261223-fey-smite-v1"></script>
 <script src="assets/creator-spell-preview-2024.js?v=sem391-5afb3b78d8bd"></script>
 <script src="assets/creator-spell-glance-2024.js?v=f325bce970cb9a49"></script>
@@ -2055,7 +2056,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
 <script src="assets/spell-material-5r.js?v=6578c2f3bf45df07"></script>
 <script src="assets/search-match-5r.js?v=6915dfbf0a5ed229"></script>
-<script src="assets/player-reference-5r.js?v=468beca5f9704c91"></script>
+<script src="assets/player-reference-5r.js?v=a6f17da7be7fdbbf"></script>
 <script src="assets/tool-reference-5r.js?v=20261113-v1"></script>
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=9f12aaae3847e602"></script>
@@ -10680,7 +10681,7 @@ function enhanceCreatorSpellSelection2024(root){
    僅影響選法術清單顯示，已選法術永遠保留可見可取消；不新增第二套來源資料。 */
 let spellSourceFilter2024="all";
 let spellPickQuery2024="";
-const SPELL_SOURCE_LABELS_2024={core:"2024 本體（玩家手冊）",AU:"奧術覺醒 Arcana Unleashed",FRHOF:"費倫 Heroes of Faerûn",WOW:"WoW 魔獸世界（擴充）"};
+const SPELL_SOURCE_LABELS_2024={core:"2024 本體（玩家手冊）",AU:"奧術覺醒 Arcana Unleashed",FRHOF:"費倫 Heroes of Faerûn",SCAG:"劍灣冒險者指南 Sword Coast Adventurer's Guide",WOW:"WoW 魔獸世界（擴充）"};
 function spellSourceOf2024(sp){return sp.expansion||"core"}
 function spellSourceLabel2024(code){return SPELL_SOURCE_LABELS_2024[code]||globalThis.SPELL_EXPANSION_2024?.sourceLabels?.[code]||code}
 function renderSpells(){
@@ -10730,13 +10731,13 @@ function renderSpells(){
  if(spellSourceFilter2024!=="all"&&!srcPresent.has(spellSourceFilter2024))spellSourceFilter2024="all";
  const srcOK=sp=>spellSourceFilter2024==="all"||spellSourceOf2024(sp)===spellSourceFilter2024;
  if(srcPresent.size>1){
-   const order=["core","AU","FRHOF","WOW"].filter(c=>srcPresent.has(c));srcPresent.forEach(c=>{if(!order.includes(c))order.push(c)});
+   const order=["core","AU","FRHOF","SCAG","WOW"].filter(c=>srcPresent.has(c));srcPresent.forEach(c=>{if(!order.includes(c))order.push(c)});
    h+=`<div class="ref-quick-row spell-src-row"><span class="ref-quick-label">法術來源</span><div class="ref-quick-chips">${[["all","全部來源"],...order.map(c=>[c,spellSourceLabel2024(c)])].map(([id,label])=>`<button type="button" data-spell-src="${id}" class="${spellSourceFilter2024===id?"active":""}" aria-pressed="${spellSourceFilter2024===id}">${label}</button>`).join("")}</div><span class="cnt">已選法術不受篩選隱藏</span></div>`;
  }
 
  /* 文字搜尋：與來源篩選同時生效（共用比對 smMatch5R，欄位同法術圖鑑）；
     已選／固定授予／指定法術不被搜尋隱藏，比照來源篩選原則。 */
- const pq=spellPickQuery2024.trim(),pickHit=sp=>smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":"PHB 2024",spellNameText(sp)],pq),pickOK=sp=>!pq||pickHit(sp);
+ const pq=spellPickQuery2024.trim(),pickHit=sp=>smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":sp.expansion==="SCAG"?"SCAG 劍灣 Sword Coast 擴充":"PHB 2024",spellNameText(sp)],pq),pickOK=sp=>!pq||pickHit(sp);
  {let pickCount=0;for(let lv=0;lv<=ci.max;lv++)pickCount+=spellsFor(ci.code,lv).filter(pickHit).length;
   h+=`<div class="ref-quick-row spell-pick-search-row"><span class="ref-quick-label">搜尋法術</span><input id="spellPickQ" type="search" placeholder="搜尋法術名稱、英文或說明…" value="${escFeatureHTML(spellPickQuery2024)}" oninput="spellPickQuery2024=this.value;scheduleSearchRender('spellPickQ',renderSpells)" style="flex:1;min-width:180px">${pq?`<span class="cnt">符合 ${pickCount} 道 · 已選法術不受搜尋隱藏</span>`:""}</div>`}
 
@@ -13891,7 +13892,7 @@ function spellComponentFlags(sp){
  * file. Legacy whole-string includes remains only as a load-failure fallback. */
 function smMatch5R(fields,q){return window.SearchMatch5R?SearchMatch5R.matches(fields,q):fields.filter(Boolean).join(" ").toLowerCase().includes(String(q??"").trim().toLowerCase())}
 function spellRefMatches(sp,q){
- if(q&&!smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":"PHB 2024",S.ruleset==="2024"?spellNameText(sp):""],q))return false;
+ if(q&&!smMatch5R([sp.n,sp.eng||"",sp.d,sp.srcLabel||"",sp.expansion==="AU"?"AU Arcana Unleashed 擴充":sp.expansion==="FRHOF"?"費倫 Faerûn Heroes of Faerûn 擴充":sp.expansion==="SCAG"?"SCAG 劍灣 Sword Coast 擴充":"PHB 2024",S.ruleset==="2024"?spellNameText(sp):""],q))return false;
  if(srefFilter.src.size&&!srefFilter.src.has(sp.expansion||"PHB"))return false;
  if(srefFilter.lv.size&&!srefFilter.lv.has(String(sp.lv)))return false;
  if(srefFilter.cls.size&&![...srefFilter.cls].some(c=>sp.cls.includes(c)))return false;
@@ -15914,6 +15915,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 })();
 </script>
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
+<script src="assets/data/cantrip-tooltip-meta-expansion-2024.js?v=20261228-scag4"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=1609ae937897482a"></script>
 <script src="assets/character-sheet-export.js?v=109d94b6d85fbc39"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>

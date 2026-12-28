@@ -10,7 +10,7 @@ const tuples=globalThis.SPELLS_2024_TUPLES;
 const fullRules=globalThis.SPELLS_2024_FULL_RULES;
 const old=globalThis.ZIZI_CREATOR_SPELL_PREVIEW_2024;
 const glance=globalThis.ZIZI_CREATOR_SPELL_GLANCE_2024;
-assert.equal(tuples.length,443); // PHB 391 + AU 33 + Faerûn 19
+assert.equal(tuples.length,447); // PHB 391 + AU 33 + Faerûn 19 + SCAG 4
 assert(glance&&typeof glance.render==="function");
 const before=JSON.stringify(fullRules);
 let reduced=0,truncated=0;
