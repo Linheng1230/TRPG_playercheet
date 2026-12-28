@@ -245,6 +245,7 @@ def source_action_english(src, x, source_key, raw_key, i):
     matches=[a for a in x.get(raw_key,[]) if a.get("h")==name]
     return matches[0].get("t","") if len(matches)==1 else ""
 
+srdfacts=json.loads((REPO/"scripts/srd-2024-monster-spell-lists.json").read_text(encoding="utf-8"))["records"]
 creature_zh={}
 for x in creatures:
     src=mon_ix.get((x["name"],x["source"]))
@@ -279,6 +280,18 @@ for x in creatures:
     ent["summonedBySpellZh"]=spell_ix.get(spell_en,"") if spell_en else ""
     ent["summonedByClassZh"]="遊俠" if x.get("summonedByClass") else ""
     ent["spellRefsZh"]=[spell_ix.get(n,n) for n in x.get("spellRefs",[])]
+    if x["id"] in srdfacts:
+        fact=srdfacts[x["id"]]
+        rows=ent["spellcastingZh"]
+        match=[v for v in rows if v["h"]=="施法" and v["t"].rstrip("：")==fact["zhBefore"]]
+        if len(match)==1:
+            match[0]["t"]=fact.get("zhHeader",fact["zhBefore"])+"："+fact["zh"]+"。"
+        else:
+            # A short sentence ending in a colon can be split as a second heading
+            # by sections(); rejoin only the exact known empty heading pair.
+            heading_pairs=[i for i in range(len(rows)-1) if rows[i]=={"h":"施法","t":""} and rows[i+1]=={"h":fact["zhBefore"],"t":""}]
+            if len(heading_pairs)!=1: raise ValueError("Pinned Traditional Chinese SRD spellcasting header drift: "+x["id"])
+            i=heading_pairs[0]; rows[i:i+2]=[{"h":"施法","t":fact.get("zhHeader",fact["zhBefore"])+"："+fact["zh"]+"。"}]
     allsec=[]
     for k in ("traitsZh","spellcastingZh","actionsZh","bonusZh","reactionsZh","legendaryZh"):
         allsec.extend(ent[k])

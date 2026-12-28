@@ -34,9 +34,9 @@ for (const [id, z] of Object.entries(MZ))
   for (const e of z.sectionsZh || []) { magicRows++; assert.ok(!e.h || e.t, `heading-only ${id} ${e.h}`); }
 
 // 怪物中英列數對齊（召喚動作以索引配對）；英文原稿把引言另列標題的
-// 6 筆（priest 系施法、vampire 系弱點、elemental-cataclysm）中文已併入
+// 4 筆（vampire 系弱點、elemental-cataclysm）中文已併入
 // 前一列，列數比英文少 1 屬預期，其餘必須相等。
-const mergedLeadIn = new Set(["priest-acolyte|xmm", "priest|xmm", "vampire-spawn|xmm",
+const mergedLeadIn = new Set(["vampire-spawn|xmm",
   "vampire|xmm", "vampire-umbral-lord|xmm", "elemental-cataclysm|xmm"]);
 for (const c of C)
   for (const [en, zh] of [["traits", "traitsZh"], ["actions", "actionsZh"], ["bonus", "bonusZh"],
@@ -48,7 +48,7 @@ for (const c of C)
 
 // 代表性併列結果與內容修正
 assert.deepEqual(CZ["giant-owl|xmm"].spellcastingZh,
-  [{ h: "施法", t: "巨貓頭鷹施展以下一道法術，無需法術成分並使用感知作為施法屬性" }]);
+  [{ h: "施法", t: "巨貓頭鷹施展以下一道法術，無需法術成分並使用感知作為施法屬性：隨意施展：偵測善惡、偵測魔法；每日1次：鷹眼術。" }]);
 assert.ok(MZ["ring-of-elemental-command-fire|xdmg"].sectionsZh[0].t.includes("連線著火元素位面"),
   "fire ring intro plane");
 assert.ok(!MZ["ring-of-elemental-command-fire|xdmg"].sectionsZh[0].t.includes("氣元素位面"));

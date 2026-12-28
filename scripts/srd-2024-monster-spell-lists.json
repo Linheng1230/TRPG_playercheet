@@ -1,0 +1,348 @@
+{
+  "source": "SRD 5.2.1 (CC BY 4.0)",
+  "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+  "records": {
+    "giant-owl|xmm": {
+      "pdfPage": 352,
+      "enBefore": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability:",
+      "zhBefore": "巨貓頭鷹施展以下一道法術，無需法術成分並使用感知作為施法屬性",
+      "en": "At Will: Detect Evil and Good, Detect Magic; 1/Day: Clairvoyance",
+      "zh": "隨意施展：偵測善惡、偵測魔法；每日1次：鷹眼術"
+    },
+    "dryad|xmm": {
+      "pdfPage": 282,
+      "enBefore": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14):",
+      "zhBefore": "該樹精施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 14）",
+      "en": "At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft; 1/Day Each: Entangle, Pass without Trace",
+      "zh": "隨意施展：化獸為友、魅惑怪物（持續24小時；若樹精再次施展此法術，效果提前結束）、德魯伊伎倆；每日各1次：糾纏術、行動無蹤"
+    },
+    "cultist-fanatic|xmm": {
+      "pdfPage": 278,
+      "enBefore": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks):",
+      "zhBefore": "邪教狂信者施展以下一道法術，使用感知作為施法屬性（法術豁免難度 12，法術攻擊命中+4）",
+      "en": "At Will: Light, Thaumaturgy; 2/Day: Command; 1/Day: Hold Person",
+      "zh": "隨意施展：光亮術、奇術；每日2次：命令術；每日1次：定身類人"
+    },
+    "druid|xmm": {
+      "pdfPage": 282,
+      "enBefore": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13):",
+      "zhBefore": "德魯伊施展以下一道法術，使用感知作為施法屬性（法術豁免難度 13）",
+      "en": "At Will: Druidcraft, Speak with Animals; 2/Day Each: Entangle, Thunderwave; 1/Day Each: Animal Messenger, Longstrider, Moonbeam",
+      "zh": "隨意施展：德魯伊伎倆、動物交談；每日各2次：糾纏術、雷鳴波；每日各1次：動物信使、大步奔行、月華之光"
+    },
+    "green-hag|xmm": {
+      "pdfPage": 295,
+      "enBefore": "The hag casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks):",
+      "zhBefore": "鬼婆施展以下一道法術，無需材料成分並使用感知作為施法屬性（法術豁免難度 12，法術攻擊命中+4）",
+      "en": "At Will: Dancing Lights, Disguise Self (24-hour duration), Invisibility (self only, and the hag leaves no tracks while Invisible), Minor Illusion, Ray of Sickness (level 3 version)",
+      "zh": "隨意施展：舞光術、易容術（持續24小時）、隱形術（僅限鬼婆自身；鬼婆處於隱形狀態時不留下足跡）、次級幻象、致病射線（3環版本）"
+    },
+    "couatl|xmm": {
+      "pdfPage": 277,
+      "enBefore": "The couatl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability (spell save DC 15):",
+      "zhBefore": "羽蛇施展以下一道法術，無需法術成分並使用感知作為施法屬性（法術豁免難度 15）",
+      "en": "At Will: Detect Evil and Good, Detect Magic, Detect Thoughts, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Create Food and Water, Dream, Greater Restoration, Scrying, Sleep",
+      "zh": "隨意施展：偵測善惡、偵測魔法、偵測思想、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：造糧術、託夢術、高等復原術、探知、睡眠術"
+    },
+    "incubus|xmm": {
+      "pdfPage": 301,
+      "enBefore": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15):",
+      "zhBefore": "夢魔施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 15）",
+      "en": "At Will: Disguise Self, Etherealness; 1/Day Each: Dream, Hypnotic Pattern",
+      "zh": "隨意施展：易容術、以太化；每日各1次：託夢術、催眠圖紋"
+    },
+    "lamia|xmm": {
+      "pdfPage": 303,
+      "enBefore": "The lamia casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13):",
+      "zhBefore": "拉迷亞施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 13）",
+      "en": "At Will: Disguise Self (can appear as a Large or Medium biped), Minor Illusion; 1/Day Each: Geas, Major Image, Scrying",
+      "zh": "隨意施展：易容術（可呈現為大型或中型的雙足生物）、次級幻象；每日各1次：指使術、高等幻象、探知"
+    },
+    "mage|xmm": {
+      "pdfPage": 305,
+      "enBefore": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14):",
+      "zhBefore": "魔法師施展以下一道法術，使用智力作為施法屬性（法術豁免難度 14）",
+      "en": "At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation; 2/Day Each: Fireball (level 4 version), Invisibility; 1/Day Each: Cone of Cold, Fly",
+      "zh": "隨意施展：偵測魔法、光亮術、法師護甲（已計入護甲等級）、法師之手、魔法伎倆；每日各2次：火球術（4環版本）、隱形術；每日各1次：寒冰錐、飛行術"
+    },
+    "archmage|xmm": {
+      "pdfPage": 305,
+      "enBefore": "The archmage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 17):",
+      "zhBefore": "大法師施展以下一道法術，使用智力作為施法屬性（法術豁免 難度 17）",
+      "en": "At Will: Detect Magic, Detect Thoughts, Disguise Self, Invisibility, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation; 2/Day Each: Fly, Lightning Bolt (level 7 version); 1/Day Each: Cone of Cold (level 9 version), Mind Blank (cast before combat), Scrying, Teleport",
+      "zh": "隨意施展：偵測魔法、偵測思想、易容術、隱形術、光亮術、法師護甲（已計入護甲等級）、法師之手、魔法伎倆；每日各2次：飛行術、閃電束（7環版本）；每日各1次：寒冰錐（9環版本）、心靈屏障（戰鬥前施展）、探知、傳送術"
+    },
+    "rakshasa|xmm": {
+      "pdfPage": 317,
+      "enBefore": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18):",
+      "zhBefore": "羅剎施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 18）",
+      "en": "At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion; 1/Day Each: Fly, Invisibility, Major Image, Plane Shift",
+      "zh": "隨意施展：偵測魔法、偵測思想、易容術、法師之手、次級幻象；每日各1次：飛行術、隱形術、高等幻象、位面轉移"
+    },
+    "night-hag|xmm": {
+      "pdfPage": 311,
+      "enBefore": "The hag casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 14):",
+      "zhBefore": "鬼婆施展以下一道法術，無需材料成分並使用智力作為施法屬性（法術豁免難度 14）",
+      "en": "At Will: Detect Magic, Etherealness, Magic Missile (level 4 version); 2/Day Each: Phantasmal Killer, Plane Shift (self only)",
+      "zh": "隨意施展：偵測魔法、以太化、魔法飛彈（4環版本）；每日各2次：魅影殺手、位面轉移（僅限自身）"
+    },
+    "unicorn|xmm": {
+      "pdfPage": 334,
+      "enBefore": "The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14):",
+      "zhBefore": "獨角獸施展以下一道法術，無需法術成分並使用魅力作為施法屬性（法術豁免難度 14）",
+      "en": "At Will: Detect Evil and Good, Druidcraft; 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall",
+      "zh": "隨意施展：偵測善惡、德魯伊伎倆；每日各1次：安定心神、驅逐善惡、糾纏術、行動無蹤、回返真言"
+    },
+    "oni|xmm": {
+      "pdfPage": 312,
+      "enBefore": "The oni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13):",
+      "zhBefore": "惡鬼施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 13）",
+      "en": "1/Day Each: Charm Person (level 2 version), Darkness, Gaseous Form, Sleep",
+      "zh": "每日各1次：魅惑類人（2環版本）、黑暗術、氣化形體、睡眠術"
+    },
+    "spirit-naga|xmm": {
+      "pdfPage": 329,
+      "enBefore": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14):",
+      "zhBefore": "該納迦施展以下一道法術，無需姿勢和材料成分並使用智力作為施法屬性（法術豁免難度 14）",
+      "en": "At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing; 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version)",
+      "zh": "隨意施展：偵測魔法、法師之手、次級幻象、水下呼吸；每日各2次：偵測思想、任意門、定身類人（3環版本）、閃電束（4環版本）"
+    },
+    "cloud-giant|xmm": {
+      "pdfPage": 275,
+      "enBefore": "The giant casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15):",
+      "zhBefore": "雲巨人施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 15）",
+      "en": "At Will: Detect Magic, Fog Cloud, Light; 1/Day Each: Control Weather, Gaseous Form, Telekinesis",
+      "zh": "隨意施展：偵測魔法、雲霧術、光亮術；每日各1次：操控天氣、氣化形體、心靈遙控"
+    },
+    "glabrezu|xmm": {
+      "pdfPage": 289,
+      "enBefore": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16):",
+      "zhBefore": "迷誘魔施展以下一道法術，無需材料成分並使用智力作為施法屬性（法術豁免難度 16）",
+      "en": "At Will: Darkness, Detect Magic, Dispel Magic; 1/Day Each: Confusion, Fly, Power Word Stun",
+      "zh": "隨意施展：黑暗術、偵測魔法、解除魔法；每日各1次：困惑術、飛行術、律令震懾"
+    },
+    "deva|xmm": {
+      "pdfPage": 279,
+      "enBefore": "The deva casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17):",
+      "zhBefore": "天神使徒施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 17）",
+      "en": "At Will: Detect Evil and Good, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Commune, Raise Dead",
+      "zh": "隨意施展：偵測善惡、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：通神術、死者復活"
+    },
+    "guardian-naga|xmm": {
+      "pdfPage": 296,
+      "enBefore": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16):",
+      "zhBefore": "該納迦施展以下一道法術，無需姿勢或材料成分並使用感知作為施法屬性（法術豁免難度 16）",
+      "en": "At Will: Thaumaturgy; 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing",
+      "zh": "隨意施展：奇術；每日各1次：鷹眼術、療傷術（6環版本）、焰擊術（6環版本）、指使術、真知術"
+    },
+    "djinni|xmm": {
+      "pdfPage": 280,
+      "enBefore": "The djinni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17):",
+      "zhBefore": "氣巨靈施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 17）",
+      "en": "At Will: Detect Evil and Good, Detect Magic; 2/Day Each: Create Food and Water (can create wine instead of water), Tongues, Wind Walk; 1/Day Each: Creation, Gaseous Form, Invisibility, Major Image, Plane Shift",
+      "zh": "隨意施展：偵測善惡、偵測魔法；每日各2次：造糧術（可以酒代替水）、巧言術、御風而行；每日各1次：造物術、氣化形體、隱形術、高等幻象、位面轉移"
+    },
+    "efreeti|xmm": {
+      "pdfPage": 283,
+      "enBefore": "The efreeti casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 16):",
+      "zhBefore": "火巨靈施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 16）",
+      "en": "At Will: Detect Magic, Elementalism; 1/Day Each: Gaseous Form, Invisibility, Major Image, Plane Shift, Tongues, Wall of Fire (level 7 version)",
+      "zh": "隨意施展：偵測魔法、四象法門；每日各1次：氣化形體、隱形術、高等幻象、位面轉移、巧言術、火牆術（7環版本）"
+    },
+    "sphinx-of-lore|xmm": {
+      "pdfPage": 327,
+      "enBefore": "The sphinx casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16):",
+      "zhBefore": "斯芬克斯施展以下一道法術，無需材料成分並使用智力作為施法屬性（法術豁免難度 16）",
+      "en": "At Will: Detect Magic, Identify, Mage Hand, Minor Illusion, Prestidigitation; 1/Day Each: Dispel Magic, Legend Lore, Locate Object, Plane Shift, Remove Curse, Tongues",
+      "zh": "隨意施展：偵測魔法、鑑定術、法師之手、次級幻象、魔法伎倆；每日各1次：解除魔法、通曉傳奇、物件定位術、位面轉移、移除詛咒、巧言術"
+    },
+    "adult-brass-dragon|xmm": {
+      "pdfPage": 268,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 16):",
+      "zhBefore": "黃銅龍施展以下一道法術，無需任何材料成分並使用魅力作為施法屬性（法術豁免難度 16）",
+      "en": "At Will: Detect Magic, Minor Illusion, Scorching Ray, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals; 1/Day Each: Detect Thoughts, Control Weather",
+      "zh": "隨意施展：偵測魔法、次級幻象、灼熱射線、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）、動物交談；每日各1次：偵測思想、操控天氣"
+    },
+    "storm-giant|xmm": {
+      "pdfPage": 330,
+      "enBefore": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18):",
+      "zhBefore": "巨人施展以下一道法術，無需材料成分並使用感知作為施法屬性（法術豁免難度 18）",
+      "en": "At Will: Detect Magic, Light; 1/Day: Control Weather",
+      "zh": "隨意施展：偵測魔法、光亮術；每日1次：操控天氣"
+    },
+    "adult-black-dragon|xmm": {
+      "pdfPage": 264,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17, +9 to hit with spell attacks):",
+      "zhBefore": "該龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 17，法術攻擊命中+9）",
+      "en": "At Will: Acid Arrow (level 3 version), Detect Magic, Fear; 1/Day Each: Speak with Dead, Vitriolic Sphere",
+      "zh": "隨意施展：馬友夫強酸箭（3環版本）、偵測魔法、恐懼術；每日各1次：死者交談、濃酸球"
+    },
+    "adult-copper-dragon|xmm": {
+      "pdfPage": 276,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17):",
+      "zhBefore": "赤銅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 17）",
+      "en": "At Will: Detect Magic, Mind Spike (level 4 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Greater Restoration, Major Image",
+      "zh": "隨意施展：偵測魔法、心靈尖刺（4環版本）、次級幻象、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：高等復原術、高等幻象"
+    },
+    "adult-bronze-dragon|xmm": {
+      "pdfPage": 270,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17, +10 to hit with spell attacks):",
+      "zhBefore": "青銅龍施展以下一道法術，無需任何材料成分並使用魅力作為施法屬性（法術豁免難度 17，法術攻擊命中+10）",
+      "en": "At Will: Detect Magic, Guiding Bolt (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals, Thaumaturgy; 1/Day Each: Detect Thoughts, Water Breathing",
+      "zh": "隨意施展：偵測魔法、曳光彈（2環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）、動物交談、奇術；每日各1次：偵測思想、水下呼吸"
+    },
+    "adult-green-dragon|xmm": {
+      "pdfPage": 294,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17):",
+      "zhBefore": "赤銅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 17）",
+      "en": "At Will: Detect Magic, Mind Spike (level 3 version); 1/Day: Geas",
+      "zh": "隨意施展：偵測魔法、心靈尖刺（3環版本）；每日1次：指使術"
+    },
+    "mummy-lord|xmm": {
+      "pdfPage": 309,
+      "enBefore": "The mummy casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 17, +9 to hit with spell attacks):",
+      "zhBefore": "木乃伊施展以下一道法術，無需材料成分並使用感知作為施法屬性（法術豁免難度 17，法術攻擊檢定+9）",
+      "en": "At Will: Dispel Magic, Thaumaturgy; 1/Day Each: Animate Dead, Harm, Insect Plague (level 7 version)",
+      "zh": "隨意施展：解除魔法、奇術；每日各1次：活化死屍、重傷術、疫病蟲群（7環版本）"
+    },
+    "adult-blue-dragon|xmm": {
+      "pdfPage": 266,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18):",
+      "zhBefore": "藍龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 18）",
+      "en": "At Will: Detect Magic, Invisibility, Mage Hand, Shatter; 1/Day Each: Scrying, Sending",
+      "zh": "隨意施展：偵測魔法、隱形術、法師之手、粉碎音波；每日各1次：探知、短訊術"
+    },
+    "adult-silver-dragon|xmm": {
+      "pdfPage": 324,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 19, +11 to hit with spell attacks):",
+      "zhBefore": "銀龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 19，法術攻擊命中+11）",
+      "en": "At Will: Detect Magic, Hold Monster, Ice Knife, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Ice Storm (level 5 version), Zone of Truth",
+      "zh": "隨意施展：偵測魔法、定身怪物、冰刃、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：冰風暴（5環版本）、誠實之域"
+    },
+    "planetar|xmm": {
+      "pdfPage": 315,
+      "enBefore": "The planetar casts one of the following spells, requiring no Material components and using Charisma as spellcasting ability (spell save DC 20):",
+      "zhBefore": "星天神使施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 20）",
+      "en": "At Will: Detect Evil and Good; 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Raise Dead",
+      "zh": "隨意施展：偵測善惡；每日各1次：通神術、操控天氣、驅逐善惡、死者復活"
+    },
+    "adult-gold-dragon|xmm": {
+      "pdfPage": 291,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21, +13 to hit with spell attacks):",
+      "zhBefore": "金龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 21，法術攻擊命中+13）",
+      "en": "At Will: Detect Magic, Guiding Bolt (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Flame Strike, Zone of Truth",
+      "zh": "隨意施展：偵測魔法、曳光彈（2環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：焰擊術、誠實之域"
+    },
+    "adult-red-dragon|xmm": {
+      "pdfPage": 318,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20, +12 to hit with spell attacks):",
+      "zhBefore": "紅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 20，+12法術攻擊命中）",
+      "en": "At Will: Command (level 2 version), Detect Magic, Scorching Ray; 1/Day: Fireball",
+      "zh": "隨意施展：命令術（2環版本）、偵測魔法、灼熱射線；每日1次：火球術"
+    },
+    "sphinx-of-valor|xmm": {
+      "pdfPage": 328,
+      "enBefore": "The sphinx casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 20):",
+      "zhBefore": "斯芬克斯施展以下一道法術，無需材料成分並使用感知作為施法屬性（法術豁免難度 20）",
+      "en": "At Will: Detect Evil and Good, Thaumaturgy; 1/Day Each: Detect Magic, Dispel Magic, Greater Restoration, Heroes’ Feast, Zone of Truth",
+      "zh": "隨意施展：偵測善惡、奇術；每日各1次：偵測魔法、解除魔法、高等復原術、英雄宴、誠實之域"
+    },
+    "ancient-brass-dragon|xmm": {
+      "pdfPage": 269,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20):",
+      "zhBefore": "黃銅龍施展以下一道法術，無需任何材料成分並使用魅力作為施法屬性（法術豁免難度 20）",
+      "en": "At Will: Detect Magic, Minor Illusion, Scorching Ray (level 3 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals; 1/Day Each: Control Weather, Detect Thoughts",
+      "zh": "隨意施展：偵測魔法、次級幻象、灼熱射線（3環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）、動物交談；每日各1次：操控天氣、偵測思想"
+    },
+    "ancient-black-dragon|xmm": {
+      "pdfPage": 265,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21, +13 to hit with spell attacks):",
+      "zhBefore": "金龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 21，法術攻擊命中+13）",
+      "en": "At Will: Acid Arrow (level 4 version), Detect Magic, Fear; 1/Day Each: Create Undead, Speak with Dead, Vitriolic Sphere (level 5 version)",
+      "zh": "隨意施展：馬友夫強酸箭（4環版本）、偵測魔法、恐懼術；每日各1次：喚起亡靈、死者交談、濃酸球（5環版本）"
+    },
+    "ancient-copper-dragon|xmm": {
+      "pdfPage": 277,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21):",
+      "zhBefore": "赤銅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 21）",
+      "en": "At Will: Detect Magic, Mind Spike (level 5 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Greater Restoration, Major Image, Project Image",
+      "zh": "隨意施展：偵測魔法、心靈尖刺（5環版本）、次級幻象、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：高等復原術、高等幻象、投影術"
+    },
+    "lich|xmm": {
+      "pdfPage": 304,
+      "enBefore": "The lich casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 20):",
+      "zhBefore": "巫妖施展以下一道法術，使用智力作為施法屬性（法術豁免難度 20）",
+      "en": "At Will: Detect Magic, Detect Thoughts, Dispel Magic, Fireball (level 5 version), Invisibility, Lightning Bolt (level 5 version), Mage Hand, Prestidigitation; 2/Day Each: Animate Dead, Dimension Door, Plane Shift; 1/Day Each: Chain Lightning, Finger of Death, Power Word Kill, Scrying",
+      "zh": "隨意施展：偵測魔法、偵測思想、解除魔法、火球術（5環版本）、隱形術、閃電束（5環版本）、法師之手、魔法伎倆；每日各2次：活化死屍、任意門、位面轉移；每日各1次：連鎖閃電、死亡一指、律令死亡、探知"
+    },
+    "solar|xmm": {
+      "pdfPage": 326,
+      "enBefore": "The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25):",
+      "zhBefore": "熾天神使施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 25）",
+      "en": "At Will: Detect Evil and Good; 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection",
+      "zh": "隨意施展：偵測善惡；每日各1次：通神術、操控天氣、驅逐善惡、復生術"
+    },
+    "ancient-bronze-dragon|xmm": {
+      "pdfPage": 271,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 22, +14 to hit with spell attacks):",
+      "zhBefore": "青銅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 22，法術攻擊命中+14）",
+      "en": "At Will: Detect Magic, Guiding Bolt (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals, Thaumaturgy; 1/Day Each: Detect Thoughts, Control Water, Scrying, Water Breathing",
+      "zh": "隨意施展：偵測魔法、曳光彈（2環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）、動物交談、奇術；每日各1次：偵測思想、操控水體、探知、水下呼吸"
+    },
+    "ancient-green-dragon|xmm": {
+      "pdfPage": 294,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21):",
+      "zhBefore": "赤銅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 21）",
+      "en": "At Will: Detect Magic, Mind Spike (level 5 version); 1/Day Each: Geas, Modify Memory",
+      "zh": "隨意施展：偵測魔法、心靈尖刺（5環版本）；每日各1次：指使術、篡改記憶"
+    },
+    "ancient-blue-dragon|xmm": {
+      "pdfPage": 267,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 22):",
+      "zhBefore": "藍龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 22）",
+      "en": "At Will: Detect Magic, Invisibility, Mage Hand, Shatter (level 3 version); 1/Day Each: Scrying, Sending",
+      "zh": "隨意施展：偵測魔法、隱形術、法師之手、粉碎音波（3環版本）；每日各1次：探知、短訊術"
+    },
+    "ancient-silver-dragon|xmm": {
+      "pdfPage": 325,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, +15 to hit with spell attacks):",
+      "zhBefore": "銀龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 23，法術攻擊命中+15）",
+      "en": "At Will: Detect Magic, Hold Monster, Ice Knife (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Control Weather, Ice Storm (level 7 version), Teleport, Zone of Truth",
+      "zh": "隨意施展：偵測魔法、定身怪物、冰刃（2環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：操控天氣、冰風暴（7環版本）、傳送術、誠實之域"
+    },
+    "ancient-gold-dragon|xmm": {
+      "pdfPage": 292,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 24, +16 to hit with spell attacks):",
+      "zhBefore": "金龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 24，法術攻擊命中+16）",
+      "en": "At Will: Detect Magic, Guiding Bolt (level 4 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell); 1/Day Each: Flame Strike (level 6 version), Word of Recall, Zone of Truth",
+      "zh": "隨意施展：偵測魔法、曳光彈（4環版本）、形體變化（僅限野獸或類人生物形態；此法術不提供臨時生命值；維持法術不需要專注或臨時生命值）；每日各1次：焰擊術（6環版本）、回返真言、誠實之域"
+    },
+    "ancient-red-dragon|xmm": {
+      "pdfPage": 319,
+      "enBefore": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, +15 to hit with spell attacks):",
+      "zhBefore": "紅龍施展以下一道法術，無需材料成分並使用魅力作為施法屬性（法術豁免難度 23，法術攻擊命中+15）",
+      "en": "At Will: Command (level 2 version), Detect Magic, Scorching Ray (level 3 version); 1/Day Each: Fireball (level 6 version), Scrying",
+      "zh": "隨意施展：命令術（2環版本）、偵測魔法、灼熱射線（3環版本）；每日各1次：火球術（6環版本）、探知"
+    },
+    "priest-acolyte|xmm": {
+      "pdfPage": 316,
+      "enBefore": "The priest casts one of the following spells, using Wisdom as the spellcasting ability",
+      "splitHeader": true,
+      "enHeader": "The priest casts one of the following spells, using Wisdom as the spellcasting ability:",
+      "zhBefore": "祭司施展以下一道法術，使用感知作為施法屬性",
+      "zhHeader": "侍祭僧侶施展以下一道法術，使用感知作為施法屬性",
+      "en": "At Will: Light, Thaumaturgy",
+      "zh": "隨意施展：光亮術、奇術"
+    },
+    "priest|xmm": {
+      "pdfPage": 316,
+      "enBefore": "The priest casts one of the following spells, using Wisdom as the spellcasting ability",
+      "splitHeader": true,
+      "enHeader": "The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13):",
+      "zhBefore": "祭司施展以下一道法術，使用感知作為施法屬性",
+      "zhHeader": "祭司施展以下一道法術，使用感知作為施法屬性（法術豁免難度 13）",
+      "en": "At Will: Light, Thaumaturgy; 1/Day: Spirit Guardians",
+      "zh": "隨意施展：光亮術、奇術；每日1次：靈體衛士"
+    }
+  }
+}
