@@ -359,10 +359,23 @@ function primalCompanionCard5R(x,s){
  ${blockRows("原始特性",z.traitsZh)}${unlocked}
  <details class="ci-rules"><summary>原始資料來源：2024 玩家手冊｜${ESC(label(x))}（XPHB ${ESC(x.page)} 頁）</summary><div class="ci-rule"><b>護甲</b><p>${ESC(z.acZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>生命值</b><p>${ESC(z.hpZh||"尚無繁中規則資料，請查閱原始來源。")}</p><b>野獸打擊</b><p>${ESC(z.actionsZh?.[0]?.t||"尚無繁中規則資料，請查閱原始來源。")}</p></div></details></div>`;
 }
+function creatureDefenseHTML(x,z,m){
+ let resist=z.resistZh||"",immune=z.immuneZh||"";
+ if(m&&x.id==="elemental-spirit|xphb"){
+  const chosen=SUMMON_FORMS[x.id][m.form];
+  const selected=text=>text.split("；").map(x=>x.trim()).filter(Boolean).flatMap(text=>{
+   const match=text.match(/^(.*?)（僅([氣土火水])）$/);
+   return !match?[text]:match[2]===chosen?[match[1]]:[];
+  }).join("、");
+  resist=selected(resist)||"無";immune=selected(immune)||"無";
+ }
+ const rows=[["傷害易傷",z.vulnerableZh],["傷害抗性",resist],["傷害免疫",immune],["狀態免疫",z.conditionImmuneZh]];
+ return rows.some(([,value])=>value)?'<div class="ci-defense">'+rows.filter(([,value])=>value).map(([name,value])=>'<p>'+ESC(name+"："+value)+'</p>').join("")+'</div>':"";
+}
 function stat(x,s,spell="",choice=null){
  if(companionEligible(s,x))return primalCompanionCard5R(x,s);
  const m=spell?(choice?summonStatsForChoice(x,s,spell,choice):summonStats(x,s,spell)):null;
- const z=zh(x),speeds=Object.entries(m?.speed||x.speed||{}).map(([k,val])=>(SPEED[k]||k)+" "+val+" 呎").join("、");
+ const z=zh(x),speeds=Object.entries(m?.speed||x.speed||{}).map(([k,val])=>(SPEED[k]||k)+" "+val+" 呎"+(x.id==="elemental-spirit|xphb"&&m?.form==="Air"&&k==="fly"?"（懸浮）":"")).join("、");
  let ac=m?.ac??(z.acZh||x.ac||"—"),hp=m?.hp??(z.hpZh||x.hpSpecial||x.hp||"—");
  if(x.summonedByClass&&s.ruleset==="2024"&&s.cls?.n==="遊俠"&&typeof finalScore==="function"){
   const wis=finalScore("wis");
@@ -372,7 +385,7 @@ function stat(x,s,spell="",choice=null){
  }
  const main='<div class="ci-stat-grid"><span>護甲等級 <b>'+ESC(ac)+'</b></span><span>生命值 <b>'+ESC(hp)+'</b></span><span>速度 <b>'+ESC(spell&&summonProfile(x,spell)&&!m?"依形態與環階（尚未設定）":speeds||"—")+'</b></span><span>CR <b>'+ESC(x.cr??"—")+'</b></span><span>被動察覺 <b>'+ESC(x.passive??"—")+'</b></span></div>';
  const abilities='<div class="ci-abilities">'+Object.entries(TYPES).map(([k,title])=>'<span>'+title+' <b>'+ESC(x[k]??"—")+'</b></span>').join("")+'</div>';
- return (spell&&!choice?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
+ return (spell&&!choice?materialHTML(spell)+summonConfigHTML(x,s,spell):"")+main+creatureDefenseHTML(x,z,m)+(m?summonResolvedActions(x,s,m):"")+abilities+(spell&&m?'<p class="ci-note">下方保留完整來源規則（含其他形態），只套用本次所選形態。</p>':"")+blockRows("特性",z.traitsZh)+blockRows("施法",z.spellcastingZh)+blockRows("動作",z.actionsZh)+blockRows("附贈動作",z.bonusZh)+blockRows("反應",z.reactionsZh)+blockRows("傳奇動作",z.legendaryZh);
 }
 // The known-form card is a preview, never a second character HP pool.
 function wildShapeReference(x,s){

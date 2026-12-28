@@ -283,6 +283,13 @@ for x in creatures:
     for k in ("traitsZh","spellcastingZh","actionsZh","bonusZh","reactionsZh","legendaryZh"):
         allsec.extend(ent[k])
     ent["bodyZh"]=" ".join(((z["h"]+"："+z["t"]) if z["h"] else z["t"]) for z in allsec).strip()
+    # PHB 2024 p325: nested conditional damage lists were dropped by flat().
+    # https://roll20.net/compendium/dnd5e/Monsters%3AElemental%20Spirit?expansion=32231
+    if x["id"]=="elemental-spirit|xphb":
+        if ent["resistZh"]!="" or ent["immuneZh"]!="毒素":
+            raise ValueError("Pinned Elemental Spirit Chinese defense projection drift")
+        ent["resistZh"]="閃電、雷鳴（僅氣）；穿刺、揮砍（僅土）；強酸（僅水）"
+        ent["immuneZh"]="毒素；火焰（僅火）"
     creature_zh[x["id"]]=ent
 
 if missing:

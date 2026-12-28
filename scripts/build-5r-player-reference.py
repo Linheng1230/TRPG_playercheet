@@ -189,6 +189,14 @@ def main():
             "traits":sections(x.get("trait",[])),"spellcasting":sections(x.get("spellcasting",[])),
             "actions":sections(x.get("action",[])),"bonus":sections(x.get("bonus",[])),"reactions":sections(x.get("reaction",[])),"legendary":sections(x.get("legendary",[]))
         })
+    # PHB 2024 p325, licensed stat block:
+    # https://roll20.net/compendium/dnd5e/Monsters%3AElemental%20Spirit?expansion=32231
+    # simple() historically kept only the notes on these nested damage lists.
+    elemental=next(z for z in creatures if z["id"]=="elemental-spirit|xphb")
+    if elemental["resist"]!="(Air only), (Earth only), (Water only)" or elemental["immune"]!="poison, (Fire only)":
+        raise ValueError("Pinned Elemental Spirit defense projection drift")
+    elemental["resist"]="Lightning and Thunder (Air only); Piercing and Slashing (Earth only); Acid (Water only)"
+    elemental["immune"]="Poison; Fire (Fire only)"
     creatures.sort(key=lambda z:(z["source"],99 if z["crValue"] is None else z["crValue"],z["name"]))
     meta={"upstream":"5etools-mirror-3/5etools-src","version":VERSION,"commit":COMMIT,
           "rawXDMGItems":len(xdmg),"magicItems":len(magic),

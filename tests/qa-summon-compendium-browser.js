@@ -93,6 +93,41 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
   assert.equal(overflow,false,"summon card must not overflow");
   await play.locator('[data-ci-remove="summon"]').click();
   assert.equal(await play.count(),0);assert.equal(await page.evaluate(()=>S.creatureLibrary.summons.length),0);
+  // Elemental Spirit: exact catalogue source and selected-form defensive card.
+  await page.evaluate(()=>gotoSpell("元素召喚術"));
+  const elemRef=page.locator('.sref-entry').filter({hasText:"Summon Elemental"});
+  await elemRef.waitFor({state:"visible"});
+  await elemRef.locator('[data-ci-open="spell"][data-ci-spell="Summon Elemental"]').click();
+  const elemCat=page.locator('.creature-card').filter({hasText:"Elemental Spirit"});
+  await elemCat.locator(":scope > summary").click();
+  const catalogText=await elemCat.locator(".pr-body").innerText();
+  for(const phrase of ["閃電、雷鳴（僅氣）","穿刺、揮砍（僅土）","強酸（僅水）","火焰（僅火）","懸浮；僅氣"])assert(catalogText.includes(phrase),phrase);
+  await page.locator('[data-ci-import="summon"][data-ci-id="elemental-spirit|xphb"][data-ci-spell="Summon Elemental"]').click();
+  const elemSheet=page.locator('#ciSheet .ci-card[data-ci-id="elemental-spirit|xphb"]');
+  await elemSheet.locator(":scope > summary").click();
+  await elemSheet.locator("[data-ci-form]").selectOption("Air");
+  await elemSheet.locator("[data-ci-slot]").selectOption("4");
+  await elemSheet.locator("[data-ci-config]").click();
+  assert.match(await elemSheet.locator(".ci-defense").innerText(),/傷害抗性：閃電、雷鳴/);
+  await nav("跑團狀態").click();
+  const elemPlay=page.locator('#psCreatures .psc-card[data-psc-kind="summon"][data-psc-id="elemental-spirit|xphb"]');
+  for(const [form,resist,immune,speed] of [["Air","閃電、雷鳴","毒素","懸浮"],["Earth","穿刺、揮砍","毒素","挖掘"],["Fire","無","毒素、火焰","步行"],["Water","強酸","毒素","游泳"]]){
+   await elemPlay.locator("[data-ci-form]").selectOption(form);
+   await elemPlay.locator("[data-ci-config]").click();
+   const lines=(await elemPlay.locator(".ci-defense").innerText()).split("\n").filter(x=>x.trim());
+   assert.deepEqual(lines,["傷害抗性："+resist,"傷害免疫："+immune,"狀態免疫：力竭、麻痺、石化、中毒"],form);
+   assert((await elemPlay.locator(".ci-stat-grid").innerText()).includes(speed),form);
+   assert.match(await elemPlay.locator(".psc-hp-label").innerText(),/50 \/ 50/);
+   assert.equal(await elemPlay.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+  }
+  await page.waitForFunction(id=>{try{return JSON.parse(localStorage.getItem("dnd5r:char:"+id)||"null")?.creatureLibrary?.summons?.some(r=>r.creatureId==="elemental-spirit|xphb"&&r.form==="Water"&&r.slot===4)}catch{return false}},id);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>typeof loadChar==="function"&&window.PlayStatusCreatures5R);
+  await page.evaluate(id=>{loadChar(id);go(11);document.getElementById("rulesetModal")?.classList.remove("open")},id);
+  assert.match(await elemPlay.locator(".ci-defense").innerText(),/傷害抗性：強酸/);
+  await elemPlay.locator('[data-ci-remove="summon"]').click();
+  assert.equal(await elemPlay.count(),0);
+  console.log("PASS "+width+"px Elemental Spirit catalogue, four form defenses, HP, persisted Water form");
   assert.deepEqual(errors,[]);
   console.log("PASS "+width+"px: popup -> catalogue -> import -> configure -> play HP -> reload -> remove");
   await page.close();
