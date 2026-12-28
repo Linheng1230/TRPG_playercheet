@@ -29,3 +29,21 @@ for(const id of ["adult-copper-dragon|xmm","ancient-copper-dragon|xmm"]){const r
 assert(!JSON.stringify(localized["aboleth|xmm"]).includes("生物。。豁免"));
 const cloak=c.window.ZIZI_5R_MAGIC_ITEMS_ZH["cloak-of-billowing|xdmg"];assert(cloak.bodyZh.includes("一個附贈動作令它"));assert(!JSON.stringify(cloak).includes("附贈動作動作"));
 console.log("PASS own actor and consistent display for",dragons,"dragon Pounce records, Silver Dragon spellcasting and duplicate-word fixes");
+
+// Confirmed 2024 MM distance parity: the origin matters for successful Engulf.
+const bronze=localized["adult-bronze-dragon|xmm"];
+const thunderclap=bronze.legendaryZh.find(r=>r.h==="鳴雷破");
+const cube=localized["gelatinous-cube|xmm"];
+const engulf=cube.actionsZh.find(r=>r.h==="吞沒");
+const distanceChecks=[
+  [thunderclap.t.includes("青銅龍90呎內可見")||thunderclap.t.includes("青銅龍可見且距離青銅龍90呎內"),"Adult Bronze Dragon Thunderclap: 90 ft from dragon"],
+  [engulf.t.includes("距離方塊5呎內的一處未佔據空間"),"Gelatinous Cube Engulf: success space within 5 ft of the cube"],
+  [bronze.bodyZh.includes(thunderclap.t)&&cube.bodyZh.includes(engulf.t),"Flattened detail matches structured rule"],
+];
+assert.deepEqual(distanceChecks.filter(([ok])=>!ok).map(([,why])=>why),[]);
+console.log("PASS 2024 Bronze Dragon Thunderclap and Gelatinous Cube Engulf origins");
+const erinyes=localized["erinyes|xmm"];
+assert(erinyes.traitsZh.some(r=>r.h==="魔法繩索"&&r.t.includes("魔繩距離罪魔至少5呎達1小時或更久")));
+assert(erinyes.bodyZh.includes("魔繩距離罪魔至少5呎達1小時或更久"));
+assert(!JSON.stringify(erinyes).includes("優勢優勢"));
+console.log("PASS Erinyes Magic Rope threshold and Magic Resistance wording");
