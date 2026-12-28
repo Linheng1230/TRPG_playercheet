@@ -290,6 +290,24 @@ for x in creatures:
             raise ValueError("Pinned Elemental Spirit Chinese defense projection drift")
         ent["resistZh"]="閃電、雷鳴（僅氣）；穿刺、揮砍（僅土）；強酸（僅水）"
         ent["immuneZh"]="毒素；火焰（僅火）"
+    # 2024 conditional defenses lost from the structured source by flat().
+    # Official Basic Rules/SRD: Archmage, Rakshasa, Vampire Familiar.
+    # Licensed 2024 MM: https://roll20.net/compendium/dnd5e/Monsters%3AHalf-Dragon?expansion=34653
+    # https://roll20.net/compendium/dnd5e/Monsters%3AJuvenile%20Shadow%20Dragon?expansion=34653
+    # https://roll20.net/compendium/dnd5e/Monsters%3AShadow%20Dragon?expansion=34653
+    conditional_defense_zh_fixes = {
+        'vampire-familiar|xmm': ('conditionImmuneZh', '魅惑（吸血鬼尊長施加的魅惑除外）'),
+        'archmage|xmm': ('conditionImmuneZh', '魅惑（心靈屏障生效時）'),
+        'rakshasa|xmm': ('vulnerableZh', '受祝福術影響的生物以武器造成的穿刺傷害'),
+        'half-dragon|xmm': ('resistZh', '龍族起源特性所指定的傷害類型（地城主選擇）'),
+        'juvenile-shadow-dragon|xmm': ('resistZh', '身處微光光照或黑暗時，對力場、心靈及光耀以外的傷害具有抗性（活體幽影）'),
+        'shadow-dragon|xmm': ('resistZh', '身處微光光照或黑暗時，對力場、心靈及光耀以外的傷害具有抗性（活體幽影）'),
+    }
+    if x["id"] in conditional_defense_zh_fixes:
+        key, after=conditional_defense_zh_fixes[x["id"]]
+        if ent[key]!="":
+            raise ValueError("Pinned conditional Chinese defense drift: "+x["id"])
+        ent[key]=after
     creature_zh[x["id"]]=ent
 
 if missing:
