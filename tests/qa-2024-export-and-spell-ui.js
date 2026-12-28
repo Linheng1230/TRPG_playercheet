@@ -47,28 +47,19 @@ const output = path.resolve("tmp/qa-2024-export.pdf");
   const required=template.getForm().getFields().map(f=>f.getName()).filter(n=>!baked.includes(n));
   const expectedNames=new Set(required);
   if(required.length!==422||required.filter(n=>n.startsWith("skill-label-")).length!==18||required.filter(n=>!n.startsWith("skill-label-")).length!==404||names.size!==fields.length||baked.some(n=>names.has(n))||required.some(n=>!names.has(n)))throw new Error("2024 PDF fields mismatch: original non-baked fields must be preserved exactly");
+  // 名字版(2026-12-27 裁決):PDF 不產生任何附頁/續頁欄位(法術未溢出時)。
   const appendix=fields.filter(f=>!expectedNames.has(f.getName()));
-  const appendixPattern=/^5r-appendix-(class-features|speice-trat|feat-trat|BG_AND_PER|Equip|APP|wp_pro|tool_pro|Lang)-([1-9]\d*)$/;
-  const groups=new Map();
-  for(const field of appendix){
-    const match=field.getName().match(appendixPattern);
-    if(!match||typeof field.getText!=="function"||!field.getText()?.trim())throw new Error("unexpected or empty continuation field: "+field.getName());
-    const list=groups.get(match[1])||[];list.push(+match[2]);groups.set(match[1],list);
-    const widget=field.acroField.getWidgets()[0],stream=doc.context.lookup(widget.getAppearances().normal);
-    const appearance=Buffer.from(PDFLib.decodePDFRawStream(stream).decode()).toString("latin1");
-    const ys=[...appearance.matchAll(/1 0 0 1 [0-9.-]+ ([0-9.-]+) Tm/g)].map(m=>+m[1]);
-    if(!ys.length||ys.some(y=>y<1||y>widget.getRectangle().height))throw new Error("clipped continuation field: "+field.getName());
-  }
-  for(const [key,list] of groups)if(list.sort((a,b)=>a-b).some((x,i)=>x!==i+1))throw new Error("nonconsecutive appendix "+key);
-  if(doc.getPageCount()!==template.getPageCount()+appendix.length)throw new Error("PDF continuation page/field mismatch");
-  const get = (name,prefix=name) => {
-    const extra=appendix.filter(f=>f.getName().startsWith("5r-appendix-"+prefix+"-")).sort((a,b)=>+a.getName().split("-").pop()-+b.getName().split("-").pop());
-    return extra.length?extra.map(f=>f.getText()).join("\n"):(form.getTextField(name).getText()||"");
-  };
-  const feat = get("feat-trat"), tool = get("tool_pro"), species = get("speice-trat"), cls = get("class-a-1","class-features")+(groups.has("class-features")?"":get("class-a-2"));
+  if(appendix.length)throw new Error("unexpected extra PDF fields (appendix abolished): "+appendix.map(f=>f.getName()).join(","));
+  if(doc.getPageCount()!==template.getPageCount())throw new Error("PDF page count must equal the template when nothing overflows");
+  const get = (name) => form.getTextField(name).getText()||"";
+  const feat = get("feat-trat"), tool = get("tool_pro"), species = get("speice-trat"), cls = get("class-a-1")+"\n"+get("class-a-2");
   for (const expected of ["背景起源專長", "幸運", "額外起源專長", "警覺", "4級專長", "戰地施法者"]) if (!feat.includes(expected)) throw new Error(`missing feat export: ${expected}`);
-  if (!feat.includes("專注")) throw new Error("general feat description missing");
+  // 專長只列名稱:不得出現專長增益講解(戰地施法者的增益標題即講解內容)
+  for (const banned of ["專注", "響應法術", "姿勢成分", "幸運點"]) if (feat.includes(banned)) throw new Error(`feat export must be names only, found explanation: ${banned}`);
   if (!tool.includes("盜賊工具")) throw new Error(`missing background tool: ${tool}`);
   if (!species.includes("物種：人類") || !cls.includes("術士")) throw new Error("species/class feature export missing");
+  // 物種特性與職業特性同樣只列名稱:不得出現規則講解句
+  if (species.includes("每當你完成長休時")) throw new Error("species export must be names only");
+  if (cls.includes("你從你的天生魔法汲取魔力")) throw new Error("class feature export must be names only");
   console.log(JSON.stringify({ spellUi, feat, tool, species: species.slice(0, 60), cls: cls.slice(0, 60) }));
 })().catch(error => { console.error(error); process.exit(1); });

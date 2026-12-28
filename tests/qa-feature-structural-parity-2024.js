@@ -133,7 +133,7 @@ const pdfResolver=exporter.slice(exporter.indexOf("const featureDescForPdf="),ex
 assert(pdfResolver.includes("ZIZI_5R_FULL_FEATURE_RULES")&&pdfResolver.includes("resolveFeatureRule2024")&&!/CLASSDESC_2024|SUBD|ALLDESC(?!14)/.test(pdfResolver),"2024 PDF must not use stale name-only summary");
 assert(exporter.includes("featureDescForPdf(n,{cls,sub,lv})"),"PDF feature resolver missing level-aware context");
 assert(exporter.includes("lineHeight=Math.max(lineHeight,font.heightAtSize(1)*1.2)"),"Multiline fit must use real font metrics");
-assert(exporter.includes("appendPdfText5R")&&exporter.includes("fitCompleteFeatures5R"),"PDF complete-text continuation missing");
+assert(exporter.includes("appendPdfNameList5R")&&exporter.includes("fitNameFeatures5R")&&!exporter.includes("appendPdfText5R")&&!exporter.includes("fitCompleteFeatures5R"),"PDF names-only projection missing or complete-text continuation restored");
 console.log("World Tree four-level source checks and canonical PDF projection PASS");
 
 // Source-bound independent facts: additional Zealot and Fey Wanderer corrections.

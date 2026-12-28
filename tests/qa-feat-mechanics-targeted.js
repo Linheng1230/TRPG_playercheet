@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),{chromium}=require('playwright');
 (async()=>{
- const b=await chromium.launch({headless:true,...(process.env.CI?{channel:'chrome'}:{})});
+ const b=await chromium.launch({headless:true});
  try{const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.QA_URL||'http://127.0.0.1:18773/index.html',{waitUntil:'networkidle'});
  const out=await p.evaluate(()=>{
   S.ruleset='2024';syncRulesetUI();

@@ -9,7 +9,7 @@ require("node:child_process").execFileSync(process.execPath,[require("node:path"
 const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();return JSON.stringify(aa)===JSON.stringify(bb)?null:{have:aa,want:bb}};
 (async()=>{
  let b;try{
-  b=await chromium.launch({headless:true,...(process.env.CI?{channel:"chrome"}:{})});
+  b=await chromium.launch({headless:true});
   const p=await b.newPage({viewport:{width:1440,height:900}});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await p.goto((process.env.QA_URL||"http://127.0.0.1:18766/index.html")+"?zh-name-parity=1",{waitUntil:"networkidle"});

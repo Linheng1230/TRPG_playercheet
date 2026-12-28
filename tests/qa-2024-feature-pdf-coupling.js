@@ -1,4 +1,13 @@
 "use strict";
+/*
+ * PDF 名字版耦合驗證(2026-12-27 使用者裁決改版):
+ * 舊版驗「PDF 欄位逐字帶有完整 canonical 規則」;新裁決下 PDF 只列名稱——
+ * 本測試改驗:
+ *  - 職業/子職業在目前等級內的每個特性「顯示名稱」都出現在 class-a 欄位;
+ *  - 規則講解句不得出現(以靈能力量/念刃/石中精妙的代表性講解片段反向斷言);
+ *  - 物種特性只列名稱(矮人各特性名齊全、講解片段不出現);
+ *  - 無任何 5r-appendix-* 欄位、fitReport 無 overflow、字體不小於 5。
+ */
 const {chromium}=require("playwright");
 const fs=require("fs");
 const path=require("path");
@@ -30,24 +39,25 @@ const output=path.resolve("tmp/qa-2024-dwarf-soulknife.pdf");
  await page.evaluate(()=>exportOfficialCharacterSheet());
  const download=await dl;await download.saveAs(output);
  const state=await page.evaluate(()=>{
-   const cls=S.cls.n,p=prog(),sub=p.subs[S.sub],rules=[];
+   const cls=S.cls.n,p=prog(),sub=p.subs[S.sub],names=[];
    for(const [subName,levels] of [["",p.f],[sub.n,sub.f]])for(const [lv,raw] of Object.entries(levels||{})){
     if(+lv>S.level)continue;
     for(const name of String(raw).split("、")){
      const key=name.split("(")[0].trim().replace(/^武器掌握增至\s*\d+\s*種$/,"武器掌握");
-     const rule=window.resolveFeatureRule2024(cls,subName,key,+lv);
-     if(rule)rules.push({key:[cls,subName,key,lv].join("|"),text:canonicalClassTermText5R(rule)});
+     names.push(displayFeatureName5R(cls,subName,name,+lv)||key);
     }
    }
-   return {fit:window.__lastPdfFitReport,expectedRules:rules};
+   const traitNames=(S.sp.traits||[]).map(x=>speciesTraitDisplayName5R(String(x).split(/[:：]/)[0].trim()));
+   return {fit:window.__lastPdfFitReport,expectedNames:names,traitNames};
  });
  await browser.close();
  if(errs.length)throw new Error("page errors: "+errs.join(" | "));
  for(const [name,result] of Object.entries(state.fit||{}))if(result?.overflow)throw new Error("PDF overflow: "+name+" "+JSON.stringify(result));
- if(!state.fit?.classFeatures?.blockSplit&&!state.fit?.classFeatures?.continued)throw new Error("class feature PDF did not split on Feature block boundaries");
+ if(state.fit?.classFeatures?.continued||state.fit?.classFeatures?.appendixPages)throw new Error("class features must not continue to an appendix");
  const doc=await PDFLib.PDFDocument.load(fs.readFileSync(output));const form=doc.getForm();
+ if(form.getFields().some(f=>f.getName().startsWith("5r-appendix-")))throw new Error("appendix fields must not exist");
   // Check rendered widget appearance, not just the stored field text.
-  for(const fieldName of ['class-a-1','class-a-2',...form.getFields().map(f=>f.getName()).filter(n=>n.startsWith('5r-appendix-'))]){
+  for(const fieldName of ['class-a-1','class-a-2']){
     const widget=form.getTextField(fieldName).acroField.getWidgets()[0];
     const stream=doc.context.lookup(widget.getAppearances().normal);
     const appearance=Buffer.from(PDFLib.decodePDFRawStream(stream).decode()).toString('latin1');
@@ -57,18 +67,17 @@ const output=path.resolve("tmp/qa-2024-dwarf-soulknife.pdf");
   }
 
  const species=form.getTextField("speice-trat").getText()||"";
- const appendix=form.getFields().filter(f=>f.getName().startsWith("5r-appendix-class-features-")).map(f=>f.getText()||"");
- const classText=appendix.length?appendix.join("\n"):((form.getTextField("class-a-1").getText()||"")+"\n"+(form.getTextField("class-a-2").getText()||""));
- if(state.fit.classFeatures.continued&&appendix.length!==state.fit.classFeatures.appendixPages)throw new Error("PDF continuation count drift");
+ const classText=(form.getTextField("class-a-1").getText()||"")+"\n"+(form.getTextField("class-a-2").getText()||"");
  const norm=s=>String(s||"").replace(/\s+/g,"");
  const speciesNorm=norm(species),classNorm=norm(classText);
- const mustSpecies=["石中精妙","附贈動作","60呎","震顫感知","10分鐘","熟練加值","長休"];
- const mustClass=["靈能力量","遊蕩者3級：靈能骰d6，共4枚","完成一次短休時也會重獲一枚已消耗的靈能骰","完成一次長休時重獲所有已消耗的靈能骰","靈振訣竅","心靈低語","念刃","1d6點心靈傷害","附加用於該次攻擊檢定的屬性調整值","60/120呎","侵擾","此附贈攻擊的傷害骰為1d4"];
- if(state.expectedRules.length<6)throw new Error("Too few canonical rules resolved");
- for(const {key,text} of state.expectedRules)if(!classNorm.includes(norm(text)))throw new Error("PDF canonical rule omitted or truncated: "+key);
- for(const t of mustSpecies)if(!speciesNorm.includes(norm(t)))throw new Error("species PDF missing: "+t+"\n"+species);
- for(const t of mustClass)if(!classNorm.includes(norm(t)))throw new Error("class PDF missing: "+t+"\n"+classText);
- if(species.includes("你讓感官沉入"))throw new Error("PDF should omit flavor prose to preserve space");
+ if(state.expectedNames.length<6)throw new Error("Too few feature names resolved");
+ for(const name of state.expectedNames)if(!classNorm.includes(norm(name)))throw new Error("PDF feature name missing: "+name+"\n"+classText);
+ for(const name of state.traitNames)if(!speciesNorm.includes(norm(name)))throw new Error("species trait name missing: "+name+"\n"+species);
+ // 講解不得出現:以下皆為舊版全文才有的規則句子片段
+ const bannedClass=["遊蕩者3級：靈能骰d6，共4枚","完成一次長休時重獲所有已消耗的靈能骰","1d6點心靈傷害","附加用於該次攻擊檢定的屬性調整值","60/120呎","此附贈攻擊的傷害骰為1d4"];
+ const bannedSpecies=["震顫感知","10分鐘","你讓感官沉入"];
+ for(const t of bannedClass)if(classNorm.includes(norm(t)))throw new Error("class PDF must be names only, found explanation: "+t);
+ for(const t of bannedSpecies)if(speciesNorm.includes(norm(t)))throw new Error("species PDF must be names only, found explanation: "+t);
  if((state.fit?.species?.size||0)<5)throw new Error("species PDF font too small: "+JSON.stringify(state.fit.species));
  if((state.fit?.classFeatures?.size||0)<5)throw new Error("class PDF font too small: "+JSON.stringify(state.fit.classFeatures));
  console.log(JSON.stringify({

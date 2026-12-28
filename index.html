@@ -788,6 +788,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 .roster-row button.danger:hover{border-color:var(--danger);color:var(--danger)}
 .roster-row .cur-tag{font-size:10.5px;color:var(--gold);border:1px solid var(--gold);padding:1px 8px;font-family:var(--sans);letter-spacing:.08em}
 .roster-row .local-tag{color:var(--muted);border-color:var(--line-soft)}
+.roster-row .dup-tag{color:var(--danger);border-color:var(--danger)}
+.roster-row .dup-hint{display:block;font-family:var(--sans);font-size:12px;color:var(--danger);margin-top:4px;letter-spacing:.02em}
 #rosterCloudBar{font-size:12.5px;color:var(--muted);line-height:1.7;margin:2px 0 10px}
 #rosterCloudBar:empty{display:none}
 #rosterCloudBar button{background:transparent;border:1px solid var(--line-soft);color:var(--text);padding:3px 12px;font-size:12.5px;margin-left:8px}
@@ -9574,7 +9576,7 @@ function renderAbilityConfirm(){
  bar.innerHTML="";
  const summary=document.createElement("strong");
  if(S.abilitiesConfirmed){
-   summary.textContent="✔ 六項屬性值與背景加值已最終確認，無法修改。";
+   summary.textContent="✔ 六項屬性值與背景加值已最終確認並鎖定，要修改請先按「取消鎖定」。";
    bar.append(summary);addCreatorUnlock(bar,"abilities","基礎屬性與背景加值",()=>{S.abilitiesConfirmed=false;renderMethod();renderBonus()});return;
  }
  summary.textContent=complete?"已填妥六項屬性與背景加值，請最終確認。":"請先完成六項屬性、種族屬性與背景加值，並確認種族／背景。";
@@ -13735,16 +13737,27 @@ function renderRoster(){
    const savedSpec=savedDlc==="wow-2026"?wowSpecLabel5R(rawSave?.wowSpecializationId):"";
    const safeDetail=rosterHtmlText([savedClass||e.cls||"未選職業",savedSpec||e.sub,e.level+" 級"].filter(Boolean).join(" · "));
    const cloudRow=cloudMap.get(e.id)||null;
-   const importable=!!(snap&&snap.authenticated&&!cloudRow&&snap.importCandidateIds.includes(e.id));
-   const syncTag=snap&&snap.authenticated?(cloudRow?' <span class="cur-tag">雲端</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・未同步</span>'):"";
+   // Same person, two IDs (2026-12-27 incident): a local-only row whose
+   // name/class/level/ruleset exactly match a cloud row under a different
+   // character ID is almost certainly the same character saved twice.
+   // Never merge or delete anything automatically; point the player at the
+   // cloud copy and hide the upload button that would push the stale twin up.
+   let dupCloud=null;
+   if(snap&&snap.authenticated&&!cloudRow){
+     const clsName=savedClass||e.cls||"";
+     dupCloud=snap.rows.find(row=>row.characterId!==e.id&&!!e.name&&row.displayName===e.name&&(row.cls||"")===clsName&&row.level===e.level&&(row.ruleset||"")===(e.ruleset||""))||null;
+   }
+   const importable=!!(snap&&snap.authenticated&&!cloudRow&&!dupCloud&&snap.importCandidateIds.includes(e.id));
+   const syncTag=snap&&snap.authenticated?(cloudRow?' <span class="cur-tag">雲端</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・未同步</span>'+(dupCloud?' <span class="cur-tag dup-tag">雲端也有一份</span>':"")):"";
    return `<div class="roster-row${e.id===S.id?" cur":""}">
      ${e.thumb?`<img class="rthumb" src="${safeThumb}" alt="">`:""}
      <div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}${syncTag}
-       <small>${editionLabel} · ${safeDetail} · ${when}</small></div>
+       <small>${editionLabel} · ${safeDetail} · ${when}</small>${dupCloud?`<span class="dup-hint">雲端上也有一位相同名稱、職業與等級的角色，建議開啟雲端那份，才不會用到舊資料。</span>`:""}</div>
      <div class="racts">
        <button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>
        <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
        <button data-exp="${safeId}">匯出</button>
+       ${dupCloud?`<button data-cloud-open="${rosterHtmlText(dupCloud.recordId)}">開啟雲端版</button>`:""}
        ${importable?`<button data-import="${safeId}">匯入雲端</button>`:""}
        <button class="danger" data-del="${safeId}">刪除</button>
      </div></div>`;

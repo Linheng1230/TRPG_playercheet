@@ -94,9 +94,10 @@ for(const width of [1440,390,320]){
  if(width===1440){
   await page.evaluate(()=>{S.sp=SPECIES_2024.find(x=>x.n==="人類");S.bg=BACKGROUNDS_2024.find(x=>x.n==="賢者");update()});
   const housePdf=await readFeatPdf(page);
-  assert(housePdf.includes("房規生活專長"),"PDF house feat projection must describe no ASI");
-  assert(!/智力或感知(?:\+1|提升1)|屬性值提升：/.test(housePdf),"House PDF must not grant an ability increase in either old or explicit wording");
-  assert(housePdf.includes("敏銳觀察")&&housePdf.includes("快速搜尋"),"house PDF must preserve ALL other full canon feat mechanics");
+  // 2026-12-27 名字版:PDF 專長欄只列專長名稱,不帶增益/房規說明文字(站內完整文字另有斷言)。
+  assert(housePdf.includes("觀察力"),"PDF must list the feat name");
+  assert(!housePdf.includes("智力或感知+1"),"PDF must not keep old +1 benefit");
+  assert(!housePdf.includes("快速搜尋")&&!housePdf.includes("房規生活專長"),"names-only PDF must not carry feat explanation text");
  }
  const rule=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.asi[4].feat)?.full||"");
  assert(rule.includes("【2024 房規生活專長】"),"owned feat description must reflect house effect");
@@ -115,9 +116,8 @@ for(const width of [1440,390,320]){
  assert.equal(await page.evaluate(()=>serialize().v),10,"untouched official selections must preserve legacy v10 file contract");
  if(width===1440){
   const officialPdf=await readFeatPdf(page);
-  assert(officialPdf.includes("屬性值提升：智力或感知提升1（上限20）"),"official PDF must state the +1 ability increase and cap explicitly");
-  assert(!officialPdf.includes("房規生活專長"),"official PDF cannot be contaminated by house view");
-  assert(officialPdf.includes("敏銳觀察")&&officialPdf.includes("快速搜尋"),"official PDF must retain full canonical feat rule text");
+  assert(officialPdf.includes("觀察力"),"official PDF must list the feat name");
+  assert(!officialPdf.includes("智力或感知+1")&&!officialPdf.includes("快速搜尋")&&!officialPdf.includes("房規生活專長"),"names-only PDF must not carry feat explanation text");
  }
  // Official combat feats imported from house retain their full official bonus.
  await page.evaluate(()=>{S.asi={};S.featConfirmed={};go(12);refTab="gfeat";gfeatRefFilter.edition="house";gfeatRefFilter.abilities.clear();renderRef()});
@@ -149,8 +149,7 @@ for(const width of [1440,390,320]){
  if(width===1440){
   const boonPdf=await readFeatPdf(page);
   assert(boonPdf.includes("【19級史詩恩賜】"),"2024 epic boon must be exported to PDF");
-  assert(boonPdf.includes("房規生活專長"),"PDF must label adopted house boon effect");
-  assert(!boonPdf.includes("屬性值提升："),"PDF house boon must not include original +1");
+  assert(!boonPdf.includes("房規生活專長")&&!boonPdf.includes("屬性值提升："),"names-only PDF must not carry boon explanation text");
  }
  const boonRules=await page.evaluate(()=>playStatusSelectedFeats().find(x=>x.name===S.boon)?.full||"");
  assert(!boonRules.includes("屬性值提升："),"house boon rule text must remove the original ability score benefit");

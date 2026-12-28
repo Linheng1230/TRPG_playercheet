@@ -73,6 +73,7 @@ const GROUPS = {
     "qa-srd-magic-shield.cjs",
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
+    "qa-feat-full-rules-completion.js", // DND-FEATS：通用專長完整文字先決+屬性提升 42/42 補齊（2026-12-27）
     "qa-bg-species-expansion-2024.cjs", // DND-CREATOR：背景/物種擴充第一批（FRHoF 18+EFA 17 背景、EFA 物種 5、龍紋專長 13）欄位實證
     // 2026-12-22 擴充：既有純 Node QA 逐支本機實跑全綠後納入（無瀏覽器/伺服器依賴）
     "qa-academy-catalog-2024.js",
@@ -313,10 +314,11 @@ const GROUPS = {
     "qa-languages.js",
     "qa-legacy-import-user-path-20261125.js",
     "qa-load-base-heal.cjs", // DND-CREATOR：舊紀錄 base 缺失載入偵測/正規化/治癒（2026-12-26）
+    "qa-sync-attr-integrity-browser.cjs", // DND-SYNC：屬性確認鎖定（確認後全面鎖定/取消鎖定需確認/重載還原）＋角色庫同名雙份提示導向雲端份（2026-12-27）
     "qa-loot-inbox.cjs", // DND-CREATOR：戰利品快速記錄＋事後整理三路分流/變賣/同調上限/舊存檔相容（2026-12-27）
     "qa-legacy-name-alias.cjs", // DND-CREATOR：背景／專長改名舊存檔別名相容（2026-12-26）
     "qa-export-ui-roundtrip.cjs", // DND-CREATOR：真 UI 實建角色備份／分享版 round-trip＋舊可讀層警告逐項點名（2026-12-27）
-    "qa-pdf-spell-overflow.cjs", // DND-CREATOR：PDF 法術／武器溢出附頁＋自訂法術併入＋列印長文完整（2026-12-27）
+    "qa-pdf-spell-overflow.cjs", // DND-CREATOR：PDF 名字版（0 講解附頁、法術逾 30 道直接截斷不續頁、自訂法術併入）＋列印長文完整（2026-12-27）
     "qa-magic-item-import-browser.js",
     "qa-mobile-character-preview.js",
     "qa-new-player-academy-critical-uat.js",
@@ -497,6 +499,7 @@ function runGroup(group, shardIndex, shardTotal) {
     }
   }
   if (failures.length) {
+    for (const f of failures) console.log(`::error title=gate-chain ${group}::${f.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
     throw new Error(`[gate-chain:${group}] FAILED ${failures.length}/${files.length}: ${failures.join("; ")}`);
   }
   console.log(`[gate-chain:${group}] PASS ${files.length} chained QA`);

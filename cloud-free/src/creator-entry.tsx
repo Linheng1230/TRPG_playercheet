@@ -8,7 +8,7 @@ import {AuthPanel} from "./shared-auth-panel";
 import {SiteAccountLinks} from "./site-account-links";
 import {CreatorCloudSyncEntry,clearSyncSession} from "./creator-cloud-sync-panel";
 import "./creator-entry.css";
-type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string};
+type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string;updatedAt?:number;ruleset?:string;summary?:{className:string;level:number}|null};
 function prepareNative(){
   const w=window as Window&{serialize?:()=>{cls?:unknown};saveCurrent?:(silent:boolean)=>boolean};
   if(typeof w.serialize!=="function"||typeof w.saveCurrent!=="function")throw Error("NATIVE_CREATOR_NOT_READY");

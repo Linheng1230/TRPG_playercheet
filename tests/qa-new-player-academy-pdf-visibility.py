@@ -25,7 +25,9 @@ try:
     import pymupdf
     fit = json.loads(REPORT.read_text(encoding="utf-8"))["fit"]["species"]
     expected = normalize(fit["text"])
-    if len(expected) < 30:
+    # 2026-12-27 名字版:物種欄位只列名稱,全文正規化後約 27 字;門檻由 30 下調為 20,
+    # 「全文須在頁面上完整可見」的實質檢查不變。
+    if len(expected) < 20:
         raise ValueError("species expected text is too short; cannot validate visibility")
     with pymupdf.open(PDF) as d:
         extracted = normalize("\n".join(page.get_text() for page in d))

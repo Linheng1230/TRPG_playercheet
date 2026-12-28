@@ -52,9 +52,12 @@ const output = path.resolve("tmp/qa-2024-layout.pdf");
   await browser.close();
 
   if (!state.portrait) throw new Error("2024 portrait was not embedded");
+  // 名字版(2026-12-27 裁決):除背景外不得 overflow;背景長文改欄位內截斷,不再走附頁。
   for (const [name, result] of Object.entries(state.fit || {})) {
+    if (name === "background") continue;
     if (result?.overflow) throw new Error(`2024 PDF field overflow: ${name}`);
   }
+  if (!state.fit.background.overflow || state.fit.background.continued || state.fit.background.appendixPages) throw new Error("long background must truncate inside the field without an appendix: " + JSON.stringify(state.fit.background));
 
   const doc = await PDFLib.PDFDocument.load(fs.readFileSync(output));
   const form = doc.getForm();
@@ -62,12 +65,12 @@ const output = path.resolve("tmp/qa-2024-layout.pdf");
   const right = form.getTextField("class-a-2").getText() || "";
   if (!left || !right) throw new Error("2024 class features did not split across both columns");
   if (!(form.getTextField("BG_AND_PER").getText() || "")) throw new Error("2024 background/personality export missing");
-  // Long character data previously clipped while the fit report claimed success.
-  const bgAppendix=form.getFields().filter(f=>f.getName().startsWith("5r-appendix-BG_AND_PER-")).map(f=>f.getText()||"");
-  const background=bgAppendix.length?bgAppendix.join("\n"):form.getTextField("BG_AND_PER").getText();
+  // 名字版:長背景在欄位內截斷(…結尾),不產生附頁;開頭內容必須保留。
+  if(form.getFields().some(f=>f.getName().startsWith("5r-appendix-")))throw new Error("appendix fields must not exist");
+  const background=form.getTextField("BG_AND_PER").getText()||"";
   const norm=s=>String(s||"").replace(/\s+/g,"");
-  for(const value of [state.story,state.traits])if(!norm(background).includes(norm(value)))throw new Error("PDF background/personality text lost");
-  if(!state.fit.background.continued||!bgAppendix.length)throw new Error("Long background must use lossless continuation");
+  if(!norm(background).startsWith(norm(state.story).slice(0,50)))throw new Error("PDF background must keep the beginning of the story");
+  if(!background.trimEnd().endsWith("…"))throw new Error("truncated background must end with an ellipsis marker");
   for(const field of form.getFields()){
     if(!field.getName().startsWith("5r-appendix-")&&!["class-a-1","class-a-2","speice-trat","feat-trat","BG_AND_PER","Equip","APP","wp_pro","tool_pro","Lang"].includes(field.getName()))continue;
     const widget=field.acroField.getWidgets()[0],stream=doc.context.lookup(widget.getAppearances().normal);

@@ -6,7 +6,7 @@ import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./loc
 import {LEGACY_CURRENT_CHARACTER_KEY,newCharacterCopyId,stageCloudCharacterForOpen} from "./vault-actions";
 import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
 
-type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string;updatedAt?:number};
+type Meta={_id:string;characterId:string;ownerId:string;revision:number;displayName?:string;updatedAt?:number;ruleset?:string;summary?:{className:string;level:number}|null};
 type Active={id:string;revision:number;raw:string};
 const sessionKey="dnd5r:convex-sync-session";
 export function rememberSyncSession(owner:string,id:string){sessionStorage.setItem(sessionKey,JSON.stringify({owner,id}));}
@@ -21,7 +21,7 @@ type NativeSnapshot={id:string|null;content:string};
 /* The sync engine itself is unchanged; the panel only republishes its */
 /* state and reuses activate/import/delete paths.                      */
 /* ------------------------------------------------------------------ */
-export type CloudRosterRow={recordId:string;characterId:string;revision:number;displayName:string;updatedAt:number};
+export type CloudRosterRow={recordId:string;characterId:string;revision:number;displayName:string;updatedAt:number;cls:string;level:number|null;ruleset:string};
 export type CloudRosterSnapshot={authenticated:boolean;busy:boolean;rows:CloudRosterRow[];importCandidateIds:string[]};
 export type CloudRosterActionResult={ok:boolean;message?:string};
 export type CloudRosterBridge={
@@ -131,7 +131,8 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     paused.current=true;setBinding(null);
     const m=String(e);
     if(m.includes("CONFLICT")&&attemptId.current)setConflictId(attemptId.current);
-    setNotice(m.includes("CLOUD_MODE_CHANGE_REQUIRES_COPY")?"此角色已改用不同的規則模式，雲端版本仍是原模式，不能直接覆寫；請另存為新角色再同步。本機與雲端資料都保留。":
+    setNotice(m.includes("ABILITIES_NOT_CONFIRMED")?"這位角色的屬性還沒確認完成，請先到『屬性』步驟確認後再同步。":
+      m.includes("CLOUD_MODE_CHANGE_REQUIRES_COPY")?"此角色已改用不同的規則模式，雲端版本仍是原模式，不能直接覆寫；請另存為新角色再同步。本機與雲端資料都保留。":
       m.includes("LOCAL_ONLY_MODE_CLOUD_DISABLED")?"此角色存檔格式不符合同步契約，已停止同步。本機資料仍保留。":
       m.includes("CONFLICT")?"本機或雲端已有其他版本，已停止同步並保留資料。":
       m.includes("ACCOUNT")?"帳號或角色歸屬不一致，已停止同步。":"同步尚未確認，本機角色仍保留。");
@@ -299,7 +300,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   };
   const rosterSnapshotRef=useRef<CloudRosterSnapshot>({authenticated:true,busy:false,rows:[],importCandidateIds:[]});
   rosterSnapshotRef.current={authenticated:true,busy,
-    rows:rows.map(r=>({recordId:r._id,characterId:r.characterId,revision:r.revision,displayName:r.displayName??"",updatedAt:r.updatedAt??0})),
+    rows:rows.map(r=>({recordId:r._id,characterId:r.characterId,revision:r.revision,displayName:r.displayName??"",updatedAt:r.updatedAt??0,cls:r.summary?.className??"",level:r.summary?.level??null,ruleset:r.ruleset??""})),
     importCandidateIds:importCandidates.map(c=>c.id)};
   const rosterActionsRef=useRef({refresh,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud});
   rosterActionsRef.current={refresh,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud};
@@ -425,7 +426,7 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
   const syncState=networkPending?"offline":busy?"busy":active?"active":"idle";
   const syncLabel=networkPending?"離線待同步":busy?"正在同步…":active?"已同步":"尚未同步";
   useEffect(()=>{
-    const attention=networkPending||!!active&&newer>active.revision||/已停止同步|尚未確認/.test(notice);
+    const attention=networkPending||!!active&&newer>active.revision||/已停止同步|尚未確認|還沒確認/.test(notice);
     onSyncStatus?.(attention?"attention":active?"active":"idle");
   },[active,newer,notice,networkPending,onSyncStatus]);
   useEffect(()=>()=>onSyncStatus?.("idle"),[onSyncStatus]);

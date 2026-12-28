@@ -18,7 +18,7 @@ import {projectDmSheet, sharedSheetRevisionStatus, type DmSheet} from "./dm-shee
 import {DmCharacterSheet} from "./dm-character-sheet";
 import {DmNativeSheet,type DmCanonicalStats} from "./dm-native-sheet";
 import {clearSyncSession} from "./creator-cloud-sync-panel";
-import {canUseLocalCharacter,isNativeCloudSyncEligible} from "./creator-cloud-sync";
+import {canUseLocalCharacter,isNativeCloudSyncEligible,requireAbilitiesReadyForUpload} from "./creator-cloud-sync";
 import {validateCharacterJson} from "../convex/lib/characterPayload";
 import {makeInviteQrMatrix} from "./invite-qr";
 import "./style.css";
@@ -147,6 +147,9 @@ function Vault({autoMergeAfterSignup,onAutoMergeHandled}:{autoMergeAfterSignup:b
         createOnly:async raw=>{
           // Re-check immediately before the mutation if a character changed during the merge.
           if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
+          // Same upload guard as the sync path: never store a Save whose
+          // abilities were never finally confirmed (2026-12-27 incident).
+          requireAbilitiesReadyForUpload(raw);
           const currentOwner=await ownerNow();
           if(syncEnabled&&currentOwner!==expectedOwner)throw Error("ACCOUNT_CHANGED");
           guardLocal(decodeSave(raw).id,currentOwner);

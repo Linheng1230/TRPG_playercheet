@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/authz";
-import { characterDisplayName, validateCharacterJson, assertCloudSaveModeUpdateAllowed } from "./lib/characterPayload";
+import { characterDisplayName, characterPersistedRosterSummary, validateCharacterJson, assertCloudSaveModeUpdateAllowed } from "./lib/characterPayload";
 import { readWowCharacterScope } from "./lib/wowCharacterScope";
 import { requireWowCharacterAccess } from "./lib/wowCharacterAccess";
 
@@ -15,10 +15,17 @@ export const listMine = query({
       .collect();
     // Newest first so clients can rely on updatedAt ordering for display and
     // conflict prompts. Summary only: never return originalJson here.
+    // `summary` is additive (older clients ignore it): class/level let the
+    // merged roster spot a same-person duplicate stored under another ID.
     rows.sort((a, b) => b.updatedAt - a.updatedAt);
-    return rows.map(({ originalJson, ...metadata }) => ({
-      ...metadata, displayName: characterDisplayName(originalJson),
-    }));
+    return rows.map(({ originalJson, ...metadata }) => {
+      let summary: { className: string; level: number } | null = null;
+      try {
+        const s = characterPersistedRosterSummary(originalJson);
+        summary = { className: s.className, level: s.level };
+      } catch { /* a malformed legacy row must not break the whole list */ }
+      return { ...metadata, displayName: characterDisplayName(originalJson), summary };
+    });
   },
 });
 

@@ -133,7 +133,6 @@ const saveValue=k=>saveTotal(k)??(mod(finalScore(k)||10)+(saveProfSet().has(k)?p
 const classParts=()=>{if(S.ruleset==="2014"){const rows=Object.entries(S.classLevels||{});return {classes:rows.map(([n,l])=>`${displayName5R("classes",n)} ${l}`).join("／"),subs:rows.map(([n])=>subclassNameFor(n)).filter(Boolean).join("／")}}const wowReady=typeof wowPrivateProvider5R==="function"&&!!wowPrivateProvider5R(),wowClass=wowReady&&S.wowClassId&&typeof wowClassLabel5R==="function"?wowClassLabel5R(S.wowClassId):"",wowSub=wowReady&&S.wowSpecializationId&&typeof wowSpecLabel5R==="function"?wowSpecLabel5R(S.wowSpecializationId):"";return {classes:wowClass||(S.cls?displayName5R("classes",S.cls.n):""),subs:wowSub||(S.sub!=null?displayName5R("subclasses",prog()?.subs?.[S.sub]?.n||""):"")}};
 const FEATURE_BRIEF14={神聖感知:"動作；感知 60 呎內非全掩護的天界生物、邪魔、不死生物與聖邪地點，至下回合結束；長休可用 1＋魅力調整值次。",聖療:"治療池＝等級 × 5；動作觸碰治療。花 5 點解除疾病或毒；對不死與構裝無效，長休回滿。"};
 const wrapFeatureText=(value,max=27)=>String(value||"").split("\n").map(line=>{const rows=[];let row="",width=0;const units=line.match(/[A-Za-z0-9.+×＝]+|\s+|./gu)||[];for(const unit of units){const w=[...unit].reduce((n,ch)=>n+(/[\x00-\xff]/.test(ch)?.55:1),0),punct=/^[，。；：、！？）】》]/.test(unit);if(row&&!punct&&width+w>max){rows.push(row.trimEnd());row="";width=0}row+=unit;width+=w}if(row)rows.push(row.trimEnd());return rows.join("\n")}).join("\n");
-const pdfRuleCompact=value=>{const raw=String(value||"").trim();if(!raw)return "";try{if(typeof featureRuleParts==="function"){const {rows}=featureRuleParts(raw);return rows.map(({key,val})=>key?`${key}:${val}`:val).join("；")}}catch(_){}const sentences=raw.match(/[^。]+。?/g)||[raw];const mech=/\b(?:AC|DC)\b|\d|動作|附贈|反應|攻擊|豁免|檢定|傷害|尺|分鐘|小時|回合|長休|短休|熟練|優勢|劣勢|抗性|免疫|速度|生命|恢復|消耗|持續|目標|法術|武器|狀態|專注|儀式/;if(sentences.length>1&&!mech.test(sentences[0]))sentences.shift();return sentences.join("").replace(/[。；]+$/,"").replace(/。/g,"；")};
 const featureDescForPdf=(name,ctx={})=>{
  const key=String(name||"").split("(")[0].trim().replace(/^武器掌握增至\s*\d+\s*種$/,"武器掌握");
  if(S.ruleset!=="2024")return ALLDESC14?.[key];
@@ -150,26 +149,20 @@ const featureText=(verbose=true)=>{const out=[];if(typeof houseProfessionSummary
   if(S.cls){const p=prog?.();out.push(`【${displayName5R("classes",S.cls.n)}】`);Object.entries(p?.f||{}).filter(([l])=>+l<=S.level).forEach(([l,v])=>out.push(...featureLines(v,`${l}級 `,verbose==="compact"?"compact":"brief",{cls:S.cls.n,sub:"",lv:+l})));const sub=S.sub!=null?p?.subs?.[S.sub]:null;if(sub){out.push(`【子職業：${displayName5R("subclasses",sub.n)}】`);Object.entries(sub.f||{}).filter(([l])=>+l<=S.level).forEach(([l,v])=>out.push(...featureLines(v,`${l}級 `,verbose==="compact"?"compact":"brief",{cls:S.cls.n,sub:sub.n,lv:+l})))}out.push(...classChoiceSummary2024(S.cls.n).map(x=>`• ${x}`));const bgAb=backgroundAbilityChoiceSummary2024();if(bgAb)out.push(`• 背景屬性加值：${bgAb}`)}
  }
  if(S.ruleset==="2014")asiEntries().forEach(({className,lv,v})=>{if(v.t==="feat")out.push(`${displayName5R("classes",className)} ${lv}級：${v.feat}${featChoiceSummary14(v)?`（${featChoiceSummary14(v)}）`:""}`)});return canonicalClassTermText5R(out.join("\n"))};
-const speciesTraitText2024=()=>{if(!S.sp)return "";const wowOrigin=typeof wowOriginInfo5R==="function"?wowOriginInfo5R():null;const trait=x=>{const m=String(x).match(/^([^:：]+)[:：](.*)$/),name=m?m[1].trim():String(x).trim(),shown=speciesTraitDisplayName5R(name),split=speciesChoiceRule5R(S.sp.n,name),canonical=split?(split.error||split.parent+(split.selected?"\n該血系效果："+split.detail:"")):(window.ZIZI_5R_SPECIES_RULES?.[`${S.sp.n}|${name}`]||(m?m[2].trim():"")),detail=pdfRuleCompact(canonical);return `${shown}${detail?`：${detail}`:""}`};return [`【物種：${wowOrigin?wowOrigin.name+"（WoW）":displayName5R("species",S.sp.n)}】`,...(wowOrigin?[["WoW 陣營",wowOrigin.faction==="alliance"?"聯盟":wowOrigin.faction==="horde"?"部落":"未歸屬"].join("："),...(wowOrigin.organization&&wowOrigin.startingRenown!=null?["起始聲望："+wowOrigin.organization+" "+wowOrigin.startingRenown]:[]),...(typeof wowDraeneiResistance5R==="function"&&wowDraeneiResistance5R()?["血統抗性："+wowDraeneiResistance5R()]:[]),...(typeof wowOriginCastProfile5R==="function"&&wowOriginCastProfile5R()?[(()=>{const p=wowOriginCastProfile5R();return "物種施法："+p.ability+"／DC "+p.dc+"／命中 "+signed(p.attack)})()]:[])]:[]),...(typeof wowOriginTraitList5R==="function"?wowOriginTraitList5R():S.sp.traits).map(trait),...Object.entries(S.spChoices||{}).map(([k,v])=>{const c=S.sp?.ch?.find(x=>x.k===k);if(!(c&&v&&c.t!=="ofeat"))return "";const shown=c.t==="skill"?displayName5R("skills",v):c.t==="spell"?normalizeSpellName2024(v):c.t==="opt"?speciesOptionDisplayName5R(v):c.t==="castability"?(ABN[v]||v):(c.labels?.[v]||v);return `${c.label.split(" · ")[0]}：${shown}`}).filter(Boolean)].join("\n")};
-// Homebrew life selections use a derived view of the original rule; never alter PHB canonical records.
-const featDescription2024=(name,houseLifeNoAsi=false)=>{
- const source=featDesc(name)||featRuleText(name)||(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
- if(houseLifeNoAsi)return houseLifeFeatRuleText5R(source);
- // Some long PHB2024 feat bodies omit the ability increase that the canonical creator
- // tracks separately. Keep the FULL rule text and add only its official quick-fact bonus.
- const quick=(GFEATS_2024.find(x=>x.n===name)?.d||"")||(BOONS.find(x=>x.n===name)?.d||"");
- const boost=quick.match(/^([^；;]{1,62}\+1(?:\s*(?:\([^)]*\)|（[^）]*）))?)[；;]/);
- return boost&&!/屬性值提升[：:]/.test(source)?"屬性值提升："+boost[1]+"。 "+source:source;
-};
-const featText2024=()=>{
+// PDF 名字版(2026-12-27 使用者裁決):特性/專長/物種特性只列名稱,不附講解。
+const featureNameText2024=()=>{const out=[];if(typeof houseProfessionSummaryText5R==="function"){const text=houseProfessionSummaryText5R();if(text)out.push("【生活技能】",text)}
+ if(S.cls){const p=prog?.();out.push(`【${displayName5R("classes",S.cls.n)}】`);Object.entries(p?.f||{}).filter(([l])=>+l<=S.level).forEach(([l,v])=>out.push(...featureLines(v,`${l}級 `,"compact",{cls:S.cls.n,sub:"",lv:+l})));const sub=S.sub!=null?p?.subs?.[S.sub]:null;if(sub){out.push(`【子職業：${displayName5R("subclasses",sub.n)}】`);Object.entries(sub.f||{}).filter(([l])=>+l<=S.level).forEach(([l,v])=>out.push(...featureLines(v,`${l}級 `,"compact",{cls:S.cls.n,sub:sub.n,lv:+l})))}out.push(...classChoiceSummary2024(S.cls.n).map(x=>`• ${x}`));const bgAb=backgroundAbilityChoiceSummary2024();if(bgAb)out.push(`• 背景屬性加值：${bgAb}`)}
+ return canonicalClassTermText5R(out.join("\n"))};
+const speciesTraitNameText2024=()=>{if(!S.sp)return "";const wowOrigin=typeof wowOriginInfo5R==="function"?wowOriginInfo5R():null;const trait=x=>{const m=String(x).match(/^([^:：]+)[:：](.*)$/),name=m?m[1].trim():String(x).trim(),shown=speciesTraitDisplayName5R(name),split=speciesChoiceRule5R(S.sp.n,name);return split?.selected?`${shown}：${split.selected}`:shown};return [`【物種：${wowOrigin?wowOrigin.name+"（WoW）":displayName5R("species",S.sp.n)}】`,...(wowOrigin?[["WoW 陣營",wowOrigin.faction==="alliance"?"聯盟":wowOrigin.faction==="horde"?"部落":"未歸屬"].join("："),...(wowOrigin.organization&&wowOrigin.startingRenown!=null?["起始聲望："+wowOrigin.organization+" "+wowOrigin.startingRenown]:[]),...(typeof wowDraeneiResistance5R==="function"&&wowDraeneiResistance5R()?["血統抗性："+wowDraeneiResistance5R()]:[]),...(typeof wowOriginCastProfile5R==="function"&&wowOriginCastProfile5R()?[(()=>{const p=wowOriginCastProfile5R();return "物種施法："+p.ability+"／DC "+p.dc+"／命中 "+signed(p.attack)})()]:[])]:[]),...(typeof wowOriginTraitList5R==="function"?wowOriginTraitList5R():S.sp.traits).map(trait),...Object.entries(S.spChoices||{}).map(([k,v])=>{const c=S.sp?.ch?.find(x=>x.k===k);if(!(c&&v&&c.t!=="ofeat"))return "";const shown=c.t==="skill"?displayName5R("skills",v):c.t==="spell"?normalizeSpellName2024(v):c.t==="opt"?speciesOptionDisplayName5R(v):c.t==="castability"?(ABN[v]||v):(c.labels?.[v]||v);return `${c.label.split(" · ")[0]}：${shown}`}).filter(Boolean)].filter((line,i,arr)=>arr.indexOf(line)===i).join("\n")};
+const featNameText2024=()=>{
  const rows=[];
- if(S.bg?.feat)rows.push("【背景起源專長】"+canonicalFeatName5R(S.bg.feat)+"：\n"+featDescription2024(S.bg.feat));
- if(S.spChoices.hFeat)rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat)+"：\n"+featDescription2024(S.spChoices.hFeat));
- if(typeof houseCompensationRows==="function")houseCompensationRows().forEach(x=>rows.push("【"+x.source+"】"+canonicalFeatName5R(x.feat)+"：\n"+featDescription2024(x.feat)));
+ if(S.bg?.feat)rows.push("【背景起源專長】"+canonicalFeatName5R(S.bg.feat));
+ if(S.spChoices.hFeat)rows.push("【額外起源專長】"+canonicalFeatName5R(S.spChoices.hFeat));
+ if(typeof houseCompensationRows==="function")houseCompensationRows().forEach(x=>rows.push("【"+x.source+"】"+canonicalFeatName5R(x.feat)));
  asiEntries().forEach(({lv,v})=>{
-  if(v?.t==="feat"&&v.feat)rows.push("【"+lv+"級專長】"+canonicalFeatName5R(v.feat)+"：\n"+featDescription2024(v.feat,isHouseLifeFeatChoice5R(v)));
+  if(v?.t==="feat"&&v.feat)rows.push("【"+lv+"級專長】"+canonicalFeatName5R(v.feat));
  });
- if(S.level>=19&&S.boon)rows.push("【19級史詩恩賜】"+canonicalFeatName5R(S.boon)+"：\n"+featDescription2024(S.boon,isHouseLifeBoonChoice5R()));
+ if(S.level>=19&&S.boon)rows.push("【19級史詩恩賜】"+canonicalFeatName5R(S.boon));
  return rows.join("\n");
 };
 const backgroundGear2014=()=>{const raw=BG14_DETAILS?.[S.bg?.n]?.gear||"",re=/[（(]\s*(\d+)\s*gp\s*[）)]|(?:^|、)\s*(\d+)\s*gp(?=、|$)/gi,money=[...raw.matchAll(re)].reduce((n,m)=>n+(+(m[1]||m[2])||0),0);return {text:raw.replace(re,"").replace(/、+/g,"、").replace(/^、|、$/g,""),gp:money}};
@@ -192,27 +185,22 @@ function fill2014(form,font){const c=common(),bgGear=backgroundGear2014();const 
  const saveChecks=[11,18,19,20,21,22];["str","dex","con","int","wis","cha"].forEach((k,i)=>check(form,`Check Box ${saveChecks[i]}`,saveProfSet().has(k)));for(let i=0;i<(S.play?.ds?.s||0);i++)check(form,`Check Box ${12+i}`);for(let i=0;i<(S.play?.ds?.f||0);i++)check(form,`Check Box ${15+i}`);
  return skillRows;
 }
-// Preserve every character of long rule/character text: the fixed sheet is an index when necessary,
-// and the same text is written to bounded, readable continuation fields. No second rule store.
-const appendPdfText5R=(doc,form,font,title,value,prefix)=>{
+// PDF 名字版(2026-12-27 使用者裁決):PDF 不產生任何講解附頁。特性/專長/物種特性
+// 在表單欄位內只列名稱;欄位裝不下的玩家自填文字(背景/外觀/裝備清單)以欄位內
+// 截斷(…)呈現並記錄於 fitReport,不外溢成附頁。法術超過表單 30 列時直接截斷
+// (2026-12-27 15:24 定案:不要名稱續頁),只填前 30 道、PDF 維持範本 2 頁、
+// 零額外頁;有截斷時匯出 toast 以白話告知玩家完整清單請看站內角色卡。
+const appendPdfNameList5R=(doc,form,font,title,value,prefix)=>{
  const {width,height}=doc.getPages()[0].getSize(),margin=36,size=10;
  const fieldWidth=width-margin*2,fieldHeight=height-116,lineHeight=font.heightAtSize(1)*1.2;
  const capacity=Math.max(1,Math.floor((fieldHeight-14)/(size*lineHeight)));
- const raw=String(value||""),blocks=prefix==="class-features"?raw.split(/\n(?=(?:【|\d+級\s))/):[raw];
- const chunks=[];let current=[];
- const flush=()=>{if(current.length){chunks.push(current);current=[];}};
- for(const block of blocks){
-  const lines=wrapPdfText(font,block,size,fieldWidth-12);
-  // Keep a whole feature together whenever it fits on one page; split only genuinely oversized features.
-  if(current.length&&current.length+lines.length>capacity)flush();
-  while(lines.length>capacity){chunks.push(lines.splice(0,capacity));}
-  current.push(...lines);
- }
- flush();const pages=chunks.length;
+ const lines=wrapPdfText(font,String(value||""),size,fieldWidth-12);
+ const chunks=[];for(let i=0;i<lines.length;i+=capacity)chunks.push(lines.slice(i,i+capacity));
+ const pages=chunks.length;
  for(let i=0;i<pages;i++){
   const page=doc.addPage([width,height]);
   page.drawText(title+" "+(i+1)+"/"+pages,{x:margin,y:height-48,size:15,font,color:PDFLib.rgb(.18,.13,.08)});
-  const field=form.createTextField("5r-appendix-"+prefix+"-"+(i+1));
+  const field=form.createTextField("5r-namelist-"+prefix+"-"+(i+1));
   field.enableMultiline();
   field.addToPage(page,{x:margin,y:36,width:fieldWidth,height:fieldHeight,font,borderWidth:0,textColor:PDFLib.rgb(.14,.12,.10)});
   field.setText(chunks[i].join("\n"));
@@ -221,57 +209,42 @@ const appendPdfText5R=(doc,form,font,title,value,prefix)=>{
  }
  return pages;
 };
-const fitCompleteText5R=(doc,form,font,name,title,value,options)=>{
- const fit=fitTextField(form,name,value,font,options);
- if(!fit.overflow)return fit;
- const pages=appendPdfText5R(doc,form,font,title,value,name);
- const note="完整內容請見 PDF 附頁。";
- const marker=fitTextField(form,name,note,font,{...options,max:8});
- if(marker.overflow)throw Error("PDF continuation marker overflow: "+name);
- return {...marker,continued:true,appendixPages:pages};
-};
-const fitCompleteFeatures5R=(doc,form,font)=>{
- const names=["class-a-1","class-a-2"],full=featureText();
+const fitNameFeatures5R=(form,font)=>{
+ const names=["class-a-1","class-a-2"],full=featureNameText2024();
  const options={max:7,min:5,lineHeight:Math.max(1.45,font.heightAtSize(1)*1.2),pad:5};
  const fit=splitFeatureTextFields(form,names,full,font,options);
- if(!fit.overflow&&fit.blockSplit)return fit;
- const pages=appendPdfText5R(doc,form,font,"職業能力完整規則",full,"class-features");
- const index=splitFeatureTextFields(form,names,"【完整規則請見 PDF 附頁】\n"+featureText("compact"),font,options);
- if(index.overflow){text(form,names[0],"職業與子職業完整規則請見 PDF 附頁。",8);text(form,names[1],"所有能力與已選效果均保留於附頁。",8);}
- return {size:index.overflow?8:index.size,overflow:false,blockSplit:!index.overflow&&index.blockSplit,continued:true,appendixPages:pages};
+ return {...fit,continued:false,appendixPages:0};
 };
-function fill2024(form,font,doc){const c=common(),ab={str:"str",dex:"dex",con:"con",int:"int",wis:"wis",cha:"chr"},prof=proficiencySummary14?.()||{};const m={name:c.name,bg:c.bg,spiece:c.race,class:c.cp.classes,sub:c.cp.subs,LV:S.level,xp:"",AC:c.ac,HP:S.play?.hp??c.hp,"temp-hp":S.play?.thp||"",max:c.hp,"max-hd":Object.entries(S.classLevels||{[S.cls?.n]:S.level}).map(([n,l])=>`${l}d${CLASSES.find(x=>x.n===n)?.hd||""}`).join("／"),initiative:signed(c.initiative),speed:`${c.sp} 呎`,size:S.sp?.size||"中型",pro:signed(pb()),"passiv-dcp":passivePerceptionTotal()??"","class-a-1":featureText(),"class-a-2":"","speice-trat":speciesTraitText2024(),"feat-trat":featText2024(),wp_pro:`護甲：${prof.armor||"無"}\n武器：${prof.weapons||"無"}`,tool_pro:prof.tools||"無",APP:S.bio?.look||"",BG_AND_PER:[S.bio?.story,S.bio?.traits,val("fFaith")?`信仰：${val("fFaith")}`:""].filter(Boolean).join("\n"),Ali:c.alignment||"",Lang:prof.languages||"",Equip:gearText(),CP:S.gear?.gold?.cp||"",SP:S.gear?.gold?.sp||"",EP:"",GP:S.gear?.gold?.gp||"",PP:S.gear?.gold?.pp||""};Object.entries(ab).forEach(([k,p])=>{m[p]=finalScore(k)||"";m[`${p}-m`]=signed(mod(finalScore(k)||10));m[`${p}-st`]=signed(saveValue(k))});
+function fill2024(form,font,doc){const c=common(),ab={str:"str",dex:"dex",con:"con",int:"int",wis:"wis",cha:"chr"},prof=proficiencySummary14?.()||{};const m={name:c.name,bg:c.bg,spiece:c.race,class:c.cp.classes,sub:c.cp.subs,LV:S.level,xp:"",AC:c.ac,HP:S.play?.hp??c.hp,"temp-hp":S.play?.thp||"",max:c.hp,"max-hd":Object.entries(S.classLevels||{[S.cls?.n]:S.level}).map(([n,l])=>`${l}d${CLASSES.find(x=>x.n===n)?.hd||""}`).join("／"),initiative:signed(c.initiative),speed:`${c.sp} 呎`,size:S.sp?.size||"中型",pro:signed(pb()),"passiv-dcp":passivePerceptionTotal()??"","class-a-1":featureNameText2024(),"class-a-2":"","speice-trat":speciesTraitNameText2024(),"feat-trat":featNameText2024(),wp_pro:`護甲：${prof.armor||"無"}\n武器：${prof.weapons||"無"}`,tool_pro:prof.tools||"無",APP:S.bio?.look||"",BG_AND_PER:[S.bio?.story,S.bio?.traits,val("fFaith")?`信仰：${val("fFaith")}`:""].filter(Boolean).join("\n"),Ali:c.alignment||"",Lang:prof.languages||"",Equip:gearText(),CP:S.gear?.gold?.cp||"",SP:S.gear?.gold?.sp||"",EP:"",GP:S.gear?.gold?.gp||"",PP:S.gear?.gold?.pp||""};Object.entries(ab).forEach(([k,p])=>{m[p]=finalScore(k)||"";m[`${p}-m`]=signed(mod(finalScore(k)||10));m[`${p}-st`]=signed(saveValue(k))});
  const skm={運動:"str-ath",雜技:"dex-acr",巧手:"dex-soh",隱匿:"dex-ste",奧秘:"int-arc",歷史:"int-his",調查:"int-inv",自然:"int-nat",宗教:"int-rel",動物馴養:"wis-ah",洞悉:"wis-ins",醫藥:"wis-med",察覺:"wis-per",求生:"wis-sur",欺瞞:"chr-dec",威嚇:"chr-thr",表演:"chr-per",說服:"chr-psu"};const skillRows=projectPdfSkills(skm,Object.fromEntries(Object.entries(skm).map(([n,p])=>[n,`${p}-c`])));skillRows.forEach(r=>m[r.field]=r.value);writePdfSkillLabels(form,skillRows,font);Object.entries(ab).forEach(([k,p])=>check(form,`${p}-st-c`,saveProfSet().has(k)));const armorPro=String(prof.armor||"");check(form,"light",armorPro.includes("輕甲"));check(form,"medium",armorPro.includes("中甲"));check(form,"heavy",armorPro.includes("重甲"));check(form,"shld_pro",armorPro.includes("盾牌"));check(form,"shld",S.gear?.shield);check(form,"hero insp",S.play?.insp);
  const allWeaponRows5R=[...(S.gear?.weapons||[]).map(n=>({...weaponLine(n),name:displayName5R("weapons",n)})),...(window.MagicItemImport5R?.configuredWeaponLines(S,weaponLine)||[])];allWeaponRows5R.slice(0,6).forEach((w,i)=>{const j=i+1;m[`attack-wp-name${j}`]=w.name;m[`tohit${j}`]=w.atk!=null?signed(w.atk):"";m[`dmg-type${j}`]=w.dmg||"";m[`note${j}`]=[w.mastery,w.monkNote,w.note].filter(Boolean).join("；")});const overflowWeapons5R=allWeaponRows5R.slice(6);
  const ci=castInfo?.();if(ci){const k={智力:"int",感知:"wis",魅力:"cha"}[ci.ability],score=finalScore(k)||10;m.cast_atri=ci.ability;m.cast_m=signed(mod(score));m.cast_hit=signed(spellAttackBonus(score));m.cast_dc=8+pb()+mod(score);(ci.slots||[]).forEach((n,i)=>m[`lvl-${i+1}`]=n)}
- const ids=[...Array(9)].map((_,i)=>String(i+1)).concat("abcdefghijklmnopqrstu".split(""));const allSpellRows5R=spellRows(),overflowSpells5R=allSpellRows5R.slice(ids.length);allSpellRows5R.slice(0,ids.length).forEach((sp,i)=>{const id=ids[i],meta=sp.meta||spellMetaDb()[sp.n]||{};m[`sp${id}`]=sp.lv||"0";m[`spn-${id}`]=sp.displayName||sp.n;m[`spt-${id}`]=meta.time||"";m[`spr-${id}`]=meta.range||"";m[`spnt-${id}`]=meta.dur||"";check(form,`chk-c${id}`,sp.con);check(form,`chk-r${id}`,sp.rit);check(form,`chk-m${id}`,String(meta.comp||"").includes("材"))});Object.entries(m).forEach(([n,v])=>text(form,n,v));const fitReport={classFeatures:fitCompleteFeatures5R(doc,form,font),species:fitCompleteText5R(doc,form,font,"speice-trat","物種特性",speciesTraitText2024(),{max:7,min:4.5,lineHeight:1.42,pad:5}),feats:fitCompleteText5R(doc,form,font,"feat-trat","專長",featText2024(),{max:8,min:4}),background:fitCompleteText5R(doc,form,font,"BG_AND_PER","背景與性格",m.BG_AND_PER,{max:7,min:5.5,lineHeight:1.22,pad:4}),equipment:fitCompleteText5R(doc,form,font,"Equip","裝備",m.Equip,{max:8,min:4.25}),appearance:fitCompleteText5R(doc,form,font,"APP","外觀描述",m.APP,{max:8,min:4.5}),proficiencies:fitCompleteText5R(doc,form,font,"wp_pro","護甲與武器熟練",m.wp_pro,{max:8,min:5}),tools:fitCompleteText5R(doc,form,font,"tool_pro","工具熟練",m.tool_pro,{max:8,min:5}),languages:fitCompleteText5R(doc,form,font,"Lang","語言",m.Lang,{max:8,min:5})};window.__lastPdfFitReport=fitReport;
- /* 法術／武器超過前頁固定欄位時改走附頁,不再靜默遺失(2026-12-27)。 */
- let spellAppendixPages5R=0,weaponAppendixPages5R=0;
- if(overflowSpells5R.length){const lines=["前頁的法術欄位已滿,以下法術完整列在這裡。","",...overflowSpells5R.map(sp=>{const meta=sp.meta||spellMetaDb()[sp.n]||{};return [sp.lv?sp.lv+" 環":"戲法",sp.displayName||sp.n,meta.time||"",meta.range||"",meta.dur||"",sp.con?"專注":"",sp.rit?"儀式":"",sp.custom?"自訂法術":"",sp.note||""].filter(Boolean).join("　")})];spellAppendixPages5R=appendPdfText5R(doc,form,font,"法術附頁:未列入前頁的法術",lines.join("\n"),"spells-overflow");}
- if(overflowWeapons5R.length){const lines=["前頁的武器欄位已滿,以下武器完整列在這裡。","",...overflowWeapons5R.map(w=>[w.name,w.atk!=null?"命中 "+signed(w.atk):"",w.dmg||"",[w.mastery,w.monkNote,w.note].filter(Boolean).join("；")].filter(Boolean).join("　"))];weaponAppendixPages5R=appendPdfText5R(doc,form,font,"武器附頁:未列入前頁的武器",lines.join("\n"),"weapons-overflow");}
- fitReport.spells={total:allSpellRows5R.length,listed:allSpellRows5R.length-overflowSpells5R.length,appendix:overflowSpells5R.length,appendixPages:spellAppendixPages5R};
- fitReport.weapons={total:allWeaponRows5R.length,listed:Math.min(6,allWeaponRows5R.length),appendix:overflowWeapons5R.length,appendixPages:weaponAppendixPages5R};
- window.__lastPdfAppendix={spells:overflowSpells5R.length,spellPages:spellAppendixPages5R,weapons:overflowWeapons5R.length,weaponPages:weaponAppendixPages5R};
+ const ids=[...Array(9)].map((_,i)=>String(i+1)).concat("abcdefghijklmnopqrstu".split(""));const allSpellRows5R=spellRows(),overflowSpells5R=allSpellRows5R.slice(ids.length);allSpellRows5R.slice(0,ids.length).forEach((sp,i)=>{const id=ids[i],meta=sp.meta||spellMetaDb()[sp.n]||{};m[`sp${id}`]=sp.lv||"0";m[`spn-${id}`]=sp.displayName||sp.n;m[`spt-${id}`]=meta.time||"";m[`spr-${id}`]=meta.range||"";m[`spnt-${id}`]=meta.dur||"";check(form,`chk-c${id}`,sp.con);check(form,`chk-r${id}`,sp.rit);check(form,`chk-m${id}`,String(meta.comp||"").includes("材"))});Object.entries(m).forEach(([n,v])=>text(form,n,v));const fitField=(name,value,options)=>({...fitTextField(form,name,value,font,options),continued:false,appendixPages:0});const fitReport={classFeatures:fitNameFeatures5R(form,font),species:fitField("speice-trat",m["speice-trat"],{max:7,min:4.5,lineHeight:1.42,pad:5}),feats:fitField("feat-trat",m["feat-trat"],{max:8,min:4}),background:fitField("BG_AND_PER",m.BG_AND_PER,{max:7,min:5.5,lineHeight:1.22,pad:4}),equipment:fitField("Equip",m.Equip,{max:8,min:4.25}),appearance:fitField("APP",m.APP,{max:8,min:4.5}),proficiencies:fitField("wp_pro",m.wp_pro,{max:8,min:5}),tools:fitField("tool_pro",m.tool_pro,{max:8,min:5}),languages:fitField("Lang",m.Lang,{max:8,min:5})};window.__lastPdfFitReport=fitReport;
+ /* 名字版(2026-12-27 裁決,15:24 定案):不產生講解附頁、不產生法術名稱續頁。
+    法術超過 30 列→只填前 30 道、其餘截斷;武器超過 6 列→不加頁,全部武器
+    名稱已在裝備欄以名稱列出。 */
+ fitReport.spells={total:allSpellRows5R.length,listed:allSpellRows5R.length-overflowSpells5R.length,truncated:overflowSpells5R.length,appendix:0,appendixPages:0,nameList:0,nameListPages:0};
+ fitReport.weapons={total:allWeaponRows5R.length,listed:Math.min(6,allWeaponRows5R.length),appendix:0,appendixPages:0,overflowNamesInEquipment:overflowWeapons5R.length};
+ window.__lastPdfNameList={spells:0,spellPages:0,truncated:overflowSpells5R.length,weapons:overflowWeapons5R.length,weaponPages:0,book:0,bookPages:0};
  return skillRows;
 }
 function appendWizardBook2024(doc,form,font){
- if(S.cls?.n==="法師"&&!houseP0Enabled()&&!houseP0DlcBlocked(S)){
-  const listed=new Set(spellRows().map(sp=>sp.n));
-  const book=wizardBookNames2024().map(n=>SPELLS.find(sp=>sp.n===n)).filter(sp=>sp&&!listed.has(sp.n));
-  if(book.length){
-   const lines=["以下已記入法術書，但不在前面的施法清單。","標記「儀式」的法術可讀書施放，不必準備、不耗法術位；施法時間另加 10 分鐘。","",
-    ...book.map(sp=>sp.lv+" 環　"+spellDisplayZh2024(sp)+(sp.rit?"（儀式）":""))];
-   appendPdfText5R(doc,form,font,"法術書：未列入施法清單",lines.join("\n"),"wizard-book");
-  }
- }
+ // 法術書裡未準備的法術:只列名稱(含環階與儀式標記),不附任何講解文字。
+ if(S.cls?.n!=="法師"||houseP0Enabled()||houseP0DlcBlocked(S))return {count:0,pages:0};
+ const listed=new Set(spellRows().map(sp=>sp.n));
+ const book=wizardBookNames2024().map(n=>SPELLS.find(sp=>sp.n===n)).filter(sp=>sp&&!listed.has(sp.n));
+ if(!book.length)return {count:0,pages:0};
+ const lines=book.map(sp=>sp.lv+" 環："+spellDisplayZh2024(sp)+(sp.rit?"（儀式）":""));
+ const pages=appendPdfNameList5R(doc,form,font,"法術書名稱清單（未準備）",lines.join("\n"),"wizard-book-names");
+ return {count:book.length,pages};
 }
 // Filled export always uses the original editable template. The official 2024 print action uses a separate, static hand-fill teaching copy. Other rules modes keep their original blank template.
 const characterSheetTemplateUrl=ruleset=>(ruleset==="2014"?"assets/character-sheets/DnD5E-中文角色卡-2014.pdf":"assets/character-sheets/dnd-2024-中文角色紙.pdf")+"?v=20261127-pdf-skill-parity-v1";
 window.openBlankCharacterSheet=function(){const ctx=expansionModeContext5R(),official2024=ctx.ruleset==="2024"&&!ctx.house&&!ctx.wow;const a=document.createElement("a");a.href=official2024?"assets/character-sheets/dnd-2024-blank-teaching.pdf?v=95413486cd890b71":characterSheetTemplateUrl(S.ruleset);a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove()};
-window.exportOfficialCharacterSheet=async function(){window.__lastPdfAppendix=null;if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=characterSheetTemplateUrl(S.ruleset);try{toast("正在產生正式角色卡…");const __t={};let __n=performance.now();const __m=k=>{__t[k]=Math.round(performance.now()-__n);__n=performance.now()};const [pdfBytes,fontBytes]=await Promise.all([pdfAssetBytes(base,"無法讀取角色卡模板"),pdfAssetBytes("assets/fonts/NotoSansCJKtc-Regular.otf"),ensurePdfRuntime()]);__m("fetch");const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);// Do NOT subset: fontkit's CFF subset of this CID-keyed Noto font renders
+window.exportOfficialCharacterSheet=async function(){window.__lastPdfNameList=null;if(!S.cls||!S.sp||!S.bg){toast("請先完成角色資料");return}const is14=S.ruleset==="2014",base=characterSheetTemplateUrl(S.ruleset);try{toast("正在產生正式角色卡…");const __t={};let __n=performance.now();const __m=k=>{__t[k]=Math.round(performance.now()-__n);__n=performance.now()};const [pdfBytes,fontBytes]=await Promise.all([pdfAssetBytes(base,"無法讀取角色卡模板"),pdfAssetBytes("assets/fonts/NotoSansCJKtc-Regular.otf"),ensurePdfRuntime()]);__m("fetch");const doc=await PDFLib.PDFDocument.load(pdfBytes);doc.registerFontkit(fontkit);// Do NOT subset: fontkit's CFF subset of this CID-keyed Noto font renders
 // blank/garbled in MuPDF/PDFium (deploy #528 step 15 qa-pdf-skill-raster
 // failed; Poppler renders it fine, which masked it locally). Full embed is
 // the pre-#528 CI-verified configuration; the width/byte caches keep the
 // export fast, at the cost of the full font bytes in every download.
-const font=await doc.embedFont(fontBytes,{subset:false});__m("loadEmbed");const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);__m("fill");if(!is14)appendWizardBook2024(doc,form,font);__m("appendix");form.updateFieldAppearances(font);__m("appearances");applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);__m("bake");if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});__m("save");window.__lastPdfTimings=__t;download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);const appendixUsed5R=!is14?window.__lastPdfAppendix:null;toast(appendixUsed5R&&(appendixUsed5R.spells>0||appendixUsed5R.weapons>0)?`正式角色卡已下載;有 ${appendixUsed5R.spells+appendixUsed5R.weapons} 項放不進前頁,已完整列在 PDF 最後的附頁`:"正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
+const font=await doc.embedFont(fontBytes,{subset:false});__m("loadEmbed");const form=doc.getForm();const skillRows=is14?fill2014(form,font):fill2024(form,font,doc);__m("fill");if(!is14){const bookInfo5R=appendWizardBook2024(doc,form,font);if(window.__lastPdfNameList)Object.assign(window.__lastPdfNameList,{book:bookInfo5R.count,bookPages:bookInfo5R.pages});}__m("namelist");form.updateFieldAppearances(font);__m("appearances");applyPdfSkillMarks(form,skillRows);window.__lastPdfPortraitEmbedded=!is14?await drawPortrait2024(doc,form):false;if(!is14)bakeCritical2024(doc,form,font);__m("bake");if(window.PDF_EXPORT_FLATTEN_FORM===true)form.flatten();const bytes=await doc.save({updateFieldAppearances:false});__m("save");window.__lastPdfTimings=__t;download(bytes,`${val("fName")||"未命名角色"}-${is14?"DND5e-2014":"DND-2024"}.pdf`);const truncatedSpells5R=!is14?(window.__lastPdfFitReport?.spells?.truncated||0):0;toast(truncatedSpells5R>0?"法術超過 30 道，PDF 只列前 30 道，完整清單請看站內角色卡":"正式角色卡已下載")}catch(e){console.error(e);toast(location.protocol==="file:"?"請透過網站或本機伺服器開啟後再匯出 PDF":"角色卡產生失敗："+e.message)}};
 })();

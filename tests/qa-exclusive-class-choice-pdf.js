@@ -1,4 +1,6 @@
 "use strict";
+// 2026-12-27 名字版:PDF 職業欄位只列特性名稱與已選選項名稱,不附講解。
+// 本測試驗證:已選選項的名稱有出現在 PDF、未選選項與講解片段不出現、無附頁欄位、無 HTML 洩漏。
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -12,16 +14,17 @@ const pageUrl=process.env.QA_URL||"http://127.0.0.1:19876/index.html";
   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   try{
     await page.goto(pageUrl,{waitUntil:"networkidle"});
-    for(const [cls,lv,field,option,must,exclude,sub] of [
-      ["德魯伊",4,"primalOrder","魔法師","奧秘和自然","中甲受訓",""],
-      ["德魯伊",4,"primalOrder","守望者","中甲受訓","奧秘和自然",""],
-      ["牧師",3,"divineOrder","奇術師","奧秘和宗教","重甲受訓",""],
-      ["遊俠",3,"hunterPrey","巨像屠夫","1d8","另一個尚未被","獵人"],
-      ["野蠻人",6,"wildAspect","黑豹","攀爬速度","黑暗視覺","野心之道"],
-      ["法師",10,"thirdEye","識破隱形","不消耗法術位","120呎黑暗視覺","預言師"],
-      ["野蠻人",3,"onuse","未選","每次啟動狂暴時","<div","野心之道"],
-      ["德魯伊",3,"onuse","未選","每次進入星辰形態","<div","星辰結社"],
-      ["吟遊詩人",3,"onuse","未選","詩人激勵骰","<div","勇氣學院"]
+    // [職業, 等級, 欄位, 選項, PDF 應出現的名稱, 不得出現的片段(未選選項名/講解), 子職業]
+    for(const [cls,lv,field,option,mustName,banned,sub] of [
+      ["德魯伊",4,"primalOrder","魔法師","術師",["守望者","奧秘和自然","中甲受訓"],""],
+      ["德魯伊",4,"primalOrder","守望者","衛士",["術師","奧秘和自然"],""],
+      ["牧師",3,"divineOrder","奇術師","奇術使",["奧秘和宗教","重甲受訓"],""],
+      ["遊俠",3,"hunterPrey","巨像屠夫","巨像屠夫",["1d8","另一個尚未被"],"獵人"],
+      ["野蠻人",6,"wildAspect","黑豹","黑豹",["攀爬速度","黑暗視覺"],"野心之道"],
+      ["法師",10,"thirdEye","識破隱形","識破隱形",["不消耗法術位","120呎黑暗視覺"],"預言師"],
+      ["野蠻人",3,"onuse","未選",null,["每次啟動狂暴時"],"野心之道"],
+      ["德魯伊",3,"onuse","未選",null,["每次進入星辰形態"],"星辰結社"],
+      ["吟遊詩人",3,"onuse","未選",null,["詩人激勵骰"],"勇氣學院"]
     ]){
       const state=await page.evaluate(({cls,lv,field,option,sub})=>{
         document.querySelector("#rulesetModal")?.classList.remove("open");
@@ -48,11 +51,12 @@ const pageUrl=process.env.QA_URL||"http://127.0.0.1:19876/index.html";
       const dest=path.resolve(__dirname,"../tmp/qa-exclusive-choice-"+field+"-"+option+".pdf");
       fs.mkdirSync(path.dirname(dest),{recursive:true});await dl.saveAs(dest);
       const doc=await PDFLib.PDFDocument.load(fs.readFileSync(dest));
-      const form=doc.getForm(),appendix=form.getFields().filter(f=>f.getName().startsWith("5r-appendix-class-features-")).map(f=>f.getText()||"");
-      const all=appendix.length?appendix.join("\n"):(form.getTextField("class-a-1").getText()||"")+(form.getTextField("class-a-2").getText()||"");
+      const form=doc.getForm();
+      assert.equal(form.getFields().filter(f=>f.getName().startsWith("5r-appendix-")||f.getName().startsWith("5r-namelist-")).length,0,cls+" "+option+" must not create extra PDF fields");
+      const all=(form.getTextField("class-a-1").getText()||"")+(form.getTextField("class-a-2").getText()||"");
       const compact=t=>t.replace(/\s+/g,"");
-      assert(compact(all).includes(compact(must)),cls+" "+option+" missing chosen PDF mechanic: "+all.slice(0,500));
-      assert(!compact(all).includes(compact(exclude)),cls+" "+option+" gained unselected PDF mechanic");
+      if(mustName)assert(compact(all).includes(compact(mustName)),cls+" "+option+" missing chosen option name "+mustName+": "+all.slice(0,500));
+      for(const bad of banned)assert(!compact(all).includes(compact(bad)),cls+" "+option+" must not contain: "+bad);
       assert(!/<(?:div|span|li)\b/i.test(all),cls+" "+option+" leaked HTML into PDF");
       console.log("PASS PDF choice",cls,option);
     }

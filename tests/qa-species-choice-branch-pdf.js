@@ -7,13 +7,14 @@ const base=process.env.QA_URL||"http://127.0.0.1:19991/index.html";
  const browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
  const page=await browser.newPage({acceptDownloads:true});
  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ // 2026-12-27 名字版:物種欄位只列特性名稱與已選血系名稱;範圍/效果等講解片段不得出現。
  const samples=[
-  {sp:"精靈",key:"eLine",choice:"卓爾",include:["120呎","已選：卓爾"],exclude:["35呎","你的速度提升至35呎"]},
-  {sp:"精靈",key:"eLine",choice:"木精靈",include:["35呎","已選：木精靈"],exclude:["120呎","你的黑暗視覺提升至120呎"]},
-  {sp:"侏儒",key:"gLine",choice:"岩石侏儒",include:["已選：岩石侏儒"],exclude:["次級幻象"]},
-  {sp:"提夫林",key:"fLine",choice:"深淵",include:["已選：深淵"],exclude:["黯蝕傷害的抗性"]},
-  {sp:"歌利亞",key:"giant",choice:"霜巨人的寒意",include:["已選：霜之刺骨（霜巨人）"],exclude:["以一個附贈動作"]},
-  {sp:"龍裔",key:"dAnc",choice:"黑龍",include:["已選：黑龍","強酸"],exclude:["閃電","寒冷"]}
+  {sp:"精靈",key:"eLine",choice:"卓爾",include:["精靈血系：卓爾","黑暗視覺"],exclude:["木精靈","120呎","你的速度提升至35呎","35呎"]},
+  {sp:"精靈",key:"eLine",choice:"木精靈",include:["精靈血系：木精靈"],exclude:["卓爾","120呎","你的黑暗視覺提升至120呎"]},
+  {sp:"侏儒",key:"gLine",choice:"岩石侏儒",include:["侏儒血系：岩石侏儒"],exclude:["次級幻象","森林侏儒"]},
+  {sp:"提夫林",key:"fLine",choice:"深淵",include:["邪魔遺贈：深淵"],exclude:["黯蝕傷害的抗性"]},
+  {sp:"歌利亞",key:"giant",choice:"霜巨人的寒意",include:["巨人先祖：霜巨人的寒意","霜之刺骨（霜巨人）"],exclude:["以一個附贈動作"]},
+  {sp:"龍裔",key:"dAnc",choice:"黑龍",include:["龍族血統：黑龍"],exclude:["閃電","寒冷","強酸"]}
  ];
  try{
   await page.goto(base,{waitUntil:"domcontentloaded"});

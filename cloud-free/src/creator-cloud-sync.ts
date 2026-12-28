@@ -83,6 +83,29 @@ export function isNativeCloudSyncEligible(raw:string):boolean{
 function requireCloudEligible(raw:string){
   if(!isNativeCloudSyncEligible(raw))throw Error("LOCAL_ONLY_MODE_CLOUD_DISABLED");
 }
+const ABILITY_KEYS=["str","dex","con","int","wis","cha"];
+/** Upload guard (2026-12-27 incident): a Save that has a class but whose
+ * abilities were never finally confirmed — values missing, or the
+ * confirmation flag absent — must not be silently uploaded as if it were a
+ * complete character. The check runs only at the point of an actual upload:
+ * clean no-op syncs and cloud downloads (resume fast-forward, fresh-device
+ * read) are unaffected, so a device holding the incomplete copy can still
+ * receive a fixed copy from the cloud. A Save with no class yet carries no
+ * ability block to confirm and keeps the previous behavior. */
+export function saveAbilitiesReadyForUpload(raw:string):boolean{
+  let save:Record<string,unknown>;
+  try{save=JSON.parse(raw) as Record<string,unknown>;}catch{return false;}
+  if(!save||typeof save!=="object"||Array.isArray(save))return false;
+  if(save.cls==null)return true;
+  const base=save.base;
+  if(!base||typeof base!=="object"||Array.isArray(base))return false;
+  const values=base as Record<string,unknown>;
+  if(ABILITY_KEYS.some(k=>typeof values[k]!=="number"||!Number.isFinite(values[k] as number)))return false;
+  return save.abilitiesConfirmed===true;
+}
+export function requireAbilitiesReadyForUpload(raw:string){
+  if(!saveAbilitiesReadyForUpload(raw))throw Error("ABILITIES_NOT_CONFIRMED");
+}
 /** A rules-mode change (core/Life/House/WoW/legacy-house) must use a new
  * character ID/copy, never mutate the stored Cloud row in place — the same
  * rule the server enforces with CLOUD_MODE_CHANGE_REQUIRES_COPY. */
@@ -116,6 +139,7 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
     if(!await matchesBaseline(remote.originalJson,baseline))throw Error("CLOUD_BASELINE_MISMATCH");
   }else if(baseline)throw Error("REVISION_CONFLICT");
   assertCurrent(isCurrent);
+  requireAbilitiesReadyForUpload(raw);
   const saved=await api.upload({originalJson:raw,expectedRevision:baseline?.revision??null,expectedOwnerId:ownerId});
   assertCurrent(isCurrent);
   // Read back the server-owned row; do not treat an upload result as proof of bytes.
@@ -243,6 +267,7 @@ export async function forceOverwriteCloudFromLocal(storage:RosterStorage,api:Clo
   if(remote.revision<rows[0].revision)throw Error("CLOUD_STALE_READ");
   // Even a deliberate, user-confirmed overwrite may not cross rules modes.
   assertNativeModeCompatible(raw,remote.originalJson);
+  requireAbilitiesReadyForUpload(raw);
   const saved=await api.upload({originalJson:raw,expectedRevision:remote.revision,expectedOwnerId:ownerId});
   assertCurrent(isCurrent);
   const readback=await api.read(saved.id);

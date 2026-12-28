@@ -46,7 +46,14 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   await seed.waitForFunction(()=>typeof window.serialize==="function");
   const canonical=await seed.evaluate(f=>{
    const r=deserialize({...f,v:10,id:"qa-sync-wizard",meta:{...f.meta,name:"QA Sync Wizard"},play:{...f.play,hp:17}});
-   if(!r.ok||!S.cls)throw Error("fixture invalid");S.step=7;renderFinal();
+   if(!r.ok||!S.cls)throw Error("fixture invalid");
+   // This fixture is a fully built character whose abilities were confirmed
+   // in the creator; record that confirmation the same way the confirm
+   // action persists it. The upload guard (2026-12-27) rightly refuses to
+   // sync never-confirmed saves, which is a different scenario than the
+   // cross-device sync mechanics exercised here.
+   S.bgConfirmed=true;S.spConfirmed=true;S.abilitiesConfirmed=true;
+   S.step=7;renderFinal();
    if(!saveCurrent(true))throw Error("fixture save failed");return localStorage.getItem("dnd5r:char:"+S.id)
   },fixture);
   row={_id:"cloudRow",ownerId:"ownerA",characterId:"qa-sync-wizard",revision:1,originalJson:canonical};
@@ -186,6 +193,9 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   const houseRaw=await hseed.evaluate(f=>{
    const r=deserialize({...f,v:10,id:"qa-house-wizard",meta:{...f.meta,name:"QA House Wizard"},play:{...f.play,hp:15}});
    if(!r.ok)throw Error("house fixture invalid");
+   // Same confirmed-character premise as the standard seed above: this is
+   // the house-mode copy of a fully built, ability-confirmed character.
+   S.bgConfirmed=true;S.spConfirmed=true;S.abilitiesConfirmed=true;
    S.houseP0={profile:window.HouseRulesP0.PROFILE,groups:null,choice:null,hp:{}};
    S.hpRolls={};S.hpRollsByClass={};
    S.step=7;renderFinal();
