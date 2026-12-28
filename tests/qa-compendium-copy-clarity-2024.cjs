@@ -16,3 +16,16 @@ const beans=c.window.ZIZI_5R_MAGIC_ITEMS_ZH["bag-of-beans|xdmg"];
 assert(beans.bodyZh.includes("擲骰隨機決定"));
 assert(!/回閤|骰骰子/.test(JSON.stringify({hydra,beans})));
 console.log("PASS precise creature and magic item text corrections");
+
+// Actor names come from the displayed creature, not the red-dragon template.
+vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,"../assets/data/creatures-5r.js"),"utf8"),c);
+const localized=c.window.ZIZI_5R_CREATURES_ZH, english=c.window.ZIZI_5R_CREATURES;
+let dragons=0;
+for(const x of english){const r=localized[x.id],p=x.legendary?.find(a=>a.h==="Pounce"&&a.t==="The dragon moves up to half its Speed, and it makes one Rend attack.");if(!p||!r?.nameZh?.endsWith("龍")||!x.id.endsWith("|xmm"))continue;const name=r.nameZh.replace(/^(成年|遠古)/,"");const row=r.legendaryZh.find(a=>a.h==="猛撲");assert(row&&row.t.startsWith(name+"移動至多等於其速度一半的距離"),x.id+" must act under its own name");assert(r.bodyZh.includes(row.t),x.id+" flattened text must match");dragons++;}
+assert(dragons>=16,"pounce actor coverage");
+const silver=localized["ancient-silver-dragon|xmm"];assert(silver.spellcastingZh.some(a=>a.t.startsWith("銀龍施展以下一道法術")));
+assert(silver.bodyZh.includes("銀龍施展以下一道法術"));
+for(const id of ["adult-copper-dragon|xmm","ancient-copper-dragon|xmm"]){const r=localized[id];assert(r.legendaryZh.some(a=>a.t.includes("D20 檢定中承受等量減值")));assert(!JSON.stringify(r).includes("檢定檢定"));}
+assert(!JSON.stringify(localized["aboleth|xmm"]).includes("生物。。豁免"));
+const cloak=c.window.ZIZI_5R_MAGIC_ITEMS_ZH["cloak-of-billowing|xdmg"];assert(cloak.bodyZh.includes("一個附贈動作令它"));assert(!JSON.stringify(cloak).includes("附贈動作動作"));
+console.log("PASS own actor and consistent display for",dragons,"dragon Pounce records, Silver Dragon spellcasting and duplicate-word fixes");
