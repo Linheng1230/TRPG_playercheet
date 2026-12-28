@@ -83,6 +83,26 @@ for(const id of ["booming-blade","green-flame-blade"]){
  assert.deepEqual(s.gear.gold,{pp:0,gp:2,sp:1,cp:5});assert.equal(s.gear.materialLog.at(-1).deducted,null);
  assert(!M.catalog(T).some(x=>x.spells.includes(spell[3])),id+" no synthetic material stock");
 }
+// The compact cantrip tooltip must use the same priced, non-consumed material card
+// as the sheet. Exercise the actual formatter and canonical tuple in a small VM.
+{
+ const vm=require("node:vm");
+ const compact=fs.readFileSync(path.join(root,"assets/cantrip-tooltip-2024.js"),"utf8");
+ const creature=fs.readFileSync(path.join(root,"assets/creature-import-5r.js"),"utf8");
+ const renderPrice=creature.slice(creature.indexOf("function materialPriceText("),creature.indexOf("function spellCompendiumHTML("));
+ const renderCompact=compact.slice(compact.indexOf("  function compactHTML("),compact.indexOf("  spellTipHTML=function("));
+ const spells=T.filter(t=>["booming-blade","green-flame-blade","fire-bolt"].includes(t[0])).map(t=>({identifier:t[0],eng:t[2],n:t[3],lv:t[4],d:"fixture",signature:t[14]}));
+ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const context=vm.createContext({SPELLS:spells,S:{ruleset:"2024"},window:{},ESC:esc,escape:esc,spellMetaDb:()=>({}),normalizeSpellName2024:s=>s,source:{},saveNames:{},materialText:()=>"",original:()=>"",formatSpellRuleHTML:s=>s,spellNameHTML:s=>s.n,displaySpellCastingTime:s=>s,displaySpellComponents2024:s=>s,fact:()=>"",row:()=>""});
+ vm.runInContext(renderPrice+"\nwindow.CreatureImport5R={spellMaterialHTML};\n"+renderCompact,context);
+ for(const sp of spells){
+  const html=context.compactHTML(sp.n);
+  if(sp.identifier==="fire-bolt"){assert.doesNotMatch(html,/ci-material-price/);continue}
+  assert.match(html,/class="ci-material-price"[^>]*>[^<]*10 CP/);
+  assert.match(html,/class="ci-material-consume"[^>]*>施法時不消耗/);
+ }
+ console.log("PASS compact weapon cantrip uses the actual priced material card; no-cost cantrip unaffected");
+}
 // Complete 2024 level 1–3 non-substitutable material facts (PHB + AU/Faerûn expansion).
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));

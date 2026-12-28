@@ -25,11 +25,12 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
    const noCost=SPELLS.find(sp=>sp.eng==="Fire Bolt");
    return {count:priced.length,totalSpells:SPELLS.length,coreCount:priced.filter(sp=>!sp.expansion).length,expansionIds:priced.filter(sp=>sp.expansion).map(sp=>sp.identifier).sort(),sourceMismatches:priced.filter(sp=>(globalThis.SPELL_EXPANSION_2024?.sourceById?.[sp.identifier]||"")!==sp.expansion).map(sp=>sp.identifier),failures,noCost:spellSheetEntry({n:noCost.n,lv:0}).includes("ci-material-price")};
   });
-  // Keep the 67 PHB priced spells and verify all 13 new stable IDs through
+  // Keep the 67 PHB priced spells and verify all 15 expansion stable IDs through
   // the same sheet/tooltip renderer, rather than simply raising a count.
-  assert.deepEqual(materialAudit,{count:80,totalSpells:447,coreCount:67,expansionIds:[
+  assert.deepEqual(materialAudit,{count:82,totalSpells:447,coreCount:67,expansionIds:[
    "battle-familiar","dueling-ground","summon-plant","summon-dinosaur","iron-body","hindsight","invulnerability",
-   "death-armor","deryans-helpful-homunculi","laerals-silver-lance","alustriels-mooncloak","songals-elemental-suffusion","elminsters-effulgent-spheres"
+   "death-armor","deryans-helpful-homunculi","laerals-silver-lance","alustriels-mooncloak","songals-elemental-suffusion","elminsters-effulgent-spheres",
+   "booming-blade","green-flame-blade"
   ].sort(),sourceMismatches:[],failures:[],noCost:false});
   const save=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures","legacy-wizard.json"),"utf8")).save;
   save.id="QA_SUMMON_"+width+"_"+Date.now();save.meta={...(save.meta||{}),name:save.id};save.creatureLibrary={wildShape:[],mounts:[],summons:[]};

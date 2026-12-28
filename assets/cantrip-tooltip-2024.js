@@ -416,7 +416,7 @@
     const voiceHint=typeof euphoniousVoiceHint2024==="function"?euphoniousVoiceHint2024(sp):"";
     const voiceHintHTML=voiceHint?'<div class="ct-row" data-euphonious-voice-hint>'+escape(voiceHint)+'</div>':"";
     const craftLink=typeof spellScrollCraftLinkHTML5R==="function"?spellScrollCraftLinkHTML5R(sp):"";
-    return title+facts+row("材料需求",material)+craftLink+actionHintHTML+voiceHintHTML+details;
+    return title+facts+row("材料需求",material)+(window.CreatureImport5R?.spellMaterialHTML?.(sp)||"")+craftLink+actionHintHTML+voiceHintHTML+details;
   }
   spellTipHTML=function(name){
     const spell=S.ruleset==="2024"?SPELLS.find(sp=>sp.n===normalizeSpellName2024(name)):null;
