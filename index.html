@@ -13769,12 +13769,13 @@ function renderRoster(){
    const syncTag=snap&&snap.authenticated?(cloudRow?' <span class="cur-tag">雲端</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・未同步</span>'+(dupCloud?' <span class="cur-tag dup-tag">雲端也有一份</span>':"")):"";
    return `<div class="roster-row${e.id===S.id?" cur":""}">
      ${e.thumb?`<img class="rthumb" src="${safeThumb}" alt="">`:""}
-     <div class="rname">${cloudName}${e.id===S.id?' <span class="cur-tag" title="這台裝置目前開啟的角色">當前</span>':""}${syncTag}
-       <small>${editionLabel} · ${cloudAuthoritative?cloudDetail:safeDetail+" · "+when}</small>${localHint}${dupCloud?`<span class="dup-hint">雲端上也有一位相同名稱、職業與等級的角色，建議開啟雲端那份，才不會用到舊資料。</span>`:""}</div>
+     ${cloudAuthoritative?`<div class="rname">${cloudName}${e.id===S.id?' <span class="cur-tag" title="這台裝置目前開啟的角色">當前</span>':""}${syncTag}
+       <small>${editionLabel} · ${cloudDetail}</small>${localHint}</div>`:`<div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}${syncTag}
+       <small>${editionLabel} · ${safeDetail} · ${when}</small>${dupCloud?`<span class="dup-hint">雲端上也有一位相同名稱、職業與等級的角色，建議開啟雲端那份，才不會用到舊資料。</span>`:""}</div>`}
      <div class="racts">
        ${cloudAuthoritative?(e.id===S.id?`<button data-sync-check="${safeId}">查看同步狀態</button>`:`<button data-cloud-open="${rosterHtmlText(cloudRow.recordId)}">開啟雲端版</button>`):`<button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>`}
        <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
-       <button data-exp="${safeId}">${cloudAuthoritative?"匯出本機備份":"匯出"}</button>
+       ${cloudAuthoritative?`<button data-exp="${safeId}">匯出本機備份</button>`:`<button data-exp="${safeId}">匯出</button>`}
        ${dupCloud?`<button data-cloud-open="${rosterHtmlText(dupCloud.recordId)}">開啟雲端版</button>`:""}
        ${importable?`<button data-import="${safeId}">匯入雲端</button>`:""}
        <button class="danger" data-del="${safeId}">${cloudAuthoritative?"刪除雲端及本機":"刪除"}</button>
