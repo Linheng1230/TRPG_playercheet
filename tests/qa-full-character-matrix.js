@@ -3,6 +3,7 @@ const fs=require("fs"),path=require("path"),assert=require("assert");
 const FIVERTOOLS_ROOT=process.env.FIVERTOOLS_ROOT||require("path").resolve(__dirname,"..","tmp","5rtools-2024");
 if(!require("fs").existsSync(FIVERTOOLS_ROOT)){if(process.env.FIVERTOOLS_ROOT){console.error("FIVERTOOLS_ROOT not found: "+FIVERTOOLS_ROOT);process.exit(1)}console.log("SKIP qa-full-character-matrix.js: 5RTools snapshot not present (set FIVERTOOLS_ROOT to run)");process.exit(0)}
 const {chromium}=require("playwright");
+const {THIRD_CASTER_IDENTITIES,selectCoreClass,validateCoreSpellSet}=require("./qa-source-verdict.cjs");
 const ROOT=FIVERTOOLS_ROOT;
 const URL=process.env.QA_URL||"http://127.0.0.1:18766/index.html";
 const REPORT=process.env.MATRIX_REPORT||"tmp/qa-artifacts/full-character-matrix-report.json";
@@ -18,7 +19,7 @@ function sourceClassExpectations(){
  const out={};
  for(const [file,eng,site] of defs){
   const d=readJson(path.join(ROOT,`data__class__class-${file}.json`));
-  const c=(d.class||[]).find(x=>x.source==="PHB2024"&&x.ENG_name===eng)||(d.class||[])[0];
+  const c=selectCoreClass(d,eng);
   const max=[],cant=[],prep=[];
   const groups=c.classTableGroups||[];
   const slot=groups.find(g=>{const labs=g.colLabels||[];return labs.length>=1&&labs.every(x=>/\\|spells\\|level=[1-9](?:\\||})/.test(String(x)))});
@@ -34,8 +35,7 @@ function sourceClassExpectations(){
  }
  return out;
 }
-function spellClassParity(runtime){
- const src=readJson(path.join(ROOT,"data__spells__spells-phb2024.json")).spell;
+function spellClassParity(runtime,src){
  const byEng=new Map(runtime.map(x=>[x.eng,x]));
  const bad=[];
  for(const sp of src){
@@ -50,15 +50,16 @@ function spellClassParity(runtime){
  let browser;
  try{
   const srcExpect=sourceClassExpectations();
+  const srcCoreSpells=validateCoreSpellSet(readJson(path.join(ROOT,"data__spells__spells-phb2024.json")));
   browser=await chromium.launch({headless:true,...(process.platform==="win32"?{channel:"chrome"}:{})});
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const pageErrors=[];page.on("pageerror",e=>pageErrors.push(String(e)));page.on("console",m=>{if(m.type()==="error")pageErrors.push("console:"+m.text())});
   await page.goto(URL+"?full-matrix=20261026",{waitUntil:"networkidle"});
   await page.evaluate(()=>document.getElementById("rulesetModal")?.classList.remove("open"));
   const runtimeSpells=await page.evaluate(()=>SPELLS.map(x=>({eng:x.eng,cls:x.cls,lv:x.lv,identifier:x.identifier})));
-  const spellParity=spellClassParity(runtimeSpells);
+  const spellParity=spellClassParity(runtimeSpells,srcCoreSpells);
   const sourceExpectJson=JSON.stringify(srcExpect);
-  const result=await page.evaluate(({sourceExpectJson})=>{
+  const result=await page.evaluate(({sourceExpectJson,thirdCasterIdentities})=>{
    const sourceExpect=JSON.parse(sourceExpectJson);
    let seed=0x5A17C0DE;
    const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -119,7 +120,7 @@ function spellClassParity(runtime){
     Object.entries(p.f||{}).filter(([lv])=>+lv<=level).forEach(([lv,raw])=>checkRaw(raw,+lv,""));
     if(sub)Object.entries(sub.f||{}).filter(([lv])=>+lv<=level).forEach(([lv,raw])=>checkRaw(raw,+lv,sub.n));
     const ci=castInfo(),src=sourceExpect[className];spellChecks++;
-    const third=sub&&["魔能騎士","奧術騙徒"].includes(sub.n)&&level>=3;
+    const third=!!(sub&&level>=3&&(thirdCasterIdentities[className]||[]).includes(sub.n));
     const shouldCast=!!src?.caster||third;
     if(shouldCast&&!ci)failures.push({case:label,kind:"castinfo-missing",caster:src?.caster,sub:sub?.n});
     if(!shouldCast&&ci)failures.push({case:label,kind:"castinfo-unexpected",ci});
@@ -135,7 +136,7 @@ function spellClassParity(runtime){
    for(const c of CLASSES){for(let lv=1;lv<=20;lv++)validateCase(c.n,lv,null,`${c.n} L${lv} base`)}
    for(const c of CLASSES){const p=PROG_2024[c.n];for(let si=0;si<(p.subs||[]).length;si++)for(let lv=3;lv<=20;lv++)validateCase(c.n,lv,si,`${c.n}/${p.subs[si].n} L${lv}`)}
    return {seed:"0x5A17C0DE",cases,baseCases,subCases,featureChecks,spellChecks,failures,samples,coverage:{classes:[...classSeen],subclasses:[...subSeen],species:[...speciesSeen],backgrounds:[...bgSeen]},runtime:{classes:CLASSES.length,subclasses:Object.values(PROG_2024).reduce((n,p)=>n+(p.subs||[]).length,0),spells:SPELLS.length,featRules:Object.keys(window.ZIZI_5R_FEAT_RULES||{}).length,activeOptionRules:Object.keys(window.ZIZI_5R_ACTIVE_OPTION_RULES||{}).length}};
-  },{sourceExpectJson});
+  },{sourceExpectJson,thirdCasterIdentities:THIRD_CASTER_IDENTITIES});
   const report={timestamp:new Date().toISOString(),url:URL,spellClassParity:spellParity,pageErrors,result};
   fs.mkdirSync(path.dirname(REPORT),{recursive:true});fs.mkdirSync(path.dirname(REPORT),{recursive:true});fs.writeFileSync(REPORT,JSON.stringify(report,null,2),"utf8");
   const failures=[...spellParity.bad,...pageErrors.map(x=>({kind:"page-error",error:x})),...result.failures];

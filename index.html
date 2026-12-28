@@ -11362,6 +11362,8 @@ function playStatusClassLimitedUseGrants2024(){
    kind==="superiority"?(L>=15?6:L>=7?5:4):kind==="level-plus-one"?1+L:kind==="zealot-healing-dice"?(L>=17?7:L>=12?6:L>=6?5:4):1;
  const owns=(m)=>{
   const [,subName,feat,at]=m;
+  // Expansion preview is display-only until both choices are confirmed.
+  if(subName&&selected?.expansion2024&&(S.classConfirmed!==true||S.subConfirmed!==true))return false;
   const raw=String(subName?selected?.f?.[at]||"":p.f?.[at]||"");
   return (!subName||subName===sub)&&L>=at&&raw.split("、").some(t=>t.trim().split(/[（(]/)[0].trim()===feat);
  };

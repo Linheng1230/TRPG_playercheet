@@ -35,6 +35,7 @@ const GROUPS = {
     "qa-blank-character-sheet.cjs", // 5R/2014 原生空白 PDF、AcroForm 空值及靜態標籤
     "qa-spell-material-5r.js", // DND-MATERIAL：施法材料扣料/商店/背包連動
     "qa-spell-expansion-2024.js", // Bidirectional expansion signature, material and source parity
+    "qa-source-verdict-regression.cjs", // Source-dependent child exit 0 is not parity proof
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
     "qa-compendium-copy-clarity-2024.cjs", // 5R 怪物與物品的完整豁免結果用語
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
@@ -61,6 +62,7 @@ const GROUPS = {
      "qa-phb24-no-m-scribe-craft.cjs",
      "qa-srd-alias-phb-m-scribe-craft.cjs",
     "qa-subclass-expansion-recharge.cjs",
+    "qa-expansion-confirmed-resource-grants.cjs", // Preview-only expansion cannot grant play resources
     "qa-vestige-native-unit.cjs", // AU 殘影夥伴原生狀態契約
     "qa-vestige-return-unit.cjs", // AU 殘影復原原子交易
     "qa-vestige-power-unit.cjs", // AU 神聖力量三型資料與資源
