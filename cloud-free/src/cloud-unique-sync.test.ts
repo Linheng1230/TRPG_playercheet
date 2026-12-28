@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  boundOwner, clearVerifiedLocalCopies, createAutosaveDebounceGate,
+  boundOwner, firstCloudSaveStatus, reserveFirstCloudSave, clearVerifiedLocalCopies, createAutosaveDebounceGate,
   deleteCloudCharacter, drainPendingSyncQueue, forceOverwriteCloudFromLocal, forceReplaceLocalWithCloud,
   importLocalCharactersToCloud, listPendingSyncCharacters, readNativeCloudSave,
   syncNativeSave, type CloudApi, type CloudRecord,
@@ -282,4 +282,50 @@ describe("unified delete removes cloud row and local cache together (merged libr
     expect([...server.rows.values()].length).toBe(1);
     expect(s.getItem(characterStorageKey("cDelA"))).not.toBeNull();
   });
+});
+
+
+describe("cloud-first native roles (verified owner, no guest takeover)",()=>{
+ const role=(id:string,confirmed:boolean,over:Record<string,unknown>={})=>JSON.stringify({v:10,ruleset:"2024",id,meta:{name:id},cls:"戰士",level:1,base:{str:15,dex:13,con:14,int:10,wis:12,cha:8},abilitiesConfirmed:confirmed,...over});
+ it("new authenticated draft waits for confirmation, survives restart/offline, and is acknowledged only after readback",async()=>{
+  const s=storage(),server=backendMulti();const id="cFirst";
+  seed(s,role(id,false));expect(reserveFirstCloudSave(s,id,"ownerA",current)).toBe(true);
+  expect(firstCloudSaveStatus(s,id,"ownerA")).toBe("draft");
+  expect(await listPendingSyncCharacters(s,"ownerA",true)).toEqual([]);
+  s.setItem(characterStorageKey(id),role(id,true));expect(firstCloudSaveStatus(s,id,"ownerA")).toBe("ready");
+  expect(await listPendingSyncCharacters(s,"ownerB",true)).toEqual([]);
+  const offline={...server.api,list:async()=>{throw TypeError("Failed to fetch")}};
+  expect((await drainPendingSyncQueue(s,offline,"ownerA",current,undefined,true))[0].status).toBe("failed");
+  expect(readLocalRaw(s,id)).toBe(role(id,true));expect(firstCloudSaveStatus(s,id,"ownerA")).toBe("ready");
+  const result=await drainPendingSyncQueue(s,server.api,"ownerA",current,undefined,true);
+  expect(result[0]).toMatchObject({id,status:"synced",revision:1});expect(firstCloudSaveStatus(s,id,"ownerA")).toBeNull();
+  expect(JSON.parse(s.getItem("dnd5r:convex-sync:"+id)!).baseline.revision).toBe(1);
+  const phone=storage();await readNativeCloudSave(phone,server.api,"ownerA","row1",current);expect(readLocalRaw(phone,id)).toBe(role(id,true));
+ });
+ it("a lost first-upload readback keeps recovery data even if the role is later unlocked to a draft",async()=>{
+  const s=storage(),server=backendMulti(),id="cLostRead";seed(s,role(id,false));reserveFirstCloudSave(s,id,"ownerA",current);
+  expect(JSON.parse(s.getItem("dnd5r:convex-sync:"+id)!).firstUploadAttempted).toBeUndefined();
+  s.setItem(characterStorageKey(id),role(id,true));
+  const lost={...server.api,read:async()=>{throw TypeError("Failed to fetch")}};
+  expect((await drainPendingSyncQueue(s,lost,"ownerA",current,undefined,true))[0].status).toBe("failed");
+  expect(server.rows.size).toBe(1);s.setItem(characterStorageKey(id),role(id,false));
+  expect(firstCloudSaveStatus(s,id,"ownerA")).toBe("draft");expect(JSON.parse(s.getItem("dnd5r:convex-sync:"+id)!).firstUploadAttempted).toBe(true);
+ });
+ it("does not claim existing guest roles, another account, or old rule modes; explicit migration can reserve one role",async()=>{
+  const s=storage(),server=backendMulti();seed(s,role("cGuest",true),role("cOld",true,{ruleset:"2014"}));
+  expect(await listPendingSyncCharacters(s,"ownerA",true)).toEqual([]);
+  expect(reserveFirstCloudSave(s,"cOld","ownerA",current)).toBe(false);
+  expect(()=>reserveFirstCloudSave(s,"cGuest","ownerA",()=>false)).toThrow("ACCOUNT_CHANGED");
+  expect(reserveFirstCloudSave(s,"cGuest","ownerA",current)).toBe(true);
+  expect(()=>reserveFirstCloudSave(s,"cGuest","ownerB",current)).toThrow("LOCAL_ACCOUNT_MISMATCH");
+  expect(await drainPendingSyncQueue(s,server.api,"ownerB",current,undefined,true)).toEqual([]);
+  expect((await drainPendingSyncQueue(s,server.api,"ownerA",current,undefined,true))[0].status).toBe("synced");
+ });
+ it("a remote ID collision rejects first save with different bytes and preserves both",async()=>{
+  const a=storage(),b=storage(),server=backendMulti(),id="cCollision";
+  const old=role(id,true),local=role(id,true,{level:5});seed(a,old);await syncNativeSave(a,server.api,"ownerA",id,current);
+  seed(b,local);reserveFirstCloudSave(b,id,"ownerA",current);
+  expect((await drainPendingSyncQueue(b,server.api,"ownerA",current,undefined,true))[0].status).toBe("conflict");
+  expect(readLocalRaw(b,id)).toBe(local);expect(server.rows.get("row1")?.originalJson).toBe(old);expect(firstCloudSaveStatus(b,id,"ownerA")).toBe("ready");
+ });
 });
