@@ -497,6 +497,15 @@ clarify_area_origin_records(item_zh, {
     'cloak-of-billowing|xdmg': [('附贈動作動作', '附贈動作', 2)],
 })
 
+# Verified against 2024 Basic Rules / official Monster Manual reference:
+# Adult Bronze Dragon Thunderclap: selected point within 90 ft, not 120.
+# Gelatinous Cube Engulf: successful escape destination within 5 ft OF the cube.
+clarify_area_origin_records(creature_zh, {
+    'adult-bronze-dragon|xmm': [('以120呎內青銅龍可見一點為中心', '以青銅龍可見且距離青銅龍90呎內的一點為中心', 2)],
+    'erinyes|xmm': [('魔繩離開罪魔身邊 5 +呎超過 1 小時', '魔繩距離罪魔至少5呎達1小時或更久', 2), ('優勢優勢', '優勢', 2)],
+    'gelatinous-cube|xmm': [('豁免成功：受到一半傷害，且目標被移動至5呎內的一處未佔據空間中。若5呎內沒有未佔據空間，則目標的此次豁免改為失敗。', '豁免成功：目標僅受到一半傷害，並移動至距離方塊5呎內的一處未佔據空間。若距離方塊5呎內沒有未佔據空間，則目標此次豁免改為失敗。', 2), ('見泥怪立方特質','見泥怪方塊特質',1)],
+})
+
 out=REPO/"assets/data"
 license_header="/* Traditional Chinese localized data: tjliqy/5etools-cn cn2.0, CC BY-NC-SA 4.0; OpenCC s2twp conversion. */\n"
 (out/"magic-items-5r-zh.js").write_text(license_header+"window.ZIZI_5R_MAGIC_ITEMS_ZH=Object.freeze("+json.dumps(item_zh,ensure_ascii=False,separators=(",",":"))+");\n",encoding="utf-8")
