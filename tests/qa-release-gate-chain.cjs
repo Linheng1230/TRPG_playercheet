@@ -34,6 +34,7 @@ const GROUPS = {
     "qa-profession-receipt-id.cjs", // new craft receipt identity, legacy compatibility, no GM approval
     "qa-blank-character-sheet.cjs", // 5R/2014 原生空白 PDF、AcroForm 空值及靜態標籤
     "qa-spell-material-5r.js", // DND-MATERIAL：施法材料扣料/商店/背包連動
+    "qa-spell-expansion-2024.js", // Bidirectional expansion signature, material and source parity
     "qa-campaign-table-5r.js", // DND-TABLE：跑團桌可見性/聊天/戰利品
     "qa-compendium-copy-clarity-2024.cjs", // 5R 怪物與物品的完整豁免結果用語
     "qa-compendium-zh-sections.cjs", // 5RTOOL：圖鑑繁中段落正規化
@@ -75,7 +76,7 @@ const GROUPS = {
     "qa-feat-expansion-integration.cjs", // DND-FEATS：60 專長整合
     "qa-feat-expansion-catalog-data.mjs", // DND-FEATS：60 專長目錄/待核 0
     "qa-feat-full-rules-completion.js", // DND-FEATS：通用專長完整文字先決+屬性提升 42/42 補齊（2026-12-27）
-    "qa-bg-species-expansion-2024.cjs", // DND-CREATOR：背景/物種擴充第一批（FRHoF 18+EFA 17 背景、EFA 物種 5、龍紋專長 13）欄位實證
+    "qa-bg-species-expansion-2024.cjs", // DND-CREATOR：既有背景與物種擴充欄位、模式隔離
     // 2026-12-22 擴充：既有純 Node QA 逐支本機實跑全綠後納入（無瀏覽器/伺服器依賴）
     "qa-academy-catalog-2024.js",
     "qa-academy-quiz-dialogue.js",
@@ -404,6 +405,10 @@ const GROUPS = {
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"targetB",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"390"}},
     {file:"qa-srd-priced-scribe-craft-browser.cjs",env:{QA_SCRIBE_PART:"precise",QA_SCRIBE_WIDTH:"1440"}},
+    "qa-play-action-deck-browser-5r.cjs", // actual action grouping and player UI (same standalone server)
+    {file:"qa-play-spell-cast-native.cjs",env:{QA_URL:""}}, // actual native slot/material/undo; standalone server as independent CI
+    "qa-cloud-source-release.cjs", // locked cloud package typecheck, Convex typecheck and all fixture tests
+    "qa-creator-live-sync-browser.cjs", // synthetic native mobile/desktop revision and identity acceptance
   ],
 };
 

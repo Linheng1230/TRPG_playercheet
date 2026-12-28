@@ -16,6 +16,20 @@ for(const group of ['node','browser']){
   assert.equal(r.releaseChain[group+'Distinct'],distinct);
   assert.ok(r.releaseChain[group+'Entries']>=distinct);
 }
+for(const file of ['tests/qa-play-action-deck-browser-5r.cjs','tests/qa-play-spell-cast-native.cjs']){
+  assert.equal(r.testInventory.find(x=>x.test===file)?.chain,'browser',file+' must run before every release, not only a path-filtered PR workflow');
+  assert.ok(r.areas.find(a=>a.id==='spells').tests.some(t=>t.test===file),file+' must be mapped to spell verification');
+}
+assert.equal(r.testInventory.find(x=>x.test==='tests/qa-spell-expansion-2024.js')?.chain,'node','bidirectional expansion price/source parity is a release gate');
+assert.equal(r.testInventory.find(x=>x.test==='tests/qa-creator-live-sync-browser.cjs')?.chain,'browser','cross-device native creator cloud sync must guard every release');
+assert.equal(r.testInventory.find(x=>x.test==='tests/qa-cloud-source-release.cjs')?.chain,'browser','cloud typecheck and package unit tests must guard every release after locked dependency install');
+const cloud=r.cloudPackageCoverage;
+assert.ok(cloud?.releaseReference&&cloud.includeVerified&&cloud.script==="vitest run"&&cloud.files.length>0&&cloud.status==="PACKAGE_REFERENCE_NOT_EXECUTION","cloud package coverage must be honestly classified");
+for(const test of r.areas.find(a=>a.id==="cloud").tests.filter(t=>t.test.endsWith(".test.ts")))
+  assert.ok(cloud.files.includes(test.test),"mapped cloud test is not in the real package include: "+test.test);
+for(const file of ['qa-subclass-expansion-2024.js','qa-feat-expansion-catalog-data.mjs']){
+  assert.ok(r.indirectGateCoverage?.some(x=>x.test==='tests/'+file&&x.caller==='tests/qa-5r-zh-name-parity.js'&&x.chain==='browser'&&x.kind==='execFileSync'&&x.status==='CALLSITE_REFERENCE_NOT_EXECUTION'),file+' must retain its explicit actual browser gate caller without duplicate scheduling');
+}
 assert.equal(r.missingPolicyTestReferences.length,0);
 assert.equal(r.testInventory.length,r.scriptCount);
 assert.ok(r.areas.every(a=>a.human_or_external),'each area must retain its human/external acceptance boundary');
