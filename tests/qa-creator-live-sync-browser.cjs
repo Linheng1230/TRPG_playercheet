@@ -399,6 +399,65 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   await waitHouse("consumed potion", "gear.magicItems",used.gear.magicItems);
   for(const p of [c,d]){const local=JSON.parse(await p.evaluate(()=>localStorage.getItem("dnd5r:char:qa-house-wizard")));delete local.ts;const cloud={...used};delete cloud.ts;assert.deepEqual(local,cloud,"complete native house save matches CAS fixture after cross-device crafting");}
   console.log("HOUSE PROFESSION TWO-DEVICE ACTUAL COLLECTION CRAFT DRINK SYNC PASS");
+  // Independent actual creator entry paths. The fixture backend has a single
+  // row by design, so finish the previous scenarios and start clean.
+  await Promise.all([desktop.close(),phone.close(),houseContext.close(),housePhoneContext.close()]);
+  row=null;
+  const firstContext=await browser.newContext({viewport:{width:1440,height:900}});
+  const firstPhone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  for(const x of [firstContext,firstPhone])await x.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  const fresh=await firstContext.newPage();fresh.on("pageerror",e=>errors.push(e.message));
+  await fresh.goto(base+"/index.html?view=sheet");
+  await fresh.waitForFunction(()=>!!window.__dnd5rCloudRosterBridge?.noteNativeSaved);
+  const makeDraft=async p=>p.evaluate(()=>{
+   for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open");
+   newChar();S.ruleset="2024";S.cls=CLASSES.find(c=>c.n==="戰士");S.bg=BACKGROUNDS.find(b=>b.n==="農夫");S.sp=SPECIES.find(x=>x.n==="矮人");
+   S.level=1;S.classLevels={"戰士":1};S.method="custom";S.base={str:16,dex:13,con:15,int:10,wis:12,cha:8};S.bonusMode="21";S.bonus={b2:"con",b1:"str",c1:"",c2:"",c3:""};
+   S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;S.speciesChoicesConfirmed=true;S.abilitiesConfirmed=false;
+   document.getElementById("fName").value="QA Cloud First";
+   if(!saveCurrent(true))throw Error("first native save failed");go(2);return S.id;
+  });
+  const firstId=await makeDraft(fresh),initialWrites=writes;
+  await fresh.waitForFunction(id=>JSON.parse(localStorage.getItem("dnd5r:convex-sync:"+id)||"null")?.pendingFirst===true,firstId);
+  await fresh.locator('.site-cloud-sync-trigger').click();
+  const firstDialog=fresh.locator('.site-cloud-sync-dialog');
+  await firstDialog.getByText("草稿待確認",{exact:true}).waitFor();
+  await firstDialog.getByRole("button",{name:"關閉同步視窗"}).click();
+  await fresh.evaluate(id=>deleteChar(id),firstId);
+  assert(await fresh.evaluate(id=>!!localStorage.getItem("dnd5r:char:"+id),firstId),"claimed draft cannot be erased by the local-only delete path");
+  await fresh.waitForTimeout(5300);assert.equal(writes,initialWrites,"draft must not upload before final confirmation");
+  // Finish via the real native confirm button while disconnected, then reload
+  // once connected: durable owner intent must survive the page change.
+  await firstContext.setOffline(true);
+  await fresh.locator('#confirmAbilities').click();
+  await fresh.waitForFunction(id=>JSON.parse(localStorage.getItem("dnd5r:char:"+id)||"null")?.abilitiesConfirmed===true,firstId);
+  assert.equal(writes,initialWrites);
+  await firstContext.setOffline(false);await fresh.reload();
+  for(let i=0;i<100&&row?.characterId!==firstId;i++)await new Promise(r=>setTimeout(r,200));
+  assert.equal(row?.characterId,firstId,"authenticated new role automatically appears in cloud without manual import");
+  assert.equal(writes,initialWrites+1);
+  await fresh.waitForFunction(id=>JSON.parse(localStorage.getItem("dnd5r:convex-sync:"+id)||"null")?.baseline?.revision===1,firstId);
+  const receiver=await firstPhone.newPage();receiver.on("pageerror",e=>errors.push(e.message));
+  await receiver.goto(base+"/index.html?view=sheet");await receiver.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
+  await receiver.locator('#btnRoster').click();await receiver.locator('#rosterModal [data-cloud-open]').click();
+  await receiver.waitForFunction(id=>serialize().id===id,firstId);assert.equal(await receiver.evaluate(()=>serialize().abilitiesConfirmed),true);
+  assert.equal(writes,initialWrites+1,"fresh device only reads the automatically saved cloud role");
+  await Promise.all([firstContext.close(),firstPhone.close()]);row=null;
+  // A guest save that predates login must *not* attach itself to whichever
+  // account signs in. Its user explicitly confirms migration in the roster.
+  const guestContext=await browser.newContext({viewport:{width:390,height:844}});
+  await guestContext.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  const guest=await guestContext.newPage();guest.on("pageerror",e=>errors.push(e.message));
+  await guest.goto(base+"/index.html?qa-seed=1");await guest.waitForFunction(()=>typeof newChar==="function");
+  const guestId=await makeDraft(guest);await guest.locator('#confirmAbilities').click();
+  await guest.waitForFunction(id=>JSON.parse(localStorage.getItem("dnd5r:char:"+id)||"null")?.abilitiesConfirmed===true,guestId);
+  const guestWrites=writes;await guest.goto(base+"/index.html?view=sheet");await guest.waitForFunction(()=>!!window.__dnd5rCloudRosterBridge?.noteNativeSaved);
+  await guest.waitForTimeout(5300);assert.equal(writes,guestWrites);assert.equal(await guest.evaluate(id=>localStorage.getItem("dnd5r:convex-sync:"+id),guestId),null);
+  await guest.evaluate(()=>{for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open")});
+  await guest.locator('#btnRoster').click();guest.once('dialog',dialog=>dialog.accept());await guest.locator('#rosterModal [data-import]').click();
+  for(let i=0;i<75&&row?.characterId!==guestId;i++)await new Promise(r=>setTimeout(r,200));
+  assert.equal(row?.characterId,guestId);assert.equal(writes,guestWrites+1);await guestContext.close();
+  console.log("AUTHENTICATED FIRST SAVE/OFFLINE RELOAD/PHONE READ; GUEST EXPLICIT MIGRATION PASS");
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({actualCreator:true,independentBrowserContexts:2,viewport:[1440,390],syntheticTransport:true,completeNativeSaveFields:fields,phoneToDesktop:true,desktopToPhone:true,reload:true,conflictPreserved:true,offlineReconnect:true,transientRetry:true,houseV12Sync:true,houseProfessionCraftSync:true,writes,errors}));
  }finally{await browser.close();server.close()}

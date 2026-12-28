@@ -12,7 +12,7 @@ export type CloudApi={
 };
 type Baseline={ownerId:string;revision:number;digest:string;digestVersion?:2};
 const key=(id:string)=>"dnd5r:convex-sync:"+id;
-function getBinding(storage:RosterStorage,id:string):{ownerId:string;baseline?:Baseline}|null{
+function getBinding(storage:RosterStorage,id:string):{ownerId:string;baseline?:Baseline;pendingFirst?:true;firstUploadAttempted?:true}|null{
   const raw=storage.getItem(key(id));
   if(raw===null)return null;
   const val=JSON.parse(raw);
@@ -106,6 +106,35 @@ export function saveAbilitiesReadyForUpload(raw:string):boolean{
 export function requireAbilitiesReadyForUpload(raw:string){
   if(!saveAbilitiesReadyForUpload(raw))throw Error("ABILITIES_NOT_CONFIRMED");
 }
+/** A first local persistence during a verified authenticated creation/copy or
+ * explicit JSON import reserves this id for that owner, not a cloud revision.
+ * The ordinary CAS/readback path alone acknowledges a cloud copy. */
+export function reserveFirstCloudSave(storage:RosterStorage,id:string,ownerId:string,isCurrent:()=>boolean):boolean{
+  assertCurrent(isCurrent);assertOwner(storage,id,ownerId);
+  const existing=getBinding(storage,id);
+  if(existing)return existing.ownerId===ownerId&&existing.pendingFirst===true&&!existing.baseline;
+  const raw=readLocalRaw(storage,id);
+  if(!firstCloudSaveEligible(raw))return false;
+  if(!rosterIds(storage).includes(id))throw Error("LOCAL_CHARACTER_NOT_FOUND");
+  assertCurrent(isCurrent);
+  if(storage.getItem(key(id))!==null)throw Error("LOCAL_REVISION_CONFLICT");
+  storage.setItem(key(id),JSON.stringify({ownerId,pendingFirst:true}));
+  return true;
+}
+function firstCloudSaveEligible(raw:string):boolean{
+  try{
+    const canonical=validateCharacterJson(raw),save=JSON.parse(raw);
+    return canonical.ruleset==="2024"&&!save.dlcId&&!save.wowClassId&&!save.wowSpecializationId&&!save.wowProvider&&!save.spChoices?.wowOriginId;
+  }catch{return false;}
+}
+export function firstCloudSaveStatus(storage:RosterStorage,id:string,ownerId:string):"draft"|"ready"|null{
+  try{
+    const b=getBinding(storage,id);if(!b||b.ownerId!==ownerId||b.baseline||b.pendingFirst!==true)return null;
+    const raw=readLocalRaw(storage,id);
+    if(!firstCloudSaveEligible(raw))return null;
+    return JSON.parse(raw).cls&&saveAbilitiesReadyForUpload(raw)?"ready":"draft";
+  }catch{return null;}
+}
 /** A rules-mode change (core/Life/House/WoW/legacy-house) must use a new
  * character ID/copy, never mutate the stored Cloud row in place — the same
  * rule the server enforces with CLOUD_MODE_CHANGE_REQUIRES_COPY. */
@@ -140,6 +169,15 @@ export async function syncNativeSave(storage:RosterStorage,api:CloudApi,ownerId:
   }else if(baseline)throw Error("REVISION_CONFLICT");
   assertCurrent(isCurrent);
   requireAbilitiesReadyForUpload(raw);
+  if(binding?.pendingFirst===true&&!baseline){
+    const latest=getBinding(storage,id);
+    if(!latest||latest.ownerId!==ownerId||latest.pendingFirst!==true||latest.baseline)throw Error("LOCAL_FIRST_SAVE_CANCELLED");
+    if(storage.getItem(characterStorageKey(id))!==raw)throw Error("LOCAL_SAVE_CHANGED");
+    // Mark before transport: a lost response does not prove the upload failed.
+    // A role which was once ready and then unlocked back to a draft may have
+    // reached the server, so retain recovery data until a verified readback.
+    storage.setItem(key(id),JSON.stringify({...latest,firstUploadAttempted:true}));
+  }
   const saved=await api.upload({originalJson:raw,expectedRevision:baseline?.revision??null,expectedOwnerId:ownerId});
   assertCurrent(isCurrent);
   // Read back the server-owned row; do not treat an upload result as proof of bytes.
@@ -323,12 +361,14 @@ function rosterIds(storage:RosterStorage):string[]{
 
 /** Bound characters whose local bytes differ from the acknowledged baseline:
  * the offline/draft queue. Detection is local-only (digest compare). */
-export async function listPendingSyncCharacters(storage:RosterStorage,ownerId:string):Promise<string[]>{
+export async function listPendingSyncCharacters(storage:RosterStorage,ownerId:string,firstOnly=false):Promise<string[]>{
   const pending:string[]=[];
   for(const id of rosterIds(storage)){
     try{
       const binding=getBinding(storage,id);
-      if(!binding||binding.ownerId!==ownerId||!binding.baseline)continue;
+      if(!binding||binding.ownerId!==ownerId)continue;
+      if(!binding.baseline){if(firstCloudSaveStatus(storage,id,ownerId)==="ready")pending.push(id);continue;}
+      if(firstOnly)continue;
       const raw=storage.getItem(characterStorageKey(id));
       if(raw===null||!isNativeCloudSyncEligible(raw))continue;
       const dirty=!(await matchesBaseline(raw,binding.baseline));
@@ -342,10 +382,10 @@ export type PendingSyncResult={id:string;status:"synced"|"conflict"|"failed";rev
 /** Replay the offline queue in order. Each entry re-reads the cloud revision
  * through syncNativeSave's CAS; a conflict keeps the local bytes queued for
  * the next drain and is reported, never silently overwritten or dropped. */
-export async function drainPendingSyncQueue(storage:RosterStorage,api:CloudApi,ownerId:string,isCurrent:()=>boolean,excludeId?:string):Promise<PendingSyncResult[]>{
+export async function drainPendingSyncQueue(storage:RosterStorage,api:CloudApi,ownerId:string,isCurrent:()=>boolean,excludeId?:string,firstOnly=false,blockedIds?:ReadonlySet<string>):Promise<PendingSyncResult[]>{
   const results:PendingSyncResult[]=[];
-  for(const id of await listPendingSyncCharacters(storage,ownerId)){
-    if(id===excludeId)continue;
+  for(const id of await listPendingSyncCharacters(storage,ownerId,firstOnly)){
+    if(id===excludeId||blockedIds?.has(id))continue;
     if(!isCurrent())break;
     try{
       const record=await syncNativeSave(storage,api,ownerId,id,isCurrent);
