@@ -89,12 +89,14 @@ async function startServer(){
      if(sp.rit&&expected==="other"&&!c?.querySelector("[data-ps-cast-route]")?.textContent.includes("不耗法術位"))errors.push(id+" missing ritual choice");
      if(id==="2024:plant-growth"&&getGroup(byId.get(id+":long"))!=="other")errors.push(id+" missing eight hour route");
     }
-    return {total:SPELLS.length,counts,routeCards:nodes.length,errors};
+    const scagRoutes=Object.entries(window.SPELL_EXPANSION_2024.sourceById).filter(([,source])=>source==="SCAG").map(([id])=>[id,getGroup(byId.get("2024:"+id))]).sort(([a],[b])=>a.localeCompare(b));
+    return {total:SPELLS.length,counts,routeCards:nodes.length,errors,scagRoutes};
    }finally{S.prepared=oldPrepared;S.cantrips=oldCantrips}
   });
   console.log("ALL_ACTUAL_RUN_CAST_ROUTES",JSON.stringify(modeAudit));
   assert.deepEqual(modeAudit.errors,[],"all 447 spells must reach their proper actual action group and eligible ritual modes");
-  assert.deepEqual(modeAudit.counts,{action:338,bonus:41,reaction:7,other:57});
+  assert.deepEqual(modeAudit.counts,{action:342,bonus:41,reaction:7,other:57});
+  assert.deepEqual(modeAudit.scagRoutes,[["booming-blade","action"],["green-flame-blade","action"],["lightning-lure","action"],["sword-burst","action"]],"four SCAG cantrips must use the main action group");
   const layout=await page.evaluate(()=>{
    const a=document.querySelector("#psActions"),s=document.querySelector("#psSlots"),r=document.querySelector("#psResources"),w=document.querySelector(".ps-unified-workspace");
    const e=document.querySelector(".ps-ad-explain"),css=getComputedStyle(e);
