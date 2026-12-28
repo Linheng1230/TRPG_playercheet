@@ -29,6 +29,7 @@ const GROUPS = {
   // 本組任何一支 require("playwright") 都會讓 CI 部署在安裝前就失敗
   // （2026-12-21 run 50812374592）。需瀏覽器者一律放 browser 組。
   node: [
+    "qa-pstack-verification-contract.cjs", // real project verification inventory/negative guard; not functional PASS
     "qa-profession-review-release.cjs", // exact active GM review portal and source integrity
     "qa-profession-receipt-id.cjs", // new craft receipt identity, legacy compatibility, no GM approval
     "qa-blank-character-sheet.cjs", // 5R/2014 原生空白 PDF、AcroForm 空值及靜態標籤
