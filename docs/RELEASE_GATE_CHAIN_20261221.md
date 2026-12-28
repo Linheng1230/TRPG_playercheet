@@ -10,10 +10,12 @@ GitHub App 無 Workflows 權限，含 `.github/workflows/pages.yml` 的批次上
 
 清單只維護在 `tests/qa-release-gate-chain.cjs`，由既有閘門已執行的測試串接呼叫：
 
-| 組別 | 掛載點（既有閘門步驟） | 內容 |
-|---|---|---|
-| node | `tests/qa-shop-market.js` 結尾（閘門早期純 Node 步驟） | 材料、跑團桌、圖鑑段落、製作目錄、專長整合/目錄，及 2026-12-22 納入的既有純 Node QA（共 57 支） |
-| browser | `tests/qa-pages-artifact-race.cjs` 結尾（Prepare artifact 之前，Playwright 與 127.0.0.1:18766 伺服器已備妥） | WoW 模式隔離、SRD 配方端到端、加值來源、創角關鍵路徑、短手機快速操作、專長瀏覽器流程、手機首屏、新手學院真實流程與 HTTP 回歸，及 2026-12-22 擴充二/三/四/五納入的既有 browser QA（共 202 支） |
+| 組別 | 原有掛載點 |
+|---|---|
+| node | `tests/qa-shop-market.js` 結尾 |
+| browser | `.github/workflows/qa-release-browser-matrix.yml` 四分片；`tests/qa-pages-artifact-race.cjs` 驗證交接 |
+
+即時清單、分片數量、功能映射與待驗項由 `node .agents/skills/verify-trpg-creator/scripts/audit.cjs inventory` 從實際程式產生；下方日期紀錄保留歷史證據，不作現行計數。
 
 任一串接 QA 非零退出即 throw，宿主測試失敗、部署被擋。無略過開關。
 
