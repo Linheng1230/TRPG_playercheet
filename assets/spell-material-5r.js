@@ -122,6 +122,11 @@ const CLASS_FOCUS = Object.freeze({
       const [, ,gearType,costCp,proficient]=gearScribe;
       return {kind:"held-gear",spellId:id,name,gearType,costCp,proficient,consumed:false,manual:true,detail:labelFromComp(comp)+"；DM 確認實際持有及條件，不自動購入或扣除"};
     }
+    // SCAG/TCE weapon cantrips require the actual weapon; its value is not a
+    // coin payment or a generic priced stock item. DM confirms possession.
+    if (id==="booming-blade"||id==="green-flame-blade") {
+      return {kind:"compound",spellId:id,name,manual:true,consumed:false,detail:"一把近戰武器（價值至少 1 銀幣，不消耗）；不可用法器或材料包替代，DM 確認實際持用"};
+    }
     if (COMPOUND.has(id)) return { kind: "compound", spellId: id, name, consumed: false, manual: true,
       detail: (comp.match(/材料（([^）]*)）/) || [])[1] || comp };
     const costGp = c[3];

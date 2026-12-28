@@ -66,6 +66,43 @@ assert.equal(by("gentle-repose")[11], "聲語、姿勢、材料（2 枚銅幣、
  assert.deepEqual(s.gear.gold,{pp:0,gp:2,sp:0,cp:5});
 }
 
+// TCE reprint: the actual melee weapon worth at least 1 silver is required.
+for(const id of ["booming-blade","green-flame-blade"]){
+ const spell=by(id), req=M.requirement(spell);
+ assert.equal(spell[14].c[3],.1,id+" exact price signature (GP)");
+ assert.equal(req.kind,"compound",id+" weapon cannot be substituted by a component pouch");
+ assert.equal(req.manual,true);assert.equal(req.consumed,false);
+ assert.match(req.detail,/近戰武器.*1 銀幣.*不消耗.*不可.*替代/);
+ const s=state({items:"材料包",gold:{pp:0,gp:2,sp:1,cp:5}}),before=snap(s);
+ assert.equal(M.check(s,spell).ok,false);
+ assert.equal(M.cast(s,spell,{castId:id+"-pouch",confirmed:true}).ok,false);
+ assert.equal(snap(s),before);
+ assert.equal(M.cast(s,spell,{castId:id+"-cancel",confirmed:false,manualConfirmed:true}).ok,false);
+ assert.equal(snap(s),before);
+ assert.equal(M.cast(s,spell,{castId:id+"-actual",confirmed:true,manualConfirmed:true}).ok,true);
+ assert.deepEqual(s.gear.gold,{pp:0,gp:2,sp:1,cp:5});assert.equal(s.gear.materialLog.at(-1).deducted,null);
+ assert(!M.catalog(T).some(x=>x.spells.includes(spell[3])),id+" no synthetic material stock");
+}
+// The compact cantrip tooltip must use the same priced, non-consumed material card
+// as the sheet. Exercise the actual formatter and canonical tuple in a small VM.
+{
+ const vm=require("node:vm");
+ const compact=fs.readFileSync(path.join(root,"assets/cantrip-tooltip-2024.js"),"utf8");
+ const creature=fs.readFileSync(path.join(root,"assets/creature-import-5r.js"),"utf8");
+ const renderPrice=creature.slice(creature.indexOf("function materialPriceText("),creature.indexOf("function spellCompendiumHTML("));
+ const renderCompact=compact.slice(compact.indexOf("  function compactHTML("),compact.indexOf("  spellTipHTML=function("));
+ const spells=T.filter(t=>["booming-blade","green-flame-blade","fire-bolt"].includes(t[0])).map(t=>({identifier:t[0],eng:t[2],n:t[3],lv:t[4],d:"fixture",signature:t[14]}));
+ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const context=vm.createContext({SPELLS:spells,S:{ruleset:"2024"},window:{},ESC:esc,escape:esc,spellMetaDb:()=>({}),normalizeSpellName2024:s=>s,source:{},saveNames:{},materialText:()=>"",original:()=>"",formatSpellRuleHTML:s=>s,spellNameHTML:s=>s.n,displaySpellCastingTime:s=>s,displaySpellComponents2024:s=>s,fact:()=>"",row:()=>""});
+ vm.runInContext(renderPrice+"\nwindow.CreatureImport5R={spellMaterialHTML};\n"+renderCompact,context);
+ for(const sp of spells){
+  const html=context.compactHTML(sp.n);
+  if(sp.identifier==="fire-bolt"){assert.doesNotMatch(html,/ci-material-price/);continue}
+  assert.match(html,/class="ci-material-price"[^>]*>[^<]*10 CP/);
+  assert.match(html,/class="ci-material-consume"[^>]*>施法時不消耗/);
+ }
+ console.log("PASS compact weapon cantrip uses the actual priced material card; no-cost cantrip unaffected");
+}
 // Complete 2024 level 1–3 non-substitutable material facts (PHB + AU/Faerûn expansion).
 {
   const rows=T.filter(t=>t[4]>=1&&t[4]<=3).map(M.requirement).filter(r=>!["none","focus"].includes(r.kind));

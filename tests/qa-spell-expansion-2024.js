@@ -90,7 +90,7 @@ for (const row of expansion) {
   else assert.equal(matHash, "", id + " no material hash without material");
   if (cost != null) {
     priced++;
-    assert.ok(comp.includes("價值至少 " + cost + " 金幣"), id + " priced comp text");
+    assert.ok(comp.includes(cost===0.1?"價值至少 1 銀幣":"價值至少 " + cost + " 金幣"), id + " priced comp text");
     assert.equal(comp.includes("會消耗"), cons, id + " consumed comp text");
   }
   if (cons) consumed++;
@@ -112,7 +112,9 @@ for (const row of expansion) {
   // material requirement must resolve (priced / focus / compound / none)
   const req = material.requirement({ identifier: id, n: zh, cls, rit: !!rit, comp, signature: sig });
   assert.notEqual(req.kind, "unverified", id + " material unresolved: " + JSON.stringify(req));
-  if (cost != null && id !== "deryans-helpful-homunculi") {
+  if (["booming-blade","green-flame-blade"].includes(id)) {
+    assert.equal(cost,0.1,id+" exact price");assert.equal(req.kind,"compound");assert(req.manual&&!req.consumed);
+  } else if (cost != null && id !== "deryans-helpful-homunculi") {
     assert.equal(req.kind, "priced", id + " priced material kind");
     assert.equal(req.costCp, cost * 100, id + " priced material cost");
     assert.equal(req.consumed, cons, id + " priced material consumed");
