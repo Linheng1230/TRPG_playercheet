@@ -12,7 +12,7 @@ const {chromium}=require("playwright");
    const canonicalNames=new Set(Object.values(expected));
    const aliasCollisions=Object.entries(globalThis.SPELLS_2024_LEGACY_NAMES||{}).filter(([legacy,canonical])=>canonicalNames.has(legacy)&&legacy!==canonical).map(([legacy,canonical])=>({legacy,canonical}));
    const fire=SPELLS.find(x=>x.n==="火球術");
-   return {count:SPELLS.length,expansion:SPELLS.filter(x=>x.expansion).length,au:SPELLS.filter(x=>x.expansion==="AU").length,faerun:SPELLS.filter(x=>x.expansion==="FRHOF").length,missing,nameMismatches,aliasCollisions,fire:fire?{eng:fire.eng,display:spellNameText(fire)}:null,tip:spellTipHTML("火球術")};
+   return {count:SPELLS.length,expansion:SPELLS.filter(x=>x.expansion).length,au:SPELLS.filter(x=>x.expansion==="AU").length,faerun:SPELLS.filter(x=>x.expansion==="FRHOF").length,scag:SPELLS.filter(x=>x.expansion==="SCAG").length,missing,nameMismatches,aliasCollisions,fire:fire?{eng:fire.eng,display:spellNameText(fire)}:null,tip:spellTipHTML("火球術")};
  });
  await page.evaluate(()=>go(9));await page.locator("#srefQ").fill("Fireball");await page.waitForTimeout(180);
  const search=await page.evaluate(()=>({
@@ -24,6 +24,6 @@ const {chromium}=require("playwright");
    fireDisplay:[...document.querySelectorAll(".sref")].find(x=>x.dataset.sref==="火球術")?.textContent.trim()||""
  }));
  await b.close();
- const pass=!errors.length&&base.count===443&&base.expansion===52&&base.au===33&&base.faerun===19&&!base.missing.length&&!base.nameMismatches.length&&!base.aliasCollisions.length&&base.fire?.eng==="Fireball"&&base.fire.display==="火球術 Fireball"&&base.tip.includes("火球術 Fireball")&&search.names.includes("火球術 Fireball")&&!search.metas.some(x=>/Fireball|Evocation|Wizard|Sorcerer/i.test(x));
+ const pass=!errors.length&&base.count===447&&base.expansion===56&&base.au===33&&base.faerun===19&&base.scag===4&&!base.missing.length&&!base.nameMismatches.length&&!base.aliasCollisions.length&&base.fire?.eng==="Fireball"&&base.fire.display==="火球術 Fireball"&&base.tip.includes("火球術 Fireball")&&search.names.includes("火球術 Fireball")&&!search.metas.some(x=>/Fireball|Evocation|Wizard|Sorcerer/i.test(x));
  console.log(JSON.stringify({errors,base,search,visible,pass},null,2));process.exit(pass?0:1);
 })().catch(e=>{console.error(e);process.exit(2)});

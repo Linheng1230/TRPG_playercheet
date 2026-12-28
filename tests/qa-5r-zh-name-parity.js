@@ -37,7 +37,7 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
    const localFeatureKeys=Object.keys(globalThis.ZIZI_5R_FULL_FEATURE_RULES||{}),mappedFeatureKeys=Object.keys(globalThis.ZIZI_5R_FEATURE_NAMES||{});
    return {
     source:c.source,
-    spellCount:SPELLS.filter(x=>!x.expansion).length,spellExpansion:{au:SPELLS.filter(x=>x.expansion==="AU").length,faerun:SPELLS.filter(x=>x.expansion==="FRHOF").length,total:SPELLS.length},spellMismatch:SPELLS.filter(x=>!x.expansion&&c.spells?.[x.eng]!==x.n).map(x=>({en:x.eng,have:x.n,want:c.spells?.[x.eng]})),
+    spellCount:SPELLS.filter(x=>!x.expansion).length,spellExpansion:{au:SPELLS.filter(x=>x.expansion==="AU").length,faerun:SPELLS.filter(x=>x.expansion==="FRHOF").length,scag:SPELLS.filter(x=>x.expansion==="SCAG").length,total:SPELLS.length},spellMismatch:SPELLS.filter(x=>!x.expansion&&c.spells?.[x.eng]!==x.n).map(x=>({en:x.eng,have:x.n,want:c.spells?.[x.eng]})),
     species:[SPECIES_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("species",x.n)),vals(c.races)],
     backgrounds:[BACKGROUNDS_2024.filter(x=>!x.expansion2024).map(x=>displayName5R("backgrounds",x.n)),vals(c.backgrounds)],
     skills:[SKILLS.map(x=>displayName5R("skills",x.n)),vals(c.skills)],
@@ -92,8 +92,8 @@ const sameSet=(a,b)=>{const aa=[...new Set(a)].sort(),bb=[...new Set(b)].sort();
   assert.deepEqual(fc.missing,ext.filter(k=>!extMapped.includes(k)),"unmapped expansion candidates explicitly tracked");
   assert.deepEqual(fc.emptyBodies,[],"every reviewed feature body nonempty");
   assert.deepEqual(fc.extra,[]);assert.deepEqual(fc.blank,[]);
-  // Union truth: spells 391 core + AU33 + Faerun19 = 443; expansion feats 92 (merged pools 72).
-  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&out.spellExpansion.au===33&&out.spellExpansion.faerun===19&&out.spellExpansion.total===443&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===72&&out.expansionCatalog===92&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===515&&out.featureCoverage.mapped===427&&!out.featureCoverage.emptyBodies.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
+  // Union truth: spells 391 core + AU33 + Faerun19 + SCAG4 = 447; expansion feats 92 (merged pools 72).
+  const pass=!errors.length&&out.source==="5RTools PHB2024 fixed snapshot"&&out.spellCount===391&&out.spellExpansion.au===33&&out.spellExpansion.faerun===19&&out.spellExpansion.scag===4&&out.spellExpansion.total===447&&!out.spellMismatch.length&&out.featIdsCount===out.featExpectedCount&&out.expansionMerged===72&&out.expansionCatalog===92&&!out.featMismatch.length&&!Object.keys(mismatches).length&&out.shield[0]===out.shield[1]&&out.featureCoverage.local===515&&out.featureCoverage.mapped===427&&!out.featureCoverage.emptyBodies.length&&!out.featureCoverage.extra.length&&!out.featureCoverage.blank.length;
   console.log(JSON.stringify({errors,out,mismatches,pass},null,2));
   assert(pass,"5R Traditional Chinese name parity failed");
  }finally{if(b)await b.close()}

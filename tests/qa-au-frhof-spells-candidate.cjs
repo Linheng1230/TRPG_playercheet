@@ -6,7 +6,7 @@ for(const width of [390,1440]){
  await p.goto(process.env.QA_URL||"http://127.0.0.1:17964/index.html",{waitUntil:"networkidle"});
  await p.waitForTimeout(350);if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
  const base=await p.evaluate(()=>{document.querySelector("#rulesetModal")?.classList.remove("open");resetAll();S.ruleset="2024";syncRulesetUI();return {raw:SPELLS_2024_TUPLES.length,count:spellDb().length,spell:spellDb().find(x=>x.eng==="Spellfire Flare")?.n}});
- assert.equal(base.raw,391);assert.equal(base.count,443,"combined 391+52 native spell catalogue");assert.equal(base.spell,"魔焰閃燃");
+ assert.equal(base.raw,391);assert.equal(base.count,447,"combined 391+56 native spell catalogue");assert.equal(base.spell,"魔焰閃燃");
  await p.evaluate(()=>go(9));await p.locator('#srefQ').fill("Spellfire Flare");await p.waitForTimeout(250);
  const fr=p.locator('#srefBody [data-sref="魔焰閃燃"]');assert(await fr.count());assert((await fr.innerText()).includes("費倫"));assert((await fr.innerText()).includes("2d10"));
  await p.locator('#srefClear').click();await p.locator('[data-sf-group="source"][data-sf-value="AU"]').click();assert.equal(await p.locator('#srefBody .sref-entry').count(),33);

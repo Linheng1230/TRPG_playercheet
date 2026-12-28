@@ -1,4 +1,4 @@
-/* Expansion spell dice (AU / Faerûn): merge the catalog's dice table into
+/* Expansion spell dice (AU / Faerûn / SCAG): merge the catalog's dice table into
    SharedSpellDiceData5R after the pinned PHB dice data loads. The pinned
    data file is generated from PHB sources and stays untouched; expansion
    entries only fill English names that are not already present. Only

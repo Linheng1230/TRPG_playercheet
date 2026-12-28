@@ -9,7 +9,7 @@ require(path.join(root,"assets/data/spell-expansion-2024-catalog.js"));
 require(path.join(root,"assets/spell-quick-facts-2024.js"));
 const quick=globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024;
 const tuples=globalThis.SPELLS_2024_TUPLES;
-assert.equal(tuples.length,443); // PHB 391 + AU 33 + Faerûn 19
+assert.equal(tuples.length,447); // PHB 391 + AU 33 + Faerûn 19 + SCAG 4
 const missing=tuples.filter(r=>{const v=quick({identifier:r[0]},4);return !v.damage&&!v.heal&&!v.effect;});
 assert.deepEqual(missing.map(r=>r[0]),[],"No 2024 spell may lack a one-line damage/heal/effect preview");
 assert(quick({identifier:"guidance"},4).effect.includes("所選技能"));

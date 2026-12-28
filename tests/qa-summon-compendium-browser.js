@@ -27,7 +27,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),path
   });
   // Keep the 67 PHB priced spells and verify all 13 new stable IDs through
   // the same sheet/tooltip renderer, rather than simply raising a count.
-  assert.deepEqual(materialAudit,{count:80,totalSpells:443,coreCount:67,expansionIds:[
+  assert.deepEqual(materialAudit,{count:80,totalSpells:447,coreCount:67,expansionIds:[
    "battle-familiar","dueling-ground","summon-plant","summon-dinosaur","iron-body","hindsight","invulnerability",
    "death-armor","deryans-helpful-homunculi","laerals-silver-lance","alustriels-mooncloak","songals-elemental-suffusion","elminsters-effulgent-spheres"
   ].sort(),sourceMismatches:[],failures:[],noCost:false});

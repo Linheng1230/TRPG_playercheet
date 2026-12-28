@@ -2,10 +2,18 @@
  * Generates assets/data/spell-expansion-2024-catalog.js.
  *
  * Expansion spells (Arcana Unleashed 33 + Forgotten Realms: Heroes of
- * Faerûn 19) use the exact PHB2024 tuple/signature shape so every existing
+ * Faerûn 19 + Sword Coast Adventurer's Guide 4) use the exact PHB2024
+ * tuple/signature shape so every existing
  * consumer (creator cards, glance, quick facts, compendium, global search,
  * material engine, dice) works unchanged. The pinned PHB files stay at 391;
- * this catalog appends 52 rows at runtime and tags each with its source.
+ * this catalog appends 56 rows at runtime and tags each with its source.
+ *
+ * The four SCAG cantrips use the current Tasha's Cauldron of Everything
+ * reprint text (Self range, weapon worth 1+ SP, Booming Blade triggers on
+ * willingly moving 5+ feet, Green-Flame Blade's second target must be a
+ * different creature); the source tag stays SCAG per the site owner's
+ * ruling to ship them as the SCAG expansion. Class lists follow the TCE
+ * spell table (Artificer, Sorcerer, Warlock, Wizard for all four).
  *
  * Effect text below is this site's own concise Traditional Chinese summary,
  * cross-checked 2026-12-23 against public spell listings (dnd2024.wikidot,
@@ -53,6 +61,7 @@ const D = {
   instant: ["instant", false, null, "", false, []],
   timed: (n, unit) => ["timed", false, n, unit, false, []],
   conc: (n, unit) => ["timed", true, n, unit, false, []],
+  round: (n) => ["timed", false, n, "round", false, []],
 };
 
 // [src, id, en, zh, lv, school, con, rit, cls, time, range, comp, dur, short, full, sig, dice?]
@@ -299,17 +308,37 @@ const SPELLS = [
  "你在射程內創造一道 3 呎長的刃形位面裂隙，立即對裂隙 5 呎內生物或物件進行至多兩次近戰法術攻擊。命中造成 10d6 點力場傷害；d20 擲出 18 或以上即為重擊。之後你的回合，你可以附贈動作將裂隙移動至多 60 呎並重複兩次攻擊；攻擊可指向相同或不同目標。災厄之刃能無害穿過屏障，包括力場牆。",
  {t:T.bonus,r:R.feet(60),c:C.vs,d:D.conc(1,"minute")},
  {level:9,attack:true,parts:[{base:"10d6",kind:"damage"}]}],
+// ---- Sword Coast Adventurer's Guide (SCAG, TCE reprint text) ----
+["SCAG","booming-blade","Booming Blade","轟雷劍",0,"V",0,0,"AKSW","動作","自身","姿勢、材料（一把近戰武器、價值至少 1 銀幣）","1 輪",
+ "近戰武器攻擊命中附加轟鳴能量，目標自願移動 5 呎以上受 1d8 雷鳴傷害",
+ "你揮舞施法所用的武器，對 5 呎內一名生物進行一次近戰武器攻擊。命中時，目標承受該武器攻擊的正常效應，並被轟鳴能量包覆，直到你的下一個回合開始。若目標在此之前自願移動 5 呎以上，它受到 1d8 點雷鳴傷害，法術結束。 戲法強化：到達特定等級後，近戰攻擊命中時額外造成雷鳴傷害，且移動觸發的傷害提高：5級（命中額外 1d8、移動 2d8）、11級（命中額外 2d8、移動 3d8）、17級（命中額外 3d8、移動 4d8）。",
+ {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP"),d:D.round(1)}],
+["SCAG","green-flame-blade","Green-Flame Blade","翠炎劍",0,"V",0,0,"AKSW","動作","自身","姿勢、材料（一把近戰武器、價值至少 1 銀幣）","即效",
+ "近戰武器攻擊命中時，翠綠火焰跳向第一目標 5 呎內的另一名生物，造成等同施法屬性調整值的火焰傷害",
+ "你揮舞施法所用的武器，對 5 呎內一名生物進行一次近戰武器攻擊。命中時，目標承受該武器攻擊的正常效應，翠綠火焰隨即自目標躍向其 5 呎內另一名你能看見且由你選擇的不同生物，該生物受到等同你施法屬性調整值的火焰傷害。 戲法強化：到達特定等級後，近戰攻擊命中時額外造成火焰傷害，且第二名生物受到的傷害提高：5級（命中額外 1d8、第二名 1d8＋施法屬性調整值）、11級（命中額外 2d8、第二名 2d8＋施法屬性調整值）、17級（命中額外 3d8、第二名 3d8＋施法屬性調整值）。",
+ {t:T.action,r:R.self,c:C.sm("a melee weapon worth 1+ SP"),d:D.instant}],
+["SCAG","lightning-lure","Lightning Lure","閃電誘引",0,"V",0,0,"AKSW","動作","自身","聲語","即效",
+ "15 呎內一名生物力量豁免，失敗被朝你拉近至多 10 呎，進入你 5 呎內受 1d8 閃電傷害",
+ "你創造一道閃電套索，擊向 15 呎內一名你能看見的生物。目標必須成功通過一次力量豁免，否則被沿直線朝你拉近至多 10 呎；若它因此進入你 5 呎內，它受到 1d8 點閃電傷害。 戲法強化：到達特定等級後，此戲法的傷害將增加 1d8：5級（2d8）、11級（3d8）、17級（4d8）。",
+ {t:T.action,r:R.self,c:C.v,d:D.instant},
+ {level:0,attack:false,parts:[{base:"1d8",kind:"damage",scale:{"1":"1d8","5":"2d8","11":"3d8","17":"4d8"}}]}],
+["SCAG","sword-burst","Sword Burst","劍刃爆發",0,"C",0,0,"AKSW","動作","自身","聲語","即效",
+ "你以外的 5 呎內每個生物敏捷豁免，失敗受 1d6 力場傷害",
+ "你創造一圈瞬間成形的幽靈劍刃橫掃周身，你以外的 5 呎內每個生物必須成功通過一次敏捷豁免，否則受到 1d6 點力場傷害。 戲法強化：到達特定等級後，此戲法的傷害將增加 1d6：5級（2d6）、11級（3d6）、17級（4d6）。",
+ {t:T.action,r:R.self,c:C.v,d:D.instant},
+ {level:0,attack:false,parts:[{base:"1d6",kind:"damage",scale:{"1":"1d6","5":"2d6","11":"3d6","17":"4d6"}}]}],
 ];
 
 const SOURCE_LABELS = {
   AU: "擴充 · Arcana Unleashed",
   FRHOF: "擴充 · 費倫 Heroes of Faerûn",
+  SCAG: "擴充 · Sword Coast Adventurer's Guide",
 };
 
 function main() {
   const counts = {};
   for (const row of SPELLS) counts[row[0]] = (counts[row[0]] || 0) + 1;
-  if (counts.AU !== 33 || counts.FRHOF !== 19)
+  if (counts.AU !== 33 || counts.FRHOF !== 19 || counts.SCAG !== 4)
     throw new Error("Expansion counts drifted: " + JSON.stringify(counts));
   const ids = new Set(SPELLS.map((r) => r[1]));
   if (ids.size !== SPELLS.length) throw new Error("Duplicate expansion spell id");
@@ -320,13 +349,14 @@ function main() {
   const dice = Object.fromEntries(
     SPELLS.filter((r) => r[16]).map((r) => [r[2], r[16]]));
 
-  const out = `/* 擴充法術資料（2024）：Arcana Unleashed 33 道 + Forgotten Realms: Heroes of Faerûn 19 道。
+  const out = `/* 擴充法術資料（2024）：Arcana Unleashed 33 道 + Forgotten Realms: Heroes of Faerûn 19 道 + Sword Coast Adventurer's Guide 4 道。
    由 scripts/build-spell-expansion-catalog.mjs 產生，勿直接編輯本檔。
    功效為本站自撰精簡摘要（非逐字翻譯），2026-12-23 以公開法術清單逐項核對數字；
    戰鬥魔寵已有生物面板；植物及恐龍精魂數值已依使用者指定資料補入原創摘要，官方英文原文待核。
+   SCAG 四道戲法文字採塔莎萬法鍋（TCE）重刊現行版，來源標示依站主裁決掛 SCAG。
    本檔須在 spells-phb-2024.js 與 spell-rules-2024.js 之後、quick-facts／preview／glance 之前載入：
-   將 52 道擴充法術以相同 tuple 形狀併入 SPELLS_2024_TUPLES（PHB 釘版 391 不動，執行期共 443），
-   全文併入 SPELLS_2024_FULL_RULES，tuple 第 16 欄為來源代碼（AU／FRHOF）。
+   將 56 道擴充法術以相同 tuple 形狀併入 SPELLS_2024_TUPLES（PHB 釘版 391 不動，執行期共 447），
+   全文併入 SPELLS_2024_FULL_RULES，tuple 第 16 欄為來源代碼（AU／FRHOF／SCAG）。
    職業代碼 A＝奇械師（AU 職業表有、創角尚無此職業，僅百科／篩選顯示）。
    fvttItemId 為空字串：擴充法術無 FVTT 對齊資料，不捏造。 */
 (function () {
@@ -350,7 +380,7 @@ for (var i = 0; i < TUPLES.length; i++) {
 globalThis.SPELL_EXPANSION_2024 = Object.freeze({
   sourceLabels: Object.freeze(SOURCE_LABELS),
   sourceById: Object.freeze(byId),
-  counts: Object.freeze({ AU: ${counts.AU}, FRHOF: ${counts.FRHOF}, total: ${SPELLS.length} }),
+  counts: Object.freeze({ AU: ${counts.AU}, FRHOF: ${counts.FRHOF}, SCAG: ${counts.SCAG}, total: ${SPELLS.length} }),
   dice: DICE,
 });
 })();
@@ -359,10 +389,10 @@ globalThis.SPELL_EXPANSION_2024 = Object.freeze({
   if (process.argv.includes("--check")) {
     if (readFileSync(target, "utf8").replace(/\r\n/g, "\n") !== out)
       throw new Error("SPELL_EXPANSION_CATALOG_STALE: rerun scripts/build-spell-expansion-catalog.mjs");
-    console.log("PASS spell expansion catalog matches generator (AU 33 + FRHOF 19)");
+    console.log("PASS spell expansion catalog matches generator (AU 33 + FRHOF 19 + SCAG 4)");
   } else {
     writeFileSync(target, out, "utf8");
-    console.log("Generated assets/data/spell-expansion-2024-catalog.js (AU 33 + FRHOF 19 = 52)");
+    console.log("Generated assets/data/spell-expansion-2024-catalog.js (AU 33 + FRHOF 19 + SCAG 4 = 56)");
   }
 }
 main();

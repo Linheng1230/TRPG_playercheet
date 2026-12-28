@@ -404,7 +404,7 @@
     const material=materialText(info?.material,!!sp.signature?.c?.[2]);
     const saves=(info?.save||[]).map(x=>saveNames[x]||x);
     const atk=/近戰法術攻擊|遠端法術攻擊|法術攻擊檢定|攻擊檢定/.test(sp.d);
-    const check=sp.identifier==="true-strike"?"武器攻擊（使用施法屬性）":saves.length?saves.join("、")+"豁免":atk?"法術攻擊檢定":"依效果，無指定豁免";
+    const check=sp.identifier==="true-strike"?"武器攻擊（使用施法屬性）":(sp.identifier==="booming-blade"||sp.identifier==="green-flame-blade")?"武器攻擊":saves.length?saves.join("、")+"豁免":atk?"法術攻擊檢定":"依效果，無指定豁免";
     const rangeText=sp.d.match(/(?:半徑\s*\d+\s*呎|\d+\s*呎(?:半徑)?(?:球狀|錐狀|立方|直線|範圍|光環))/u)?.[0];
     const full=original.call(this,sp.n);
     const fullBody=full.match(/<div class="tip-d">([\s\S]*)<\/div>\s*$/)?.[1]||formatSpellRuleHTML(sp.d);

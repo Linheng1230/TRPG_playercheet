@@ -68,7 +68,7 @@ async function startServer(){
    return {total:SPELLS.length,counts,missing:missing.slice(0,15),otherTimes:[...otherTimes].slice(0,40)};
   });
   console.log("ALL_2024_CASTING_TIME_COVERAGE",JSON.stringify(coverage));
-  assert.equal(coverage.total,443,"PHB2024 391 + AU 33 + Faerûn 19 canonical spells");
+  assert.equal(coverage.total,447,"PHB2024 391 + AU 33 + Faerûn 19 + SCAG 4 canonical spells");
   assert.deepEqual(coverage.missing,[],"all spell previews must use the canonical casting time without an action label");
   for(const k of ["Shield","Misty Step","Counterspell","Healing Word","Cure Wounds","Alarm"])assert(basics.names[k],"missing canonical 2024 spell: "+k);
   const modeAudit=await page.evaluate(()=>{
@@ -93,7 +93,7 @@ async function startServer(){
    }finally{S.prepared=oldPrepared;S.cantrips=oldCantrips}
   });
   console.log("ALL_ACTUAL_RUN_CAST_ROUTES",JSON.stringify(modeAudit));
-  assert.deepEqual(modeAudit.errors,[],"all 443 spells must reach their proper actual action group and eligible ritual modes");
+  assert.deepEqual(modeAudit.errors,[],"all 447 spells must reach their proper actual action group and eligible ritual modes");
   assert.deepEqual(modeAudit.counts,{action:338,bonus:41,reaction:7,other:57});
   const layout=await page.evaluate(()=>{
    const a=document.querySelector("#psActions"),s=document.querySelector("#psSlots"),r=document.querySelector("#psResources"),w=document.querySelector(".ps-unified-workspace");
@@ -506,7 +506,7 @@ async function startServer(){
   });
   await auditPage.close();
   console.log("ALL_CASTING_TIME_SURFACES",JSON.stringify(parity));
-  assert.deepEqual(parity.map(x=>[x.ed,x.total,x.refs,x.oneMinute]),[["2024",443,443,28],["2014",361,361,32]],"complete spell inventory");
+  assert.deepEqual(parity.map(x=>[x.ed,x.total,x.refs,x.oneMinute]),[["2024",447,447,28],["2014",361,361,32]],"complete spell inventory");
   assert.deepEqual(parity.flatMap(x=>x.failures),[],"every web renderer uses the same casting time; duration unchanged");
   assert.deepEqual(auditErrors,[],"no cross-surface client errors");
 

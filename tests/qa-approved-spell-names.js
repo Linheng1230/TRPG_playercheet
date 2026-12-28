@@ -42,7 +42,7 @@ const countUser=23;
     S.ruleset="2024";syncRulesetUI();
     const rows=globalThis.SPELLS_2024_TUPLES;
     const issues=[],seen=new Set();
-    if(rows.length!==443||SPELLS.length!==443)issues.push("canonical spell count"); // PHB 391 + AU 33 + Faerûn 19
+    if(rows.length!==447||SPELLS.length!==447)issues.push("canonical spell count"); // PHB 391 + AU 33 + Faerûn 19 + SCAG 4
     if(Object.keys(SPELL_DISPLAY_OVERRIDES_2024).length!==24)issues.push("unexpected label override count");
     for(const spell of SPELLS){
      const original=rows.find(x=>x[0]===spell.identifier);
@@ -113,7 +113,7 @@ const countUser=23;
    }
    assert.strictEqual(save.newVisible,"魔法護甲 Mage Armor");
    assert.deepStrictEqual(errors,[],"runtime errors: "+JSON.stringify(errors));
-   console.log("PASS "+width+"px: 23 approved + Guiding Bolt, 368 untouched, 2014, aliases, 443 IDs, UI search/tooltip, save roundtrip, no overflow");
+   console.log("PASS "+width+"px: 23 approved + Guiding Bolt, 368 untouched, 2014, aliases, 447 IDs, UI search/tooltip, save roundtrip, no overflow");
    await page.close();
   }
  }finally{await browser.close()}

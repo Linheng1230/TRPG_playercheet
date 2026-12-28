@@ -1,7 +1,7 @@
 "use strict";
 /* Release blocker: numeric assertions in creator teasers must be backed by
    the pinned full 5RTools 2024 text, not by historical generated row[13].
-   This intentionally runs over all 443 spells (PHB 391 + AU 33 + Faerûn 19), including future levels. */
+   This intentionally runs over all 447 spells (PHB 391 + AU 33 + Faerûn 19 + SCAG 4), including future levels. */
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const base = path.resolve(__dirname, "..");
@@ -17,8 +17,8 @@ for (const filename of [
 const rows = globalThis.SPELLS_2024_TUPLES;
 const rules = globalThis.SPELLS_2024_FULL_RULES;
 const glance = globalThis.ZIZI_CREATOR_SPELL_GLANCE_2024;
-assert.equal(rows.length, 443, "2024 PHB 391 + expansion 52 spell data");
-assert.equal(Object.keys(rules).length, 443, "443 full canonical rules (PHB pinned 391 + expansion 52)");
+assert.equal(rows.length, 447, "2024 PHB 391 + expansion 56 spell data");
+assert.equal(Object.keys(rules).length, 447, "447 full canonical rules (PHB pinned 391 + expansion 56)");
 assert(glance?.compact, "Glance display layer available");
 const normalize = v => String(v || "").replace(/\s+/gu, "").replace(/＋/gu, "+");
 const dice = v => [...new Set([...normalize(v).matchAll(/\d+d\d+(?:\+\d+)?/gu)].map(m=>m[0]))];
