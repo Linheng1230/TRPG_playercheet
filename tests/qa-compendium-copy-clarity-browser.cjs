@@ -9,13 +9,29 @@ await p.evaluate(()=>{S.ruleset="2024";syncRulesetUI();go(13)});
 const expectedGaps=["Aarakocra Aeromancer","Aberrant Cultist","Animal Lord","Arcanaloth","Arch-hag","Archpriest","Azer Pyromancer","Bandit Deceiver","Barlgura","Bone Naga","Bullywug Bog Sage","Cambion","Centaur Warden","Cultist Hierophant","Cyclops Oracle","Dao","Death Cultist","Death Knight","Death Knight Aspirant","Death Slaad","Dracolich","Elemental Cultist","Empyrean","Empyrean Iota","Faerie Dragon Adult","Faerie Dragon Youth","Fiend Cultist","Flameskull","Ghast Gravecaller","Githyanki Dracomancer","Githyanki Knight","Githyanki Warrior","Githzerai Monk","Githzerai Psion","Githzerai Zerth","Goblin Hexer","Gray Slaad","Green Slaad","Kuo-toa Archpriest","Lizardfolk Geomancer","Mage Apprentice","Marid","Merfolk Wavebender","Mezzoloth","Mind Flayer","Mind Flayer Arcanist","Noble Prodigy","Performer Legend","Performer Maestro","Pixie","Pixie Wonderbringer","Quaggoth Thonot","Questing Knight","Sahuagin Priest","Sphinx of Secrets","Thri-kreen Psion","Ultroloth","Yochlol","Yuan-ti Abomination","Yuan-ti Infiltrator","Yuan-ti Malison (Type 1)","Yuan-ti Malison (Type 2)","Yuan-ti Malison (Type 3)"];
 await p.locator('[data-r="creature"]').click();await p.locator('button[data-pr-filter="mode"][data-pr-value="all"]').click();await p.locator('button[data-pr-filter="source"][data-pr-value="all"]').click();
 assert.equal(await p.locator('.creature-card').count(),520);
+// Existing 2024 catalog ability and saving-throw data must be visible in all 520 cards.
+assert.equal(await p.locator('.creature-card [data-pr-ability]').count(),3120,'all six scores, modifiers and base saves must be visible in every card');
+const shown=await p.locator('.creature-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('.pr-name').textContent.split('｜').pop(),rows:[...card.querySelectorAll('[data-pr-ability]')].map(row=>[row.dataset.prAbility,row.querySelector('[data-pr-score]').textContent,row.querySelector('[data-pr-modifier]').textContent,row.querySelector('[data-pr-save]').textContent]),skills:[...card.querySelectorAll('[data-pr-skill]')].map(row=>row.dataset.prSkill)})));
+const data=await p.evaluate(()=>window.ZIZI_5R_CREATURES.map(x=>({name:x.name,abilities:['str','dex','con','int','wis','cha'].map(k=>[k,x[k],Math.floor((x[k]-10)/2),Number(x.save?.[k]??Math.floor((x[k]-10)/2))]),skills:Object.keys(x.skill||{})})));
+const sign=n=>n<0?'−'+Math.abs(n):'+'+n;
+for(const actual of shown){const expected=data.find(x=>x.name===actual.name);assert(expected,actual.name);assert.deepEqual(actual.rows,expected.abilities.map(([k,s,m,v])=>[k,String(s),sign(m),sign(v)]),actual.name);assert.deepEqual(actual.skills.sort(),expected.skills.sort(),actual.name+' existing skill coverage');}
+console.log('PASS',width,'all 520 reference cards contain 3120 ability scores, modifiers, saves and existing skill rows');
+for(const [name,key,save,skill,source] of [["Adult Black Dragon","dex","+7","察覺 +11",null],["Cat","dex","+4","隱匿 +4",null],["Mastiff","wis","+1","察覺 +5","SRD 5.2.1 +3"],["Swarm of Rats","dex","+0",null,"SRD 5.2.1 +2"],["Young White Dragon","int","−2","隱匿 +3","SRD 5.2.1 2"],["Yuan-ti Malison (Type 1)","dex","+2","隱匿 +4（蛇形態時 +6）",null]]){
+ const card=p.locator('.creature-card').filter({has:p.locator('summary .pr-name').filter({hasText:new RegExp('｜'+name.replace(/[()]/g,'\\$&')+'$')})});
+ await card.locator(':scope > summary').evaluate(x=>x.scrollIntoView({block:'center',behavior:'instant'}));await card.locator(':scope > summary').click();
+ const row=card.locator('[data-pr-ability="'+key+'"]');assert.equal(await row.locator('[data-pr-save]').innerText(),save,name);
+ if(skill)assert((await card.locator('[data-pr-skills]').innerText()).includes(skill),name+' translated skill');
+ if(source)assert((await card.locator('[data-pr-save-source-note]').innerText()).includes(source),name+' source distinction');
+ assert(await card.locator('.pr-body').evaluate(x=>x.scrollWidth-x.clientWidth<=2),name+' stats fit mobile card');
+ await card.locator(':scope > summary').click();console.log('PASS',width,name,'ability/save/skill reference');
+}
 // The real creature catalog exposes the verified initiative modifier and static score separately.
 assert.equal(await p.locator('.creature-card [data-pr-initiative="verified"]').count(),295,'verified initiative coverage');
 assert.equal(await p.locator('.creature-card [data-pr-initiative="unknown"]').count(),225,'unknown initiative must not be guessed');
 for(const [name,expected] of [["Adult Black Dragon","先攻調整值 +12；先攻值 22"],["Ankheg","先攻調整值 +0；先攻值 10"],["Violet Fungus","先攻調整值 −5；先攻值 5"],["Invisible Stalker","先攻調整值 +7；先攻值 17"],["Pixie","先攻：待核"]]){
  const card=p.locator('.creature-card').filter({has:p.locator('summary .pr-name').filter({hasText:new RegExp('｜'+name+'$')})});
  await card.locator(':scope > summary').evaluate(x=>x.scrollIntoView({block:'center',behavior:'instant'}));await card.locator(':scope > summary').click();
- const field=card.locator('[data-pr-initiative]');await field.waitFor({state:'visible'});assert((await field.innerText()).includes(expected),name+' initiative label');
+ const field=card.locator('[data-pr-initiative]');await field.waitFor({state:'visible'});assert((await field.innerText()).includes(expected),name+' initiative label: '+JSON.stringify(await field.innerText()));
  if(name==='Invisible Stalker')assert((await field.innerText()).includes('SRD 5.2.1：+7（22）'),'source discrepancy remains visible');
  assert(await card.locator('.pr-body').evaluate(x=>x.scrollWidth-x.clientWidth<=2),name+' initiative must fit mobile card');
  await card.locator(':scope > summary').click();
