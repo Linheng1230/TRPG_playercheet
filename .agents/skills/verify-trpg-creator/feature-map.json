@@ -49,7 +49,8 @@
         "tests/qa-spell-expansion-2024.js",
         "tests/qa-spell-material-5r.js",
         "tests/qa-creator-spell-compact-color-2024.js",
-        "tests/qa-play-action-deck-browser-5r.cjs"
+        "tests/qa-play-action-deck-browser-5r.cjs",
+        "tests/qa-play-spell-cast-native.cjs"
       ],
       "human_or_external": "核官方及合法來源未覆蓋的精確規則"
     },
@@ -103,6 +104,7 @@
         "cloud-free/src/cloud-unique-sync.test.ts",
         "cloud-free/src/cloud-save-v12-cas.test.ts",
         "cloud-free/src/auth-feedback.test.ts",
+        "tests/qa-cloud-source-release.cjs",
         "tests/qa-creator-live-sync-browser.cjs",
         "tests/qa-sync-attr-integrity-browser.cjs"
       ],

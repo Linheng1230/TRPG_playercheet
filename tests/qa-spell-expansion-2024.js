@@ -56,6 +56,28 @@ const SCHOOLS = new Set("ACDEVINT");
 const CLASSES = new Set("ABCDRPSKW");
 const glance = globalThis.ZIZI_CREATOR_SPELL_GLANCE_2024;
 const quick = globalThis.ZIZI_5R_SPELL_QUICK_FACTS_2024;
+// Bidirectional material guard: a stated GP/SP/CP price must also exist in
+// the structured signature, not only the reverse check in the main loop.
+function assertExpansionPrice(row) {
+  const comp=row[11],cost=row[14].c[3], explicit=[...comp.matchAll(/價值至少\s*(\d+(?:\.\d+)?)\s*(金幣|銀幣|銅幣)/gu)];
+  assert.ok(explicit.length<=1,row[0]+" multiple prices need explicit component policy");
+  if(explicit.length) {
+    const [,amount,denomination]=explicit[0], expected=Number(amount)*({金幣:1,銀幣:.1,銅幣:.01})[denomination];
+    assert.equal(cost,expected,row[0]+" explicit price must match signature");
+    assert.notEqual(material.requirement(row).kind,"focus",row[0]+" price cannot use generic focus");
+  } else assert.equal(cost,null,row[0]+" signature price needs explicit material text");
+  assert.equal(!!row[14].c[4],comp.includes("會消耗"),row[0]+" consumption signature vs text");
+}
+for(const row of expansion)assertExpansionPrice(row);
+for(const id of ["booming-blade","green-flame-blade","battle-familiar"]){
+  const stale=structuredClone(expansion.find(row=>row[0]===id));
+  stale[14].c[3]=null;
+  assert.throws(()=>assertExpansionPrice(stale),/explicit price must match signature/,id+" old missing price mutation must fail");
+}
+for(const row of T){
+  if(material.requirement(row).kind==="focus")
+    assert.doesNotMatch(row[11],/價值至少|會消耗|不可用.*替代/,row[0]+" explicit material constraint cannot project as focus");
+}
 let diceSpells = 0, priced = 0, consumed = 0;
 for (const row of expansion) {
   const [id, fvtt, en, zh, lv, school, con, rit, cls, time, range, comp, dur, short, sig, src] = row;
