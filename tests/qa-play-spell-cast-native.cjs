@@ -42,7 +42,9 @@ await p.evaluate(()=>{loadChar(S.id);go(11)});assert.deepEqual(await state(),coi
 await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await state(),coinsBefore,"undo restores copper and action/slot");
 // Actual SCAG weapon cantrips: no pouch substitution or coin payment.
 for(const id of ["booming-blade","green-flame-blade"]){
- await p.locator('[data-ps-action="turn-reset"]').click();
+ // Previous cast undo already returned to a fresh turn; no reset is available.
+ assert.deepEqual((await state()).turn,{action:false,bonus:false,reaction:false,ownSlot:false});
+ assert.equal(await p.locator('[data-ps-action="turn-reset"]').isEnabled(),false,"a fresh turn cannot be reset again");
  await p.evaluate(()=>{S.gear.items="材料包";if(!saveCurrent(true))throw Error("SCAG fixture");renderPlayStatusTab()});
  const baseline=await state(),c=await open(id);
  assert.match(await c.innerText(),/近戰武器.*1 銀幣.*不可用法器或材料包替代/);
