@@ -3,9 +3,9 @@ export type ProcessingOption={id:string;inputId:string;outputId:string;inputName
 export type ProcessingPage={shareId:string;revision:number;catalogVersion:2;options:ProcessingOption[];rows:Array<{requestId:string;pairId:string;revision:number;inputQty:number;outputQty:number;status:"pending"|"approved"|"applied"|"reversed"|"rejected"|"withdrawn";appliedRevision?:number|null;closedAt?:number|null}>};
 type Request={expectedShareId:string;expectedRevision:number;requestId:string;catalogVersion:2;pairId:string};
 type Operation="propose"|"approve"|"reject"|"withdraw"|"claim"|"undo";
-type Props={identity:string;expectedRevision:number;gm:boolean;load:()=>Promise<ProcessingPage|null>;submit:(action:Operation,input:Request&{inputQty?:number;outputQty?:number})=>Promise<unknown>};
-export function ProfessionProcessingPanel({identity,expectedRevision,gm,load,submit}:Props){
- const [open,setOpen]=useState(false),[data,setData]=useState<ProcessingPage|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pairId,setPairId]=useState(""),[input,setInput]=useState(""),[output,setOutput]=useState(""),[refresh,setRefresh]=useState(0);
+type Props={identity:string;expectedRevision:number;gm:boolean;initialOpen?:boolean;onOpenChange?:(open:boolean)=>void;load:()=>Promise<ProcessingPage|null>;submit:(action:Operation,input:Request&{inputQty?:number;outputQty?:number})=>Promise<unknown>};
+export function ProfessionProcessingPanel({identity,expectedRevision,gm,initialOpen=false,onOpenChange,load,submit}:Props){
+ const [open,setOpen]=useState(initialOpen),[data,setData]=useState<ProcessingPage|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pairId,setPairId]=useState(""),[input,setInput]=useState(""),[output,setOutput]=useState(""),[refresh,setRefresh]=useState(0);
  const ticket=useRef(0),loader=useRef(load);loader.current=load;
  useEffect(()=>{const id=++ticket.current;setData(null);setNotice("");setBusy(false);setPairId("");setInput("");setOutput("");if(!open)return;setNotice("正在讀取戰役分享及素材…");
   void loader.current().then(v=>{if(id!==ticket.current)return;if(!v){setNotice("僅適用於目前房規角色。");return}if(v.catalogVersion!==2||!Array.isArray(v.options)||!Array.isArray(v.rows)||v.rows.some(r=>!v.options.some(p=>p.id===r.pairId))){setNotice("加工資料版本不相容，請重新整理網站。");return}if(v.revision!==expectedRevision){setNotice("角色版本已更新，請先重新讀取角色。");return}setData(v);setPairId(v.options[0]?.id??"");setNotice("")}).catch(()=>{if(id===ticket.current)setNotice("無法讀取，加工服務可能尚未部署、分享已撤銷或連線中斷。")});
@@ -24,7 +24,7 @@ export function ProfessionProcessingPanel({identity,expectedRevision,gm,load,sub
   catch{if(id===ticket.current){setData(null);setNotice("未能完成操作；請確認最新角色版本及分享／核准狀態，再重新讀取。")}}
   finally{if(id===ticket.current)setBusy(false)}
  };
- return <details className="inner-panel" data-profession-processing-panel onToggle={e=>setOpen(e.currentTarget.open)}><summary>房規素材加工（人工裁定試行）</summary>{open&&<>
+ return <details className="inner-panel" data-profession-processing-panel open={open} onToggle={e=>{const next=e.currentTarget.open;setOpen(next);onOpenChange?.(next)}}><summary>房規素材加工（人工裁定試行）</summary>{open&&<>
   <p>下列素材是房規人工裁定候選，並非已定案的加工配方。沒有正式固定比例或工時。每次必須由玩家提出確切數量、GM 核准，最後玩家親自領取。這不是 5R 官方配方。</p>
   {notice&&<p role="status">{notice}</p>}{data&&<><p>目前雲端版本 {data.revision}。</p><ul>{data.options.map(p=><li key={p.id}>{p.inputName} {p.inputStock}、{p.outputName} {p.outputStock}</li>)}</ul>
   {!gm&&inFlight&&<p role="status">目前已有一筆尚未領取的加工提案，請先等 GM 核准、拒絕，或撤回原提案。</p>}

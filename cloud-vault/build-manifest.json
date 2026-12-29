@@ -7,9 +7,9 @@
     "cloud-free/src/creator-cloud-sync-panel.tsx": "b4760747c8c6c7757997ff04ab98fe0fe56370c69cc64842bd8e1d8e6c9c3c19",
     "cloud-free/src/cloud-client.ts": "f6077f60746e8aacf4fadc6f2ae22f9758888cdd431b3366956741bef78d1ac0",
     "cloud-free/src/local-roster.ts": "16db0d3322b17ed6e27c1ac1b0ab736ab38a9b2cef4cddcbeb065fec589b43ef",
-    "cloud-free/src/main.tsx": "4e804a9441b51fa7c8f46e14e6f7eab5e378be04f5a0065e7767f34062255244",
+    "cloud-free/src/main.tsx": "04a98760f0269ddb1d939bd4dfd669a58a072bdc30bbf505a59c8d502bb255c2",
     "cloud-free/src/profession-review-panel.tsx": "29a4519672044396950d98c940e496c109eab2d2d1858daa8c5aa29bfa276ccf",
-    "cloud-free/src/profession-processing-panel.tsx": "d4966f27ffdc8c6f9640dbde02217d2f41590ba7160d8be0e8368005b140870c",
+    "cloud-free/src/profession-processing-panel.tsx": "97cfa889d4b62a6937e1a60c0fddd2ac3c4c99847d5986f7da019cea9335f98a",
     "cloud-free/convex/professionReviews.ts": "c0cdf0bfc6451ba95a039804e829b40e59c9558aad40f2ebd4b7bb694d6dc6fd",
     "cloud-free/convex/schema.ts": "8b00f1fbe002caca2be1c52730b79ef769b2c2240c9a0496262d07add0e27d08",
     "cloud-free/src/campaign-table.tsx": "8167737323c777d434b4d4cbe643c91f79f48dfe00de64d1a01d8411cdeb18c4",
@@ -146,7 +146,7 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "698ca7a566c8d5a7036302844fef9f585f0b46e4c440f613a7d4bdc75316f8ec"
+      "sha256": "59f8cad53432d9c8dce1cc9a695082d922b1d2223ad0cb88819a69a64a1e8956"
     },
     {
       "file": "creator-bridge.html",
@@ -169,8 +169,8 @@
       "sha256": "f86ffc9ccb188902b622202a1f1196b970e2da618ce46eebf84d283ddd24e557"
     },
     {
-      "file": "assets/vault-Cp_rgXhE.js",
-      "sha256": "a271b08ba98d1298fea36318677c0fb2768a548ec80cb9bff405b9eb346e51bf"
+      "file": "assets/vault-D7f79sBq.js",
+      "sha256": "485846bf94f9731d11a32ee144f4d76eeaa33b8dbc1cd4cb9ba7818681f3a2fd"
     },
     {
       "file": "assets/vault-B3EIzUJA.js",
