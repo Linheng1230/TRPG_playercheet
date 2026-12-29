@@ -4881,7 +4881,7 @@ function spiritsGuardiansCastCommit2024(slotKey,enhanced,confirmed,replace,maxHP
  }catch(_){S.play=previous;S.slotsUsed=priorSlots;return false;}
 }
 function phantomSoulHeld2024(){
- if(S.subConfirmed!==true||!frSubclass("遊蕩者","鬼魅",9))return null;
+ if(S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("遊蕩者","鬼魅",9))return null;
  const k=frKey("遊蕩者","鬼魅","rthw-phantom-soul-trinkets"),max=S.level>=17?4:S.level>=13?3:2;
  const prior=S.play?.resMax?.[k],used=S.play?.res?.[k]??0;
  if(prior==null&&used===0)return {k,max,held:2};

@@ -552,4 +552,22 @@ for(const flags of [[true,true],[true,false],[false,true],[false,false],[true,tr
 await p.locator("#psSkills > summary").evaluate(e=>e.scrollIntoView({block:"center"}));await p.locator("#psSkills > summary").click();await rollButton.evaluate(e=>e.scrollIntoView({block:"center"}));const expectedRoll=await rollButton.getAttribute("data-sd-expr");await rollButton.click();const actualRoll=await p.locator("#sharedDicePanel .sd-result").first().locator("small").innerText();assert(actualRoll.startsWith(expectedRoll+"："),"actual native skill roll uses corrected bonus");await p.locator("[data-sd-close]").click();
 assert.deepEqual(failures,[],"unconfirmed expansion passive modifiers must not apply");console.log("PASS confirmed transmuter passive, stale damage, independent Resilient, and native enchanter skill roll");}
 
+// Actual native saving throws and initiative receipt must respect both confirmation flags.
+{await setup("遊蕩者","鬼魅",17);
+const soulKey=await p.evaluate(()=>{S.play.hp=hpTotal();return phantomSoulHeld2024().k});
+const selectedPhantom=await p.evaluate(()=>S.sub);
+for(const flags of [[true,true],[true,false],[false,true],[false,false]]){
+ await p.evaluate(([cc,sc,k])=>{S.play.resMax[k]=4;S.play.res[k]=2;S.classConfirmed=cc;S.subConfirmed=sc;renderPlayStatusTab()},[...flags,soulKey]);
+ const yes=flags.every(Boolean),v=await p.evaluate(k=>({held:phantomSoulHeld2024()?.held??null,mode:expansionDiceMode2024("體質豁免","normal"),cancel:expansionDiceMode2024("體質豁免","dis"),death:expansionDiceMode2024("死亡豁免","normal"),used:S.play.res[k],cap:S.play.resMax[k],sub:S.sub}),soulKey);
+ assert.deepEqual(v,{held:yes?2:null,mode:yes?"adv":"normal",cancel:yes?"normal":"dis",death:yes?"adv":"normal",used:2,cap:4,sub:selectedPhantom});
+ const saveRoll=p.locator('[data-sd-label="體質豁免"]').first();await saveRoll.evaluate(e=>e.scrollIntoView({block:"center"}));await saveRoll.click();
+ const receipt=await p.locator("#sharedDicePanel .sd-result").first().locator("small").innerText();assert(receipt.startsWith(yes?"2d20kh1":"1d20"));await p.locator("[data-sd-close]").click();
+}
+for(const yes of [false,true]){
+ await p.evaluate(k=>{S.classConfirmed=true;S.subConfirmed=true;S.play.resMax[k]=4;S.play.res[k]=4;go(7);renderFinal()},soulKey);
+ const init=p.locator('[data-sd-label="先攻"]:visible').first();assert.equal(await init.count(),1);await init.evaluate(e=>e.scrollIntoView({block:"center"}));if(!yes)await p.evaluate(()=>S.classConfirmed=false);
+ await init.click();assert.equal(await p.evaluate(k=>S.play.res[k],soulKey),yes?3:4);await p.locator("[data-sd-close]").click();
+}
+console.log("PASS Phantom confirmed passive native save and initiative recovery; retained soul records");}
+
 assert.deepEqual(errors,[]);console.log('PASS',width,'Conjurer paid recharge, fixed cap, undo and persistence; Phantom save advantage, Archer initiative and Enchanter verified slot-trigger, Necromancer/Transmuter free cast links, persistence and rollback');await p.close();}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

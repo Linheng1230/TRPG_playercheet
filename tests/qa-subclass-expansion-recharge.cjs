@@ -11,7 +11,7 @@ const run=(i,d)=> {
  const context={};
  const code=f+"\n"+h+"\nreturn {recharge:typeof expansionRecharge2024==='function'?expansionRecharge2024:null,held:typeof phantomSoulHeld2024==='function'?phantomSoulHeld2024:null,mode:typeof expansionDiceMode2024==='function'?expansionDiceMode2024:null,initiative:typeof phantomInitiative2024==='function'?phantomInitiative2024:null,archerState:typeof archerInitiativeState2024==='function'?archerInitiativeState2024:null,archerCommit:typeof archerInitiativeCommit2024==='function'?archerInitiativeCommit2024:null}";
  function setup(cls,sub,level,use=2,slotUsed=0,max=2,extra={}){
-  state={ruleset:"2024",cls:{n:cls},level,subConfirmed:true,id:"sample",play:{res:{},resMax:{}},slotsUsed:{l3:slotUsed,l5:0},...extra};
+  state={ruleset:"2024",cls:{n:cls},level,classConfirmed:true,subConfirmed:true,id:"sample",play:{res:{},resMax:{}},slotsUsed:{l3:slotUsed,l5:0},...extra};
   const key=(id)=>"class-use:2024:"+[cls,sub,id].map(encodeURIComponent).join("|");
   for(const [id,u] of [["au-conjurer-transpose",use],["au-conjurer-double",use],["rthw-phantom-soul-trinkets",use],["au-archer-shot",use]]) {state.play.res[key(id)]=u;state.play.resMax[key(id)]=max;}
   slots=[{key:"l3",level:3,max:2},{key:"l5",level:5,max:1}];records=[{k:key("au-conjurer-transpose"),max},{k:key("au-conjurer-double"),max:1},{k:key("au-archer-shot"),max}];
@@ -25,6 +25,7 @@ const run=(i,d)=> {
  check("Conjurer summon minimum fifth",()=>{let {api,key,state}=setup("法師","咒法系",14,1,0,2);return api.recharge&&!api.recharge("au-conjurer-double","l3")&&api.recharge("au-conjurer-double","l5")&&state.slotsUsed.l5===1&&state.play.res[key("au-conjurer-double")]===0});
  check("WoW not eligible",()=>{let {api}=setup("法師","咒法系",14,1,0,2,{wowClassId:"example"});return api.recharge&&!api.recharge("au-conjurer-double","l5")});
  check("Phantom CON death advant, unrelated not",()=>{let {api}=setup("遊蕩者","鬼魅",9,1);return api.mode("體質豁免","normal")==="adv"&&api.mode("死亡豁免","normal")==="adv"&&api.mode("敏捷豁免","normal")==="normal"&&api.mode("體質豁免","dis")==="normal"});
+ check("Phantom unconfirmed class or subclass grants no passive and cannot spend",()=>{for(const extra of [{classConfirmed:false},{subConfirmed:false}]){let {api,key,state}=setup("遊蕩者","鬼魅",17,4,0,4,extra);if(api.held()!==null||api.mode("體質豁免","normal")!=="normal"||api.mode("死亡豁免","normal")!=="normal"||api.initiative()||state.play.res[key("rthw-phantom-soul-trinkets")]!==4)return false;}return true;});
  check("Phantom zero no advantage",()=>{let {api}=setup("遊蕩者","鬼魅",9,2);return api.mode("體質豁免","normal")==="normal"});
  check("Phantom initiative only at 17 empty",()=>{let {api,key,state}=setup("遊蕩者","鬼魅",17,4,0,4);return api.initiative()&&state.play.res[key("rthw-phantom-soul-trinkets")]===3&&!api.initiative()});
  check("Phantom initiative below 17 and 2014",()=>{let {api}=setup("遊蕩者","鬼魅",16,3,0,3);let other=setup("遊蕩者","鬼魅",17,4,0,4,{ruleset:"2014"});return api.initiative&&!api.initiative()&&!other.api.initiative()});
