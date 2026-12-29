@@ -5171,7 +5171,7 @@ function spellfireCrown(){return frGameplayConfirmed()&&spellfireActive(18)&&Num
 function knowForeknowledge(){return frGameplayConfirmed()&&knowledgeActive(17)&&Number(S.play?.knowledgeForeknowledge2024?.rounds)>0}
 const AU_STONE_BOOSTS=["黑暗視覺","酸蝕抗性","寒冷抗性","火焰抗性","閃電抗性","毒素抗性","雷鳴抗性","速度＋10呎"];
 function auStoneOptions(){return S.level>=10?[...AU_STONE_BOOSTS,"力量豁免優勢／負重","震顫感知30呎"]:AU_STONE_BOOSTS}
-function auStoneOwn(){return S.ruleset==="2024"&&S.level>=3&&activeCoreSubclass2024()?.n==="變化系"&&S.classChoices2024?.["法師"]?.auStoneHolder==="自身"}
+function auStoneOwn(){return S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&S.level>=3&&activeCoreSubclass2024()?.n==="變化系"&&S.classChoices2024?.["法師"]?.auStoneHolder==="自身"}
 function auStoneBonuses(){const arr=S.classChoices2024?.["法師"]?.auStoneBoosts;return auStoneOwn()&&Array.isArray(arr)&&arr.length>=1&&arr.length<=(S.level>=10?2:1)&&new Set(arr).size===arr.length&&arr.every(n=>auStoneOptions().includes(n))?arr:[]}
 function auNecroResistance2024(){return S.subConfirmed===true&&frSubclass("法師","死靈系",3)}
 function auStoneResistanceTypes2024(){return S.subConfirmed===true&&frSubclass("法師","變化系",3)?auStoneBonuses().filter(x=>["酸蝕抗性","寒冷抗性","火焰抗性","閃電抗性","毒素抗性","雷鳴抗性"].includes(x)).map(x=>x.slice(0,-2)):[]}
@@ -8413,7 +8413,7 @@ function skillCheckDetails(sk){
  const parts=[{label:ABN[sk.a],amount:mod(v)}];
  if(trained)parts.push({label:expert?"專精":"熟練",amount:pb()*(expert?2:1)});
  const half=halfSkillBonus(sk,trained);if(half.amount)parts.push(half);
- if(S.ruleset==="2024"&&S.level>=3&&activeCoreSubclass2024()?.n==="惑控系"&&S.classChoices2024?.["法師"]?.auEnchanterSkill===sk.n)parts.push({label:"迷人魅力",amount:Math.max(1,mod(finalScore("int")??10))});
+ if(S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&S.level>=3&&activeCoreSubclass2024()?.n==="惑控系"&&S.classChoices2024?.["法師"]?.auEnchanterSkill===sk.n)parts.push({label:"迷人魅力",amount:Math.max(1,mod(finalScore("int")??10))});
  if(sk.n==="調查"&&archaeomancerActive5R())parts.push({label:"考古秘法師",amount:1});
  const order=classSkillCheckBonus2024(sk);
  if(order)parts.push({label:S.cls.n==="德魯伊"?"原初職能：術師":"神聖秩序：奇術師",amount:order});
