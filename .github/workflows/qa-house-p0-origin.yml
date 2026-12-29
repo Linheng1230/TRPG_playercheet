@@ -14,6 +14,7 @@ on:
       - tests/qa-house-origin-repeat-policy.cjs
       - tests/qa-house-rules-p0.cjs
       - tests/qa-house-profession-browser.cjs
+      - tests/qa-house-player-material-sources.cjs
       - assets/character-sheet-export.js
       - tests/qa-house-origin-p0-adapter.cjs
       - tests/qa-house-origin-p0-browser.cjs
@@ -49,6 +50,8 @@ jobs:
         run: node tests/qa-house-origin-p0-browser.cjs
       - name: Verify six life professions selection, rank, save reload and exports
         run: node tests/qa-house-profession-browser.cjs
+      - name: Verify actual player material source and terrain lookup
+        run: node tests/qa-house-player-material-sources.cjs
       - name: Verify #242 guide native house opt-in and Cloud v12 warning
         run: node tests/qa-house-academy-p0-integration.cjs
       - name: Reject WoW identity using 2024 House P0 without touching WoW provider

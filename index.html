@@ -14843,7 +14843,30 @@ function renderCraftCatalog5R(host){
   const slug=m.id.slice("house.mat.".length);
   return materialArtSlugs.has(slug)?'<img class="hpc-material-art5r" src="assets/material-watercolor/'+esc(slug)+'.webp" alt="" width="256" height="256" loading="lazy" decoding="async">':"";
  };
- const materialCard=m=>'<article class="hp-card5r" data-hpc-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4>'+materialArt(m)+'<p>'+esc(m.category||"素材")+'｜'+esc(m.rarity==="common"?"初階":m.rarity==="uncommon"?"中階":m.rarity?"高階":"未定階級")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"稀有度由 DM 確認")+'｜'+esc(m.sourceLabel||"")+'</p><p>'+esc(m.acquisition||"取得方式待核，請依 GM 裁定")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區／怪物；由 DM 裁定":m.region||m.monster?"建議來源："+[m.region?"地區／商店："+m.region:"",m.monster?"怪物："+m.monster:""].filter(Boolean).join("；"):"來源由 DM 裁定")+'</p><p>背包持有：<strong data-hpc-stock="'+esc(m.id)+'">'+stock(m.id)+'</strong></p><div class="hpc-record5r"><label>數量<input type="number" min="1" max="9999" step="1" value="1" '+(!canRecord?"disabled":"")+' aria-label="'+esc(m.name)+' 登記數量"></label><button type="button" data-hpc-add="'+esc(m.id)+'" '+(!canRecord?"disabled":"")+'>登記取得</button><button type="button" data-hpc-remove="'+esc(m.id)+'" '+(!canRecord||!stock(m.id)?"disabled":"")+'>更正減少</button></div><b>目前可查閱的關聯配方</b>'+(m.recipeIds.length?'<ul>'+m.recipeIds.map(id=>'<li><button type="button" data-hpc-recipe-link="'+esc(id)+'">'+esc(rmap.get(id).name)+'（'+esc(rmap.get(id).sourceLabel||"")+'）</button></li>').join("")+'</ul>':'<p>目前沒有可查閱的配方。</p>')+'</article>';
+ // Player-facing source lookup uses only current visible material IDs and the existing
+ // GM source projection. No recipe IDs, equipment drops or fixed quantities are inferred.
+ const ensureGMRef=()=>{
+  if(!house)return null;
+  if(!gmRef)gmRef=api.projectProfessionGMReference({ruleset:S.ruleset,profile:S.houseP0.profile,selection:S.houseP0.professionChoices,totalLevel:S.level,proficiencyBonus:pb(),creatures:window.ZIZI_5R_CREATURES||[],creatureZh:window.ZIZI_5R_CREATURES_ZH||{}});
+  return gmRef.ok?gmRef:null;
+ };
+ let playerSourceIndex=null;
+ const playerSourceFor=m=>{
+  const empty={creatures:[],places:[],hint:""};
+  if(!house||m.mode!=="trial")return empty;
+  if(!playerSourceIndex){
+   playerSourceIndex=new Map();const ref=ensureGMRef();if(!ref)return empty;
+   for(const material of ref.materials)if(material.mode==="trial"&&mmap.has(material.id))playerSourceIndex.set(material.id,{creatures:[],places:[],hint:material.gmHint||""});
+   for(const c of ref.creatures)if(c.sourceStatus==="suggested")for(const candidate of c.candidates){const entry=playerSourceIndex.get(candidate.materialId);if(entry)entry.creatures.push({creature:c,candidate})}
+   for(const place of ref.locationTemplates||[])for(const id of place.materialIds){const entry=playerSourceIndex.get(id);if(entry)entry.places.push(place)}
+  }
+  return playerSourceIndex.get(m.id)||empty;
+ };
+ const playerSourceDetails=m=>{
+  const {creatures,places,hint}=playerSourceFor(m);
+  return (hint?'<p class="hpc-source5r">建議行動：'+esc(hint)+'</p>':"")+(creatures.length?'<details class="hp-details5r" data-hpc-player-sources><summary>怪物／巢穴來源候選（'+new Set(creatures.map(x=>x.creature.id)).size+'）</summary><p class="hpc-source5r">房規建議，需 DM 依現場狀況裁定；非固定掉落、數量或 DC。</p><ul>'+creatures.map(({creature:c,candidate:x})=>'<li data-hpc-player-source-kind="'+esc(x.kind)+'"><b>'+esc(c.nameZh+'（'+c.name+'）｜'+gmKindLabel[x.kind])+'</b>：'+esc(x.note)+(c.contextNote?'<small> '+esc(c.contextNote)+'</small>':"")+'</li>').join("")+'</ul></details>':"")+(places.length?'<details class="hp-details5r" data-hpc-player-places><summary>適合查詢的地點（'+places.length+'）</summary><p class="hpc-source5r">房規地形對照，非官方固定分布或保證取得。</p><p>'+places.map(l=>esc(l.name+(l.english?'（'+l.english+'）':''))).join("、")+'</p></details>':"");
+ };
+ const materialCard=m=>'<article class="hp-card5r" data-hpc-material="'+esc(m.id)+'"><h4>'+esc(m.name)+'</h4>'+materialArt(m)+'<p>'+esc(m.category||"素材")+'｜'+esc(m.rarity==="common"?"初階":m.rarity==="uncommon"?"中階":m.rarity?"高階":"未定階級")+'｜'+esc(houseProfessionRarityLabels5R[m.rarity]||"稀有度由 DM 確認")+'｜'+esc(m.sourceLabel||"")+'</p><p>'+esc(m.acquisition||"取得方式待核，請依 GM 裁定")+'</p><p>'+esc(m.mode==="official"?"官方未指定固定地區／怪物；由 DM 裁定":m.region||m.monster?"建議來源："+[m.region?"地區／商店："+m.region:"",m.monster?"怪物："+m.monster:""].filter(Boolean).join("；"):"來源由 DM 裁定")+'</p>'+playerSourceDetails(m)+'<p>背包持有：<strong data-hpc-stock="'+esc(m.id)+'">'+stock(m.id)+'</strong></p><div class="hpc-record5r"><label>數量<input type="number" min="1" max="9999" step="1" value="1" '+(!canRecord?"disabled":"")+' aria-label="'+esc(m.name)+' 登記數量"></label><button type="button" data-hpc-add="'+esc(m.id)+'" '+(!canRecord?"disabled":"")+'>登記取得</button><button type="button" data-hpc-remove="'+esc(m.id)+'" '+(!canRecord||!stock(m.id)?"disabled":"")+'>更正減少</button></div><b>目前可查閱的關聯配方</b>'+(m.recipeIds.length?'<ul>'+m.recipeIds.map(id=>'<li><button type="button" data-hpc-recipe-link="'+esc(id)+'">'+esc(rmap.get(id).name)+'（'+esc(rmap.get(id).sourceLabel||"")+'）</button></li>').join("")+'</ul>':'<p>目前沒有可查閱的配方。</p>')+'</article>';
  // GM reference only: no character/gear writes, no tracking or crafting controls.
  // Use the same canonical recipes and creature IDs, not a second inventory.
  const gmKinds=[["region","地區採集"],["monster","怪物來源"],["material","素材反查"],["recipe","配方／附魔"]];
@@ -14852,8 +14875,7 @@ function renderCraftCatalog5R(host){
  const gmPerPage=24;
  function renderGM(){
   if(!house){results.innerHTML="<p>房規備團速查僅在房規模式使用。</p>";return}
-  if(!gmRef)gmRef=api.projectProfessionGMReference({ruleset:S.ruleset,profile:S.houseP0.profile,selection:S.houseP0.professionChoices,totalLevel:S.level,proficiencyBonus:pb(),creatures:window.ZIZI_5R_CREATURES||[],creatureZh:window.ZIZI_5R_CREATURES_ZH||{}});
-  if(!gmRef.ok){results.innerHTML="<p>備團素材索引目前無法讀取。</p>";return}
+  if(!ensureGMRef()){results.innerHTML="<p>備團素材索引目前無法讀取。</p>";return}
   const ref=gmRef,rById=new Map(ref.recipes.map(r=>[r.id,r])),mById=new Map(ref.materials.map(m=>[m.id,m]));
   // Reverse index derives from the same creature candidates shown by the
   // monster tab; no independent source list, player data, or fixed drops.
@@ -14956,7 +14978,13 @@ function renderCraftCatalog5R(host){
    const rows=data.recipes.filter(r=>tracked(r.id)&&(source.value==="all"||r.mode===source.value)&&(!readyOnly.checked||readyRecipe(r))&&matches([r.name,...r.ingredients.map(i=>i.name)].join(" ")));
    results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(recipeCard).join("")+'</div>':"<p>目前沒有符合篩選的追蹤配方。</p>";
   }else{
-   const rows=data.materials.filter(m=>(source.value==="all"||m.mode===source.value)&&(materialTier.value==="all"||mt(m)===materialTier.value)&&(view!=="bag"||stock(m.id)>0)&&(view!=="region"||m.region)&&(view!=="monster"||m.monster)&&matches([m.name,m.category,m.region,m.monster,m.sourceLabel].filter(Boolean).join(" ")));
+   const rows=data.materials.filter(m=>{
+   if((source.value!=="all"&&m.mode!==source.value)||(materialTier.value!=="all"&&mt(m)!==materialTier.value)||(view==="bag"&&stock(m.id)<=0))return false;
+   const {creatures,places}=playerSourceFor(m);
+   if(view==="region"&&!m.region&&!places.length||view==="monster"&&!m.monster&&!creatures.length)return false;
+   const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];
+   return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourceNames].filter(Boolean).join(" "));
+  });
    results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>';
   }
  }
