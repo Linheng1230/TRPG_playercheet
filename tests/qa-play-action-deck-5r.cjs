@@ -61,7 +61,7 @@ const adapter=fs.readFileSync(path.join(root,"assets/play-action-deck-adapter-5r
 assert(index.includes("playStatusActionDeckHTML(affectedD20)")&&index.includes("buildPlayStatusJumpNav(root)"),"action deck must use live section navigation");
 assert(index.includes('psActions:compact?"行動":"行動速查"')&&index.includes("data-ps-jump"),"action deck anchor must remain reachable");
 assert(index.includes("actionDeckHTML")&&index.includes("play-action-deck-adapter-5r.js"));
-assert(adapter.includes("spellMetaDb()")&&adapter.includes("grantedSpells2024()"));
+assert(adapter.includes("spellMetaDb()")&&adapter.includes("grantedSpells2024({confirmedGameplay:true})")&&adapter.includes("classFeatureGrantedSpells2024({confirmedGameplay:true})"),"play deck uses confirmed gameplay spell grants before merging sources");
 assert(adapter.includes("st.prepared")&&adapter.includes("st.known"));
 const a={name:"短劍",light:true,die:"1d6",damageType:"穿刺",ability:3,attackBonus:5,attack:"+5",damage:"1d6+3 穿刺"};
 const b={...a,name:"匕首",die:"1d4",nick:true};

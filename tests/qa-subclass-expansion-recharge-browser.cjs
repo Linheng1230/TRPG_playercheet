@@ -114,6 +114,51 @@ for(const [cls,sub,lv,act,field] of [['法師','劍詠者',14,'fr-blade-start','
 }
 console.log('PASS confirmed Faerun persistent combat effects suppress preview bonuses without deleting records');
 
+
+// Subclass entitlement is determined before merging its spells with other legitimate sources.
+const grantCases=[['戰士','旗手',15],['吟遊詩人','月亮學院',14],['牧師','奧秘領域',17],['戰士','奧術射手',3],['吟遊詩人','靈魂學院',6],['遊蕩者','鬼魅',9],['牧師','知識領域',17],['術士','魔焰術法',18],['聖武士','巨靈之誓',20],['遊俠','極境行者',15]];
+for(const [cls,sub,lv] of grantCases){
+ await setup(cls,sub,lv);
+ await p.evaluate(({cls,sub})=>{const st=classChoiceStore2024(cls);if(sub==='旗手'){const slot=languageRuleState().slots.find(s=>s.k==='banneret1');setLanguageSlotValue(slot,FR_BANNERET_LANGUAGES[0]);S.languageLocks[languageSlotKey(slot)]=FR_BANNERET_LANGUAGES[0]}if(sub==='月亮學院')st.moonBardCantrip=spells2024ForMode().find(x=>x.eng==='Druidcraft').n;if(sub==='奧秘領域'){st.auArcanaCantrips=classChoiceSpellOptions2024('W',0).slice(0,2);for(const sl of [6,7,8,9])st['auArcana'+sl]=classChoiceSpellOptions2024('W',sl,{level:sl})[0]}if(sub==='奧術射手')st.auArcherCantrip=spells2024ForMode().find(x=>x.eng==='Druidcraft').n;renderPlayStatusTab()},{cls,sub});
+ const snap=()=>p.evaluate(sub=>{const own=x=>String(x.src||'').split('／').some(s=>s===sub||s.startsWith(sub+' · '));return {raw:JSON.stringify([...alwaysPrepared().filter(own),...classFeatureGrantedSpells2024().filter(own)]),play:playStatusSpellRows5R().picked.filter(own).map(x=>({n:x.n,src:x.src,actions:(x.castChoices||[]).map(c=>c.id)})),effective:grantedSpells2024({confirmedGameplay:true}).filter(own).map(x=>x.n),choice:JSON.stringify(S.classChoices2024),language:JSON.stringify(S.languageChoices)}},sub);
+ const confirmed=await snap();assert(confirmed.play.length>0&&confirmed.effective.length>0,sub+' confirmed spell grants remain present');
+ for(const [classConfirmed,subConfirmed] of [[true,false],[false,true],[false,false]]){
+  await p.evaluate(({classConfirmed,subConfirmed})=>{S.classConfirmed=classConfirmed;S.subConfirmed=subConfirmed;renderPlayStatusTab()},{classConfirmed,subConfirmed});
+  const preview=await snap();assert.equal(preview.raw,confirmed.raw,sub+' creator preview grant details unchanged');
+  assert.equal(preview.choice,confirmed.choice,sub+' saved choice unchanged');assert.equal(preview.language,confirmed.language,sub+' language choice unchanged');
+  assert.deepEqual(preview.effective,[],sub+' preview must not have gameplay-only grant entitlement');
+  assert.deepEqual(preview.play,[],sub+' preview must not present formal spell cards');
+ }
+ await p.evaluate(()=>{S.classConfirmed=true;S.subConfirmed=true;renderPlayStatusTab()});assert.deepEqual(await snap(),confirmed,sub+' confirming restores exact original spell entitlement');
+}
+await setup('牧師','奧秘領域',17);
+const sameSpell=await p.evaluate(()=>{const sp=spells2024ForMode().find(x=>x.eng==='Dispel Magic'&&x.cls.includes('C'));if(!sp||!alwaysPrepared().some(g=>g.n===sp.n))throw Error('independent spell fixture');S.prepared.add(sp.n);renderPlayStatusTab();return sp.n});
+await p.evaluate(()=>{S.subConfirmed=false;renderPlayStatusTab()});
+const independent=await p.evaluate(name=>playStatusSpellRows5R().picked.find(x=>x.n===name),sameSpell);
+assert(independent?.src.includes('已準備')&&independent.castChoices?.some(c=>c.id==='slot:l3'),'independent ordinary prepared entitlement survives removal of subclass grant');
+assert(!independent.src.includes('奧秘領域'));
+await p.evaluate(()=>{S.subConfirmed=true;renderPlayStatusTab()});assert(await p.evaluate(n=>playStatusSpellRows5R().picked.find(x=>x.n===n).src.includes('奧秘領域'),sameSpell),'both eligible sources merge when confirmed');
+
+// A stale rendered spell card must recheck its source before any action/resource mutation.
+for(const flags of [[true,false],[false,true],[false,false],[true,true]]){
+ await setup('吟遊詩人','月亮學院',14);
+ const id=await p.evaluate(()=>{S.play.hp=25;S.play.turn={};classChoiceStore2024('吟遊詩人').moonBardCantrip=spells2024ForMode().find(x=>x.eng==='Druidcraft').n;renderPlayStatusTab();return playStatusSpellRows5R().picked.find(x=>x.src.includes('原始傳說')).id});
+ const card=p.locator('[data-ps-action-spell="'+id+'"]');await card.locator('summary').click();await card.locator('[data-ps-cast-source]').selectOption('cantrip');await card.locator('[data-ps-cast-confirm]').check();
+ const before=await p.evaluate(flags=>{[S.classConfirmed,S.subConfirmed]=flags;return JSON.stringify([S.play.turn,S.slotsUsed])},flags);
+ await card.locator('[data-ps-cast-record]').click();const after=await p.evaluate(()=>JSON.stringify([S.play.turn,S.slotsUsed]));
+ if(flags.every(Boolean))assert(await p.evaluate(()=>S.play.turn.action===true),'confirmed native cantrip still records action');
+ else assert.equal(after,before,'stale preview spell card cannot consume action or slot');
+}
+
+for(const flags of [[true,false],[false,true],[false,false],[true,true]]){
+ await setup('戰士','旗手',15);await p.evaluate(()=>{const slot=languageRuleState().slots.find(x=>x.k==='banneret1');setLanguageSlotValue(slot,FR_BANNERET_LANGUAGES[0]);S.languageLocks[languageSlotKey(slot)]=FR_BANNERET_LANGUAGES[0];renderPlayStatusTab()});
+ const old=await p.evaluate(()=>S.languageChoices.banneret1);await p.locator('[data-ps-action="rest-long"]').click();await p.locator('#psLongRestChoice').selectOption({index:1});const pick=await p.locator('#psLongRestChoice').inputValue();assert.notEqual(pick,old);
+ await p.evaluate(flags=>{[S.classConfirmed,S.subConfirmed]=flags},flags);await p.locator('#psRestDialog [data-rest-submit]').click();await p.waitForFunction(()=>document.querySelector('#psRestDialog')?.textContent?.includes('長休完成'));await p.locator('#psRestDialog [data-rest-close]').click();
+ assert.equal(await p.evaluate(()=>S.languageChoices.banneret1),flags.every(Boolean)?pick:old,'rest may complete, but stale unconfirmed subclass choice cannot replace language');
+}
+await p.evaluate(()=>{S.subConfirmed=false;renderPlayStatusTab()});await p.locator('[data-ps-action="rest-long"]').click();assert.equal(await p.locator('#psLongRestChoice').count(),0,'new preview rest does not offer subclass choice');await p.locator('#psRestDialog [data-rest-close]').click();
+console.log('PASS expansion spell grants preserve preview and independent sources; stale cast and rest choices cannot execute');
+
 // Beasts of Ill Omen is a real active summon, not a shortcut to the ordinary collection.
 await setup('術士','幽影術法',6);
 const beastSetup=await p.evaluate(()=>{S.creatureLibrary={...(S.creatureLibrary||{}),summons:[{creatureId:'bestial-spirit|xphb',spell:'Summon Beast',form:'Air',slot:4}]};S.play.creatureHp={'summon|bestial-spirit|xphb|Summon Beast':{current:7}};S.play.res.sp=0;S.slotsUsed.l2=1;DND5RSessionEffects.start(S.play,'其他專注');if(!saveCurrent(true))throw Error('beast fixture');renderPlayStatusTab();return {library:JSON.stringify(S.creatureLibrary),hp:JSON.stringify(S.play.creatureHp),slots:JSON.stringify(S.slotsUsed),gear:JSON.stringify(S.gear),prepared:JSON.stringify([...S.prepared])};});
@@ -447,4 +492,16 @@ await p.evaluate(()=>{loadChar(S.id);go(11);renderPlayStatusTab()});assert.equal
 await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await evalue(),old);
 assert.equal(await ec.locator('[data-ps-action="au-enchanter-recorded"]').isDisabled(),true,'receipt cannot be reused after undo');
 await setup('法師','惑控系',9);assert.equal(await p.locator('[data-au-enchanter-spell]').count(),0);
+
+// Actual non-scroll craft recipe: a subclass-only prepared spell is a real entitlement only when confirmed.
+async function wandRecipe(flags,independent=false){
+ await setup('牧師','奧秘領域',5);
+ await p.evaluate(({flags,independent})=>{[S.classConfirmed,S.subConfirmed]=flags;S.bg=BACKGROUNDS.find(b=>b.n==="工匠");S.gear.gold={gp:5000};S.gear.items="木雕工具";S.skills=new Set(["奧秘"]);S.bgChoice2024={tool:"木雕工具"};S.cantrips=new Set();S.spellbook=new Set();S.prepared=new Set();const slug=independent?"detect-magic":"magic-missile",sp=spells2024ForMode().find(x=>x.identifier===slug);if(!alwaysPrepared().some(g=>g.n===sp.n))throw Error('domain grant missing');if(independent){if(!sp.cls.includes('C'))throw Error('independent cleric source missing');S.prepared.add(sp.n)}S.gear.professionMaterials24={[independent?"srd52.raw-materials.wand-of-magic-detection":"srd52.raw-materials.wand-of-magic-missiles"]:1};if(!saveCurrent(true))throw Error("craft fixture");go(13)},{flags,independent});
+ await p.getByRole("button",{name:"製作配方",exact:true}).click();await p.locator('[data-hpc-tier="intermediate"]').click();await p.locator("#hpcSearch5R").fill(independent?"Wand of Magic Detection":"Wand of Magic Missiles");return p.locator('[data-hpc-recipe="'+(independent?'srd52.wand-of-magic-detection':'srd52.wand-of-magic-missiles')+'"] [data-hpc-work="start"]');
+}
+for(const flags of [[true,true],[true,false],[false,true],[false,false]]){const wand=await wandRecipe(flags);assert.equal(await wand.isEnabled(),flags.every(Boolean),'Arcana domain-only Magic Missile grants wand crafting only when confirmed');}
+const staleWand=await wandRecipe([true,true]);const oldCraft=await p.evaluate(()=>{S.subConfirmed=false;return JSON.stringify(S.gear)});await staleWand.click();assert.equal(await p.evaluate(()=>JSON.stringify(S.gear)),oldCraft,'stale craft control rechecks known-spell entitlement without consuming materials or starting work');
+assert(await (await wandRecipe([true,false],true)).isEnabled(),'independently prepared cleric Detect Magic preserves another wand recipe during subclass preview');
+console.log('PASS non-scroll craft source eligibility and stale action recheck');
+
 assert.deepEqual(errors,[]);console.log('PASS',width,'Conjurer paid recharge, fixed cap, undo and persistence; Phantom save advantage, Archer initiative and Enchanter verified slot-trigger, Necromancer/Transmuter free cast links, persistence and rollback');await p.close();}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exit(1)});

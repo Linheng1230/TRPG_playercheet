@@ -2088,7 +2088,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/shared-spell-dice-5r.js?v=0ba09d2218ce177b"></script>
 <script src="assets/spell-expansion-dice-2024.js?v=20261223-expansion52"></script>
 <script src="assets/play-action-deck-5r.js?v=0a038d717c67df7b"></script>
-<script src="assets/play-action-deck-adapter-5r.js?v=5c20b6afd584e102"></script>
+<script src="assets/play-action-deck-adapter-5r.js?v=7506b5bda27e756b"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
 <script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
@@ -4266,7 +4266,7 @@ function enchanterRecordedState2024(maxHP,undo){
  const k=frKey("法師","惑控系","au-enchanter-reflect"),r=classResources().find(x=>x.k===k),used=S.play.res[k]??0;
  if(r?.max!==1||![0,1].includes(used))return null;
  const slot=playStatusSlots().find(x=>arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo));
- const names=new Set([...(S.prepared||[]),...alwaysPrepared().map(x=>x.n)].map(normalizeSpellName2024));
+ const names=new Set([...(S.prepared||[]),...alwaysPrepared({confirmedGameplay:true}).map(x=>x.n)].map(normalizeSpellName2024));
  const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="E"&&names.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {k,used,slot,spells};
 }
@@ -4439,7 +4439,7 @@ function focusedConjuration2024(play){
  if(play!==S.play||S.classConfirmed!==true||S.subConfirmed!==true||!frSubclass("法師","咒法系",10)||classLevel("法師")<10)return null;
  const known=spells2024ForMode().filter(sp=>sp.identifier&&sp.school==="C"&&sp.con===true);
  const active=known.some(sp=>sp.n===normalizeSpellName2024(play.concentration2024)||sp.identifier===play.concentration2024||sp.eng===play.concentration2024);
- const prepared=new Set([...S.prepared,...grantedSpells2024().filter(sp=>sp.mode==="prepared").map(sp=>sp.n)].map(normalizeSpellName2024));
+ const prepared=new Set([...S.prepared,...grantedSpells2024({confirmedGameplay:true}).filter(sp=>sp.mode==="prepared").map(sp=>sp.n)].map(normalizeSpellName2024));
  const canStart=play.hp>0&&Number(play.exhaustion2024||0)<6&&!["incapacitated","paralyzed","petrified","stunned","unconscious"].some(k=>play.conditions2024?.[k]);
  const ci=castInfo(),choices=canStart?known.filter(sp=>prepared.has(sp.n)&&sp.lv<=ci?.max).map(sp=>({id:sp.identifier,name:sp.n,label:spellNameText(sp)})):[];
  return {active,choices};
@@ -4637,7 +4637,7 @@ function transBoostState2024(maxHP,undo){
  const key=frKey("法師","變化系","au-trans-boost"),r=classResources().find(x=>x.k===key),used=S.play.res[key]??0,max=Math.max(1,frInt());
  if(r?.max!==max||!Number.isSafeInteger(used)||used<0||used>max)return null;
  const slot=playStatusSlots().find(x=>x.level<9&&arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo));
- const prepared=new Set([...(S.prepared||[]),...grantedSpells2024().filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
+ const prepared=new Set([...(S.prepared||[]),...grantedSpells2024({confirmedGameplay:true}).filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
  const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.school==="T"&&x.lv>=1&&x.lv<=slot.level&&prepared.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {key,used,max,slot,spells};
 }
@@ -5139,7 +5139,7 @@ function genieActive(at=3){return frSubclass("聖武士","巨靈之誓",at)}
 function genieNobleActive(){return frGameplayConfirmed()&&genieActive(20)&&Number(S.play?.genieNoble2024?.rounds)>0}
 const FR_EXTRA_SKILLS={banneretSkill:["洞悉","威嚇","說服","表演"],moonBardSkill:["馴獸","洞悉","醫藥","自然","察覺","求生"],genieSkill:["雜技","威嚇","表演","說服"]};
 function frNewSkill(key){const x=S.classChoices2024?.[S.cls?.n]?.[key];return FR_EXTRA_SKILLS[key]?.includes(x)&&!skillOwnedOutsideClassChoice2024(x)?x:null}
-function banneretRestChoice(){if(!banneretActive())return null;const st=languageRuleState(),slot=st.slots.find(x=>x.k==="banneret1"),current=slot&&languageSlotValue(slot);if(!current)return null;const known=new Set([...st.fixed,...st.slots.filter(x=>x.k!=="banneret1").map(languageSlotValue)]);return {label:"騎士使者：只選過去24小時已聽過、見過手語或讀過的語言",current,options:slot.pool.filter(x=>!known.has(x))}}
+function banneretRestChoice(){if(!frGameplayConfirmed()||!banneretActive())return null;const st=languageRuleState(),slot=st.slots.find(x=>x.k==="banneret1"),current=slot&&languageSlotValue(slot);if(!current)return null;const known=new Set([...st.fixed,...st.slots.filter(x=>x.k!=="banneret1").map(languageSlotValue)]);return {label:"騎士使者：只選過去24小時已聽過、見過手語或讀過的語言",current,options:slot.pool.filter(x=>!known.has(x))}}
 function moonBardCantrip(){if(!moonBardActive())return null;return spellsFor("D",0).find(x=>x.n===S.classChoices2024?.["吟遊詩人"]?.moonBardCantrip)||null}
 function bladeActive(at=3){return frSubclass("法師","劍詠者",at)}
 function scionActive(at=3){return frSubclass("遊蕩者","三神後裔",at)}
@@ -6611,8 +6611,10 @@ function wowEvokerCorePrepared5R(){
  const rows=b.core.map(x=>{const matches=SPELLS.filter(sp=>sp.identifier===x.identifier&&sp.fvttItemId===x.itemId&&sp.lv===x.level);if(matches.length!==1)return null;const sp=matches[0];return {n:sp.n,lv:sp.lv,d:sp.d,con:sp.con,rit:sp.rit,src:b.parent.name,at:3,mode:"prepared",countsAgainstPreparation:false}});
  return rows.every(Boolean)?rows:[];
 }
-function alwaysPrepared(){
+function expansionSpellPreviewOnly2024(){return S.ruleset==="2024"&&!houseP0DlcBlocked(S)&&!S.wowClassId&&activeCoreSubclass2024()?.expansion2024===true&&(S.classConfirmed!==true||S.subConfirmed!==true)}
+function alwaysPrepared({confirmedGameplay=false}={}){
  const out=[];const p=prog();
+ if(confirmedGameplay&&expansionSpellPreviewOnly2024())return out;
  if(S.ruleset==="2024"&&S.wowClassId==="evoker")return wowEvokerCorePrepared5R();
  if(!p||S.sub==null)return out;
  const subN=p.subs[S.sub]?.n;if(!subN)return out;
@@ -6648,8 +6650,9 @@ function activeClassFeatureRecords2024(){
  }
  return out;
 }
-function classFeatureGrantedSpells2024(){
+function classFeatureGrantedSpells2024({confirmedGameplay=false}={}){
  if(S.ruleset!=="2024")return [];
+ const previewOnly=confirmedGameplay&&expansionSpellPreviewOnly2024();
  const out=[],seen=new Map();
  const add=(sp,meta={})=>{
    if(!sp)return;const prev=seen.get(sp.n);
@@ -6663,6 +6666,7 @@ function classFeatureGrantedSpells2024(){
    seen.set(sp.n,item);out.push(item);
  };
  activeClassFeatureRecords2024().forEach(rec=>{
+   if(previewOnly&&rec.sub)return;
    if(PROG_2024[rec.cls]?.subs?.some(x=>x.n===rec.sub&&x.source==="au-2026"))return;
    if(rec.cls==="德魯伊"&&rec.key==="荒野夥伴")return; // special action only, not ordinary spell entitlement
    if(["施法","戰鬥風格","魔法奧秘","天眼","天眼通"].includes(rec.key)||["旗手","月亮學院","極境行者","巨靈之誓"].includes(rec.sub)||rec.sub==="知識領域"||rec.sub==="魔焰術法"||rec.sub==="三神後裔"&&rec.key==="恐怖信誓")return;
@@ -6680,10 +6684,10 @@ function classFeatureGrantedSpells2024(){
  if(styleSpec&&(S.styleCantrips2024||[]).length&&(styleSpec.code!=="K"||(S.styleCantrips2024.length===2&&new Set(S.styleCantrips2024).size===2&&S.styleCantrips2024.every(n=>spellsFor("K",0).some(sp=>sp.n===normalizeSpellName2024(n)))))){
    S.styleCantrips2024.forEach(n=>add(SPELLS.find(x=>x.n===normalizeSpellName2024(n)),{src:"戰鬥風格 · "+(styleSpec.label||styleSpec.n),at:STYLE_AT[S.cls?.n]||0,mode:"learned"}));
  }
- if(banneretActive())add(spells2024ForMode().find(x=>x.eng==="Comprehend Languages"),{src:"旗手 · 騎士使者",at:3,mode:"feature-cast",note:"僅儀式施放；魅力施法。"});
- if(moonBardActive())add(moonBardCantrip(),{src:"月亮學院 · 原始傳說",at:3,mode:"learned"});
+ if(!previewOnly&&banneretActive())add(spells2024ForMode().find(x=>x.eng==="Comprehend Languages"),{src:"旗手 · 騎士使者",at:3,mode:"feature-cast",note:"僅儀式施放；魅力施法。"});
+ if(!previewOnly&&moonBardActive())add(moonBardCantrip(),{src:"月亮學院 · 原始傳說",at:3,mode:"learned"});
  if(scionCombatDeity())add(scionSpell(),{src:"三神後裔 · 恐怖信誓",at:3,mode:"feature-cast"});
- const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=S.cls&&S.sub!=null?activeCoreSubclass2024()?.n:"";
+ const st=S.cls?classChoiceStore2024(S.cls.n):{},sub=!previewOnly&&S.cls&&S.sub!=null?activeCoreSubclass2024()?.n:"";
  if(sub==="奧秘領域"&&S.level>=3){
  const opts=classChoiceSpellOptions2024("W",0),sel=st.auArcanaCantrips;
  if(Array.isArray(sel)&&sel.length===2&&new Set(sel).size===2&&sel.every(n=>opts.includes(n)))sel.forEach(n=>add(spells2024ForMode().find(x=>x.n===n),{src:"奧秘領域 · 奧秘入門",at:3,mode:"learned"}));
@@ -6741,7 +6745,7 @@ function wowFixedSpellGrants5R(){
  const p=wowPrivateProvider5R();return p&&S.ruleset==="2024"?[...(window.WowPrivateCreatorProjection?.fixedGrants?.(p)||[]),...wowOriginPrivateSpellGrants5R()]:[];
 }
 function wowFixedSpell5R(n){return typeof n==="string"&&n.startsWith("wow:")?wowFixedSpellGrants5R().find(g=>g.n===n):null}
-function grantedSpells2024(){
+function grantedSpells2024({confirmedGameplay=false}={}){
  if(S.ruleset!=="2024")return [];
  const out=[],byName=new Map();
  const merge=(list,defaultMode)=>{
@@ -6761,8 +6765,8 @@ function grantedSpells2024(){
      byName.set(sp.n,item);out.push(item);
    });
  };
- merge(alwaysPrepared(),"prepared");
- merge(classFeatureGrantedSpells2024(),"feature");
+ merge(alwaysPrepared({confirmedGameplay}),"prepared");
+ merge(classFeatureGrantedSpells2024({confirmedGameplay}),"feature");
  merge(featGrantedSpells(),"feature");
  return out.concat(wowFixedSpellGrants5R());
 }
@@ -11964,7 +11968,7 @@ function expansionHdDamageState2024(kind){
 function expansionNecroHdState2024(maxHP,undo){
  if(!frhofNativeFeatChoice2024("au-2026/necromancy-adept"))return null;
  const pool=expansionHdPool2024(),slot=playStatusSlots().find(x=>arcanaRecoveryRecordedSlot2024(x.key,maxHP,undo,true));
- const names=new Set([...(S.prepared||[]),...grantedSpells2024().filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
+ const names=new Set([...(S.prepared||[]),...grantedSpells2024({confirmedGameplay:true}).filter(g=>g.mode==="prepared").map(g=>g.n)].map(normalizeSpellName2024));
  const spells=slot?spells2024ForMode().filter(x=>x.identifier&&x.lv>=1&&x.lv<=slot.level&&x.school==="N"&&names.has(x.n)&&arcanaRecoveryMatchesSpell2024(x.identifier,maxHP,undo)):[];
  return {...pool,slot,spells};
 }
@@ -14753,7 +14757,7 @@ function renderCraftCatalog5R(host){
    const selected=S.cantrips instanceof Set?[...S.cantrips].map(normalizeSpellName2024):[];
    const legal=ci&&ci.cant>0&&selected.length<=ci.cant&&new Set(selected).size===selected.length&&selected.every(n=>spells2024ForMode().some(x=>x.n===n&&x.lv===0&&x.cls.includes(ci.code)));
    if(legal&&selected.includes(sp.n))return true;
-   if(classFeatureGrantedSpells2024().some(g=>{
+   if(classFeatureGrantedSpells2024({confirmedGameplay:true}).some(g=>{
     if(g.n!==sp.n||g.lv!==0||!["learned","prepared"].includes(g.mode))return false;
     if(!String(g.src||"").includes("戰鬥風格"))return true;
     const spec=fightingStyleCantripSpec2024(),picks=(S.styleCantrips2024||[]).map(normalizeSpellName2024);
@@ -14774,7 +14778,7 @@ function renderCraftCatalog5R(host){
    });
   }
   const ordinary=ci&&sp.lv<=ci.max&&sp.lv>0&&(sp.cls.includes(ci.code)||ci.code==="B"&&S.level>=10&&/[CDW]/.test(sp.cls))&&[...S.prepared].some(n=>normalizeSpellName2024(n)===sp.n);
-  if(ordinary||grantedSpells2024().some(x=>x.n===sp.n&&x.mode==="prepared"))return true;
+  if(ordinary||grantedSpells2024({confirmedGameplay:true}).some(x=>x.n===sp.n&&x.mode==="prepared"))return true;
   return spellGrantFeats().some(g=>{
    if(!["magic-initiate","fey-touched"].includes(featId5R(g.def.base)))return false;
    if(g.houseCompensationKey&&!houseCompensationChoiceReady(S.houseP0?.compensation?.[g.houseCompensationKey],g.houseCompensationKey))return false;
