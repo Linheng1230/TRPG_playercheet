@@ -1,0 +1,36 @@
+/* Display-only official art from the 5Rtool asset host: class detail and
+   species detail panels. Pick cards keep the site's own watercolor art.
+   Images remove themselves on load error, so every surface falls back to
+   its original no-art layout. */
+#classDetail .class-detail-art{
+  display:block;
+  width:100%;
+  max-width:300px;
+  max-height:300px;
+  margin:0 auto 10px;
+  object-fit:contain;
+  object-position:center center;
+  border:0;
+  background:transparent;
+  pointer-events:none;
+}
+#spDetail .species-asset-art{
+  display:block;
+  width:100%;
+  max-width:520px;
+  max-height:340px;
+  margin:0 auto 10px;
+  object-fit:contain;
+  object-position:center center;
+  border:0;
+  background:transparent;
+  pointer-events:none;
+}
+@media(max-width:700px){
+  #classDetail .class-detail-art{max-height:240px}
+  #spDetail .species-asset-art{max-height:260px}
+}
+@media print{
+  #classDetail .class-detail-art,
+  #spDetail .species-asset-art{display:none}
+}
