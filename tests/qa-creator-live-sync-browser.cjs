@@ -41,7 +41,7 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
   res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port;
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM?{executablePath:process.env.QA_CHROMIUM,args:["--no-sandbox"]}:{})});
  try{
   const desktop=await browser.newContext({viewport:{width:1440,height:900}}),phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   for(const c of [desktop,phone])await c.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
@@ -59,6 +59,49 @@ const types={".html":"text/html; charset=utf-8",".js":"application/javascript; c
    S.step=7;renderFinal();
    if(!saveCurrent(true))throw Error("fixture save failed");return localStorage.getItem("dnd5r:char:"+S.id)
   },fixture);
+  // The real roster must distinguish a local-only blocked record from a guest
+  // candidate. The fixture transport has no real accounts or cloud rows here.
+  for(const width of [390,1440]){
+   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390});
+   await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
+   await p.goto(base+"/index.html?view=sheet");
+   await p.waitForFunction(()=>typeof openRoster==="function"&&!!window.__dnd5rCloudRosterBridge?.getSnapshot().authenticated);
+   const names=["Guest","Oversized","WrongVersion","IdMismatch","Foreign","BadBinding","Orphan","Draft"];
+   await p.evaluate(({canonical,names})=>{
+    const baseSave=JSON.parse(canonical),ids=names.map(x=>"cQADiag"+x);
+    localStorage.setItem("dnd5r:roster",JSON.stringify(ids.map((id,i)=>({id,name:"QA "+names[i],ruleset:"2024",cls:baseSave.cls,level:baseSave.level,ts:1,thumb:""}))));
+    for(let i=0;i<ids.length;i++){
+     const name=names[i],id=ids[i],save={...baseSave,id,meta:{...baseSave.meta,name:"QA "+name}};
+     if(name==="Oversized")save.meta.photo="A".repeat(530000);
+     if(name==="WrongVersion")save.v=999;
+     if(name==="IdMismatch")save.id="cQADiagDifferent";
+     if(["Draft","Guest","Orphan","Foreign"].includes(name))save.abilitiesConfirmed=false;
+     localStorage.setItem("dnd5r:char:"+id,JSON.stringify(save));
+    }
+    localStorage.setItem("dnd5r:convex-sync:cQADiagForeign",JSON.stringify({ownerId:"ownerB",pendingFirst:true}));
+    localStorage.setItem("dnd5r:convex-sync:cQADiagBadBinding","{broken");
+    localStorage.setItem("dnd5r:convex-sync:cQADiagOrphan",JSON.stringify({ownerId:"ownerA",baseline:{ownerId:"ownerA",revision:1,digest:"a".repeat(64),digestVersion:2}}));
+    localStorage.setItem("dnd5r:convex-sync:cQADiagDraft",JSON.stringify({ownerId:"ownerA",pendingFirst:true}));
+    for(const id of ["firstVisitModal","rulesetModal"])document.getElementById(id)?.classList.remove("open");
+    window.__dnd5rCloudRosterBridge.refresh();
+   },{canonical,names});
+   await p.waitForFunction(()=>window.__dnd5rCloudRosterBridge.getSnapshot().importBlockedReasons?.length===6);
+   await p.evaluate(()=>openRoster());
+   const rows=p.locator("#rosterList .roster-row");
+   for(const [name,hint] of [["Oversized","512 KB"],["WrongVersion","格式檢查"],["IdMismatch","角色識別"],["Foreign","其他帳號"],["BadBinding","綁定紀錄"],["Orphan","尚未讀到"]]){
+    const item=rows.filter({has:p.locator(".rname").getByText("QA "+name,{exact:false})});
+    assert.equal(await item.count(),1,name);assert((await item.innerText()).includes("匯入受阻"),name);assert((await item.innerText()).includes(hint),name);assert.equal(await item.locator("[data-import]").count(),0,name);
+    assert.equal(await item.locator("[data-exp]").count(),1,name+" backup remains");
+   }
+   assert.equal(await p.locator("#rosterList [data-import]").count(),1);
+   assert.equal(await p.locator('[data-import="cQADiagGuest"]').count(),1);
+   for(const name of ["Guest","Orphan","Draft"])assert((await rows.filter({has:p.locator(".rname").getByText("QA "+name,{exact:false})}).innerText()).includes("最終確認屬性值"),name);
+   assert(!(await rows.filter({has:p.locator(".rname").getByText("QA Foreign",{exact:false})}).innerText()).includes("最終確認屬性值"),"foreign binding is not offered recovery");
+   assert((await rows.filter({has:p.locator(".rname").getByText("QA Draft",{exact:false})}).innerText()).includes("草稿・待確認屬性"));
+   assert.equal(writes,0,"diagnostic must not upload any blocked or guest record");
+   assert.deepEqual(errors,[]);console.log("PASS blocked import reasons and safe guest/draft "+width);await ctx.close();
+  }
   row={_id:"cloudRow",ownerId:"ownerA",characterId:"qa-sync-wizard",revision:1,originalJson:canonical};
   await seed.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await seed.close();
   const a=await desktop.newPage(),b=await phone.newPage(),errors=[];

@@ -463,3 +463,43 @@ export function clearVerifiedLocalCopies(storage:RosterStorage,ids:string[]):voi
     throw e;
   }
 }
+
+export type CloudImportBlockReason="size"|"save_invalid"|"id_mismatch"|"binding_invalid"|"other_account"|"cloud_record_missing"|"binding_incomplete";
+export function localCloudImportBlockReason(storage:RosterStorage,id:string,ownerId:string,cloudIds:ReadonlySet<string>):CloudImportBlockReason|null{
+  if(!ownerId||cloudIds.has(id))return null;
+  try{
+    const raw=storage.getItem(characterStorageKey(id));
+    if(raw===null)return "save_invalid";
+    let canonical;
+    try{canonical=validateCharacterJson(raw);}catch(e){
+      return e instanceof Error&&e.message==="CHARACTER_TOO_LARGE"?"size":"save_invalid";
+    }
+    if(canonical.characterId!==id)return "id_mismatch";
+    if(!firstCloudSaveEligible(raw))return null; // only native 2024 in this repair
+    let binding;
+    try{binding=getBinding(storage,id);}catch{return "binding_invalid";}
+    if(!binding)return null;
+    if(binding.ownerId!==ownerId)return "other_account";
+    if(binding.baseline)return "cloud_record_missing";
+    if(firstCloudSaveStatus(storage,id,ownerId))return null; // pending/draft status already projected
+    return "binding_incomplete";
+  }catch{return "save_invalid";}
+}
+export function listLocalCloudImportBlockReasons(storage:RosterStorage,ownerId:string,cloudIds:ReadonlySet<string>):{characterId:string;reason:CloudImportBlockReason}[]{
+  return rosterIds(storage).flatMap(characterId=>{
+    const reason=localCloudImportBlockReason(storage,characterId,ownerId,cloudIds);
+    return reason?[{characterId,reason}]:[];
+  });
+}
+
+/** Expose the existing upload guard without relaxing it or mutating a Save. */
+export function listLocalCloudAbilityConfirmationIds(storage:RosterStorage,ownerId:string,cloudIds:ReadonlySet<string>):string[]{
+  if(!ownerId)return [];
+  return rosterIds(storage).filter(id=>{
+    if(cloudIds.has(id))return false;
+    try{
+      const raw=readLocalRaw(storage,id);
+      return firstCloudSaveEligible(raw)&&canUseLocalCharacter(storage,id,ownerId)&&!saveAbilitiesReadyForUpload(raw);
+    }catch{return false;}
+  });
+}

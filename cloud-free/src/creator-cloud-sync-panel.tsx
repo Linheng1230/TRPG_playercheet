@@ -1,7 +1,7 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {useConvex,useConvexAuth,useQuery} from "convex/react";
 import {anyApi} from "convex/server";
-import {boundOwner,firstCloudSaveStatus,reserveFirstCloudSave,createAutosaveDebounceGate,deleteCloudCharacter,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,saveDigest,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
+import {boundOwner,listLocalCloudImportBlockReasons,listLocalCloudAbilityConfirmationIds,type CloudImportBlockReason,firstCloudSaveStatus,reserveFirstCloudSave,createAutosaveDebounceGate,deleteCloudCharacter,drainPendingSyncQueue,forceOverwriteCloudFromLocal,forceReplaceLocalWithCloud,importLocalCharactersToCloud,isNativeCloudSyncEligible,readNativeCloudSave,resumeNativeCloudSave,saveDigest,syncNativeSave,type CloudApi,type CloudRecord} from "./creator-cloud-sync";
 import {characterStorageKey,readLocalCharacters,type LocalCharacter} from "./local-roster";
 import {LEGACY_CURRENT_CHARACTER_KEY,newCharacterCopyId,stageCloudCharacterForOpen} from "./vault-actions";
 import {readWowCharacterScope} from "../convex/lib/wowCharacterScope";
@@ -22,7 +22,7 @@ type NativeSnapshot={id:string|null;content:string};
 /* state and reuses activate/import/delete paths.                      */
 /* ------------------------------------------------------------------ */
 export type CloudRosterRow={recordId:string;characterId:string;revision:number;displayName:string;updatedAt:number;cls:string;level:number|null;ruleset:string};
-export type CloudRosterSnapshot={authenticated:boolean;busy:boolean;rows:CloudRosterRow[];importCandidateIds:string[];pendingFirstIds?:string[];pendingDraftIds?:string[]};
+export type CloudRosterSnapshot={authenticated:boolean;busy:boolean;rows:CloudRosterRow[];importCandidateIds:string[];pendingFirstIds?:string[];pendingDraftIds?:string[];importBlockedReasons?:{characterId:string;reason:CloudImportBlockReason}[];abilityConfirmationIds?:string[]};
 export type CloudRosterActionResult={ok:boolean;message?:string};
 export type CloudRosterBridge={
   version:1;
@@ -336,10 +336,12 @@ export function CreatorCloudSyncPanel({owner,rows,isOwner,openNative,prepareNati
     }
     finally{run.current=false;if(current()){setBusy(false);refresh();}}
   };
+  const importBlockedReasons=useMemo(()=>listLocalCloudImportBlockReasons(localStorage,owner,new Set(rows.map(r=>r.characterId))),[local,rows,owner]);
+  const abilityConfirmationIds=useMemo(()=>listLocalCloudAbilityConfirmationIds(localStorage,owner,new Set(rows.map(r=>r.characterId))),[local,rows,owner]);
   const rosterSnapshotRef=useRef<CloudRosterSnapshot>({authenticated:true,busy:false,rows:[],importCandidateIds:[]});
   rosterSnapshotRef.current={authenticated:true,busy,
     rows:rows.map(r=>({recordId:r._id,characterId:r.characterId,revision:r.revision,displayName:r.displayName??"",updatedAt:r.updatedAt??0,cls:r.summary?.className??"",level:r.summary?.level??null,ruleset:r.ruleset??""})),
-    importCandidateIds:importCandidates.map(c=>c.id),pendingFirstIds,pendingDraftIds};
+    importCandidateIds:importCandidates.map(c=>c.id),pendingFirstIds,pendingDraftIds,importBlockedReasons,abilityConfirmationIds};
   const rosterActionsRef=useRef({refresh,noteNativeSaved,canDeleteLocal,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud});
   rosterActionsRef.current={refresh,noteNativeSaved,canDeleteLocal,bridgeImportOne,bridgeOpenCloud,bridgeDownloadCloud,bridgeDeleteCloud};
   const rosterBridgeRef=useRef<CloudRosterBridge|null>(null);
