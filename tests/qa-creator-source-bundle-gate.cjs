@@ -26,4 +26,3 @@ const extra="cloud-free/src/extra.ts";write(extra,"extra");sourceInputs[extra]=s
 sourceInputs["cloud-free/src/../../outside"]=sha("x");r=run();must("traversal rejected before read",r.status!==0&&r.err.includes("INVALID_CREATOR_SOURCE_INPUT"),r.err);delete sourceInputs["cloud-free/src/../../outside"];
 r=run();must("clean manifest still packs",r.status===0,r.err);
 }finally{const resolved=fs.realpathSync(tmp),base=fs.realpathSync(os.tmpdir());assert.equal(path.dirname(resolved),base);assert(path.basename(resolved).startsWith("creator-pack-qa-"));fs.rmSync(resolved,{recursive:true,force:true});}
-
