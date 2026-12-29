@@ -5173,7 +5173,7 @@ const AU_STONE_BOOSTS=["黑暗視覺","酸蝕抗性","寒冷抗性","火焰抗�
 function auStoneOptions(){return S.level>=10?[...AU_STONE_BOOSTS,"力量豁免優勢／負重","震顫感知30呎"]:AU_STONE_BOOSTS}
 function auStoneOwn(){return S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&S.level>=3&&activeCoreSubclass2024()?.n==="變化系"&&S.classChoices2024?.["法師"]?.auStoneHolder==="自身"}
 function auStoneBonuses(){const arr=S.classChoices2024?.["法師"]?.auStoneBoosts;return auStoneOwn()&&Array.isArray(arr)&&arr.length>=1&&arr.length<=(S.level>=10?2:1)&&new Set(arr).size===arr.length&&arr.every(n=>auStoneOptions().includes(n))?arr:[]}
-function auNecroResistance2024(){return S.subConfirmed===true&&frSubclass("法師","死靈系",3)}
+function auNecroResistance2024(){return S.classConfirmed===true&&S.subConfirmed===true&&frSubclass("法師","死靈系",3)}
 function auStoneResistanceTypes2024(){return S.subConfirmed===true&&frSubclass("法師","變化系",3)?auStoneBonuses().filter(x=>["酸蝕抗性","寒冷抗性","火焰抗性","閃電抗性","毒素抗性","雷鳴抗性"].includes(x)).map(x=>x.slice(0,-2)):[]}
 const AU_SHOTS=Object.freeze(["放逐箭","迷惑箭","爆裂箭","衰弱箭","束縛箭","穿透箭","追尋箭","暗影箭"]);
 function auShotCount(lv){return 2+[7,10,15,18].filter(n=>lv>=n).length}
