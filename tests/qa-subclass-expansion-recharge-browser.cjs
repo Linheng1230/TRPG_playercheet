@@ -303,6 +303,22 @@ await p.locator('[data-ps-action="undo"]').click();assert.deepEqual(await nHP(),
 await p.locator('#psHPAmount').fill('1');await necroButton.click();assert.deepEqual(await nHP(),necroHP);
 await necroButton.evaluate(el=>el.dataset.psDamageType='火焰');await p.locator('[data-ps-action="au-necro-resist-damage"][data-ps-damage-type="火焰"]').click();assert.deepEqual(await nHP(),necroHP);
 
+// Unconfirmed wizard preview must never enable or apply the native subclass resistance.
+const necroChoice=await p.evaluate(()=>S.sub);
+for(const flags of [[true,true],[true,false],[false,true],[false,false],[true,true]]){
+  await p.evaluate(([cc,sc])=>{[S.classConfirmed,S.subConfirmed]=[cc,sc];renderPlayStatusTab()},flags);
+  assert.equal(await necroButton.count(),Number(flags.every(Boolean)));
+  assert.equal(await p.evaluate(()=>auNecroResistance2024()),flags.every(Boolean));
+  assert.equal(await p.evaluate(()=>S.sub),necroChoice,'preserve selected subclass');
+  assert.equal(await p.locator('[data-ps-action="damage"]').count(),1,'ordinary damage remains available');
+}
+await p.locator('#psHPAmount').fill('9');await p.evaluate(()=>S.classConfirmed=false);
+const staleNecroHP=await nHP();await necroButton.evaluate(e=>e.scrollIntoView({block:'center'}));await necroButton.click();
+assert.deepEqual(await nHP(),staleNecroHP,'old resistance button cannot apply HP reduction');
+await p.evaluate(()=>{S.classConfirmed=true;S.subConfirmed=true;renderPlayStatusTab()});
+assert.equal(await necroButton.count(),1);
+console.log('PASS Necromancer confirmed-class resistance guard, stale action and retained choice');
+
 // Grave Power: source-backed held-spellbook restriction, atomic native Arcane Recovery.
 await p.locator('[data-ps-action="rest-short"]').click();
 assert.equal(await p.locator('#psRestDialog [data-rest-confirm-condition]').count(),0);
