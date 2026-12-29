@@ -1564,7 +1564,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/illustrated-watercolor-ui.css?v=20261117-pr50-tag13">
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261221-bookmark2">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
-<link rel="stylesheet" href="assets/creator-asset-art-5r.css?v=20261229-1">
+<link rel="stylesheet" href="assets/creator-asset-art-5r.css?v=20261229-2">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=c93f684e7183a3ac">
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=591e2faf7105ee1e">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
@@ -8797,7 +8797,7 @@ function renderClasses(){
    d.innerHTML=(reading?`<p class="class-play-preview"><b>${title}｜還沒選定</b><small data-class-trait-help="preview">${CLASS_PLAY_STYLE_2024[previewClass.n]}</small></p>
    <details id="academyMobileClassRules" data-native-class-rules ${matchMedia("(min-width:701px)").matches?"open":""}><summary>職業數值與規則</summary>${rows}</details>`:header+rows)+(S.cls===previewClass?renderStartingGear2014():"");
    const classDetailArt=classAssetArtImg5R(previewClass.n,"class-detail-art");
-   if(classDetailArt)d.prepend(classDetailArt);
+   if(classDetailArt){if(coreExplain&&!wowReady)classDetailArt.dataset.reserveGuideArtHeight="2024";d.prepend(classDetailArt);}
  }else d.hidden=true;
  d.querySelectorAll("[data-start-mode]").forEach(btn=>btn.onclick=()=>setStartGearMode2014(btn.dataset.startMode));
  d.querySelectorAll("[data-sg14-choice]").forEach(btn=>btn.onclick=()=>{const i=btn.dataset.sg14Choice;S.startGear14[i]=+btn.dataset.choice;Object.keys(S.startGear14).filter(k=>k.startsWith(`wp_${i}_`)).forEach(k=>delete S.startGear14[k]);renderClasses();update();autoSave()});

@@ -146,6 +146,7 @@ const GROUPS = {
   // 清單解鎖部署；被移除的 155 支逐支在 CI 環境查明紅燈後再分批納入，
   // 不得整批一次加回。node 組 57 支已通過 #527 早期步驟，維持不變。
   browser: [
+    "qa-journey-class-art-layout.cjs", // native 2024 desktop late artwork / error regression
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
     "qa-vault-table-layout-browser.cjs", // DND-TABLE：跑團桌寬螢幕版面＋戰役入口（2026-12-26）
     "qa-search-upgrade-5r.cjs", // 搜尋精進批：共用分詞比對／別名表／各面 0 結果建議／挑法術搜尋／首頁入口（2026-12-27）

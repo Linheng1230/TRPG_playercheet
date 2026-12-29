@@ -31,6 +31,8 @@ on:
       - assets/first-session-tutorial-5r.js
       - tests/qa-academy-guided-creator-browser.js
       - tests/qa-journey-legacy-guide.cjs
+      - assets/creator-asset-art-5r.css
+      - tests/qa-journey-class-art-layout.cjs
       - tests/qa-journey-choices.cjs
       - tests/qa-journey-spotlight.cjs
       - tests/qa-journey-novice-ui.cjs
@@ -105,8 +107,9 @@ jobs:
           node tests/qa-first-visit-onboarding-browser.js
           node tests/qa-journey-legacy-guide.cjs
           node tests/qa-legacy-2014-archive-entry.cjs
-          DEBUG=pw:api node tests/qa-journey-choices.cjs
-          DEBUG=pw:api node tests/qa-journey-spotlight.cjs
+          node tests/qa-journey-class-art-layout.cjs
+          node tests/qa-journey-choices.cjs
+          node tests/qa-journey-spotlight.cjs
           QA_OUT_DIR="$RUNNER_TEMP/academy/novice-ui" node tests/qa-journey-novice-ui.cjs
           node tests/qa-roster-bootstrap-ready.cjs
           node tests/qa-new-player-academy-browser.js

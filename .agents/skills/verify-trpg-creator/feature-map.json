@@ -32,7 +32,8 @@
         "tests/qa-bg-species-expansion-2024.cjs",
         "tests/qa-subclass-expansion-2024.js",
         "tests/qa-feat-expansion-integration.cjs",
-        "tests/qa-journey-choices.cjs"
+        "tests/qa-journey-choices.cjs",
+        "tests/qa-journey-class-art-layout.cjs"
       ],
       "human_or_external": "完整職業與升級選項逐項核合法來源，沒有來源不能算通過"
     },

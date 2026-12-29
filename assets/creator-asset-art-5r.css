@@ -26,6 +26,12 @@
   background:transparent;
   pointer-events:none;
 }
+/* Native 2024 desktop guide positions the next control before lazy external art
+   finishes. Reserve the exact 300px capped image box; the existing error removal
+   still restores the no-art fallback. Never change archived or DLC image layout. */
+@media screen and (min-width:701px){
+  #classDetail .class-detail-art[data-reserve-guide-art-height="2024"]{height:300px}
+}
 @media(max-width:700px){
   #classDetail .class-detail-art{max-height:240px}
   #spDetail .species-asset-art{max-height:260px}
