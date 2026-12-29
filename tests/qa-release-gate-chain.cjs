@@ -318,6 +318,7 @@ const GROUPS = {
     "qa-load-base-heal.cjs", // DND-CREATOR：舊紀錄 base 缺失載入偵測/正規化/治癒（2026-12-26）
     "qa-sync-attr-integrity-browser.cjs", // DND-SYNC：屬性確認鎖定（確認後全面鎖定/取消鎖定需確認/重載還原）＋角色庫同名雙份提示導向雲端份（2026-12-27）
     "qa-ability-confirm-first-click-browser.cjs", // DND-CREATOR：數字欄 blur 重繪不得吃掉「最終確認屬性值」第一次點擊（簽章守衛、一次點按即確認＋鎖定，2026-12-28）
+    "qa-creator-asset-art-browser.cjs", // DND-CREATOR：種族／職業詳情面板素材站官方圖（32 條對應逐項驗 URL＋素材站不可達時圖片自移除降級，2026-12-29）
     "qa-loot-inbox.cjs", // DND-CREATOR：戰利品快速記錄＋事後整理三路分流/變賣/同調上限/舊存檔相容（2026-12-27）
     "qa-legacy-name-alias.cjs", // DND-CREATOR：背景／專長改名舊存檔別名相容（2026-12-26）
     "qa-export-ui-roundtrip.cjs", // DND-CREATOR：真 UI 實建角色備份／分享版 round-trip＋舊可讀層警告逐項點名（2026-12-27）

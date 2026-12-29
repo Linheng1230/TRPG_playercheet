@@ -1564,6 +1564,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/illustrated-watercolor-ui.css?v=20261117-pr50-tag13">
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261221-bookmark2">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
+<link rel="stylesheet" href="assets/creator-asset-art-5r.css?v=20261229-1">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=c93f684e7183a3ac">
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=591e2faf7105ee1e">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
@@ -2451,6 +2452,30 @@ const SPECIES_WATERCOLOR_5R=Object.freeze({
  "侏儒":"gnome","歌利亞":"goliath","獸人":"orc","提夫林":"tiefling",
  "半精靈":"elf","半獸人":"orc"
 });
+/* 5Rtool 素材站官方美術（顯示專用，不寫入角色狀態）：種族詳情與職業詳情面板
+   引用素材站網址（選擇卡維持站內既有水彩圖）；載入失敗時自動移除圖片節點，
+   畫面回到無圖原樣。 */
+const ASSET_ART_BASE_5R="https://5rtool-tw-assets.pages.dev/img/";
+const SPECIES_ASSET_ART_5R=Object.freeze({
+ "2024":Object.freeze({"人類":"races/XPHB/Human.webp","精靈":"races/XPHB/Elf.webp","矮人":"races/XPHB/Dwarf.webp","半身人":"races/XPHB/Halfling.webp","阿斯莫":"races/XPHB/Aasimar.webp","龍裔":"races/XPHB/Dragonborn.webp","侏儒":"races/XPHB/Gnome.webp","歌利亞":"races/XPHB/Goliath.webp","獸人":"races/XPHB/Orc.webp","提夫林":"races/XPHB/Tiefling.webp"}),
+ "2014":Object.freeze({"人類":"races/PHB/Human.webp","人類（變體）":"races/PHB/Human.webp","精靈":"races/PHB/Elf.webp","矮人":"races/PHB/Dwarf.webp","半身人":"races/PHB/Halfling.webp","龍裔":"races/PHB/Dragonborn.webp","侏儒":"races/PHB/Gnome.webp","半精靈":"races/PHB/Half-Elf.webp","半獸人":"races/PHB/Half-Orc.webp","提夫林":"races/PHB/Tiefling.webp"})
+});
+const CLASS_ASSET_ART_5R=Object.freeze({"野蠻人":"classes/XPHB/Barbarian.webp","吟遊詩人":"classes/XPHB/Bard.webp","牧師":"classes/XPHB/Cleric.webp","德魯伊":"classes/XPHB/Druid.webp","戰士":"classes/XPHB/Fighter.webp","武僧":"classes/XPHB/Monk.webp","聖武士":"classes/XPHB/Paladin.webp","遊俠":"classes/XPHB/Ranger.webp","遊蕩者":"classes/XPHB/Rogue.webp","術士":"classes/XPHB/Sorcerer.webp","邪術師":"classes/XPHB/Warlock.webp","法師":"classes/XPHB/Wizard.webp"});
+function assetArtImg5R(path,className){
+ if(!path)return null;
+ const img=document.createElement("img");
+ img.className=className;
+ img.src=ASSET_ART_BASE_5R+path.split("/").map(encodeURIComponent).join("/");
+ img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";img.draggable=false;img.loading="lazy";
+ img.addEventListener("error",()=>img.remove(),{once:true});
+ return img;
+}
+function speciesAssetArtImg5R(name){
+ return assetArtImg5R((S.ruleset==="2014"?SPECIES_ASSET_ART_5R["2014"]:SPECIES_ASSET_ART_5R["2024"])[name],"species-asset-art");
+}
+function classAssetArtImg5R(name,className){
+ return assetArtImg5R(CLASS_ASSET_ART_5R[name],className);
+}
 let SPECIES=SPECIES_2024;
 
 /* ============ 2024 職業升級資料 ============ */
@@ -8771,6 +8796,8 @@ function renderClasses(){
    const header=`<div class="row"><span class="label">${S.classConfirmed?"已確認職業":"職業資訊預覽（尚未確認）"}</span><b>${title}</b></div>`;
    d.innerHTML=(reading?`<p class="class-play-preview"><b>${title}｜還沒選定</b><small data-class-trait-help="preview">${CLASS_PLAY_STYLE_2024[previewClass.n]}</small></p>
    <details id="academyMobileClassRules" data-native-class-rules ${matchMedia("(min-width:701px)").matches?"open":""}><summary>職業數值與規則</summary>${rows}</details>`:header+rows)+(S.cls===previewClass?renderStartingGear2014():"");
+   const classDetailArt=classAssetArtImg5R(previewClass.n,"class-detail-art");
+   if(classDetailArt)d.prepend(classDetailArt);
  }else d.hidden=true;
  d.querySelectorAll("[data-start-mode]").forEach(btn=>btn.onclick=()=>setStartGearMode2014(btn.dataset.startMode));
  d.querySelectorAll("[data-sg14-choice]").forEach(btn=>btn.onclick=()=>{const i=btn.dataset.sg14Choice;S.startGear14[i]=+btn.dataset.choice;Object.keys(S.startGear14).filter(k=>k.startsWith(`wp_${i}_`)).forEach(k=>delete S.startGear14[k]);renderClasses();update();autoSave()});
@@ -9029,6 +9056,8 @@ function renderOrigin(){
      if(formItems)sh+=`<section class="species-lore species-lore-forms"><div class="species-lore-title">天界啟示（啟動時選擇，非固定亞種）</div><ul>${formItems}</ul></section>`;
    }
    sd.innerHTML=sh;
+   const speciesDetailArt=speciesAssetArtImg5R(S.sp.n);
+   if(speciesDetailArt)sd.prepend(speciesDetailArt);
    const wowOrigin=wowOriginInfo5R();if(wowOrigin){
      const row=document.createElement("div");row.className="pb-info";row.dataset.wowOriginSummary=wowOrigin.id;
      const faction=wowOrigin.faction==="alliance"?"聯盟":wowOrigin.faction==="horde"?"部落":"未歸屬";
