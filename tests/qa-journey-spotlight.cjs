@@ -31,7 +31,14 @@ const assert=require("node:assert/strict");
   await marked(".class-confirm-controls button.btn-next");
   assert.equal(await page.evaluate(()=>!!S.classConfirmed),false,"guide must not confirm the class on behalf of the player");
   assert.equal(await page.locator("#journeySkip").count(),0);
-  await click("#journeyBack");await marked("#classGrid");
+  try{await click("#journeyBack");}catch(error){
+   const layout=await page.evaluate(()=>{
+    const rect=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect(),css=getComputedStyle(el);return {hidden:el.hidden,visible:css.visibility,display:css.display,disabled:!!el.disabled,top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};
+    return {scrollY,innerHeight,innerWidth,step:S.step,ruleset:S.ruleset,active:document.activeElement?.id,fontStatus:document.fonts.status,highlight:rect(".dnd5r-guide-focus"),pointer:rect("#dnd5rGuidePointer"),back:rect("#journeyBack"),fallback:rect("#academyCoachPrev"),nav:rect("#stepNav"),dialog:!!document.querySelector(".modal-bg.open,dialog[open],#sharedDicePanel:not([hidden])")};
+   });
+   console.error("JOURNEY_BACK_LAYOUT",JSON.stringify(layout));throw error;
+  }
+  await marked("#classGrid");
   await click("#journeyNext");await marked(".class-confirm-controls button.btn-next");
   if(edition==="2024"){
    await click('[data-step="0"] .class-confirm-controls button');
