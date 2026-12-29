@@ -14746,6 +14746,15 @@ function renderCraftCatalog5R(host){
  const gmOriginCreatureId=house&&craftCatalogPending5R?.view==="gm"?craftCatalogPending5R.originCreatureId||"":"";
  if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
+ const processMaterials=house?data.materials.filter(m=>m.mode==="trial"&&api.professionHouseMaterials.some(x=>x.id===m.id)):[];
+ const processingProposal=()=>{
+  const options=ms=>'<option value="">請選擇</option>'+ms.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'（持有 '+stock(m.id)+'）</option>').join("");
+  return '<section class="hp-card5r" data-hpc-process-proposal><h4>素材加工提案（待 GM 裁定）</h4><p>目前沒有固定加工配方與換算比例，也未提供線上 GM 核准。請輸入希望消耗的素材及預期成品，整理成提案交給 GM；不會扣料、發放素材、計入製作工時或自動送出。</p>'+
+   '<div class="hpc-record5r"><label>打算消耗的素材<select data-hpc-process-input>'+options(processMaterials.filter(m=>stock(m.id)>0))+'</select></label><label>消耗數量<input type="number" min="1" max="9999" step="1" data-hpc-process-input-qty></label></div>'+
+   '<div class="hpc-record5r"><label>預期製成的素材<select data-hpc-process-output>'+options(processMaterials)+'</select></label><label>預期成品數量<input type="number" min="1" max="9999" step="1" data-hpc-process-output-qty></label></div>'+
+   '<p>沒有對應的成品素材時，請直接向 GM 詢問，勿用不同名稱替代。只有 GM 實際裁定完成後，才按裁定使用原有素材登記方式調整背包。</p>'+
+   '<button type="button" data-hpc-process-preview>整理提案</button><p role="status" data-hpc-process-status></p><label>給 GM 的提案（可複製）<textarea rows="4" readonly data-hpc-process-text></textarea></label></section>';
+ };
  const canRecord=!!S.cls;
  const staleGuard=()=>house?houseP0CanRoll():!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))||(warnPlaySaveConflict5R(),false);
  const recordGear=next=>{if(!canRecord||!craftCatalogEnabled5R()||!next)return false;const prior=S.gear;S.gear=next;let saved=false;try{saved=saveCurrent(true)}catch(e){saved=false}if(!saved){S.gear=prior;toast("未能儲存，原紀錄已保留");return false}return true};
@@ -14985,11 +14994,20 @@ function renderCraftCatalog5R(host){
    const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];
    return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourceNames].filter(Boolean).join(" "));
   });
-   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>';
+   results.innerHTML=(house&&view==="bag"?processingProposal():"")+(rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>');
   }
  }
  root.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
+  if(b.hasAttribute("data-hpc-process-preview")){
+   if(!houseP0Enabled()||view!=="bag")return;
+   const panel=b.closest("[data-hpc-process-proposal]"),get=k=>panel.querySelector("[data-hpc-process-"+k+"]"),input=processMaterials.find(m=>m.id===get("input").value),output=processMaterials.find(m=>m.id===get("output").value),n=Number(get("input-qty").value),q=Number(get("output-qty").value);
+   get("text").value="";get("status").textContent="";
+   if(!input||!output||input.id===output.id||![n,q].every(x=>Number.isSafeInteger(x)&&x>=1&&x<=9999)){get("status").textContent="請選擇不同的兩種素材，並各自輸入有效整數數量。";return}
+   if(stock(input.id)<n){get("status").textContent="目前素材不足，尚不能提出這筆加工提案。";return}
+   get("text").value="【素材加工提案｜待 GM 裁定】\n希望消耗："+input.name+" ×"+n+"\n預期取得："+output.name+" ×"+q+"\n請 GM 確認是否可加工、實際消耗與產量、所需條件與工時。尚未核准，背包未變動。";
+   get("status").textContent="提案已整理，請複製交給 GM；未送出或核准。";get("text").focus();get("text").select();return;
+  }
   if(b.hasAttribute("data-hpc-return")){if(returnRecipe){
    const saved=returnRecipe;returnRecipe=null;view=saved.view;prof.value=saved.prof;source.value=saved.source;tier=saved.tier;search.value=saved.search;render();
    const card=[...results.querySelectorAll("[data-hpc-recipe], [data-hpc-need]")].find(el=>saved.recipe?el.dataset.hpcRecipe===saved.recipe:saved.need&&el.dataset.hpcNeed===saved.need);
@@ -15040,6 +15058,7 @@ function renderCraftCatalog5R(host){
   else if(b.dataset.hpcMaterialLink){const m=mmap.get(b.dataset.hpcMaterialLink);if(m){returnRecipe={view,prof:prof.value,source:source.value,tier,search:search.value,recipe:b.closest("[data-hpc-recipe]")?.dataset.hpcRecipe,need:b.closest("[data-hpc-need]")?.dataset.hpcNeed,material:m.id};view="materials";materialTier.value="all";source.value="all";search.value=m.name;render();search.focus()}}
   else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
  });
+ root.addEventListener("input",e=>{const panel=e.target.closest?.("[data-hpc-process-proposal]");if(!panel||e.target.matches("[data-hpc-process-text]"))return;panel.querySelector("[data-hpc-process-text]").value="";panel.querySelector("[data-hpc-process-status]").textContent=""});
  root.addEventListener("change",e=>{if(view==="gm"){if(e.target.matches("[data-hpc-gm-region]"))gmRegion=e.target.value;else if(e.target.matches("[data-hpc-gm-profession]"))gmProfession=e.target.value;else if(e.target.matches("[data-hpc-gm-source]"))gmSource=e.target.value;else if(e.target.matches("[data-hpc-gm-monster-status]"))gmMonsterStatus=e.target.value;else return;gmMaterialId="";gmReturn=null;gmPage=0;render();return}const variant=e.target.closest?.("[data-hpc-gm-variant]");if(variant){const r=rmap.get(variant.dataset.hpcGmVariant);if(!r?.requiresGMVariant||!canRecord||!staleGuard())return;if(!variant.checked){gmVariants.delete(r.id);render();return}if(confirm("確認 DM 已選定或擲出本次成品材質為「"+r.name+"」？此為本機規則確認，不是線上 GM 身分驗證。"))gmVariants.set(r.id,r.output.id);render();return}const pick=e.target.closest?.("[data-hpc-gm-tool]");if(!pick)return;const r=rmap.get(pick.dataset.hpcGmTool),t=pick.value;if(!r?.requiresGMTool)return;if(!t){gmTools.delete(r.id);render();return}if(!r.tools.includes(t)||!confirm("確認 DM 已依盾牌基底裁定使用「"+t+"」？這是本機規則確認，不是 GM 身分驗證。")){render();return}gmTools.set(r.id,t);render()});search.addEventListener("input",()=>{if(view==="gm"){gmPage=0;gmCreatureId="";gmMaterialId="";gmReturn=null}render()});readyOnly.addEventListener("change",render);materialTier.addEventListener("change",render);source.addEventListener("change",render);prof.addEventListener("change",()=>{tier="initial";render()});render();
 }
 function officialCraftCatalogEnabled5R(){
