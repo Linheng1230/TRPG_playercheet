@@ -33,4 +33,16 @@ assert(tested>=20&&checked.size>=10,"expansion resource coverage regressed");
 // Class-only grants keep the existing path while the subclass is previewed.
 const core="class-use:2024:"+["法師","",""].map(encodeURIComponent).slice(0,2).join("|")+"|";
 assert.deepEqual(run("法師","咒法系",20,{subConfirmed:false}).keys.filter(k=>k.startsWith(core)),run("法師","咒法系",20).keys.filter(k=>k.startsWith(core)));
+// The Arcane Archer's displayed DC profile is also a gameplay projection, not a preview grant.
+const profileSource=cut("function playStatusSpellcasting()","function playStatusResourceCanonicalRule");
+const profileFactory=new Function("S","castInfo","castingProfiles2014","finalScore","pb","frInt","spellAttackBonus","spellfireCrown","mod","wowOriginCastProfile5R","activeCoreSubclass2024","scionDeity",profileSource+";return playStatusSpellcasting()");
+function profile(flags={},level=3,sub="奧術射手",ci=null){
+ const S={ruleset:"2024",level,cls:{n:ci?.name||"戰士"},classConfirmed:true,subConfirmed:true,...flags};
+ return profileFactory(S,()=>ci,()=>[],()=>16,()=>2,()=>3,()=>5,()=>false,x=>Math.floor((x-10)/2),()=>null,()=>({n:sub,expansion2024:true}),()=>null);
+}
+assert.deepEqual(profile(),[{name:"奧術射手",dc:13,abilityLabel:"智力",abilityMod:3,attack:5}]);
+for(const flags of [{subConfirmed:false},{classConfirmed:false},{subConfirmed:false,classConfirmed:false},{subConfirmed:undefined}])assert.deepEqual(profile(flags),[],"unconfirmed Arcane Archer profile");
+assert.deepEqual(profile({},2),[]);
+assert.deepEqual(profile({},3,"其他子職業"),[]);
+assert.equal(profile({subConfirmed:false},3,"其他子職業",{name:"術士",ability:"魅力"})[0].name,"術士");
 console.log(JSON.stringify({pass:true,expansionResourceRows:tested,subclassesWithIndependentResources:checked.size}));

@@ -11536,7 +11536,7 @@ function playStatusSpellcasting(){
   const score=ability?finalScore(ability):null;
   if(score==null)return null;
   return {name:ci.name||S.cls?.n||"施法",dc:8+pb()+mod(score)+(spellfireCrown()?1:0),abilityLabel:ci.ability,abilityMod:mod(score),attack:spellAttackBonus(score),...(spellfireCrown()?{dcBonus:1,attackAdvantage:"天生魔源"}:{})};
- }).filter(Boolean);const origin=wowOriginCastProfile5R();if(origin)rows.push(origin);if(S.ruleset==="2024"&&S.level>=3&&activeCoreSubclass2024()?.n==="奧術射手")rows.push({name:"奧術射手",dc:8+pb()+frInt(),abilityLabel:"智力",abilityMod:frInt(),attack:spellAttackBonus(finalScore("int")??10)});if(scionDeity())rows.push({name:"恐怖信誓",dc:8+pb()+frInt(),abilityLabel:"智力",abilityMod:frInt(),attack:spellAttackBonus(finalScore("int")??10)});return rows;
+ }).filter(Boolean);const origin=wowOriginCastProfile5R();if(origin)rows.push(origin);if(S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&S.level>=3&&activeCoreSubclass2024()?.n==="奧術射手")rows.push({name:"奧術射手",dc:8+pb()+frInt(),abilityLabel:"智力",abilityMod:frInt(),attack:spellAttackBonus(finalScore("int")??10)});if(scionDeity())rows.push({name:"恐怖信誓",dc:8+pb()+frInt(),abilityLabel:"智力",abilityMod:frInt(),attack:spellAttackBonus(finalScore("int")??10)});return rows;
 }
 function playStatusResourceCanonicalRule(r){
  const lookup={
