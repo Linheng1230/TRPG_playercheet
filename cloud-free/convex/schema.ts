@@ -52,10 +52,10 @@ export default defineSchema({
     campaignId:v.id("campaigns"),shareId:v.id("characterShares"),characterId:v.id("characters"),ownerId:v.id("users"),
     requestId:v.string(),revision:v.number(),inputQty:v.number(),outputQty:v.number(),
     inputId:v.literal("house.mat.flax-thread"),outputId:v.literal("house.mat.cloth"),
-    status:v.union(v.literal("pending"),v.literal("approved"),v.literal("applied"),v.literal("reversed")),
+    status:v.union(v.literal("pending"),v.literal("approved"),v.literal("applied"),v.literal("reversed"),v.literal("rejected"),v.literal("withdrawn")),
     createdAt:v.number(),reviewerId:v.optional(v.id("users")),reviewedAt:v.optional(v.number()),
-    appliedRevision:v.optional(v.number()),reversedRevision:v.optional(v.number()),
-  }).index("by_share_request",["shareId","requestId"]).index("by_share",["shareId"]),
+    appliedRevision:v.optional(v.number()),reversedRevision:v.optional(v.number()),closedAt:v.optional(v.number()),closedBy:v.optional(v.id("users")),
+  }).index("by_share_request",["shareId","requestId"]).index("by_share",["shareId"]).index("by_share_status",["shareId","status"]),
   inviteJoinAttempts: defineTable({
     userId: v.id("users"),
     windowStartedAt: v.number(),

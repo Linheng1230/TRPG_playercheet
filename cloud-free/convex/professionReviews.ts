@@ -116,13 +116,19 @@ async function listProcessing(ctx:QueryCtx,campaignId:Id<"campaigns">,characterI
  if(cloudModeIdentity(scope.character.originalJson)!=="2024:house-v12")return null;
  const s=await processingScope(ctx,campaignId,characterId,gm);
  const rows=await ctx.db.query("professionProcessing").withIndex("by_share",q=>q.eq("shareId",s.share._id)).collect();
- return {shareId:s.share._id,revision:s.character.revision,inputStock:s.stock[processInput]??0,outputStock:s.stock[processOutput]??0,rows:rows.filter(r=>r.campaignId===campaignId&&r.characterId===characterId&&r.ownerId===s.share.ownerId).sort((a,b)=>b.createdAt-a.createdAt).map(r=>({requestId:r.requestId,revision:r.revision,inputQty:r.inputQty,outputQty:r.outputQty,status:r.status,appliedRevision:r.appliedRevision??null}))};
+ return {shareId:s.share._id,revision:s.character.revision,inputStock:s.stock[processInput]??0,outputStock:s.stock[processOutput]??0,rows:rows.filter(r=>r.campaignId===campaignId&&r.characterId===characterId&&r.ownerId===s.share.ownerId).sort((a,b)=>b.createdAt-a.createdAt).map(r=>({requestId:r.requestId,revision:r.revision,inputQty:r.inputQty,outputQty:r.outputQty,status:r.status,appliedRevision:r.appliedRevision??null,closedAt:r.closedAt??null}))};
 }
 export const playerProcessingCurrent=query({args:scopeArgs,handler:(ctx,{campaignId,characterId})=>listProcessing(ctx,campaignId,characterId,false)});
 export const gmProcessingCurrent=query({args:scopeArgs,handler:(ctx,{campaignId,characterId})=>listProcessing(ctx,campaignId,characterId,true)});
 export const playerProposeProcessing=mutation({args:{...processArgs,inputQty:v.number(),outputQty:v.number()},handler:async(ctx,a)=>{
  const s=await processingScope(ctx,a.campaignId,a.characterId,false);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
  if(await findProcessing(ctx,s,a.requestId))throw Error("PROCESS_DUPLICATE");
+ // Convex transaction reads these indexed status ranges before inserting; concurrent
+ // proposals on the same share conflict/retry rather than creating two open rows.
+ for(const status of ["pending","approved"] as const){
+  const open=await ctx.db.query("professionProcessing").withIndex("by_share_status",q=>q.eq("shareId",s.share._id).eq("status",status)).first();
+  if(open)throw Error("PROCESS_IN_FLIGHT");
+ }
  stockAfter(s.stock,a.inputQty,a.outputQty);
  const id=await ctx.db.insert("professionProcessing",{campaignId:a.campaignId,characterId:a.characterId,shareId:s.share._id,ownerId:s.share.ownerId,requestId:a.requestId,revision:s.character.revision,inputId:processInput,outputId:processOutput,inputQty:a.inputQty,outputQty:a.outputQty,status:"pending",createdAt:Date.now()});
  return {id};
@@ -156,3 +162,15 @@ export const playerUndoProcessing=mutation({args:processArgs,handler:async(ctx,a
  const next=stockAfter(s.stock,row.inputQty,row.outputQty,true),revision=await applyStock(ctx,s,next);
  await ctx.db.patch(row._id,{status:"reversed",reversedRevision:revision});return {revision};
 }});
+
+// Closing is administrative only: current share, role and character revision
+// are rechecked, including when the proposal itself is stale. No stock mutation,
+// work receipt or character revision change; immutable closed row remains visible.
+async function closeProcessing(ctx:MutationCtx,a:{campaignId:Id<"campaigns">;characterId:Id<"characters">;expectedShareId:Id<"characterShares">;expectedRevision:number;requestId:string},gm:boolean){
+ const s=await processingScope(ctx,a.campaignId,a.characterId,gm);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
+ const row=await findProcessing(ctx,s,a.requestId);if(!row||!["pending","approved"].includes(row.status))throw Error("PROCESS_NOT_OPEN");
+ await ctx.db.patch(row._id,{status:gm?"rejected":"withdrawn",closedAt:Date.now(),closedBy:s.uid});
+ return {id:row._id};
+}
+export const gmRejectProcessing=mutation({args:processArgs,handler:(ctx,a)=>closeProcessing(ctx,a,true)});
+export const playerWithdrawProcessing=mutation({args:processArgs,handler:(ctx,a)=>closeProcessing(ctx,a,false)});
