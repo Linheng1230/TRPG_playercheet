@@ -45,13 +45,16 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    if(checkShade)assert(state.shadeHidden,"reading and selecting are never dimmed: "+selector);
    return;
   }
-  await p.waitForFunction(({selector,label})=>{
+  try{await p.waitForFunction(({selector,label})=>{
    const el=document.querySelector(selector),tip=document.querySelector("#dnd5rGuidePointer"),next=document.querySelector("#journeyNext");
    if(!el?.closest(".dnd5r-guide-focus")||tip.hidden||next.innerText!==label||next.disabled!==(label==="等待選擇"))return false;
    const a=el.getBoundingClientRect(),b=tip.getBoundingClientRect();
    const hit=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);
    return el.contains(hit)&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight&&(a.bottom<=b.top||a.top>=b.bottom);
-  },{selector,label});
+  },{selector,label});}catch(error){
+   const layout=await p.evaluate(selector=>{const el=document.querySelector(selector),tip=document.querySelector("#dnd5rGuidePointer"),next=document.querySelector("#journeyNext");const a=el?.getBoundingClientRect(),b=tip?.getBoundingClientRect();const hit=a&&document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);return {step:S.step,scrollY,innerHeight,innerWidth,focus:!!el?.closest(".dnd5r-guide-focus"),tipHidden:tip?.hidden,nextLabel:next?.innerText,nextDisabled:next?.disabled,target:a?.toJSON(),pointer:b?.toJSON(),hit:hit?.outerHTML.slice(0,180),targetContainsHit:el?.contains(hit),fonts:document.fonts.status};},selector);
+   console.error("JOURNEY_CHOICE_LAYOUT",JSON.stringify({selector,label,layout}));throw error;
+  }
  }
  async function advance(sel){await mark(sel,"前往下一階段");await click(mobile?sel:"#journeyNext")}
  try{
