@@ -354,22 +354,12 @@ D&D 5R / PHB2024 以對應版次官方英文規則及最新官方勘誤裁決差
 
 ### 7.15 Full Character Matrix / Extension Gate
 
-- 2024 Creator 的完整發版必須跑 `tests/qa-full-character-matrix.js`。
-- Matrix 必須涵蓋 12 職業 1–20 級 base progression，以及全部 PHB2024 子職業 3–20 級。
-- 每個案例用固定 seed 隨機選物種、背景、標準陣列屬性與職業技能，確保可重現又能覆蓋不同角色組合。
-- 必須實際呼叫 Final Sheet 與 Spell renderer，不得只比靜態表格。
-- 截至該等級應有的職業／子職業 Feature 必須出現在 Final Sheet；有 canonical rule 的 Feature 必須產生實際 runtime tooltip。
-- 391 道法術的 class membership 必須與 5RTools `classes.fromClassList` 完全一致。
-- 施法職業每級最高法術環位必須與 5RTools class table 一致；第三施法者與 Pact Magic 需使用各自 progression。
-- always-prepared / subclass granted spell 必須存在於 canonical spell DB，且不得授予當前角色無法施放的錯誤環位（特殊規則另行明確白名單）。
-- Matrix 任何 failure 都不得 Release；先判定是 verifier 錯誤或產品錯誤，再修 producer / parser / mapping 與 regression。
-- 新增或移除任何物種、職業、子職業、專長、戰鬥風格、optional feature、法術或授法 mapping 後，Matrix 是必要 Gate。
-
-- tests/qa-spell-progression-exhaustive.js
-
-- tests/qa-subclass-spell-exact-parity.js
-
-- tests/qa-choice-exhaustive.js
+- `tests/qa-full-character-matrix.js`：12 職業 1–20 級、全部已註冊 2024 子職業（含擴充）3–20 級；固定 seed 選物種、背景、標準陣列與職業技能。
+- 實跑 Final Sheet／Spell renderer；截至該級的職業／子職業特性須顯示，有 canonical rule 的特性須有實際 tooltip。
+- PHB2024 核心法術職業清單逐筆對 pinned 5RTools `classes.fromClassList`；擴充另驗 canonical source／授予，歷史數量不當作現行總數。每級最高環位對 source class table；第三施法者、Pact Magic 各依其 progression。
+- always-prepared／子職業授法須存在 canonical DB，且不超當前可施放環位（明確例外白名單）。
+- 資料／選項／授法 mapping 新增或刪除必跑 Matrix；failure 不得發布，先找 verifier／產品根因再修來源及回歸。缺 pinned source 標 SOURCE_UNAVAILABLE，exit 0／SKIP 或其他瀏覽器 PASS 不等於 source parity。
+- `tests/qa-spell-progression-exhaustive.js`、`tests/qa-subclass-spell-exact-parity.js`、`tests/qa-choice-exhaustive.js` 同為必要 Gate（見 7.16）。
 
 ### 7.16 Expansion Exhaustive Gates
 

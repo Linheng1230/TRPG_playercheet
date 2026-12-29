@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path"), http=require("node:http");
 const {spawn}=require("node:child_process"),{chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
+const {sourceVerdict}=require("./qa-source-verdict.cjs");
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".css":"text/css; charset=utf-8"};
 const server=http.createServer((req,res)=>{
  const rel=decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/,"")||"index.html";
@@ -76,10 +77,11 @@ async function main(){
    additional[test]=await new Promise((resolve,reject)=>{
     const child=spawn(process.execPath,[path.join(root,"tests",test)],{cwd:root,env:{...process.env,QA_URL:url},windowsHide:true});
     let out="",err="";child.stdout.on("data",d=>out+=String(d));child.stderr.on("data",d=>err+=String(d));
-    child.on("error",reject);child.on("close",code=>code===0?resolve({pass:true,output:out.slice(-450)}):reject(new Error(test+" failed: "+err.slice(-1600)+" "+out.slice(-1200))));
+    child.on("error",reject);child.on("close",code=>{try{resolve(sourceVerdict(test,code,out,err))}catch(e){reject(e)}});
    });
   }
-  console.log(JSON.stringify({pass:true,additional,reports},null,2));
+  const complete=Object.values(additional).every(x=>x.pass===true);
+  console.log(JSON.stringify({pass:complete,mobilePass:true,sourceComplete:complete,status:complete?"VERIFIED":"SOURCE_CONDITIONAL_NOT_VERIFIED",additional,reports},null,2));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(e=>{console.error(e.stack||e);server.close();process.exitCode=1;});

@@ -168,24 +168,9 @@ S state
 
 ## 七、全角色矩陣 Gate
 
-永久測試：`tests/qa-full-character-matrix.js`
+正式要求以 `PROJECT_RULES.md` 的 7.15／7.16 為準，避免第二份門檻。`tests/qa-full-character-matrix.js` 用固定 seed、實際 Final Sheet／Spell renderer、canonical source 和所有已註冊 2024 子職業逐級驗證；案例與資料數量以本次機器輸出的 report 為準。
 
-固定 seed：`0x5A17C0DE`。
-
-覆蓋：
-- 12 職業 × 1–20 級 base：240 cases。
-- 48 子職業 × 3–20 級：864 cases。
-- 合計 1,104 cases。
-- 每個 case 隨機物種、背景、標準陣列與職業技能。
-- 實際 `renderFinal()`、`renderSpells()`。
-- 累積 Feature 必須出現在 Final Sheet。
-- canonical Feature 必須有 Runtime tooltip。
-- 391 道法術 class membership 對 5RTools。
-- 每級最高法術環位對 5RTools class table。
-- always-prepared spell 不得不存在或誤授過高環位。
-
-最新 machine report：
-`D:\Tools\zizi-ai-runtime	rpg-playercheet-qaull-character-matrix-report.json`
+歷史 1,104 cases（12 職業 × 20 級 + 48 核心子職業 × 18 級）不是包含擴充的現行總數。缺 pinned source 不可宣稱完整矩陣已驗；`tests/qa-source-verdict-regression.cjs` 守住 SKIP／exit 0 的誤判，實際 source parity 仍需合法 source 與完整執行。
 
 ## 八、未來擴充標準流程
 
