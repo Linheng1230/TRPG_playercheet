@@ -13,7 +13,7 @@ function playStatusOrdinaryFreeCasts5R(){
    const resource=resources.find(r=>r.k===k),spell=SPELLS.find(r=>r.eng===english);
    if(resource&&spell)classes.push({...resource,name:spell.n,label:resource.label+note,...meta});
   };
-  const grants=classFeatureGrantedSpells2024();
+  const grants=classFeatureGrantedSpells2024({confirmedGameplay:true});
   const selected=(source,name)=>grants.find(g=>g.n===name&&String(g.src).split("／").some(x=>x===source));
   const link=(id,g,note="")=>{if(g){const sp=SPELLS.find(x=>x.n===g.n);if(sp)add(frKey(S.cls.n,"",id),sp.eng,note);}};
   if(S.cls?.n==="邪術師"){
@@ -143,7 +143,7 @@ function playStatusSpellRows5R(affectedD20=x=>x){
   [...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
    (S.styleCantrips2024||[]).forEach(n=>add(n,"戲法"));
   [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
-  grantedSpells2024().forEach(x=>{
+  grantedSpells2024({confirmedGameplay:true}).forEach(x=>{
    const source=String(x.src||"");
    const coreProfile=source.split("／").some(t=>t.startsWith("玄奧秘法 · ")||t==="招牌法術"||t==="法術精通")?profileFor(S.cls?.n):null;
    add(x,x.src||"特性授予",source.includes("恐怖信誓")?profileFor("恐怖信誓"):coreProfile);
