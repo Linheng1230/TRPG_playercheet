@@ -19,7 +19,7 @@ if(declared.mode!=="PRODUCTION_RELEASE_CANDIDATE_NOT_DEPLOYED"||!Array.isArray(d
 // Fail deployment if a previously built, hash-valid cloud bundle no longer
 // matches today's Creator Sync source (e.g. main changed but cloud-vault did not).
 if(declared.creatorSync===true){
- for(const file of [
+ const requiredSourceInputs=[
   "cloud-free/src/creator-cloud-sync.ts",
   "cloud-free/src/creator-cloud-sync-panel.tsx",
   "cloud-free/src/cloud-client.ts",
@@ -30,6 +30,7 @@ if(declared.creatorSync===true){
   "cloud-free/convex/schema.ts",
   "cloud-free/src/campaign-table.tsx",
   "cloud-free/convex/lib/tableDice.ts",
+  "cloud-free/src/invite-qr.ts",
   "cloud-free/src/manual-cloud-upload.ts",
   "cloud-free/src/dm-sheet-projection.ts",
   "cloud-free/src/dm-character-sheet.tsx",
@@ -37,12 +38,21 @@ if(declared.creatorSync===true){
   "cloud-free/src/signup-local-merge.ts",
   "cloud-free/src/vault-actions.ts",
   "cloud-free/convex/lib/characterPayload.ts"
- ]){
+ ];
+ const inputs=declared.sourceInputs;
+ if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))throw Error("MISSING_CREATOR_SOURCE_INPUTS");
+ for(const file of requiredSourceInputs)if(!Object.hasOwn(inputs,file))throw Error("STALE_CREATOR_SOURCE_BUNDLE:"+file);
+ const sourceRoot=fs.realpathSync(path.join(root,"cloud-free"));
+ for(const [file,expected] of Object.entries(inputs)){
+  if(!/^cloud-free\/(?:src|convex)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.tsx?$/.test(file)||typeof expected!=="string"||!/^[a-f0-9]{64}$/.test(expected))throw Error("INVALID_CREATOR_SOURCE_INPUT:"+file);
+  const full=fs.realpathSync(path.join(root,file));
+  if(!full.startsWith(sourceRoot+path.sep)||!fs.statSync(full).isFile())throw Error("INVALID_CREATOR_SOURCE_INPUT:"+file);
   const actual=crypto.createHash("sha256").update(
-   fs.readFileSync(path.join(root,file),"utf8").replace(/\r\n/g,"\n")).digest("hex");
-  if(!declared.sourceInputs||declared.sourceInputs[file]!==actual)throw Error("STALE_CREATOR_SOURCE_BUNDLE:"+file);
+   fs.readFileSync(full,"utf8").replace(/\r\n/g,"\n")).digest("hex");
+  if(expected!==actual)throw Error("STALE_CREATOR_SOURCE_BUNDLE:"+file);
  }
 }
+
 for(const asset of declared.files){
  if(typeof asset.file!=="string"||!/^([A-Za-z0-9._-]+|assets\/[A-Za-z0-9._-]+)$/.test(asset.file)||!(/^[a-f0-9]{64}$/.test(asset.sha256)))throw Error("INVALID_MANIFEST_ITEM");
  const full=path.resolve(bundleDir,asset.file);

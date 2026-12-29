@@ -15,6 +15,24 @@ await p.evaluate(()=>{S.subConfirmed=true;renderPlayStatusTab()});
 assert.equal(await previewResource.count(),1,'confirming restores the original resource projection');
 assert.equal(await p.evaluate(key=>S.play.res[key],previewKey),1,'prior resource usage is retained');
 console.log('PASS expansion preview separates readable feature from confirmed native resource');
+// Arcane Archer preview must not acquire a formal combat spellcasting profile.
+await setup('戰士','奧術射手',3);
+const arcaneHud=p.locator('[data-ps-caster="奧術射手"]');
+const arcaneProfileSnapshot=await p.evaluate(()=>{const row=playStatusSpellcasting().find(r=>r.name==='奧術射手');return {row,expected:8+pb()+frInt()};});
+assert.equal(arcaneProfileSnapshot.row?.dc,arcaneProfileSnapshot.expected);
+assert.equal(await arcaneHud.count(),1,'confirmed Arcane Archer displays exactly one combat profile');
+assert.equal(await arcaneHud.locator('.ps-run-magic-stat strong').last().innerText(),String(arcaneProfileSnapshot.expected));
+await p.evaluate(()=>{S.subConfirmed=false;renderPlayStatusTab()});
+assert.equal(await arcaneHud.count(),0,'subclass preview does not display the combat DC');
+assert.equal(await p.evaluate(()=>playStatusSpellcasting().some(r=>r.name==='奧術射手')),false);
+assert.equal(await p.evaluate(()=>subclassPreview5R(PROG_2024[S.cls.n],S.sub).includes('奧術射手')),true,'preview description remains readable');
+await p.evaluate(()=>{S.subConfirmed=true;S.classConfirmed=false;renderPlayStatusTab()});
+assert.equal(await arcaneHud.count(),0,'class preview does not display the combat DC');
+await p.evaluate(()=>{S.classConfirmed=true;renderPlayStatusTab()});
+assert.equal(await arcaneHud.count(),1);
+assert.equal(await arcaneHud.locator('.ps-run-magic-stat strong').last().innerText(),String(arcaneProfileSnapshot.expected));
+console.log('PASS Arcane Archer preview cannot display a formal casting profile');
+
 // Beasts of Ill Omen is a real active summon, not a shortcut to the ordinary collection.
 await setup('術士','幽影術法',6);
 const beastSetup=await p.evaluate(()=>{S.creatureLibrary={...(S.creatureLibrary||{}),summons:[{creatureId:'bestial-spirit|xphb',spell:'Summon Beast',form:'Air',slot:4}]};S.play.creatureHp={'summon|bestial-spirit|xphb|Summon Beast':{current:7}};S.play.res.sp=0;S.slotsUsed.l2=1;DND5RSessionEffects.start(S.play,'其他專注');if(!saveCurrent(true))throw Error('beast fixture');renderPlayStatusTab();return {library:JSON.stringify(S.creatureLibrary),hp:JSON.stringify(S.play.creatureHp),slots:JSON.stringify(S.slotsUsed),gear:JSON.stringify(S.gear),prepared:JSON.stringify([...S.prepared])};});
