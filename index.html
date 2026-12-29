@@ -14749,7 +14749,7 @@ function renderCraftCatalog5R(host){
  const processMaterials=house?data.materials.filter(m=>m.mode==="trial"&&api.professionHouseMaterials.some(x=>x.id===m.id)):[];
  const processingProposal=()=>{
   const options=ms=>'<option value="">請選擇</option>'+ms.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'（持有 '+stock(m.id)+'）</option>').join("");
-  return '<section class="hp-card5r" data-hpc-process-proposal><h4>素材加工提案（待 GM 裁定）</h4><p>目前沒有固定加工配方與換算比例，也未提供線上 GM 核准。請輸入希望消耗的素材及預期成品，整理成提案交給 GM；不會扣料、發放素材、計入製作工時或自動送出。</p>'+
+  return '<section class="hp-card5r" data-hpc-process-proposal><h4>素材加工提案（待 GM 裁定）</h4><p>目前沒有固定加工配方與換算比例。麻線 → 布料試行功能啟用後，可透過雲端戰役「分享角色給 DM」內的人工裁定試行流程，只有 GM 核准且玩家領取後才會實際變更雲端背包；本區文字提案本身不是線上核准。請輸入希望消耗的素材及預期成品，整理成提案交給 GM；不會扣料、發放素材、計入製作工時或自動送出。</p>'+
    '<div class="hpc-record5r"><label>打算消耗的素材<select data-hpc-process-input>'+options(processMaterials.filter(m=>stock(m.id)>0))+'</select></label><label>消耗數量<input type="number" min="1" max="9999" step="1" data-hpc-process-input-qty></label></div>'+
    '<div class="hpc-record5r"><label>預期製成的素材<select data-hpc-process-output>'+options(processMaterials)+'</select></label><label>預期成品數量<input type="number" min="1" max="9999" step="1" data-hpc-process-output-qty></label></div>'+
    '<p>沒有對應的成品素材時，請直接向 GM 詢問，勿用不同名稱替代。只有 GM 實際裁定完成後，才按裁定使用原有素材登記方式調整背包。</p>'+

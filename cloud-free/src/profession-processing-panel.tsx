@@ -1,0 +1,34 @@
+import {useEffect,useRef,useState} from "react";
+export type ProcessingPage={shareId:string;revision:number;inputStock:number;outputStock:number;rows:Array<{requestId:string;revision:number;inputQty:number;outputQty:number;status:"pending"|"approved"|"applied"|"reversed";appliedRevision?:number|null}>};
+type Request={expectedShareId:string;expectedRevision:number;requestId:string};
+type Operation="propose"|"approve"|"claim"|"undo";
+type Props={identity:string;expectedRevision:number;gm:boolean;load:()=>Promise<ProcessingPage|null>;submit:(action:Operation,input:Request&{inputQty?:number;outputQty?:number})=>Promise<unknown>};
+export function ProfessionProcessingPanel({identity,expectedRevision,gm,load,submit}:Props){
+ const [open,setOpen]=useState(false),[data,setData]=useState<ProcessingPage|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[input,setInput]=useState(""),[output,setOutput]=useState(""),[refresh,setRefresh]=useState(0);
+ const ticket=useRef(0),loader=useRef(load);loader.current=load;
+ useEffect(()=>{const id=++ticket.current;setData(null);setNotice("");setBusy(false);setInput("");setOutput("");if(!open)return;setNotice("正在讀取戰役分享及素材…");
+  void loader.current().then(v=>{if(id!==ticket.current)return;if(!v){setNotice("僅適用於目前房規角色。");return}if(v.revision!==expectedRevision){setNotice("角色版本已更新，請先重新讀取角色。");return}setData(v);setNotice("")}).catch(()=>{if(id===ticket.current)setNotice("無法讀取，加工服務可能尚未部署、分享已撤銷或連線中斷。")});
+  return()=>{if(id===ticket.current)ticket.current++};
+ },[open,identity,expectedRevision,refresh]);
+ const n=Number(input),q=Number(output),valid=!!data&&Number.isSafeInteger(n)&&n>0&&n<=data.inputStock&&Number.isSafeInteger(q)&&q>0&&q+data.outputStock<=9999;
+ const act=async(action:Operation,row?:ProcessingPage["rows"][number])=>{
+  if(busy||!data||data.revision!==expectedRevision||gm!== (action==="approve"))return;
+  if(action==="propose"&&!valid||action!=="propose"&&!row)return;
+  const label=action==="propose"?"送出加工提案（不扣素材、尚未核准）？":action==="approve"?"GM 確認這批加工已符合遊戲內條件，並核准所列消耗及成品數量？不會立即改玩家背包。":action==="claim"?"確認按 GM 已核准的數量扣除麻線並將布料加入雲端背包？":"確認撤銷這一筆加工交易、回復素材？";
+  if(!window.confirm(label))return;const id=ticket.current;setBusy(true);setNotice("");
+  try{await submit(action,{expectedShareId:data.shareId,expectedRevision:data.revision,requestId:row?.requestId??crypto.randomUUID(),...(action==="propose"?{inputQty:n,outputQty:q}:{})});if(id===ticket.current){setData(null);setInput("");setOutput("");setRefresh(v=>v+1)}}
+  catch{if(id===ticket.current){setData(null);setNotice("未能完成操作；請確認最新角色版本及分享／核准狀態，再重新讀取。")}}
+  finally{if(id===ticket.current)setBusy(false)}
+ };
+ return <details className="inner-panel" data-profession-processing-panel onToggle={e=>setOpen(e.currentTarget.open)}><summary>房規素材加工（人工裁定試行）</summary>{open&&<>
+  <p>目前試行素材：麻線 → 布料。沒有正式固定比例或工時。每次必須由玩家提出確切數量、GM 核准，最後玩家親自領取。這不是 5R 官方配方。</p>
+  {notice&&<p role="status">{notice}</p>}{data&&<><p>目前雲端版本 {data.revision}；麻線 {data.inputStock}、布料 {data.outputStock}。</p>
+  {!gm&&<form onSubmit={e=>{e.preventDefault();void act("propose")}}><label>擬消耗麻線 <input type="number" step="1" min="1" max={data.inputStock} value={input} onChange={e=>setInput(e.target.value)}/></label><label>擬製成布料 <input type="number" step="1" min="1" max="9999" value={output} onChange={e=>setOutput(e.target.value)}/></label><button disabled={busy||!valid}>送出加工提案</button></form>}
+  <div>{data.rows.map(row=>{const current=row.revision===data.revision,canUndo=row.status==="applied"&&row.appliedRevision===data.revision;return <article className="item" key={row.requestId}><div><strong>麻線 ×{row.inputQty} → 布料 ×{row.outputQty}</strong><p>{row.status==="pending"?"待 GM 核准":row.status==="approved"?"已核准，尚未領取":row.status==="applied"?"已領取":"已撤銷"}</p>{!current&&["pending","approved"].includes(row.status)&&<p>角色已變更，須重新提出加工提案。</p>}</div>
+   {gm&&current&&row.status==="pending"&&<button disabled={busy} onClick={()=>void act("approve",row)}>GM 核准本次加工</button>}
+   {!gm&&current&&row.status==="approved"&&<button disabled={busy} onClick={()=>void act("claim",row)}>領取並更新雲端背包</button>}
+   {!gm&&canUndo&&<button disabled={busy} onClick={()=>void act("undo",row)}>撤銷此筆加工</button>}
+  </article>})}</div></>}
+  <button type="button" disabled={busy} onClick={()=>setRefresh(v=>v+1)}>重新讀取加工紀錄</button>
+ </>}</details>;
+}

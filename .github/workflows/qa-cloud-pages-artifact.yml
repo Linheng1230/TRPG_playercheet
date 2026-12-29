@@ -64,3 +64,6 @@ jobs:
       - name: Verify actual creator on independent mobile and desktop contexts
         working-directory: .
         run: node tests/qa-creator-live-sync-browser.cjs
+      - name: Verify GM-confirmed manual material processing UI
+        working-directory: .
+        run: node cloud-free/tests/qa-profession-processing-ui-browser.cjs

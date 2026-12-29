@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation,query,type QueryCtx,type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireUserId,requireGameMaster,requireCampaignOwner } from "./lib/authz";
-import { cloudModeIdentity } from "./lib/characterPayload";
+import { cloudModeIdentity,validateCharacterJson,assertCloudSaveModeUpdateAllowed } from "./lib/characterPayload";
 
 type Ctx=QueryCtx|MutationCtx;
 type Receipt={receiptId:string;recipeId:string;hours:number;quantity:1};
@@ -74,3 +74,85 @@ export const gmReview=mutation({
   return {id};
  }
 });
+
+
+// Manual house-only processing pilot. Both IDs are existing canonical house materials,
+// but there is no predetermined ratio, hour, DC, or official recipe. GM sees and explicitly
+// accepts exact proposed quantities. Stock remains in the existing native material inventory.
+const processInput="house.mat.flax-thread" as const,processOutput="house.mat.cloth" as const;
+const processArgs={...scopeArgs,expectedShareId:v.id("characterShares"),expectedRevision:v.number(),requestId:v.string()};
+const qty=(n:number)=>Number.isSafeInteger(n)&&n>=1&&n<=9999;
+async function processingScope(ctx:Ctx,campaignId:Id<"campaigns">,characterId:Id<"characters">,gm:boolean){
+ const s=await currentScope(ctx,campaignId,characterId,gm);
+ if(cloudModeIdentity(s.character.originalJson)!=="2024:house-v12")throw Error("PROCESS_HOUSE_ONLY");
+ const save=JSON.parse(s.character.originalJson) as Record<string,unknown>,gear=save.gear;
+ if(!object(save.houseP0)||save.houseP0.profile!=="house-2024-v0.48")throw Error("PROCESS_HOUSE_PROFILE");
+ if(!object(gear))throw Error("PROCESS_STOCK");
+ const stock=gear.professionMaterials24??{};
+ if(!object(stock)||Object.values(stock).some(n=>typeof n!=="number"||!qty(n)))throw Error("PROCESS_STOCK");
+ return {...s,save,gear,stock:stock as Record<string,number>};
+}
+function guardProcessing(s:Awaited<ReturnType<typeof processingScope>>,share:Id<"characterShares">,revision:number,requestId:string){
+ if(s.share._id!==share)throw Error("SHARE_CHANGED");
+ if(!Number.isSafeInteger(revision)||s.character.revision!==revision)throw Error("REVISION_CONFLICT");
+ if(!validId(requestId))throw Error("PROCESS_REQUEST_INVALID");
+}
+async function findProcessing(ctx:Ctx,s:Awaited<ReturnType<typeof processingScope>>,requestId:string){
+ const row=await ctx.db.query("professionProcessing").withIndex("by_share_request",q=>q.eq("shareId",s.share._id).eq("requestId",requestId)).unique();
+ if(row&&(row.characterId!==s.character._id||row.ownerId!==s.share.ownerId||row.campaignId!==s.share.campaignId))throw Error("FORBIDDEN");
+ return row;
+}
+function stockAfter(stock:Record<string,number>,inputQty:number,outputQty:number,reverse=false){
+ if(!qty(inputQty)||!qty(outputQty))throw Error("PROCESS_QUANTITY");
+ const input=(stock[processInput]??0)+(reverse?inputQty:-inputQty),output=(stock[processOutput]??0)+(reverse?-outputQty:outputQty);
+ if(!Number.isSafeInteger(input)||!Number.isSafeInteger(output)||input<0||output<0||input>9999||output>9999)throw Error("PROCESS_STOCK");
+ const next={...stock};
+ if(input===0)delete next[processInput];else next[processInput]=input;
+ if(output===0)delete next[processOutput];else next[processOutput]=output;
+ return next;
+}
+async function listProcessing(ctx:QueryCtx,campaignId:Id<"campaigns">,characterId:Id<"characters">,gm:boolean){
+ const scope=await currentScope(ctx,campaignId,characterId,gm);
+ if(cloudModeIdentity(scope.character.originalJson)!=="2024:house-v12")return null;
+ const s=await processingScope(ctx,campaignId,characterId,gm);
+ const rows=await ctx.db.query("professionProcessing").withIndex("by_share",q=>q.eq("shareId",s.share._id)).collect();
+ return {shareId:s.share._id,revision:s.character.revision,inputStock:s.stock[processInput]??0,outputStock:s.stock[processOutput]??0,rows:rows.filter(r=>r.campaignId===campaignId&&r.characterId===characterId&&r.ownerId===s.share.ownerId).sort((a,b)=>b.createdAt-a.createdAt).map(r=>({requestId:r.requestId,revision:r.revision,inputQty:r.inputQty,outputQty:r.outputQty,status:r.status,appliedRevision:r.appliedRevision??null}))};
+}
+export const playerProcessingCurrent=query({args:scopeArgs,handler:(ctx,{campaignId,characterId})=>listProcessing(ctx,campaignId,characterId,false)});
+export const gmProcessingCurrent=query({args:scopeArgs,handler:(ctx,{campaignId,characterId})=>listProcessing(ctx,campaignId,characterId,true)});
+export const playerProposeProcessing=mutation({args:{...processArgs,inputQty:v.number(),outputQty:v.number()},handler:async(ctx,a)=>{
+ const s=await processingScope(ctx,a.campaignId,a.characterId,false);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
+ if(await findProcessing(ctx,s,a.requestId))throw Error("PROCESS_DUPLICATE");
+ stockAfter(s.stock,a.inputQty,a.outputQty);
+ const id=await ctx.db.insert("professionProcessing",{campaignId:a.campaignId,characterId:a.characterId,shareId:s.share._id,ownerId:s.share.ownerId,requestId:a.requestId,revision:s.character.revision,inputId:processInput,outputId:processOutput,inputQty:a.inputQty,outputQty:a.outputQty,status:"pending",createdAt:Date.now()});
+ return {id};
+}});
+export const gmApproveProcessing=mutation({args:processArgs,handler:async(ctx,a)=>{
+ const s=await processingScope(ctx,a.campaignId,a.characterId,true);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
+ const row=await findProcessing(ctx,s,a.requestId);if(!row||row.status!=="pending")throw Error("PROCESS_NOT_PENDING");
+ if(row.revision!==s.character.revision)throw Error("PROCESS_STALE");
+ stockAfter(s.stock,row.inputQty,row.outputQty);
+ await ctx.db.patch(row._id,{status:"approved",reviewerId:s.uid,reviewedAt:Date.now()});return {id:row._id};
+}});
+async function applyStock(ctx:MutationCtx,s:Awaited<ReturnType<typeof processingScope>>,stock:Record<string,number>){
+ const originalJson=JSON.stringify({...s.save,gear:{...s.gear,professionMaterials24:stock}});
+ const parsed=validateCharacterJson(originalJson);assertCloudSaveModeUpdateAllowed(s.character.originalJson,originalJson);
+ if(parsed.characterId!==s.character.characterId)throw Error("INVALID_CHARACTER_ID");
+ const revision=s.character.revision+1;
+ await ctx.db.patch(s.character._id,{originalJson,revision,updatedAt:Date.now()});return revision;
+}
+export const playerClaimProcessing=mutation({args:processArgs,handler:async(ctx,a)=>{
+ const s=await processingScope(ctx,a.campaignId,a.characterId,false);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
+ const row=await findProcessing(ctx,s,a.requestId);if(!row||row.status!=="approved"||!row.reviewerId)throw Error("PROCESS_NOT_APPROVED");
+ if(row.revision!==s.character.revision)throw Error("PROCESS_STALE");
+ const reviewer=await ctx.db.get(row.reviewerId),campaign=await ctx.db.get(a.campaignId);if(reviewer?.role!=="admin"||campaign?.ownerId!==row.reviewerId)throw Error("PROCESS_APPROVAL_REVOKED");
+ const next=stockAfter(s.stock,row.inputQty,row.outputQty),revision=await applyStock(ctx,s,next);
+ await ctx.db.patch(row._id,{status:"applied",appliedRevision:revision});return {revision};
+}});
+export const playerUndoProcessing=mutation({args:processArgs,handler:async(ctx,a)=>{
+ const s=await processingScope(ctx,a.campaignId,a.characterId,false);guardProcessing(s,a.expectedShareId,a.expectedRevision,a.requestId);
+ const row=await findProcessing(ctx,s,a.requestId);if(!row||row.status!=="applied")throw Error("PROCESS_NOT_APPLIED");
+ if(row.appliedRevision!==s.character.revision)throw Error("PROCESS_STALE");
+ const next=stockAfter(s.stock,row.inputQty,row.outputQty,true),revision=await applyStock(ctx,s,next);
+ await ctx.db.patch(row._id,{status:"reversed",reversedRevision:revision});return {revision};
+}});
