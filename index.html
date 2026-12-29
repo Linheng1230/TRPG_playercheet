@@ -1564,7 +1564,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/illustrated-watercolor-ui.css?v=20261117-pr50-tag13">
 <link rel="stylesheet" href="assets/watercolor-alpha20.css?v=20261221-bookmark2">
 <link rel="stylesheet" href="assets/species-watercolor-cards.css?v=20261118-s1">
-<link rel="stylesheet" href="assets/creator-asset-art-5r.css?v=20261229-1">
+<link rel="stylesheet" href="assets/creator-asset-art-5r.css?v=20261229-2">
 <link rel="stylesheet" href="assets/play-action-deck-5r.css?v=c93f684e7183a3ac">
 <link rel="stylesheet" href="assets/play-unified-layout-5r.css?v=591e2faf7105ee1e">
 <link rel="stylesheet" href="./assets/site-update-notice.css?v=ff0d01dbfb0485a9">
@@ -8797,7 +8797,7 @@ function renderClasses(){
    d.innerHTML=(reading?`<p class="class-play-preview"><b>${title}｜還沒選定</b><small data-class-trait-help="preview">${CLASS_PLAY_STYLE_2024[previewClass.n]}</small></p>
    <details id="academyMobileClassRules" data-native-class-rules ${matchMedia("(min-width:701px)").matches?"open":""}><summary>職業數值與規則</summary>${rows}</details>`:header+rows)+(S.cls===previewClass?renderStartingGear2014():"");
    const classDetailArt=classAssetArtImg5R(previewClass.n,"class-detail-art");
-   if(classDetailArt)d.prepend(classDetailArt);
+   if(classDetailArt){if(coreExplain&&!wowReady)classDetailArt.dataset.reserveGuideArtHeight="2024";d.prepend(classDetailArt);}
  }else d.hidden=true;
  d.querySelectorAll("[data-start-mode]").forEach(btn=>btn.onclick=()=>setStartGearMode2014(btn.dataset.startMode));
  d.querySelectorAll("[data-sg14-choice]").forEach(btn=>btn.onclick=()=>{const i=btn.dataset.sg14Choice;S.startGear14[i]=+btn.dataset.choice;Object.keys(S.startGear14).filter(k=>k.startsWith(`wp_${i}_`)).forEach(k=>delete S.startGear14[k]);renderClasses();update();autoSave()});
@@ -13808,12 +13808,16 @@ function renderRoster(){
    }
    const importable=!!(snap&&snap.authenticated&&!cloudRow&&!dupCloud&&snap.importCandidateIds.includes(e.id));
    const firstPending=!!snap?.pendingFirstIds?.includes(e.id),firstDraft=!!snap?.pendingDraftIds?.includes(e.id);
-   const syncTag=snap&&snap.authenticated?(firstPending?' <span class="cur-tag local-tag">雲端儲存待確認</span>':firstDraft?' <span class="cur-tag local-tag">草稿・待確認屬性</span>':cloudRow?' <span class="cur-tag">雲端</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・待確認匯入</span>'+(dupCloud?' <span class="cur-tag dup-tag">雲端也有一份</span>':"")):"";
+   const localBlocked=!!(snap?.authenticated&&e.ruleset==="2024"&&!savedDlc&&!cloudRow&&!dupCloud&&!importable&&!firstPending&&!firstDraft);
+   const needsAbilityConfirmation=!!(snap?.authenticated&&e.ruleset==="2024"&&!savedDlc&&!cloudRow&&!dupCloud&&snap.abilityConfirmationIds?.includes(e.id));
+   const reason=localBlocked?snap.importBlockedReasons?.find(x=>x.characterId===e.id)?.reason:null;
+   const blockedHint=({size:"角色存檔超過雲端 512 KB 上限。請先匯出備份，確認是否有過大的角色或召喚生物圖片。",save_invalid:"本機存檔未通過雲端格式檢查。請先匯出備份，不要刪除原角色。",id_mismatch:"本機角色識別與角色庫資料不一致。請先匯出備份。",binding_invalid:"本機雲端綁定紀錄無法讀取。請先匯出備份，不要重新綁定或刪除。",other_account:"這份本機角色已綁定其他帳號。請登入原擁有者帳號；無法直接轉移。",cloud_record_missing:"目前尚未讀到這個已綁定角色的雲端版本。請重新整理同步狀態，並保留本機備份。",binding_incomplete:"本機雲端綁定尚未完成。請先匯出備份，確認同步狀態。"})[reason]||"此角色目前未通過雲端匯入檢查。請先匯出本機備份，確認同步狀態。";
+   const syncTag=snap&&snap.authenticated?(firstPending?' <span class="cur-tag local-tag">雲端儲存待確認</span>':firstDraft?' <span class="cur-tag local-tag">草稿・待確認屬性</span>':cloudRow?' <span class="cur-tag">雲端</span>':localBlocked?' <span class="cur-tag local-tag">僅本機・匯入受阻</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・待確認匯入</span>'+(dupCloud?' <span class="cur-tag dup-tag">雲端也有一份</span>':"")):"";
    return `<div class="roster-row${e.id===S.id?" cur":""}">
      ${e.thumb?`<img class="rthumb" src="${safeThumb}" alt="">`:""}
      ${cloudAuthoritative?`<div class="rname">${cloudName}${e.id===S.id?' <span class="cur-tag" title="這台裝置目前開啟的角色">當前</span>':""}${syncTag}
        <small>${editionLabel} · ${cloudDetail}</small>${localHint}</div>`:`<div class="rname">${safeName}${e.id===S.id?' <span class="cur-tag">當前</span>':""}${syncTag}
-       <small>${editionLabel} · ${safeDetail} · ${when}</small>${dupCloud?`<span class="dup-hint">雲端上也有一位相同名稱、職業與等級的角色，建議開啟雲端那份，才不會用到舊資料。</span>`:""}</div>`}
+       <small>${editionLabel} · ${safeDetail} · ${when}</small>${dupCloud?`<span class="dup-hint">雲端上也有一位相同名稱、職業與等級的角色，建議開啟雲端那份，才不會用到舊資料。</span>`:""}${localBlocked?`<span class="dup-hint">${rosterHtmlText(blockedHint)}</span>`:""}${needsAbilityConfirmation?`<span class="dup-hint">屬性尚未最終確認：請讀取角色，在「屬性」頁按「最終確認屬性值」，不需重新擲骰。</span>`:""}</div>`}
      <div class="racts">
        ${cloudAuthoritative?(e.id===S.id?`<button data-sync-check="${safeId}">查看同步狀態</button>`:`<button data-cloud-open="${rosterHtmlText(cloudRow.recordId)}">開啟雲端版</button>`):`<button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>`}
        <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>

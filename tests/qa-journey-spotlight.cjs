@@ -7,7 +7,15 @@ const assert=require("node:assert/strict");
  try{
  for(const width of [1440])for(const edition of ["2014","2024"])for(const caster of [false,true]){
   const page=await browser.newPage({viewport:{width,height:800},reducedMotion:"reduce"});
-  if(edition==="2014")await enableArchivedCreatorFixture(page.context());
+  if(edition==="2014"){
+   await enableArchivedCreatorFixture(page.context());
+   // Archived 2014 rules are outside the current product fix. This compatibility
+   // fixture exercises the existing no-art fallback deterministically, rather
+   // than requiring a third-party 2024 artwork host during legacy mechanics QA.
+   // The original guide assertions below remain unchanged; native 2024 delayed
+   // artwork and failure paths have a dedicated real-browser regression.
+   await page.route('https://5rtool-tw-assets.pages.dev/img/classes/**',route=>route.abort());
+  }
   page.setDefaultTimeout(5000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
@@ -28,10 +36,18 @@ const assert=require("node:assert/strict");
   assert.equal(await loc("#journeyNext").isDisabled(),true,"unselected class must not prematurely end the tour");
   assert.equal(await loc("#journeyNext").innerText(),"等待選擇");
   await click('#classGrid [data-class-name="'+(caster?"德魯伊":"戰士")+'"]');
+  if(edition==="2014")await page.locator('#classDetail .class-detail-art').waitFor({state:'detached'});
   await marked(".class-confirm-controls button.btn-next");
   assert.equal(await page.evaluate(()=>!!S.classConfirmed),false,"guide must not confirm the class on behalf of the player");
   assert.equal(await page.locator("#journeySkip").count(),0);
-  await click("#journeyBack");await marked("#classGrid");
+  try{await click("#journeyBack");}catch(error){
+   const layout=await page.evaluate(()=>{
+    const rect=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect(),css=getComputedStyle(el);return {hidden:el.hidden,visible:css.visibility,display:css.display,disabled:!!el.disabled,top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};
+    return {scrollY,innerHeight,innerWidth,step:S.step,ruleset:S.ruleset,active:document.activeElement?.id,fontStatus:document.fonts.status,highlight:rect(".dnd5r-guide-focus"),pointer:rect("#dnd5rGuidePointer"),back:rect("#journeyBack"),fallback:rect("#academyCoachPrev"),nav:rect("#stepNav"),dialog:!!document.querySelector(".modal-bg.open,dialog[open],#sharedDicePanel:not([hidden])")};
+   });
+   console.error("JOURNEY_BACK_LAYOUT",JSON.stringify(layout));throw error;
+  }
+  await marked("#classGrid");
   await click("#journeyNext");await marked(".class-confirm-controls button.btn-next");
   if(edition==="2024"){
    await click('[data-step="0"] .class-confirm-controls button');
