@@ -140,9 +140,9 @@ function playStatusSpellRows5R(affectedD20=x=>x){
   }
   featGrantedSpells().forEach(x=>add(x,x.src||"來源授予"));
  }else{
-  [...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
+  if(!mysticCastingPreviewOnly2024())[...S.cantrips].forEach(n=>add(n,"戲法",profiles.length===1?profiles[0]:null));
    (S.styleCantrips2024||[]).forEach(n=>add(n,"戲法"));
-  [...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
+  if(!mysticCastingPreviewOnly2024())[...S.prepared].forEach(n=>add(n,"已準備",profiles.length===1?profiles[0]:null));
   grantedSpells2024({confirmedGameplay:true}).forEach(x=>{
    const source=String(x.src||"");
    const coreProfile=source.split("／").some(t=>t.startsWith("玄奧秘法 · ")||t==="招牌法術"||t==="法術精通")?profileFor(S.cls?.n):null;
