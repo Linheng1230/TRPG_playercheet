@@ -194,6 +194,33 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    }
 
    assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})),beforePriceGuide,"price explanations are read-only");
+   // Scribing fee and real additional components are distinct, including reusable/consumed mixtures.
+   const scrollIds=["srd52.scribe.clone","srd52.scribe.legend-lore","srd52.scribe.clairvoyance","srd52.scribe.true-strike","srd52.scribe.chromatic-orb","srd52.scribe.revivify","srd52.scribe.dancing-lights","srd52.scribe.fire-bolt"];
+   await page.evaluate(ids=>{S.gear.professionTracked24=ids;S.gear.professionMaterials24={"srd52.raw-materials.spell-scroll-0":1,"srd52.raw-materials.spell-scroll-3":1};SpellMaterial5R.addMaterial(S.gear,"mat:鑽石",30000);saveCurrent(true);renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)},scrollIds);
+   const scrollFacts=await page.evaluate(ids=>ids.map(id=>HouseRulesP0.professionRecipes.find(r=>r.id===id)),scrollIds);
+   const scrollStock=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+   const beforeScroll=await scrollStock();
+   await cat.locator('[data-hpc-view="needs"]').click();
+   assert.equal(await summary.getAttribute("data-official-value-cp"),"1670500");
+   assert.deepEqual((await cat.locator("[data-hpc-scribe-component]").evaluateAll(els=>els.map(e=>e.dataset.hpcScribeComponent))).sort(),scrollFacts.filter(r=>r.scribeSuppliedMaterials).map(r=>r.id).sort());
+   for(const fact of scrollFacts.filter(r=>r.scribeSuppliedMaterials)){
+    const row=cat.locator('[data-hpc-scribe-component="'+fact.id+'"]'),text=await row.innerText();
+    assert(text.includes(fact.scribeSuppliedMaterials)&&text.includes(fact.sourceLabel));
+    assert.equal(await row.locator('[data-hpc-recipe-link="'+fact.id+'"]').count(),1);
+    if(!fact.scribePricedMaterial&&!fact.scribeGearMaterial)assert(text.includes("手動確認"));
+    if(fact.scribePricedMaterial?.kind==="multi-priced"&&fact.scribePricedMaterial.components.some(c=>c.consumed)&&fact.scribePricedMaterial.components.some(c=>!c.consumed)){assert(text.includes("消耗")&&text.includes("不消耗"));}
+   }
+   assert.equal(await cat.locator('[data-hpc-scribe-component="srd52.scribe.fire-bolt"],[data-hpc-scribe-component="srd52.scribe.raise-dead"]').count(),0);
+   assert.deepEqual((await cat.locator("[data-hpc-need] [data-hpc-recipe-link]").evaluateAll(els=>els.map(e=>e.dataset.hpcRecipeLink))).sort(),[...scrollIds].sort());
+   const scrollFact=scrollFacts.find(r=>r.id==="srd52.scribe.revivify"),scrollLink=cat.locator('[data-hpc-scribe-component="'+scrollFact.id+'"] [data-hpc-recipe-link="'+scrollFact.id+'"]');
+   await cat.locator("#hpcSearch5R").fill(scrollFact.scribeSuppliedMaterials);
+   assert.equal(await scrollLink.count(),1);
+   assert.equal(await summary.getAttribute("data-official-value-cp"),"1670500");
+   await scrollLink.click();assert.deepEqual(await cat.locator("[data-hpc-recipe]").evaluateAll(els=>els.map(e=>e.dataset.hpcRecipe)),[scrollFact.id]);
+   await cat.locator("[data-hpc-return]").click();
+   assert.equal(await cat.locator("#hpcSearch5R").inputValue(),scrollFact.scribeSuppliedMaterials);
+   assert.equal(await scrollLink.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await scrollStock(),beforeScroll,"additional components are read-only and never alter material or fee stock");
    assert.deepEqual(errors,[]);
    console.log("PASS acquisition checklist UI",width,"separate source-backed GP quotas/paid base, house location, no inventory mutation");
   }finally{await ctx.close()}
