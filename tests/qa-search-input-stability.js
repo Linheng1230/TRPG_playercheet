@@ -23,7 +23,7 @@ assert(index.includes('document.addEventListener("compositionend"'),"composition
 // interrupted by a rerender (no composition guard needed for this input).
 // A new query also clears the exact material selection and its return snapshot;
 // otherwise the catalog silently filters the new search to a stale detail.
-const craftSearchHandler='search.addEventListener("input",()=>{if(view==="gm"){gmPage=0;gmCreatureId="";gmMaterialId="";gmReturn=null}render()})';
+const craftSearchHandler='search.addEventListener("input",()=>{focusedRecipeId="";if(view==="gm"){gmPage=0;gmCreatureId="";gmMaterialId="";gmReturn=null}render()})';
 assert(index.includes(craftSearchHandler),"craft catalog search handler missing or GM pagination/detail/return state not reset");
 const catalog=index.slice(index.indexOf('id="houseProfessionCatalog5R"'),index.indexOf(craftSearchHandler));
 assert(catalog.includes('id="hpcSearch5R"'),"craft catalog search input missing");
