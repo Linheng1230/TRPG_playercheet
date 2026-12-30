@@ -104,6 +104,12 @@ async function catalogueSearchFields(browser,url){
  const refQuery=p.locator("[data-recipe-query]"),refCategory=p.locator("[data-recipe-category]");
  await refQuery.fill("");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
  await refCategory.selectOption(firstRef.category);assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
+ for(let level=1;level<=9;level++){
+  await refQuery.fill("Spell Scroll Level "+level);
+  assert.deepEqual(await p.locator("[data-official-craft-recipe]:visible").evaluateAll(cards=>cards.map(c=>c.dataset.officialCraftRecipe)),["srd52.spell-scroll-"+level],"exact numeric level must not match adjacent levels as typos");
+ }
+ await refQuery.fill("Drawmijx Instant Summons Scroll");
+ assert.equal(await p.locator('[data-official-craft-recipe="srd52.scribe-reference.drawmijs-instant-summons"]:visible').count(),1,"one-edit fallback remains available without precise results");
  await refQuery.fill("NO-MATCH-REFERENCE-QA");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),0);
  await refQuery.fill("");await refCategory.selectOption("");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
  assert.equal(await snapshot(),refBefore);console.log("REFERENCE_SEARCH_FIELDS",width,refResults.filter(r=>r.local).length,refResults.filter(r=>r.global).length,"routes",routes);

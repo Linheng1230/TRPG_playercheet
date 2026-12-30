@@ -15226,8 +15226,12 @@ function attachOfficialCraftFilter5R(host){
  const cards=[...host.querySelectorAll("[data-official-craft-recipe]")].map(card=>({card,fields:JSON.parse(card.dataset.recipeKeys)}));
  const filter=()=>{
   const q=input.value.trim(), c=picker.value;let n=0;
-  for(const {card,fields} of cards){
-   const visible=(!c||card.dataset.recipeGroup===c)&&(!q||smMatch5R(fields,q));
+  const hits=cards.map(({card,fields})=>({card,tier:c&&card.dataset.recipeGroup!==c?-1:q?smTier5R(fields,q):0}));
+  // Exact labels take precedence over cross-field token hits (e.g. level 1 vs SRD 5.2.1),
+  // and precise matches take precedence over one-edit suggestions in this short reference list.
+  const exact=hits.some(({tier})=>tier===0),precise=hits.some(({tier})=>tier>=0&&tier<4);
+  for(const {card,tier} of hits){
+   const visible=tier>=0&&(exact?tier===0:!precise||tier<4);
    card.style.display=visible?"":"none";if(visible)n++;
   }
   host.querySelector("[data-recipe-count]").textContent=n+" 項配方";
