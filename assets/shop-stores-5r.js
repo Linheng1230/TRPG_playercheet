@@ -145,7 +145,7 @@ function bind(root,catalog,refresh){
  if(search&&products){
   const fill=(preferred)=>{
    const term=search.value.trim().toLowerCase();
-   const filtered=catalog.filter(x=>(x.n+" "+(x.en||"")+" "+x.cat).toLowerCase().includes(term)).slice(0,60);
+   const filtered=(window.SearchMatch5R?SearchMatch5R.orderFuzzyLast(catalog.filter(x=>!term||SearchMatch5R.matches([x.n,x.en||"",x.cat],search.value)),x=>SearchMatch5R.score([x.n,x.en||"",x.cat],search.value)):catalog.filter(x=>(x.n+" "+(x.en||"")+" "+x.cat).toLowerCase().includes(term))).slice(0,60);
    products.innerHTML=filtered.map(x=>'<option value="'+e(x.id)+'">'+e(x.n+" · "+x.cat+(Number.isFinite(x.cp)?" · "+(x.cp/100)+" GP":" · DM 核價"))+'</option>').join("");
    if(preferred&&filtered.some(x=>x.id===preferred))products.value=preferred;
   };

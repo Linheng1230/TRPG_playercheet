@@ -116,7 +116,7 @@ function render(s){
  const chain=permission(s),stored=normalize(s.familiar),x=stored&&byId(stored.creatureId);
  const active=!!(x&&isStoredEligible(x,s,stored));
  const q=String(window.__wfQuery||"").toLowerCase();
- const opts=candidates(chain,necro).filter(c=>(c.name+" "+(zh(c).nameZh||"")).toLowerCase().includes(q));
+ const opts=candidates(chain,necro).filter(c=>!q||(window.SearchMatch5R?SearchMatch5R.matches([c.name,zh(c).nameZh||""],window.__wfQuery||""):(c.name+" "+(zh(c).nameZh||"")).toLowerCase().includes(q)));
  let out='<section class="fs-sec wf-panel" id="warlockFamiliar" aria-label="魔寵"><div class="st">魔寵 · Find Familiar</div>';
  if(wild){out+=wildCompanionReference(s);if(!stored&&!auFamiliarFriend(s))return out+"</section>";}
  if(s.cls?.n==="邪術師"&&!chain)out+='<p class="wf-note">尚未選擇「鎖鏈之契」。一般魔寵仍須具備《尋獲魔寵》法術的施放資格；鎖鏈專屬形態尚未開放。</p>';

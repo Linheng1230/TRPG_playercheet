@@ -12,6 +12,8 @@ function prEsc(s){return escFeatureHTML(String(s==null?"":s))}
 /* Shared token matcher (assets/search-match-5r.js); legacy whole-string
  * includes kept only as a fallback if the shared module failed to load. */
 function prMatch(fields,q){return window.SearchMatch5R?SearchMatch5R.matches(fields,q):fields.filter(Boolean).join(" ").toLowerCase().includes(String(q||"").trim().toLowerCase())}
+function prTier(fields,q){return window.SearchMatch5R?SearchMatch5R.score(fields,q):(prMatch(fields,q)?2:-1)}
+function prFuzzyLast(rows,fieldsOf,q){return window.SearchMatch5R?.orderFuzzyLast?SearchMatch5R.orderFuzzyLast(rows,function(x){return prTier(fieldsOf(x),q)}):rows}
 function prItemZh(x){return (window.ZIZI_5R_MAGIC_ITEMS_ZH||{})[x.id]||{}}
 function prCreatureZh(x){return (window.ZIZI_5R_CREATURES_ZH||{})[x.id]||{}}
 function prName(zh,en){return prEsc((zh||en)+"｜"+en)}
@@ -127,7 +129,7 @@ function prMagicItemPopoverHTML(id){
 }
 function renderMagicItemRef(){
  var a=(window.ZIZI_5R_MAGIC_ITEMS||[]).filter(x=>!(window.SRD52PlusOneWeapons?.find(x.id)||window.SRD52PlusOneWeapons?.armorFind(x.id))||window.SRD52PlusOneWeapons.supported(S)),q=itemRefState.q.trim().toLowerCase();
- var rows=a.filter(function(x){var z=prItemZh(x);return (!q||prMatch([x.name,z.nameZh,z.bodyZh,x.type],itemRefState.q))&&(itemRefState.rarity==="all"||x.rarity===itemRefState.rarity)&&(itemRefState.attune==="all"||(itemRefState.attune==="yes")===!!x.attunement)});
+ var rows=prFuzzyLast(a.filter(function(x){var z=prItemZh(x);return (!q||prMatch([x.name,z.nameZh,z.bodyZh,x.type],itemRefState.q))&&(itemRefState.rarity==="all"||x.rarity===itemRefState.rarity)&&(itemRefState.attune==="all"||(itemRefState.attune==="yes")===!!x.attunement)}),function(x){var z=prItemZh(x);return [x.name,z.nameZh,z.bodyZh,x.type]},itemRefState.q);
  var rarityOrder=["common","uncommon","rare","very rare","legendary","artifact"];var present=new Set(a.map(function(x){return x.rarity}).filter(Boolean));var rar=rarityOrder.filter(function(v){return present.has(v)});
  var tools='<div class="pr-tools"><input id="itemRefQ" placeholder="搜尋魔法物品中文或英文名稱…" value="'+prEsc(itemRefState.q)+'">'+prFilterButtons("rarity","稀有度",[["all","全部"]].concat(rar.map(function(v){return [v,PR_RARITY[v]||v]})),itemRefState.rarity)+prFilterButtons("attune","同調",[["all","全部"],["yes","需要同調"],["no","不需同調"]],itemRefState.attune)+'</div>';
  var cards=rows.map(function(x){var z=prItemZh(x),price=window.ShopMarket5R?.quote(x);return '<div class="pr-magic-card-row"><details class="pr-card item-card"><summary><span class="pr-name">'+prName(z.nameZh,x.name)+'</span><span class="pr-meta">'+prEsc(PR_RARITY[x.rarity]||"魔法物品")+' · '+prEsc(PR_ITEM_TYPE[x.type]||"魔法物品")+(x.attunement?' · 需要同調':'')+'</span><span class="pr-meta" data-pr-price="'+prEsc(x.id)+'">參考價 '+prEsc(price?.label||"DM 核價")+'</span></summary><div class="pr-body">'+prMagicItemRulesHTML(x)+'</div></details><div class="pr-magic-action">'+(window.MagicItemImport5R?.actionHTML(S,x)||"")+'<button type="button" class="pr-magic-add" data-market-shop="'+prEsc(x.name)+'">查看購買條件</button>'+'</div></div>'}).join("");
@@ -159,6 +161,7 @@ return true});
   var mr={standard:0,spell:1,special:2};
   rows.sort(function(x,y){return (mr[prMountKind(x)]??9)-(mr[prMountKind(y)]??9)||x.name.localeCompare(y.name)});
  }
+ rows=prFuzzyLast(rows,function(x){var z=prCreatureZh(x),summonText=(window.CreatureImport5R?.summonSpellNames(x)||[]).map(function(s){return s+" "+prSpellZh(s)}).join(" ");return [x.name,z.nameZh,z.bodyZh,prTags(x).join(" "),summonText]},creatureRefState.q);
   var wild=m.has("wildshape")?prFilterButtons("druidLevel","德魯伊等級",Array.from({length:19},function(_,i){var n=i+2;return [n,String(n)]}),creatureRefState.druidLevel)+'<div class="pr-moon-picker">'+prFilterButtons("moon","變形規則",[["base","一般德魯伊"],["moon","月亮結社"]],creatureRefState.moon?"moon":"base")+"</div>":"";
  var modes=[["player","玩家常用"],["summon","召喚／法術生物"],["familiar","魔寵（全部）"],["familiarNormal","一般魔寵（尋獲魔寵）"],["familiarChain","鎖鏈魔契專屬"],["mount","全部坐騎"],["mountStandard","標準坐騎"],["mountSpell","法術坐騎"],["mountSpecial","特殊坐騎候選"],["wildshape","荒野變形"],["companion","獸王夥伴"],["all","全部怪物"]];
  var crChoices=[["all","全部"]].concat([...new Set(a.map(x=>String(x.cr)))].sort(function(v,w){var n=t=>{if(t==="—")return 999;var z=t.split("/");return z.length===2?Number(z[0])/Number(z[1]):Number(t)};return n(v)-n(w)}).map(v=>[v,v==="—"?"無挑戰等級":v]));
