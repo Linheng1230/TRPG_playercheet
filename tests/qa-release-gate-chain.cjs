@@ -99,6 +99,7 @@ const GROUPS = {
     "qa-house-origin-p0-adapter.cjs",
     "qa-hp-upgrade-instructions-2024.cjs",
     "qa-house-origin-repeat-policy.cjs",
+    "qa-dup-house-convert.cjs", // DND-CREATOR：複製並轉房規版的逐級 HP 換算／資格／存檔驗證
     "qa-magic-trading-c.cjs",
     "qa-mastery-zh-terms.js",
     "qa-new-player-academy-bridge.js",
@@ -148,6 +149,7 @@ const GROUPS = {
   browser: [
     "qa-journey-class-art-layout.cjs", // native 2024 desktop late artwork / error regression
     "qa-house-wow-mode-isolation.cjs", // WOW-DND：模式隔離
+    "qa-dup-house-convert-browser.cjs", // DND-CREATOR：複製並轉房規版真實角色庫流程（原檔不變／v12 複製版讀取／HP 不變）
     "qa-vault-table-layout-browser.cjs", // DND-TABLE：跑團桌寬螢幕版面＋戰役入口（2026-12-26）
     "qa-search-upgrade-5r.cjs", // 搜尋精進批：共用分詞比對／別名表／各面 0 結果建議／挑法術搜尋／首頁入口（2026-12-27）
     // DND-CRAFT：SRD 配方全矩陣。單寬全段落本機實測約 930-970 秒（每片全目錄

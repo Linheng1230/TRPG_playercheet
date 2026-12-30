@@ -13572,6 +13572,72 @@ function deleteChar(id){
  if(S.id===id)S.id=null;
  renderRoster();toast("已刪除");
 }
+/* 複製並轉房規版（純轉換，不碰 storage）：原角色不動，複製版沿用既有
+ * 房規啟用時的 houseP0 形狀（{profile, groups:null, choice:null, hp}），
+ * 並把舊制 HP 紀錄（hpMode／hpRolls）逐級換算成房規 HP 收據，使每一級
+ * 的生命骰增益逐級不變、總生命值不變：
+ *  - 原骰面＝固定值 → {mode:"fixed"}（兩制固定值同為 floor(hd/2)+1）
+ *  - 原骰面 >= 3 → roll 收據、骰面取（原骰面-1）：房規擲骰增益＝骰面+1；
+ *    Lv<=4 且骰面低於固定值時，依房規追加規則補同面追加骰，增益仍不變。
+ *  - 原骰面 1 或 2 → 房規擲骰最低增益為 3、固定值又較大，沒有等值收據：
+ *    該級留空（pending），由玩家開啟複製版後在升級步驟照房規重新選定，
+ *    不擅自改值。其餘各級照常換算，不受影響。
+ * 舊制 HP 欄位必須清空：房規存檔驗證不接受 hpRolls／hpRollsByClass 殘留。
+ * 屬性沿用原角色的確認狀態（不重擲、不解鎖），同步資格與原角色相同。 */
+function houseConvertHpReceipts5R(clsName,hd,level,hpMode,hpRolls){
+ const avg=Math.floor(hd/2)+1,hp={},pending=[];
+ const last=Math.min(20,Math.max(1,+level||1));
+ for(let lv=2;lv<=last;lv++){
+  let die=avg;
+  if(hpMode==="roll"){
+   const raw=+(hpRolls?hpRolls[lv]:undefined);
+   die=Number.isFinite(raw)&&raw>0?Math.min(hd,Math.max(1,Math.round(raw))):avg;
+  }
+  if(die===avg){hp[lv]={cls:clsName,faces:hd,mode:"fixed"};continue}
+  if(die>=3){
+   const face=die-1;
+   hp[lv]={cls:clsName,faces:hd,mode:"roll",roll:{first:[face],extra:(lv<=4&&face<avg)?[face]:null}};
+   continue;
+  }
+  pending.push(lv);
+ }
+ return {hp,pending};
+}
+function convertToHouseSave5R(o){
+ if(!o||typeof o!=="object"||o.ruleset!=="2024")return null;
+ const api=window.HouseRulesP0;
+ if(!api||o.dlcId||houseP0DlcBlocked(o))return null;
+ if(api.enabled(o.ruleset,o.houseP0&&o.houseP0.profile))return null;
+ const out=JSON.parse(JSON.stringify(o));
+ const cls=CLASSES.find(c=>c.n===out.cls)||null;
+ const conv=cls?houseConvertHpReceipts5R(cls.n,cls.hd,out.level,out.hpMode,out.hpRolls):{hp:{},pending:[]};
+ out.houseP0={profile:api.PROFILE,groups:null,choice:null,hp:conv.hp};
+ out.hpRolls={};out.hpRollsByClass={};
+ out.v=SAVE_VERSION;
+ return {save:out,pending:conv.pending};
+}
+function dupHouseChar(id){
+ let o;try{o=JSON.parse(localStorage.getItem(SK.char(id))||"null")}catch(e){}
+ if(!o)return;
+ // Never clone an unverified DLC character into a new GM approval scope.
+ if(o.dlcId){toast("此 DLC 角色尚不能複製；請先匯出原始存檔備份");return}
+ if(!window.HouseRulesP0){toast("房規尚未載入，請重新整理後再試");return}
+ if(o.ruleset!=="2024"){toast("房規版只適用於 2024 角色");return}
+ if(window.HouseRulesP0.enabled(o.ruleset,o.houseP0&&o.houseP0.profile)){toast("此角色已是房規版");return}
+ const conv=convertToHouseSave5R(o);
+ if(!conv){toast("此角色目前無法轉換，原始角色未受影響");return}
+ const out=conv.save;
+ // Fail closed: the converted save must pass the same house-save validation
+ // the loader applies, or nothing is written and the original stays intact.
+ try{validateHouseP0Save(out)}catch(e){toast("此角色目前無法安全轉換，原始角色未受影響；請先匯出備份");return}
+ out.id=newId();out.ts=Date.now();
+ out.meta=Object.assign({},out.meta,{name:((out.meta&&out.meta.name)||"未命名冒險者")+" (房規副本)"});
+ try{localStorage.setItem(SK.char(out.id),JSON.stringify(out))}catch(e){toast("儲存空間不足");return}
+ const r=getRoster();r.unshift(rosterEntry(out));setRoster(r);
+ noteNativeCloudSaved5R(out.id,true);
+ renderRoster();
+ toast(conv.pending.length?`已複製為房規版；有 ${conv.pending.length} 級生命值需要開啟房規版後，在「升級」步驟重新選定`:"已複製為房規版");
+}
 function dupChar(id){
  let o;try{o=JSON.parse(localStorage.getItem(SK.char(id))||"null")}catch(e){}
  if(!o)return;
@@ -13823,6 +13889,8 @@ function renderRoster(){
    const firstPending=!!snap?.pendingFirstIds?.includes(e.id),firstDraft=!!snap?.pendingDraftIds?.includes(e.id);
    const localBlocked=!!(snap?.authenticated&&e.ruleset==="2024"&&!savedDlc&&!cloudRow&&!dupCloud&&!importable&&!firstPending&&!firstDraft);
    const needsAbilityConfirmation=!!(snap?.authenticated&&e.ruleset==="2024"&&!savedDlc&&!cloudRow&&!dupCloud&&snap.abilityConfirmationIds?.includes(e.id));
+   const houseAlready=!!(rawSave&&window.HouseRulesP0&&window.HouseRulesP0.enabled(rawSave.ruleset,rawSave.houseP0&&rawSave.houseP0.profile));
+   const houseDupTitle=unsupported||authorizedWow?"此存檔版本或 DLC 目前不能安全複製":!rawSave||rawSave.ruleset!=="2024"?"房規版只適用於 2024 角色":houseAlready?"此角色已是房規版":"";
    const reason=localBlocked?snap.importBlockedReasons?.find(x=>x.characterId===e.id)?.reason:null;
    const blockedHint=({size:"角色存檔超過雲端 512 KB 上限。請先匯出備份，確認是否有過大的角色或召喚生物圖片。",save_invalid:"本機存檔未通過雲端格式檢查。請先匯出備份，不要刪除原角色。",id_mismatch:"本機角色識別與角色庫資料不一致。請先匯出備份。",binding_invalid:"本機雲端綁定紀錄無法讀取。請先匯出備份，不要重新綁定或刪除。",other_account:"這份本機角色已綁定其他帳號。請登入原擁有者帳號；無法直接轉移。",cloud_record_missing:"目前尚未讀到這個已綁定角色的雲端版本。請重新整理同步狀態，並保留本機備份。",binding_incomplete:"本機雲端綁定尚未完成。請先匯出備份，確認同步狀態。"})[reason]||"此角色目前未通過雲端匯入檢查。請先匯出本機備份，確認同步狀態。";
    const syncTag=snap&&snap.authenticated?(firstPending?' <span class="cur-tag local-tag">雲端儲存待確認</span>':firstDraft?' <span class="cur-tag local-tag">草稿・待確認屬性</span>':cloudRow?' <span class="cur-tag">雲端</span>':localBlocked?' <span class="cur-tag local-tag">僅本機・匯入受阻</span>':' <span class="cur-tag local-tag" title="此角色尚未上雲端">僅本機・待確認匯入</span>'+(dupCloud?' <span class="cur-tag dup-tag">雲端也有一份</span>':"")):"";
@@ -13834,6 +13902,7 @@ function renderRoster(){
      <div class="racts">
        ${cloudAuthoritative?(e.id===S.id?`<button data-sync-check="${safeId}">查看同步狀態</button>`:`<button data-cloud-open="${rosterHtmlText(cloudRow.recordId)}">開啟雲端版</button>`):`<button data-load="${safeId}"${unsupported?' disabled title="此存檔版本或 DLC 目前不能編輯；仍可匯出備份"':""}>讀取</button>`}
        <button data-dup="${safeId}"${unsupported||authorizedWow?' disabled title="此存檔版本或 DLC 目前不能安全複製"':""}>複製</button>
+       <button data-dup-house="${safeId}"${houseDupTitle?` disabled title="${houseDupTitle}"`:""}>複製並轉房規版</button>
        ${cloudAuthoritative?`<button data-exp="${safeId}">匯出本機備份</button>`:`<button data-exp="${safeId}">匯出</button>`}
        ${dupCloud?`<button data-cloud-open="${rosterHtmlText(dupCloud.recordId)}">開啟雲端版</button>`:""}
        ${importable?`<button data-import="${safeId}">匯入雲端</button>`:""}
@@ -13854,6 +13923,7 @@ function renderRoster(){
  }).join("");
  list.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>loadChar(b.dataset.load));
  list.querySelectorAll("[data-dup]").forEach(b=>b.onclick=()=>dupChar(b.dataset.dup));
+ list.querySelectorAll("[data-dup-house]").forEach(b=>b.onclick=()=>dupHouseChar(b.dataset.dupHouse));
  list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
    const cloudRow=cloudMap.get(b.dataset.del);
    if(snap&&snap.authenticated&&cloudRow)deleteCloudRow(cloudRow.recordId);
@@ -14746,15 +14816,6 @@ function renderCraftCatalog5R(host){
  const gmOriginCreatureId=house&&craftCatalogPending5R?.view==="gm"?craftCatalogPending5R.originCreatureId||"":"";
  if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
- const processMaterials=house?data.materials.filter(m=>m.mode==="trial"&&api.professionHouseMaterials.some(x=>x.id===m.id)):[];
- const processingProposal=()=>{
-  const options=ms=>'<option value="">請選擇</option>'+ms.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'（持有 '+stock(m.id)+'）</option>').join("");
-  return '<section class="hp-card5r" data-hpc-process-proposal><h4>素材加工提案（待 GM 裁定）</h4><p>目前沒有固定加工配方與換算比例。麻線 → 布料、硬木原木 → 炭粉人工裁定試行功能啟用後，可透過雲端戰役「分享角色給 DM」內的人工裁定試行流程，只有 GM 核准且玩家領取後才會實際變更雲端背包；本區文字提案本身不是線上核准。請輸入希望消耗的素材及預期成品，整理成提案交給 GM；不會扣料、發放素材、計入製作工時或自動送出。</p>'+
-   '<div class="hpc-record5r"><label>打算消耗的素材<select data-hpc-process-input>'+options(processMaterials.filter(m=>stock(m.id)>0))+'</select></label><label>消耗數量<input type="number" min="1" max="9999" step="1" data-hpc-process-input-qty></label></div>'+
-   '<div class="hpc-record5r"><label>預期製成的素材<select data-hpc-process-output>'+options(processMaterials)+'</select></label><label>預期成品數量<input type="number" min="1" max="9999" step="1" data-hpc-process-output-qty></label></div>'+
-   '<p>沒有對應的成品素材時，請直接向 GM 詢問，勿用不同名稱替代。只有 GM 實際裁定完成後，才按裁定使用原有素材登記方式調整背包。</p>'+
-   '<button type="button" data-hpc-process-preview>整理提案</button><p role="status" data-hpc-process-status></p><label>給 GM 的提案（可複製）<textarea rows="4" readonly data-hpc-process-text></textarea></label></section>';
- };
  const canRecord=!!S.cls;
  const staleGuard=()=>house?houseP0CanRoll():!(localPlayRevision?.id===S.id&&playSaveConflict5R(newestPlaySave5R()))||(warnPlaySaveConflict5R(),false);
  const recordGear=next=>{if(!canRecord||!craftCatalogEnabled5R()||!next)return false;const prior=S.gear;S.gear=next;let saved=false;try{saved=saveCurrent(true)}catch(e){saved=false}if(!saved){S.gear=prior;toast("未能儲存，原紀錄已保留");return false}return true};
@@ -14994,20 +15055,11 @@ function renderCraftCatalog5R(host){
    const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];
    return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourceNames].filter(Boolean).join(" "));
   });
-   results.innerHTML=(house&&view==="bag"?processingProposal():"")+(rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>');
+   results.innerHTML=rows.length?'<div class="hp-grid5r">'+rows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>';
   }
  }
  root.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
-  if(b.hasAttribute("data-hpc-process-preview")){
-   if(!houseP0Enabled()||view!=="bag")return;
-   const panel=b.closest("[data-hpc-process-proposal]"),get=k=>panel.querySelector("[data-hpc-process-"+k+"]"),input=processMaterials.find(m=>m.id===get("input").value),output=processMaterials.find(m=>m.id===get("output").value),n=Number(get("input-qty").value),q=Number(get("output-qty").value);
-   get("text").value="";get("status").textContent="";
-   if(!input||!output||input.id===output.id||![n,q].every(x=>Number.isSafeInteger(x)&&x>=1&&x<=9999)){get("status").textContent="請選擇不同的兩種素材，並各自輸入有效整數數量。";return}
-   if(stock(input.id)<n){get("status").textContent="目前素材不足，尚不能提出這筆加工提案。";return}
-   get("text").value="【素材加工提案｜待 GM 裁定】\n希望消耗："+input.name+" ×"+n+"\n預期取得："+output.name+" ×"+q+"\n請 GM 確認是否可加工、實際消耗與產量、所需條件與工時。尚未核准，背包未變動。";
-   get("status").textContent="提案已整理，請複製交給 GM；未送出或核准。";get("text").focus();get("text").select();return;
-  }
   if(b.hasAttribute("data-hpc-return")){if(returnRecipe){
    const saved=returnRecipe;returnRecipe=null;view=saved.view;prof.value=saved.prof;source.value=saved.source;tier=saved.tier;search.value=saved.search;render();
    const card=[...results.querySelectorAll("[data-hpc-recipe], [data-hpc-need]")].find(el=>saved.recipe?el.dataset.hpcRecipe===saved.recipe:saved.need&&el.dataset.hpcNeed===saved.need);
@@ -15058,7 +15110,6 @@ function renderCraftCatalog5R(host){
   else if(b.dataset.hpcMaterialLink){const m=mmap.get(b.dataset.hpcMaterialLink);if(m){returnRecipe={view,prof:prof.value,source:source.value,tier,search:search.value,recipe:b.closest("[data-hpc-recipe]")?.dataset.hpcRecipe,need:b.closest("[data-hpc-need]")?.dataset.hpcNeed,material:m.id};view="materials";materialTier.value="all";source.value="all";search.value=m.name;render();search.focus()}}
   else if(b.dataset.hpcRecipeLink){const r=rmap.get(b.dataset.hpcRecipeLink);if(r){returnRecipe=null;view="recipes";prof.value="";source.value="all";tier=r.tier;search.value=r.name;render();search.focus()}}
  });
- root.addEventListener("input",e=>{const panel=e.target.closest?.("[data-hpc-process-proposal]");if(!panel||e.target.matches("[data-hpc-process-text]"))return;panel.querySelector("[data-hpc-process-text]").value="";panel.querySelector("[data-hpc-process-status]").textContent=""});
  root.addEventListener("change",e=>{if(view==="gm"){if(e.target.matches("[data-hpc-gm-region]"))gmRegion=e.target.value;else if(e.target.matches("[data-hpc-gm-profession]"))gmProfession=e.target.value;else if(e.target.matches("[data-hpc-gm-source]"))gmSource=e.target.value;else if(e.target.matches("[data-hpc-gm-monster-status]"))gmMonsterStatus=e.target.value;else return;gmMaterialId="";gmReturn=null;gmPage=0;render();return}const variant=e.target.closest?.("[data-hpc-gm-variant]");if(variant){const r=rmap.get(variant.dataset.hpcGmVariant);if(!r?.requiresGMVariant||!canRecord||!staleGuard())return;if(!variant.checked){gmVariants.delete(r.id);render();return}if(confirm("確認 DM 已選定或擲出本次成品材質為「"+r.name+"」？此為本機規則確認，不是線上 GM 身分驗證。"))gmVariants.set(r.id,r.output.id);render();return}const pick=e.target.closest?.("[data-hpc-gm-tool]");if(!pick)return;const r=rmap.get(pick.dataset.hpcGmTool),t=pick.value;if(!r?.requiresGMTool)return;if(!t){gmTools.delete(r.id);render();return}if(!r.tools.includes(t)||!confirm("確認 DM 已依盾牌基底裁定使用「"+t+"」？這是本機規則確認，不是 GM 身分驗證。")){render();return}gmTools.set(r.id,t);render()});search.addEventListener("input",()=>{if(view==="gm"){gmPage=0;gmCreatureId="";gmMaterialId="";gmReturn=null}render()});readyOnly.addEventListener("change",render);materialTier.addEventListener("change",render);source.addEventListener("change",render);prof.addEventListener("change",()=>{tier="initial";render()});render();
 }
 function officialCraftCatalogEnabled5R(){
