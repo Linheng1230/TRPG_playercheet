@@ -14,10 +14,58 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
  assert.equal(await snapshot(p),before,q+': character mutation');
  log.push({q,type,id:rows[i].id});
 };
+const catalogueFailures=[];
+async function catalogueSearchFields(browser,url){
+ const failures=catalogueFailures,base=new URL(url);
+ for(const width of [390,1440]){
+ const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",serviceWorkers:"block"});
+ await ctx.route("**/*",r=>{const req=r.request(),u=new URL(req.url());return req.method()==="GET"&&u.origin===base.origin&&u.pathname.startsWith("/")?r.continue():r.abort()});assert.equal(typeof ctx.routeWebSocket,"function");await ctx.routeWebSocket("**/*",ws=>ws.close());
+ const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(15000);p.on("pageerror",e=>errors.push(e.message));
+ try{
+ await p.goto(url,{waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions&&!!window.GlobalSearch5R);
+ if(await p.locator("#firstVisitModal.open").count())await p.locator("#firstVisitExpert").click();
+ await p.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("rosterModal")?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6230\u58eb");S.classConfirmed=true;S.classLevels={[S.cls.n]:1};S.sp=SPECIES[0];S.bg=BACKGROUNDS[0];for(const a of ABILITIES)S.base[a.k]=12;go(2);update();saveCurrent(true);GlobalSearch5R.rebuild()});
+ const input=p.locator("#globalSearch5RInput"),cat=p.locator("#houseProfessionCatalog5R"),localQ=cat.locator("#hpcSearch5R");
+ const snapshot=()=>p.evaluate(()=>{const {ts,...rest}=serialize();if(rest.gear&&rest.gear.purchases===undefined)rest.gear={...rest.gear,purchases:{}};return JSON.stringify(rest)});
+ const result=async(q,type,id)=>{await input.fill(q);const all=await p.evaluate(q=>({rows:GlobalSearch5R.results(q),total:GlobalSearch5R.total(q)}),q);const i=all.rows.findIndex(r=>r.type===type&&r.id===id);console.log("GLOBAL_QUERY",width,type,id,JSON.stringify(q),"count="+(i<0?0:1),"total="+all.total);return {i,all}};
+ const missing=async(q,type,id,label)=>{const {i,all}=await result(q,type,id);if(i<0)failures.push({width,label,id,q,total:all.total});else {assert(await p.locator('[data-gs-index="'+i+'"]').isVisible());await p.locator('[data-gs-index="'+i+'"]').click();await cat.locator('article[data-hpc-'+type+'="'+id+'"]').waitFor({state:"visible"})}};
+ const baseline=async(q,type,id)=>{const {i}=await result(q,type,id);assert(i>=0,"baseline name search "+id);await p.locator('[data-gs-index="'+i+'"]').click();const target=cat.locator('[data-hpc-'+type+'="'+id+'"]');await target.waitFor({state:"visible"});await target.evaluate(el=>{if(!el.dataset.hpcRecipe&&!el.dataset.hpcMaterial)throw Error("wrong exact identity")});return target};
+ const officialStaff="srd52.staff-of-striking",staff="srd52.paid-base.staff-of-striking",bottle="classic-wow.item.3371",smoke="house.recipe.smoke-bomb",locked="house.recipe.potion-greater-healing";
+ const label1="\u53e6\u884c\u88fd\u4f5c",label2="\u5408\u683c\u7a7a\u74f6",effect1="\u653b\u64ca\u6aa2\u5b9a\u8207\u50b7\u5bb3\u64f2\u9ab0",effect2="\u5f37\u98a8\u5439\u6563";
+ const names=await p.evaluate(({staff,bottle,officialStaff,smoke,locked})=>({staff:HouseRulesP0.professionMaterials.find(m=>m.id===staff),bottle:HouseRulesP0.professionMaterials.find(m=>m.id===bottle),recipe:HouseRulesP0.professionRecipes.find(r=>r.id===officialStaff),smoke:HouseRulesP0.professionRecipes.find(r=>r.id===smoke),locked:HouseRulesP0.professionRecipes.find(r=>r.id===locked)}),{staff,bottle,officialStaff,smoke,locked});
+ assert(names.staff.acquisition.includes(label1)&&names.bottle.acquisition.includes(label2)&&names.smoke.effect.includes(effect2));
+ const noHouse=await snapshot();
+ let card=await baseline(names.staff.name,"material",staff);assert((await card.innerText()).includes(label1));
+ // The selected exact ID must be accessible; duplicate base rows are advisory unless navigation really fails.
+ const sameName=await cat.locator("[data-hpc-material]").count();console.log("GLOBAL_DUPLICATE_NAV",width,staff,"rows="+sameName,"exact="+await card.count());
+ await localQ.fill(names.staff.name+" "+label1);assert.equal(await card.count(),1,"native material combined query works");
+ await missing(names.staff.name+" "+label1,"material",staff,"official acquisition");
+ card=await baseline("Staff of Striking","recipe",officialStaff);assert((await card.innerText()).includes(effect1),"effect appears in actual recipe card");
+ await localQ.fill("Staff of Striking "+effect1);assert.equal(await card.count(),1,"native recipe combined query works");
+ await missing("Staff of Striking "+effect1,"recipe",officialStaff,"official effect");
+ assert.equal((await result(label2,"material",bottle)).i,-1,"ordinary 2024 never exposes trial bottle");
+ assert.equal((await result(names.smoke.name,"recipe",smoke)).i,-1,"ordinary 2024 never exposes trial recipe");
+ assert.equal(await snapshot(),noHouse,"ordinary search no character mutation");
+ await p.evaluate(()=>{go(2);update()});await p.locator("#enableHouseP0").click();
+ await p.evaluate(()=>{S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionMaterials24={};syncRulesetUI();saveCurrent(true);GlobalSearch5R.rebuild()});
+ const house=await snapshot();
+ card=await baseline(names.bottle.name,"material",bottle);assert((await card.innerText()).includes(label2));assert.equal(await card.locator('[data-hpc-stock="'+bottle+'"]').innerText(),"0");
+ await localQ.fill(label2);assert.equal(await card.count(),1,"native bottle acquisition query works despite zero stock");
+ await missing(label2,"material",bottle,"trial acquisition");
+ card=await baseline(names.smoke.name,"recipe",smoke);assert((await card.innerText()).includes(effect2),"effect appears in actual trial card");await localQ.fill(names.smoke.name+" "+effect2);assert.equal(await card.count(),1);
+ await missing(names.smoke.name+" "+effect2,"recipe",smoke,"trial effect");
+ assert.equal((await result(names.locked.name,"recipe",locked)).i,-1,"locked recipe cannot be indexed at Lv1");
+ assert.equal(await snapshot(),house,"house search no character mutation");
+ assert.deepEqual(errors,[]);console.log("CONTROLS_PASS",width);
+ }finally{await ctx.close()}
+
+ }
+}
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port+'/index.html',browser=await chromium.launch(process.platform==="win32"?{headless:true,channel:"chrome"}:{headless:true,executablePath:process.env.QA_BROWSER||undefined});
  try{
+ await catalogueSearchFields(browser,url);
  // Deliberately withhold two optional modules. Native search must work before
  // their responses arrive, then presentation enhancements must recover.
  const weak=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -199,6 +247,7 @@ const log=[],check=async(p,q,type,id,selector,extra)=>{
   if(process.env.QA_SCREENSHOTS)await v.screenshot({path:path.join(process.env.QA_SCREENSHOTS,'search-'+width+'.png')});
   log.push({layout});await v.close();
  }
+ assert.deepEqual(catalogueFailures,[],"global catalogue acquisition/effect search matches native cards without changing character state or revealing locked/other-mode rows");
  console.log(JSON.stringify({pass:true,official:official.count,house,legacy:legacy.count,checks:log,errors},null,2).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);server.close();process.exit(1)});
