@@ -14834,7 +14834,7 @@ function renderCraftCatalog5R(host){
  let gmKind="region",gmRegion="",gmProfession="",gmSource="all",gmMonsterStatus="",gmCreatureId="",gmMaterialId="",gmReturn=null,gmPage=0,gmRef=null;
  const gmTerrainIds=new Set();
  const gmOriginCreatureId=house&&craftCatalogPending5R?.view==="gm"?craftCatalogPending5R.originCreatureId||"":"";
- if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
+ if(craftCatalogPending5R){view=craftCatalogPending5R.view||"recipes";if(view==="official")pendingOfficialQ=craftCatalogPending5R.q||"";search.value=view==="official"?"":craftCatalogPending5R.q||"";if(craftCatalogPending5R.source)source.value=craftCatalogPending5R.source;if(craftCatalogPending5R.tier)tier=craftCatalogPending5R.tier;if(view==="materials"){const m=mmap.get(craftCatalogPending5R.materialId);if(m&&m.mode===source.value)focusedMaterialId=m.id;}if(house&&view==="gm"){gmKind=craftCatalogPending5R.gmKind||"region";gmCreatureId=craftCatalogPending5R.gmCreatureId||"";}craftCatalogPending5R=null}
  const stock=id=>S.gear.professionMaterials24?.[id]||0,tracked=id=>(S.gear.professionTracked24||[]).includes(id);
  const processMaterials=house?data.materials.filter(m=>m.mode==="trial"&&api.professionHouseMaterials.some(x=>x.id===m.id)):[];
  const processingHints=()=>api.projectProfessionProcessingHints?.({ruleset:S.ruleset,profile:house?S.houseP0.profile:null,gear:S.gear,visibleMaterials:data.materials})||[];
@@ -16161,7 +16161,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261231-catalog-search-0d6295d9" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261231-material-identity-d39c8b5e" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=dd3e492a3eb534b0"></script>
 </body>
