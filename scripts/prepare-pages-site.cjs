@@ -26,6 +26,7 @@ if(declared.creatorSync===true){
   "cloud-free/src/local-roster.ts",
   "cloud-free/src/main.tsx",
   "cloud-free/src/profession-review-panel.tsx",
+  "cloud-free/src/profession-processing-panel.tsx",
   "cloud-free/convex/professionReviews.ts",
   "cloud-free/convex/schema.ts",
   "cloud-free/src/campaign-table.tsx",
