@@ -1,0 +1,3034 @@
+{
+  "source": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+  "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+  "scope": "All 383 native non-scroll magic recipes mapped to 184 exact headings or explicitly identified variant families/SRD aliases. Screening for cast language or named italic spells in 334 currently no-fixed-spell recipes, review of exceptions; not a complete independent review of every item's other mechanics, price variant, tool alternatives, or magic items not yet native.",
+  "rows": [
+    {
+      "recipeId": "srd52.potion-of-healing",
+      "officialHeading": "Potions of Healing",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-climbing",
+      "officialHeading": "Potion of Climbing",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-animal-friendship",
+      "officialHeading": "Potion of Animal Friendship",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "animal-friendship"
+      ]
+    },
+    {
+      "recipeId": "srd52.potion-of-growth",
+      "officialHeading": "Potion of Growth",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-water-breathing",
+      "officialHeading": "Potion of Water Breathing",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-clairvoyance",
+      "officialHeading": "Potion of Clairvoyance",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-diminution",
+      "officialHeading": "Potion of Diminution",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-gaseous-form",
+      "officialHeading": "Potion of Gaseous Form",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-heroism",
+      "officialHeading": "Potion of Heroism",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-invisibility",
+      "officialHeading": "Potion of Invisibility",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-invulnerability",
+      "officialHeading": "Potion of Invulnerability",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-mind-reading",
+      "officialHeading": "Potion of Mind Reading",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-flying",
+      "officialHeading": "Potion of Flying",
+      "headingPage": 235,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-longevity",
+      "officialHeading": "Potion of Longevity",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-speed",
+      "officialHeading": "Potion of Speed",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-vitality",
+      "officialHeading": "Potion of Vitality",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-acid-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-cold-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-fire-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-force-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-lightning-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-necrotic-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-poison-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-psychic-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-radiant-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-thunder-resistance",
+      "officialHeading": "Potion of Resistance",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-hill-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-frost-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-stone-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-fire-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-cloud-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-storm-giant-strength",
+      "officialHeading": "Potion of Giant Strength",
+      "headingPage": 235,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-greater-healing",
+      "officialHeading": "Potions of Healing",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-superior-healing",
+      "officialHeading": "Potions of Healing",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-supreme-healing",
+      "officialHeading": "Potions of Healing",
+      "headingPage": 236,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.potion-of-poison",
+      "officialHeading": "Potion of Poison",
+      "headingPage": 236,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.elixir-of-health",
+      "officialHeading": "Elixir of Health",
+      "headingPage": 220,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.oil-of-etherealness",
+      "officialHeading": "Oil of Etherealness",
+      "headingPage": 233,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.oil-of-sharpness",
+      "officialHeading": "Oil of Sharpness",
+      "headingPage": 233,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.oil-of-slipperiness",
+      "officialHeading": "Oil of Slipperiness",
+      "headingPage": 233,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.philter-of-love",
+      "officialHeading": "Philter of Love",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-mind-shielding",
+      "officialHeading": "Ring of Mind Shielding",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-swimming",
+      "officialHeading": "Ring of Swimming",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-warmth",
+      "officialHeading": "Ring of Warmth",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-jumping",
+      "officialHeading": "Ring of Jumping",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "jump"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-water-walking",
+      "officialHeading": "Ring of Water Walking",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "water-walk"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-evasion",
+      "officialHeading": "Ring of Evasion",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-feather-falling",
+      "officialHeading": "Ring of Feather Falling",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-free-action",
+      "officialHeading": "Ring of Free Action",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-protection",
+      "officialHeading": "Ring of Protection",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-the-ram",
+      "officialHeading": "Ring of the Ram",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-x-ray-vision",
+      "officialHeading": "Ring of X-ray Vision",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-regeneration",
+      "officialHeading": "Ring of Regeneration",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-invisibility",
+      "officialHeading": "Ring of Invisibility",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-spell-turning",
+      "officialHeading": "Ring of Spell Turning",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-acid-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-cold-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-fire-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-force-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-lightning-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-necrotic-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-poison-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-psychic-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-radiant-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-thunder-resistance",
+      "officialHeading": "Ring of Resistance",
+      "headingPage": 238,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.amulet-of-proof-against-detection-and-location",
+      "officialHeading": "Amulet of Proof against Detection and Location",
+      "headingPage": 209,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.brooch-of-shielding",
+      "officialHeading": "Brooch of Shielding",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.necklace-of-adaptation",
+      "officialHeading": "Necklace of Adaptation",
+      "headingPage": 232,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.periapt-of-health",
+      "officialHeading": "Periapt of Health",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.periapt-of-wound-closure",
+      "officialHeading": "Periapt of Wound Closure",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.amulet-of-health",
+      "officialHeading": "Amulet of Health",
+      "headingPage": 209,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.periapt-of-proof-against-poison",
+      "officialHeading": "Periapt of Proof against Poison",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.boots-of-elvenkind",
+      "officialHeading": "Boots of Elvenkind",
+      "headingPage": 213,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.boots-of-striding-and-springing",
+      "officialHeading": "Boots of Striding and Springing",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.boots-of-the-winterlands",
+      "officialHeading": "Boots of the Winterlands",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.winged-boots",
+      "officialHeading": "Winged Boots",
+      "headingPage": 253,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.boots-of-speed",
+      "officialHeading": "Boots of Speed",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.cloak-of-elvenkind",
+      "officialHeading": "Cloak of Elvenkind",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.cloak-of-protection",
+      "officialHeading": "Cloak of Protection",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.cloak-of-the-manta-ray",
+      "officialHeading": "Cloak of the Manta Ray",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.cloak-of-displacement",
+      "officialHeading": "Cloak of Displacement",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gloves-of-missile-snaring",
+      "officialHeading": "Gloves of Missile Snaring",
+      "headingPage": 224,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gloves-of-swimming-and-climbing",
+      "officialHeading": "Gloves of Swimming and Climbing",
+      "headingPage": 224,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gloves-of-thievery",
+      "officialHeading": "Gloves of Thievery",
+      "headingPage": 224,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-dwarvenkind",
+      "officialHeading": "Belt of Dwarvenkind",
+      "headingPage": 213,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bracers-of-defense",
+      "officialHeading": "Bracers of Defense",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bag-of-holding",
+      "officialHeading": "Bag of Holding",
+      "headingPage": 212,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.decanter-of-endless-water",
+      "officialHeading": "Decanter of Endless Water",
+      "headingPage": 217,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.eversmoking-bottle",
+      "officialHeading": "Eversmoking Bottle",
+      "headingPage": 220,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.eyes-of-minute-seeing",
+      "officialHeading": "Eyes of Minute Seeing",
+      "headingPage": 221,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.eyes-of-the-eagle",
+      "officialHeading": "Eyes of the Eagle",
+      "headingPage": 221,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gauntlets-of-ogre-power",
+      "officialHeading": "Gauntlets of Ogre Power",
+      "headingPage": 223,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.goggles-of-night",
+      "officialHeading": "Goggles of Night",
+      "headingPage": 224,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.headband-of-intellect",
+      "officialHeading": "Headband of Intellect",
+      "headingPage": 225,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.rope-of-climbing",
+      "officialHeading": "Rope of Climbing",
+      "headingPage": 242,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bag-of-devouring",
+      "officialHeading": "Bag of Devouring",
+      "headingPage": 212,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bracers-of-archery",
+      "officialHeading": "Bracers of Archery",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.broom-of-flying",
+      "officialHeading": "Broom of Flying",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.cloak-of-invisibility",
+      "officialHeading": "Cloak of Invisibility",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.dimensional-shackles",
+      "officialHeading": "Dimensional Shackles",
+      "headingPage": 218,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.folding-boat",
+      "officialHeading": "Folding Boat",
+      "headingPage": 223,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gem-of-brightness",
+      "officialHeading": "Gem of Brightness",
+      "headingPage": 223,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.lantern-of-revealing",
+      "officialHeading": "Lantern of Revealing",
+      "headingPage": 228,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.mantle-of-spell-resistance",
+      "officialHeading": "Mantle of Spell Resistance",
+      "headingPage": 229,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.mirror-of-life-trapping",
+      "officialHeading": "Mirror of Life Trapping",
+      "headingPage": 230,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.pearl-of-power",
+      "officialHeading": "Pearl of Power",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.pipes-of-haunting",
+      "officialHeading": "Pipes of Haunting",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.pipes-of-the-sewers",
+      "officialHeading": "Pipes of the Sewers",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.portable-hole",
+      "officialHeading": "Portable Hole",
+      "headingPage": 234,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.robe-of-eyes",
+      "officialHeading": "Robe of Eyes",
+      "headingPage": 240,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.robe-of-scintillating-colors",
+      "officialHeading": "Robe of Scintillating Colors",
+      "headingPage": 240,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.rope-of-entanglement",
+      "officialHeading": "Rope of Entanglement",
+      "headingPage": 242,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.slippers-of-spider-climbing",
+      "officialHeading": "Slippers of Spider Climbing",
+      "headingPage": 244,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.stone-of-good-luck",
+      "officialHeading": "Stone of Good Luck (Luckstone)",
+      "headingPage": 248,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.wings-of-flying",
+      "officialHeading": "Wings of Flying",
+      "headingPage": 253,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.talisman-of-the-sphere",
+      "officialHeading": "Talisman of the Sphere",
+      "headingPage": 249,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.gem-of-seeing",
+      "officialHeading": "Gem of Seeing",
+      "headingPage": 223,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.immovable-rod",
+      "officialHeading": "Immovable Rod",
+      "headingPage": 227,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.rod-of-rulership",
+      "officialHeading": "Rod of Rulership",
+      "headingPage": 242,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.rod-of-security",
+      "officialHeading": "Rod of Security",
+      "headingPage": 242,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.rod-of-absorption",
+      "officialHeading": "Rod of Absorption",
+      "headingPage": 241,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.wand-of-secrets",
+      "officialHeading": "Wand of Secrets",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.wand-of-enemy-detection",
+      "officialHeading": "Wand of Enemy Detection",
+      "headingPage": 250,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.wand-of-paralysis",
+      "officialHeading": "Wand of Paralysis",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.1-wand-of-the-war-mage",
+      "officialHeading": "Wand of the War Mage, +1, +2, or +3",
+      "headingPage": 251,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.2-wand-of-the-war-mage",
+      "officialHeading": "Wand of the War Mage, +1, +2, or +3",
+      "headingPage": 251,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.3-wand-of-the-war-mage",
+      "officialHeading": "Wand of the War Mage, +1, +2, or +3",
+      "headingPage": 251,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.wand-of-magic-detection",
+      "officialHeading": "Wand of Magic Detection",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "detect-magic"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-magic-missiles",
+      "officialHeading": "Wand of Magic Missiles",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "magic-missile"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-web",
+      "officialHeading": "Wand of Web",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "web"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-fireballs",
+      "officialHeading": "Wand of Fireballs",
+      "headingPage": 250,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "fireball"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-lightning-bolts",
+      "officialHeading": "Wand of Lightning Bolts",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "lightning-bolt"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-polymorph",
+      "officialHeading": "Wand of Polymorph",
+      "headingPage": 251,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "polymorph"
+      ]
+    },
+    {
+      "recipeId": "srd52.bag-of-tricks-gray",
+      "officialHeading": "Bag of Tricks",
+      "headingPage": 212,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bag-of-tricks-rust",
+      "officialHeading": "Bag of Tricks",
+      "headingPage": 212,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bag-of-tricks-tan",
+      "officialHeading": "Bag of Tricks",
+      "headingPage": 212,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.carpet-of-flying-3-ft-5-ft",
+      "officialHeading": "Carpet of Flying",
+      "headingPage": 215,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.carpet-of-flying-4-ft-6-ft",
+      "officialHeading": "Carpet of Flying",
+      "headingPage": 215,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.carpet-of-flying-5-ft-7-ft",
+      "officialHeading": "Carpet of Flying",
+      "headingPage": 215,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.carpet-of-flying-6-ft-9-ft",
+      "officialHeading": "Carpet of Flying",
+      "headingPage": 215,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horseshoes-of-speed",
+      "officialHeading": "Horseshoes of Speed",
+      "headingPage": 227,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horseshoes-of-a-zephyr",
+      "officialHeading": "Horseshoes of a Zephyr",
+      "headingPage": 226,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.boots-of-levitation",
+      "officialHeading": "Boots of Levitation",
+      "headingPage": 213,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "levitate"
+      ]
+    },
+    {
+      "recipeId": "srd52.cape-of-the-mountebank",
+      "officialHeading": "Cape of the Mountebank",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "dimension-door"
+      ]
+    },
+    {
+      "recipeId": "srd52.cloak-of-arachnida",
+      "officialHeading": "Cloak of Arachnida",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "web"
+      ]
+    },
+    {
+      "recipeId": "srd52.cloak-of-the-bat",
+      "officialHeading": "Cloak of the Bat",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "polymorph"
+      ]
+    },
+    {
+      "recipeId": "srd52.eyes-of-charming",
+      "officialHeading": "Eyes of Charming",
+      "headingPage": 221,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "charm-person"
+      ]
+    },
+    {
+      "recipeId": "srd52.hat-of-disguise",
+      "officialHeading": "Hat of Disguise",
+      "headingPage": 224,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "disguise-self"
+      ]
+    },
+    {
+      "recipeId": "srd52.helm-of-comprehending-languages",
+      "officialHeading": "Helm of Comprehending Languages",
+      "headingPage": 226,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "comprehend-languages"
+      ]
+    },
+    {
+      "recipeId": "srd52.helm-of-teleportation",
+      "officialHeading": "Helm of Teleportation",
+      "headingPage": 226,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "teleport"
+      ]
+    },
+    {
+      "recipeId": "srd52.medallion-of-thoughts",
+      "officialHeading": "Medallion of Thoughts",
+      "headingPage": 230,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "detect-thoughts"
+      ]
+    },
+    {
+      "recipeId": "srd52.sending-stones",
+      "officialHeading": "Sending Stones",
+      "headingPage": 243,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "sending"
+      ]
+    },
+    {
+      "recipeId": "srd52.wind-fan",
+      "officialHeading": "Wind Fan",
+      "headingPage": 253,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "gust-of-wind"
+      ]
+    },
+    {
+      "recipeId": "srd52.crystal-ball",
+      "officialHeading": "Crystal Ball",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "scrying"
+      ]
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-true-seeing",
+      "officialHeading": "Crystal Ball of True Seeing",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "scrying"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-telekinesis",
+      "officialHeading": "Ring of Telekinesis",
+      "headingPage": 239,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "telekinesis"
+      ]
+    },
+    {
+      "recipeId": "srd52.circlet-of-blasting",
+      "officialHeading": "Circlet of Blasting",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "scorching-ray"
+      ]
+    },
+    {
+      "recipeId": "srd52.bowl-of-commanding-water-elementals",
+      "officialHeading": "Bowl of Commanding Water Elementals",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.brazier-of-commanding-fire-elementals",
+      "officialHeading": "Brazier of Commanding Fire Elementals",
+      "headingPage": 214,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.censer-of-controlling-air-elementals",
+      "officialHeading": "Censer of Controlling Air Elementals",
+      "headingPage": 215,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.stone-of-controlling-earth-elementals",
+      "officialHeading": "Stone of Controlling Earth Elementals",
+      "headingPage": 248,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.elemental-gem-blue-sapphire",
+      "officialHeading": "Elemental Gem",
+      "headingPage": 220,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.elemental-gem-emerald",
+      "officialHeading": "Elemental Gem",
+      "headingPage": 220,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.elemental-gem-red-corundum",
+      "officialHeading": "Elemental Gem",
+      "headingPage": 220,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.elemental-gem-yellow-diamond",
+      "officialHeading": "Elemental Gem",
+      "headingPage": 220,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.dust-of-disappearance",
+      "officialHeading": "Dust of Disappearance",
+      "headingPage": 219,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.dust-of-sneezing-and-choking",
+      "officialHeading": "Dust of Sneezing and Choking",
+      "headingPage": 219,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bead-of-force",
+      "officialHeading": "Bead of Force",
+      "headingPage": 212,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-hill-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-frost-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-stone-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-fire-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-cloud-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.belt-of-storm-giant-strength",
+      "officialHeading": "Belt of Giant Strength",
+      "headingPage": 213,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-bronze-griffon",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-ebony-fly",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-golden-lions",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-ivory-goats",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-marble-elephant",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-obsidian-steed",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-onyx-dog",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-serpentine-owl",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-silver-raven",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": [
+        "animal-messenger"
+      ]
+    },
+    {
+      "recipeId": "srd52.ioun-stone-agility",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-awareness",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-fortitude",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-insight",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-intellect",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-leadership",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-mastery",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-protection",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-regeneration",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-strength",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ioun-stone-sustenance",
+      "officialHeading": "Ioun Stone",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.iron-flask",
+      "officialHeading": "Iron Flask",
+      "headingPage": 228,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.robe-of-the-archmagi",
+      "officialHeading": "Robe of the Archmagi",
+      "headingPage": 240,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.sphere-of-annihilation",
+      "officialHeading": "Sphere of Annihilation",
+      "headingPage": 244,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.well-of-many-worlds",
+      "officialHeading": "Well of Many Worlds",
+      "headingPage": 253,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.bead-of-nourishment",
+      "officialHeading": "Bead of Nourishment",
+      "headingPage": 213,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-anchor",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-fan",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-tree",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-bird",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-swan-boat",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quaal-s-feather-token-whip",
+      "officialHeading": "Feather Token",
+      "headingPage": 221,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.manual-of-bodily-health",
+      "officialHeading": "Manual of Bodily Health",
+      "headingPage": 229,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.manual-of-gainful-exercise",
+      "officialHeading": "Manual of Gainful Exercise",
+      "headingPage": 229,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.manual-of-quickness-of-action",
+      "officialHeading": "Manual of Quickness of Action",
+      "headingPage": 230,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.tome-of-clear-thought",
+      "officialHeading": "Tome of Clear Thought",
+      "headingPage": 249,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.tome-of-leadership-and-influence",
+      "officialHeading": "Tome of Leadership and Influence",
+      "headingPage": 249,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.tome-of-understanding",
+      "officialHeading": "Tome of Understanding",
+      "headingPage": 250,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.ring-of-djinni-summoning",
+      "officialHeading": "Ring of Djinni Summoning",
+      "headingPage": 237,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.amulet-of-the-planes",
+      "officialHeading": "Amulet of the Planes",
+      "headingPage": 209,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "plane-shift"
+      ]
+    },
+    {
+      "recipeId": "srd52.robe-of-stars",
+      "officialHeading": "Robe of Stars",
+      "headingPage": 240,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "magic-missile"
+      ]
+    },
+    {
+      "recipeId": "srd52.iron-bands-of-bilarro",
+      "officialHeading": "Iron Bands",
+      "headingPage": 228,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.heward-s-handy-haversack",
+      "officialHeading": "Handy Haversack",
+      "headingPage": 224,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.quiver-of-ehlonna",
+      "officialHeading": "Efficient Quiver",
+      "headingPage": 219,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-mind-reading",
+      "officialHeading": "Crystal Ball of Mind Reading",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "scrying",
+        "detect-thoughts"
+      ]
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-telepathy",
+      "officialHeading": "Crystal Ball of Telepathy",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "scrying",
+        "suggestion"
+      ]
+    },
+    {
+      "recipeId": "srd52.cube-of-force",
+      "officialHeading": "Cube of Force",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "mage-armor",
+        "shield",
+        "leomunds-tiny-hut",
+        "mordenkainens-private-sanctum",
+        "otilukes-resilient-sphere",
+        "wall-of-force"
+      ]
+    },
+    {
+      "recipeId": "srd52.cubic-gate",
+      "officialHeading": "Cubic Gate",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "gate",
+        "plane-shift"
+      ]
+    },
+    {
+      "recipeId": "srd52.helm-of-telepathy",
+      "officialHeading": "Helm of Telepathy",
+      "headingPage": 226,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "detect-thoughts",
+        "suggestion"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-air",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": [
+        "chain-lightning",
+        "feather-fall",
+        "gust-of-wind",
+        "wind-wall"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-earth",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": [
+        "earthquake",
+        "stone-shape",
+        "stoneskin",
+        "wall-of-stone"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-fire",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": [
+        "burning-hands",
+        "fireball",
+        "fire-storm",
+        "wall-of-fire"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-water",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": [
+        "create-or-destroy-water",
+        "ice-storm",
+        "tsunami",
+        "wall-of-ice",
+        "water-walk"
+      ]
+    },
+    {
+      "recipeId": "srd52.rod-of-alertness",
+      "officialHeading": "Rod of Alertness",
+      "headingPage": 241,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "detect-evil-and-good",
+        "detect-magic",
+        "detect-poison-and-disease",
+        "see-invisibility"
+      ]
+    },
+    {
+      "recipeId": "srd52.rod-of-resurrection",
+      "officialHeading": "Rod of Resurrection",
+      "headingPage": 242,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "heal",
+        "resurrection"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-charming",
+      "officialHeading": "Staff of Charming",
+      "headingPage": 245,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "charm-person",
+        "command",
+        "comprehend-languages"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-healing",
+      "officialHeading": "Staff of Healing",
+      "headingPage": 245,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "cure-wounds",
+        "lesser-restoration",
+        "mass-cure-wounds"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-fire",
+      "officialHeading": "Staff of Fire",
+      "headingPage": 245,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "burning-hands",
+        "fireball",
+        "wall-of-fire"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-frost",
+      "officialHeading": "Staff of Frost",
+      "headingPage": 245,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "cone-of-cold",
+        "fog-cloud",
+        "ice-storm",
+        "wall-of-ice"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-power",
+      "officialHeading": "Staff of Power",
+      "headingPage": 245,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "cone-of-cold",
+        "fireball",
+        "globe-of-invulnerability",
+        "hold-monster",
+        "levitate",
+        "lightning-bolt",
+        "magic-missile",
+        "ray-of-enfeeblement",
+        "wall-of-force"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-swarming-insects",
+      "officialHeading": "Staff of Swarming Insects",
+      "headingPage": 246,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "giant-insect",
+        "insect-plague"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-the-woodlands",
+      "officialHeading": "Staff of the Woodlands",
+      "headingPage": 247,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "animal-friendship",
+        "awaken",
+        "barkskin",
+        "locate-animals-or-plants",
+        "pass-without-trace",
+        "speak-with-animals",
+        "speak-with-plants",
+        "wall-of-thorns"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-binding",
+      "officialHeading": "Wand of Binding",
+      "headingPage": 250,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "hold-monster",
+        "hold-person"
+      ]
+    },
+    {
+      "recipeId": "srd52.wand-of-fear",
+      "officialHeading": "Wand of Fear",
+      "headingPage": 250,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "command",
+        "fear"
+      ]
+    },
+    {
+      "recipeId": "srd52.ring-of-shooting-stars",
+      "officialHeading": "Ring of Shooting Stars",
+      "headingPage": 238,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "dancing-lights",
+        "light",
+        "faerie-fire"
+      ]
+    },
+    {
+      "recipeId": "srd52.staff-of-the-magi",
+      "officialHeading": "Staff of the Magi",
+      "headingPage": 246,
+      "match": "exact heading",
+      "configuredFixedSpells": [
+        "arcane-lock",
+        "conjure-elemental",
+        "detect-magic",
+        "dispel-magic",
+        "enlarge-reduce",
+        "fireball",
+        "flaming-sphere",
+        "ice-storm",
+        "invisibility",
+        "knock",
+        "light",
+        "lightning-bolt",
+        "mage-hand",
+        "passwall",
+        "plane-shift",
+        "protection-from-evil-and-good",
+        "telekinesis",
+        "wall-of-fire",
+        "web"
+      ]
+    },
+    {
+      "recipeId": "srd52.daern-s-instant-fortress",
+      "officialHeading": "Instant Fortress",
+      "headingPage": 227,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horn-of-valhalla-silver",
+      "officialHeading": "Horn of Valhalla",
+      "headingPage": 226,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horn-of-valhalla-brass",
+      "officialHeading": "Horn of Valhalla",
+      "headingPage": 226,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horn-of-valhalla-bronze",
+      "officialHeading": "Horn of Valhalla",
+      "headingPage": 226,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horn-of-valhalla-iron",
+      "officialHeading": "Horn of Valhalla",
+      "headingPage": 226,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.staff-of-the-python",
+      "officialHeading": "Staff of the Python",
+      "headingPage": 247,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.apparatus-of-kwalish",
+      "officialHeading": "Apparatus of the Crab",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.horn-of-blasting",
+      "officialHeading": "Horn of Blasting",
+      "headingPage": 226,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.dagger-of-venom",
+      "officialHeading": "Dagger of Venom",
+      "headingPage": 216,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.mace-of-smiting",
+      "officialHeading": "Mace of Smiting",
+      "headingPage": 229,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.staff-of-striking",
+      "officialHeading": "Staff of Striking",
+      "headingPage": 246,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.staff-of-thunder-and-lightning",
+      "officialHeading": "Staff of Thunder and Lightning",
+      "headingPage": 247,
+      "match": "exact heading",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-longsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-dagger",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-rapier",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-greatsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-quarterstaff",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-longbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-hand-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-whip",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-light-hammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-battleaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-flail",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-glaive",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-greataxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-halberd",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-lance",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-maul",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-shortsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-heavy-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-blowgun",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-greatclub",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-handaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-javelin",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-mace",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-light-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-shortbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-morningstar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-pike",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-scimitar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-trident",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-warhammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-1-war-pick",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-padded-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-studded-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-hide-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-chain-shirt",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-scale-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-breastplate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-half-plate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-ring-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-chain-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-splint-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-1-plate-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-longsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-dagger",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-rapier",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-greatsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-quarterstaff",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-longbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-hand-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-whip",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-light-hammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-battleaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-flail",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-glaive",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-greataxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-halberd",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-lance",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-maul",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-shortsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-heavy-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-blowgun",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-greatclub",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-handaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-javelin",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-mace",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-light-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-shortbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-morningstar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-pike",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-scimitar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-trident",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-warhammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-2-war-pick",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-longsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-dagger",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-rapier",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-greatsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-quarterstaff",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-longbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-hand-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-whip",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-light-hammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-battleaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-flail",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-glaive",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-greataxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-halberd",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-lance",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-maul",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-shortsword",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-heavy-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-blowgun",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-greatclub",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-handaxe",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-javelin",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-mace",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-light-crossbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-shortbow",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-morningstar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-pike",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-scimitar",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-trident",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-warhammer",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.weapon-plus-3-war-pick",
+      "officialHeading": "Weapon, +1, +2, or +3",
+      "headingPage": 253,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-padded-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-studded-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-hide-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-chain-shirt",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-scale-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-breastplate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-half-plate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-ring-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-chain-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-splint-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-2-plate-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-padded-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-studded-leather-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-hide-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-chain-shirt",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-scale-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-breastplate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-half-plate",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-ring-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-chain-mail",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-splint-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.armor-plus-3-plate-armor",
+      "officialHeading": "Armor, +1, +2, or +3",
+      "headingPage": 210,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.shield-plus-1",
+      "officialHeading": "Shield, +1, +2, or +3",
+      "headingPage": 243,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.shield-plus-2",
+      "officialHeading": "Shield, +1, +2, or +3",
+      "headingPage": 243,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    },
+    {
+      "recipeId": "srd52.shield-plus-3",
+      "officialHeading": "Shield, +1, +2, or +3",
+      "headingPage": 243,
+      "match": "family or SRD alias",
+      "configuredFixedSpells": []
+    }
+  ],
+  "headingCount": 184,
+  "noFixedSpellCount": 334,
+  "reviewedNoFixedSpellHeadings": {
+    "Potion of Growth": {
+      "headingPage": 235,
+      "spellMentions": [
+        "enlarge-reduce"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Enlarge/Reduce, no casting"
+    },
+    "Potion of Clairvoyance": {
+      "headingPage": 235,
+      "spellMentions": [
+        "clairvoyance"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Clairvoyance, no casting"
+    },
+    "Potion of Diminution": {
+      "headingPage": 235,
+      "spellMentions": [
+        "enlarge-reduce"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Enlarge/Reduce, no casting"
+    },
+    "Potion of Gaseous Form": {
+      "headingPage": 235,
+      "spellMentions": [
+        "gaseous-form"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Gaseous Form, no casting"
+    },
+    "Potion of Heroism": {
+      "headingPage": 236,
+      "spellMentions": [
+        "bless"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Bless, no casting"
+    },
+    "Potion of Invisibility": {
+      "headingPage": 236,
+      "spellMentions": [],
+      "castOccurrences": 1,
+      "review": "casting ends effect, potion does not cast"
+    },
+    "Potion of Mind Reading": {
+      "headingPage": 236,
+      "spellMentions": [
+        "detect-thoughts"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Detect Thoughts, no casting"
+    },
+    "Potion of Speed": {
+      "headingPage": 236,
+      "spellMentions": [
+        "haste"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Haste, no casting"
+    },
+    "Potion of Poison": {
+      "headingPage": 236,
+      "spellMentions": [
+        "identify"
+      ],
+      "castOccurrences": 0,
+      "review": "Identify detects poison, not cast by potion"
+    },
+    "Oil of Etherealness": {
+      "headingPage": 233,
+      "spellMentions": [
+        "etherealness"
+      ],
+      "castOccurrences": 0,
+      "review": "effect of Etherealness, no casting"
+    },
+    "Oil of Slipperiness": {
+      "headingPage": 233,
+      "spellMentions": [
+        "freedom-of-movement",
+        "grease"
+      ],
+      "castOccurrences": 0,
+      "review": "Freedom of Movement/Grease effects, no casting"
+    },
+    "Brooch of Shielding": {
+      "headingPage": 214,
+      "spellMentions": [
+        "magic-missile"
+      ],
+      "castOccurrences": 0,
+      "review": "protection from Magic Missile, no casting"
+    },
+    "Robe of Eyes": {
+      "headingPage": 240,
+      "spellMentions": [
+        "daylight",
+        "light"
+      ],
+      "castOccurrences": 2,
+      "review": "Light or Daylight cast on/near robe blinds wearer, not cast by robe"
+    },
+    "Rod of Absorption": {
+      "headingPage": 241,
+      "spellMentions": [],
+      "castOccurrences": 4,
+      "review": "absorbs energy; converts it to slots to cast own spells, no fixed spells from rod"
+    },
+    "Dust of Disappearance": {
+      "headingPage": 219,
+      "spellMentions": [],
+      "castOccurrences": 1,
+      "review": "casting ends invisibility, dust does not cast"
+    },
+    "Dust of Sneezing and Choking": {
+      "headingPage": 219,
+      "spellMentions": [
+        "identify",
+        "lesser-restoration"
+      ],
+      "castOccurrences": 0,
+      "review": "Identify/Lesser Restoration interaction, no casting"
+    },
+    "Ioun Stone": {
+      "headingPage": 227,
+      "spellMentions": [],
+      "castOccurrences": 11,
+      "review": "spell absorption and variable Reserve variants are not among 11 native stone recipes"
+    },
+    "Iron Flask": {
+      "headingPage": 228,
+      "spellMentions": [
+        "identify"
+      ],
+      "castOccurrences": 0,
+      "review": "Identify reveals information, no casting"
+    },
+    "Sphere of Annihilation": {
+      "headingPage": 244,
+      "spellMentions": [
+        "gate"
+      ],
+      "castOccurrences": 0,
+      "review": "interaction with Gate, not cast from sphere"
+    },
+    "Instant Fortress": {
+      "headingPage": 227,
+      "spellMentions": [
+        "knock",
+        "wish"
+      ],
+      "castOccurrences": 1,
+      "review": "Knock/Wish external interaction, not cast by fortress"
+    }
+  },
+  "mixedHeadingReview": {
+    "heading": "Figurine of Wondrous Power",
+    "fixed": "Silver Raven only, Animal Messenger",
+    "otherVariants": [
+      "srd52.figurine-of-wondrous-power-bronze-griffon",
+      "srd52.figurine-of-wondrous-power-ebony-fly",
+      "srd52.figurine-of-wondrous-power-golden-lions",
+      "srd52.figurine-of-wondrous-power-ivory-goats",
+      "srd52.figurine-of-wondrous-power-marble-elephant",
+      "srd52.figurine-of-wondrous-power-obsidian-steed",
+      "srd52.figurine-of-wondrous-power-onyx-dog",
+      "srd52.figurine-of-wondrous-power-serpentine-owl"
+    ]
+  },
+  "attribution": "System Reference Document 5.2.1 (Wizards of the Coast LLC), https://www.dndbeyond.com/srd, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+}

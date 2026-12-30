@@ -67,12 +67,17 @@ async function run(browser,width,height,label){
  // old Fire Bolt entry remains visible: require the actual queried spell.
  await page.waitForFunction(()=>{
    const entries=[...document.querySelectorAll("#srefBody .sref-entry")];
-   return document.querySelector("#srefQ")?.value==="火球術" &&
-     entries.length>0 && entries.every(el=>el.querySelector(".sr-name")?.textContent.includes("火球術"));
+   const query="火球術";
+   if(document.querySelector("#srefQ")?.value!==query || !entries.some(el=>el.dataset.sref===query))return false;
+   // Search supports deliberate fuzzy hits. Require the complete current result set,
+   // not an exact-only list; an old unfiltered render cannot satisfy this.
+   const expected=spellDb().filter(sp=>spellRefMatches(sp,query)).map(sp=>sp.n).sort();
+   return JSON.stringify(entries.map(el=>el.dataset.sref).sort())===JSON.stringify(expected);
  },null,{timeout:15000});
  const spells=await page.locator("#srefBody .sref-entry").count();
  assert(spells>0,label+": spell search returned nothing");
- const entry=page.locator("#srefBody .sref-entry").first();
+ const entry=page.locator('#srefBody .sref-entry[data-sref="火球術"]');
+ assert.equal(await entry.count(),1,label+": exact 火球術 row must be unique");
  const spellName=await entry.locator(".sr-name").innerText();
  assert(spellName.includes("火球術"),label+": stale search result was tested: "+spellName);
  const text=await entry.innerText();

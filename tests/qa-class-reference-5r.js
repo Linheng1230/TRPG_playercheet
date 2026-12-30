@@ -170,6 +170,10 @@ const URL=(process.env.QA_BASE||"http://127.0.0.1:18766")+"/index.html";
    assert.equal(await search.inputValue(),"Monk",label+" search stable");
    await search.fill("");
    assert.equal(await page.locator(".cr5r-class:visible").count(),12,label+" clear search");
+   await search.fill("不存在的職業xyz");
+   assert.equal(await page.locator(".cr5r-class:visible").count(),0,label+" nonsense query");
+   await search.fill("　");
+   assert.equal(await page.locator(".cr5r-class:visible").count(),12,label+" normalized blank query");
    const metrics=await page.evaluate(()=>({
     overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     featureFont:parseFloat(getComputedStyle(document.querySelector(".cr5r-rule")).fontSize)

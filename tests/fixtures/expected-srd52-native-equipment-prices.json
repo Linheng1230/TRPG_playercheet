@@ -1,0 +1,666 @@
+{
+  "source": "Wizards of the Coast, SRD 5.2.1, CC BY 4.0",
+  "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+  "sourceSHA256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+  "note": "Only independent SRD printed purchase-price and page facts; the crafting rule does not specify the rounding denomination. Do not treat the possible interpretations as official fixed amounts.",
+  "rows": [
+    {
+      "slug": "acid",
+      "page": 95,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "alchemists-fire",
+      "page": 95,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "arcane-focus-crystal",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "arcane-focus-orb",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 20,
+      "sourcePriceCp": 2000
+    },
+    {
+      "slug": "arcane-focus-rod",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "arcane-focus-staff",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "arcane-focus-wand",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "ball-bearings",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "basic-poison",
+      "page": 99,
+      "sourceUnit": "GP",
+      "sourceValue": 100,
+      "sourcePriceCp": 10000
+    },
+    {
+      "slug": "battleaxe",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "bedroll",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "bell",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "blanket",
+      "page": 96,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "block-and-tackle",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "blowgun",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "breastplate",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 400,
+      "sourcePriceCp": 40000
+    },
+    {
+      "slug": "bucket",
+      "page": 96,
+      "sourceUnit": "CP",
+      "sourceValue": 5,
+      "sourcePriceCp": 5
+    },
+    {
+      "slug": "caltrops",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "chain",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "chain-mail",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 75,
+      "sourcePriceCp": 7500
+    },
+    {
+      "slug": "chain-shirt",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "chest",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "climbers-kit",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "component-pouch",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "costume",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "crossbow-bolt-case",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "dagger",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 2,
+      "sourcePriceCp": 200
+    },
+    {
+      "slug": "druidic-focus-mistletoe",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "druidic-focus-staff",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "druidic-focus-yew-wand",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "fine-clothes",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 15,
+      "sourcePriceCp": 1500
+    },
+    {
+      "slug": "flail",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "glaive",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 20,
+      "sourcePriceCp": 2000
+    },
+    {
+      "slug": "greataxe",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 30,
+      "sourcePriceCp": 3000
+    },
+    {
+      "slug": "greatclub",
+      "page": 91,
+      "sourceUnit": "SP",
+      "sourceValue": 2,
+      "sourcePriceCp": 20
+    },
+    {
+      "slug": "greatsword",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "halberd",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 20,
+      "sourcePriceCp": 2000
+    },
+    {
+      "slug": "half-plate",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 750,
+      "sourcePriceCp": 75000
+    },
+    {
+      "slug": "hand-crossbow",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 75,
+      "sourcePriceCp": 7500
+    },
+    {
+      "slug": "handaxe",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "healers-kit",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "heavy-crossbow",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "hide-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "holy-symbol-amulet",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "holy-symbol-emblem",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "holy-symbol-reliquary",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "hooded-lantern",
+      "page": 98,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "hunting-trap",
+      "page": 97,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "iron-spikes",
+      "page": 100,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "javelin",
+      "page": 91,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "ladder",
+      "page": 98,
+      "sourceUnit": "SP",
+      "sourceValue": 1,
+      "sourcePriceCp": 10
+    },
+    {
+      "slug": "lamp",
+      "page": 98,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "lance",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "leather-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "light-crossbow",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "light-hammer",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 2,
+      "sourcePriceCp": 200
+    },
+    {
+      "slug": "longbow",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "longsword",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 15,
+      "sourcePriceCp": 1500
+    },
+    {
+      "slug": "mace",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "map",
+      "page": 98,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "map-scroll-case",
+      "page": 96,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "maul",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "mirror",
+      "page": 98,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "morningstar",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 15,
+      "sourcePriceCp": 1500
+    },
+    {
+      "slug": "net",
+      "page": 98,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "padded-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "parchment",
+      "page": 99,
+      "sourceUnit": "SP",
+      "sourceValue": 1,
+      "sourcePriceCp": 10
+    },
+    {
+      "slug": "perfume",
+      "page": 99,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "pike",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "plate-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 1500,
+      "sourcePriceCp": 150000
+    },
+    {
+      "slug": "pole",
+      "page": 99,
+      "sourceUnit": "CP",
+      "sourceValue": 5,
+      "sourcePriceCp": 5
+    },
+    {
+      "slug": "pouch",
+      "page": 99,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "quarterstaff",
+      "page": 91,
+      "sourceUnit": "SP",
+      "sourceValue": 2,
+      "sourcePriceCp": 20
+    },
+    {
+      "slug": "quiver",
+      "page": 99,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "rapier",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "rations",
+      "page": 99,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "ring-mail",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 30,
+      "sourcePriceCp": 3000
+    },
+    {
+      "slug": "robe",
+      "page": 99,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "rope",
+      "page": 99,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "scale-mail",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 50,
+      "sourcePriceCp": 5000
+    },
+    {
+      "slug": "scimitar",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "shortbow",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 25,
+      "sourcePriceCp": 2500
+    },
+    {
+      "slug": "shortsword",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 10,
+      "sourcePriceCp": 1000
+    },
+    {
+      "slug": "signal-whistle",
+      "page": 99,
+      "sourceUnit": "CP",
+      "sourceValue": 5,
+      "sourcePriceCp": 5
+    },
+    {
+      "slug": "sling-bullets",
+      "page": 96,
+      "sourceUnit": "CP",
+      "sourceValue": 4,
+      "sourcePriceCp": 4
+    },
+    {
+      "slug": "splint-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 200,
+      "sourcePriceCp": 20000
+    },
+    {
+      "slug": "string",
+      "page": 100,
+      "sourceUnit": "SP",
+      "sourceValue": 1,
+      "sourcePriceCp": 10
+    },
+    {
+      "slug": "studded-leather-armor",
+      "page": 92,
+      "sourceUnit": "GP",
+      "sourceValue": 45,
+      "sourcePriceCp": 4500
+    },
+    {
+      "slug": "tinderbox",
+      "page": 100,
+      "sourceUnit": "SP",
+      "sourceValue": 5,
+      "sourcePriceCp": 50
+    },
+    {
+      "slug": "trident",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "vial",
+      "page": 100,
+      "sourceUnit": "GP",
+      "sourceValue": 1,
+      "sourcePriceCp": 100
+    },
+    {
+      "slug": "war-pick",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 5,
+      "sourcePriceCp": 500
+    },
+    {
+      "slug": "warhammer",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 15,
+      "sourcePriceCp": 1500
+    },
+    {
+      "slug": "whip",
+      "page": 91,
+      "sourceUnit": "GP",
+      "sourceValue": 2,
+      "sourcePriceCp": 200
+    }
+  ]
+}
