@@ -247,7 +247,7 @@ document.addEventListener("input",e=>{
  document.querySelectorAll("#cr5rClasses [data-cr5r-class]").forEach(btn=>{
   const name=btn.dataset.cr5rClass||"";
   const word=(name+" "+displayName5R("classes",name)+" "+(CLASS_REF_EN_5R[name]||"")).toLocaleLowerCase();
-  btn.hidden=!word.includes(classRefState5R.q.trim().toLocaleLowerCase());
+  btn.hidden=window.SearchMatch5R?!SearchMatch5R.matches([name,displayName5R("classes",name),CLASS_REF_EN_5R[name]||""],classRefState5R.q):!word.includes(classRefState5R.q.trim().toLocaleLowerCase());
   if(!btn.hidden)visible++;
  });
  const empty=document.getElementById("cr5rNoMatches");if(empty)empty.hidden=visible!==0;

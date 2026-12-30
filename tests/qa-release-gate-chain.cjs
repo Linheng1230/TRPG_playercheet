@@ -109,6 +109,7 @@ const GROUPS = {
     "qa-rule-copy-clarity-2024.cjs", // canonical 5R text clarity before browser-only name parity
     "qa-rule-semantic-preview.js",
     "qa-search-input-stability.js",
+    "qa-search-fuzzy-unit.cjs", // 搜尋容錯批：簡繁 fold 表完整性＋錯一字 tier 4／不跨詞洩漏（2026-12-30）
     "qa-session-effects-2024.js",
     "qa-shared-dice-core.cjs",
     "qa-shared-dice-real-player.cjs",
@@ -152,6 +153,7 @@ const GROUPS = {
     "qa-dup-house-convert-browser.cjs", // DND-CREATOR：複製並轉房規版真實角色庫流程（原檔不變／v12 複製版讀取／HP 不變）
     "qa-vault-table-layout-browser.cjs", // DND-TABLE：跑團桌寬螢幕版面＋戰役入口（2026-12-26）
     "qa-search-upgrade-5r.cjs", // 搜尋精進批：共用分詞比對／別名表／各面 0 結果建議／挑法術搜尋／首頁入口（2026-12-27）
+    "qa-search-fuzzy-browser.cjs", // 搜尋容錯批：錯一字＋簡繁互查實測（全域/法術/物品/生物/專長/商店/戰利品/製作/挑法術）（2026-12-30）
     // DND-CRAFT：SRD 配方全矩陣。單寬全段落本機實測約 930-970 秒（每片全目錄
     // render 約 2.4 秒、累計數百次），#435 的雙寬分片仍逾 900 秒特例而於
     // Deploy #554 被 spawnSync ETIMEDOUT 殺掉。故再按段落分片：7 段 x 2 寬共

@@ -166,7 +166,7 @@ function lootMatches(s,catalog,query){
  /* Shared token matcher + shared alias table (assets/search-match-5r.js):
   * multi-word queries and spaceless English behave like every other
   * surface; the former per-item hard-coded alias now lives in that table. */
- if(window.SearchMatch5R)return lootRows(s,catalog).filter(x=>SearchMatch5R.matches([x.n,x.lootName,x.en,x.cat,x.sourceLabel],query));
+ if(window.SearchMatch5R)return SearchMatch5R.orderFuzzyLast(lootRows(s,catalog).filter(x=>SearchMatch5R.matches([x.n,x.lootName,x.en,x.cat,x.sourceLabel],query)),x=>SearchMatch5R.score([x.n,x.lootName,x.en,x.cat,x.sourceLabel],query));
  return lootRows(s,catalog).filter(x=>[x.n,x.lootName,x.en,x.cat,x.sourceLabel].some(v=>lootNorm(v).includes(q)));
 }
 function acquireLoot(s,id,quantity,catalog,{confirmedProfession=false}={}){

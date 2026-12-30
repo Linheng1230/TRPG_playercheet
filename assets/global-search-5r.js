@@ -173,7 +173,7 @@ function rows(q){
   else for(const v of x.keys){if(v===needle){score=0;break}if(v.startsWith(needle))score=Math.min(score,1);else if(v.includes(needle))score=Math.min(score,2)}
   if(score<9)matched.push({...x,s:score,i});
  }
- matched.sort((a,b)=>a.s-b.s||derived(a)-derived(b)||Number(a.type==="ability")-Number(b.type==="ability")||a.name.localeCompare(b.name,"zh-Hant")||a.i-b.i);
+ matched.sort((a,b)=>(a.s>=4?1:0)-(b.s>=4?1:0)||a.s-b.s||derived(a)-derived(b)||Number(a.type==="ability")-Number(b.type==="ability")||a.name.localeCompare(b.name,"zh-Hant")||a.i-b.i);
  lastTotal=matched.length;
  return matched.slice(0,36);
 }

@@ -37,7 +37,7 @@ out=api.render();assert((out.match(/class="pr-card tool-ref-card"/g)||[]).length
 handlers.input[0]({target:{id:"toolRefQ",value:'"<script>持鎖'}});out=api.render();
 assert(!out.includes('<script>'));assert(out.includes('&quot;&lt;script&gt;'));
 assert(html.includes('<button data-r="tool">工具</button>'));
-assert(html.includes('assets/tool-reference-5r.js?v=20261113-v1'));
+assert(html.includes('assets/tool-reference-5r.js?v=20261230-search-fuzzy-v1'));
 assert(html.includes('if(refTab==="tool"){b.innerHTML=renderToolRef();return;}'));
 assert(html.includes('const hidden14=new Set(["mastery","tool"]);'));
 assert(html.includes('id==="toolRefQ")scheduleSearchRender'));
