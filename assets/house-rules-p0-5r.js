@@ -642,6 +642,10 @@ const nativeShopGear52=Object.freeze([
  ["basic-poison","普通毒藥","Basic Poison","mkt:普通毒藥","毒藥工具",100,"GP","alchemy","非魔法冒險用品；成品登記一瓶，遊戲內使用及效果由 GM 依原規則處理。"]
 ]);
 const coinToGp52=Object.freeze({GP:1,SP:10,CP:100});
+const nativeGearPriceBasis52=(price,coin)=>{
+ const cpPerCoin=100/coinToGp52[coin];
+ return Object.freeze({purchaseValue:price,denomination:coin,materialValue:Math.floor(price/2),purchaseCp:price*cpPerCoin,materialCp:Math.floor(price/2)*cpPerCoin,halfCp:Math.floor(price*cpPerCoin/2)});
+};
 // SRD 5.2.1 p103 scribing fees; these exact named spells have no Material component.
 // The ten generic tier references remain lookup-only for unsupported spells.
 // 31 PHB 2024 no-M facts corroborated against non-legacy D&D Beyond spell index; rank/time/fee use the existing SRD scribing table. No spell prose is duplicated.
@@ -660,9 +664,9 @@ const professionOfficialMaterials=Object.freeze([
  Object.freeze({id:"srd52.raw-materials.antitoxin",name:"解毒劑原料（價值 25 GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:25,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef}),
  ...scrollCraft52.map(({level,cost,rarity})=>Object.freeze({id:"srd52.raw-materials.spell-scroll-"+level,name:(level===0?"戲法":level+" 環")+"法術卷軸抄寫材料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認此環階的卷軸抄寫費用已另行支付、尚未登記或使用；每個材料單位只供一張卷軸。網站不自動扣金幣。法術另需的材料依原規則確認。",sourceRef:officialCraftRef})),
  ...officialUtilityGear52.map(([slug,name,,,,,,price=2,coin="GP"])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+price/2+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:price/({GP:2,SP:20,CP:200}[coin]),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
- ...nativeShopGear52.map(([slug,name,,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
- ...nativeArmor52.map(([slug,name,,,,price])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
- ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
+ ...nativeShopGear52.map(([slug,name,,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],nativeGearPriceBasis:nativeGearPriceBasis52(price,coin),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
+ ...nativeArmor52.map(([slug,name,,,,price])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" GP）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2),nativeGearPriceBasis:nativeGearPriceBasis52(price,"GP"),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
+ ...nativeWeapon52.map(([slug,name,,,price,coin])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+Math.floor(price/2)+" "+coin+"）",category:"製作原料",rarity:"common",status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:Math.floor(price/2)/coinToGp52[coin],nativeGearPriceBasis:nativeGearPriceBasis52(price,coin),acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:officialCraftRef})),
  ...nativePotions52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(nativePotionId52(slug)),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
  ...nativeRings52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52("ring-of-"+slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。"+(nativeResistanceRingGem52[slug]?"對應寶石："+nativeResistanceRingGem52[slug]+"，由 GM 確認類型；原料總價已包含，不額外扣款。":""),sourceRef:nativeResistanceRingGem52[slug]?officialCraftRef.replace("#page=103","#page=238"):potionCraftRef52})),
  ...nativeWondrous52.map(([slug,name,,rarity,,cost])=>Object.freeze({id:utilityMaterialId52(slug),name:name+"原料（價值 "+cost+" GP）",category:"製作原料",rarity,status:"ADOPTED",mode:"official",sourceLabel:"5R 官方（SRD 5.2.1）",gpValue:cost,acquisition:"由主持人確認原料來源與價值；不會自動扣金幣。",sourceRef:potionCraftRef52})),
@@ -1422,7 +1426,7 @@ function projectProfessionRecipeCatalog({ruleset,profile,selection,totalLevel,pr
   const ids=recipeIdsByMaterial.get(ingredient.id);
   if(ids)ids.push(recipe.id);else recipeIdsByMaterial.set(ingredient.id,[recipe.id]);
  }
- const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:recipeIdsByMaterial.get(m.id)||[]}));
+ const projected=[...validMats.values()].map(m=>({id:m.id,name:m.name,category:m.category||null,rarity:rarities.includes(m.rarity)?m.rarity:null,mode:m.mode||null,sourceLabel:m.sourceLabel||null,sourceRef:m.sourceRef||null,gpValue:m.gpValue??null,...(m.mode==="official"&&m.nativeGearPriceBasis?{nativeGearPriceBasis:{...m.nativeGearPriceBasis}}:{}),acquisition:m.acquisition||null,region:m.region||null,monster:m.monster||null,recipeIds:recipeIdsByMaterial.get(m.id)||[]}));
  return {ok:true,recipes:visible,materials:projected,professionTiers};
 }
 
