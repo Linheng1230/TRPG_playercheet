@@ -1157,7 +1157,8 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
   .fs-toolbar button,.modal-acts button,.export-bar button{width:100%}
   .roster-row{align-items:flex-start}
   .roster-row .racts{width:100%}
-  .roster-row .racts button{flex:1}
+  .roster-row .racts button{flex:1 1 44px;min-width:44px;min-height:44px}
+  .roster-row .racts button[data-dup-house]{flex-basis:100%}
   .roster-row .racts button[data-load]:enabled{min-height:44px;background:var(--gold);border-color:var(--gold);color:#fff5df;font-weight:700}
   .roster-row .racts button[data-load]:focus-visible{outline:2px solid var(--lapis);outline-offset:2px}
   #rosterModal:has(.racts [data-load]:enabled) #actNew{background:var(--panel);border-color:var(--line);color:var(--text)}

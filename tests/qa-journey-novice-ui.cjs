@@ -672,13 +672,20 @@ for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"di
  const roster=loc("#rosterModal.open"),read=roster.locator('[data-load="'+session.id+'"]');
  await read.waitFor({state:"visible"});
  assert.equal(await p.locator("#rulesetModal.open").count(),0);
- assert.deepEqual(await read.evaluate(e=>[...e.parentElement.querySelectorAll("button")].map(b=>b.textContent)),["讀取","複製","匯出","刪除"]);
+ assert.deepEqual(await read.evaluate(e=>[...e.parentElement.querySelectorAll("button")].map(b=>b.textContent)),["讀取","複製","複製並轉房規版","匯出","刪除"]);
+ assert.equal(await roster.locator('[data-dup-house="'+session.id+'"]').count(),1,"the new explicit house-copy action belongs to the same role");
  if(width<=620){
   assert(await read.evaluate(e=>{
    const box=e.getBoundingClientRect(),fill=getComputedStyle(e).backgroundColor;
    const create=getComputedStyle(document.getElementById("actNew")).backgroundColor;
    return box.height>=44&&box.width>=44&&box.left>=0&&box.right<=innerWidth&&fill!==create&&fill!==getComputedStyle(e.parentElement.querySelector("[data-del]")).backgroundColor;
   }),"reading an existing role stands out and has a mobile tap target");
+   assert(await read.evaluate(e=>{
+    const actions=e.parentElement,r=actions.getBoundingClientRect();
+    const buttons=[...actions.querySelectorAll("button")],conversion=actions.querySelector("[data-dup-house]");
+    return buttons.every(b=>{const box=b.getBoundingClientRect();return box.width>=44&&box.height>=44&&box.left>=0&&box.right<=innerWidth+1})&&conversion.getBoundingClientRect().width>=r.width-2;
+   }),"all five mobile roster actions retain tap targets; the long conversion action occupies a readable full row");
+
  }else assert.equal(await read.evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)","desktop roster stays unchanged");
  await read.click();
  await roster.waitFor({state:"hidden"});
