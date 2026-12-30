@@ -157,7 +157,7 @@ function build(){
     const meta=[m.sourceLabel||"製作素材",recipeNames.length?"對應配方："+recipeNames.join("、"):""].filter(Boolean).join(" · ");
     add("material",m.name,[m.id,m.category,m.sourceLabel,m.acquisition],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode,materialId:m.id};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},meta,m.id);
    }
-   for(const r of (api.professionOfficialReferenceRecipes||[]).filter(x=>x.referenceOnly))add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
+   for(const r of (api.professionOfficialReferenceRecipes||[]).filter(x=>x.referenceOnly))add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,r.requirement,r.materialSummary,r.effect,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
   }
  }
  if(mode().startsWith("house"))for(const p of window.HouseRulesP0.professionOptions){

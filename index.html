@@ -15208,13 +15208,13 @@ function renderOfficialCraftCatalog5R(){
  const categories=[...new Set(recipes.map(category))];
  return '<div data-srd-recipe-list><p>5R 官方配方速查（'+recipes.length+' 項）。裝備按售價計原料，卷軸與魔法藥水依各自規則計算；原料由主持人確認。僅供查閱，不會扣料或入庫；可實際製作的項目請在「配方圖鑑」查看。</p>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
-  '<input type="search" maxlength="80" aria-label="搜尋製作配方" placeholder="搜尋名稱或工具" data-recipe-query style="max-width:100%">'+
+  '<input type="search" maxlength="80" aria-label="搜尋製作配方" placeholder="搜尋名稱、來源、費用或效果" data-recipe-query style="max-width:100%">'+
   '<select aria-label="配方分類" data-recipe-category><option value="">全部分類</option>'+
    categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")+'</select>'+
   '<small role="status" data-recipe-count>'+recipes.length+' 項配方</small></div>'+
   '<p hidden data-recipe-empty>沒有符合的配方。</p>'+
   '<div class="catalog-reference-grid">'+recipes.map(r=>
-  '<article class="asi-block" data-official-craft-recipe="'+esc(r.id)+'" data-recipe-group="'+esc(category(r))+'" data-recipe-keys="'+esc([r.name,r.english||(r.id==="srd52.potion-of-healing"?"Potion of Healing":""),...r.tools].join(" ").toLowerCase())+'"><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
+  '<article class="asi-block" data-official-craft-recipe="'+esc(r.id)+'" data-recipe-group="'+esc(category(r))+'" data-recipe-keys="'+esc(JSON.stringify([r.id,r.name,r.english||(r.id==="srd52.potion-of-healing"?"Potion of Healing":""),category(r),r.sourceLabel,r.requirement,r.materialSummary,r.effect,...r.tools].filter(Boolean)))+'"><h3 class="t">'+esc(r.name)+' · 5R 官方配方</h3>'+
   '<p>'+esc(r.requirement||("使用並熟練"+r.tools.join("或")))+' · <strong class="rule-em rule-em-number">'+esc(String(r.hours))+' 小時</strong></p>'+
   '<p>'+esc(r.materialSummary??r.ingredients.map(i=>materials.get(i.id)+(i.quantity>1?" ×"+i.quantity:"")).join("、"))+' → '+esc(r.output.name)+' ×'+esc(String(r.output.quantity))+'</p>'+
   (r.effect?'<p class="hpc-effect5r">'+featureSemanticHTML5R(r.effect,false)+'</p>':'')+
@@ -15223,11 +15223,11 @@ function renderOfficialCraftCatalog5R(){
 }
 function attachOfficialCraftFilter5R(host){
  const input=host.querySelector("[data-recipe-query]"),picker=host.querySelector("[data-recipe-category]");
- const cards=[...host.querySelectorAll("[data-official-craft-recipe]")];
+ const cards=[...host.querySelectorAll("[data-official-craft-recipe]")].map(card=>({card,fields:JSON.parse(card.dataset.recipeKeys)}));
  const filter=()=>{
-  const q=input.value.trim().toLowerCase(), c=picker.value;let n=0;
-  for(const card of cards){
-   const visible=(!c||card.dataset.recipeGroup===c)&&card.dataset.recipeKeys.includes(q);
+  const q=input.value.trim(), c=picker.value;let n=0;
+  for(const {card,fields} of cards){
+   const visible=(!c||card.dataset.recipeGroup===c)&&(!q||smMatch5R(fields,q));
    card.style.display=visible?"":"none";if(visible)n++;
   }
   host.querySelector("[data-recipe-count]").textContent=n+" 項配方";
@@ -16161,7 +16161,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261231-material-identity-d39c8b5e" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261231-reference-search-6aea9e67" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=dd3e492a3eb534b0"></script>
 </body>

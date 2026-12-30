@@ -79,6 +79,34 @@ async function catalogueSearchFields(browser,url){
   await localQ.fill("");await localQ.fill(name);
   assert.deepEqual((await cat.locator("article[data-hpc-material]").evaluateAll(rows=>rows.map(x=>x.dataset.hpcMaterial))).filter(id=>ids.includes(id)).sort(),ids.slice().sort(),"manual search restores all same-name materials");
  }
+
+ // Official reference-only scrolls use exactly the same displayed-field matcher.
+ const refs=await p.evaluate(()=>HouseRulesP0.professionOfficialReferenceRecipes.filter(x=>x.referenceOnly));
+ assert.equal(refs.length,14);assert.equal(new Set(refs.map(x=>x.id)).size,14);
+ const refBefore=await snapshot(),firstRef=refs[0];
+ await input.fill(firstRef.name);
+ const fi=await p.evaluate(({name,id})=>GlobalSearch5R.results(name).findIndex(r=>r.type==="recipe"&&r.id===id),firstRef);assert(fi>=0);
+ await p.locator('[data-gs-index="'+fi+'"]').click();
+ await p.locator('[data-official-craft-recipe="'+firstRef.id+'"]').waitFor({state:"visible"});
+ const refCases=refs.flatMap(r=>[["name",r.name],["english",r.english],["effect",r.name+" "+r.effect.split(/[\uff0c\u3002\uff1b]/)[0]],["fee",r.name+" "+r.materialSummary.split(/[\uff0c\u3002]/)[0]],["requirement",r.name+" "+r.requirement.slice(0,4)],["source",r.name+" "+r.sourceLabel]].map(([field,q])=>({id:r.id,field,q})));
+ const refResults=await p.evaluate(cases=>{
+   const qi=document.querySelector("[data-recipe-query]"),cards=[...document.querySelectorAll("[data-official-craft-recipe]")];
+   const run=q=>{qi.value=q;qi.dispatchEvent(new Event("input",{bubbles:true}));};
+   const rows=cases.map(({id,field,q})=>{run(q);return{id,field,q,local:cards.some(c=>c.dataset.officialCraftRecipe===id&&!c.hidden&&getComputedStyle(c).display!=="none"),global:GlobalSearch5R.results(q).some(r=>r.type==="recipe"&&r.id===id)}});run("");return rows;
+ },refCases);
+ for(const r of refResults){if(!r.local||!r.global)catalogueFailures.push({width,label:"official-reference-fields",...r});}
+ let routes=0;
+ for(const entry of refCases.filter(r=>r.field==="source"||r.field==="effect")){
+   await input.fill(entry.q);const n=await p.evaluate(({id,q})=>GlobalSearch5R.results(q).findIndex(r=>r.type==="recipe"&&r.id===id),entry);
+   if(n<0){catalogueFailures.push({width,label:"official-reference-route",...entry});continue;}
+   await p.locator('[data-gs-index="'+n+'"]').click();const target=p.locator('[data-official-craft-recipe="'+entry.id+'"]');await target.waitFor({state:"visible"});assert.equal(await target.count(),1);assert.equal(await target.locator("[data-hpc-track],[data-hpc-craft]").count(),0);assert.equal(await snapshot(),refBefore);routes++;
+ }
+ const refQuery=p.locator("[data-recipe-query]"),refCategory=p.locator("[data-recipe-category]");
+ await refQuery.fill("");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
+ await refCategory.selectOption(firstRef.category);assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
+ await refQuery.fill("NO-MATCH-REFERENCE-QA");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),0);
+ await refQuery.fill("");await refCategory.selectOption("");assert.equal(await p.locator("[data-official-craft-recipe]:visible").count(),14);
+ assert.equal(await snapshot(),refBefore);console.log("REFERENCE_SEARCH_FIELDS",width,refResults.filter(r=>r.local).length,refResults.filter(r=>r.global).length,"routes",routes);
  await p.evaluate(()=>{go(2);update()});await p.locator("#enableHouseP0").click();
  await p.evaluate(()=>{S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionMaterials24={};syncRulesetUI();saveCurrent(true);GlobalSearch5R.rebuild()});
  const house=await snapshot();
