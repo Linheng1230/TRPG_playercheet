@@ -50,9 +50,40 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await proposal.locator('[data-hpc-process-preview]').click();
    assert.equal(await proposal.locator('[data-hpc-process-text]').inputValue(),"","same material cannot be proposed as a transformation");
    assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play})),pendingBefore,"proposal cannot alter inventory, history or play");
+   await page.evaluate(()=>{S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionMaterials24={"house.mat.flax-thread":3,"house.mat.hardwood":4};S.gear.professionTracked24=["house.recipe.smoke-bomb"];renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
+   const untouched=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])}));
+   const savedBefore=await untouched();await cat.locator('[data-hpc-view="needs"]').click();
+   for(const [output,input,held,name,source] of [["house.mat.cloth","house.mat.flax-thread","3","麻線","紡織工坊"],["house.mat.charcoal","house.mat.hardwood","4","硬木原木","伐木場"]]){
+    const row=cat.locator('[data-hpc-need="'+output+'"]'),hint=row.locator('[data-hpc-processing-hint]');
+    assert.equal(await hint.count(),1,"tracked processed material must disclose its GM candidate: "+output);
+    assert.equal(await hint.getAttribute("data-hpc-processing-input"),input);assert.equal(await hint.getAttribute("data-hpc-processing-output"),output);
+    assert.equal(await hint.locator('[data-hpc-processing-held]').innerText(),held);
+    assert(await hint.evaluate(el=>el.getBoundingClientRect().width<=innerWidth&&[...el.querySelectorAll("button")].every(b=>b.getBoundingClientRect().width<=el.getBoundingClientRect().width)),"processing hint fits current viewport");
+    assert.match(await hint.innerText(),new RegExp(name));assert.match(await hint.innerText(),new RegExp(source));assert.match(await hint.innerText(),/GM.*裁定/);assert.match(await hint.innerText(),/不保證|沒有固定/);
+   }
+   const clothNeed=cat.locator('[data-hpc-need="house.mat.cloth"]');
+   await clothNeed.locator('[data-hpc-processing-hint] [data-hpc-material-link]').click();
+   const flaxCard=cat.locator('[data-hpc-material="house.mat.flax-thread"]');assert.equal(await flaxCard.count(),1);
+   assert.equal(await flaxCard.locator('[data-hpc-add="house.mat.flax-thread"]').count(),1,"reuse native acquisition card");
+   await cat.locator('[data-hpc-return]').click();assert.equal(await clothNeed.count(),1);
+   const charcoalNeed=cat.locator('[data-hpc-need="house.mat.charcoal"]');
+   await charcoalNeed.locator('[data-hpc-processing-proposal-link]').click();
+   const suggested=cat.locator('[data-hpc-process-proposal]');
+   assert.equal(await suggested.locator('[data-hpc-process-input]').inputValue(),"house.mat.hardwood");assert.equal(await suggested.locator('[data-hpc-process-output]').inputValue(),"house.mat.charcoal");
+   assert.equal(await suggested.locator('[data-hpc-process-input-qty]').inputValue(),"");assert.equal(await suggested.locator('[data-hpc-process-output-qty]').inputValue(),"");
+   await suggested.locator('[data-hpc-process-input-qty]').fill("2");await suggested.locator('[data-hpc-process-output-qty]').fill("1");await suggested.locator('[data-hpc-process-preview]').click();
+   assert.match(await suggested.locator('[data-hpc-process-text]').inputValue(),/待 GM.*[\s\S]*硬木原木.*2[\s\S]*炭粉.*1/);
+   await cat.locator('[data-hpc-return]').click();assert.equal(await charcoalNeed.count(),1);
+   await clothNeed.locator(':scope > [data-hpc-material-link]').click();
+   const clothCard=cat.locator('[data-hpc-material="house.mat.cloth"]');assert.equal(await clothCard.locator('[data-hpc-processing-hint]').count(),1);
+   assert.equal(await untouched(),savedBefore,"source/processing proposal navigation changes neither local character nor storage");
+   await page.evaluate(()=>{delete S.gear.professionMaterials24["house.mat.flax-thread"];renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
+   await cat.locator('[data-hpc-view="needs"]').click();
+   const empty=cat.locator('[data-hpc-need="house.mat.cloth"] [data-hpc-processing-hint]');assert.equal(await empty.locator('[data-hpc-processing-held]').innerText(),"0");assert.equal(await empty.locator('[data-hpc-processing-proposal-link]').isDisabled(),true);
+   const normalBefore=await untouched();await empty.locator('[data-hpc-material-link]').click();assert.equal(await cat.locator('[data-hpc-material="house.mat.flax-thread"]').count(),1);assert.equal(await untouched(),normalBefore);
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector('#houseProfessionCatalog5R').parentElement)});
    await cat.locator('[data-hpc-view="bag"]').click();
-   assert.equal(await cat.locator('[data-hpc-process-proposal]').count(),0,"no house processing in official mode");
+   assert.equal(await cat.locator('[data-hpc-process-proposal], [data-hpc-processing-hint]').count(),0,"no house processing in official mode");
    assert.deepEqual(errors,[]);
    console.log("PASS player source",width,exact.materials.length,"dragon source candidates",exact.placeIds.length,"Phandalin terrain candidates");
   }finally{await ctx.close()}

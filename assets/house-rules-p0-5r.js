@@ -1356,6 +1356,21 @@ function projectProfessionAcquisitionChecklist(gear,visibleRecipes){
  });
  return {...needs,rows,summary};
 }
+// Read-only hints for the existing Cloud GM manual processing v2 allowlist.
+// These are ordinary-material candidates, not automatic recipes, ratios or DCs.
+const professionProcessingCandidatePairs=Object.freeze([
+ Object.freeze({id:"flax-cloth",inputId:"house.mat.flax-thread",outputId:"house.mat.cloth"}),
+ Object.freeze({id:"wood-charcoal",inputId:"house.mat.hardwood",outputId:"house.mat.charcoal"}),
+]);
+function projectProfessionProcessingHints({ruleset,profile,gear,visibleMaterials}={}){
+ if(!enabled(ruleset,profile)||!gear||!validateProfessionGear(gear)||!Array.isArray(visibleMaterials))return [];
+ const visible=new Set(visibleMaterials.filter(m=>m?.mode==="trial").map(m=>m.id)),stock=gear.professionMaterials24||{};
+ return professionProcessingCandidatePairs.flatMap(pair=>{
+  const input=canonicalMaterial(pair.inputId),output=canonicalMaterial(pair.outputId);
+  if(!input||!output||input.mode!=="trial"||output.mode!=="trial"||!visible.has(input.id)||!visible.has(output.id))return [];
+  return [{...pair,inputName:input.name,outputName:output.name,inputRegion:input.region,inputHeld:stock[input.id]||0}];
+ });
+}
 function projectProfessionGatheringNeeds(gear,visibleRecipes){
  if(!gear||!validateProfessionGear(gear)||!Array.isArray(visibleRecipes))return {ok:false,recipeCount:0,rows:[]};
  const tracked=new Set(gear.professionTracked24||[]),seen=new Set(),totals=new Map();
@@ -2107,6 +2122,6 @@ function finishProfessionWork(args){
  return {...plan,gear:{...plan.gear,professionWork24:jobs,professionHistory24:history}};
 }
 
-const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,projectProfessionGMReference,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,wowProfessionSourceLabel,wowProfessions,wowProfessionTiers,wowProfessionPaths,wowProfessionCategories,wowProfessionMundaneRecipes,wowProfessionPathFor,wowProfessionPathText,validateProfessionGear,createProfessionReceiptId,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,projectProfessionAcquisitionChecklist,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
+const api=Object.freeze({PROFILE,enabled,professionOptions,professionCreatorOptions,selectProfessionForCreator,projectProfessionRecipeCatalog,projectProfessionGMReference,professionMaterials,professionRecipes,professionOfficialMaterials,professionOfficialRecipes,professionTrialMaterials,professionTrialRecipes,professionHouseMaterials,professionHouseRecipes,professionOfficialReferenceRecipes,professionOfficialGearRecipes,wowProfessionSourceLabel,wowProfessions,wowProfessionTiers,wowProfessionPaths,wowProfessionCategories,wowProfessionMundaneRecipes,wowProfessionPathFor,wowProfessionPathText,validateProfessionGear,createProfessionReceiptId,professionGearModeOk,adjustProfessionMaterial,setProfessionRecipeTracking,professionRecipeMissing,projectProfessionGatheringNeeds,projectProfessionAcquisitionChecklist,projectProfessionProcessingHints,professionPreparedSpellIds,planProfessionCraft,planProfessionTrialCraft,updateProfessionWork,finishProfessionWork,professionToolMap,professionToolGrants,professionGiftToken,reconcileProfessionToolGear,professionOwnedGiftTools,normalizeProfessionChoices,projectProfessionRank,restoreProfessionSelectionFields,compensationSlots,compensationSlotIds,compensationOriginFeats,validateCompensationSelections,lifeSlotIds,rollAbilityGroups,chooseAbilityGroup,resolveHpRoll,resolveHpEntry,rollHp});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.HouseRulesP0=api;
 })(globalThis);

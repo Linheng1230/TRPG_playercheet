@@ -21,6 +21,10 @@ describe("bounded GM-confirmed manual house processing",()=>{
  it("data-driven second pair is exact house raw wood to ordinary charcoal powder, and the same GM claim/undo applies",async()=>{
   const wood="house.mat.hardwood",charcoal="house.mat.charcoal",f=fixture(3,{[wood]:3,[input]:1});const before=f.character.originalJson;
   const list=await f.list();expect(list.options.map((x:any)=>[x.id,x.inputId,x.outputId])).toEqual([["flax-cloth",input,output],["wood-charcoal",wood,charcoal]]);
+  const native=h.projectProfessionProcessingHints({ruleset:"2024",profile:h.PROFILE,gear:JSON.parse(f.character.originalJson).gear,visibleMaterials:h.professionHouseMaterials});
+  expect(native.map((p:any)=>[p.id,p.inputId,p.outputId,p.inputName,p.outputName,p.inputHeld])).toEqual(list.options.map((p:any)=>[p.id,p.inputId,p.outputId,p.inputName,p.outputName,p.inputStock]));
+  expect(h.projectProfessionProcessingHints({ruleset:"2024",profile:null,gear:{},visibleMaterials:h.professionHouseMaterials})).toEqual([]);
+  expect(h.projectProfessionProcessingHints({ruleset:"2024",profile:h.PROFILE,gear:{},visibleMaterials:h.professionHouseMaterials.filter((m:any)=>m.id===output)})).toEqual([]);
   for(const opt of list.options){const a=h.professionHouseMaterials.find((x:any)=>x.id===opt.inputId),b=h.professionHouseMaterials.find((x:any)=>x.id===opt.outputId);expect([a.name,b.name]).toEqual([opt.inputName,opt.outputName]);expect(a.sourceLabel).toContain("房規");expect(b.sourceLabel).toContain("房規");expect([a.rarity,b.rarity]).toEqual(["common","common"]);expect(opt.source).toContain(a.region);expect(opt.source).toContain(b.region)}
   await expect(f.list("p",1)).rejects.toThrow("PROCESS_CATALOG_VERSION");
   await expect(f.propose("p",{pairId:"unknown"})).rejects.toThrow("PROCESS_PAIR");
