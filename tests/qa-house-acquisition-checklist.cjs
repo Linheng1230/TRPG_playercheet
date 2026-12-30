@@ -11,6 +11,8 @@ const plan=h.projectProfessionAcquisitionChecklist(gear,[...recipes,recipes[0],{
 assert.equal(plan.ok,true);assert.equal(plan.recipeCount,4);assert.equal(JSON.stringify(gear),before);
 const by=new Map(plan.rows.map(x=>[x.id,x]));
 assert.deepEqual([by.get(scroll).required,by.get(scroll).held,by.get(scroll).missing,by.get(scroll).kind,by.get(scroll).missingCp],[2,1,1,"official-value",1500]);
+assert.deepEqual(by.get(scroll).contributors,[{recipeId:"srd52.scribe.fire-bolt",quantity:1},{recipeId:"srd52.scribe.acid-splash",quantity:1}],"canonical deduped tracked recipe IDs; each requirement unchanged");
+assert.deepEqual(by.get(flax).contributors,[{recipeId:"house.recipe.rope-mending",quantity:4}],"house contributor preserves exact quantity");
 assert.equal(by.get(raw).missingCp,200000);
 assert.equal(by.get(base).kind,"official-paid-base");assert.equal(by.get(base).missingCp,20);
 assert.equal(by.get(flax).kind,"house-gm");assert.equal(by.get(flax).missingCp,null);assert.equal(by.get(flax).missing,2);
@@ -18,7 +20,7 @@ assert.equal(by.get(flax).region,h.professionMaterials.find(m=>m.id===flax).regi
 assert.equal(by.get(base).acquisition,h.professionMaterials.find(m=>m.id===base).acquisition);
 assert.deepEqual(plan.summary,{officialValueCp:201500,officialPaidBaseCp:20,houseMissingUnits:4,unpricedMissingUnits:0});
 const scoped=h.projectProfessionAcquisitionChecklist(gear,[recipes[0]]);
-assert.equal(scoped.recipeCount,1);assert.equal(scoped.rows.length,1);assert.equal(scoped.rows[0].missing,0);assert.equal(scoped.summary.officialValueCp,0);
+assert.equal(scoped.recipeCount,1);assert.equal(scoped.rows.length,1);assert.equal(scoped.rows[0].missing,0);assert.deepEqual(scoped.rows[0].contributors,[{recipeId:"srd52.scribe.fire-bolt",quantity:1}],"excluded recipe IDs do not leak");assert.equal(scoped.summary.officialValueCp,0);
 assert.deepEqual(h.projectProfessionAcquisitionChecklist(gear,[]).rows,[],"locked/unavailable records must not be projected");
 assert.equal(h.projectProfessionAcquisitionChecklist({professionMaterials24:{[flax]:-1}},recipes).ok,false);
 // Independent 2024 Basic Rules: Scribing Spell Scrolls, Spell Scroll Costs.

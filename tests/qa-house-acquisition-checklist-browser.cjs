@@ -137,6 +137,27 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    const acidGM=cat.locator('[data-hpc-gm-material="srd52.raw-materials.acid"] [data-hpc-normal-gear-price]');
    assert.equal(await acidGM.count(),1,"GM source guide uses same price basis");
    assert((await acidGM.innerText()).includes("12.5 GP"));
+   // A material shared by tracked recipes identifies exactly which recipes contribute;
+   // its held stock is still subtracted only once, not allocated to either recipe.
+   const oldFixture=await page.evaluate(()=>{const old={gear:JSON.parse(JSON.stringify(S.gear)),choices:{...S.houseP0.professionChoices}};S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionTracked24=["srd52.scribe.fire-bolt","srd52.scribe.acid-splash","kcg107.alchemy.potion.potion-of-healing","house.recipe.potion-climbing"];S.gear.professionMaterials24={"srd52.raw-materials.spell-scroll-0":1,"classic-wow.item.3371":1};saveCurrent(true);renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement);return old});
+   const contributorSnapshot=await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+   await cat.locator('[data-hpc-view="needs"]').click();
+   for(const [mid,ids,kind,cost] of [["srd52.raw-materials.spell-scroll-0",["srd52.scribe.acid-splash","srd52.scribe.fire-bolt"],"official-value","1500"],["classic-wow.item.3371",["house.recipe.potion-climbing","kcg107.alchemy.potion.potion-of-healing"],"house-gm",null]]){
+    const mname=await page.evaluate(mid=>HouseRulesP0.professionMaterials.find(m=>m.id===mid).name,mid);await cat.locator("#hpcSearch5R").fill(mname);
+    const row=cat.locator('[data-hpc-need="'+mid+'"]'),links=row.locator("[data-hpc-contributors] [data-hpc-recipe-link]");
+    assert.equal(await row.getAttribute("data-hpc-acquisition-kind"),kind);assert.equal(await row.getAttribute("data-missing-cp"),cost);
+    assert.match(await row.innerText(),/\u7e3d\u9700\u6c42 2\uff0f\u6301\u6709 1\uff0f\u7f3a\u5c11 1/);
+    assert.deepEqual((await links.evaluateAll(els=>els.map(e=>e.dataset.hpcRecipeLink))).sort(),ids,"exact tracked contributors, not all catalog links");
+    for(const id of ids){
+     const fact=await page.evaluate(id=>{const r=HouseRulesP0.professionRecipes.find(r=>r.id===id);return {name:r.name,label:r.sourceLabel}},id);
+     const link=row.locator('[data-hpc-recipe-link="'+id+'"]');const t=await link.innerText();assert(t.includes(fact.name)&&t.includes(fact.label));
+     assert.equal(await link.getAttribute("data-hpc-contribution-quantity"),"1");
+     await link.click();assert.deepEqual(await cat.locator("[data-hpc-recipe]").evaluateAll(els=>els.map(e=>e.dataset.hpcRecipe)),[id]);
+     await cat.locator("[data-hpc-return]").click();assert.equal(await row.count(),1);assert.equal(await cat.locator("#hpcSearch5R").inputValue(),mname);assert.equal(await link.evaluate(e=>e===document.activeElement),true);
+    }
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear})),contributorSnapshot,"contributors are read-only");
+   await page.evaluate(old=>{S.houseP0.professionChoices=old.choices;S.gear=old.gear;saveCurrent(true);renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)},oldFixture);
    await cat.locator("#hpcSearch5R").fill("");
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
    await cat.locator('[data-hpc-view="needs"]').click();
