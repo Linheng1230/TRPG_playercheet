@@ -1384,8 +1384,8 @@ function projectProfessionGatheringNeeds(gear,visibleRecipes){
   if(!canonical)continue;
   seen.add(r.id);
   for(const i of canonical.ingredients){
-   const row=totals.get(i.id)||{id:i.id,required:0,recipeCount:0};
-   row.required+=i.quantity;row.recipeCount++;totals.set(i.id,row);
+   const row=totals.get(i.id)||{id:i.id,required:0,recipeCount:0,contributors:[]};
+   row.required+=i.quantity;row.recipeCount++;row.contributors.push({recipeId:canonical.id,quantity:i.quantity});totals.set(i.id,row);
   }
  }
  return {ok:true,recipeCount:seen.size,rows:[...totals.values()].map(r=>{const held=gear.professionMaterials24?.[r.id]||0;return {...r,held,missing:Math.max(0,r.required-held)}})};

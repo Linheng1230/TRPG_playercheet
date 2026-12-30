@@ -68,7 +68,7 @@ const local=h.adjustProfessionMaterial({items:"原裝備",gold:{gp:5}},m1,2);ass
 const needGear=h.setProfessionRecipeTracking(local,r1,true,h.professionTrialRecipes);
 const snapshot=JSON.stringify(needGear);
 const needRows=h.projectProfessionGatheringNeeds(needGear,[h.professionTrialRecipes[0],h.professionTrialRecipes[0],{id:"unknown"}]);
-assert.equal(needRows.recipeCount,1);assert.equal(needRows.rows.length,3);assert.deepEqual(needRows.rows[0],{id:m1,required:2,recipeCount:1,held:2,missing:0});
+assert.equal(needRows.recipeCount,1);assert.equal(needRows.rows.length,3);assert.deepEqual(needRows.rows[0],{id:m1,required:2,recipeCount:1,contributors:[{recipeId:h.professionTrialRecipes[0].id,quantity:2}],held:2,missing:0});
 assert.equal(h.projectProfessionGatheringNeeds(needGear,[]).rows.length,0,"locked tracked recipe must not leak into needs");
 assert.equal(h.projectProfessionGatheringNeeds({professionMaterials24:{[m1]:-1}},h.professionTrialRecipes).ok,false);
 assert.equal(JSON.stringify(needGear),snapshot,"needs must be read only");
@@ -1344,7 +1344,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
   for(const t of tabs){assert(t.h>=44&&t.w>=44&&t.h<=60,"catalog tab touch target");assert(t.lines===1&&t.textWidth<=t.client&&t.scroll<=t.client+1,"catalog label must stay horizontal and fit")}
   await cat.locator('[data-hpc-view="needs"]').click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);assert.match(await cat.locator('[data-hpc-need="classic-wow.item.2447"]').innerText(),/總需求 2／持有 0／缺少 2/);
   if(process.env.QA_VISUAL_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_VISUAL_SCREENSHOT_DIR,{recursive:true});await cat.locator("[data-hpc-need]").first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.QA_VISUAL_SCREENSHOT_DIR,"needs-"+width+".png")});}
-  await cat.locator('[data-hpc-need="classic-wow.item.2447"] button').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);
+  await cat.locator('[data-hpc-need="classic-wow.item.2447"] [data-hpc-material-link="classic-wow.item.2447"]').click();assert.equal(await cat.locator("[data-hpc-material]").count(),1);await cat.locator("[data-hpc-return]").click();assert.equal(await cat.locator("[data-hpc-need]").count(),3);
   const lastNeed=cat.locator("[data-hpc-need]").last().locator("[data-hpc-material-link]");
   const lastNeedId=await lastNeed.getAttribute("data-hpc-material-link");
   await lastNeed.click();await cat.locator("[data-hpc-return]").click();
