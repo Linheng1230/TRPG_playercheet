@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html";
  const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM||undefined});
- try{for(const width of [390,1440]){
+ try{for(const width of process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[390,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",serviceWorkers:"block"});await ctx.route("**/*",r=>r.request().method()==="GET"&&new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());if(typeof ctx.routeWebSocket!=="function")throw Error("WEBSOCKET_BLOCK_UNAVAILABLE");await ctx.routeWebSocket("**/*",ws=>ws.close());
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(15000);
   try{
@@ -140,6 +140,64 @@ const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error
     await cat.locator("[data-hpc-return]").click();assert.equal(await ready.isChecked(),true);
    }
    assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear})),beforeRecipeFocus,"recipe navigation does not alter character or saved inventory");
+   // Same-name native base materials have independent stock IDs and recipe bindings.
+   const baseGroups=[
+    ["staff-of-charming","staff-of-healing","staff-of-fire","staff-of-frost","staff-of-power","staff-of-swarming-insects","staff-of-the-woodlands","staff-of-the-magi","staff-of-the-python","staff-of-striking","staff-of-thunder-and-lightning","weapon-plus-1-quarterstaff"],
+    ["horn-of-valhalla-silver","horn-of-valhalla-brass","horn-of-valhalla-bronze","horn-of-valhalla-iron","horn-of-blasting"],
+    ["dagger-of-venom","weapon-plus-1-dagger"],
+    ["mace-of-smiting","weapon-plus-1-mace"]
+   ];
+   const materialIds=()=>cat.locator('[data-hpc-material]').evaluateAll(els=>els.map(x=>x.dataset.hpcMaterial));
+   await page.evaluate(ids=>{S.gear.professionTracked24=ids;saveCurrent(true)},baseGroups.flat().map(id=>"srd52."+id));
+   const baseState=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+   const baseBefore=await baseState();
+   for(const group of baseGroups){
+    const mids=group.map(id=>"srd52.paid-base."+id),names=await page.evaluate(ids=>HouseRulesP0.professionMaterials.filter(m=>ids.includes(m.id)).map(m=>m.name),mids);
+    assert.equal(new Set(names).size,1,"fixture group remains same-name");assert.equal(names.length,group.length);
+    await cat.locator('[data-hpc-view="needs"]').click();
+    await cat.locator("#hpcSearch5R").fill(names[0]);
+    for(const id of group){
+     const mid="srd52.paid-base."+id,rid="srd52."+id,need=cat.locator('[data-hpc-need="'+mid+'"]'),fromNeed=need.locator(':scope > [data-hpc-material-link]');
+     await fromNeed.click();
+     assert.deepEqual(await materialIds(),[mid],"exact needs material link must not confuse "+group.length+" independent same-name bases: "+mid);
+     const card=cat.locator('[data-hpc-material="'+mid+'"]'),backRecipe=card.locator('[data-hpc-recipe-link="'+rid+'"]');
+     assert.equal(await card.locator('[data-hpc-add="'+mid+'"]').count(),1);
+     const recipeName=await page.evaluate(rid=>HouseRulesP0.professionRecipes.find(r=>r.id===rid).name,rid);
+     assert((await card.locator("[data-hpc-base-use]").innerText()).includes(recipeName),"same-name base has its existing recipe use before registration");
+     await backRecipe.click();
+     assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(e=>e.dataset.hpcRecipe)),[rid]);
+     const fromRecipe=cat.locator('[data-hpc-recipe="'+rid+'"] [data-hpc-material-link="'+mid+'"]');
+     await fromRecipe.click();
+     assert.deepEqual(await materialIds(),[mid],"recipe ingredient exact link: "+mid);
+     await cat.locator('[data-hpc-return]').click();
+     assert(await fromRecipe.evaluate(e=>e===document.activeElement));
+     await cat.locator('[data-hpc-return]').click();
+     assert.deepEqual(await materialIds(),[mid],"nested return restores exact material");
+     assert(await backRecipe.evaluate(e=>e===document.activeElement));
+     await cat.locator('[data-hpc-return]').click();
+     assert.equal(await cat.locator('#hpcSearch5R').inputValue(),names[0]);
+     assert(await fromNeed.evaluate(e=>e===document.activeElement),"restore exact needs button");
+    }
+    // Explicit search/filter/tab returns to the ordinary collection, not a hidden exact restriction.
+    const first=cat.locator('[data-hpc-need="'+mids[0]+'"]');
+    await first.locator(':scope > [data-hpc-material-link]').click();
+    await cat.locator('#hpcSearch5R').fill("");await cat.locator('#hpcSearch5R').fill(names[0]);
+    assert.deepEqual((await materialIds()).filter(id=>mids.includes(id)).sort(),mids.slice().sort(),"manual same-name search remains complete");
+    await cat.locator('[data-hpc-return]').click();
+    await first.locator(':scope > [data-hpc-material-link]').click();
+    await cat.locator('#hpcSource5R').selectOption("official");
+    assert.deepEqual((await materialIds()).filter(id=>mids.includes(id)).sort(),mids.slice().sort(),"manual source filter restores collection");
+    await cat.locator('[data-hpc-return]').click();
+    await first.locator(':scope > [data-hpc-material-link]').click();
+    const materialTier=cat.locator('#hpcMaterialTier5R');
+    const knownTier=await page.evaluate(mid=>({common:"initial",uncommon:"intermediate"}[HouseRulesP0.professionMaterials.find(m=>m.id===mid)?.rarity]||"advanced"),mids[0]);
+    await materialTier.selectOption(knownTier);await materialTier.selectOption("all");
+    assert.deepEqual((await materialIds()).filter(id=>mids.includes(id)).sort(),mids.slice().sort(),"manual material tier filter restores collection");
+    await cat.locator('[data-hpc-return]').click();
+    await first.locator(':scope > [data-hpc-material-link]').click();await cat.locator('[data-hpc-view="materials"]').click();await cat.locator('#hpcSearch5R').fill(names[0]);
+    assert.deepEqual((await materialIds()).filter(id=>mids.includes(id)).sort(),mids.slice().sort(),"tab navigation clears exact focus");
+   }
+   assert.equal(await baseState(),baseBefore,"all exact material links remain read-only");
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector('#houseProfessionCatalog5R').parentElement)});
    await cat.locator('[data-hpc-view="bag"]').click();
    assert.equal(await cat.locator('[data-hpc-process-proposal], [data-hpc-processing-hint]').count(),0,"no house processing in official mode");
@@ -149,6 +207,13 @@ const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error
    assert.equal(await cat.locator('[data-hpc-material="classic-wow.item.2447"]').count(),0);
    await cat.locator('[data-hpc-material="srd52.raw-materials.healing-potion"] [data-hpc-recipe-link="srd52.potion-of-healing"]').click();
    assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe)),["srd52.potion-of-healing"],"official exact link cannot expose trial recipe");
+   await cat.locator('[data-hpc-view="needs"]').click();
+   const officialMid="srd52.paid-base.staff-of-healing",officialNeed=cat.locator('[data-hpc-need="'+officialMid+'"]');
+   await officialNeed.locator(':scope > [data-hpc-material-link]').click();
+   assert.deepEqual(await materialIds(),[officialMid],"ordinary 2024 exact material navigation remains isolated");
+   assert.equal(await cat.locator('[data-hpc-processing-hint]').count(),0);
+   await cat.locator('[data-hpc-return]').click();
+   assert.equal(await officialNeed.count(),1);
    assert.deepEqual(errors,[]);
    console.log("PASS player source",width,exact.materials.length,"dragon source candidates",exact.placeIds.length,"Phandalin terrain candidates");
   }finally{await ctx.close()}
