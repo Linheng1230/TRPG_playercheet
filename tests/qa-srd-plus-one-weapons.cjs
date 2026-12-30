@@ -9,7 +9,7 @@ for(const [slug,base,,cp,tool] of expected){
  assert(r,"missing native recipe "+id);
  assert.equal(r.hours,80);assert.equal(r.rarity,"uncommon");assert.deepEqual(r.skills,["奧秘"]);assert.deepEqual(r.tools,[tool]);assert.deepEqual(r.ingredients,[{id:rawId,quantity:1},{id:paid,quantity:1}]);
  assert.equal(r.output.id,"weapon-plus-1-"+slug+"|srd52");assert.equal(r.output.kind,"magic");
- const mat=api.professionOfficialMaterials.find(x=>x.id===paid);assert.equal(mat.gpValue,cp/100);assert.match(mat.name,/已購/);assert.match(mat.acquisition,/不會自動扣金幣/);
+ const mat=api.professionOfficialMaterials.find(x=>x.id===paid);assert.equal(mat.gpValue,cp/100);assert.equal(mat.name,base+"（普通基底，購買參考價 "+cp/100+" GP）");assert.match(mat.acquisition,/由主持人確認基底已在本次製作外全價購買或依普通物品規則另行製作並專供本配方/);assert.match(mat.acquisition,/不會自動扣金幣，也不轉換背包內武器/);assert.match(mat.acquisition,/不可重複登記同一件武器/);
  const rawMat=api.professionOfficialMaterials.find(x=>x.id===rawId);assert.equal(rawMat.gpValue,200);
  const gear={weapons:[base],gold:{gp:500},purchases:{["w:"+base]:1},professionMaterials24:{[rawId]:1,[paid]:1}};
  const args={ruleset:"2024",profile:null,selection:null,totalLevel:1,proficiencyBonus:2,gear,recipeId:id,skillProficiencies:["奧秘"],toolProficiencies:[tool],heldTools:[tool],timeConfirmed:true,completedHours:80};
@@ -17,6 +17,7 @@ for(const [slug,base,,cp,tool] of expected){
  assert.equal(api.planProfessionCraft({...args,skillProficiencies:[]}).reason,"skill-required");
  assert.equal(api.planProfessionCraft({...args,heldTools:[]}).reason,"tool-required");
  assert.equal(api.planProfessionCraft({...args,completedHours:79}).reason,"time-confirmation-required");
+ const acquiredGear={...gear,purchases:{}};const acquired=api.planProfessionCraft({...args,gear:acquiredGear});assert(acquired.ok,"separately manufactured/GM-confirmed base must not require a shop purchase");assert.deepEqual(acquired.gear.professionMaterials24,{});assert.deepEqual(acquired.gear.purchases,{});assert.deepEqual(acquired.gear.gold,gear.gold);
  const result=api.planProfessionCraft(args);assert(result.ok,JSON.stringify(result));
  assert.deepEqual(result.gear.professionMaterials24,{});assert.deepEqual(result.gear.gold,gear.gold);assert.deepEqual(result.gear.purchases,gear.purchases);assert.deepEqual(result.gear.weapons,gear.weapons);
  assert.equal(api.planProfessionCraft({...args,ruleset:"2014"}).reason,"recipe-locked");
