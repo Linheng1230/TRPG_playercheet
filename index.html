@@ -14805,6 +14805,18 @@ function openCatalogRecipeForReview5R(r){
 }
 
 function openCreatureGathering5R(id){if(!houseP0Enabled()||!craftCatalogEnabled5R())return;const creature=(window.ZIZI_5R_CREATURES||[]).find(c=>c.id===id);if(!creature)return;craftCatalogPending5R={view:"gm",gmKind:"monster",gmCreatureId:creature.id,originCreatureId:creature.id,q:creature.name};openCraftCatalog5R()}
+function craftRecipeProductRule5R(r){
+  if(r.output?.scribe){const sp=spells2024ForMode().find(x=>x.identifier===r.output.scribe.spellId);return sp?.d||""}
+  if(r.output?.kind==="magic"){const x=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[r.output.id];return x?.bodyZh||(x?.sectionsZh||[]).map(v=>[v.h,v.t].filter(Boolean).join("：")).join("。")||""}
+  return "";
+}
+function craftRecipeUsesCanonicalMagicEffect5R(r,rule){return r.mode==="trial"&&r.output?.kind==="magic"&&!r.output?.scribe&&!/^房規[:：]/.test(r.effect||"")&&!!(rule??craftRecipeProductRule5R(r));}
+
+function craftRecipePreviewEffect5R(r){
+ if(!craftRecipeUsesCanonicalMagicEffect5R(r))return r.effect;
+ const rule=craftRecipeProductRule5R(r);
+ return (rule.match(/^[^。！？]+[。！？]?/u)?.[0]||rule);
+}
 function renderCraftCatalog5R(host){
  if(!craftCatalogEnabled5R()){host.replaceChildren();return}
  const api=window.HouseRulesP0,esc=x=>escFeatureHTML(String(x??"")),house=houseP0Enabled();
@@ -14903,12 +14915,8 @@ function renderCraftCatalog5R(host){
   const disabled=ok=>ok&&canRecord?"":" disabled";
   return (r.requiresGMVariant?'<label><input type="checkbox" data-hpc-gm-variant="'+esc(r.id)+'" '+(gmVariants.get(r.id)===r.output.id?'checked ':'')+disabled(true)+'> DM 已確認本次成品為「'+esc(r.name)+'」</label>':"")+(r.requiresGMTool?'<label>DM 確認的製作工具<select data-hpc-gm-tool="'+esc(r.id)+'" aria-label="DM 確認的製作工具"><option value="">請選擇</option>'+r.tools.map(t=>'<option value="'+esc(t)+'"'+(gmTools.get(r.id)===t?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':"")+'<p class="hpc-status5r" data-hpc-craft-status data-hpc-state="'+(ready?"ready":"blocked")+'">'+esc(hint)+'</p><div class="hpc-work5r"><b>製作進度</b><p data-hpc-hours>'+((hours||0)+' / '+r.hours+' 小時')+'</p><progress value="'+(hours||0)+'" max="'+r.hours+'" aria-label="已登記工時"></progress><div class="hpc-record5r">'+(!started?'<button type="button" data-hpc-work="start" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>開始製作</button>':'<button type="button" data-hpc-work="hour" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready&&hours<r.hours)+'>登記 1 小時</button>'+(r.hours>1&&hours<r.hours?'<label>已完成工時<input type="number" inputmode="numeric" min="1" max="'+(r.hours-hours)+'" step="1" value="'+Math.min(8,r.hours-hours)+'" data-hpc-log-hours aria-label="已完成工時"></label><button type="button" data-hpc-work="hours" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>登記工時</button>':'')+'<button type="button" data-hpc-work="cancel" data-hpc-work-id="'+esc(r.id)+'"'+disabled(true)+'>取消工作</button>')+'</div><button type="button" data-hpc-craft="'+esc(r.id)+'"'+disabled(ready&&hours===r.hours)+'>完成製作並入庫</button></div>';
  };
- const craftProductRule=r=>{
-  if(r.output?.scribe){const sp=spells2024ForMode().find(x=>x.identifier===r.output.scribe.spellId);return sp?.d||""}
-  if(r.output?.kind==="magic"){const x=window.ZIZI_5R_MAGIC_ITEMS_ZH?.[r.output.id];return x?.bodyZh||(x?.sectionsZh||[]).map(v=>[v.h,v.t].filter(Boolean).join("：")).join("。")||""}
-  return "";
- };
- const craftHouseMagic=r=>r.mode==="trial"&&r.output?.kind==="magic"&&!r.output?.scribe&&!/^房規[:：]/.test(r.effect||"")&&!!craftProductRule(r);
+ const craftProductRule=craftRecipeProductRule5R;
+ const craftHouseMagic=craftRecipeUsesCanonicalMagicEffect5R;
  const craftProductAttunement=r=>{
   if(S.ruleset!=="2024"||r.output?.kind!=="magic"||r.output?.scribe)return "";
   const item=(window.ZIZI_5R_MAGIC_ITEMS||[]).find(x=>x.id===r.output.id);
@@ -14923,7 +14931,7 @@ function renderCraftCatalog5R(host){
   return link;
  };
  const craftProductPreview=r=>{
-  const rule=craftProductRule(r),desc=craftHouseMagic(r)?(rule.match(/^[^。！？]+[。！？]?/u)?.[0]||rule):r.effect;
+  const desc=craftRecipePreviewEffect5R(r);
   return craftProductHeader(r)+'<p class="hpc-effect5r">'+craftText(desc)+'</p>'+craftProductLink(r);
  };
  const craftSourceAttribution=r=>{
@@ -16153,7 +16161,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/academy-guided-creator.js?v=878301af56f4a3b9"></script>
 <script src="assets/first-visit-onboarding-5r.js?v=20261209-short-guide"></script>
 <script src="assets/watercolor-alpha20.js?v=20261126-folio-v5b-font-safe"></script>
-<script src="assets/global-search-5r.js?v=20261230-search-fuzzy-018103d9" fetchpriority="high"></script>
+<script src="assets/global-search-5r.js?v=20261231-catalog-search-0d6295d9" fetchpriority="high"></script>
 <script src="./assets/site-update-notice.js?v=58fcbb0ec0e28aef" async fetchpriority="low"></script>
 <script defer src="assets/wow-dlc-entry.js?v=dd3e492a3eb534b0"></script>
 </body>
