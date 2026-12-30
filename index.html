@@ -15114,9 +15114,9 @@ function renderCraftCatalog5R(host){
    const {creatures,places}=playerSourceFor(m);
    if(view==="region"&&!m.region&&!places.length||view==="monster"&&!m.monster&&!creatures.length)return false;
    const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];
-   return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourceNames].filter(Boolean).join(" "));
+   return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,m.acquisition,...sourceNames].filter(Boolean).join(" "));
   });
-   const orderedRows=smFuzzyLast5R(rows,m=>{const {creatures,places}=playerSourceFor(m);const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];return smTier5R([m.name,m.category,m.region,m.monster,m.sourceLabel,...sourceNames].filter(Boolean),search.value)});
+   const orderedRows=smFuzzyLast5R(rows,m=>{const {creatures,places}=playerSourceFor(m);const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];return smTier5R([m.name,m.category,m.region,m.monster,m.sourceLabel,m.acquisition,...sourceNames].filter(Boolean),search.value)});
    results.innerHTML=(house&&view==="bag"?processingProposal():"")+(orderedRows.length?'<div class="hp-grid5r">'+orderedRows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>');
   }
  }

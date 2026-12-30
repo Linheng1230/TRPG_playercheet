@@ -5,6 +5,7 @@ const root=path.resolve(__dirname,"..");
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error("405");const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);const file=path.resolve(root,"."+(pathname==="/cloud-vault/"?"/cloud-vault/index.html":pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res)}catch(_){res.writeHead(404);res.end("not found")}});
 const trackedSearchFailures=[];
+const materialAcquisitionFailures=[];
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html";
  const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM||undefined});
@@ -16,6 +17,45 @@ const trackedSearchFailures=[];
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("rosterModal")?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6230\u58eb");S.classConfirmed=true;S.classLevels={[S.cls.n]:1};S.sp=SPECIES[0];S.bg=BACKGROUNDS[0];for(const a of ABILITIES)S.base[a.k]=12;go(2);update()});
    await page.locator("#enableHouseP0").click();await page.locator("#hpCatalogOpen5R").click();const cat=page.locator("#houseProfessionCatalog5R");
+   {
+    // Search displayed acquisition guidance without changing character stock, source, tier or mode.
+    const acquisitionFixture=await page.evaluate(()=>({house:S.houseP0,gear:S.gear}));
+    const search=cat.locator("#hpcSearch5R"),source=cat.locator("#hpcSource5R"),tier=cat.locator("#hpcMaterialTier5R");
+    const selectView=id=>cat.locator('[data-hpc-view="'+id+'"]').click();
+    const material=id=>cat.locator('[data-hpc-material="'+id+'"]'),need=id=>cat.locator('[data-hpc-need="'+id+'"]');
+    const rerender=()=>page.evaluate(()=>renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement));
+    const state=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+    const staff="srd52.paid-base.staff-of-striking",bottle="classic-wow.item.3371",rid="srd52.staff-of-striking",br="kcg107.alchemy.potion.potion-of-healing";
+    const meta=await page.evaluate(ids=>ids.map(id=>HouseRulesP0.professionMaterials.find(m=>m.id===id)),[staff,bottle]);
+    assert(meta[0].acquisition.includes("\u53e6\u884c\u88fd\u4f5c"));assert(meta[1].acquisition.includes("\u5408\u683c\u7a7a\u74f6"));assert.equal(meta[0].mode,"official");assert.equal(meta[1].mode,"trial");assert.equal(meta[1].rarity,null);
+    const query1="\u53e6\u884c\u88fd\u4f5c",query2="\u5408\u683c\u7a7a\u74f6";
+    const observe=async(label,id,query,row)=>{await search.fill(query);const count=await row(id).count();console.log("ACQUISITION_QUERY",width,label,id,JSON.stringify(query),"count="+count);if(count!==1)materialAcquisitionFailures.push({width,label,id,count});};
+    const setup=async(stock,house)=>{await page.evaluate(({staff,bottle,rid,br,stock,house})=>{if(!house)S.houseP0=null;else S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear.professionTracked24=[rid,br];S.gear.professionMaterials24=stock?{[staff]:1,[bottle]:1}:{};syncRulesetUI();saveCurrent(true)},{staff,bottle,rid,br,stock,house});await rerender()};
+    await setup(false,true);
+    const before=await state();
+    await selectView("materials");await source.selectOption("official");await tier.selectOption("all");await search.fill(meta[0].name);assert.equal(await material(staff).count(),1);assert((await material(staff).innerText()).includes(query1));
+    await observe("materials official",staff,query1,material);
+    await source.selectOption("trial");await search.fill(meta[0].name);assert.equal(await material(staff).count(),0);
+    await search.fill(meta[1].name);assert.equal(await material(bottle).count(),1);assert((await material(bottle).innerText()).includes(query2));
+    await observe("materials trial",bottle,query2,material);
+    await tier.selectOption("initial");await search.fill(meta[1].name);assert.equal(await material(bottle).count(),0);
+    await tier.selectOption("unknown");await search.fill(meta[1].name);assert.equal(await material(bottle).count(),1);
+    await observe("materials trial unknown tier",bottle,query2,material);
+    await tier.selectOption("all");await source.selectOption("official");await search.fill(meta[1].name);assert.equal(await material(bottle).count(),0);
+    await source.selectOption("all");await selectView("needs");await search.fill(meta[0].name);assert.equal(await need(staff).count(),1);await observe("needs official",staff,query1,need);
+    await search.fill(meta[1].name);assert.equal(await need(bottle).count(),1);await observe("needs trial",bottle,query2,need);
+    await selectView("bag");for(const [id,query] of [[staff,query1],[bottle,query2]]){await search.fill(query);assert.equal(await material(id).count(),0,"empty bag does not create stock")}
+    for(const v of ["region","monster"]){await selectView(v);for(const [id,query] of [[staff,query1],[bottle,query2]]){await search.fill(query);assert.equal(await material(id).count(),0,v+" must not invent source")}}
+    assert.equal(await state(),before,"read-only search and filters");
+    await setup(true,true);const stocked=await state();
+    await selectView("materials");await source.selectOption("all");await tier.selectOption("all");await selectView("bag");
+    for(const [id,m,query] of [[staff,meta[0],query1],[bottle,meta[1],query2]]){await search.fill(m.name);assert.equal(await material(id).count(),1);assert.equal(await material(id).locator('[data-hpc-stock="'+id+'"]').innerText(),"1");await observe("stocked bag",id,query,material)}
+    assert.equal(await state(),stocked);
+    await setup(true,false);const official=await state();await selectView("materials");await search.fill(meta[1].name);assert.equal(await material(bottle).count(),0);await selectView("bag");await search.fill(meta[1].name);assert.equal(await material(bottle).count(),0,"official mode hides legacy trial stock");
+    await search.fill(meta[0].name);assert.equal(await material(staff).count(),1);await observe("official mode stocked bag",staff,query1,material);
+    assert.equal(await state(),official);
+    await page.evaluate(f=>{S.houseP0=f.house;S.gear=f.gear;syncRulesetUI();saveCurrent(true)},acquisitionFixture);await rerender();
+   }
    {
     // Tracking is a view of the same authorized recipes: text search must have the same field coverage.
     const savedFixture=await page.evaluate(()=>({house:S.houseP0,gear:S.gear,skills:[...S.skills],bgChoice:S.bgChoice2024,bg:S.bg?.n}));
@@ -312,4 +352,5 @@ const trackedSearchFailures=[];
   }finally{await ctx.close()}
  }}finally{await browser.close();server.close()}
  assert.deepEqual(trackedSearchFailures,[],"tracked recipe search must match the ordinary recipe fields");
+ assert.deepEqual(materialAcquisitionFailures,[],"acquisition description must match material and bag queries while preserving all controls");
 })().catch(e=>{console.error(e);server.close();process.exit(1)});
