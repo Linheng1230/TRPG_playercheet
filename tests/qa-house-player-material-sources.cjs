@@ -3,12 +3,12 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2"};
-const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res)}catch(_){res.writeHead(404);res.end("not found")}});
+const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error("405");const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);const file=path.resolve(root,"."+(pathname==="/cloud-vault/"?"/cloud-vault/index.html":pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res)}catch(_){res.writeHead(404);res.end("not found")}});
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html";
  const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM||undefined});
  try{for(const width of [390,1440]){
-  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});await ctx.route("**/*",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",serviceWorkers:"block"});await ctx.route("**/*",r=>r.request().method()==="GET"&&new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());if(typeof ctx.routeWebSocket!=="function")throw Error("WEBSOCKET_BLOCK_UNAVAILABLE");await ctx.routeWebSocket("**/*",ws=>ws.close());
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(15000);
   try{
    await page.goto(url,{waitUntil:"domcontentloaded"});await page.waitForFunction(()=>typeof go==="function"&&!!window.HouseRulesP0?.professionOptions&&!!window.ZIZI_5R_CREATURES?.length);
@@ -53,9 +53,20 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await page.evaluate(()=>{S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionMaterials24={"house.mat.flax-thread":3,"house.mat.hardwood":4};S.gear.professionTracked24=["house.recipe.smoke-bomb"];renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
    const untouched=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])}));
    const savedBefore=await untouched();await cat.locator('[data-hpc-view="needs"]').click();
+   const cloudLink=async scope=>{
+    const link=scope.getByRole("link",{name:"前往戰役素材加工",exact:true});
+    assert.equal(await link.count(),1,"canonical pair has direct safe cloud navigation");
+    assert.equal(await link.getAttribute("href"),"./cloud-vault/");
+    assert.equal(await link.getAttribute("target"),"_blank");
+    const resolved=new URL(await link.getAttribute("href"),page.url());assert.equal(resolved.origin,new URL(page.url()).origin);assert.equal(resolved.search+resolved.hash,"");
+    assert.match(await link.getAttribute("rel"),/noopener/);
+    assert(await link.isVisible());assert(await link.evaluate(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.width<=innerWidth}),"cloud CTA is visible, touch-sized and fits current viewport");
+    return link;
+   };
    for(const [output,input,held,name,source] of [["house.mat.cloth","house.mat.flax-thread","3","麻線","紡織工坊"],["house.mat.charcoal","house.mat.hardwood","4","硬木原木","伐木場"]]){
     const row=cat.locator('[data-hpc-need="'+output+'"]'),hint=row.locator('[data-hpc-processing-hint]');
     assert.equal(await hint.count(),1,"tracked processed material must disclose its GM candidate: "+output);
+    await cloudLink(hint);
     assert.equal(await hint.getAttribute("data-hpc-processing-input"),input);assert.equal(await hint.getAttribute("data-hpc-processing-output"),output);
     assert.equal(await hint.locator('[data-hpc-processing-held]').innerText(),held);
     assert(await hint.evaluate(el=>el.getBoundingClientRect().width<=innerWidth&&[...el.querySelectorAll("button")].every(b=>b.getBoundingClientRect().width<=el.getBoundingClientRect().width)),"processing hint fits current viewport");
@@ -69,17 +80,33 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    const charcoalNeed=cat.locator('[data-hpc-need="house.mat.charcoal"]');
    await charcoalNeed.locator('[data-hpc-processing-proposal-link]').click();
    const suggested=cat.locator('[data-hpc-process-proposal]');
+   const vaultLink=await cloudLink(suggested);
+   const guidance=await suggested.locator("[data-hpc-cloud-processing-guide]").innerText();
+   for(const word of ["同步同一房規角色","選擇戰役","分享角色給 DM","房規素材加工","配對","數量","GM 核准","領取一次","其他"])assert(guidance.includes(word),"ordered guide needs "+word);
+   assert.match(guidance,/不.*手動.*登記/);
+   const steps=suggested.locator("[data-hpc-cloud-processing-guide] ol > li");assert.equal(await steps.count(),4);assert((await steps.allInnerTexts()).map((t,i)=>t.includes(["同步同一房規角色","選擇戰役","房規素材加工","GM 核准"][i])).every(Boolean));assert(await steps.evaluateAll(els=>els.every(e=>getComputedStyle(e).display==="list-item")),"steps keep visible ordered-list numbering");
    assert.equal(await suggested.locator('[data-hpc-process-input]').inputValue(),"house.mat.hardwood");assert.equal(await suggested.locator('[data-hpc-process-output]').inputValue(),"house.mat.charcoal");
    assert.equal(await suggested.locator('[data-hpc-process-input-qty]').inputValue(),"");assert.equal(await suggested.locator('[data-hpc-process-output-qty]').inputValue(),"");
    await suggested.locator('[data-hpc-process-input-qty]').fill("2");await suggested.locator('[data-hpc-process-output-qty]').fill("1");await suggested.locator('[data-hpc-process-preview]').click();
    assert.match(await suggested.locator('[data-hpc-process-text]').inputValue(),/待 GM.*[\s\S]*硬木原木.*2[\s\S]*炭粉.*1/);
+   assert.match(await suggested.locator("[data-hpc-process-status]").innerText(),/未送出或核准/);
+   const draft=await suggested.locator("[data-hpc-process-text]").inputValue();
+   const [vault]=await Promise.all([ctx.waitForEvent("page"),vaultLink.click()]);
+   try{
+    await vault.waitForURL(new URL("./cloud-vault/",page.url()).href);
+    await vault.locator("#authJourneyTitle").waitFor();assert.equal(await vault.locator("#authJourneyTitle").innerText(),"登入並接續角色");
+    assert.equal(await vault.locator("[data-profession-processing-panel],#campaign-share-panel,#dm-campaign-panel").count(),0,"signed-out route cannot send or reveal processing role");
+   }finally{await vault.close()}
+   assert.equal(await suggested.locator("[data-hpc-process-text]").inputValue(),draft,"local draft stays in original page");
+   assert.equal(await untouched(),savedBefore,"opening signed-out campaign page cannot change current role or storage");
    await cat.locator('[data-hpc-return]').click();assert.equal(await charcoalNeed.count(),1);
    await clothNeed.locator(':scope > [data-hpc-material-link]').click();
-   const clothCard=cat.locator('[data-hpc-material="house.mat.cloth"]');assert.equal(await clothCard.locator('[data-hpc-processing-hint]').count(),1);
+   const clothCard=cat.locator('[data-hpc-material="house.mat.cloth"]');assert.equal(await clothCard.locator('[data-hpc-processing-hint]').count(),1);await cloudLink(clothCard.locator("[data-hpc-processing-hint]"));
    assert.equal(await untouched(),savedBefore,"source/processing proposal navigation changes neither local character nor storage");
    await page.evaluate(()=>{delete S.gear.professionMaterials24["house.mat.flax-thread"];renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
    await cat.locator('[data-hpc-view="needs"]').click();
    const empty=cat.locator('[data-hpc-need="house.mat.cloth"] [data-hpc-processing-hint]');assert.equal(await empty.locator('[data-hpc-processing-held]').innerText(),"0");assert.equal(await empty.locator('[data-hpc-processing-proposal-link]').isDisabled(),true);
+   await cloudLink(empty);
    const normalBefore=await untouched();await empty.locator('[data-hpc-material-link]').click();assert.equal(await cat.locator('[data-hpc-material="house.mat.flax-thread"]').count(),1);assert.equal(await untouched(),normalBefore);
    // Exact reverse link must not confuse identical official and house recipe names.
    await page.evaluate(()=>saveCurrent(true));
@@ -116,6 +143,8 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector('#houseProfessionCatalog5R').parentElement)});
    await cat.locator('[data-hpc-view="bag"]').click();
    assert.equal(await cat.locator('[data-hpc-process-proposal], [data-hpc-processing-hint]').count(),0,"no house processing in official mode");
+   assert.equal(await cat.getByRole("link",{name:"前往戰役素材加工",exact:true}).count(),0,"official mode no house cloud CTA");
+   assert.deepEqual(await page.evaluate(()=>HouseRulesP0.projectProfessionProcessingHints({ruleset:"2014",profile:HouseRulesP0.PROFILE,gear:{},visibleMaterials:HouseRulesP0.professionHouseMaterials})),[],"2014 remains excluded without changing or processing any 2014 role");
    await cat.locator('[data-hpc-view="materials"]').click();await cat.locator("#hpcSearch5R").fill("\u6cbb\u7642\u85e5\u6c34\u539f\u6599");
    assert.equal(await cat.locator('[data-hpc-material="classic-wow.item.2447"]').count(),0);
    await cat.locator('[data-hpc-material="srd52.raw-materials.healing-potion"] [data-hpc-recipe-link="srd52.potion-of-healing"]').click();
