@@ -3,8 +3,10 @@ export type ProcessingOption={id:string;inputId:string;outputId:string;inputName
 export type ProcessingPage={shareId:string;revision:number;catalogVersion:2;options:ProcessingOption[];rows:Array<{requestId:string;pairId:string;revision:number;inputQty:number;outputQty:number;status:"pending"|"approved"|"applied"|"reversed"|"rejected"|"withdrawn";appliedRevision?:number|null;closedAt?:number|null}>};
 type Request={expectedShareId:string;expectedRevision:number;requestId:string;catalogVersion:2;pairId:string};
 type Operation="propose"|"approve"|"reject"|"withdraw"|"claim"|"undo";
-type Props={identity:string;expectedRevision:number;gm:boolean;initialOpen?:boolean;onOpenChange?:(open:boolean)=>void;load:()=>Promise<ProcessingPage|null>;submit:(action:Operation,input:Request&{inputQty?:number;outputQty?:number})=>Promise<unknown>};
-export function ProfessionProcessingPanel({identity,expectedRevision,gm,initialOpen=false,onOpenChange,load,submit}:Props){
+export function processingCharacterLabel(name:unknown,ordinal:number):string {return (Number.isSafeInteger(ordinal)&&ordinal>0?"角色 "+ordinal:"角色")+"｜"+(typeof name==="string"&&name.trim()?name.trim():"未命名冒險者")}
+export function processingRosterLabel(name:string|null|undefined,ordinal:number,eligible:boolean):string {return eligible?processingCharacterLabel(name,ordinal):name||"未命名冒險者"}
+type Props={identity:string;characterLabel:string;expectedRevision:number;gm:boolean;initialOpen?:boolean;onOpenChange?:(open:boolean)=>void;load:()=>Promise<ProcessingPage|null>;submit:(action:Operation,input:Request&{inputQty?:number;outputQty?:number})=>Promise<unknown>};
+export function ProfessionProcessingPanel({identity,characterLabel,expectedRevision,gm,initialOpen=false,onOpenChange,load,submit}:Props){
  const [open,setOpen]=useState(initialOpen),[data,setData]=useState<ProcessingPage|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pairId,setPairId]=useState(""),[input,setInput]=useState(""),[output,setOutput]=useState(""),[refresh,setRefresh]=useState(0);
  const ticket=useRef(0),loader=useRef(load);loader.current=load;
  useEffect(()=>{const id=++ticket.current;setData(null);setNotice("");setBusy(false);setPairId("");setInput("");setOutput("");if(!open)return;setNotice("正在讀取戰役分享及素材…");
@@ -19,12 +21,12 @@ export function ProfessionProcessingPanel({identity,expectedRevision,gm,initialO
   const pair=action==="propose"?selected:data.options.find(p=>p.id===row?.pairId);
   if(!pair||action==="propose"&&!valid||action!=="propose"&&!row)return;
   const label=action==="propose"?"送出加工提案（不扣素材、尚未核准）？":action==="approve"?"GM 確認這批加工已符合遊戲內條件，並核准所列消耗及成品數量？不會立即改玩家背包。":action==="reject"?"確認拒絕這筆加工提案（若已核准則撤回核准）？不會增減背包素材。":action==="withdraw"?"確認撤回這筆尚未領取的加工提案？不會增減背包素材。":action==="claim"?"確認按 GM 已核准的數量扣除"+pair.inputName+"並將"+pair.outputName+"加入雲端背包？":"確認撤銷這一筆加工交易、回復素材？";
-  if(!window.confirm(label))return;const id=ticket.current;setBusy(true);setNotice("");
+  if(!window.confirm("對象："+characterLabel+"\n"+label))return;const id=ticket.current;setBusy(true);setNotice("");
   try{await submit(action,{expectedShareId:data.shareId,expectedRevision:data.revision,requestId:row?.requestId??crypto.randomUUID(),catalogVersion:2,pairId:pair.id,...(action==="propose"?{inputQty:n,outputQty:q}:{})});if(id===ticket.current){setData(null);setInput("");setOutput("");setRefresh(v=>v+1)}}
   catch{if(id===ticket.current){setData(null);setNotice("未能完成操作；請確認最新角色版本及分享／核准狀態，再重新讀取。")}}
   finally{if(id===ticket.current)setBusy(false)}
  };
- return <details className="inner-panel" data-profession-processing-panel open={open} onToggle={e=>{const next=e.currentTarget.open;setOpen(next);onOpenChange?.(next)}}><summary>房規素材加工（人工裁定試行）</summary>{open&&<>
+ return <details className="inner-panel" data-profession-processing-panel open={open} onToggle={e=>{const next=e.currentTarget.open;setOpen(next);onOpenChange?.(next)}}><summary>房規素材加工（人工裁定試行）｜{characterLabel}</summary>{open&&<>
   <p>下列素材是房規人工裁定候選，並非已定案的加工配方。沒有正式固定比例或工時。每次必須由玩家提出確切數量、GM 核准，最後玩家親自領取。這不是 5R 官方配方。</p>
   {notice&&<p role="status">{notice}</p>}{data&&<><p>目前雲端版本 {data.revision}。</p><ul>{data.options.map(p=><li key={p.id}>{p.inputName} {p.inputStock}、{p.outputName} {p.outputStock}</li>)}</ul>
   {!gm&&inFlight&&<p role="status">目前已有一筆尚未領取的加工提案，請先等 GM 核准、拒絕，或撤回原提案。</p>}
