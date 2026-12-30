@@ -52,6 +52,7 @@ assert(currentVaultAsset,"Current vault JavaScript entry missing");
 const currentVaultCompiled=fs.readFileSync(path.join(output,"cloud-vault/assets",currentVaultAsset),"utf8");
 assert(manifest.sourceInputs["cloud-free/src/invite-qr.ts"],"Invite QR source must be tied to the cloud-vault manifest");
 assert(manifest.sourceInputs["cloud-free/src/profession-processing-panel.tsx"],"Processing UI source must be tied to the exact cloud-vault manifest");
+assert(currentVaultCompiled.includes("房規素材加工（人工裁定試行）｜")&&currentVaultCompiled.includes("對象："),"Current vault must identify the processing character in panel and confirmation");
 for(const action of ["playerProcessingCurrent","gmProcessingCurrent","playerProposeProcessing","gmApproveProcessing","gmRejectProcessing","playerWithdrawProcessing","playerClaimProcessing","playerUndoProcessing"])assert(currentVaultCompiled.includes(action),"Current vault processing action missing: "+action);
 for(const f of ["cloud-free/src/profession-review-panel.tsx","cloud-free/convex/professionReviews.ts","cloud-free/convex/schema.ts"])assert(manifest.sourceInputs[f],"Craft review source must be tied to exact cloud-vault candidate: "+f);
 assert(currentVaultCompiled.includes("同一組邀請碼可以給整團使用"),"Reusable multi-player campaign invite copy must ship in current vault entry");
