@@ -809,7 +809,9 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
 
   await cat.locator('[data-hpc-material-link="classic-wow.item.2447"]').click();
   await cat.locator("[data-hpc-recipe-link]").click();
-  assert(await cat.locator("[data-hpc-recipe]").count()>=2,"name search shows both modes, labelled");
+  assert.deepEqual(await cat.locator("[data-hpc-recipe]").evaluateAll(els=>els.map(e=>e.dataset.hpcRecipe)),["kcg107.alchemy.potion.potion-of-healing"],"exact reverse link stays on the selected room-rule recipe");
+  await cat.locator("#hpcSource5R").selectOption("all");await cat.locator("#hpcSearch5R").fill("治療藥水");
+  assert(await cat.locator("[data-hpc-recipe]").count()>=2,"ordinary name search still shows both modes, labelled");
   await cat.locator('[data-hpc-view="region"]').click();
   assert.equal(await cat.locator("[data-hpc-material]").count(),86);
   await cat.locator("#hpcSearch5R").fill("月光苔");

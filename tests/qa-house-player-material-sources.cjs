@@ -81,9 +81,45 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await cat.locator('[data-hpc-view="needs"]').click();
    const empty=cat.locator('[data-hpc-need="house.mat.cloth"] [data-hpc-processing-hint]');assert.equal(await empty.locator('[data-hpc-processing-held]').innerText(),"0");assert.equal(await empty.locator('[data-hpc-processing-proposal-link]').isDisabled(),true);
    const normalBefore=await untouched();await empty.locator('[data-hpc-material-link]').click();assert.equal(await cat.locator('[data-hpc-material="house.mat.flax-thread"]').count(),1);assert.equal(await untouched(),normalBefore);
+   // Exact reverse link must not confuse identical official and house recipe names.
+   await page.evaluate(()=>saveCurrent(true));
+   await cat.locator('[data-hpc-view="recipes"]').click();
+   const ready=cat.locator("#hpcReadyOnly5R");
+   await ready.check();
+   const beforeRecipeFocus=await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+   for(const [mid,rid,mode] of [["srd52.raw-materials.healing-potion","srd52.potion-of-healing","official"],["classic-wow.item.2447","kcg107.alchemy.potion.potion-of-healing","trial"]]){
+    await cat.locator('[data-hpc-view="materials"]').click();
+    const name=await page.evaluate(mid=>HouseRulesP0.professionMaterials.find(m=>m.id===mid).name,mid);
+    await cat.locator("#hpcSource5R").selectOption(mode);await cat.locator("#hpcSearch5R").fill(name);
+    const card=cat.locator('[data-hpc-material="'+mid+'"]'),link=card.locator('[data-hpc-recipe-link="'+rid+'"]');
+    assert.equal(await link.count(),1);
+    await link.click();
+    assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe)),[rid],"exact linked recipe remains visible regardless of ready-only");
+    const result=cat.locator('[data-hpc-recipe="'+rid+'"]');
+    assert.equal(await result.getAttribute("data-official-craft-recipe"),mode==="official"?"":null);
+    assert.match(await result.innerText(),mode==="official"?/8\s*\u5c0f\u6642/:/2\s*\u5c0f\u6642/);
+    await result.locator('[data-hpc-material-link="'+mid+'"]').click();
+    assert.equal(await card.count(),1);
+    await cat.locator("[data-hpc-return]").click();
+    assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe)),[rid],"nested material navigation restores exact recipe focus");
+    await cat.locator("[data-hpc-return]").click();
+    assert.equal(await card.count(),1);assert.equal(await cat.locator("#hpcSource5R").inputValue(),mode);assert.equal(await cat.locator("#hpcSearch5R").inputValue(),name);
+    assert.equal(await ready.isChecked(),true,"ready-only restored");
+    assert.equal(await link.evaluate(el=>el===document.activeElement),true,"return focuses the exact originating link");
+    await link.click();await cat.locator("#hpcSearch5R").fill("\u6cbb\u7642\u85e5\u6c34");await ready.uncheck();await cat.locator("#hpcSource5R").selectOption("all");
+    assert.deepEqual((await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe))).sort(),["kcg107.alchemy.potion.potion-of-healing","srd52.potion-of-healing"],"typed search continues ordinary semantics");
+    await cat.locator("#hpcSource5R").selectOption(mode);
+    assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe)),[rid],"normal source filter preserved");
+    await cat.locator("[data-hpc-return]").click();assert.equal(await ready.isChecked(),true);
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear})),beforeRecipeFocus,"recipe navigation does not alter character or saved inventory");
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector('#houseProfessionCatalog5R').parentElement)});
    await cat.locator('[data-hpc-view="bag"]').click();
    assert.equal(await cat.locator('[data-hpc-process-proposal], [data-hpc-processing-hint]').count(),0,"no house processing in official mode");
+   await cat.locator('[data-hpc-view="materials"]').click();await cat.locator("#hpcSearch5R").fill("\u6cbb\u7642\u85e5\u6c34\u539f\u6599");
+   assert.equal(await cat.locator('[data-hpc-material="classic-wow.item.2447"]').count(),0);
+   await cat.locator('[data-hpc-material="srd52.raw-materials.healing-potion"] [data-hpc-recipe-link="srd52.potion-of-healing"]').click();
+   assert.deepEqual(await cat.locator('[data-hpc-recipe]').evaluateAll(els=>els.map(x=>x.dataset.hpcRecipe)),["srd52.potion-of-healing"],"official exact link cannot expose trial recipe");
    assert.deepEqual(errors,[]);
    console.log("PASS player source",width,exact.materials.length,"dragon source candidates",exact.placeIds.length,"Phandalin terrain candidates");
   }finally{await ctx.close()}
