@@ -1,0 +1,822 @@
+{
+  "source": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+  "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+  "license": "CC BY 4.0",
+  "scope": "49 configured native spell-casting magic items; exact italic spell names in item headings/variant pages, explicit casting context, two incidental references excluded; does not prove omitted spells among unmatched items.",
+  "recipeCount": 49,
+  "spellCount": 122,
+  "rows": [
+    {
+      "recipeId": "srd52.potion-of-animal-friendship",
+      "officialHeading": "Potion of Animal Friendship",
+      "headingPage": 235,
+      "spellPages": {
+        "animal-friendship": [
+          235
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-jumping",
+      "officialHeading": "Ring of Jumping",
+      "headingPage": 238,
+      "spellPages": {
+        "jump": [
+          238
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-water-walking",
+      "officialHeading": "Ring of Water Walking",
+      "headingPage": 239,
+      "spellPages": {
+        "water-walk": [
+          239
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-magic-detection",
+      "officialHeading": "Wand of Magic Detection",
+      "headingPage": 251,
+      "spellPages": {
+        "detect-magic": [
+          251
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-magic-missiles",
+      "officialHeading": "Wand of Magic Missiles",
+      "headingPage": 251,
+      "spellPages": {
+        "magic-missile": [
+          251
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-web",
+      "officialHeading": "Wand of Web",
+      "headingPage": 251,
+      "spellPages": {
+        "web": [
+          251
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-fireballs",
+      "officialHeading": "Wand of Fireballs",
+      "headingPage": 250,
+      "spellPages": {
+        "fireball": [
+          250
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-lightning-bolts",
+      "officialHeading": "Wand of Lightning Bolts",
+      "headingPage": 251,
+      "spellPages": {
+        "lightning-bolt": [
+          251
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-polymorph",
+      "officialHeading": "Wand of Polymorph",
+      "headingPage": 251,
+      "spellPages": {
+        "polymorph": [
+          251
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.boots-of-levitation",
+      "officialHeading": "Boots of Levitation",
+      "headingPage": 213,
+      "spellPages": {
+        "levitate": [
+          213
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.cape-of-the-mountebank",
+      "officialHeading": "Cape of the Mountebank",
+      "headingPage": 215,
+      "spellPages": {
+        "dimension-door": [
+          215
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.cloak-of-arachnida",
+      "officialHeading": "Cloak of Arachnida",
+      "headingPage": 215,
+      "spellPages": {
+        "web": [
+          215
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.cloak-of-the-bat",
+      "officialHeading": "Cloak of the Bat",
+      "headingPage": 216,
+      "spellPages": {
+        "polymorph": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.eyes-of-charming",
+      "officialHeading": "Eyes of Charming",
+      "headingPage": 221,
+      "spellPages": {
+        "charm-person": [
+          221
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.hat-of-disguise",
+      "officialHeading": "Hat of Disguise",
+      "headingPage": 224,
+      "spellPages": {
+        "disguise-self": [
+          224
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.helm-of-comprehending-languages",
+      "officialHeading": "Helm of Comprehending Languages",
+      "headingPage": 226,
+      "spellPages": {
+        "comprehend-languages": [
+          226
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.helm-of-teleportation",
+      "officialHeading": "Helm of Teleportation",
+      "headingPage": 226,
+      "spellPages": {
+        "teleport": [
+          226
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.medallion-of-thoughts",
+      "officialHeading": "Medallion of Thoughts",
+      "headingPage": 230,
+      "spellPages": {
+        "detect-thoughts": [
+          230
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.sending-stones",
+      "officialHeading": "Sending Stones",
+      "headingPage": 243,
+      "spellPages": {
+        "sending": [
+          243
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wind-fan",
+      "officialHeading": "Wind Fan",
+      "headingPage": 253,
+      "spellPages": {
+        "gust-of-wind": [
+          253
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.crystal-ball",
+      "officialHeading": "Crystal Ball",
+      "headingPage": 216,
+      "spellPages": {
+        "scrying": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-true-seeing",
+      "officialHeading": "Crystal Ball of True Seeing",
+      "headingPage": 216,
+      "spellPages": {
+        "scrying": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-telekinesis",
+      "officialHeading": "Ring of Telekinesis",
+      "headingPage": 239,
+      "spellPages": {
+        "telekinesis": [
+          239
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.circlet-of-blasting",
+      "officialHeading": "Circlet of Blasting",
+      "headingPage": 215,
+      "spellPages": {
+        "scorching-ray": [
+          215
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.figurine-of-wondrous-power-silver-raven",
+      "officialHeading": "Figurine of Wondrous Power",
+      "headingPage": 221,
+      "spellPages": {
+        "animal-messenger": [
+          222
+        ]
+      },
+      "variant": "Silver Raven variant",
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.amulet-of-the-planes",
+      "officialHeading": "Amulet of the Planes",
+      "headingPage": 209,
+      "spellPages": {
+        "plane-shift": [
+          209
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.robe-of-stars",
+      "officialHeading": "Robe of Stars",
+      "headingPage": 240,
+      "spellPages": {
+        "magic-missile": [
+          240
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-mind-reading",
+      "officialHeading": "Crystal Ball of Mind Reading",
+      "headingPage": 216,
+      "spellPages": {
+        "detect-thoughts": [
+          216
+        ],
+        "scrying": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.crystal-ball-of-telepathy",
+      "officialHeading": "Crystal Ball of Telepathy",
+      "headingPage": 216,
+      "spellPages": {
+        "scrying": [
+          216
+        ],
+        "suggestion": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.cube-of-force",
+      "officialHeading": "Cube of Force",
+      "headingPage": 216,
+      "spellPages": {
+        "leomunds-tiny-hut": [
+          216
+        ],
+        "mage-armor": [
+          216
+        ],
+        "mordenkainens-private-sanctum": [
+          216
+        ],
+        "otilukes-resilient-sphere": [
+          216
+        ],
+        "shield": [
+          216
+        ],
+        "wall-of-force": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.cubic-gate",
+      "officialHeading": "Cubic Gate",
+      "headingPage": 216,
+      "spellPages": {
+        "gate": [
+          216
+        ],
+        "plane-shift": [
+          216
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.helm-of-telepathy",
+      "officialHeading": "Helm of Telepathy",
+      "headingPage": 226,
+      "spellPages": {
+        "detect-thoughts": [
+          226
+        ],
+        "suggestion": [
+          226
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-air",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "spellPages": {
+        "chain-lightning": [
+          238
+        ],
+        "feather-fall": [
+          238
+        ],
+        "gust-of-wind": [
+          238
+        ],
+        "wind-wall": [
+          238
+        ]
+      },
+      "variant": "Air row in spellcasting table",
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-earth",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "spellPages": {
+        "earthquake": [
+          238
+        ],
+        "stone-shape": [
+          238
+        ],
+        "stoneskin": [
+          238
+        ],
+        "wall-of-stone": [
+          238
+        ]
+      },
+      "variant": "Earth row in spellcasting table",
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-fire",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "spellPages": {
+        "burning-hands": [
+          238
+        ],
+        "fire-storm": [
+          238
+        ],
+        "fireball": [
+          238
+        ],
+        "wall-of-fire": [
+          238
+        ]
+      },
+      "variant": "Fire row in spellcasting table",
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-elemental-command-water",
+      "officialHeading": "Ring of Elemental Command",
+      "headingPage": 237,
+      "spellPages": {
+        "create-or-destroy-water": [
+          238
+        ],
+        "ice-storm": [
+          238
+        ],
+        "tsunami": [
+          238
+        ],
+        "wall-of-ice": [
+          238
+        ],
+        "water-walk": [
+          238
+        ]
+      },
+      "variant": "Water row in spellcasting table",
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.rod-of-alertness",
+      "officialHeading": "Rod of Alertness",
+      "headingPage": 241,
+      "spellPages": {
+        "detect-evil-and-good": [
+          241
+        ],
+        "detect-magic": [
+          241
+        ],
+        "detect-poison-and-disease": [
+          241
+        ],
+        "see-invisibility": [
+          241
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.rod-of-resurrection",
+      "officialHeading": "Rod of Resurrection",
+      "headingPage": 242,
+      "spellPages": {
+        "heal": [
+          242
+        ],
+        "resurrection": [
+          242
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-charming",
+      "officialHeading": "Staff of Charming",
+      "headingPage": 245,
+      "spellPages": {
+        "charm-person": [
+          245
+        ],
+        "command": [
+          245
+        ],
+        "comprehend-languages": [
+          245
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-healing",
+      "officialHeading": "Staff of Healing",
+      "headingPage": 245,
+      "spellPages": {
+        "cure-wounds": [
+          245
+        ],
+        "lesser-restoration": [
+          245
+        ],
+        "mass-cure-wounds": [
+          245
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-fire",
+      "officialHeading": "Staff of Fire",
+      "headingPage": 245,
+      "spellPages": {
+        "burning-hands": [
+          245
+        ],
+        "fireball": [
+          245
+        ],
+        "wall-of-fire": [
+          245
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-frost",
+      "officialHeading": "Staff of Frost",
+      "headingPage": 245,
+      "spellPages": {
+        "cone-of-cold": [
+          245
+        ],
+        "fog-cloud": [
+          245
+        ],
+        "ice-storm": [
+          245
+        ],
+        "wall-of-ice": [
+          245
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-power",
+      "officialHeading": "Staff of Power",
+      "headingPage": 245,
+      "spellPages": {
+        "cone-of-cold": [
+          246
+        ],
+        "fireball": [
+          246
+        ],
+        "globe-of-invulnerability": [
+          246
+        ],
+        "hold-monster": [
+          246
+        ],
+        "levitate": [
+          246
+        ],
+        "lightning-bolt": [
+          246
+        ],
+        "magic-missile": [
+          246
+        ],
+        "ray-of-enfeeblement": [
+          246
+        ],
+        "wall-of-force": [
+          246
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-swarming-insects",
+      "officialHeading": "Staff of Swarming Insects",
+      "headingPage": 246,
+      "spellPages": {
+        "giant-insect": [
+          246
+        ],
+        "insect-plague": [
+          246
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {
+        "gust-of-wind": "disperses the swarm, not cast by staff"
+      }
+    },
+    {
+      "recipeId": "srd52.staff-of-the-woodlands",
+      "officialHeading": "Staff of the Woodlands",
+      "headingPage": 247,
+      "spellPages": {
+        "animal-friendship": [
+          247
+        ],
+        "awaken": [
+          247
+        ],
+        "barkskin": [
+          247
+        ],
+        "locate-animals-or-plants": [
+          247
+        ],
+        "pass-without-trace": [
+          247
+        ],
+        "speak-with-animals": [
+          247
+        ],
+        "speak-with-plants": [
+          247
+        ],
+        "wall-of-thorns": [
+          247
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {
+        "detect-magic": "detects tree form, not cast by staff"
+      }
+    },
+    {
+      "recipeId": "srd52.wand-of-binding",
+      "officialHeading": "Wand of Binding",
+      "headingPage": 250,
+      "spellPages": {
+        "hold-monster": [
+          250
+        ],
+        "hold-person": [
+          250
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.wand-of-fear",
+      "officialHeading": "Wand of Fear",
+      "headingPage": 250,
+      "spellPages": {
+        "command": [
+          250
+        ],
+        "fear": [
+          250
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.ring-of-shooting-stars",
+      "officialHeading": "Ring of Shooting Stars",
+      "headingPage": 238,
+      "spellPages": {
+        "dancing-lights": [
+          238
+        ],
+        "faerie-fire": [
+          238
+        ],
+        "light": [
+          238
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    },
+    {
+      "recipeId": "srd52.staff-of-the-magi",
+      "officialHeading": "Staff of the Magi",
+      "headingPage": 246,
+      "spellPages": {
+        "arcane-lock": [
+          246
+        ],
+        "conjure-elemental": [
+          246
+        ],
+        "detect-magic": [
+          246
+        ],
+        "dispel-magic": [
+          246
+        ],
+        "enlarge-reduce": [
+          246
+        ],
+        "fireball": [
+          246
+        ],
+        "flaming-sphere": [
+          246
+        ],
+        "ice-storm": [
+          246
+        ],
+        "invisibility": [
+          246
+        ],
+        "knock": [
+          246
+        ],
+        "light": [
+          246
+        ],
+        "lightning-bolt": [
+          246
+        ],
+        "mage-hand": [
+          247
+        ],
+        "passwall": [
+          247
+        ],
+        "plane-shift": [
+          247
+        ],
+        "protection-from-evil-and-good": [
+          247
+        ],
+        "telekinesis": [
+          247
+        ],
+        "wall-of-fire": [
+          247
+        ],
+        "web": [
+          247
+        ]
+      },
+      "variant": null,
+      "incidentalMentionExcluded": {}
+    }
+  ],
+  "attribution": "This work includes material from the System Reference Document 5.2.1 by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/."
+}
