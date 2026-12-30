@@ -4,6 +4,7 @@ const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2"};
 const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error("405");const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);const file=path.resolve(root,"."+(pathname==="/cloud-vault/"?"/cloud-vault/index.html":pathname));if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile())throw Error("404");res.setHeader("Content-Type",types[path.extname(file)]||"application/octet-stream");fs.createReadStream(file).pipe(res)}catch(_){res.writeHead(404);res.end("not found")}});
+const trackedSearchFailures=[];
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/index.html";
  const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM||undefined});
@@ -15,6 +16,49 @@ const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error
    if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
    await page.evaluate(()=>{document.getElementById("rulesetModal")?.classList.remove("open");document.getElementById("rosterModal")?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6230\u58eb");S.classConfirmed=true;S.classLevels={[S.cls.n]:1};S.sp=SPECIES[0];S.bg=BACKGROUNDS[0];for(const a of ABILITIES)S.base[a.k]=12;go(2);update()});
    await page.locator("#enableHouseP0").click();await page.locator("#hpCatalogOpen5R").click();const cat=page.locator("#houseProfessionCatalog5R");
+   {
+    // Tracking is a view of the same authorized recipes: text search must have the same field coverage.
+    const savedFixture=await page.evaluate(()=>({house:S.houseP0,gear:S.gear,skills:[...S.skills],bgChoice:S.bgChoice2024,bg:S.bg?.n}));
+    const rerender=()=>page.evaluate(()=>renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement));
+    const state=()=>page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:JSON.parse(localStorage.getItem(SK.char(S.id)))?.gear}));
+    const row=id=>cat.locator('[data-hpc-recipe="'+id+'"]');
+    const search=cat.locator("#hpcSearch5R"),source=cat.locator("#hpcSource5R"),ready=cat.locator("#hpcReadyOnly5R");
+    const selectView=id=>cat.locator('[data-hpc-view="'+id+'"]').click();
+    const tier=id=>cat.locator('#hpcTiers5R [data-hpc-tier="'+id+'"]').click();
+    const staff="srd52.staff-of-striking",thunder="srd52.staff-of-thunder-and-lightning",smoke="house.recipe.smoke-bomb",locked="house.recipe.potion-greater-healing";
+    const compare=async({mode,id,selectedTier,sourceValue,readyOnly=false,queries})=>{
+     const before=await state();
+     for(const [field,query] of queries){
+      await selectView("recipes");await source.selectOption(sourceValue);await ready.setChecked(readyOnly);await tier(selectedTier);await search.fill(query);
+      assert.equal(await row(id).count(),1,mode+" normal "+field+" fixture must match");
+      assert.equal(await row(id).locator("[data-hpc-track]").getAttribute("aria-pressed"),"true");
+      await selectView("tracked");await search.fill(query);
+      const count=await row(id).count();if(count!==1)trackedSearchFailures.push({width,mode,field,id,count});
+      console.log("TRACKED_SEARCH_FIELD",width,mode,field,"normal=1","tracked="+count);
+      assert.equal(await source.inputValue(),sourceValue);assert.equal(await ready.isChecked(),readyOnly);
+     }
+     assert.equal(await state(),before,mode+" query navigation remains read-only");
+    };
+    await page.evaluate(({staff,thunder,smoke})=>{S.houseP0=null;syncRulesetUI();const tool="\u6728\u96d5\u5de5\u5177";S.bg=BACKGROUNDS.find(b=>b.n==="\u5de5\u5320");S.bgChoice2024={tool};S.skills=new Set(["\u5967\u79d8"]);S.gear.items=tool;S.gear.professionTracked24=[staff,thunder,smoke];S.gear.professionMaterials24={"srd52.raw-materials.staff-of-striking":1,"srd52.paid-base.staff-of-striking":1};saveCurrent(true)},{staff,thunder,smoke});await rerender();
+    await compare({mode:"official",id:staff,selectedTier:"advanced",sourceValue:"official",readyOnly:true,queries:[["English","Staff of Striking"],["source","SRD 5.2.1"],["tool","\u6728\u96d5\u5de5\u5177"],["effect","\u653b\u64ca\u6aa2\u5b9a\u8207\u50b7\u5bb3\u64f2\u9ab0"],["name","\u5f37\u8972\u6cd5\u6756"],["ingredient","\u6728\u6756"]]});
+    const beforeOfficialNegatives=await state();
+    await search.fill("Staff of Thunder and Lightning");assert.equal(await row(thunder).count(),0,"ready-only excludes missing-stock tracked recipe");
+    await ready.uncheck();await search.fill("\u96f7\u9706\u6cd5\u6756");assert.equal(await row(thunder).count(),1,"tracked but not ready remains visible when filter relaxed");
+    await search.fill("Staff of Power");assert.equal(await row("srd52.staff-of-power").count(),0,"untracked matches never appear");
+    await search.fill("\u7159\u9727\u5f48");assert.equal(await row(smoke).count(),0,"official mode excludes imported trial tracking");
+    await search.fill("\u5f37\u8972\u6cd5\u6756");const sourceLink=row(staff).locator('[data-hpc-material-link="srd52.paid-base.staff-of-striking"]');
+    await sourceLink.click();await cat.locator("[data-hpc-return]").click();assert.equal(await row(staff).count(),1);assert(await sourceLink.evaluate(e=>e===document.activeElement));assert.equal(await search.inputValue(),"\u5f37\u8972\u6cd5\u6756");
+    assert.equal(await state(),beforeOfficialNegatives);
+    await page.evaluate(({f,smoke,staff,locked})=>{S.houseP0=f.house;S.gear=f.gear;S.skills=new Set(f.skills);S.bgChoice2024=f.bgChoice;S.bg=BACKGROUNDS.find(x=>x.n===f.bg)||BACKGROUNDS[0];S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionTracked24=[smoke,staff,locked];syncRulesetUI();saveCurrent(true)},{f:savedFixture,smoke,staff,locked});await rerender();
+    await compare({mode:"house",id:smoke,selectedTier:"initial",sourceValue:"trial",queries:[["source","DM \u6838\u51c6"],["tool","\u934a\u91d1\u5de5\u5177"],["effect","\u5f37\u98a8\u5439\u6563"],["name","\u7159\u9727\u5f48"],["ingredient","\u70ad\u7c89"]]});
+    const beforeHouseNegatives=await state();
+    await search.fill("Staff of Striking");assert.equal(await row(staff).count(),0,"trial source excludes tracked official recipes");
+    await source.selectOption("official");await search.fill("\u7159\u9727\u5f48");assert.equal(await row(smoke).count(),0,"official source excludes tracked trial recipes");
+    await source.selectOption("trial");await search.fill("\u5f37\u6548\u6cbb\u7642\u85e5\u6c34");assert.equal(await row(locked).count(),0,"locked trial recipe is never shown even when present in old tracking");
+    await search.fill("");assert.equal(await row(locked).count(),0);
+    assert.equal(await state(),beforeHouseNegatives);
+    await page.evaluate(f=>{S.houseP0=f.house;S.gear=f.gear;S.skills=new Set(f.skills);S.bgChoice2024=f.bgChoice;S.bg=BACKGROUNDS.find(x=>x.n===f.bg)||BACKGROUNDS[0];syncRulesetUI();saveCurrent(true)},savedFixture);await rerender();
+   }
    // Search results must explain the selected tier without silently changing any filter.
    const originalTierFixture=await page.evaluate(()=>({house:S.houseP0,gear:S.gear,skills:[...S.skills],bgChoice:S.bgChoice2024,bg:S.bg?.n,level:S.level,classLevels:S.classLevels}));
    const rerenderCatalog=()=>page.evaluate(()=>renderCraftCatalog5R(document.querySelector('#houseProfessionCatalog5R').parentElement));
@@ -267,4 +311,5 @@ const server=http.createServer((req,res)=>{try{if(req.method!=="GET")throw Error
    console.log("PASS player source",width,exact.materials.length,"dragon source candidates",exact.placeIds.length,"Phandalin terrain candidates");
   }finally{await ctx.close()}
  }}finally{await browser.close();server.close()}
+ assert.deepEqual(trackedSearchFailures,[],"tracked recipe search must match the ordinary recipe fields");
 })().catch(e=>{console.error(e);server.close();process.exit(1)});
