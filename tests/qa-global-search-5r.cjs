@@ -46,6 +46,39 @@ async function catalogueSearchFields(browser,url){
  assert.equal((await result(label2,"material",bottle)).i,-1,"ordinary 2024 never exposes trial bottle");
  assert.equal((await result(names.smoke.name,"recipe",smoke)).i,-1,"ordinary 2024 never exposes trial recipe");
  assert.equal(await snapshot(),noHouse,"ordinary search no character mutation");
+ const duplicateGroups=[
+ ["staff-of-charming","staff-of-healing","staff-of-fire","staff-of-frost","staff-of-power","staff-of-swarming-insects","staff-of-the-woodlands","staff-of-the-magi","staff-of-the-python","staff-of-striking","staff-of-thunder-and-lightning","weapon-plus-1-quarterstaff"],
+ ["horn-of-valhalla-silver","horn-of-valhalla-brass","horn-of-valhalla-bronze","horn-of-valhalla-iron","horn-of-blasting"],
+ ["dagger-of-venom","weapon-plus-1-dagger"],["mace-of-smiting","weapon-plus-1-mace"]];
+ for(const group of duplicateGroups){
+  const ids=group.map(k=>"srd52.paid-base."+k);
+  const meta=await p.evaluate(({ids,group})=>({materials:ids.map(id=>HouseRulesP0.professionMaterials.find(m=>m.id===id)),recipes:group.map(k=>HouseRulesP0.professionRecipes.find(r=>r.id==="srd52."+k))}),{ids,group});
+  assert.equal(new Set(meta.materials.map(m=>m.name)).size,1);
+  const name=meta.materials[0].name,seen=[];
+  await input.fill(name);
+  const results=await p.evaluate(q=>GlobalSearch5R.results(q),name);
+  for(let n=0;n<ids.length;n++){
+   const id=ids[n],i=results.findIndex(r=>r.type==="material"&&r.id===id);
+   assert(i>=0,name+": missing exact id "+id);
+   const button=p.locator('[data-gs-index="'+i+'"]');
+   const label=await button.innerText();seen.push(label);
+   assert(label.includes(meta.recipes[n].name),"same-name material result must show its eligible corresponding recipe: "+id);
+  }
+  assert.equal(new Set(seen).size,ids.length,"all same-name result labels distinguishable");
+  for(let n=0;n<ids.length;n++){
+   const id=ids[n];await input.fill(name);
+   const i=await p.evaluate(({name,id})=>GlobalSearch5R.results(name).findIndex(x=>x.type==="material"&&x.id===id),{name,id});
+   assert(i>=0);await p.locator('[data-gs-index="'+i+'"]').click();
+   const cards=cat.locator("article[data-hpc-material]");
+   const target=cat.locator('[data-hpc-material="'+id+'"]');
+   await target.waitFor({state:"visible"});assert.equal(await cards.count(),1,"global selection focuses only exact material id");
+   assert((await target.locator("[data-hpc-base-use]").innerText()).includes(meta.recipes[n].name));
+   assert.equal(await target.locator('[data-hpc-stock="'+id+'"]').innerText(),"0");
+   assert.equal(await snapshot(),noHouse,"duplicate focus never mutates character");
+  }
+  await localQ.fill("");await localQ.fill(name);
+  assert.deepEqual((await cat.locator("article[data-hpc-material]").evaluateAll(rows=>rows.map(x=>x.dataset.hpcMaterial))).filter(id=>ids.includes(id)).sort(),ids.slice().sort(),"manual search restores all same-name materials");
+ }
  await p.evaluate(()=>{go(2);update()});await p.locator("#enableHouseP0").click();
  await p.evaluate(()=>{S.houseP0.professionChoices={primary:"alchemy",secondary:"gathering"};S.gear=HouseRulesP0.reconcileProfessionToolGear(S.gear,S.houseP0.professionChoices);S.gear.professionMaterials24={};syncRulesetUI();saveCurrent(true);GlobalSearch5R.rebuild()});
  const house=await snapshot();

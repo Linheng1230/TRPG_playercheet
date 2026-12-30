@@ -149,7 +149,14 @@ function build(){
   const catalog=api.projectProfessionRecipeCatalog({ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),recipes:api.professionRecipes,materials:api.professionMaterials});
   if(catalog.ok){
    for(const r of catalog.recipes)add("recipe",r.name,[r.id,r.english,r.sourceLabel,craftRecipePreviewEffect5R(r),...r.tools,...r.ingredients.map(i=>i.name)],()=>{craftCatalogPending5R={view:"recipes",q:r.name,source:r.mode,tier:r.tier};ref(13,"craft",null,()=>document.querySelector('[data-hpc-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · "+r.hours+" 小時",r.id);
-   for(const m of catalog.materials)add("material",m.name,[m.id,m.category,m.sourceLabel,m.acquisition],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},m.sourceLabel||"製作素材",m.id);
+   const recipeById=new Map(catalog.recipes.map(r=>[r.id,r])),materialNameCounts=new Map();
+   for(const m of catalog.materials)if(m.id.startsWith("srd52.paid-base."))materialNameCounts.set(m.name,(materialNameCounts.get(m.name)||0)+1);
+   for(const m of catalog.materials){
+    const sameName=m.id.startsWith("srd52.paid-base.")&&materialNameCounts.get(m.name)>1;
+    const recipeNames=sameName?m.recipeIds.map(id=>recipeById.get(id)?.name).filter(Boolean):[];
+    const meta=[m.sourceLabel||"製作素材",recipeNames.length?"對應配方："+recipeNames.join("、"):""].filter(Boolean).join(" · ");
+    add("material",m.name,[m.id,m.category,m.sourceLabel,m.acquisition],()=>{craftCatalogPending5R={view:"materials",q:m.name,source:m.mode,materialId:m.id};ref(13,"craft",null,()=>document.querySelector('[data-hpc-material="'+CSS.escape(m.id)+'"]'))},meta,m.id);
+   }
    for(const r of (api.professionOfficialReferenceRecipes||[]).filter(x=>x.referenceOnly))add("recipe",r.name,[r.id,r.english,r.category,r.sourceLabel,...r.tools],()=>{craftCatalogPending5R={view:"official",q:r.name,source:"official"};ref(13,"craft",null,()=>document.querySelector('[data-official-craft-recipe="'+CSS.escape(r.id)+'"]'))},(r.sourceLabel||"")+" · 官方速查 · "+r.hours+" 小時",r.id);
   }
  }
