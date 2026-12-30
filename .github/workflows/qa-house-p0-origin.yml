@@ -20,6 +20,8 @@ on:
       - tests/qa-house-player-material-sources.cjs
       - tests/qa-house-acquisition-checklist.cjs
       - tests/qa-house-acquisition-checklist-browser.cjs
+      - tests/qa-house-native-equipment-source-prices.cjs
+      - tests/fixtures/expected-srd52-native-equipment-prices.json
       - assets/character-sheet-export.js
       - tests/qa-house-origin-p0-adapter.cjs
       - tests/qa-house-origin-p0-browser.cjs
@@ -63,6 +65,7 @@ jobs:
         run: node tests/qa-house-player-material-sources.cjs
       - name: Verify source-backed procurement checklist without spending funds
         run: |
+          node tests/qa-house-native-equipment-source-prices.cjs
           node tests/qa-house-acquisition-checklist.cjs
           node tests/qa-house-acquisition-checklist-browser.cjs
       - name: Verify #242 guide native house opt-in and Cloud v12 warning

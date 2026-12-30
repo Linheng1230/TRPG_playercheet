@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    await page.locator("#hpCatalogOpen5R").click();const cat=page.locator("#houseProfessionCatalog5R");
    const snapshot=await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play}));
    // Real 2024 shop and executable equipment recipes must stay in sync.
-   // The site's round-down policy uses the original displayed denomination.
+   // The site's existing round-down policy uses its stored denomination.
    const equipmentAudit=await page.evaluate(facts=>{
     const h=HouseRulesP0,recipes=h.professionRecipes.filter(r=>r.mode==="official"&&r.output?.kind==="equipment"),mats=new Map(h.professionMaterials.map(m=>[m.id,m])),shop=new Map(shopCatalog().map(x=>[x.id,x]));
     const denom={GP:100,SP:10,CP:1},sourcePrices=new Map(facts.map(f=>["srd52."+f.slug,f.sourcePriceCp]));
@@ -107,6 +107,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    assert.match(await baseCard.innerText(),/\u4e0d\u53ef\u91cd\u8907\u767b\u8a18/);
    await cat.locator("[data-hpc-return]").click();
    assert.equal(await house.locator("[data-hpc-magic-availability]").count(),0,"no official availability chance for house samples");
+   assert.equal(await house.locator("[data-hpc-normal-gear-price]").count(),0,"no ordinary gear price explanation for house material");
    await magicRaw.locator("[data-hpc-material-link]").click();
    const material=cat.locator('[data-hpc-material="srd52.raw-materials.staff-of-charming"]');
    assert.match(await material.locator("[data-hpc-magic-availability]").innerText(),/75%.*25%.*7\s*\u5929/);
@@ -131,6 +132,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    assert.match(await dust.locator("[data-hpc-player-source-kind='residue']").first().innerText(),/\u6b98\u7559\u7d20\u6750\u5019\u9078/);
    assert.equal(await summary.getAttribute("data-official-value-cp"),"201500");
    assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play})),snapshot);
+   await cat.locator('[data-hpc-view="gm"]').click();await cat.locator('[data-hpc-gm-kind="material"]').click();
+   await cat.locator("#hpcSearch5R").fill(await page.evaluate(()=>HouseRulesP0.professionMaterials.find(m=>m.id==="srd52.raw-materials.acid").name));
+   const acidGM=cat.locator('[data-hpc-gm-material="srd52.raw-materials.acid"] [data-hpc-normal-gear-price]');
+   assert.equal(await acidGM.count(),1,"GM source guide uses same price basis");
+   assert((await acidGM.innerText()).includes("12.5 GP"));
    await cat.locator("#hpcSearch5R").fill("");
    await page.evaluate(()=>{S.houseP0=null;syncRulesetUI();renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
    await cat.locator('[data-hpc-view="needs"]').click();
@@ -145,6 +151,28 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,"."+
    }
 
 
+   // Ordinary gear source guide explains the existing calculation, never mutating inventory.
+   await page.evaluate(()=>{S.gear.professionTracked24=["srd52.acid","srd52.bedroll","srd52.sling-bullets"];renderCraftCatalog5R(document.querySelector("#houseProfessionCatalog5R").parentElement)});
+   const beforePriceGuide=await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])}));
+   await cat.locator('[data-hpc-view="needs"]').click();await cat.locator("#hpcSearch5R").fill("");
+   for(const [slug,purchase,rawPrice,comparison] of [["acid","25 GP","12 GP","12.5 GP"],["bedroll","10 SP","5 SP",null],["sling-bullets","4 CP","2 CP",null]]){
+    const id="srd52.raw-materials."+slug, row=cat.locator('[data-hpc-need="'+id+'"]');
+    const guide=row.locator("[data-hpc-normal-gear-price]");
+    assert.equal(await guide.count(),1,slug+" existing ordinary material calculation guide");
+    const check=async el=>{const t=await el.innerText();assert(t.includes(purchase)&&t.includes(rawPrice));assert(t.includes("\u672c\u7ad9\u63a1\u7528\u7684\u63db\u7b97")&&t.includes("\u975e\u5b98\u65b9\u552f\u4e00\u53d6\u6574\u898f\u5247"));assert.equal(await el.locator("[data-hpc-cp-comparison]").count(),comparison?1:0);if(comparison)assert((await el.locator("[data-hpc-cp-comparison]").innerText()).includes(comparison));assert(await el.evaluate(e=>e.getBoundingClientRect().width<=innerWidth));};
+    await check(guide);await row.locator("[data-hpc-material-link]").click();
+    await check(cat.locator('[data-hpc-material="'+id+'"] [data-hpc-normal-gear-price]'));
+    await cat.locator("[data-hpc-return]").click();
+   }
+   await cat.locator('[data-hpc-view="materials"]').click();
+   for(const id of ["srd52.raw-materials.spell-scroll-0","srd52.paid-base.staff-of-charming","srd52.raw-materials.staff-of-charming"]){
+    const name=await page.evaluate(id=>HouseRulesP0.professionMaterials.find(m=>m.id===id).name,id);
+    await cat.locator("#hpcSearch5R").fill(name);
+    const m=cat.locator('[data-hpc-material="'+id+'"]');
+    assert.equal(await m.count(),1,id);assert.equal(await m.locator("[data-hpc-normal-gear-price]").count(),0,id+" not ordinary gear");
+   }
+
+   assert.equal(await page.evaluate(()=>JSON.stringify({gear:S.gear,house:S.houseP0,play:S.play,persisted:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})),beforePriceGuide,"price explanations are read-only");
    assert.deepEqual(errors,[]);
    console.log("PASS acquisition checklist UI",width,"separate source-backed GP quotas/paid base, house location, no inventory mutation");
   }finally{await ctx.close()}
