@@ -124,10 +124,22 @@ jobs:
             part: static-subclass
           - file: qa-land-fixed-scribe-craft-browser.cjs
             width: '390'
-            part: land-subclass
+            part: land-a
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '390'
+            part: land-b
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '390'
+            part: land-c
           - file: qa-land-fixed-scribe-craft-browser.cjs
             width: '1440'
-            part: land-subclass
+            part: land-a
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '1440'
+            part: land-b
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '1440'
+            part: land-c
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
