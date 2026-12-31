@@ -60,6 +60,13 @@ const server=http.createServer((req,res)=>{
          const tier=host.querySelector('[data-subclass-prepared-tier="'+level+'"]');
          const cards=tier?[...tier.querySelectorAll("[data-upgrade-spell-card]")]:[];
          spellCards+=cards.length;
+         if(sub==="\u6d77\u6d0b\u7d50\u793e"&&Number(level)===3){
+          // Independent official PHB table identity, not merely a higher card count.
+          const sourceIds=["fog-cloud","gust-of-wind","ray-of-frost","shatter","thunderwave"];
+          const expectedIds=sourceIds.map(id=>spells2024ForMode().find(sp=>sp.identifier===id)).filter(Boolean).map(sp=>normalizeSpellName2024(sp.n)).sort();
+          const actualIds=cards.map(card=>card.getAttribute("data-upgrade-spell-card")).sort();
+          if(expectedIds.length!==5||new Set(expectedIds).size!==5||JSON.stringify(actualIds)!==JSON.stringify(expectedIds))failures.push("Sea level 3 exact PHB spell preview identity");
+         }
          if(!tier||tier.open!==(Number(level)<=S.level)||cards.length!==names.length||!names.every(n=>cards.some(c=>c.getAttribute("data-upgrade-spell-card")===normalizeSpellName2024(n))))failures.push("spell tier/card mismatch "+sub+" "+terrain+" "+level);
         }
        }
@@ -119,7 +126,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(audit.counts.subclasses,70);
    assert.deepEqual(audit.reviewedSubclasses,reviewedSubclassFixture.subclasses,"exact source candidate identities in preview audit");
    assert.equal(audit.counts.features,362);
-   assert.equal(audit.spellTables,36);assert.equal(audit.spellTiers,143);assert.equal(audit.spellCards,296);
+   assert.equal(audit.spellTables,36);assert.equal(audit.spellTiers,143);assert.equal(audit.spellCards,298); // Sea level 3 restores exactly two PHB spell cards.
    assert(audit.counts.paragraphs>=362);
    assert(audit.counts.semantic>3,"Semantic highlights missing from mounted long rules");
    assert(audit.counts.resources>0,"Rest/range resource highlights absent");
