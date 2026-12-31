@@ -8,6 +8,7 @@ on:
       - tests/qa-srd-priced-scribe-craft-browser.cjs
       - tests/qa-phb24-no-m-scribe-craft-browser.cjs
       - tests/qa-subclass-fixed-scribe-craft-browser.cjs
+      - tests/qa-land-fixed-scribe-craft-browser.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -121,6 +122,12 @@ jobs:
           - file: qa-subclass-fixed-scribe-craft-browser.cjs
             width: '1440'
             part: static-subclass
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '390'
+            part: land-subclass
+          - file: qa-land-fixed-scribe-craft-browser.cjs
+            width: '1440'
+            part: land-subclass
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
