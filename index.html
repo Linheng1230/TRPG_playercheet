@@ -14894,11 +14894,16 @@ function renderCraftCatalog5R(host){
  };
  const craftSpellLabel=r=>api.professionPreparedSpellIds(r).map(id=>spellDisplayZh2024(spells2024ForMode().find(x=>x.identifier===id)||id)).join("、");
  const craftHasCantrip=r=>api.professionPreparedSpellIds(r).some(id=>spells2024ForMode().some(x=>x.identifier===id&&x.lv===0));
- const scribePreparedForCraft=(r,id)=>{
-  const spec=r?.output?.scribe,sp=spells2024ForMode().find(x=>x.identifier===id),ci=castInfo({confirmedGameplay:true});
+ const scribeRecipeSpell=(r,id)=>{
+  const spec=r?.output?.scribe,sp=spells2024ForMode().find(x=>x.identifier===id);
   const row=(globalThis.SPELLS_2024_TUPLES||[]).find(x=>x[0]===id);
-  if(!spec||spec.spellId!==id||!sp||!ci||!S.classConfirmed||sp.lv!==spec.rank||sp.lv>ci.max||row?.[4]!==sp.lv||row?.[14]?.c?.[2]!==!!r.scribeSuppliedMaterials)return false;
-   if(r.scribeSuppliedMaterials){const req=window.SpellMaterial5R?.requirement(row,{scribing:true}),priced=r.scribePricedMaterial;if(priced){if(!window.SpellMaterial5R?.matchesScribingRequirement?.(req,priced))return false;}else if(r.scribeGearMaterial){if(!window.SpellMaterial5R?.matchesManualScribingGear?.(req,r.scribeGearMaterial))return false;}else if(req?.kind!=="focus"||req.consumed!==false)return false;}
+  if(!spec||spec.spellId!==id||!sp||sp.lv!==spec.rank||row?.[4]!==sp.lv||row?.[14]?.c?.[2]!==!!r.scribeSuppliedMaterials)return null;
+  if(r.scribeSuppliedMaterials){const req=window.SpellMaterial5R?.requirement(row,{scribing:true}),priced=r.scribePricedMaterial;if(priced){if(!window.SpellMaterial5R?.matchesScribingRequirement?.(req,priced))return null;}else if(r.scribeGearMaterial){if(!window.SpellMaterial5R?.matchesManualScribingGear?.(req,r.scribeGearMaterial))return null;}else if(req?.kind!=="focus"||req.consumed!==false)return null;}
+  return sp;
+ };
+ const scribeClassPreparedForCraft=(r,id)=>{
+  const sp=scribeRecipeSpell(r,id),ci=castInfo({confirmedGameplay:true});
+  if(!sp||!ci||!S.classConfirmed||sp.lv>ci.max)return false;
   const confirmedSub=S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&!S.wowClassId&&!S.dlcId&&S.level>=3?activeCoreSubclass2024():null;
   // Circle of the Land uses only the current native land table (the existing UI defaults to temperate).
   // The table explicitly includes one prepared cantrip per land. No generic grant or off-table cantrip qualifies.
@@ -14921,16 +14926,44 @@ function renderCraftCatalog5R(host){
   if(!(S.prepared instanceof Set)||!Number.isSafeInteger(ci.prep)||S.prepared.size>ci.prep||new Set([...S.prepared].map(normalizeSpellName2024)).size!==S.prepared.size||![...S.prepared].some(n=>normalizeSpellName2024(n)===sp.n))return false;
   return !ci.book||S.spellbook instanceof Set&&[...S.spellbook].some(n=>normalizeSpellName2024(n)===sp.n);
  };
- const scribeStatsForCraft=r=>{const spec=r?.output?.scribe,profile=castInfo({confirmedGameplay:true})?playStatusSpellcasting()[0]:null;return spec&&profile?{spellId:spec.spellId,dc:profile.dc,attack:profile.attack,casterLevel:S.level}:null};
+ // Core 2024 Magic Initiate: complete, confirmed origin choices only; uses that feat's selected ability.
+ const scribeOriginProfile=(r,id)=>{
+  const sp=scribeRecipeSpell(r,id);
+  if(!sp||sp.lv>1||S.ruleset!=="2024"||S.wowClassId||S.dlcId||S.classConfirmed!==true||!CLASSES.includes(S.cls)||!Number.isSafeInteger(S.level)||S.level<1||S.level>20)return null;
+  const choices=[];
+  for(const g of spellGrantFeats()){
+   if(featId5R(g.def.base)!=="magic-initiate"||g.houseCompensationKey)continue;
+   const validBg=g.key==="ogbg"&&S.bgConfirmed===true&&BACKGROUNDS_2024.includes(S.bg)&&S.bg.feat===g.def.label;
+   const validHuman=g.key==="oghu"&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&S.sp?.n==="人類"&&SPECIES_2024.includes(S.sp)&&originFeatOptions().includes(g.def.label)&&S.spChoices?.hFeat===g.def.label&&S.bg?.feat!==g.def.label;
+   if(!validBg&&!validHuman)continue;
+   const ch=S.featSpells?.[g.key]||{},ab={"智力":"int","感知":"wis","魅力":"cha"}[ch.ab],picks=[ch.c1,ch.c2].map(normalizeSpellName2024);
+   if(!ab||picks.length!==2||new Set(picks).size!==2||!g.def.picks.every(pk=>{const opts=typeof pk.opts==="function"?pk.opts(ch):pk.opts;return Array.isArray(opts)&&opts.includes(ch[pk.k]);}))continue;
+   if(sp.lv===0?!picks.includes(sp.n):normalizeSpellName2024(ch.s1)!==sp.n)continue;
+   const score=finalScore(ab),proficiency=pb();if(!Number.isSafeInteger(score)||score<1||score>30||!Number.isSafeInteger(proficiency))continue;
+   choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:g.src+" · "+g.def.label+" · "+ch.ab});
+  }
+  if(!choices.length||choices.some(x=>x.dc!==choices[0].dc||x.attack!==choices[0].attack))return null;
+  return choices[0];
+ };
+ const scribePreparedForCraft=(r,id)=>scribeClassPreparedForCraft(r,id)||!!scribeOriginProfile(r,id);
+ const scribeStatsForCraft=r=>{
+  const spec=r?.output?.scribe;if(!spec)return null;
+  const profile=castInfo({confirmedGameplay:true})?playStatusSpellcasting()[0]:null;
+  const classStats=profile?{spellId:spec.spellId,dc:profile.dc,attack:profile.attack,casterLevel:S.level,sourceLabel:"職業法術 · "+profile.abilityLabel}:null;
+  if(scribeClassPreparedForCraft(r,spec.spellId))return classStats;
+  return scribeOriginProfile(r,spec.spellId)||classStats;
+ };
  const craftArgs=(id,confirmed=false)=>{const available=window.MagicItemImport5R?.normalWeightSummary(S)?.rows||[],names=available.filter(x=>x.qty>0).map(x=>displayName5R("tools",String(x.name).replace(/（(?:主要|次要)生活技能贈送）$/,"")));const gifts=house?api.professionOwnedGiftTools(S.gear,S.houseP0.professionChoices):[];const profs=proficiencySummary14().tools.split("、");const norm=t=>displayName5R("tools",t);const required=rmap.get(id)?.tools||[];const toolProficiencies=required.filter(t=>profs.includes(norm(t))),heldTools=required.filter(t=>[...names,...gifts.map(norm)].includes(norm(t)));const recipe=rmap.get(id),mode=recipe?.mode,requiredSpells=api.professionPreparedSpellIds(recipe);return {preparedSpellIds:requiredSpells.filter(sp=>recipe?.output?.scribe?scribePreparedForCraft(recipe,sp):preparedForCraft(sp)),scribeStats:scribeStatsForCraft(recipe),preparedDaysConfirmed:confirmed,scribeMaterialConfirmed:confirmed&&!!recipe?.scribeSuppliedMaterials,ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),gear:S.gear,recipeId:id,skillProficiencies:[...allSkills()],toolProficiencies,heldTools,gmConfirmed:confirmed&&mode==="trial",timeConfirmed:confirmed&&mode!=="trial",completedHours:0,gmTool:gmTools.get(id),gmVariant:gmVariants.get(id)}};
  const craftPlan=id=>api.planProfessionCraft(craftArgs(id));
  const readyRecipe=r=>canRecord&&/confirmation-required$/.test(craftPlan(r.id).reason||"");
  const craftText=raw=>String(raw??"").split(/(\d[\d,]*(?:\.\d+)?\s*(?:GP|SP|CP|金幣|銀幣|銅幣)|恢復|回復|治療)/g).map((p,i)=>i%2?'<strong class="'+(/^(?:恢復|回復|治療)$/.test(p)?"hpc-healing5r":"hpc-money5r")+'">'+esc(p)+'</strong>':featureSemanticHTML5R(p,false)).join("");
  const craftControls=r=>{
   const check=craftPlan(r.id),ready=/confirmation-required$/.test(check.reason||""),hours=S.gear.professionWork24?.[r.id],started=hours!==undefined;
-  const hint=ready?(r.mode==="trial"?"可以製作；工時與 DM 核准仍須確認。":"可以製作；尚須完成工時。"):check.reason==="gm-tool-required"?"須由 DM 確認此盾牌基底適用的製作工具。":check.reason==="gm-variant-required"?"須由 DM 確認本次號角成品的確切材質。":check.reason==="scribe-proficiency-required"?"須熟練奧秘或書法工具（二擇一）。":check.reason==="scribe-profile-required"?"須先完成合法施法職業與施法數值。":check.reason==="skill-required"?"需要熟練奧秘。":check.reason==="tool-required"?"需要持有且熟練同一組對應工具。":check.reason==="scribe-component-required"?"缺少法術成分；請先從商店或背包取得。":check.reason==="scribe-material-source-required"?"原規則成分資料待確認。":check.reason==="materials-required"?"材料不足":check.reason==="prepared-spell-required"?(craftHasCantrip(r)?"需先備妥全部指定法術（戲法須已習得）；尚缺「":"需先準備全部指定法術；尚缺「")+api.professionPreparedSpellIds(r).filter(id=>!(r.output?.scribe?scribePreparedForCraft(r,id):preparedForCraft(id))).map(id=>spellDisplayZh2024(spells2024ForMode().find(x=>x.identifier===id)||id)).join("、")+"」。":"目前無法進行此配方。";
+  const hint=ready?(r.mode==="trial"?"可以製作；工時與 DM 核准仍須確認。":"可以製作；尚須完成工時。"):check.reason==="gm-tool-required"?"須由 DM 確認此盾牌基底適用的製作工具。":check.reason==="gm-variant-required"?"須由 DM 確認本次號角成品的確切材質。":check.reason==="scribe-proficiency-required"?"須熟練奧秘或書法工具（二擇一）。":check.reason==="scribe-profile-required"?"須先完成合法法術來源與施法數值。":check.reason==="skill-required"?"需要熟練奧秘。":check.reason==="tool-required"?"需要持有且熟練同一組對應工具。":check.reason==="scribe-component-required"?"缺少法術成分；請先從商店或背包取得。":check.reason==="scribe-material-source-required"?"原規則成分資料待確認。":check.reason==="materials-required"?"材料不足":check.reason==="prepared-spell-required"?(craftHasCantrip(r)?"需先備妥全部指定法術（戲法須已習得）；尚缺「":"需先準備全部指定法術；尚缺「")+api.professionPreparedSpellIds(r).filter(id=>!(r.output?.scribe?scribePreparedForCraft(r,id):preparedForCraft(id))).map(id=>spellDisplayZh2024(spells2024ForMode().find(x=>x.identifier===id)||id)).join("、")+"」。":"目前無法進行此配方。";
+  const scribeSource=r.output?.scribe&&scribePreparedForCraft(r,r.output.scribe.spellId)?scribeStatsForCraft(r):null;
+  const scribeSourceHTML=scribeSource?'<p class="hpc-source5r" data-hpc-scribe-source>'+esc(scribeSource.sourceLabel+' · 豁免 DC '+scribeSource.dc+'／攻擊 '+fmt(scribeSource.attack))+'</p>':"";
   const disabled=ok=>ok&&canRecord?"":" disabled";
-  return (r.requiresGMVariant?'<label><input type="checkbox" data-hpc-gm-variant="'+esc(r.id)+'" '+(gmVariants.get(r.id)===r.output.id?'checked ':'')+disabled(true)+'> DM 已確認本次成品為「'+esc(r.name)+'」</label>':"")+(r.requiresGMTool?'<label>DM 確認的製作工具<select data-hpc-gm-tool="'+esc(r.id)+'" aria-label="DM 確認的製作工具"><option value="">請選擇</option>'+r.tools.map(t=>'<option value="'+esc(t)+'"'+(gmTools.get(r.id)===t?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':"")+'<p class="hpc-status5r" data-hpc-craft-status data-hpc-state="'+(ready?"ready":"blocked")+'">'+esc(hint)+'</p><div class="hpc-work5r"><b>製作進度</b><p data-hpc-hours>'+((hours||0)+' / '+r.hours+' 小時')+'</p><progress value="'+(hours||0)+'" max="'+r.hours+'" aria-label="已登記工時"></progress><div class="hpc-record5r">'+(!started?'<button type="button" data-hpc-work="start" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>開始製作</button>':'<button type="button" data-hpc-work="hour" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready&&hours<r.hours)+'>登記 1 小時</button>'+(r.hours>1&&hours<r.hours?'<label>已完成工時<input type="number" inputmode="numeric" min="1" max="'+(r.hours-hours)+'" step="1" value="'+Math.min(8,r.hours-hours)+'" data-hpc-log-hours aria-label="已完成工時"></label><button type="button" data-hpc-work="hours" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>登記工時</button>':'')+'<button type="button" data-hpc-work="cancel" data-hpc-work-id="'+esc(r.id)+'"'+disabled(true)+'>取消工作</button>')+'</div><button type="button" data-hpc-craft="'+esc(r.id)+'"'+disabled(ready&&hours===r.hours)+'>完成製作並入庫</button></div>';
+  return (r.requiresGMVariant?'<label><input type="checkbox" data-hpc-gm-variant="'+esc(r.id)+'" '+(gmVariants.get(r.id)===r.output.id?'checked ':'')+disabled(true)+'> DM 已確認本次成品為「'+esc(r.name)+'」</label>':"")+(r.requiresGMTool?'<label>DM 確認的製作工具<select data-hpc-gm-tool="'+esc(r.id)+'" aria-label="DM 確認的製作工具"><option value="">請選擇</option>'+r.tools.map(t=>'<option value="'+esc(t)+'"'+(gmTools.get(r.id)===t?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':"")+'<p class="hpc-status5r" data-hpc-craft-status data-hpc-state="'+(ready?"ready":"blocked")+'">'+esc(hint)+'</p>'+scribeSourceHTML+'<div class="hpc-work5r"><b>製作進度</b><p data-hpc-hours>'+((hours||0)+' / '+r.hours+' 小時')+'</p><progress value="'+(hours||0)+'" max="'+r.hours+'" aria-label="已登記工時"></progress><div class="hpc-record5r">'+(!started?'<button type="button" data-hpc-work="start" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>開始製作</button>':'<button type="button" data-hpc-work="hour" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready&&hours<r.hours)+'>登記 1 小時</button>'+(r.hours>1&&hours<r.hours?'<label>已完成工時<input type="number" inputmode="numeric" min="1" max="'+(r.hours-hours)+'" step="1" value="'+Math.min(8,r.hours-hours)+'" data-hpc-log-hours aria-label="已完成工時"></label><button type="button" data-hpc-work="hours" data-hpc-work-id="'+esc(r.id)+'"'+disabled(ready)+'>登記工時</button>':'')+'<button type="button" data-hpc-work="cancel" data-hpc-work-id="'+esc(r.id)+'"'+disabled(true)+'>取消工作</button>')+'</div><button type="button" data-hpc-craft="'+esc(r.id)+'"'+disabled(ready&&hours===r.hours)+'>完成製作並入庫</button></div>';
  };
  const craftProductRule=craftRecipeProductRule5R;
  const craftHouseMagic=craftRecipeUsesCanonicalMagicEffect5R;

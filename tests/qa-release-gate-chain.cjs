@@ -440,6 +440,12 @@ const GROUPS = {
     {file:"qa-ten-native-craft-browser.cjs",env:{QA_SCRIBE_PART:"ten-b",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-ten-native-craft-browser.cjs",env:{QA_SCRIBE_PART:"ten-c",QA_SCRIBE_WIDTH:"1440"}},
     {file:"qa-ten-native-craft-browser.cjs",env:{QA_SCRIBE_PART:"ten-d",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-origin-native-craft.cjs",env:{QA_SCRIBE_PART:"origin-a",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-origin-native-craft.cjs",env:{QA_SCRIBE_PART:"origin-b",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-origin-native-craft.cjs",env:{QA_SCRIBE_PART:"origin-a",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-origin-native-craft.cjs",env:{QA_SCRIBE_PART:"origin-b",QA_SCRIBE_WIDTH:"1440"}},
+    {file:"qa-origin-source-negative.cjs",env:{QA_SCRIBE_PART:"origin-neg",QA_SCRIBE_WIDTH:"390"}},
+    {file:"qa-origin-source-negative.cjs",env:{QA_SCRIBE_PART:"origin-neg",QA_SCRIBE_WIDTH:"1440"}},
   ],
 };
 
@@ -457,8 +463,8 @@ function selectGroup(group, shardIndex, shardTotal) {
 function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
     entry.file === file && entry.env.QA_SCRIBE_WIDTH === width && entry.env.QA_SCRIBE_PART === part);
-  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs","qa-phb24-no-m-scribe-craft-browser.cjs","qa-subclass-fixed-scribe-craft-browser.cjs","qa-land-fixed-scribe-craft-browser.cjs","qa-five-fixed-scribe-craft-browser.cjs","qa-ten-native-craft-browser.cjs"].includes(file) ||
-      !["390","1440"].includes(width) || !(file==="qa-ten-native-craft-browser.cjs" ? ["ten-a","ten-b","ten-c","ten-d"] : file==="qa-five-fixed-scribe-craft-browser.cjs" ? ["five-a","five-b","five-c"] : file==="qa-land-fixed-scribe-craft-browser.cjs" ? ["land-a","land-b","land-c"] : file==="qa-subclass-fixed-scribe-craft-browser.cjs" ? ["static-subclass"] : file==="qa-phb24-no-m-scribe-craft-browser.cjs"?["core","expansion"]:["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]:["supplied-phb","gearA","gearB"])]).includes(part)) throw new Error("invalid exact scribe shard");
+  if (entries.length !== 1 || !["qa-srd-m-scribe-craft-browser.cjs","qa-srd-priced-scribe-craft-browser.cjs","qa-phb24-no-m-scribe-craft-browser.cjs","qa-subclass-fixed-scribe-craft-browser.cjs","qa-land-fixed-scribe-craft-browser.cjs","qa-five-fixed-scribe-craft-browser.cjs","qa-ten-native-craft-browser.cjs","qa-origin-native-craft.cjs","qa-origin-source-negative.cjs"].includes(file) ||
+      !["390","1440"].includes(width) || !(file==="qa-origin-native-craft.cjs" ? ["origin-a","origin-b"] : file==="qa-origin-source-negative.cjs" ? ["origin-neg"] : file==="qa-ten-native-craft-browser.cjs" ? ["ten-a","ten-b","ten-c","ten-d"] : file==="qa-five-fixed-scribe-craft-browser.cjs" ? ["five-a","five-b","five-c"] : file==="qa-land-fixed-scribe-craft-browser.cjs" ? ["land-a","land-b","land-c"] : file==="qa-subclass-fixed-scribe-craft-browser.cjs" ? ["static-subclass"] : file==="qa-phb24-no-m-scribe-craft-browser.cjs"?["core","expansion"]:["core","alias",...(file==="qa-srd-priced-scribe-craft-browser.cjs"?["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"]:["supplied-phb","gearA","gearB"])]).includes(part)) throw new Error("invalid exact scribe shard");
   return entries[0];
 }
 function assertMatrixResult(env) {
