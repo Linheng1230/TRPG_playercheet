@@ -6,6 +6,7 @@ on:
       - tests/qa-5r-visible-name-surface.js
       - tests/qa-srd-m-scribe-craft-browser.cjs
       - tests/qa-srd-priced-scribe-craft-browser.cjs
+      - tests/qa-phb24-no-m-scribe-craft-browser.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read

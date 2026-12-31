@@ -33,5 +33,38 @@ for(const width of widthArg===undefined?[390,1440]:[Number(widthArg)]){
   const removed=await p.evaluate(itemId=>{loadChar(S.id);return {q:S.gear.magicItems.find(x=>x.id===itemId).qty,generic:MagicItemImport5R.copyDetails(S,itemId,0).notes,paid:S.gear.purchases["magic:"+itemId],ledger:JSON.stringify(S.gear.shopLedger),gold:moneyCp(),hp:S.play.hp,slots:JSON.stringify(S.slotsUsed)}},itemId);
   assert.deepEqual(removed,{q:1,generic:"generic purchased",paid:before.paid,ledger:before.ledger,gold:before.gold,hp:before.hp,slots:before.slots});
  }
+ // The 2024 class features give these seven spells as always prepared.
+ // Use the confirmed native grants, not an injected S.prepared entry or an entire class list.
+ if(part!=="expansion"){
+  for(const [name,level,slug,rank] of [["\u904a\u4fe0",1,"hunters-mark",1],["\u5fb7\u9b6f\u4f0a",1,"speak-with-animals",1],["\u8056\u6b66\u58eb",2,"divine-smite",1],["\u8056\u6b66\u58eb",5,"find-steed",2],["\u90aa\u8853\u5e2b",9,"contact-other-plane",5],["\u541f\u904a\u8a69\u4eba",20,"power-word-heal",9],["\u541f\u904a\u8a69\u4eba",20,"power-word-kill",9]]){
+   const id="srd52.scribe."+slug,fee="srd52.raw-materials.spell-scroll-"+rank,itemId="spell-scroll-level-"+rank+"|xdmg",tier=rank===1?"initial":rank===2?"intermediate":"advanced";
+   const before=await p.evaluate(({name,level,slug,id,fee})=>{
+    resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n===name);S.classConfirmed=true;S.sub=null;S.subConfirmed=false;S.level=level;S.classLevels={[name]:level};S.sp=SPECIES_2024[0];S.bg=BACKGROUNDS_2024[0];S.bgChoice2024={tool:"\u66f8\u6cd5\u7528\u5177"};for(const a of ABILITIES)S.base[a.k]=16;S.skills=new Set();S.gear.gold={gp:0};S.gear.items="";S.cantrips=new Set();S.spellbook=new Set();
+    const ci=castInfo({confirmedGameplay:true}),recipe=HouseRulesP0.professionRecipes.find(r=>r.id===id),sp=spells2024ForMode().find(s=>s.identifier===slug),grants=classFeatureGrantedSpells2024({confirmedGameplay:true}).filter(g=>g.mode==="prepared"),fixed=grants.find(g=>g.n===sp.n);
+    if(!fixed||fixed.at!==level||fixed.lv!==sp.lv||!sp.cls.includes(ci.code)||recipe.ingredients.length!==1||recipe.ingredients[0].id!==fee||recipe.scribeSuppliedMaterials)throw Error("fixed grant fixture "+slug);
+    const names=new Set(grants.map(g=>g.n));S.prepared=new Set(spells2024ForMode().filter(s=>s.lv>0&&s.lv<=ci.max&&s.cls.includes(ci.code)&&!names.has(s.n)).slice(0,ci.prep).map(s=>s.n));if(S.prepared.size!==ci.prep||S.prepared.has(sp.n))throw Error("ordinary preparation fixture "+slug);
+    S.gear.professionMaterials24={[fee]:1};if(!saveCurrent(true))throw Error("fixed grant save");go(13);const profile=playStatusSpellcasting()[0];return {hours:recipe.hours,prepared:[...S.prepared],stats:{dc:profile.dc,attack:profile.attack},gold:moneyCp(),slots:JSON.stringify(S.slotsUsed),ledger:JSON.stringify(S.gear.shopLedger),hp:S.play.hp,sp:sp.n};
+   },{name,level,slug,id,fee});
+   const open=async()=>{await p.getByRole("button",{name:"\u88fd\u4f5c\u914d\u65b9",exact:true}).click();if(tier!=="initial")await p.locator('[data-hpc-tier="'+tier+'"]').click();await p.locator("#hpcSearch5R").fill(slug.replaceAll("-"," "))};
+   await open();let card=p.locator('[data-hpc-recipe="'+id+'"]');assert.equal(await card.count(),1,"fixed grant recipe "+slug);
+   assert(!(await card.locator('[data-hpc-work="start"]').isDisabled()),"confirmed always-prepared must be eligible: "+slug);
+   await p.evaluate(()=>{S.classConfirmed=false;go(13)});await open();card=p.locator('[data-hpc-recipe="'+id+'"]');assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"unconfirmed class may not scribe "+slug);
+   await p.evaluate(()=>{loadChar(S.id);go(13)});await open();card=p.locator('[data-hpc-recipe="'+id+'"]');assert(!(await card.locator('[data-hpc-work="start"]').isDisabled()),"confirmed reload "+slug);
+   await card.locator('[data-hpc-work="start"]').click();await card.locator("[data-hpc-log-hours]").fill(String(before.hours));await card.locator('[data-hpc-work="hours"]').click();
+   decline=true;await card.locator('[data-hpc-craft="'+id+'"]').click();assert.equal(await p.evaluate(f=>S.gear.professionMaterials24[f],fee),1,"cancel keeps materials");
+   await card.locator('[data-hpc-craft="'+id+'"]').click();
+   const after=await p.evaluate(({id,fee,itemId})=>{loadChar(S.id);return {rec:MagicItemImport5R.scribeRecord(S,itemId,0),qty:S.gear.magicItems.find(x=>x.id===itemId)?.qty,history:S.gear.professionHistory24.at(-1),remaining:S.gear.professionMaterials24[fee]||0,prepared:[...S.prepared],gold:moneyCp(),slots:JSON.stringify(S.slotsUsed),hp:S.play.hp,ledger:JSON.stringify(S.gear.shopLedger)}},{id,fee,itemId});
+   assert.equal(after.qty,1);assert.equal(after.rec.spellId,slug);assert.equal(after.rec.rank,rank);assert.equal(after.rec.casterLevel,level);assert.equal(after.rec.dc,before.stats.dc);assert.equal(after.rec.attack,before.stats.attack);assert.equal(after.remaining,0);assert.deepEqual(after.history,{recipeId:id,hours:before.hours,quantity:1,receiptId:receiptId(after.history)});
+   for(const k of ["prepared","gold","slots","hp","ledger"])assert.deepEqual(after[k],before[k],slug+" "+k);
+   if(slug==="hunters-mark"){
+    await p.evaluate(({fee})=>{S.gear.professionMaterials24[fee]=1;S.bgChoice2024={tool:"\u6728\u5320\u5de5\u5177"};S.skills=new Set();go(13)},{fee});await open();card=p.locator('[data-hpc-recipe="'+id+'"]');assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"fixed grant is not proficiency");
+    await p.evaluate(({fee})=>{S.bgChoice2024={tool:"\u66f8\u6cd5\u7528\u5177"};S.gear.professionMaterials24[fee]=0;go(13)},{fee});await open();card=p.locator('[data-hpc-recipe="'+id+'"]');assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"fixed grant is not a free material");
+   }
+   if(slug==="divine-smite"||slug==="power-word-heal"){
+    await p.evaluate(({name,level,fee,sp})=>{S.level=level-1;S.classLevels={[name]:level-1};S.gear.professionMaterials24[fee]=1;S.prepared=new Set([...S.prepared].filter(n=>n!==sp).slice(0,castInfo({confirmedGameplay:true}).prep));go(13)},{name,level,fee,sp:before.sp});await open();card=p.locator('[data-hpc-recipe="'+id+'"]');assert(await card.locator('[data-hpc-work="start"]').isDisabled(),"fixed grant not yet earned "+slug);
+   }
+   console.log("BASE_FIXED_GRANT_CRAFT_PASS",width,slug);
+  }
+ }
  assert.deepEqual(errors,[]);await c.close();console.log("PASS",width,"actual PHB and AU/Faerûn selected scrolls, two OR qualification paths, daily save, paid generic copy protected and manual selected removal");
 }}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
