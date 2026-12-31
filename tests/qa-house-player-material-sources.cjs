@@ -159,7 +159,38 @@ const materialAcquisitionFailures=[];
    await cat.locator('[data-hpc-view="region"]').click();await cat.locator('#hpcSearch5R').fill(exact.place);
    assert.deepEqual((await cat.locator('[data-hpc-material]').evaluateAll(els=>els.map(x=>x.dataset.hpcMaterial))).sort(),exact.placeIds,"player named-place search uses existing terrain mapping");
    assert(await cat.locator('[data-hpc-player-places]').count()>0);
-   await cat.locator('#hpcSource5R').selectOption("official");assert.equal(await cat.locator('[data-hpc-material]').count(),0,"official sources not invented");
+   // Public geography identifies a named waypoint, not the house material distribution.
+   const geoExpected={
+    "place-misty-forest":"https://www.dndbeyond.com/posts/520-encounter-of-the-week-misty-marauders",
+    "place-lizard-marsh":"https://www.dndbeyond.com/sources/dnd/skt",
+    "place-daggerford":"https://www.dndbeyond.com/posts/517-encounter-of-the-week-danger-in-daggerford",
+    "place-julkoun":"https://www.dndbeyond.com/sources/dnd/skt",
+    "place-phandalin":"https://www.dndbeyond.com/posts/1515-visit-phandalin-d-ds-most-popular-starter-town",
+    "place-sword-coast":"https://www.dndbeyond.com/posts/1515-visit-phandalin-d-ds-most-popular-starter-town",
+    "place-neverwinter":"https://www.dndbeyond.com/posts/1515-visit-phandalin-d-ds-most-popular-starter-town",
+    "place-neverwinter-wood":"https://www.dndbeyond.com/sources/dnd/skt",
+    "place-triboar-trail":"https://www.dndbeyond.com/sources/dnd/skt",
+    "place-sword-mountains":"https://www.dndbeyond.com/posts/1515-visit-phandalin-d-ds-most-popular-starter-town",
+    ...Object.fromEntries(["place-wave-echo-cave","place-cragmaw-hideout","place-redbrand-hideout","place-cragmaw-castle","place-thundertree","place-old-owl-well","place-conyberry","place-agatha-lair","place-wyvern-tor"].map(id=>[id,"https://www.dndbeyond.com/sources/dnd/pbtso"]))
+   };
+   const geoRows=await page.evaluate(()=>{const a=HouseRulesP0,r=a.projectProfessionGMReference({ruleset:S.ruleset,profile:S.houseP0.profile,selection:S.houseP0.professionChoices,totalLevel:S.level,proficiencyBonus:pb(),creatures:window.ZIZI_5R_CREATURES,creatureZh:window.ZIZI_5R_CREATURES_ZH});return r.locationTemplates.map(l=>({id:l.id,name:l.name,english:l.english,source:l.geographySource,materialIds:l.materialIds}))});
+   assert.equal(geoRows.length,158);
+   for(const [id,url] of Object.entries(geoExpected))assert.equal(geoRows.find(l=>l.id===id)?.source,url,id+" exact public geography source");
+   const unverified=["place-delimbiyr","place-firehammer-hold","place-laughing-hollow","place-qunlin","place-north-hills"];
+   assert.deepEqual(geoRows.filter(l=>!l.source).map(l=>l.id).sort(),unverified.sort());
+   const placeGeography=cat.locator("[data-hpc-player-geography]");
+   assert.equal(await placeGeography.count(),1,"named-place result displays source once, not once per material");
+   assert.equal(await placeGeography.locator("a").getAttribute("href"),geoExpected["place-phandalin"]);
+   assert.match(await placeGeography.innerText(),/\u975e\u5b98\u65b9\u56fa\u5b9a\u5206\u5e03/);
+   for(const placeId of ["place-julkoun","place-wave-echo-cave","place-qunlin"]){
+    const entry=geoRows.find(l=>l.id===placeId);await cat.locator("#hpcSearch5R").fill(entry.english||entry.name);
+    const shown=cat.locator("[data-hpc-player-geography]");assert.equal(await shown.count(),1);
+    assert.equal(await shown.getAttribute("data-hpc-player-geography"),placeId);
+    if(entry.source)assert.equal(await shown.locator("a").getAttribute("href"),entry.source);
+    else {assert.equal(await shown.locator("a").count(),0);assert.match(await shown.innerText(),/\u5f85\u6838/)}
+   }
+   await cat.locator("#hpcSearch5R").fill(exact.place);
+   await cat.locator('#hpcSource5R').selectOption("official");assert.equal(await cat.locator('[data-hpc-material]').count(),0,"official sources not invented");assert.equal(await cat.locator("[data-hpc-player-geography]").count(),0,"official mode cannot expose house geography");
    assert.equal(await page.evaluate(()=>JSON.stringify({house:S.houseP0,gear:S.gear})),snapshot,"source navigation remains read-only");assert.deepEqual(errors,[]);
    await page.evaluate(()=>{S.gear.professionMaterials24={"house.mat.flax-thread":3}});
    const pendingBefore=await page.evaluate(()=>JSON.stringify({gear:S.gear,play:S.play}));

@@ -2083,7 +2083,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <link rel="stylesheet" href="assets/shared-dice-ui.css?v=bda534175b77">
 <script src="assets/shared-dice-core.js?v=1862bae3"></script>
 <script src="assets/house-origin-repeat-policy-5r.js?v=9992172282e77799"></script>
-<script src="assets/house-rules-p0-5r.js?v=177b8a5dce696e0e"></script>
+<script src="assets/house-rules-p0-5r.js?v=db4a758879b2f409"></script>
 <script src="assets/house-rules-combat-5r.js?v=2238b899705028c4"></script>
 <script src="assets/shared-dice-ui.js?v=7a1de2764cf43947"></script>
 <script src="assets/data/shared-spell-dice-5r.js?v=20261223-fey-smite-v1"></script>
@@ -15135,7 +15135,11 @@ function renderCraftCatalog5R(host){
    return matches([m.name,m.category,m.region,m.monster,m.sourceLabel,m.acquisition,...sourceNames].filter(Boolean).join(" "));
   });
    const orderedRows=smFuzzyLast5R(rows,m=>{const {creatures,places}=playerSourceFor(m);const sourceNames=view==="monster"?creatures.flatMap(({creature:c})=>[c.name,c.nameZh]):view==="region"?places.flatMap(l=>[l.name,l.english]):[];return smTier5R([m.name,m.category,m.region,m.monster,m.sourceLabel,m.acquisition,...sourceNames].filter(Boolean),search.value)});
-   results.innerHTML=(house&&view==="bag"?processingProposal():"")+(orderedRows.length?'<div class="hp-grid5r">'+orderedRows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>');
+   const placeQuery=search.value.trim().toLowerCase();
+   const exactPlaces=house&&view==="region"&&source.value!=="official"&&placeQuery?(ensureGMRef()?.locationTemplates||[]).filter(l=>[l.name,l.english].some(v=>v&&v.toLowerCase()===placeQuery)&&orderedRows.some(m=>m.mode==="trial"&&l.materialIds.includes(m.id))):[];
+   const matchedPlace=exactPlaces.length===1?exactPlaces[0]:null;
+   const geographyHint=matchedPlace?'<p class="hp-note5r" data-hpc-player-geography="'+esc(matchedPlace.id)+'"><b>'+esc(matchedPlace.name+(matchedPlace.english?" ("+matchedPlace.english+")":""))+'</b> '+(matchedPlace.geographySource?'<a href="'+esc(matchedPlace.geographySource)+'" target="_blank" rel="noopener noreferrer">\u5730\u7406\u4f86\u6e90</a>':'<span>\u5730\u7406\u4f86\u6e90\u5f85\u6838</span>')+'\uff1b\u623f\u898f\u5730\u5f62\u901f\u67e5\uff0c\u975e\u5b98\u65b9\u56fa\u5b9a\u5206\u5e03\uff0c\u7531 GM \u88c1\u5b9a\u3002</p>':"";
+   results.innerHTML=geographyHint+(house&&view==="bag"?processingProposal():"")+(orderedRows.length?'<div class="hp-grid5r">'+orderedRows.map(materialCard).join("")+'</div>':'<p>'+((view==="region"||view==="monster")?(source.value==="official"||!house?"官方未指定固定地區或怪物來源，請依 GM 裁定。":"沒有相符的房規來源建議。"):view==="bag"?"背包尚無登記素材；可從素材圖鑑登記取得。":(q?"找不到符合的素材。可以試試只輸入名稱的一部分。":"沒有符合的素材。"))+'</p>');
   }
  }
  root.addEventListener("click",e=>{
