@@ -2093,7 +2093,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/play-action-deck-adapter-5r.js?v=d47e28b12322be3b"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
 <script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
-<script src="assets/data/subclass-spells-5r.js?v=9168921dc8491ad0"></script>
+<script src="assets/data/subclass-spells-5r.js?v=20261231-sea-grants"></script>
 <script src="assets/data/maneuvers-5r.js?v=ec8d56aeb18d81a5"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
 <script src="assets/creator-ux-5r.js?v=20261227-feat-guide"></script>
@@ -14906,11 +14906,11 @@ function renderCraftCatalog5R(host){
    const land=S.spChoices.land||"溫帶",table=Object.hasOwn(LAND_SPELLS,land)?LAND_SPELLS[land]:null;
    if(table&&alwaysPrepared({confirmedGameplay:true}).some(g=>g.n===sp.n&&g.lv===sp.lv&&g.at>=3&&g.at<=S.level&&table[g.at]?.some(n=>normalizeSpellName2024(n)===sp.n)))return true;
   }
+  // Source-verified static core subclass tables. Confirmed native class/subclass only.
+  // Circle of the Moon/Sea grant one prepared cantrip each; exact source table gates them too.
+  const approvedSub={C:["牧師","生命領域","光明領域","詭術領域","戰爭領域"],D:["德魯伊","月亮結社","海洋結社"],P:["聖武士","奉獻誓言"],S:["術士","龍族血脈"],K:["邪術師","邪魔宗主"]}[ci.code];
+  if(confirmedSub&&approvedSub&&S.cls?.n===approvedSub[0]&&approvedSub.slice(1).includes(confirmedSub.n)&&confirmedSub.expansion2024!==true&&PROG_2024[S.cls.n]?.subs?.[S.sub]===confirmedSub&&alwaysPrepared({confirmedGameplay:true}).some(g=>g.n===sp.n&&g.lv===sp.lv&&g.at>=3&&g.at<=S.level&&SUB_SPELLS[confirmedSub.n]?.[g.at]?.some(n=>normalizeSpellName2024(n)===sp.n)))return true;
   if(sp.lv===0)return sp.cls.includes(ci.code)&&S.cantrips instanceof Set&&[...S.cantrips].some(n=>normalizeSpellName2024(n)===sp.n)&&preparedForCraft(id);
-  // Four source-verified static core subclass tables: Life, Devotion, Draconic, Fiend.
-  // Only a confirmed native subclass grants these listed spells; never infer from broad merged grants.
-  const approvedSub={C:["牧師","生命領域"],P:["聖武士","奉獻誓言"],S:["術士","龍族血脈"],K:["邪術師","邪魔宗主"]}[ci.code];
-  if(confirmedSub&&approvedSub&&S.cls?.n===approvedSub[0]&&confirmedSub.n===approvedSub[1]&&confirmedSub.expansion2024!==true&&PROG_2024[S.cls.n]?.subs?.[S.sub]===confirmedSub&&alwaysPrepared({confirmedGameplay:true}).some(g=>g.n===sp.n&&g.lv===sp.lv&&g.at>=3&&g.at<=S.level&&SUB_SPELLS[confirmedSub.n]?.[g.at]?.some(n=>normalizeSpellName2024(n)===sp.n)))return true;
   if(!sp.cls.includes(ci.code))return false;
   // Seven source-confirmed base-class always-prepared spells (2024 Free Rules, Character Classes).
   // Keep the original class/rank/material checks above, and do not admit feat, item, preview,
