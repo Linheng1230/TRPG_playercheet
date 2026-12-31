@@ -9,6 +9,7 @@ on:
       - tests/qa-release-gate-chain.cjs
       - tests/qa-release-gate-shards.cjs
       - tests/qa-pages-artifact-race.cjs
+      - 'tests/**'
 
 permissions:
   contents: read
