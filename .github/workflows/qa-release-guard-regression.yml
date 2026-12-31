@@ -11,6 +11,8 @@ on:
       - tests/qa-land-fixed-scribe-craft-browser.cjs
       - tests/qa-five-fixed-scribe-craft-browser.cjs
       - tests/qa-ten-native-craft-browser.cjs
+      - tests/qa-origin-native-craft.cjs
+      - tests/qa-origin-source-negative.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -184,6 +186,24 @@ jobs:
           - file: qa-ten-native-craft-browser.cjs
             width: '1440'
             part: ten-d
+          - file: qa-origin-native-craft.cjs
+            width: '390'
+            part: origin-a
+          - file: qa-origin-native-craft.cjs
+            width: '390'
+            part: origin-b
+          - file: qa-origin-native-craft.cjs
+            width: '1440'
+            part: origin-a
+          - file: qa-origin-native-craft.cjs
+            width: '1440'
+            part: origin-b
+          - file: qa-origin-source-negative.cjs
+            width: '390'
+            part: origin-neg
+          - file: qa-origin-source-negative.cjs
+            width: '1440'
+            part: origin-neg
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
