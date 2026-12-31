@@ -14929,9 +14929,9 @@ function renderCraftCatalog5R(host){
  // Core 2024 Magic Initiate: complete, confirmed origin choices only; uses that feat's selected ability.
  const scribeOriginProfile=(r,id)=>{
   const sp=scribeRecipeSpell(r,id);
-  if(!sp||sp.lv>1||S.ruleset!=="2024"||S.wowClassId||S.dlcId||S.classConfirmed!==true||!CLASSES.includes(S.cls)||!Number.isSafeInteger(S.level)||S.level<1||S.level>20)return null;
+  if(!sp||sp.lv>2||S.ruleset!=="2024"||S.wowClassId||S.dlcId||S.classConfirmed!==true||!CLASSES.includes(S.cls)||!Number.isSafeInteger(S.level)||S.level<1||S.level>20)return null;
   const choices=[];
-  for(const g of spellGrantFeats()){
+  for(const g of (sp.lv<=1?spellGrantFeats():[])){
    if(featId5R(g.def.base)!=="magic-initiate"||g.houseCompensationKey)continue;
    const validBg=g.key==="ogbg"&&S.bgConfirmed===true&&BACKGROUNDS_2024.includes(S.bg)&&S.bg.feat===g.def.label;
    const validHuman=g.key==="oghu"&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&S.sp?.n==="人類"&&SPECIES_2024.includes(S.sp)&&originFeatOptions().includes(g.def.label)&&S.spChoices?.hFeat===g.def.label&&S.bg?.feat!==g.def.label;
@@ -14942,7 +14942,34 @@ function renderCraftCatalog5R(host){
    const score=finalScore(ab),proficiency=pb();if(!Number.isSafeInteger(score)||score<1||score>30||!Number.isSafeInteger(proficiency))continue;
    choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:g.src+" · "+g.def.label+" · "+ch.ab});
   }
-  if(!choices.length||choices.some(x=>x.dc!==choices[0].dc||x.attack!==choices[0].attack))return null;
+     // Official core species fixed sources; verify exact native grant and confirmed lineage.
+   if(!house&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&SPECIES_2024.includes(S.sp)&&!S.spChoices?.wowOriginId){
+    const tables={
+     "精靈":{lineKey:"eLine",castKey:"eCast",lineages:{
+      "卓爾":{source:"精靈血系 · 卓爾",spells:{"dancing-lights":1,"faerie-fire":3,"darkness":5}},
+      "高等精靈":{source:"精靈血系 · 高等精靈",spells:{"detect-magic":3,"misty-step":5},wizardCantrip:true},
+      "木精靈":{source:"精靈血系 · 木精靈",spells:{"druidcraft":1,"longstrider":3,"pass-without-trace":5}}}},
+     "侏儒":{lineKey:"gLine",castKey:"gCast",lineages:{
+      "森林侏儒":{source:"侏儒血系 · 森林侏儒",spells:{"minor-illusion":1,"speak-with-animals":1}},
+      "岩石侏儒":{source:"侏儒血系 · 岩石侏儒",spells:{"mending":1,"prestidigitation":1}}}},
+     "提夫林":{lineKey:"fLine",castKey:"fCast",lineages:{
+      "深淵":{source:"提夫林 · 邪魔遺贈 · 深淵",spells:{"poison-spray":1,"ray-of-sickness":3,"hold-person":5}},
+      "冥界":{source:"提夫林 · 邪魔遺贈 · 幽冥",spells:{"chill-touch":1,"false-life":3,"ray-of-enfeeblement":5}},
+      "九獄":{source:"提夫林 · 邪魔遺贈 · 煉獄",spells:{"fire-bolt":1,"hellish-rebuke":3,"darkness":5}}}}
+    };
+    const table=Object.hasOwn(tables,S.sp.n)?tables[S.sp.n]:null,selected=table&&S.spChoices?.[table.lineKey],line=table&&Object.hasOwn(table.lineages,selected)?table.lineages[selected]:null,ab=table&&S.spChoices?.[table.castKey];
+    if(line&&["int","wis","cha"].includes(ab)){
+     const replacement=line.wizardCantrip?spells2024ForMode().find(x=>x.lv===0&&x.cls.includes("W")&&x.n===normalizeSpellName2024(S.spChoices.highElfCantrip||"魔法伎倆")):null;
+     const common=S.sp.n==="提夫林"&&id==="thaumaturgy"&&sp.lv===0,replace=!!replacement&&id===replacement.identifier;
+     const at=common||replace?1:Object.hasOwn(line.spells,id)?line.spells[id]:null;
+     const expectedSrc=common?"提夫林 · 異界存在":line.source,abilityLabel=ABN[ab];
+     if((!line.wizardCantrip||replacement)&&at!==null&&S.level>=at&&featGrantedSpells({keepDistinctSources:true}).some(g=>g.n===sp.n&&g.lv===sp.lv&&g.src===expectedSrc&&(sp.lv===0||g.mode==="prepared")&&String(g.note||"").includes("施法屬性："+abilityLabel))){
+      const score=finalScore(ab),proficiency=pb();
+      if(Number.isSafeInteger(score)&&score>=1&&score<=30&&Number.isSafeInteger(proficiency))choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:expectedSrc+" · "+abilityLabel});
+     }
+    }
+   }
+if(!choices.length||choices.some(x=>x.dc!==choices[0].dc||x.attack!==choices[0].attack))return null;
   return choices[0];
  };
  const scribePreparedForCraft=(r,id)=>scribeClassPreparedForCraft(r,id)||!!scribeOriginProfile(r,id);

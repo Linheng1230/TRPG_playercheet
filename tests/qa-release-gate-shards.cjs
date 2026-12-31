@@ -65,7 +65,10 @@ const tenFile="qa-ten-native-craft-browser.cjs";
 for(const width of widths)for(const part of ["ten-a","ten-b","ten-c","ten-d"]){const e=selectScribeEntry(tenFile,width,part);assert.deepEqual(e,{file:tenFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const originFile="qa-origin-native-craft.cjs",originNeg="qa-origin-source-negative.cjs";
 for(const width of widths)for(const [file,parts] of [[originFile,["origin-a","origin-b"]],[originNeg,["origin-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
-assert.equal(new Set(actual).size,62,"all original 56 and six origin exact crafting and ambiguity shards exercised once");
+const speciesFile="qa-species-native-craft-browser.cjs",speciesNeg="qa-species-source-negative.cjs",speciesParts=["species-a","species-b","species-c","species-d","species-e","species-f"];
+for(const width of widths)for(const [file,parts] of [[speciesFile,speciesParts],[speciesNeg,["species-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,76,"all original 62 and fourteen species exact transaction and ambiguity shards exercised once");
+for(const args of [[speciesFile,"390","species-neg"],[speciesNeg,"390","species-a"],[speciesFile,"320","species-a"],[speciesFile,"390"],[speciesFile,"390","species-g"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[originFile,"390","origin-neg"],[originNeg,"390","origin-a"],[originFile,"320","origin-a"],[originFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[tenFile,"390","core"],[tenFile,"390","five-a"],[tenFile,"320","ten-a"],[tenFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[fiveFile,"390","core"],[fiveFile,"390","land-a"],[fiveFile,"320","five-a"],[fiveFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
@@ -99,7 +102,11 @@ for(const width of widths)for(const [file,parts] of [[originFile,["origin-a","or
 for(const file of [originFile,originNeg])assert.ok(regression.includes("      - tests/"+file+"\n"));
 const originSource=fs.readFileSync(path.join(__dirname,originFile),"utf8"),originNegSource=fs.readFileSync(path.join(__dirname,originNeg),"utf8");
 assert.ok(originSource.includes('part==="origin-a"?cases.slice(0,3):part==="origin-b"?cases.slice(3):cases')&&originSource.includes('assert.equal(chosen.length,part===undefined?6:3)')&&originNegSource.includes('part===undefined||part==="origin-neg"'),"all six origin transactions and both ambiguity cases independently bounded");
-console.log("PASS exact 62 scroll regression shards and 300s budget");
+for(const width of widths)for(const [file,parts] of [[speciesFile,speciesParts],[speciesNeg,["species-neg"]]])for(const part of parts)assert.ok(regression.includes("          - file: "+file+"\n            width: '"+width+"'\n            part: "+part));
+for(const file of [speciesFile,speciesNeg])assert.ok(regression.includes("      - tests/"+file+"\n"));
+const speciesSource=fs.readFileSync(path.join(__dirname,speciesFile),"utf8"),speciesNegSource=fs.readFileSync(path.join(__dirname,speciesNeg),"utf8");
+assert.ok(speciesSource.includes('assert.equal(cases.length,26)')&&speciesSource.includes('"species-a":[0,5],"species-b":[5,10],"species-c":[10,14],"species-d":[14,18],"species-e":[18,22],"species-f":[22,26]')&&speciesNegSource.includes('part===undefined||part==="species-neg"'),"all 26 species transactions and both ambiguity cases exact bounded");
+console.log("PASS exact 76 scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.

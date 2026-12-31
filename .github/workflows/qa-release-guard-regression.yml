@@ -13,6 +13,8 @@ on:
       - tests/qa-ten-native-craft-browser.cjs
       - tests/qa-origin-native-craft.cjs
       - tests/qa-origin-source-negative.cjs
+      - tests/qa-species-native-craft-browser.cjs
+      - tests/qa-species-source-negative.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -204,6 +206,48 @@ jobs:
           - file: qa-origin-source-negative.cjs
             width: '1440'
             part: origin-neg
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-a
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-b
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-c
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-d
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-e
+          - file: qa-species-native-craft-browser.cjs
+            width: '390'
+            part: species-f
+          - file: qa-species-source-negative.cjs
+            width: '390'
+            part: species-neg
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-a
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-b
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-c
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-d
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-e
+          - file: qa-species-native-craft-browser.cjs
+            width: '1440'
+            part: species-f
+          - file: qa-species-source-negative.cjs
+            width: '1440'
+            part: species-neg
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
