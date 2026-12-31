@@ -10,6 +10,7 @@ on:
       - tests/qa-subclass-fixed-scribe-craft-browser.cjs
       - tests/qa-land-fixed-scribe-craft-browser.cjs
       - tests/qa-five-fixed-scribe-craft-browser.cjs
+      - tests/qa-ten-native-craft-browser.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -159,6 +160,30 @@ jobs:
           - file: qa-five-fixed-scribe-craft-browser.cjs
             width: '1440'
             part: five-c
+          - file: qa-ten-native-craft-browser.cjs
+            width: '390'
+            part: ten-a
+          - file: qa-ten-native-craft-browser.cjs
+            width: '390'
+            part: ten-b
+          - file: qa-ten-native-craft-browser.cjs
+            width: '390'
+            part: ten-c
+          - file: qa-ten-native-craft-browser.cjs
+            width: '390'
+            part: ten-d
+          - file: qa-ten-native-craft-browser.cjs
+            width: '1440'
+            part: ten-a
+          - file: qa-ten-native-craft-browser.cjs
+            width: '1440'
+            part: ten-b
+          - file: qa-ten-native-craft-browser.cjs
+            width: '1440'
+            part: ten-c
+          - file: qa-ten-native-craft-browser.cjs
+            width: '1440'
+            part: ten-d
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

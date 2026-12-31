@@ -61,7 +61,10 @@ const landFile="qa-land-fixed-scribe-craft-browser.cjs";
 for(const width of widths)for(const part of ["land-a","land-b","land-c"]){const e=selectScribeEntry(landFile,width,part);assert.deepEqual(e,{file:landFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const fiveFile="qa-five-fixed-scribe-craft-browser.cjs";
 for(const width of widths)for(const part of ["five-a","five-b","five-c"]){const e=selectScribeEntry(fiveFile,width,part);assert.deepEqual(e,{file:fiveFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
-assert.equal(new Set(actual).size,48,"all original 42 and six new exact five-subclass crafting shards exercised once");
+const tenFile="qa-ten-native-craft-browser.cjs";
+for(const width of widths)for(const part of ["ten-a","ten-b","ten-c","ten-d"]){const e=selectScribeEntry(tenFile,width,part);assert.deepEqual(e,{file:tenFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,56,"all original 48 and eight new exact ten-subclass crafting shards exercised once");
+for(const args of [[tenFile,"390","core"],[tenFile,"390","five-a"],[tenFile,"320","ten-a"],[tenFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[fiveFile,"390","core"],[fiveFile,"390","land-a"],[fiveFile,"320","five-a"],[fiveFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[landFile,"390","core"],[landFile,"390","static-subclass"],[landFile,"320","land-a"],[landFile,"390","land-subclass"],[landFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[subFile,"390","core"],[subFile,"390","expansion"],[subFile,"320","static-subclass"],[subFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
@@ -85,7 +88,11 @@ for(const width of widths)for(const part of ["five-a","five-b","five-c"])assert.
 assert.ok(regression.includes("      - tests/"+fiveFile+"\n"));
 const fiveSource=fs.readFileSync(path.join(__dirname,fiveFile),"utf8");
 assert.ok(fiveSource.includes('part==="five-a"?samples.slice(0,3):part==="five-b"?samples.slice(3,6):part==="five-c"?samples.slice(6):samples')&&fiveSource.includes('assert.equal(chosen.length,part===undefined?9:3)'),"all nine five-subclass cases preserved in three exact bounded shards");
-console.log("PASS exact 48 scroll regression shards and 300s budget");
+for(const width of widths)for(const part of ["ten-a","ten-b","ten-c","ten-d"])assert.ok(regression.includes("          - file: "+tenFile+"\n            width: '"+width+"'\n            part: "+part));
+assert.ok(regression.includes("      - tests/"+tenFile+"\n"));
+const tenSource=fs.readFileSync(path.join(__dirname,tenFile),"utf8");
+assert.ok(tenSource.includes('part==="ten-a"?samples.slice(0,3):part==="ten-b"?samples.slice(3,6):part==="ten-c"?samples.slice(6,9):part==="ten-d"?samples.slice(9):samples')&&tenSource.includes('assert.equal(chosen.length,part===undefined?12:3)'),"all twelve ten-subclass cases preserved in four exact bounded shards");
+console.log("PASS exact 56 scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.
