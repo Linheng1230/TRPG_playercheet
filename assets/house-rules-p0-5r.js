@@ -1462,16 +1462,22 @@ const GM_NORTH_SETTLEMENTS="https://www.dndbeyond.com/posts/783-heroic-chronicle
 const GM_NORTH_TRADE="https://www.dndbeyond.com/posts/518-where-will-you-base-your-acquisitions-incorporated";
 const GM_ICEFROST_INDEX="https://www.dndbeyond.com/sources/dnd/idrotf";
 const GM_THAY_GEOGRAPHY="https://www.dndbeyond.com/posts/2225-welcome-to-thay-a-travelers-guide-to-the-red";
+// Public official geography indices/overview only; associated material suggestions remain house rules.
+const GM_MISTY_GEOGRAPHY="https://www.dndbeyond.com/posts/520-encounter-of-the-week-misty-marauders";
+const GM_DAGGERFORD_GEOGRAPHY="https://www.dndbeyond.com/posts/517-encounter-of-the-week-danger-in-daggerford";
+const GM_SAVAGE_FRONTIER_INDEX="https://www.dndbeyond.com/sources/dnd/skt";
+const GM_PHANDALIN_GEOGRAPHY="https://www.dndbeyond.com/posts/1515-visit-phandalin-d-ds-most-popular-starter-town";
+const GM_PHANDELVER_INDEX="https://www.dndbeyond.com/sources/dnd/pbtso";
 const GM_LOCATION_TEMPLATES=Object.freeze([
- ["place-misty-forest","迷霧森林","Misty Forest",["forest"]],
+ ["place-misty-forest","迷霧森林","Misty Forest",["forest"],GM_MISTY_GEOGRAPHY],
  ["place-delimbiyr","德林比爾河","Delimbiyr River",["water"]],
- ["place-lizard-marsh","蜥蜴沼澤","Lizard Marsh",["swamp"]],
- ["place-daggerford","匕首灘","Daggerford",["settlement"]],
- ["place-julkoun","朱爾坤","Julkoun",["settlement","farm"]],
- ["place-phandalin","凡達林","Phandalin",["settlement"]],
- ["place-sword-coast","劍灣","Sword Coast",["coast"]],
+ ["place-lizard-marsh","蜥蜴沼澤","Lizard Marsh",["swamp"],GM_SAVAGE_FRONTIER_INDEX],
+ ["place-daggerford","匕首灘","Daggerford",["settlement"],GM_DAGGERFORD_GEOGRAPHY],
+ ["place-julkoun","朱爾坤","Julkoun",["settlement","farm"],GM_SAVAGE_FRONTIER_INDEX],
+ ["place-phandalin","凡達林","Phandalin",["settlement"],GM_PHANDALIN_GEOGRAPHY],
+ ["place-sword-coast","劍灣","Sword Coast",["coast"],GM_PHANDALIN_GEOGRAPHY],
  ["place-firehammer-hold","火錘堡","Firehammer Hold",["mountain","cave"]],
- ["place-wave-echo-cave","波浪回音洞","Wave Echo Cave",["mountain","cave"]],
+ ["place-wave-echo-cave","波浪回音洞","Wave Echo Cave",["mountain","cave"],GM_PHANDELVER_INDEX],
  ["place-laughing-hollow","笑谷","Laughing Hollow",["forest","grass"]],
  ["place-qunlin","群林鎮","",["settlement"]],
  ["place-north-hills","北方丘陵","",["grass"]],
@@ -1480,18 +1486,18 @@ const GM_LOCATION_TEMPLATES=Object.freeze([
  // https://www.dndbeyond.com/sources/dnd/pbtso
  // https://www.dndbeyond.com/posts/1558-guide-running-the-1st-chapter-of-phandelver-and
  // Chinese descriptions are quick navigation labels, not a new official translation.
- ["place-neverwinter","無冬城","Neverwinter",["settlement","coast"]],
- ["place-neverwinter-wood","無冬森林","Neverwinter Wood",["forest"]],
- ["place-triboar-trail","三野豬小徑","Triboar Trail",["grass","forest"]],
- ["place-sword-mountains","劍山山脈","Sword Mountains",["mountain","cold"]],
- ["place-cragmaw-hideout","哥布林藏身洞穴","Cragmaw Hideout",["cave","forest"]],
- ["place-redbrand-hideout","紅標幫藏身處","Redbrand Hideout",["cave"]],
- ["place-cragmaw-castle","哥布林古堡","Cragmaw Castle",["forest","ruin"]],
- ["place-thundertree","雷樹鎮遺跡","Thundertree",["forest","ruin"]],
- ["place-old-owl-well","老梟井","Old Owl Well",["grass","ruin"]],
- ["place-conyberry","康尼莓村遺跡","Conyberry",["grass","ruin"]],
- ["place-agatha-lair","阿加莎的住所","Agatha's Lair",["forest"]],
- ["place-wyvern-tor","雙足飛龍岩","Wyvern Tor",["grass","mountain"]],
+ ["place-neverwinter","無冬城","Neverwinter",["settlement","coast"],GM_PHANDALIN_GEOGRAPHY],
+ ["place-neverwinter-wood","無冬森林","Neverwinter Wood",["forest"],GM_SAVAGE_FRONTIER_INDEX],
+ ["place-triboar-trail","三野豬小徑","Triboar Trail",["grass","forest"],GM_SAVAGE_FRONTIER_INDEX],
+ ["place-sword-mountains","劍山山脈","Sword Mountains",["mountain","cold"],GM_PHANDALIN_GEOGRAPHY],
+ ["place-cragmaw-hideout","哥布林藏身洞穴","Cragmaw Hideout",["cave","forest"],GM_PHANDELVER_INDEX],
+ ["place-redbrand-hideout","紅標幫藏身處","Redbrand Hideout",["cave"],GM_PHANDELVER_INDEX],
+ ["place-cragmaw-castle","哥布林古堡","Cragmaw Castle",["forest","ruin"],GM_PHANDELVER_INDEX],
+ ["place-thundertree","雷樹鎮遺跡","Thundertree",["forest","ruin"],GM_PHANDELVER_INDEX],
+ ["place-old-owl-well","老梟井","Old Owl Well",["grass","ruin"],GM_PHANDELVER_INDEX],
+ ["place-conyberry","康尼莓村遺跡","Conyberry",["grass","ruin"],GM_PHANDELVER_INDEX],
+ ["place-agatha-lair","阿加莎的住所","Agatha's Lair",["forest"],GM_PHANDELVER_INDEX],
+ ["place-wyvern-tor","雙足飛龍岩","Wyvern Tor",["grass","mountain"],GM_PHANDELVER_INDEX],
  // Official geography names only; material projections remain GM house suggestions.
  ["place-waterdeep","深水城","Waterdeep",["settlement","coast"],GM_REALMS_TOUR],
  ["place-baldurs-gate","博德之門","Baldur's Gate",["settlement","coast","water"],GM_REALMS_GAZETTEER],
