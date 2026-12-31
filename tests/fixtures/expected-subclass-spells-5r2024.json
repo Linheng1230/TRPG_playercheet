@@ -127,7 +127,9 @@
       "spells": {
         "3": [
           "Fog Cloud",
+          "Gust of Wind",
           "Ray of Frost",
+          "Shatter",
           "Thunderwave"
         ],
         "5": [
@@ -144,7 +146,8 @@
         ]
       },
       "source_subclass": "Circle of the Sea",
-      "source": "subclassFeature tables",
+      "source": "subclassFeature tables; Level 3 corrected against official D&D Beyond 2024 PHB Circle of the Sea",
+      "source_correction_url": "https://www.dndbeyond.com/posts/1799-circle-of-the-sea-druid-channel-raging-waves-and",
       "has_spells": true
     },
     "奉獻誓言": {
