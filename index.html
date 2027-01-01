@@ -14944,6 +14944,11 @@ function renderCraftCatalog5R(host){
   }
      // Official core species fixed sources; verify exact native grant and confirmed lineage.
    if(!house&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&SPECIES_2024.includes(S.sp)&&!S.spChoices?.wowOriginId){
+    // XPHB 2024 p.186, Aasimar Light Bearer: fixed Charisma, not a choice.
+    if(S.sp.n==="\u963f\u65af\u83ab"&&id==="light"&&sp.lv===0&&featGrantedSpells({keepDistinctSources:true}).some(g=>g.n===sp.n&&g.lv===0&&g.src==="\u963f\u65af\u83ab · \u5149\u8f1d\u638c\u8005"&&String(g.note||"").includes("\u65bd\u6cd5\u5c6c\u6027\uff1a\u9b45\u529b"))){
+     const score=finalScore("cha"),proficiency=pb();
+     if(Number.isSafeInteger(score)&&score>=1&&score<=30&&Number.isSafeInteger(proficiency))choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:"\u963f\u65af\u83ab · \u5149\u8f1d\u638c\u8005 · \u9b45\u529b"});
+    }
     const tables={
      "精靈":{lineKey:"eLine",castKey:"eCast",lineages:{
       "卓爾":{source:"精靈血系 · 卓爾",spells:{"dancing-lights":1,"faerie-fire":3,"darkness":5}},
