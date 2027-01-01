@@ -20,6 +20,8 @@ on:
       - tests/qa-general-feat-source-negative.cjs
       - tests/qa-warlock-lesson-native-craft.cjs
       - tests/qa-warlock-lesson-source-negative.cjs
+      - tests/qa-lore-discoveries-native-craft.cjs
+      - tests/qa-lore-discoveries-source-negative.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -331,6 +333,36 @@ jobs:
           - file: qa-warlock-lesson-source-negative.cjs
             width: '1440'
             part: lesson-neg-f
+          - file: qa-lore-discoveries-native-craft.cjs
+            width: '390'
+            part: lore-a
+          - file: qa-lore-discoveries-native-craft.cjs
+            width: '390'
+            part: lore-b
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '390'
+            part: lore-neg-a
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '390'
+            part: lore-neg-b
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '390'
+            part: lore-neg-c
+          - file: qa-lore-discoveries-native-craft.cjs
+            width: '1440'
+            part: lore-a
+          - file: qa-lore-discoveries-native-craft.cjs
+            width: '1440'
+            part: lore-b
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '1440'
+            part: lore-neg-a
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '1440'
+            part: lore-neg-b
+          - file: qa-lore-discoveries-source-negative.cjs
+            width: '1440'
+            part: lore-neg-c
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
