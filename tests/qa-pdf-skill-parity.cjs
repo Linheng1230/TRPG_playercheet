@@ -34,6 +34,31 @@ async function fixture(page,c){
   return serialize();
  },c);
 }
+async function missingSpellTemplateCase(browser,fixture){
+ const original=await PDFLib.PDFDocument.load(fs.readFileSync(path.resolve("assets/character-sheets/dnd-2024-中文角色紙.pdf")));
+ const form=original.getForm();form.getTextField("spr1").acroField.setPartialName("qa_missing_spr1");assert(!form.getFieldMaybe("spr1"));
+ const broken=Buffer.from(await original.save({updateFieldAppearances:false}));
+ const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:false,isMobile:true,hasTouch:true});
+ const page=await context.newPage();let served=0,downloads=0;page.on("download",()=>downloads++);
+ try{
+  await page.route(u=>decodeURIComponent(u.pathname).endsWith("/dnd-2024-中文角色紙.pdf"),route=>{served++;return route.fulfill({status:200,contentType:"application/pdf",body:broken})});
+  await page.goto(base+"/home.html?qa=pdf-template-contract",{waitUntil:"domcontentloaded"});
+  await page.locator('a[href="./index.html?view=creator"]:visible').first().click();
+  await page.waitForFunction(()=>typeof deserialize==="function");await page.waitForTimeout(400);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await page.locator("#btnRoster").click();const ch=page.waitForEvent("filechooser");
+  await page.locator("#actImport").click();await (await ch).setFiles({name:"qa-synthetic-template.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({_save:fixture}))});
+  await page.waitForFunction(()=>S.cls?.n==="遊俠"&&S.ruleset==="2024"&&S.level===3);
+  await page.locator('#stepNav .nav-primary').getByText("角色卡",{exact:true}).click();
+  const outcome=Promise.race([page.waitForEvent("download",{timeout:90000}).then(()=>"download"),page.waitForFunction(()=>document.querySelector("#toast")?.textContent?.includes("2024 PDF 法術欄位缺少：spr1"),null,{timeout:90000}).then(()=>"visible-missing-field")]);
+  await page.locator('button[onclick="exportOfficialCharacterSheet()"]:visible').first().click();
+  const result=await outcome;
+  console.log("PDF_TEMPLATE_NEGATIVE",result,served,downloads);
+  assert.equal(result,"visible-missing-field","missing required PDF field must stop download with specific user-visible error");
+  assert.equal(served,1);assert.equal(downloads,0);
+ }finally{await context.close()}
+}
 async function checkPublishedVersion(){
  const expected=process.env.QA_EXPECTED_SHA;if(!expected)return;
  let found="";
@@ -83,6 +108,13 @@ async function run(){
    assert.deepEqual(vendorRequests.slice().sort(),["fontkit.umd.min.js","pdf-lib.min.js"],"first PDF export loads each vendor exactly once");
    const pdf=await PDFLib.PDFDocument.load(fs.readFileSync(file)),form=pdf.getForm(),map=c.rs==="2014"?map14:map24;
    const spellRows=[];
+   if(c.rs==="2024"){
+    const gridIds=["1","2","3","4","5","6","7","8","9",..."abcdefghijklmnopqrstu"];
+    for(const id of gridIds){
+     for(const field of ["sp"+id,"spn-"+id,"spt-"+id,id==="1"?"spr1":"spr-"+id,"spnt-"+id])assert(!form.getTextField(field).isReadOnly(),"editable required "+field);
+     for(const field of ["chk-c"+id,"chk-r"+id,"chk-m"+id])assert(!form.getCheckBox(field).isReadOnly(),"editable required "+field);
+    }
+   }
    if(c.rs==="2024"&&(c.repro||c.cls==="德魯伊")){
     const ids=["1","2","3","4","5","6","7","8","9",..."abcdefghijklmnopqrstu"];
     const listed=ids.map(id=>({id,name:form.getTextField("spn-"+id).getText()})).filter(x=>x.name);
@@ -119,6 +151,7 @@ async function run(){
    console.log("PASS",c.rs,c.cls,width,"18 names/values/marks, editable fields",pdf.getPageCount(),"pages");
    await context.close();
   }
+  await missingSpellTemplateCase(browser,fixtures[0]);
  }finally{await browser.close();}
  await checkPublishedVersion();
  fs.writeFileSync(path.join(out,"report.json"),JSON.stringify({fieldParityPass:true,sha:process.env.QA_EXPECTED_SHA||null,report},null,2));console.log("PASS",report.length,"actual UI exports");
