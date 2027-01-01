@@ -38,4 +38,16 @@ const matrix=r.policyReferenceCoverage.find(x=>x.test==='tests/qa-full-character
 assert.ok(matrix && matrix.sourceConditional && matrix.directGate===false && matrix.status==='SOURCE_CONDITIONAL_NOT_VERIFIED','full matrix cannot count as verified without the pinned source');
 assert.ok(matrix.possibleIndirectCallers.includes('tests/qa-mobile-gear-spell-hints.js'),'retain indirect caller evidence without treating it as executed');
 assert.ok(!r.policyReferenceCoverage.some(x=>x.status==='PASS'),'inventory cannot award pass');
+const stabilityMap = [
+  ['creator', ['assets/starting-resources-5r.js','assets/starting-resources-ui-5r.js'], ['tests/qa-starting-resources-5r.js','tests/qa-starting-resources-browser.js','tests/qa-journey-novice-ui.cjs']],
+  ['combat', ['assets/play-status-creatures-5r.js','assets/warlock-familiar-5r.js'], ['tests/qa-play-status-creature-projection.js','tests/qa-warlock-familiar.js','tests/qa-wild-companion-browser.cjs']],
+  ['sheet', [], ['tests/qa-pdf-skill-parity.cjs','tests/qa-pdf-skill-raster.py']],
+  ['release', ['tests/fixtures/release-browser-duration-profile.json'], []]
+];
+for (const [id,sources,tests] of stabilityMap) {
+  const area=r.areas.find(a=>a.id===id);
+  assert.ok(area, id+' verification area missing');
+  for(const source of sources) assert.ok(area.sources.includes(source),id+' missing source mapping: '+source);
+  for(const test of tests) assert.ok(area.tests.some(t=>t.test===test),id+' missing test mapping: '+test);
+}
 console.log('PASS reusable Pstack inventory is wired into the existing gate, negative cases rejected, no false functional PASS');
