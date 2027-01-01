@@ -14901,9 +14901,22 @@ function renderCraftCatalog5R(host){
   if(r.scribeSuppliedMaterials){const req=window.SpellMaterial5R?.requirement(row,{scribing:true}),priced=r.scribePricedMaterial;if(priced){if(!window.SpellMaterial5R?.matchesScribingRequirement?.(req,priced))return null;}else if(r.scribeGearMaterial){if(!window.SpellMaterial5R?.matchesManualScribingGear?.(req,r.scribeGearMaterial))return null;}else if(req?.kind!=="focus"||req.consumed!==false)return null;}
   return sp;
  };
+ const scribeLoreDiscoveryForCraft=(sp,ci)=>{
+  // SRD 5.2.1, College of Lore level 6 Magical Discoveries: exactly two current C/D/W choices, always prepared.
+  if(house||!sp||!ci||ci.code!=="B"||S.ruleset!=="2024"||S.wowClassId||S.dlcId||S.classConfirmed!==true||S.subConfirmed!==true||S.cls?.n!=="\u541f\u904a\u8a69\u4eba"||!Number.isSafeInteger(S.level)||S.level<6||S.level>20||sp.lv>ci.max)return false;
+  const sub=activeCoreSubclass2024();
+  if(!sub||sub.n!=="\u50b3\u8b58\u5b78\u9662"||sub.expansion2024===true||PROG_2024[S.cls.n]?.subs?.[S.sub]!==sub)return false;
+  const selected=classChoiceStore2024(S.cls.n).magicalDiscoveries;
+  if(!Array.isArray(selected)||selected.length!==2||new Set(selected).size!==2||!selected.includes(sp.n)||![..."CDW"].some(c=>sp.cls.includes(c)))return false;
+  const opts=classChoiceSpellOptions2024("CDW",ci.max);
+  if(!selected.every(n=>opts.includes(n))||!classChoicesReady2024())return false;
+  return classFeatureGrantedSpells2024({confirmedGameplay:true}).some(g=>g.n===sp.n&&g.lv===sp.lv&&g.at===6&&g.mode==="prepared"&&String(g.src).split("\uff0f").includes("\u50b3\u8b58\u5b78\u9662 \u00b7 \u9b54\u6cd5\u63a2\u79d8"));
+ };
+
  const scribeClassPreparedForCraft=(r,id)=>{
   const sp=scribeRecipeSpell(r,id),ci=castInfo({confirmedGameplay:true});
   if(!sp||!ci||!S.classConfirmed||sp.lv>ci.max)return false;
+  if(scribeLoreDiscoveryForCraft(sp,ci))return true;
   const confirmedSub=S.ruleset==="2024"&&S.classConfirmed===true&&S.subConfirmed===true&&!S.wowClassId&&!S.dlcId&&S.level>=3?activeCoreSubclass2024():null;
   // Circle of the Land uses only the current native land table (the existing UI defaults to temperate).
   // The table explicitly includes one prepared cantrip per land. No generic grant or off-table cantrip qualifies.
@@ -15013,7 +15026,7 @@ if(!choices.length||choices.some(x=>x.dc!==choices[0].dc||x.attack!==choices[0].
   const spec=r?.output?.scribe;if(!spec)return null;
   const profile=castInfo({confirmedGameplay:true})?playStatusSpellcasting()[0]:null;
   const classStats=profile?{spellId:spec.spellId,dc:profile.dc,attack:profile.attack,casterLevel:S.level,sourceLabel:"職業法術 · "+profile.abilityLabel}:null;
-  if(scribeClassPreparedForCraft(r,spec.spellId))return classStats;
+  if(scribeClassPreparedForCraft(r,spec.spellId))return scribeLoreDiscoveryForCraft(scribeRecipeSpell(r,spec.spellId),castInfo({confirmedGameplay:true}))&&classStats?{...classStats,sourceLabel:"\u50b3\u8b58\u5b78\u9662 \u00b7 \u9b54\u6cd5\u63a2\u79d8 \u00b7 "+profile.abilityLabel}:classStats;
   return scribeOriginProfile(r,spec.spellId)||classStats;
  };
  const craftArgs=(id,confirmed=false)=>{const available=window.MagicItemImport5R?.normalWeightSummary(S)?.rows||[],names=available.filter(x=>x.qty>0).map(x=>displayName5R("tools",String(x.name).replace(/（(?:主要|次要)生活技能贈送）$/,"")));const gifts=house?api.professionOwnedGiftTools(S.gear,S.houseP0.professionChoices):[];const profs=proficiencySummary14().tools.split("、");const norm=t=>displayName5R("tools",t);const required=rmap.get(id)?.tools||[];const toolProficiencies=required.filter(t=>profs.includes(norm(t))),heldTools=required.filter(t=>[...names,...gifts.map(norm)].includes(norm(t)));const recipe=rmap.get(id),mode=recipe?.mode,requiredSpells=api.professionPreparedSpellIds(recipe);return {preparedSpellIds:requiredSpells.filter(sp=>recipe?.output?.scribe?scribePreparedForCraft(recipe,sp):preparedForCraft(sp)),scribeStats:scribeStatsForCraft(recipe),preparedDaysConfirmed:confirmed,scribeMaterialConfirmed:confirmed&&!!recipe?.scribeSuppliedMaterials,ruleset:S.ruleset,profile:house?S.houseP0.profile:null,selection:house?S.houseP0.professionChoices:null,totalLevel:S.level,proficiencyBonus:pb(),gear:S.gear,recipeId:id,skillProficiencies:[...allSkills()],toolProficiencies,heldTools,gmConfirmed:confirmed&&mode==="trial",timeConfirmed:confirmed&&mode!=="trial",completedHours:0,gmTool:gmTools.get(id),gmVariant:gmVariants.get(id)}};
