@@ -18,6 +18,8 @@ on:
       - tests/qa-aasimar-native-craft.cjs
       - tests/qa-general-feat-native-craft.cjs
       - tests/qa-general-feat-source-negative.cjs
+      - tests/qa-warlock-lesson-native-craft.cjs
+      - tests/qa-warlock-lesson-source-negative.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -281,6 +283,54 @@ jobs:
           - file: qa-general-feat-source-negative.cjs
             width: '1440'
             part: general-neg
+          - file: qa-warlock-lesson-native-craft.cjs
+            width: '390'
+            part: lesson-a
+          - file: qa-warlock-lesson-native-craft.cjs
+            width: '390'
+            part: lesson-b
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-a
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-b
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-c
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-d
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-e
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '390'
+            part: lesson-neg-f
+          - file: qa-warlock-lesson-native-craft.cjs
+            width: '1440'
+            part: lesson-a
+          - file: qa-warlock-lesson-native-craft.cjs
+            width: '1440'
+            part: lesson-b
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-a
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-b
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-c
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-d
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-e
+          - file: qa-warlock-lesson-source-negative.cjs
+            width: '1440'
+            part: lesson-neg-f
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
