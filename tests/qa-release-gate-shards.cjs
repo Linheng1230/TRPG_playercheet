@@ -84,7 +84,10 @@ const aasimarFile="qa-aasimar-native-craft.cjs";
 for(const width of widths){const e=selectScribeEntry(aasimarFile,width,"aasimar-light");assert.deepEqual(e,{file:aasimarFile,env:{QA_SCRIBE_PART:"aasimar-light",QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const generalFile="qa-general-feat-native-craft.cjs",generalNeg="qa-general-feat-source-negative.cjs",generalParts=["general-a","general-b"];
 for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
-assert.equal(new Set(actual).size,86,"all prior 84 plus two bounded static-subclass shards; all six cases preserved");
+const lessonFile="qa-warlock-lesson-native-craft.cjs",lessonNeg="qa-warlock-lesson-source-negative.cjs",lessonParts=["lesson-a","lesson-b"],lessonNegParts=["lesson-neg-a","lesson-neg-b","lesson-neg-c","lesson-neg-d","lesson-neg-e","lesson-neg-f"];
+for(const width of widths)for(const [file,parts] of [[lessonFile,lessonParts],[lessonNeg,lessonNegParts]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,102,"all prior 86 plus sixteen Warlock Lesson exact transaction and negative shards");
+for(const args of [[lessonFile,"320","lesson-a"],[lessonFile,"390","lesson-neg-a"],[lessonNeg,"390","lesson-a"],[lessonNeg,"390","lesson-neg"],[lessonNeg,"1440","lesson-neg-g"],[lessonFile,"390"],[lessonFile,"1440","lesson-c"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[generalFile,"320","general-a"],[generalFile,"390","general-neg"],[generalNeg,"390","general-a"],[generalFile,"390"],[generalFile,"1440","general-c"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[aasimarFile,"320","aasimar-light"],[aasimarFile,"390","species-a"],[aasimarFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[speciesFile,"390","species-neg"],[speciesNeg,"390","species-a"],[speciesFile,"320","species-a"],[speciesFile,"390"],[speciesFile,"390","species-g"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
@@ -133,7 +136,9 @@ assert.ok(fs.readFileSync(path.join(__dirname,aasimarFile),"utf8").includes('ass
 for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts)assert.ok(regression.includes("          - file: "+file+"\n            width: '"+width+"'\n            part: "+part));
 for(const file of [generalFile,generalNeg])assert.ok(regression.includes("      - tests/"+file+"\n"));
 assert.ok(fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('assert.equal(cases.length,6)')&&fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('"general-a":[0,3],"general-b":[3,6]')&&fs.readFileSync(path.join(__dirname,generalNeg),"utf8").includes('part===undefined||part==="general-neg"'));
-console.log("PASS exact 86 scroll regression shards and 300s budget");
+for(const width of widths)for(const [file,parts] of [[lessonFile,lessonParts],[lessonNeg,lessonNegParts]])for(const part of parts)assert.ok(regression.includes("          - file: "+file+"\n            width: '"+width+"'\n            part: "+part));
+assert.ok(fs.readFileSync(path.join(__dirname,lessonFile),"utf8").includes('assert.equal(cases.length,4)')&&fs.readFileSync(path.join(__dirname,lessonFile),"utf8").includes('"lesson-a":[0,2],"lesson-b":[2,4]')&&fs.readFileSync(path.join(__dirname,lessonNeg),"utf8").includes('assert(part===undefined||parts.includes(part))'));
+console.log("PASS exact 102 scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.

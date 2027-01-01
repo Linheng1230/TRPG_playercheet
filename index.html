@@ -14935,7 +14935,8 @@ function renderCraftCatalog5R(host){
    if(featId5R(g.def.base)!=="magic-initiate"||g.houseCompensationKey)continue;
    const validBg=g.key==="ogbg"&&S.bgConfirmed===true&&BACKGROUNDS_2024.includes(S.bg)&&S.bg.feat===g.def.label;
    const validHuman=g.key==="oghu"&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&S.sp?.n==="人類"&&SPECIES_2024.includes(S.sp)&&originFeatOptions().includes(g.def.label)&&S.spChoices?.hFeat===g.def.label&&S.bg?.feat!==g.def.label;
-   if(!validBg&&!validHuman)continue;
+   const validLesson=!house&&S.cls.n==="\u90aa\u8853\u5e2b"&&selectedInvocationsLegal2024()&&validLessonInvocationSelections2024().some(x=>x.spellKey===g.key&&x.feat===g.def.label);
+   if(!validBg&&!validHuman&&!validLesson)continue;
    const ch=S.featSpells?.[g.key]||{},ab={"智力":"int","感知":"wis","魅力":"cha"}[ch.ab],picks=[ch.c1,ch.c2].map(normalizeSpellName2024);
    if(!ab||picks.length!==2||new Set(picks).size!==2||!g.def.picks.every(pk=>{const opts=typeof pk.opts==="function"?pk.opts(ch):pk.opts;return Array.isArray(opts)&&opts.includes(ch[pk.k]);}))continue;
    if(sp.lv===0?!picks.includes(sp.n):normalizeSpellName2024(ch.s1)!==sp.n)continue;
