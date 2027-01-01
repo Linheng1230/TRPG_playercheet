@@ -157,6 +157,25 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   await page.locator("[data-startgear-final]").click();assert(await page.evaluate(()=>isStartingGear24Final()));
   assert.deepEqual(await page.evaluate(id=>({qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0,skipped:S.gear.startingResources2024?.skipped}),lv1Reward),{qty:0,skipped:true});
   console.log("PASS RESOURCE_BUDGET_EDIT",width,"same tier/class kept exact draw; tier mismatch cancel/rebase; Lv1 no invisible blocker or grant");
+  if(width===390){
+   const blockSave=()=>page.evaluate(()=>{window.qaSavedStorageSet=Storage.prototype.setItem;window.qaBlockedKey=SK.char(S.id);Storage.prototype.setItem=function(k,v){if(k===window.qaBlockedKey)throw new DOMException("QA quota","QuotaExceededError");return window.qaSavedStorageSet.call(this,k,v)}});
+   const unblockSave=()=>page.evaluate(()=>{Storage.prototype.setItem=window.qaSavedStorageSet});
+   const checkFailure=async id=>{
+    const actual=await page.evaluate(id=>({toast:document.getElementById("toast").textContent,receipt:S.gear.startingResources2024||null,draft:S.gear.startingResourcesDraft2024?.slots[0]?.id||null,qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0,persisted:JSON.parse(localStorage.getItem(SK.char(S.id))).gear.startingResourcesDraft2024.slots[0].id}),id);
+    assert.match(actual.toast,/保存|儲存|備份/);assert(!actual.receipt);assert.equal(actual.draft,id);assert.equal(actual.qty,0);assert.equal(actual.persisted,id);
+   };
+   const claimId=await officialDraft();await blockSave();
+   await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();await checkFailure(claimId);await unblockSave();
+   await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
+   assert.deepEqual(await page.evaluate(id=>({qty:S.gear.magicItems.find(x=>x.id===id)?.qty,stored:JSON.parse(localStorage.getItem(SK.char(S.id))).gear.startingResources2024?.ids}),claimId),{qty:1,stored:[claimId]});
+   const skipId=await officialDraft();await blockSave();
+   await pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true}).click();await checkFailure(skipId);await unblockSave();
+   await pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true}).click();assert(await page.evaluate(()=>JSON.parse(localStorage.getItem(SK.char(S.id))).gear.startingResources2024?.skipped===true));
+   const resetId=await officialDraft();await page.evaluate(()=>{S.level=5;S.classLevels={[S.cls.n]:5};go(14)});await blockSave();
+   await rebase.click();await checkFailure(resetId);await unblockSave();await rebase.click();
+   assert.deepEqual(await page.evaluate(()=>({ids:JSON.parse(localStorage.getItem(SK.char(S.id))).gear.startingResourcesDraft2024.slots.map(x=>x.id),receipt:S.gear.startingResources2024||null})),{ids:["",""],receipt:null});
+   console.log("PASS QUOTA_ROLLBACK_RETRY",width,"grant, skip, rebase remain uncommitted on actual storage failure; exact retry persists");
+  }
   // Fresh house-mode synthetic creation fixture; use real controls for opt-in,
   // equipment choices, one-time roll, grant, final confirmation and reload.
   await page.evaluate(()=>{

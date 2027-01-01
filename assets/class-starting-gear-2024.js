@@ -220,8 +220,8 @@ function renderStartingGearStep24(){
  }else{
   el.innerHTML=renderClassGear24()+renderBgGear24();
  }
- const refresh=()=>renderStartingGearStep24();
- if(startingGear24ReadyToConfirm()&&!isStartingGear24Final()){const host=document.createElement("div");el.prepend(host);window.StartingResourcesUI5R?.render(host,S,refresh,immediate=>{if(immediate){renderFinal();update();if(!saveCurrent(true))toast("請匯出 JSON 保存本次領取結果");}else autoSave()},toast);}
+ const refresh=(restored=false)=>{if(restored===true){renderFinal();update()}renderStartingGearStep24()};
+ if(startingGear24ReadyToConfirm()&&!isStartingGear24Final()){const host=document.createElement("div");el.prepend(host);window.StartingResourcesUI5R?.render(host,S,refresh,immediate=>{if(immediate){renderFinal();update();return saveCurrent(true)}autoSave();return true},toast);}
  else if(isStartingGear24Final()&&S.gear.startingResources2024&&!S.gear.startingResources2024.skipped)window.StartingResourcesUI5R?.render(el,S,refresh,autoSave,toast);
  el.querySelectorAll("[data-classgear]").forEach(btn=>btn.onclick=()=>{
   addClassGear24(btn.dataset.classgear);refresh();

@@ -74,6 +74,10 @@ function render(parent,s,refresh,save,notify){
  node("div",house?"房規創角 · 額外金幣與補給":"高等級創角 · 額外金幣與魔法物品",box).className="pt";
  if(receipt){receiptText(box,s,receipt,items);return}
  const b=R.budget(s.level,s),old=s.gear.startingResourcesDraft2024;
+ const commitGear=(previous,success)=>{
+  if(save(true)!==true){s.gear=previous;refresh(true);notify("本次變更未能保存；原抽選已保留，請先匯出 JSON 備份或重試。");return false}
+  refresh();if(success)notify(success);return true;
+ };
  if(pending&&!compatibleDraft(s,b,old)){
   node("p","目前的創角等級或規則已改變額外資源預算。之前的抽選結果仍已保留；返回原預算可繼續領取，或明確重新確認目前預算。",box);
   if(valid(old?.level,20))node("p","原創角等級：Lv"+old.level,box);
@@ -82,20 +86,20 @@ function render(parent,s,refresh,save,notify){
   if(ids.length){const ul=node("ul",undefined,box);for(const id of ids){const item=items.find(x=>x.id===id);node("li",item?name(item):id,ul)}}
   const reset=btn(box,"重新確認額外資源預算",()=>{
    if(s.gear.startingResources2024||s.gear.startingResourcesDraft2024!==old||!confirm("確定按目前的預算重新設定？舊抽選物品不會加入背包；相同房規的已鎖定 D10 仍保留。"))return;
-   freshDraft(s,b,old);save(true);refresh();
+   const previous=JSON.parse(JSON.stringify(s.gear));freshDraft(s,b,old);commitGear(previous,"已重新確認額外資源預算");
   });reset.className="sr5-skip";
   return;
  }
  const d=draft(s,b);
  node("p",house?"房規額外金幣按直接創角等級計算；另贈普通治療藥水一瓶，新手與老手皆有。Lv2–4 的常見物品名額獨立，不會因日後升級或重訓重領。需 DM 確認。":"此為 2024 建議起始資源，需 DM 同意；另外領取正常職業與背景裝備。不是一般升級獎勵。",box);
- const change=()=>{save(true);refresh()};
+ const change=()=>{const saved=save(true)===true;refresh();if(!saved)notify("抽選結果尚未保存；請先匯出 JSON 備份或重試。");};
  const g=node("div",undefined,box);g.className="sr5-line";
  if(b.multiplier){
   if(house){
    if(valid(d.d10,10))node("span","D10 結果："+d.d10+"（已鎖定）",g);
    else btn(g,"擲 D10（一次）",()=>{
     if(valid(d.d10,10))return;
-    try{d.d10=window.SharedDiceCore.roll("1d10").total;save(true);refresh()}catch(_){notify("擲骰未完成，未領取資源")}
+    try{d.d10=window.SharedDiceCore.roll("1d10").total;change()}catch(_){notify("擲骰未完成，未領取資源")}
    });
   }else{
    numeric(g,"1d10 結果",10,d.d10,v=>{d.d10=v;change()});
@@ -155,15 +159,16 @@ function render(parent,s,refresh,save,notify){
  const validPlan=()=> (!b.multiplier||valid(d.d10,10))&&d.slots.every((slot,i)=>["official","choose","custom"].includes(slot.mode)&&candidates(slot,b.slots[i],items).some(x=>x.id===slot.id));
  const apply=btn(box,"DM 已同意，確認領取額外資源",()=>{
   if(!validPlan()||!confirm("確認本次創角額外資源？金幣與物品將加入既有背包；不得於一般升級重複領取。"))return;
+  const previous=s.gear;
   const result=R.grant(s,{d10:d.d10,ids:d.slots.map(x=>x.id),records:d.slots.map((x,i)=>({mode:x.mode,theme:x.mode==="official"?x.theme:null,themeRoll:x.mode==="official"?x.themeRoll:null,d100:x.mode==="official"?x.d100:null,verification:x.mode==="official"?"local-table":"not-official-table"}))},items,(state,id)=>window.MagicItemImport5R.add(state,id));
   if(!result.ok){notify("無法領取："+result.reason);return}
-  delete s.gear.startingResourcesDraft2024;save(true);notify("已加入角色背包；不會自動同調");refresh();
+  delete s.gear.startingResourcesDraft2024;commitGear(previous,"已加入角色背包；不會自動同調");
  });
  if(!house&&R.pendingDraft(s)){
   const skip=btn(box,"放棄本次已抽選資源",()=>{
    if(s.gear.startingResources2024||!R.pendingDraft(s)||!confirm("確定不領取本次已抽選的魔法物品與額外金幣？此操作不會發放物品。"))return;
-   s.gear.startingResources2024={version:1,level:s.level,skipped:true};
-   delete s.gear.startingResourcesDraft2024;save(true);notify("已明確略過本次額外資源");refresh();
+   const previous=JSON.parse(JSON.stringify(s.gear));s.gear.startingResources2024={version:1,level:s.level,skipped:true};
+   delete s.gear.startingResourcesDraft2024;commitGear(previous,"已明確略過本次額外資源");
   });
   skip.className="sr5-skip";
  }
