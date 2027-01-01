@@ -127,10 +127,16 @@ jobs:
             part: expansion
           - file: qa-subclass-fixed-scribe-craft-browser.cjs
             width: '390'
-            part: static-subclass
+            part: static-subclass-a
+          - file: qa-subclass-fixed-scribe-craft-browser.cjs
+            width: '390'
+            part: static-subclass-b
           - file: qa-subclass-fixed-scribe-craft-browser.cjs
             width: '1440'
-            part: static-subclass
+            part: static-subclass-a
+          - file: qa-subclass-fixed-scribe-craft-browser.cjs
+            width: '1440'
+            part: static-subclass-b
           - file: qa-land-fixed-scribe-craft-browser.cjs
             width: '390'
             part: land-a
