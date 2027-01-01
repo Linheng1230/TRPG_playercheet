@@ -17,6 +17,20 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_owner_character", ["ownerId", "characterId"]),
+  // Separate private link/operation ledger; no tokens or character copies.
+  googleSheetLinks: defineTable({
+    ownerId: v.id("users"),
+    characterDocId: v.id("characters"),
+    spreadsheetId: v.string(),
+    templateId: v.string(),
+    lastVerifiedRevision: v.number(),
+    pending: v.optional(v.object({
+      operationId: v.string(),
+      revision: v.number(),
+      phase: v.union(v.literal("reserved"), v.literal("dispatched"), v.literal("uncertain")),
+      startedAt: v.number(),
+    })),
+  }).index("by_character", ["characterDocId"]).index("by_file", ["spreadsheetId"]),
   campaigns: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
