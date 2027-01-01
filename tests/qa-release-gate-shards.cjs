@@ -82,7 +82,10 @@ const speciesFile="qa-species-native-craft-browser.cjs",speciesNeg="qa-species-s
 for(const width of widths)for(const [file,parts] of [[speciesFile,speciesParts],[speciesNeg,["species-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const aasimarFile="qa-aasimar-native-craft.cjs";
 for(const width of widths){const e=selectScribeEntry(aasimarFile,width,"aasimar-light");assert.deepEqual(e,{file:aasimarFile,env:{QA_SCRIBE_PART:"aasimar-light",QA_SCRIBE_WIDTH:width}});actual.push(e);}
-assert.equal(new Set(actual).size,78,"all prior 76 plus two Aasimar exact transaction shards exercised once");
+const generalFile="qa-general-feat-native-craft.cjs",generalNeg="qa-general-feat-source-negative.cjs",generalParts=["general-a","general-b"];
+for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,84,"all prior 78 plus six general feat exact transaction and negative shards");
+for(const args of [[generalFile,"320","general-a"],[generalFile,"390","general-neg"],[generalNeg,"390","general-a"],[generalFile,"390"],[generalFile,"1440","general-c"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[aasimarFile,"320","aasimar-light"],[aasimarFile,"390","species-a"],[aasimarFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[speciesFile,"390","species-neg"],[speciesNeg,"390","species-a"],[speciesFile,"320","species-a"],[speciesFile,"390"],[speciesFile,"390","species-g"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[originFile,"390","origin-neg"],[originNeg,"390","origin-a"],[originFile,"320","origin-a"],[originFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
@@ -125,7 +128,10 @@ assert.ok(speciesSource.includes('assert.equal(cases.length,26)')&&speciesSource
 for(const width of widths)assert.ok(regression.includes("          - file: "+aasimarFile+"\n            width: '"+width+"'\n            part: aasimar-light"));
 assert.ok(regression.includes("      - tests/"+aasimarFile+"\n"));
 assert.ok(fs.readFileSync(path.join(__dirname,aasimarFile),"utf8").includes('assert.equal(process.env.QA_SCRIBE_PART,"aasimar-light")'));
-console.log("PASS exact 78 scroll regression shards and 300s budget");
+for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts)assert.ok(regression.includes("          - file: "+file+"\n            width: '"+width+"'\n            part: "+part));
+for(const file of [generalFile,generalNeg])assert.ok(regression.includes("      - tests/"+file+"\n"));
+assert.ok(fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('assert.equal(cases.length,6)')&&fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('"general-a":[0,3],"general-b":[3,6]')&&fs.readFileSync(path.join(__dirname,generalNeg),"utf8").includes('part===undefined||part==="general-neg"'));
+console.log("PASS exact 84 scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.

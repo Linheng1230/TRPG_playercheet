@@ -16,6 +16,8 @@ on:
       - tests/qa-species-native-craft-browser.cjs
       - tests/qa-species-source-negative.cjs
       - tests/qa-aasimar-native-craft.cjs
+      - tests/qa-general-feat-native-craft.cjs
+      - tests/qa-general-feat-source-negative.cjs
       - .github/workflows/qa-release-guard-regression.yml
 permissions:
   contents: read
@@ -255,6 +257,24 @@ jobs:
           - file: qa-aasimar-native-craft.cjs
             width: '1440'
             part: aasimar-light
+          - file: qa-general-feat-native-craft.cjs
+            width: '390'
+            part: general-a
+          - file: qa-general-feat-native-craft.cjs
+            width: '390'
+            part: general-b
+          - file: qa-general-feat-source-negative.cjs
+            width: '390'
+            part: general-neg
+          - file: qa-general-feat-native-craft.cjs
+            width: '1440'
+            part: general-a
+          - file: qa-general-feat-native-craft.cjs
+            width: '1440'
+            part: general-b
+          - file: qa-general-feat-source-negative.cjs
+            width: '1440'
+            part: general-neg
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
