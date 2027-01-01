@@ -25,7 +25,9 @@
       "sources": [
         "index.html",
         "assets/feature-resolver-5r.js",
-        "assets/class-starting-gear-2024.js"
+        "assets/class-starting-gear-2024.js",
+        "assets/starting-resources-5r.js",
+        "assets/starting-resources-ui-5r.js"
       ],
       "tests": [
         "tests/qa-class-starting-gear-2024.js",
@@ -33,7 +35,10 @@
         "tests/qa-subclass-expansion-2024.js",
         "tests/qa-feat-expansion-integration.cjs",
         "tests/qa-journey-choices.cjs",
-        "tests/qa-journey-class-art-layout.cjs"
+        "tests/qa-journey-class-art-layout.cjs",
+        "tests/qa-starting-resources-5r.js",
+        "tests/qa-starting-resources-browser.js",
+        "tests/qa-journey-novice-ui.cjs"
       ],
       "human_or_external": "完整職業與升級選項逐項核合法來源，沒有來源不能算通過"
     },
@@ -62,7 +67,9 @@
         "assets/play-action-deck-5r.js",
         "assets/shared-dice-core.js",
         "assets/play-status-rest-5r.js",
-        "assets/play-status-undo-5r.js"
+        "assets/play-status-undo-5r.js",
+        "assets/play-status-creatures-5r.js",
+        "assets/warlock-familiar-5r.js"
       ],
       "tests": [
         "tests/qa-play-action-deck-5r.cjs",
@@ -70,7 +77,10 @@
         "tests/qa-play-status-rest.js",
         "tests/qa-play-status-undo-browser.js",
         "tests/qa-play-5r-mobile-quick.cjs",
-        "tests/qa-class-resource-progression-5r.js"
+        "tests/qa-class-resource-progression-5r.js",
+        "tests/qa-play-status-creature-projection.js",
+        "tests/qa-warlock-familiar.js",
+        "tests/qa-wild-companion-browser.cjs"
       ],
       "human_or_external": "真實團務玩家操作、特殊 DM 裁定不以模擬替代"
     },
@@ -87,7 +97,9 @@
         "tests/qa-export-ui-roundtrip.cjs",
         "tests/qa-blank-character-sheet.cjs",
         "tests/qa-2024-pdf-layout.js",
-        "tests/qa-xlsx-character-export.js"
+        "tests/qa-xlsx-character-export.js",
+        "tests/qa-pdf-skill-parity.cjs",
+        "tests/qa-pdf-skill-raster.py"
       ],
       "human_or_external": "真實列印清晰與使用者備份恢復"
     },
@@ -205,7 +217,8 @@
         "scripts/prepare-pages-site.cjs",
         ".github/workflows/pages.yml",
         ".github/workflows/qa-release-browser-matrix.yml",
-        "tests/qa-release-gate-chain.cjs"
+        "tests/qa-release-gate-chain.cjs",
+        "tests/fixtures/release-browser-duration-profile.json"
       ],
       "tests": [
         "tests/qa-release-gate-shards.cjs",
