@@ -98,6 +98,27 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   };
   const reward=await officialDraft();
   const rewardId=await page.evaluate(()=>S.id);
+  // Editing within the same starting-resource bracket cannot discard an actual random draw.
+  await page.evaluate(()=>{S.level=4;S.classLevels={[S.cls.n]:4};go(14)});
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward,"same-budget level edit retains draw");
+  await page.evaluate(()=>{S.level=3;S.classLevels={[S.cls.n]:3};go(14)});
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward,"same-budget downgrade retains draw");
+  await page.evaluate(()=>{if(!rollbackStartingGear24("class"))throw Error("class rollback");S.cls=CLASSES.find(x=>x.n==="野蠻人");S.classLevels={[S.cls.n]:3};go(14)});
+  await page.locator('[data-classgear="A"]').click();
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward,"same-budget class edit retains draw");
+  await page.evaluate(()=>{if(!rollbackStartingGear24("class"))throw Error("class rollback");S.cls=CLASSES.find(x=>x.n==="遊俠");S.classLevels={[S.cls.n]:3};go(14)});
+  await page.locator('[data-classgear="A"]').click();
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward);
+  await page.evaluate(()=>{S.level=1;S.classLevels={[S.cls.n]:1};go(14)});
+  assert.equal(await pane.getByRole("button",{name:"重新確認額外資源預算",exact:true}).count(),1,"Lv1 pending draft must have visible recovery action");
+  assert.equal(await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).count(),0);
+  assert.deepEqual(await page.evaluate(()=>({draft:S.gear.startingResourcesDraft2024.slots[0].id,receipt:S.gear.startingResources2024||null})),{draft:reward,receipt:null});
+  await page.evaluate(()=>{S.level=5;S.classLevels={[S.cls.n]:5};go(14)});
+  assert.equal(await pane.getByRole("button",{name:"重新確認額外資源預算",exact:true}).count(),1,"changed tier must show explicit reset, not silently erase");
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.slots[0].id),reward);
+  await page.evaluate(()=>{S.level=3;S.classLevels={[S.cls.n]:3};go(14)});
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward,"return to original budget restores draft");
+
   await page.locator("[data-startgear-final]").click();
   assert.deepEqual(await page.evaluate(()=>({final:isStartingGear24Final(),draft:S.gear.startingResourcesDraft2024.slots[0].id,receipt:S.gear.startingResources2024||null})),{final:false,draft:reward,receipt:null});
   await page.reload({waitUntil:"networkidle"});if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
@@ -123,6 +144,19 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.deepEqual(await page.evaluate(id=>({skipped:S.gear.startingResources2024?.skipped===true,draft:!!S.gear.startingResourcesDraft2024,qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0}),discarded),{skipped:true,draft:false,qty:0});
   await page.locator("[data-startgear-final]").click();assert(await page.evaluate(()=>isStartingGear24Final()));
   console.log("PASS PENDING_RANDOM_STARTING_GIFT",width,"draw retained, claim once, final + reload, explicit cancel / skip");
+  const mismatchReward=await officialDraft();
+  await page.evaluate(()=>{S.level=5;S.classLevels={[S.cls.n]:5};go(14)});
+  const rebase=pane.getByRole("button",{name:"重新確認額外資源預算",exact:true});assert(await rebase.isVisible());
+  page.removeAllListeners("dialog");page.once("dialog",d=>d.dismiss());await rebase.click();
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.slots[0].id),mismatchReward);
+  page.on("dialog",d=>d.accept());await rebase.click();
+  assert.equal(await pane.locator(".sr5-slot").count(),2);
+  assert.deepEqual(await page.evaluate(()=>({level:S.gear.startingResourcesDraft2024.level,ids:S.gear.startingResourcesDraft2024.slots.map(x=>x.id),receipt:S.gear.startingResources2024||null})),{level:5,ids:["",""],receipt:null});
+  const lv1Reward=await officialDraft();await page.evaluate(()=>{S.level=1;S.classLevels={[S.cls.n]:1};go(14)});
+  assert(await rebase.isVisible());await rebase.click();assert.equal(await pane.count(),0);
+  await page.locator("[data-startgear-final]").click();assert(await page.evaluate(()=>isStartingGear24Final()));
+  assert.deepEqual(await page.evaluate(id=>({qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0,skipped:S.gear.startingResources2024?.skipped}),lv1Reward),{qty:0,skipped:true});
+  console.log("PASS RESOURCE_BUDGET_EDIT",width,"same tier/class kept exact draw; tier mismatch cancel/rebase; Lv1 no invisible blocker or grant");
   // Fresh house-mode synthetic creation fixture; use real controls for opt-in,
   // equipment choices, one-time roll, grant, final confirmation and reload.
   await page.evaluate(()=>{
@@ -150,6 +184,11 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true}).count(),0);
   // A changed draft tier must not provide another random draw.
   await page.evaluate(()=>{S.level=4;go(14);S.level=3;go(14)});
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
+  await page.evaluate(()=>{S.level=5;go(14)});assert(await pane.getByRole("button",{name:"重新確認額外資源預算",exact:true}).isVisible());
+  await pane.getByRole("button",{name:"重新確認額外資源預算",exact:true}).click();
+  assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);assert.equal(await pane.locator(".sr5-slot").count(),2);
+  await page.evaluate(()=>{S.level=3;go(14)});await pane.getByRole("button",{name:"重新確認額外資源預算",exact:true}).click();
   assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
   const draftId=await page.evaluate(()=>{saveCurrent(true);return S.id});
   await page.reload({waitUntil:"networkidle"});

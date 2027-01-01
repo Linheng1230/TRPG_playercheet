@@ -22,11 +22,22 @@ function numeric(parent,label,max,value,change){
  const l=node("label",undefined,parent);l.className="sr5-field";node("span",label,l);
  const n=node("input",undefined,l);n.type="number";n.min=1;n.max=max;n.step=1;n.value=valid(value,max)?value:"";n.inputMode="numeric";n.addEventListener("change",()=>change(n.value===""?null:Number(n.value)));return n;
 }
+function compatibleDraft(s,b,old){
+ const profile=R.isHouse(s)?s.houseP0.profile:null;
+ const previous=(old?.houseProfile??null)===profile&&valid(old?.level,20)?R.budget(old.level,s):null;
+ return !!(previous&&previous.base===b.base&&previous.multiplier===b.multiplier&&previous.slots.length===b.slots.length&&previous.slots.every((rarity,i)=>rarity===b.slots[i])&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&Object.hasOwn(modes,x.mode)&&typeof x.id==="string"));
+}
+function freshDraft(s,b,old){
+ const house=R.isHouse(s),profile=house?s.houseP0.profile:null;
+ const d={level:s.level,className:s.cls.n,d10:house&&(old?.houseProfile??null)===profile&&valid(old?.d10,10)?old.d10:null,...(house?{houseProfile:profile}:{}),slots:b.slots.map(()=>({mode:"choose",theme:null,themeRoll:null,d100:null,id:""}))};
+ s.gear.startingResourcesDraft2024=d;return d;
+}
 function draft(s,b){
  const old=s.gear.startingResourcesDraft2024;
- const house=R.isHouse(s),profile=house?s.houseP0.profile:null;
- const sameProfile=(old?.houseProfile??null)===profile;
- if(sameProfile&&old?.level===s.level&&old?.className===s.cls.n&&Array.isArray(old.slots)&&old.slots.length===b.slots.length&&old.slots.every(x=>x&&Object.hasOwn(modes,x.mode)&&typeof x.id==="string")){
+ // Class recommendations are only defaults for a new selection. A compatible resource
+ // budget must not discard an existing roll or a player's explicit choice.
+ if(compatibleDraft(s,b,old)){
+  old.level=s.level;old.className=s.cls.n;
   old.slots.forEach((x,i)=>{
    if(x.mode==="official"&&!localTables.has(x.theme+":"+b.slots[i])){
     // A saved unclaimed draft never grants using an absent or unverifiable table.
@@ -35,8 +46,7 @@ function draft(s,b){
   });
   return old;
  }
- const d={level:s.level,className:s.cls.n,d10:house&&sameProfile&&valid(old?.d10,10)?old.d10:null,...(house?{houseProfile:profile}:{}),slots:b.slots.map(()=>({mode:"choose",theme:null,themeRoll:null,d100:null,id:""}))};
- s.gear.startingResourcesDraft2024=d;return d;
+ return freshDraft(s,b,old);
 }
 function candidates(slot,rarity,items){
  const pool=items.filter(x=>x.rarity===rarity);
@@ -58,12 +68,25 @@ function receiptText(el,s,r,items){
 function render(parent,s,refresh,save,notify){
  if(!parent||s.ruleset!=="2024"||!s.gear||!s.cls)return;
  const items=catalog(),receipt=s.gear.startingResources2024;
- const house=R.isHouse(s);
- if(!receipt&&s.level===1&&!house)return;
+ const house=R.isHouse(s),pending=R.pendingDraft(s);
+ if(!receipt&&s.level===1&&!house&&!pending)return;
  const box=node("section",undefined,parent);box.className="play-box sr5";box.setAttribute("data-starting-resources-2024","");
  node("div",house?"房規創角 · 額外金幣與補給":"高等級創角 · 額外金幣與魔法物品",box).className="pt";
  if(receipt){receiptText(box,s,receipt,items);return}
- const b=R.budget(s.level,s),d=draft(s,b);
+ const b=R.budget(s.level,s),old=s.gear.startingResourcesDraft2024;
+ if(pending&&!compatibleDraft(s,b,old)){
+  node("p","目前的創角等級或規則已改變額外資源預算。之前的抽選結果仍已保留；返回原預算可繼續領取，或明確重新確認目前預算。",box);
+  if(valid(old?.level,20))node("p","原創角等級：Lv"+old.level,box);
+  if(valid(old?.d10,10))node("p","原 D10 結果："+old.d10,box);
+  const ids=Array.isArray(old?.slots)?old.slots.filter(x=>x&&typeof x.id==="string"&&x.id).map(x=>x.id):[];
+  if(ids.length){const ul=node("ul",undefined,box);for(const id of ids){const item=items.find(x=>x.id===id);node("li",item?name(item):id,ul)}}
+  const reset=btn(box,"重新確認額外資源預算",()=>{
+   if(s.gear.startingResources2024||s.gear.startingResourcesDraft2024!==old||!confirm("確定按目前的預算重新設定？舊抽選物品不會加入背包；相同房規的已鎖定 D10 仍保留。"))return;
+   freshDraft(s,b,old);save(true);refresh();
+  });reset.className="sr5-skip";
+  return;
+ }
+ const d=draft(s,b);
  node("p",house?"房規額外金幣按直接創角等級計算；另贈普通治療藥水一瓶，新手與老手皆有。Lv2–4 的常見物品名額獨立，不會因日後升級或重訓重領。需 DM 確認。":"此為 2024 建議起始資源，需 DM 同意；另外領取正常職業與背景裝備。不是一般升級獎勵。",box);
  const change=()=>{save(true);refresh()};
  const g=node("div",undefined,box);g.className="sr5-line";
