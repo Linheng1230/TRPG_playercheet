@@ -69,7 +69,8 @@ assert.equal(imp.protectionModifiers(protect).ac,0,"unknown manual AC overlap mu
 assert(imp.setCopyDetails(protect,cloak.id,0,{worn:true,reviewMiscAC:true}).ok);
 assert.equal(imp.protectionModifiers(protect).ac,1);
 protect.gear.miscAC=2;assert.equal(imp.protectionModifiers(protect).ac,0,"changed manual AC invalidates review");
-assert(imp.add(protect,cloak.id).ok);assert.equal(imp.protectionModifiers(protect).saves,0,"ambiguous copies cannot auto-apply");
+assert(imp.add(protect,cloak.id).ok);assert.equal(imp.resolvedAttunedCopy(protect,cloak.id),0,"appending a new copy preserves an already known singleton");assert.equal(imp.protectionModifiers(protect).saves,1,"existing known worn and attuned copy keeps saving throw modifier");
+const ambiguous=JSON.parse(JSON.stringify(protect));delete ambiguous.gear.magicAttunedCopy[cloak.id];assert.equal(imp.resolvedAttunedCopy(ambiguous,cloak.id),null);assert.equal(imp.protectionModifiers(ambiguous).saves,0,"genuinely ambiguous historic copies cannot auto-apply");assert(imp.add(ambiguous,cloak.id).ok);assert.equal(imp.resolvedAttunedCopy(ambiguous,cloak.id),null,"append must not resolve ambiguous imported copies");
 assert(imp.remove(protect,cloak.id));assert(imp.setAttuned(protect,cloak.id,false).ok);
 assert.equal(imp.protectionModifiers(protect).saves,0);
 const catalogSource=source("assets/data/magic-items-5r.js");const catalogData=JSON.parse(catalogSource.slice(catalogSource.indexOf("Object.freeze(")+14,catalogSource.lastIndexOf(")")));
@@ -82,7 +83,7 @@ assert.equal(imp.protectionModifiers(pr).ac,3);assert.equal(imp.protectionModifi
 assert.equal(imp.protectionModifiers(pr).conditionalSaves.length,1);
 pr.gear.armor="皮甲";assert.equal(imp.protectionModifiers(pr).ac,1);
 pr.gear.armor="";pr.gear.shield=true;assert.equal(imp.protectionModifiers(pr).ac,1);pr.gear.shield=false;
-assert(imp.add(pr,ringId).ok);assert.equal(imp.protectionModifiers(pr).ac,2);
+assert(imp.add(pr,ringId).ok);assert.equal(imp.protectionModifiers(pr).ac,3);assert.equal(imp.resolvedAttunedCopy(pr,ringId),0,"existing ring stays attuned; no duplicate bonus");
 assert(imp.setCopyDetails(pr,ringId,1,{worn:true,attunedCopy:true}).ok);
 assert.equal(imp.protectionModifiers(pr).ac,3);assert.equal(imp.resolvedAttunedCopy(pr,ringId),1);
 assert(imp.setCopyDetails(pr,ringId,0,{worn:true}).ok);assert.equal(imp.protectionModifiers(pr).saves,1);
@@ -90,6 +91,16 @@ assert.equal(imp.protectionModifiers(JSON.parse(JSON.stringify(pr))).ac,3);
 pr.gear.miscAC=1;pr.gear.miscLabel="防護戒指";assert.equal(imp.protectionModifiers(pr).ac,0);
 assert(imp.setCopyDetails(pr,bracersId,0,{worn:true,reviewMiscAC:true}).ok);assert.equal(imp.protectionModifiers(pr).ac,2);
 assert(imp.remove(pr,ringId));assert(!imp.attuned(pr).includes(ringId));assert.equal(imp.protectionModifiers(pr).saves,0);
+// A known copy can survive append/removal without granting attunement to another item.
+const makeCloak=()=>({ruleset:"2024",cls:{n:"\u6cd5\u5e2b"},gear:{magicItems:[],magicAttuned:[],miscAC:0}});
+const append=makeCloak();assert(imp.add(append,cloak.id).ok);assert(imp.setAttuned(append,cloak.id,true).ok);assert(imp.setCopyDetails(append,cloak.id,0,{worn:true}).ok);
+assert(imp.add(append,cloak.id).ok);assert.equal(imp.resolvedAttunedCopy(append,cloak.id),0);assert(imp.setCopyDetails(append,cloak.id,1,{worn:true}).ok);assert.equal(imp.protectionModifiers(append).ac,1);assert.equal(imp.protectionModifiers(append).saves,1);
+assert(imp.remove(append,cloak.id));assert.equal(imp.resolvedAttunedCopy(append,cloak.id),0);assert.equal(imp.protectionModifiers(append).saves,1);assert(imp.remove(append,cloak.id));assert(!imp.attuned(append).includes(cloak.id));
+const unknown=makeCloak();assert(imp.add(unknown,cloak.id).ok);assert(imp.setAttuned(unknown,cloak.id,true).ok);unknown.gear.magicAttunedCopy={[cloak.id]:null};assert(imp.add(unknown,cloak.id).ok);assert.equal(imp.resolvedAttunedCopy(unknown,cloak.id),null);assert.equal(imp.protectionModifiers(unknown).saves,0);
+const unbound=makeCloak();assert(imp.add(unbound,cloak.id).ok);assert(imp.add(unbound,cloak.id).ok);assert(!imp.attuned(unbound).includes(cloak.id));assert.equal(imp.resolvedAttunedCopy(unbound,cloak.id),null);assert.equal(imp.protectionModifiers(unbound).saves,0);
+const chosen=makeCloak();assert(imp.add(chosen,cloak.id).ok);assert(imp.add(chosen,cloak.id).ok);assert(imp.setAttuned(chosen,cloak.id,true).ok);assert(imp.setCopyDetails(chosen,cloak.id,1,{worn:true,attunedCopy:true}).ok);assert(imp.add(chosen,cloak.id).ok);assert.equal(imp.resolvedAttunedCopy(chosen,cloak.id),1);assert.equal(imp.protectionModifiers(chosen).saves,1);assert(imp.remove(chosen,cloak.id));assert.equal(imp.resolvedAttunedCopy(chosen,cloak.id),1);assert(imp.remove(chosen,cloak.id));assert(!imp.attuned(chosen).includes(cloak.id));
+const limit=makeCloak();limit.gear.magicItems=[{id:cloak.id,qty:99}];limit.gear.magicAttuned=[cloak.id];limit.gear.magicAttunedCopy={[cloak.id]:0};const full=JSON.stringify(limit);assert(!imp.add(limit,cloak.id).ok);assert.equal(JSON.stringify(limit),full);
+console.log("KNOWN_ATTUNED_APPEND_AND_AMBIGUOUS_HISTORICAL_PASS");
 console.log("CONDITIONAL_PROTECTION_TARGETED_PASS");
 
 const invCase={ruleset:"2024",cls:{n:"戰士"},gear:{magicItems:[],magicAttuned:[],weapons:["巨斧","手斧","手斧"],items:"手斧 ×4、探索套組",gold:{gp:50},purchases:{"w:手斧":1},shopEquipped:{"w:手斧":1},classPackage24:"戰士",classPackage24Mode:"A",classGearGrant24:{owner:"戰士",mode:"A",weapons:["巨斧","手斧"],items:"手斧 ×4、探索套組"}}};

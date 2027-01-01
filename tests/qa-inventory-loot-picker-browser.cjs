@@ -23,6 +23,20 @@ try{for(const width of [390,1440]){
  assert.equal(await p.evaluate(id=>MagicItemImport5R.rows(S).find(r=>r.id===id)?.qty,magic.magicId),2);assert.equal(await p.evaluate(id=>S.gear.purchases[id]??0,magic.id),0);assert.deepEqual(await p.evaluate(()=>S.gear.gold),f.gold);
  // An actual failure to save does not leave a free item in the character.
  await q.fill("草");await qty.fill("1");await p.evaluate(()=>{window.qaSave=window.saveCurrent;window.saveCurrent=()=>false});try{await results.locator('[data-loot-add="t:草藥工具"]').click();assert.equal(await p.evaluate(()=>S.gear.purchases["t:草藥工具"]),4)}finally{await p.evaluate(()=>{window.saveCurrent=window.qaSave;delete window.qaSave})}
+
+ // Adding a new duplicate from the native loot picker must preserve the already-known, worn attuned copy.
+ await fixture(false);const cloakId="cloak-of-protection|xdmg";
+ const protectState=()=>p.evaluate(id=>({charId:S.id,qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0,copy:MagicItemImport5R.resolvedAttunedCopy(S,id),attuned:MagicItemImport5R.attuned(S).includes(id),ac:acInfo().total,saves:ABILITIES.map(a=>saveTotal(a.k)),gold:S.gear.gold}),cloakId);
+ const initial=await protectState();assert.equal(initial.qty,0);
+ await p.locator('[data-magic-open-reference]').click();await p.locator('[data-magic-add='+JSON.stringify(cloakId)+']').click();await p.evaluate(()=>go(7));
+ const cloak=p.locator('[data-magic-owned-id='+JSON.stringify(cloakId)+']');await cloak.locator(':scope > summary').click();await cloak.locator('[data-magic-attune]').click();if(!await cloak.locator('[data-magic-quick-wear]').isVisible())await cloak.locator(':scope > summary').click();await cloak.locator('[data-magic-quick-wear]').click();
+ const known=await protectState();assert.equal(known.qty,1);assert.equal(known.copy,0);assert.equal(known.attuned,true);assert.equal(known.ac,initial.ac+1);assert.deepEqual(known.saves,initial.saves.map(n=>n+1));
+ const cloakLoot=await p.evaluate(id=>shopCatalog().find(x=>x.magicId===id),cloakId);assert(cloakLoot);await q.fill(cloakLoot.n);await qty.fill('1');await results.locator('[data-loot-add='+JSON.stringify(cloakLoot.id)+']').click();
+ const duplicate=await protectState();assert.deepEqual(duplicate,{...known,qty:2},'append known attuned copy, no second bonus or coin mutation');
+ await p.waitForFunction(({id,cloakId})=>JSON.parse(localStorage.getItem(SK.char(id))||'null')?.gear?.magicItems?.find(x=>x.id===cloakId)?.qty===2,{id:known.charId,cloakId});
+ await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof loadChar==='function'&&!!window.MagicItemImport5R);await p.evaluate(id=>{for(const x of ['rulesetModal','firstVisitModal','rosterModal'])document.getElementById(x)?.classList.remove('open');loadChar(id);go(7)},known.charId);assert.deepEqual(await protectState(),duplicate);
+ await cloak.locator(':scope > summary').click();await cloak.locator('[data-magic-remove]').click();assert.deepEqual(await protectState(),known,'removing only the newer copy preserves original');
+ console.log('ATTUNED_LOOT_APPEND_BROWSER_PASS',width);
  await fixture(true);await q.fill("草");assert.equal(await results.locator('[data-loot-add="t:草藥工具"]').count(),1);
  const mats=await p.evaluate(()=>ShopGearLink5R.lootMatches(S,ShopGearLink5R.lootCatalog(S,shopCatalog(),pb()),"草").filter(x=>x.professionMaterial&&!x.paidBase).map(x=>[x.id,x.professionMaterial]));
  assert(mats.length>0,"eligible native herb material must be searchable");{await qty.fill("2");await results.locator('[data-loot-add='+JSON.stringify(mats[0][0])+']').click();assert.equal(await p.evaluate(id=>S.gear.professionMaterials24?.[id]??0,mats[0][1]),2)}

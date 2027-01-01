@@ -485,7 +485,7 @@ function add(s,id){
  if(!allowed(s,id))return {ok:false,message:"此物品僅限 2024 5R 模式"};
  const list=owned(s),entry=list.find(v=>v.id===id);
  if(!entry&&list.length>=1000)return {ok:false,message:"物品種類已達上限 1000，請先整理背包"};
- if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};entry.qty++}else list.push({id,qty:1});
+ if(entry){if(entry.qty>=99)return {ok:false,message:"同種物品最多紀錄 99 件"};if(s.ruleset==="2024"&&entry.qty===1&&resolvedAttunedCopy(s,id,1)===0)s.gear.magicAttunedCopy={...attunedCopyMap(s),[id]:0};entry.qty++}else list.push({id,qty:1});
  s.gear.magicItems=list;return {ok:true,message:"已導入"+titles[kind(x)]+"欄："+(zh(x).nameZh||x.name)};
 }
 function remove(s,id){if(!s?.gear)return false;const list=owned(s),row=list.find(x=>x.id===id);if(!row||scrollRecord(s,id,row.qty-1)?.locked)return false;const chosen=resolvedAttunedCopy(s,id,row.qty),wasAttuned=attuned(s).includes(id),armor=equippedArmor(s),shield=equippedShield(s);if(shield?.id===id&&shield.index===row.qty-1)return false;row.qty--;if(armor?.id===id&&armor.index===row.qty)s.gear.armor="";
