@@ -65,7 +65,7 @@ function render(parent,s,refresh,save,notify){
  if(receipt){receiptText(box,s,receipt,items);return}
  const b=R.budget(s.level,s),d=draft(s,b);
  node("p",house?"房規額外金幣按直接創角等級計算；另贈普通治療藥水一瓶，新手與老手皆有。Lv2–4 的常見物品名額獨立，不會因日後升級或重訓重領。需 DM 確認。":"此為 2024 建議起始資源，需 DM 同意；另外領取正常職業與背景裝備。不是一般升級獎勵。",box);
- const change=()=>{save();refresh()};
+ const change=()=>{save(true);refresh()};
  const g=node("div",undefined,box);g.className="sr5-line";
  if(b.multiplier){
   if(house){
@@ -136,7 +136,15 @@ function render(parent,s,refresh,save,notify){
   if(!result.ok){notify("無法領取："+result.reason);return}
   delete s.gear.startingResourcesDraft2024;save(true);notify("已加入角色背包；不會自動同調");refresh();
  });
- apply.className="sr5-confirm";apply.disabled=!validPlan();node("p",house?"請先確認房規補給，再完成初始裝備。特殊戰役補助由 DM 另行裁定。":"若 DM 不提供額外資源，直接使用下方原有「最終確認裝備」即可略過。",box);
+ if(!house&&R.pendingDraft(s)){
+  const skip=btn(box,"放棄本次已抽選資源",()=>{
+   if(s.gear.startingResources2024||!R.pendingDraft(s)||!confirm("確定不領取本次已抽選的魔法物品與額外金幣？此操作不會發放物品。"))return;
+   s.gear.startingResources2024={version:1,level:s.level,skipped:true};
+   delete s.gear.startingResourcesDraft2024;save(true);notify("已明確略過本次額外資源");refresh();
+  });
+  skip.className="sr5-skip";
+ }
+ apply.className="sr5-confirm";apply.disabled=!validPlan();node("p",house?"請先確認房規補給，再完成初始裝備。特殊戰役補助由 DM 另行裁定。":"若已擲骰或選好物品，請先確認領取；若不領取，請明確放棄。沒有選擇任何額外資源時，可直接完成。",box);
 }
 window.StartingResourcesUI5R=Object.freeze({render});
 })();

@@ -88,6 +88,41 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await page.evaluate(()=>S.gear.magicItems.find(x=>x.id==="staff-of-the-python|xdmg").qty),1);
   assert.deepEqual(errors,[]);
   console.log("PASS",width,"gold +625; canonical staff/common; actual gear buttons; local table unique/multi variant, fail-closed missing table, exact local receipt, DM/custom choice, no external links; final sheet; persisted reload; no second grant; no overflow");
+  // Actual random draw followed by the ordinary Finish control: no silent skip or loss on reload.
+  const officialDraft=async()=>{
+   await page.evaluate(()=>{resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="遊俠");S.bg=BACKGROUNDS.find(x=>x.n==="隱士");S.sp=SPECIES.find(x=>x.n==="矮人");S.classConfirmed=true;S.bgConfirmed=true;S.spConfirmed=true;S.base={str:10,dex:15,con:14,int:10,wis:15,cha:8};S.level=3;S.classLevels={"遊俠":3};document.getElementById("fName").value="QA 隨機資源";go(14);if(!saveCurrent(true))throw Error("fixture save");});
+   await page.locator('[data-classgear="A"]').click();await page.locator('[data-bggear="B"]').click();
+   const slot=pane.locator(".sr5-slot");assert.equal(await slot.count(),1);
+   await slot.locator("select").first().selectOption("custom");
+   await slot.getByRole("button",{name:"隨機抽選此稀有度"}).click();const drawn=await slot.locator("select").last().inputValue();assert(drawn);return drawn;
+  };
+  const reward=await officialDraft();
+  const rewardId=await page.evaluate(()=>S.id);
+  await page.locator("[data-startgear-final]").click();
+  assert.deepEqual(await page.evaluate(()=>({final:isStartingGear24Final(),draft:S.gear.startingResourcesDraft2024.slots[0].id,receipt:S.gear.startingResources2024||null})),{final:false,draft:reward,receipt:null});
+  await page.reload({waitUntil:"networkidle"});if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+  await page.evaluate(id=>{loadChar(id);go(14)},rewardId);
+  assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),reward);
+  await pane.getByRole("button",{name:"DM 已同意，確認領取額外資源"}).click();
+  await page.locator("[data-startgear-final]").click();
+  assert.equal(await page.evaluate(id=>S.gear.magicItems.find(x=>x.id===id)?.qty,reward),1);
+  await page.locator("#stepNav .nav-primary").getByRole("button",{name:"角色卡",exact:true}).click();
+  assert(await page.locator("#finalSheet .pr-magic-owned").count()>=1);
+  await page.reload({waitUntil:"networkidle"});if(await page.locator("#closeRuleset").isVisible())await page.locator("#closeRuleset").click();
+  await page.evaluate(id=>{loadChar(id);go(14)},rewardId);
+  assert.equal(await page.evaluate(id=>S.gear.magicItems.find(x=>x.id===id)?.qty,reward),1);
+  assert.deepEqual(await page.evaluate(()=>S.gear.startingResources2024.ids),[reward]);
+  // Explicitly declining is possible only with a deliberate confirmation.
+  const discarded=await officialDraft();
+  const skip=pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true});
+  assert(await skip.isVisible());
+  page.removeAllListeners("dialog");page.once("dialog",d=>d.dismiss());
+  await skip.click();assert.equal(await pane.locator(".sr5-slot select").last().inputValue(),discarded);
+  page.on("dialog",d=>d.accept());
+  await skip.click();
+  assert.deepEqual(await page.evaluate(id=>({skipped:S.gear.startingResources2024?.skipped===true,draft:!!S.gear.startingResourcesDraft2024,qty:S.gear.magicItems.find(x=>x.id===id)?.qty||0}),discarded),{skipped:true,draft:false,qty:0});
+  await page.locator("[data-startgear-final]").click();assert(await page.evaluate(()=>isStartingGear24Final()));
+  console.log("PASS PENDING_RANDOM_STARTING_GIFT",width,"draw retained, claim once, final + reload, explicit cancel / skip");
   // Fresh house-mode synthetic creation fixture; use real controls for opt-in,
   // equipment choices, one-time roll, grant, final confirmation and reload.
   await page.evaluate(()=>{
@@ -103,6 +138,7 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await page.evaluate(()=>S.gear.gold.gp),57);
   assert.match(await pane.innerText(),/房規創角.*額外金幣/);
   assert.equal(await pane.locator(".sr5-slot").count(),1);
+  assert.equal(await pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true}).count(),0);
   await page.locator("[data-startgear-final]").click();
   assert.equal(await page.evaluate(()=>isStartingGear24Final()),false,"must not silently skip house grant");
   assert(await page.locator("#nextGear").isDisabled());
@@ -111,6 +147,7 @@ const base=process.env.QA_URL||pathToFileURL(path.resolve(__dirname,"../index.ht
   assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);
   assert.equal(await pane.getByRole("button",{name:"擲 D10（一次）",exact:true}).count(),0);
   assert.match(await pane.innerText(),/50＋1d10×10 GP = 100 GP/);
+  assert.equal(await pane.getByRole("button",{name:"放棄本次已抽選資源",exact:true}).count(),0);
   // A changed draft tier must not provide another random draw.
   await page.evaluate(()=>{S.level=4;go(14);S.level=3;go(14)});
   assert.equal(await page.evaluate(()=>S.gear.startingResourcesDraft2024.d10),5);

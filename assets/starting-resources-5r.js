@@ -38,6 +38,12 @@ function compileTable(rows,rarity,catalog){
  return Object.freeze(faces);
 }
 function lookup(faces,d100){if(!Array.isArray(faces)||faces.length!==100)throw new Error("unverified table");return faces[dice(d100,100)-1]}
+function pendingDraft(state){
+ const d=state?.gear?.startingResourcesDraft2024;
+ if(!d||state.gear.startingResources2024)return false;
+ const rolled=(v,max)=>Number.isInteger(v)&&v>=1&&v<=max;
+ return rolled(d.d10,10)||Array.isArray(d.slots)&&d.slots.some(x=>x&&(typeof x.id==="string"&&x.id.length>0||rolled(x.themeRoll,4)||rolled(x.d100,100)));
+}
 function grant(state,plan,catalog,add){
  if(state?.ruleset!=="2024"||!state.gear||!state.cls||state.gear.startingResources2024)return {ok:false,reason:"ineligible or already granted"};
  try{
@@ -59,6 +65,6 @@ function grant(state,plan,catalog,add){
   state.gear=draft.gear;return {ok:true,receipt:state.gear.startingResources2024};
  }catch(e){return {ok:false,reason:e.message}}
 }
-const api=Object.freeze({budget,gold,isHouse,potionId,theme,recommended,compileTable,lookup,grant,tableURL,themes:Object.freeze(themes),rarities:Object.freeze(rarities)});
+const api=Object.freeze({budget,gold,isHouse,potionId,theme,recommended,compileTable,lookup,grant,pendingDraft,tableURL,themes:Object.freeze(themes),rarities:Object.freeze(rarities)});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.StartingResources5R=api;
 })(typeof window!=="undefined"?window:globalThis);

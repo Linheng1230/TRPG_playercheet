@@ -72,6 +72,10 @@ function finalizeStartingGear24(){
  if(!startingGear24ReadyToConfirm()){toast("請先完成職業與背景的初始裝備方案");return}
  if(isStartingGear24Final())return;
  if(globalThis.StartingResources5R?.isHouse(S)&&!S.gear.startingResources2024){toast("請先完成房規額外金幣與補給領取");return}
+  if(!S.gear.startingResources2024&&globalThis.StartingResources5R?.pendingDraft?.(S)){
+   if(!saveCurrent(true)){toast("已選資源尚未保存，請匯出 JSON 備份後再繼續");return}
+   toast("已有抽選或擲骰結果；請先確認領取額外資源，或明確放棄本次選擇。");return
+  }
  if(!S.gear.startingResources2024)S.gear.startingResources2024={version:1,level:S.level,skipped:true};
  delete S.gear.startingResourcesDraft2024;
  S.gear.startingGearFinal24={

@@ -1484,6 +1484,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 #creatorOptionalDetails>summary{min-height:44px;padding:10px 0;color:var(--leaf);cursor:pointer}
 [data-compact-character-details] > .step-hint{display:none}
 [data-compact-character-details] .creator-name-optional{display:inline}
+ [data-compact-character-details] #creatorDetailsFields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ [data-compact-character-details] #creatorDetailsFields>div{min-width:0}
+ [data-compact-character-details] #creatorDetailsFields input,[data-compact-character-details] #creatorDetailsFields select{min-width:0;max-width:100%;width:100%;box-sizing:border-box;min-height:44px;padding:8px 9px}
+ [data-compact-character-details] #creatorDetailsFields label{letter-spacing:normal}
+
 .step-panel:not([data-compact-character-details]) .creator-name-optional{display:none}
 @media(max-width:600px){#languageConfirmBar button{width:100%}}
 
@@ -2051,8 +2056,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/magic-weapons-plus-one-srd52.js?v=86e2707041f5189f"></script>
 <script src="assets/magic-item-import-5r.js?v=c39b36c6333229a5"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
-<script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
-<script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
+<script src="assets/starting-resources-5r.js?v=9a46a8cc6bb44ff5"></script>
+<script src="assets/starting-resources-ui-5r.js?v=9b1ffc9b2a83dce6"></script>
 <script src="assets/shop-market-5r.js?v=dc6ef0d89a158eba"></script>
 <script src="assets/shop-stores-5r.js?v=20261230-search-fuzzy-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
@@ -2092,7 +2097,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/play-action-deck-5r.js?v=0a038d717c67df7b"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=d47e28b12322be3b"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
-<script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
+<script src="assets/class-starting-gear-2024.js?v=3c8ea21fa6fd15db"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261231-sea-grants"></script>
 <script src="assets/data/maneuvers-5r.js?v=ec8d56aeb18d81a5"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
@@ -7527,9 +7532,9 @@ function syncCompactCharacterDetails(){
   optional=document.createElement("details");optional.id="creatorOptionalDetails";
   const summary=document.createElement("summary"),fields=document.createElement("div");
   summary.textContent="其他角色資料（選填）";fields.className="form-grid";
-  fields.append(...Array.from(form.children).slice(1));optional.append(summary,fields);$("languagePanel").after(optional);
+  fields.append(...Array.from(form.children).filter(row=>!row.querySelector("#fName,#fAlign")));optional.append(summary,fields);$("languagePanel").after(optional);
  }else if(!compact&&optional){
-  form.append(...optional.querySelector(".form-grid").children);optional.remove();
+   ["fName","fPlayer","fAlign","fFaith","fGender","fAge"].forEach(id=>form.append($(id).parentElement));optional.remove();
  }
  panel.toggleAttribute("data-compact-character-details",!!compact);purpose.hidden=!compact;
  return !!compact;

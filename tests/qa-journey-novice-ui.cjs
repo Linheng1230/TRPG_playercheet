@@ -198,13 +198,17 @@ for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"di
   const optional=loc("#creatorOptionalDetails");
   assert(await loc("#creatorLanguagePurpose").isVisible());
   assert.match(await loc("#creatorLanguagePurpose").innerText(),/溝通和讀寫.*通用語.*再選兩種/);
-  assert(await loc("#fPlayer").isHidden()&&await loc("#fAlign").isHidden());
+  assert(await loc("#fPlayer").isHidden()&&await loc("#fAlign").isVisible(),"alignment remains directly visible while other optional details are collapsed");
   assert.equal(await optional.evaluate(el=>el.open),false);
+   const nameBox=await loc("#fName").boundingBox(),alignBox=await loc("#fAlign").boundingBox();
+   assert(nameBox&&alignBox&&nameBox.height>=44&&alignBox.height>=44&&nameBox.x+nameBox.width<=alignBox.x+1&&alignBox.x+alignBox.width<=width+1,"compact name and alignment remain separate full touch targets");
+
   const gap=await p.evaluate(()=>document.querySelector('[data-language="base1"]').getBoundingClientRect().top-document.getElementById("fName").getBoundingClientRect().top);
   assert(gap<350,"choose a language without scrolling past optional character fields");
   await optional.locator("summary").click();await loc("#fFaith").fill("驗收信仰");await optional.locator("summary").click();
   assert.equal(await loc("#fFaith").inputValue(),"驗收信仰");
  }else assert.equal(await p.locator("#creatorOptionalDetails").count(),0);
+ assert(await loc("#fAlign").isVisible());assert.equal(await p.locator("#fAlign option").count(),10);await loc("#fAlign").selectOption("混沌善良");
  await base1.selectOption("龍語");assert.equal(await base2.locator('option[value="龍語"]').count(),0,"the same language cannot occupy both slots");
  await base2.selectOption("矮人語");await click("#confirmLanguages");if(width>=700)await click("#next4");
  assert.deepEqual(await p.evaluate(()=>languageSummary().languages),["通用語","龍語","矮人語"]);
@@ -268,8 +272,8 @@ for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"di
  if(width>=700)await click("#nextGear");
  assert.equal(await p.evaluate(()=>JSON.stringify([S.id,S.gear.gold,S.gear.items,S.gear.weapons])),beforeGearConfirm,"confirming and continuing cannot grant gear twice");
  await active(7);
- const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
- assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人");
+ const snapshot=await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,align:document.getElementById("fAlign").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]}));
+ assert(snapshot.id&&snapshot.all.every(Boolean)&&snapshot.gear&&snapshot.level===1&&snapshot.cls==="野蠻人"&&snapshot.align==="混沌善良");
  const practice=p.locator("#finalSkillPractice");
  if(width<700){
   const cta=loc("#academyFirstSession");
@@ -627,7 +631,7 @@ for(const [comboPos,[width,pathway]] of [[320,"direct"],[390,"direct"],[1440,"di
   assert(await p.evaluate(()=>sessionStorage.getItem("dnd5r:creator:rule-names-retry")===null),"internal retry marker cleared");
   await p.unroute(namesAsset);
  }
- assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
+ assert.deepEqual(await p.evaluate(()=>({id:S.id,name:document.getElementById("fName").value,align:document.getElementById("fAlign").value,cls:S.cls.n,bg:S.bg.n,sp:S.sp.n,level:S.level,base:{...S.base},gear:isStartingGear24Final(),all:[S.classConfirmed,S.bgConfirmed,S.spConfirmed,S.abilitiesConfirmed,skillsReady(),languageSummary().confirmed,classChoicesReady2024()]})),snapshot);
  if(pathway==="direct"&&(width===390||width===1440)){
   const read=page=>page.evaluate(()=>{
    const saved=JSON.parse(localStorage.getItem("dnd5r:char:"+S.id));
