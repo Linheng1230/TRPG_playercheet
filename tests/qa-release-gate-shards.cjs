@@ -21,6 +21,19 @@ const pages=fs.readFileSync(path.join(workflows,"pages.yml"),"utf8");
 const matrixFile=path.join(workflows,"qa-release-browser-matrix.yml");
 assert.ok(fs.existsSync(matrixFile),"reusable matrix workflow must exist");
 const matrix=fs.readFileSync(matrixFile,"utf8");
+// Changing a release test must also exercise the full matrix before merge,
+// not first after main changes. This covers future exact scribe selectors.
+function matrixTestTriggerVerdict(src){
+ const pr=/^  pull_request:\s*\r?\n    paths:\s*\r?\n((?:      - [^\r\n]+\r?\n)+)/m.exec(src);
+ const paths=(pr?.[1]||"").split(/\r?\n/).filter(Boolean).map(line=>line.slice("      - ".length).replace(/^(['"])(.*)\1$/,"$2"));
+ return paths.includes("tests/**")&&!paths.some(x=>x.startsWith("!"))&&!/^\s+paths-ignore:/m.test(src);
+}
+assert.equal(matrixTestTriggerVerdict(matrix),true,"all release-test changes must trigger the PR browser matrix");
+for(const variant of [matrix.replace("      - 'tests/**'\n",""),matrix.replace("tests/**","tests/qa-release-gate-chain.cjs"),matrix.replace("      - 'tests/**'","      - 'tests/**'\n      - '!tests/qa-origin-native-craft.cjs'"),matrix.replace("  pull_request:","  pull_request_target:"),matrix.replace("    paths:","    paths-ignore:")]){
+ assert.notEqual(variant,matrix);assert.equal(matrixTestTriggerVerdict(variant),false);
+}
+console.log("PASS release-test changes run the full PR browser matrix; negative trigger controls fail closed");
+
 assert.match(matrix,/^\s+shard: \[0, 1, 2, 3\]$/m,"four exact shards must be configured");
 assert.equal(matrixWiringVerdict(pages,matrix),true,"all four exact shard jobs block deployment");
 for(const variant of [pages.replace("needs: release-browser","needs: other"),pages.replace("needs.release-browser.result == 'success'","always()"),pages.replace("QA_RELEASE_MATRIX_RESULT:","UNUSED_RESULT:"),pages.replace("qa-pages-artifact-race.cjs --matrix-verified","qa-pages-artifact-race.cjs")]) {
