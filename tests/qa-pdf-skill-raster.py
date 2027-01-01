@@ -23,6 +23,7 @@ def components(im):
  return [x for x in sizes if x>=3]
 def norm(s):return "".join(s.split())
 results=[]
+spell_checks=0
 for c in report["report"]:
  file=D/c["file"];doc=fitz.open(file);p=doc[0]
  fields={w.field_name:w for w in p.widgets()}
@@ -43,6 +44,24 @@ for c in report["report"]:
    center=b.getpixel((b.width//2,b.height//2))
    assert (center<128)==(r["marker"]=="◆"),(file.name,engine,r["id"],"mark center",center)
    assert min(crop(img,num).getdata())<128,(file.name,engine,r["id"],"blank number")
+ # Spell text must be fully inside its editable printed field, not merely /V.
+ if c.get("spellRows"):
+  spellpage=doc[1];spellfields={w.field_name:w for w in spellpage.widgets()}
+  spellspans=[sp for b in spellpage.get_text("dict")["blocks"] for ln in b.get("lines",[]) for sp in ln["spans"]]
+  spellpix=spellpage.get_pixmap(matrix=fitz.Matrix(SCALE,SCALE),alpha=False,annots=True)
+  spellm=Image.frombytes("RGB",[spellpix.width,spellpix.height],spellpix.samples)
+  spg=pd[1];spellim=spg.render(scale=SCALE,draw_annots=True,may_draw_forms=True).to_pil().convert("RGB")
+  for row in c["spellRows"]:
+   for key,fieldkey in [("range","rangeField"),("time","timeField")]:
+    field=spellfields[row[fieldkey]];rect=field.rect;expected=row[key]
+    assert field.field_value==expected,(file.name,row["name"],key,"editable value")
+    actual=[sp for sp in spellspans if rect.contains(fitz.Point((sp["bbox"][0]+sp["bbox"][2])/2,(sp["bbox"][1]+sp["bbox"][3])/2))]
+    assert norm("".join(sp["text"] for sp in actual))==norm(expected),(file.name,row["name"],key,"visible value")
+    assert all(rect.contains(fitz.Rect(sp["bbox"])) for sp in actual),(file.name,row["name"],key,"clipped glyph bounds",[(sp["text"],sp["bbox"]) for sp in actual],rect)
+    for renderer,img in [("MuPDF",spellm),("PDFium",spellim)]:
+     pic=crop(img,rect);assert min(pic.getdata())<128,(file.name,row["name"],renderer,key,"blank")
+     spell_checks+=1
+  spg.close()
  # Preserve a reviewable crop from both independent renderers.
  rr=fitz.Rect(92,315,205,568) if c["fixture"]["rs"]=="2014" else fitz.Rect(12,178,209,606)
  for engine,img in [("mupdf",m),("pdfium",im)]:
@@ -51,4 +70,4 @@ for c in report["report"]:
  doc.close();pg.close();pd.close()
  print("PASS",file.name,"18 printed names, totals and three-state marker raster",flush=True)
 (D/"raster-report.json").write_text(json.dumps({"pass":True,"results":results},ensure_ascii=False,indent=2),encoding="utf8")
-print("PASS",len(results)*18*2,"rendered skill row checks")
+print("PASS",len(results)*18*2,"rendered skill row checks");assert spell_checks==32 if any(c.get("spellRows") for c in report["report"]) else spell_checks==0;print("PASS",spell_checks,"rendered spell time/range checks")

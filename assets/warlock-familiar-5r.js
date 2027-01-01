@@ -17,7 +17,7 @@ function eligible(x,chain){return !!x && ((x.type==="beast"&&x.crValue===0&&!x.i
 function necroPermission(s){return typeof S!=="undefined"&&s===S&&s.ruleset==="2024"&&!s.dlcId&&!s.wowClassId&&s.subConfirmed===true&&typeof frSubclass==="function"&&frSubclass("法師","死靈系",3);}
 function necroForm(x){return !!x&&NECRO_FORMS.has(x.id)&&x.type==="undead";}
 function canChoose(x,s){return eligible(x,permission(s))||(necroPermission(s)&&necroForm(x));}
-function isStoredEligible(x,s,stored=normalize(s?.familiar)){return !!stored&&stored.creatureId===x?.id&&(stored.necroFamiliar===true?necroPermission(s)&&necroForm(x):stored.spirit==="undead"?necroPermission(s)&&eligible(x,false):eligible(x,permission(s)));}
+function isStoredEligible(x,s,stored=normalize(s?.familiar)){return !!stored&&stored.creatureId===x?.id&&(stored.wildCompanion===true?wildCompanionEligible(s)&&stored.necroFamiliar!==true&&stored.spirit==="fey"&&eligible(x,false):stored.necroFamiliar===true?necroPermission(s)&&necroForm(x):stored.spirit==="undead"?necroPermission(s)&&eligible(x,false):eligible(x,permission(s)));}
 function candidates(chain,necro=false){return creatures().filter(x=>eligible(x,chain)||(necro&&necroForm(x))).sort((a,b)=>Number(necro&&necroForm(b))-Number(necro&&necroForm(a))+(SPECIAL.has(b.name)?1:0)-(SPECIAL.has(a.name)?1:0)||a.name.localeCompare(b.name));}
 function normalize(raw){if(!raw||typeof raw!=="object")return null;
  const id=String(raw.creatureId||"").slice(0,100),x=byId(id);

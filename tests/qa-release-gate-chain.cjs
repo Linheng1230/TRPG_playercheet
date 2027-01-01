@@ -499,6 +499,32 @@ const GROUPS = {
   ],
 };
 
+// Use the most recent measured release profile only to distribute work, never to select coverage.
+const releaseDurationProfile = require("./fixtures/release-browser-duration-profile.json");
+function browserEntryKey(entry) {
+  const file=typeof entry==="string"?entry:entry.file,env=typeof entry==="string"?{}:(entry.env||{});
+  if(typeof file!=="string"||!file||!env||typeof env!=="object"||Array.isArray(env))throw new Error("invalid browser shard identity");
+  return JSON.stringify([file,Object.entries(env).sort(([a],[b])=>a<b?-1:a>b?1:0)]);
+}
+function browserShardSeconds(files,profile=releaseDurationProfile) {
+  if(profile?.schemaVersion!==1||!Number.isSafeInteger(profile.defaultSeconds)||profile.defaultSeconds<1||profile.defaultSeconds>3600||!Array.isArray(profile.weights))throw new Error("invalid browser shard profile");
+  const durations=new Map();
+  for(const row of profile.weights){
+    const key=browserEntryKey(row);
+    if(durations.has(key)||!Number.isSafeInteger(row.seconds)||row.seconds<1||row.seconds>3600)throw new Error("invalid browser shard duration");
+    durations.set(key,row.seconds);
+  }
+  return files.map(entry=>durations.get(browserEntryKey(entry))??profile.defaultSeconds);
+}
+function balancedBrowserShards(files,total,profile=releaseDurationProfile) {
+  if(!Array.isArray(files)||!Number.isSafeInteger(total)||total<1||total>files.length)throw new Error("invalid browser shard bounds");
+  const weights=browserShardSeconds(files,profile),bins=Array.from({length:total},()=>[]),seconds=Array(total).fill(0);
+  for(const i of files.map((_,i)=>i).sort((a,b)=>weights[b]-weights[a]||a-b)){
+    const j=seconds.indexOf(Math.min(...seconds));
+    bins[j].push(i);seconds[j]+=weights[i];
+  }
+  return bins.map(bin=>bin.sort((a,b)=>a-b).map(i=>files[i]));
+}
 function selectGroup(group, shardIndex, shardTotal) {
   const files = GROUPS[group];
   if (!Array.isArray(files)) throw new Error("unknown gate chain group: " + group);
@@ -508,7 +534,7 @@ function selectGroup(group, shardIndex, shardTotal) {
   const index = Number(shardIndex), total = Number(shardTotal);
   if (!Number.isSafeInteger(index) || !Number.isSafeInteger(total) || index >= total || total > files.length)
     throw new Error("invalid browser shard bounds");
-  return files.filter((entry, i) => i % total === index);
+  return balancedBrowserShards(files,total)[index];
 }
 function selectScribeEntry(file, width, part) {
   const entries=GROUPS.browser.filter(entry => typeof entry === "object" &&
@@ -616,4 +642,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { runGroup, GROUPS, selectGroup, assertMatrixResult, matrixWiringVerdict, selectScribeEntry };
+module.exports = { runGroup, GROUPS, selectGroup, assertMatrixResult, matrixWiringVerdict, selectScribeEntry, balancedBrowserShards, browserShardSeconds };

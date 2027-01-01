@@ -1484,6 +1484,11 @@ header .credit{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;
 #creatorOptionalDetails>summary{min-height:44px;padding:10px 0;color:var(--leaf);cursor:pointer}
 [data-compact-character-details] > .step-hint{display:none}
 [data-compact-character-details] .creator-name-optional{display:inline}
+ [data-compact-character-details] #creatorDetailsFields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ [data-compact-character-details] #creatorDetailsFields>div{min-width:0}
+ [data-compact-character-details] #creatorDetailsFields input,[data-compact-character-details] #creatorDetailsFields select{min-width:0;max-width:100%;width:100%;box-sizing:border-box;min-height:44px;padding:8px 9px}
+ [data-compact-character-details] #creatorDetailsFields label{letter-spacing:normal}
+
 .step-panel:not([data-compact-character-details]) .creator-name-optional{display:none}
 @media(max-width:600px){#languageConfirmBar button{width:100%}}
 
@@ -2051,8 +2056,8 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/data/magic-weapons-plus-one-srd52.js?v=86e2707041f5189f"></script>
 <script src="assets/magic-item-import-5r.js?v=c39b36c6333229a5"></script>
 <link rel="stylesheet" href="assets/starting-resources-5r.css?v=20261127-a">
-<script src="assets/starting-resources-5r.js?v=house-p0-v2"></script>
-<script src="assets/starting-resources-ui-5r.js?v=house-p0-v2"></script>
+<script src="assets/starting-resources-5r.js?v=9a46a8cc6bb44ff5"></script>
+<script src="assets/starting-resources-ui-5r.js?v=ed512d21ade2fa6d"></script>
 <script src="assets/shop-market-5r.js?v=dc6ef0d89a158eba"></script>
 <script src="assets/shop-stores-5r.js?v=20261230-search-fuzzy-v1"></script>
 <script src="assets/shop-trading-5r.js?v=house-p0-v2"></script>
@@ -2064,13 +2069,13 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/class-resource-metrics-5r.js?v=e0152810cba36243"></script>
 <script src="assets/class-reference-5r.js?v=6374627b641e5ec3"></script>
 <script src="assets/resistance-reference-5r.js?v=20261114-v1"></script>
-<script src="assets/warlock-familiar-5r.js?v=6d2cf9fcc22dfa48"></script>
+<script src="assets/warlock-familiar-5r.js?v=8ae76e7f9a4c9f2f"></script>
 <script src="assets/battle-familiar-5r.js?v=0f873da1bc5b5621"></script>
 <script src="assets/creature-import-5r.js?v=7053dba0ec5aff77"></script>
 <script src="assets/creature-portrait-5r.js?v=20261125-primal-portrait-v1"></script>
 <script src="assets/shop-gear-link-5r.js?v=169a80cd1f021532"></script>
 <script src="assets/loot-inbox-5r.js?v=9a8ca1d79c31af95"></script>
-<script src="assets/play-status-creatures-5r.js?v=4e4cb9ddce47c4c5"></script>
+<script src="assets/play-status-creatures-5r.js?v=583cf66a74831c93"></script>
 <script src="assets/play-status-rest-5r.js?v=c0ebe12c1f64063c"></script>
 <script src="assets/play-status-undo-5r.js?v=ebbe3022f4360c26"></script>
 <link rel="stylesheet" href="assets/session-effects-2024.css?v=20261120-watercolor-v1">
@@ -2092,7 +2097,7 @@ main:has(.step-panel.active[data-step="13"] #houseProfessionCatalog5R)>aside.she
 <script src="assets/play-action-deck-5r.js?v=0a038d717c67df7b"></script>
 <script src="assets/play-action-deck-adapter-5r.js?v=d47e28b12322be3b"></script>
 <script src="assets/grant-cards-5r.js?v=20261208-condition-cards"></script>
-<script src="assets/class-starting-gear-2024.js?v=5623573eee0675e3"></script>
+<script src="assets/class-starting-gear-2024.js?v=67c460552a21c1e2"></script>
 <script src="assets/data/subclass-spells-5r.js?v=20261231-sea-grants"></script>
 <script src="assets/data/maneuvers-5r.js?v=ec8d56aeb18d81a5"></script>
 <script src="assets/site-nav-ux-5r.js?v=20261204-reference-width-v1"></script>
@@ -7527,9 +7532,9 @@ function syncCompactCharacterDetails(){
   optional=document.createElement("details");optional.id="creatorOptionalDetails";
   const summary=document.createElement("summary"),fields=document.createElement("div");
   summary.textContent="其他角色資料（選填）";fields.className="form-grid";
-  fields.append(...Array.from(form.children).slice(1));optional.append(summary,fields);$("languagePanel").after(optional);
+  fields.append(...Array.from(form.children).filter(row=>!row.querySelector("#fName,#fAlign")));optional.append(summary,fields);$("languagePanel").after(optional);
  }else if(!compact&&optional){
-  form.append(...optional.querySelector(".form-grid").children);optional.remove();
+   ["fName","fPlayer","fAlign","fFaith","fGender","fAge"].forEach(id=>form.append($(id).parentElement));optional.remove();
  }
  panel.toggleAttribute("data-compact-character-details",!!compact);purpose.hidden=!compact;
  return !!compact;
@@ -16293,7 +16298,7 @@ window.addEventListener("beforeunload",()=>{if(S.cls&&storageAvailable())saveCur
 <script src="assets/data/cantrip-tooltip-meta-2024.js?v=20261223-true-strike"></script>
 <script src="assets/data/cantrip-tooltip-meta-expansion-2024.js?v=20261228-scag4"></script>
 <script src="assets/cantrip-tooltip-2024.js?v=121ae3305dd3b620"></script>
-<script src="assets/character-sheet-export.js?v=109d94b6d85fbc39"></script>
+<script src="assets/character-sheet-export.js?v=c54b503b6d103c28"></script>
 <script src="assets/character-sheet-xlsx-export.js?v=xlsx-4f313d88dc39fd12"></script>
 <script src="assets/reference-sticky-nav.js?v=20261114-v1"></script>
 <link rel="stylesheet" href="assets/popover-reading-compact.css?v=20261114-v1">

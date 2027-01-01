@@ -28,10 +28,36 @@ async function fixture(page,c){
   S.bonusMode="21";S.bonus=c.repro?{b2:"wis",b1:"dex",c1:"",c2:"",c3:""}:{b1:"",b2:"",c1:"",c2:"",c3:""};
   S.skills=new Set(c.skills);S.expertise=new Set(c.expert);S.classChoices14=c.rs==="2014"?{[c.cls]:{expertise:c.expert}}:{};S.classChoices2024={};S.asi={};S.asiByClass={};S.primalOrder=c.order||"";S.divineOrder="";S.originFeatChoices={};S.featSpells={};
   S.classConfirmed=S.bgConfirmed=S.spConfirmed=S.abilitiesConfirmed=S.skillsConfirmed=true;
+  if(c.repro){const extra=SPELLS.find(x=>x.eng==="Cure Wounds");if(!extra)throw Error("missing legal Ranger spell");S.prepared=new Set([extra.n]);}
   S.gear={armor:"",unarmored:"auto",shield:false,weapons:[],items:"",gold:{gp:0,cp:0,sp:0,pp:0}};S.bio={look:"",story:"",traits:"",allies:"",notes:""};
   document.getElementById("fName").value="QA PDF Skill "+c.rs+" "+c.cls;
   return serialize();
  },c);
+}
+async function missingSpellTemplateCase(browser,fixture){
+ const original=await PDFLib.PDFDocument.load(fs.readFileSync(path.resolve("assets/character-sheets/dnd-2024-中文角色紙.pdf")));
+ const form=original.getForm();form.getTextField("spr1").acroField.setPartialName("qa_missing_spr1");assert(!form.getFieldMaybe("spr1"));
+ const broken=Buffer.from(await original.save({updateFieldAppearances:false}));
+ const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:false,isMobile:true,hasTouch:true});
+ const page=await context.newPage();let served=0,downloads=0;page.on("download",()=>downloads++);
+ try{
+  await page.route(u=>decodeURIComponent(u.pathname).endsWith("/dnd-2024-中文角色紙.pdf"),route=>{served++;return route.fulfill({status:200,contentType:"application/pdf",body:broken})});
+  await page.goto(base+"/home.html?qa=pdf-template-contract",{waitUntil:"domcontentloaded"});
+  await page.locator('a[href="./index.html?view=creator"]:visible').first().click();
+  await page.waitForFunction(()=>typeof deserialize==="function");await page.waitForTimeout(400);
+  if(await page.locator("#firstVisitModal.open").count())await page.locator("#firstVisitExpert").click();
+  if(await page.locator("#rulesetModal.open").count())await page.locator("#closeRuleset").click();
+  await page.locator("#btnRoster").click();const ch=page.waitForEvent("filechooser");
+  await page.locator("#actImport").click();await (await ch).setFiles({name:"qa-synthetic-template.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({_save:fixture}))});
+  await page.waitForFunction(()=>S.cls?.n==="遊俠"&&S.ruleset==="2024"&&S.level===3);
+  await page.locator('#stepNav .nav-primary').getByText("角色卡",{exact:true}).click();
+  const outcome=Promise.race([page.waitForEvent("download",{timeout:90000}).then(()=>"download"),page.waitForFunction(()=>document.querySelector("#toast")?.textContent?.includes("2024 PDF 法術欄位缺少：spr1"),null,{timeout:90000}).then(()=>"visible-missing-field")]);
+  await page.locator('button[onclick="exportOfficialCharacterSheet()"]:visible').first().click();
+  const result=await outcome;
+  console.log("PDF_TEMPLATE_NEGATIVE",result,served,downloads);
+  assert.equal(result,"visible-missing-field","missing required PDF field must stop download with specific user-visible error");
+  assert.equal(served,1);assert.equal(downloads,0);
+ }finally{await context.close()}
 }
 async function checkPublishedVersion(){
  const expected=process.env.QA_EXPECTED_SHA;if(!expected)return;
@@ -81,6 +107,29 @@ async function run(){
    const filename=c.rs+"-"+i+"-"+width+".pdf",file=path.join(out,filename);await (await dl).saveAs(file);
    assert.deepEqual(vendorRequests.slice().sort(),["fontkit.umd.min.js","pdf-lib.min.js"],"first PDF export loads each vendor exactly once");
    const pdf=await PDFLib.PDFDocument.load(fs.readFileSync(file)),form=pdf.getForm(),map=c.rs==="2014"?map14:map24;
+   const spellRows=[];
+   if(c.rs==="2024"){
+    const gridIds=["1","2","3","4","5","6","7","8","9",..."abcdefghijklmnopqrstu"];
+    for(const id of gridIds){
+     for(const field of ["sp"+id,"spn-"+id,"spt-"+id,id==="1"?"spr1":"spr-"+id,"spnt-"+id])assert(!form.getTextField(field).isReadOnly(),"editable required "+field);
+     for(const field of ["chk-c"+id,"chk-r"+id,"chk-m"+id])assert(!form.getCheckBox(field).isReadOnly(),"editable required "+field);
+    }
+   }
+   if(c.rs==="2024"&&(c.repro||c.cls==="德魯伊")){
+    const ids=["1","2","3","4","5","6","7","8","9",..."abcdefghijklmnopqrstu"];
+    const listed=ids.map(id=>({id,name:form.getTextField("spn-"+id).getText()})).filter(x=>x.name);
+    assert(listed.length>=(c.repro?2:1),"legal prepared and granted spell rows actually exported");
+    const expected=await page.evaluate(rows=>rows.map(({id,name})=>{const spell=SPELLS.find(x=>(x.displayName||x.n)===name);if(!spell)throw Error("saved spell missing: "+name);const meta=spell.meta||spellMetaDb()[spell.n]||{};return {id,name,range:meta.range||"",time:meta.time||""}}),listed);
+    for(const row of expected){
+     assert(row.range,"canonical spell range must exist for fixture "+row.name);
+     const field=row.id==="1"?"spr1":"spr-"+row.id;
+     const actual=form.getTextField(field).getText()||"";
+     console.log("PDF_RANGE_CHECK",width,row.id,row.name,JSON.stringify(row.range),JSON.stringify(actual));
+     assert.equal(actual,row.range,"actual PDF spell range "+row.name+" row "+row.id);
+     assert(!form.getTextField(field).isReadOnly(),"range remains editable");
+     const timeField="spt-"+row.id;assert.equal(form.getTextField(timeField).getText(),row.time,"exact casting time");assert(!form.getTextField(timeField).isReadOnly(),"time remains editable");spellRows.push({...row,rangeField:field,timeField});
+    }
+   }
    for(const r of rows){
     const [num,check]=map[r.id],label="skill-label-"+num;
     const f=form.getTextField(num),b=form.getCheckBox(check),l=form.getTextField(label);
@@ -98,10 +147,11 @@ async function run(){
    numeric.setText("+9");if(box.isChecked())box.uncheck();else box.check();
    const edited=await PDFLib.PDFDocument.load(await pdf.save({updateFieldAppearances:false})),ef=edited.getForm();
    assert.equal(ef.getTextField(first.field).getText(),"+9");assert.equal(ef.getCheckBox(first.checkbox).isChecked(),first.marker==="◇");
-   assert.deepEqual(errors,[]);report.push({fixture:c,width,file:filename,rows,pages:pdf.getPageCount(),fields:form.getFields().length});
+   assert.deepEqual(errors,[]);report.push({fixture:c,width,file:filename,rows,spellRows,pages:pdf.getPageCount(),fields:form.getFields().length});
    console.log("PASS",c.rs,c.cls,width,"18 names/values/marks, editable fields",pdf.getPageCount(),"pages");
    await context.close();
   }
+  await missingSpellTemplateCase(browser,fixtures[0]);
  }finally{await browser.close();}
  await checkPublishedVersion();
  fs.writeFileSync(path.join(out,"report.json"),JSON.stringify({fieldParityPass:true,sha:process.env.QA_EXPECTED_SHA||null,report},null,2));console.log("PASS",report.length,"actual UI exports");

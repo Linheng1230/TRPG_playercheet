@@ -31,6 +31,30 @@ try{for(const width of [390,1440]){
  assert.equal(await p.evaluate(()=>S.familiar.wildCompanion&&S.familiar.spirit==="fey"),true);
  await p.locator('#playStatusBody [data-ps-action="rest-short"]').click();await p.locator("#psRestDialog [data-rest-submit]").click();await p.waitForFunction(()=>document.querySelector("#psRestDialog")?.textContent?.includes("短休完成"));await p.locator("#psRestDialog [data-rest-close]").click();assert.equal(await p.evaluate(()=>S.familiar?.wildCompanion),true);
  await p.locator('#playStatusBody [data-ps-action="rest-long"]').click();await p.waitForFunction(()=>document.querySelector("#psRestDialog")?.textContent?.includes("長休完成"));await p.locator("#psRestDialog [data-rest-close]").click();assert.equal(await p.evaluate(()=>S.familiar),null);await p.locator('#playStatusBody [data-ps-action="undo"]').click();assert.equal(await p.evaluate(()=>S.familiar?.wildCompanion),true);
+ // Actual level edit must suspend the historical Wild Companion without deleting it.
+ await p.locator("#stepNav .nav-primary").getByRole("button",{name:"角色創建",exact:true}).click();
+ await p.locator("#stepNav .nav-secondary button").filter({hasText:/升級|1 級特性/}).click();
+ await p.locator("#lvDown").click();assert.equal(await p.evaluate(()=>S.level),1);
+ await p.locator("#stepNav .nav-primary").getByRole("button",{name:"跑團狀態",exact:true}).click();
+ const suspended=async()=>{
+  assert.equal(await p.evaluate(()=>S.familiar?.wildCompanion),true);
+  assert.equal(await p.evaluate(()=>WarlockFamiliar.isStoredEligible(ZIZI_5R_CREATURES.find(x=>x.id===S.familiar.creatureId),S)),false);
+  assert.equal(await card.locator(".wf-stats,.psc-hp-controls").count(),0);
+  assert.match(await card.locator(".psc-note").innerText(),/歷史紀錄（資格暫停）/);
+  assert.equal(await p.evaluate(()=>PlayStatusCreatures5R.adjust(S,"familiar",S.familiar.creatureId,"","damage",1)),false);
+  assert.equal(await deck.count(),0);
+ };
+ await suspended();
+ await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof S!=="undefined"&&S.cls);
+ if(!await p.locator("#playStatusBody").isVisible())await p.locator("#stepNav .nav-primary").getByRole("button",{name:"跑團狀態",exact:true}).click();
+ await suspended();
+ // Old cached validator erroneously says "valid": current projection and HP gate still reject.
+ await p.evaluate(()=>{window.qaOldValidator=WarlockFamiliar.isStoredEligible;WarlockFamiliar.isStoredEligible=()=>true;renderPlayStatusTab()});
+ try{
+  assert.equal(await card.locator(".wf-stats,.psc-hp-controls").count(),0);
+  assert.match(await card.locator(".psc-note").innerText(),/歷史紀錄（資格暫停）/);
+  assert.equal(await p.evaluate(()=>PlayStatusCreatures5R.adjust(S,"familiar",S.familiar.creatureId,"","damage",1)),false);
+ }finally{await p.evaluate(()=>{WarlockFamiliar.isStoredEligible=window.qaOldValidator;delete window.qaOldValidator;renderPlayStatusTab()})}
  f=await fixture(true);await deck.locator("summary").click();await deck.locator("[data-wild-companion-creature]").selectOption(f.owl);await deck.locator("[data-wild-companion-cost]").selectOption("l1");await deck.locator("[data-wild-companion-confirm]").check();await deck.locator('[data-ps-action="wild-companion-cast"]').click();assert.deepEqual(await p.evaluate(()=>({ws:S.play.res.ws,slot:S.slotsUsed.l1,marker:S.familiar?.wildCompanion,gear:JSON.stringify(S.gear)})),{ws:0,slot:1,marker:true,gear:f.gear});await p.locator('#playStatusBody [data-ps-action="undo"]').click();assert.equal(await p.evaluate(()=>S.familiar),null);assert.equal(await p.evaluate(()=>S.slotsUsed.l1??0),0);
  await fixture(false);await p.evaluate(id=>{S.familiar={creatureId:id,spirit:"celestial",status:"present",notes:"ordinary"};renderPlayStatusTab()},f.owl);
  await p.locator('#playStatusBody [data-ps-action="rest-long"]').click();await p.waitForFunction(()=>document.querySelector("#psRestDialog")?.textContent?.includes("長休完成"));await p.locator("#psRestDialog [data-rest-close]").click();assert.deepEqual(await p.evaluate(()=>S.familiar),{creatureId:f.owl,spirit:"celestial",status:"present",notes:"ordinary"});
