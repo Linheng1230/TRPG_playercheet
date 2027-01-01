@@ -69,7 +69,7 @@ for(const part of ["supplied-phb","gearA","gearB"])for(const width of widths){co
 const noMFile="qa-phb24-no-m-scribe-craft-browser.cjs";
 for(const width of widths)for(const part of ["core","expansion"]){const e=selectScribeEntry(noMFile,width,part);assert.deepEqual(e,{file:noMFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const subFile="qa-subclass-fixed-scribe-craft-browser.cjs";
-for(const width of widths){const e=selectScribeEntry(subFile,width,"static-subclass");assert.deepEqual(e,{file:subFile,env:{QA_SCRIBE_PART:"static-subclass",QA_SCRIBE_WIDTH:width}});actual.push(e);}
+for(const width of widths)for(const part of ["static-subclass-a","static-subclass-b"]){const e=selectScribeEntry(subFile,width,part);assert.deepEqual(e,{file:subFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const landFile="qa-land-fixed-scribe-craft-browser.cjs";
 for(const width of widths)for(const part of ["land-a","land-b","land-c"]){const e=selectScribeEntry(landFile,width,part);assert.deepEqual(e,{file:landFile,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const fiveFile="qa-five-fixed-scribe-craft-browser.cjs";
@@ -82,14 +82,17 @@ const speciesFile="qa-species-native-craft-browser.cjs",speciesNeg="qa-species-s
 for(const width of widths)for(const [file,parts] of [[speciesFile,speciesParts],[speciesNeg,["species-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
 const aasimarFile="qa-aasimar-native-craft.cjs";
 for(const width of widths){const e=selectScribeEntry(aasimarFile,width,"aasimar-light");assert.deepEqual(e,{file:aasimarFile,env:{QA_SCRIBE_PART:"aasimar-light",QA_SCRIBE_WIDTH:width}});actual.push(e);}
-assert.equal(new Set(actual).size,78,"all prior 76 plus two Aasimar exact transaction shards exercised once");
+const generalFile="qa-general-feat-native-craft.cjs",generalNeg="qa-general-feat-source-negative.cjs",generalParts=["general-a","general-b"];
+for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts){const e=selectScribeEntry(file,width,part);assert.deepEqual(e,{file,env:{QA_SCRIBE_PART:part,QA_SCRIBE_WIDTH:width}});actual.push(e);}
+assert.equal(new Set(actual).size,86,"all prior 84 plus two bounded static-subclass shards; all six cases preserved");
+for(const args of [[generalFile,"320","general-a"],[generalFile,"390","general-neg"],[generalNeg,"390","general-a"],[generalFile,"390"],[generalFile,"1440","general-c"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[aasimarFile,"320","aasimar-light"],[aasimarFile,"390","species-a"],[aasimarFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[speciesFile,"390","species-neg"],[speciesNeg,"390","species-a"],[speciesFile,"320","species-a"],[speciesFile,"390"],[speciesFile,"390","species-g"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[originFile,"390","origin-neg"],[originNeg,"390","origin-a"],[originFile,"320","origin-a"],[originFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[tenFile,"390","core"],[tenFile,"390","five-a"],[tenFile,"320","ten-a"],[tenFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[fiveFile,"390","core"],[fiveFile,"390","land-a"],[fiveFile,"320","five-a"],[fiveFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[landFile,"390","core"],[landFile,"390","static-subclass"],[landFile,"320","land-a"],[landFile,"390","land-subclass"],[landFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
-for(const args of [[subFile,"390","core"],[subFile,"390","expansion"],[subFile,"320","static-subclass"],[subFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
+for(const args of [[subFile,"390","core"],[subFile,"390","expansion"],[subFile,"320","static-subclass-a"],[subFile,"390","static-subclass"],[subFile,"390","static-subclass-c"],[subFile,"390"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 for(const args of [[files[0],"390","multi"],[files[0],"390","precise"],[files[0],"390","physical"],[files[0],"390"],[files[0],"320","core"],[files[0],"390","all"],["other","390","core"]])assert.throws(()=>selectScribeEntry(...args),/scribe shard/i);
 const regression=fs.readFileSync(path.join(workflows,"qa-release-guard-regression.yml"),"utf8");
 assert.ok(regression.includes("part: ['core', 'alias']"),"existing regression must run both parts");
@@ -98,7 +101,9 @@ assert.ok(regression.includes("selectScribeEntry(file,width,part)")&&regression.
 for(const width of widths)for(const part of ["multi","precise","physical","likeness","focusA","focusB","targetA","targetB"])assert.ok(regression.includes("          - file: qa-srd-priced-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: "+part),part+" width "+width+" is a blocking PR job");
 for(const part of ["supplied-phb","gearA","gearB"])for(const width of widths)assert.ok(regression.includes("          - file: qa-srd-m-scribe-craft-browser.cjs\n            width: '"+width+"'\n            part: "+part));
 for(const width of widths)for(const part of ["core","expansion"])assert.ok(regression.includes("          - file: "+noMFile+"\n            width: '"+width+"'\n            part: "+part));
-for(const width of widths)assert.ok(regression.includes("          - file: "+subFile+"\n            width: '"+width+"'\n            part: static-subclass"));
+for(const width of widths)for(const part of ["static-subclass-a","static-subclass-b"])assert.ok(regression.includes("          - file: "+subFile+"\n            width: '"+width+"'\n            part: "+part));
+const staticSource=fs.readFileSync(path.join(__dirname,subFile),"utf8");
+assert.ok(staticSource.includes('part==="static-subclass-a"?samples.slice(0,3):part==="static-subclass-b"?samples.slice(3):samples')&&staticSource.includes('assert.equal(samples.length,6)')&&staticSource.includes('assert.equal(chosen.length,part===undefined?6:3)'),"all six static subclass cases preserved in two bounded shards");
 assert.ok(regression.includes("      - tests/"+subFile+"\n"));
 for(const width of widths)for(const part of ["land-a","land-b","land-c"])assert.ok(regression.includes("          - file: "+landFile+"\n            width: '"+width+"'\n            part: "+part));
 assert.ok(regression.includes("      - tests/"+landFile+"\n"));
@@ -125,7 +130,10 @@ assert.ok(speciesSource.includes('assert.equal(cases.length,26)')&&speciesSource
 for(const width of widths)assert.ok(regression.includes("          - file: "+aasimarFile+"\n            width: '"+width+"'\n            part: aasimar-light"));
 assert.ok(regression.includes("      - tests/"+aasimarFile+"\n"));
 assert.ok(fs.readFileSync(path.join(__dirname,aasimarFile),"utf8").includes('assert.equal(process.env.QA_SCRIBE_PART,"aasimar-light")'));
-console.log("PASS exact 78 scroll regression shards and 300s budget");
+for(const width of widths)for(const [file,parts] of [[generalFile,generalParts],[generalNeg,["general-neg"]]])for(const part of parts)assert.ok(regression.includes("          - file: "+file+"\n            width: '"+width+"'\n            part: "+part));
+for(const file of [generalFile,generalNeg])assert.ok(regression.includes("      - tests/"+file+"\n"));
+assert.ok(fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('assert.equal(cases.length,6)')&&fs.readFileSync(path.join(__dirname,generalFile),"utf8").includes('"general-a":[0,3],"general-b":[3,6]')&&fs.readFileSync(path.join(__dirname,generalNeg),"utf8").includes('part===undefined||part==="general-neg"'));
+console.log("PASS exact 86 scroll regression shards and 300s budget");
 const sticky=fs.readFileSync(path.join(workflows,"qa-reference-sticky-nav.yml"),"utf8");
 // The sticky workflow's slow recipe test retains both original widths and all
 // seven parts. Its protected browser job must fail if either width is not green.

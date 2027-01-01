@@ -14942,6 +14942,36 @@ function renderCraftCatalog5R(host){
    const score=finalScore(ab),proficiency=pb();if(!Number.isSafeInteger(score)||score<1||score>30||!Number.isSafeInteger(proficiency))continue;
    choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:g.src+" · "+g.def.label+" · "+ch.ab});
   }
+  // Confirmed 2024 core general feats that always prepare ranked spells.
+  // XPHB pp.204, 206–208; chosen casting ability is the feat's increased mental ability.
+  // Resolve each exact ASI source independently; the displayed grant list deduplicates names.
+  if(!house&&sp.lv>=1){
+   const allowed=new Set(["fey-touched","shadow-touched","telepathic","ritual-caster"]);
+   for(const {className,lv,v} of asiEntries()){
+    if(className!==S.cls.n||!Number.isInteger(lv)||lv<4||lv>S.level||!(PROG_2024[className]?.asi||[]).includes(lv)||v?.t!=="feat"||isHouseLifeFeatChoice5R(v))continue;
+    const f=GFEATS_2024.find(x=>x.n===v.feat),fid=f?.id,ab=v.featAb;
+    if(!allowed.has(fid)||!["int","wis","cha"].includes(ab)||!featAllowedAbility2024(f,v)||featEligibility2024(f,lv)||!featIsConfirmed(className,lv)||!featExtraReady2024(v))continue;
+    const key="asi"+className+lv,g=spellGrantFeats().find(x=>x.key===key&&x.def.label===f.n&&!x.houseCompensationKey),ch=S.featSpells?.[key]||{};
+    if(!g||!g.def.picks.every(pk=>{const opts=typeof pk.opts==="function"?pk.opts(ch):pk.opts;return Array.isArray(opts)&&opts.includes(ch[pk.k]);}))continue;
+    const selected=g.def.picks.map(pk=>spells2024ForMode().find(x=>x.n===normalizeSpellName2024(ch[pk.k])));
+    if(selected.some(x=>!x||x.lv!==1)||new Set(selected.map(x=>x.identifier)).size!==selected.length)continue;
+    let match=false;
+    if(fid==="fey-touched"||fid==="shadow-touched"){
+     const fixed=fid==="fey-touched"?"misty-step":"invisibility",schools=fid==="fey-touched"?["D","E"]:["I","N"];
+     if(selected.length!==1||!schools.includes(selected[0].school))continue;
+     match=sp.lv===2&&id===fixed&&g.def.fixed.some(n=>normalizeSpellName2024(n)===sp.n)||sp.lv===1&&selected[0].identifier===id;
+    }else if(fid==="telepathic"){
+     match=sp.lv===2&&id==="detect-thoughts"&&!selected.length&&g.def.fixed.some(n=>normalizeSpellName2024(n)===sp.n);
+    }else if(fid==="ritual-caster"){
+     if(selected.length!==pb()||selected.some(x=>!x.rit))continue;
+     match=sp.lv===1&&selected.some(x=>x.identifier===id);
+    }
+    if(!match)continue;
+    const score=finalScore(ab),proficiency=pb();
+    if(Number.isSafeInteger(score)&&score>=1&&score<=30&&Number.isSafeInteger(proficiency))choices.push({spellId:id,dc:8+proficiency+mod(score),attack:proficiency+mod(score),casterLevel:S.level,sourceLabel:g.src+" · "+f.n+" · "+ABN[ab]});
+   }
+  }
+
      // Official core species fixed sources; verify exact native grant and confirmed lineage.
    if(!house&&S.spConfirmed===true&&S.speciesChoicesConfirmed===true&&SPECIES_2024.includes(S.sp)&&!S.spChoices?.wowOriginId){
     // XPHB 2024 p.186, Aasimar Light Bearer: fixed Charisma, not a choice.
