@@ -7,12 +7,13 @@ const find=id=>data().find(x=>x.id===id);
 const zh=x=>(window.ZIZI_5R_CREATURES_ZH||{})[x.id]||{};
 const signed=n=>(n>=0?"+":"")+n;
 // Mixed cached versions can still expose the original eligible/permission API.
-// Only the current validator can authorize a Necromancer-specific familiar.
+// Only the current validator can authorize a source-specific familiar.
 function familiarValid(x,s){
  if(!x||s?.ruleset!=="2024"||s.familiar?.creatureId!==x.id)return false;
  const deck=window.WarlockFamiliar;
+ if(s.familiar.wildCompanion===true&&(typeof deck?.wildCompanionEligible!=="function"||!deck.wildCompanionEligible(s)))return false;
  if(typeof deck?.isStoredEligible==="function")return !!deck.isStoredEligible(x,s);
- if(s.familiar.necroFamiliar===true||s.familiar.spirit==="undead")return false;
+ if(s.familiar.wildCompanion===true||s.familiar.necroFamiliar===true||s.familiar.spirit==="undead")return false;
  return typeof deck?.eligible==="function"&&!!deck.eligible(x,typeof deck.permission==="function"?deck.permission(s):false);
 }
 
@@ -218,7 +219,7 @@ function adjust(s,kind,id,spell,action,amount){
  kind==="mount"?(s.creatureLibrary?.mounts||[]).includes(id):
  (s.creatureLibrary?.summons||[]).some(v=>v.creatureId===id&&v.spell===spell);
  if(!exists)return false;
- if(kind==="familiar"&&(s.familiar?.necroFamiliar===true||s.familiar?.spirit==="undead")&&!familiarValid(x,s))return false;
+ if(kind==="familiar"&&(s.familiar?.wildCompanion===true||s.familiar?.necroFamiliar===true||s.familiar?.spirit==="undead")&&!familiarValid(x,s))return false;
  const m=kind==="companion"?window.CreatureImport5R?.primalCompanionStats5R(x,s):null;
  const hp=hpStatus(s,kind,x,m,spell);
  const n=Number(amount);
@@ -260,7 +261,7 @@ function card(kind,x,s,extra={}){
  let note="";
  if(kind==="wildShape")note=window.CreatureImport5R?.wildEligible(s,x)?"已記錄的荒野變形形態；原始 HP 為野獸資料，不取代玩家 HP。":"此形態目前不符合荒野變形資格，僅保留速查。";
  else if(kind==="companion")note=ready?"依遊俠 "+m.level+" 級、熟練 "+signed(m.proficiency)+"、感知 "+signed(m.wisdom)+" 即時計算。":"請先完成遊俠等級與感知數值，以便計算原初夥伴。";
- else if(kind==="familiar")note=(extra.status||"在場")+(extra.valid===false?"；目前不符合此魔寵形態資格。":"；魔寵行動與限制沿用角色卡。");
+ else if(kind==="familiar")note=(extra.valid===false&&s.familiar?.wildCompanion===true?"歷史紀錄（資格暫停）":extra.status||"在場")+(extra.valid===false?"；目前不符合此魔寵形態資格。":"；魔寵行動與限制沿用角色卡。");
  else if(kind==="mount")note="坐騎是否可騎乘、是否受訓與指揮方式由 DM 裁定。";
  else if(kind==="summon")note="召喚法術："+(extra.spell||"")+"；是否可召喚及指揮依正式法術規則。";
  return '<article class="psc-card" data-psc-kind="'+esc(kind)+'" data-psc-id="'+esc(x.id)+'" data-psc-spell="'+esc(extra.spell||"")+'">'+

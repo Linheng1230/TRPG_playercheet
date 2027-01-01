@@ -70,4 +70,11 @@ for(const state of [{level:2},{subConfirmed:false},{cls:{n:"邪術師"}},{dlcId:
 ctx.S=necro;necro.familiar={...undeadOwl,spirit:"fey"};
 assert.match(wf.selectedStats(necro),/放棄一次攻擊.*反應/s,"Necromancer attack exception applies to every familiar type");
 assert.equal(wf.normalize({...undeadOwl,wildCompanion:true}).spirit,"fey","Druid's Wild Companion remains Fey");
+const druid={ruleset:"2024",cls:{n:"德魯伊"},level:2,familiar:wf.normalize({...undeadOwl,wildCompanion:true})};
+assert.equal(wf.isStoredEligible(owl,druid),true);
+for(const override of [{level:1},{cls:{n:"法師"}},{ruleset:"2014"},{dlcId:"wow"},{wowClassId:"mage"}]){
+ const v={...druid,...override};assert.equal(wf.isStoredEligible(owl,v),false);assert.equal(wf.selectedStats(v),"");assert.equal(wf.normalize(v.familiar).wildCompanion,true);
+}
+assert.equal(wf.isStoredEligible(imp,druid,{creatureId:imp.id,spirit:"fey",wildCompanion:true}),false);
+assert.equal(wf.isStoredEligible(owl,druid,{creatureId:owl.id,spirit:"undead",wildCompanion:true}),false);
 console.log("PASS qa-warlock-familiar: permission, 8 options, investment, owl, legacy, JSON, 2014 isolation, render");
