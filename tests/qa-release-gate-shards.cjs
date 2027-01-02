@@ -46,6 +46,9 @@ for(const variant of [matrix.replace("      - 'tests/**'\n",""),matrix.replace("
 }
 console.log("PASS release-test changes run the full PR browser matrix; negative trigger controls fail closed");
 
+// All 325 release entries remain mandatory; the 60-minute aggregate job limit
+// cancelled a healthy shard after 78 of 81 entries. Per-entry timeouts stay unchanged.
+assert.match(matrix,/^    timeout-minutes: 90$/m,"release shard needs a bounded 90-minute aggregate budget");
 assert.match(matrix,/^\s+shard: \[0, 1, 2, 3\]$/m,"four exact shards must be configured");
 assert.equal(matrixWiringVerdict(pages,matrix),true,"all four exact shard jobs block deployment");
 for(const variant of [pages.replace("needs: release-browser","needs: other"),pages.replace("needs.release-browser.result == 'success'","always()"),pages.replace("QA_RELEASE_MATRIX_RESULT:","UNUSED_RESULT:"),pages.replace("qa-pages-artifact-race.cjs --matrix-verified","qa-pages-artifact-race.cjs")]) {
