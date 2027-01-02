@@ -9141,8 +9141,16 @@ function houseCompensationChoiceReady(feat,key){
  return true;
 }
 function effectiveOriginFeatChoices(){
- const active=new Set(houseCompensationRows().map(x=>x.key));
- return Object.entries(S.originFeatChoices||{}).filter(([key,st])=>(!key.startsWith("house-compensation-")||active.has(key))&&expansionEffectAllowed5R(st?.feat)).map(([,st])=>st);
+ const compensation=houseCompensationRows(),entries=Object.entries(S.originFeatChoices||{});
+ if(S.ruleset!=="2024"||houseP0DlcBlocked(S)) {
+  const active=new Set(compensation.map(x=>x.key));
+  return entries.filter(([key,st])=>(!key.startsWith("house-compensation-")||active.has(key))&&expansionEffectAllowed5R(st?.feat)).map(([,st])=>st);
+ }
+ const active=new Map(compensation.map(x=>[x.key,x.feat]));
+ if(S.bg?.feat)active.set("background",S.bg.feat);
+ if(S.sp?.n==="人類"&&S.spChoices?.hFeat)active.set("human",S.spChoices.hFeat);
+ for(const x of validLessonInvocationSelections2024())active.set(x.key,x.feat);
+ return entries.filter(([key,st])=>active.has(key)&&active.get(key)===st?.feat&&expansionEffectAllowed5R(st.feat)).map(([,st])=>st);
 }
 // Keep all Origin repeatability decisions in the shared official policy.
 // A legacy unqualified existing Magic Initiate only blocks that same feat;
