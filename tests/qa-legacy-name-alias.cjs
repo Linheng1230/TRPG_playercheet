@@ -94,6 +94,10 @@ const FEAT_ALIASES = {
       for (const [oldName, newName] of Object.entries(aliases)) {
         // 載體 1：人類起源專長 spChoices.hFeat
         let sv = clone(stored); sv.spChoices = { ...(sv.spChoices || {}), hFeat: oldName };
+        // Alias compatibility is a positive case only with a distinct legal origin feat.
+        if (BACKGROUNDS_2024.find(b => b.n === sv.bg)?.feat === newName) {
+          sv.bg = BACKGROUNDS_2024.find(b => b.n === "\u8fb2\u592b" && b.feat !== newName).n;
+        }
         resetAll(); let r = deserialize(sv);
         const viaHFeat = { value: S.spChoices.hFeat, missingWarn: r.warn.some(w => w.includes(oldName) && w.includes("已不存在")) };
         // 載體 2：asi 專長欄位（featAb 取該專長合法的第一個屬性，避免無關警告干擾）
@@ -115,6 +119,15 @@ const FEAT_ALIASES = {
       assert(r.viaAsi.values.includes(newName), `asi feat ${oldName} must alias to ${newName}, got ${JSON.stringify(r.viaAsi.values)}`);
       assert.equal(r.viaAsi.missingWarn, false, `asi feat ${oldName} must not warn 已不存在`);
     }
+
+    // Legacy spelling still resolves before the nonrepeatable origin-duplication check.
+    const legacyDuplicate = await page.evaluate(stored => {
+      const sv = JSON.parse(JSON.stringify(stored));
+      sv.spChoices = { ...(sv.spChoices || {}), hFeat: "\u7fe1\u7fe0\u7d50\u793e\u96db\u9ce5" };
+      resetAll(); const r = deserialize(sv);
+      return { ok: r.ok, bg: S.bg?.n, hFeat: S.spChoices.hFeat ?? null, warned: r.warn.some(w => w.includes("\u8207\u80cc\u666f\u91cd\u8907")) };
+    }, healthy);
+    assert.deepEqual(legacyDuplicate, { ok: true, bg: "\u7fe0\u7da0\u9592\u5ead\u7167\u8b77\u8005", hFeat: null, warned: true }, "legacy alias cannot bypass duplicate origin validation");
 
     /* ---------- Part C：治癒回寫只寫新名 ---------- */
     const resaved = await page.evaluate(stored => {
