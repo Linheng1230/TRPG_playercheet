@@ -7071,7 +7071,9 @@ function featGrantedSpells(options={}){
      if(g.fromLevel&&S.level<g.fromLevel)continue;
      if(g.minSlot&&!playStatusSlots().some(row=>row.max>0&&row.level>=g.minSlot))continue;
      const mi=g.spell.startsWith("magic-connoisseur-")?magicConnoisseurOrigin5R(v):null;
-     const sp=mi?SPELLS.find(x=>x.n===v["featMiSpell"+g.spell.slice(-1)]&&x.lv===+g.spell.slice(-1)&&x.cls.includes(mi.code)):SPELLS.find(x=>x.identifier===g.spell);
+     const undertakerChoice=feat.id==="au-2026/arcane-undertaker"&&g.spell==="origin-choice-necromancy";
+     const undertakerSpell=undertakerChoice?effectiveOriginFeatChoices().find(x=>x?.feat===feat.n)?.picks?.find(n=>originFeatChoiceSpec2024(feat.n)?.groups?.[1]?.includes(n)):null;
+     const sp=mi?SPELLS.find(x=>x.n===v["featMiSpell"+g.spell.slice(-1)]&&x.lv===+g.spell.slice(-1)&&x.cls.includes(mi.code)):undertakerChoice?SPELLS.find(x=>x.n===undertakerSpell&&x.lv===0&&x.school==="N"&&/[CW]/.test(x.cls)):SPELLS.find(x=>x.identifier===g.spell);
      if(!sp)continue;
      const notes=[];
      if(g.alwaysPrepared)notes.push(g.freeCasts?"固定準備；亦可用現有法術位":"固定準備；使用現有法術位（不新增免費施放）");
@@ -9599,7 +9601,7 @@ function syncPlayHP(maxHP=hpTotal()){
 function deferredSpeciesChoice14(c){return S.ruleset==="2014"&&(c.t==="ability"||c.t==="skill")}
 function speciesAbilityChoicesReady14(){return S.ruleset!=="2014"||!S.sp?.ch||S.sp.ch.filter(c=>c.t==="ability").every(c=>!!S.spChoices[c.k])}
 function speciesSkillChoices14(){return S.ruleset==="2014"&&S.sp?.ch?S.sp.ch.filter(c=>c.t==="skill"):[]}
-function backgroundChoicesReady14(){if(!S.bg)return true;if(S.ruleset==="2014"){const d=BG14_DETAILS[S.bg.n];return !d||d.choices.every(c=>!!S.bgChoices14[c.k])}const tf=BG_TOOL_CHOICES_2024[S.bg.n];if(tf&&!S.bgChoice2024?.tool)return false;const spec=originFeatChoiceSpec2024(S.bg.feat);if(spec){const st=originFeatState2024("background",S.bg.feat);if((st[spec.key]||[]).length!==spec.max)return false}return true}
+function backgroundChoicesReady14(){if(!S.bg)return true;if(S.ruleset==="2014"){const d=BG14_DETAILS[S.bg.n];return !d||d.choices.every(c=>!!S.bgChoices14[c.k])}const tf=BG_TOOL_CHOICES_2024[S.bg.n];if(tf&&!S.bgChoice2024?.tool)return false;const spec=originFeatChoiceSpec2024(S.bg.feat);if(spec){const st=originFeatState2024("background",S.bg.feat);if(!originFeatPicksReady2024(spec,st[spec.key]))return false}return true}
 function abilitiesReady(){
  if(ABILITIES.some(a=>S.base[a.k]==null))return false;
  if(S.method==="double-ordered"){
@@ -13354,21 +13356,34 @@ function deserialize(o){
  if(o.featSpells&&typeof o.featSpells==="object")Object.entries(o.featSpells).forEach(([k,v])=>{
    if(v&&typeof v==="object")S.featSpells[k]=Object.fromEntries(Object.entries(v).map(([a,b])=>[a,String(b||"")]));
  });
+ // Invalid imported origin options must not occupy invisible choice slots.
+ const originImportInvalid=new Set();
+ if(S.ruleset==="2024")for(const [key,feat] of [["background",S.bg?.feat],["human",S.spChoices?.hFeat]]){
+   const spec=originFeatChoiceSpec2024(feat);if(!spec)continue;
+   const st=originFeatState2024(key,feat),picks=st[spec.key];
+   if(picks!==undefined&&(!Array.isArray(picks)||picks.some(v=>!spec.opts.includes(v)))){
+     st[spec.key]=Array.isArray(picks)?picks.filter(v=>spec.opts.includes(v)):[];
+     originImportInvalid.add(key);
+     warn.push("起源專長原選項已不存在，請重新選擇並確認："+feat);
+   }
+   if(key==="human"&&!originFeatPicksReady2024(spec,st[spec.key]))S.speciesChoicesConfirmed=false;
+ }
+ if(originImportInvalid.has("human"))S.speciesChoicesConfirmed=false;
  const grants=skillPriorGrantSources();
  S.skillsConfirmed=o.skillsConfirmed===true&&!!S.cls&&!!S.bg&&S.skills.size===S.cls.skc&&
    [...S.skills].every(n=>classSkillPool(S.cls).includes(n)&&!grants.has(n))&&
    speciesSkillChoices14().every(c=>!!S.spChoices[c.k]);
  if(o.skillsConfirmed===true&&!S.skillsConfirmed)warn.push("職業技能原鎖定資料與目前來源衝突，請重新選擇並確認");
  // 只有曾進行最終確認的存檔能直接恢復新鎖定；舊版資料維持可補確認。
- S.bgConfirmed=!!(S.bg&&o.bgConfirmed===true&&backgroundChoicesReady14());
- S.spConfirmed=!!(S.sp&&o.spConfirmed===true&&speciesChoicesReady()&&
+ S.bgConfirmed=!!(S.bg&&o.bgConfirmed===true&&!originImportInvalid.has("background")&&backgroundChoicesReady14());
+ S.spConfirmed=!!(S.sp&&o.spConfirmed===true&&!originImportInvalid.has("human")&&speciesChoicesReady()&&
    (S.ruleset!=="2024"||!S.sp.ch?.length||S.speciesChoicesConfirmed));
  S.abilitiesConfirmed=!!(o.abilitiesConfirmed===true&&S.bgConfirmed&&S.spConfirmed&&abilitiesReady());
  if(baseIncomplete)warn.push("這位角色的屬性資料不完整：請到「屬性」步驟重新輸入六項屬性並確認，完成後跑團數值就會恢復。");
  else if(o.abilitiesConfirmed===true&&!S.abilitiesConfirmed)warn.push("屬性資料未通過確認檢查，請重新檢查並確認");
  if(S.skillsConfirmed){ // Legacy absent flags may infer confirmation; explicit false must never be relocked.
-    if(S.bg&&o.bgConfirmed===undefined)S.bgConfirmed=true;
-    if(S.sp&&o.spConfirmed===undefined)S.spConfirmed=true;
+    if(S.bg&&o.bgConfirmed===undefined&&!originImportInvalid.has("background")&&(S.ruleset!=="2024"||!originFeatChoiceSpec2024(S.bg.feat)||backgroundChoicesReady14()))S.bgConfirmed=true;
+    if(S.sp&&o.spConfirmed===undefined&&!originImportInvalid.has("human")&&(S.ruleset!=="2024"||!originFeatChoiceSpec2024(S.spChoices?.hFeat)||speciesChoicesReady()))S.spConfirmed=true;
     if(!S.bgConfirmed||!S.spConfirmed||!S.classConfirmed)S.skillsConfirmed=false;
   }
  const oldWowLanguageChoices=wowLanguageFacts5R()?{...S.languageChoices}:null;normalizeLanguageChoices();

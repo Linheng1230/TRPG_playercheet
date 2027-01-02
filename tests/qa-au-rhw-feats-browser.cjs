@@ -1,4 +1,45 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const feat="\u5967\u8853\u9001\u846c\u8005",fid="au-2026/arcane-undertaker";
+const readGrant=async p=>p.evaluate(({feat,fid})=>({raw:featGrantedSpells({keepDistinctSources:true}).filter(x=>x.src.includes(feat)),game:grantedSpells2024({confirmedGameplay:true}).filter(x=>x.src.includes(feat)),owned:expansionOwnedFeats().filter(x=>x.feat.id===fid).length,resource:playStatusFeatResources().filter(x=>x.label.includes(feat))}),{feat,fid});
+async function testUndertaker(p,width,kind){
+ await p.evaluate(kind=>{resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(c=>c.n==="\u6230\u58eb");S.classConfirmed=true;S.level=1;S.classLevels={"\u6230\u58eb":1};S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};S.bonus={b2:"str",b1:"con",c1:"",c2:"",c3:""};S.skillsConfirmed=false;S.speciesChoicesConfirmed=false;S.spChoices={};if(kind==="human"){S.bg=BACKGROUNDS.find(b=>b.n==="\u58eb\u5175");S.bgConfirmed=true;S.sp=null;S.spConfirmed=false}else{S.sp=SPECIES.find(x=>x.n==="\u77ee\u4eba");S.spConfirmed=true;S.bg=null;S.bgConfirmed=false}go(1);renderOrigin()},kind);
+ if(kind==="human"){await p.locator("#spGrid .pick-card").filter({hasText:"\u4eba\u985e"}).first().click();await p.locator('[data-spch="sizeChoice"]').selectOption("\u4e2d\u578b");await p.locator('[data-spch="hSkill"]').selectOption("\u5bdf\u89ba");await p.locator('[data-spch="hFeat"]').selectOption(feat);}
+ else{const bg=await p.evaluate(()=>BACKGROUNDS_2024.find(x=>x.id==="au-2026/covenant-of-the-grave-recruit").n);await p.locator("#bgGrid .pick-card").filter({hasText:bg}).first().click();assert.equal(await p.evaluate(()=>S.bg.feat),feat);}
+ const spec=await p.evaluate(feat=>originFeatChoiceSpec2024(feat),feat);
+ assert.equal(spec.groups.length,2);assert.deepEqual(spec.groups[0],["\u667a\u529b","\u611f\u77e5","\u9b45\u529b"]);assert.ok(spec.groups[1].length>=1);
+ const a=spec.groups[0][0],b=spec.groups[0][kind==="human"?2:1],spell=spec.groups[1][kind==="human"?0:spec.groups[1].length-1];
+ const pick=value=>p.locator('[data-originpick="'+kind+'"][data-value="'+value+'"]');
+ assert.equal((await readGrant(p)).raw.length,0);
+ await pick(a).click();assert.equal(await pick(b).isEnabled(),false);assert.equal((await readGrant(p)).raw.length,0);
+ await pick(a).click();assert.equal(await pick(b).isEnabled(),true);await pick(b).click();await pick(spell).click();
+ if(kind==="human"){await p.locator("[data-confirm-species-choices]").click();await p.locator(".confirm-sp button.btn-next").click()}else{assert.equal(await p.evaluate(()=>backgroundChoicesReady14()),true);await p.locator(".confirm-bg button.btn-next").click()}
+ const got=await readGrant(p);
+ assert.equal(got.owned,1);assert.equal(got.raw.length,1,"legal confirmed origin must grant the chosen spell");assert.equal(got.raw[0].n,spell);assert.equal(got.raw[0].lv,0);assert.ok(got.raw[0].note.includes(b));assert.equal(got.game.length,1);assert.equal(got.game[0].n,spell);assert.equal(got.game[0].mode,"feature");assert.ok(got.game[0].note.includes(b));assert.equal(got.resource.length,1);assert.equal(got.resource[0].max,1);assert.equal(got.resource[0].rest,"long");
+ await p.evaluate(()=>{go(6);renderSpells()});const card=p.locator('#spellBody [data-fixed-spell="'+spell+'"]');assert.equal(await card.count(),1);assert.equal(await card.isVisible(),true);assert.ok((await card.innerText()).includes(feat));
+ const saved=await p.evaluate(()=>JSON.parse(JSON.stringify(serialize())));const restored=await p.evaluate(s=>{const r=deserialize(s);go(6);renderSpells();return r.ok},saved);assert.equal(restored,true);assert.equal(await card.count(),1);assert.equal((await readGrant(p)).raw[0].n,spell);
+ await p.evaluate(()=>{go(11);renderPlayStatusTab()});
+ const play=await p.evaluate(spell=>{const id="2024:"+SPELLS.find(x=>x.n===spell).identifier;const row=playStatusSpellRows5R().picked.find(x=>x.id===id);return {choices:row?.castChoices?.map(x=>x.label),slots:playStatusSlots().length}},spell);
+ assert.deepEqual(play.choices,["\u6232\u6cd5\uff08\u4e0d\u8017\u6cd5\u8853\u4f4d\uff09"]);assert.equal(play.slots,0);
+ const denied=await p.evaluate(({kind,feat,fid,a,b,spell})=>{const check=()=>({grants:featGrantedSpells({keepDistinctSources:true}).filter(x=>x.src.includes(feat)).length,owned:expansionOwnedFeats().filter(x=>x.feat.id===fid).length});const original=S.originFeatChoices[kind].picks.slice(),out=[];for(const bad of [[a,b],[b,"QA-UNKNOWN"],[spell],[b,spell,spell]]){S.originFeatChoices[kind].picks=bad;out.push(check())}S.originFeatChoices[kind].picks=original;if(kind==="human"){const prev=S.spChoices.hFeat;S.spChoices.hFeat="";out.push(check());S.spChoices.hFeat=prev}else{const prev=S.bg;S.bg=null;out.push(check());S.bg=prev}return out},{kind,feat,fid,a,b,spell});assert.deepEqual(denied,Array.from({length:5},()=>({grants:0,owned:0})));
+ const recoverySaved=await p.evaluate(()=>{const pool=classSkillPool(S.cls).filter(n=>!skillPriorGrantSources().has(n));S.skills=new Set(pool.slice(0,S.cls.skc));S.skillsConfirmed=true;return JSON.parse(JSON.stringify(serialize()))});
+ const variants=[["all-unknown",["QA-UNKNOWN-ABILITY","QA-UNKNOWN-SPELL"],[]],["partial-unknown",[b,"QA-UNKNOWN"],[b]],["extra-unknown",[b,spell,"QA-UNKNOWN"],[b,spell]],["two-abilities",[a,b],[a,b]],["duplicate",[b,b],[b,b]]];
+ for(const [label,picks,retained] of variants){
+  const altered=JSON.parse(JSON.stringify(recoverySaved));altered.originFeatChoices[kind].picks=picks;
+  const before=await p.evaluate(({altered,kind})=>{const r=deserialize(altered);go(1);renderOrigin();return {ok:r.ok,confirmed:kind==="background"?S.bgConfirmed:S.spConfirmed,skillsConfirmed:S.skillsConfirmed,speciesChoicesConfirmed:S.speciesChoicesConfirmed,picks:S.originFeatChoices[kind].picks,ready:kind==="background"?backgroundChoicesReady14():speciesChoicesReady(),enabled:[...document.querySelectorAll('[data-originpick="'+kind+'"]')].filter(x=>!x.disabled).length}},{altered,kind});
+  console.log("RECOVERY_VARIANT",width,kind,label,JSON.stringify(before));
+  assert.equal(before.ok,true);assert.equal(before.confirmed,false);assert.equal(before.skillsConfirmed,false);assert.deepEqual(before.picks,retained);assert.ok(before.enabled>0);if(kind==="human")assert.equal(before.speciesChoicesConfirmed,false,label+" must re-confirm previous invalid choices");
+  if(label==="all-unknown")await pick(b).click();
+  if(label==="two-abilities")await pick(a).click();
+  if(label==="duplicate")await pick(b).click();
+  if(label!=="extra-unknown")await pick(spell).click();
+  if(kind==="human"){await p.locator("[data-confirm-species-choices]").click({timeout:5000});await p.locator(".confirm-sp button.btn-next").click({timeout:5000})}else{await p.locator(".confirm-bg button.btn-next").click({timeout:5000})}
+  const after=await p.evaluate(({kind,saved})=>({confirmed:kind==="background"?S.bgConfirmed:S.spConfirmed,picks:S.originFeatChoices[kind].picks,id:S.id===saved.id,owned:expansionOwnedFeats().filter(x=>x.feat.id==="au-2026/arcane-undertaker").length}),{kind,saved:recoverySaved});
+  assert.equal(after.confirmed,true);assert.deepEqual(after.picks,[b,spell]);assert.equal(after.id,true);assert.equal(after.owned,1);
+ }
+ const legacy=JSON.parse(JSON.stringify(recoverySaved));legacy.originFeatChoices[kind].picks=["QA-UNKNOWN-ABILITY","QA-UNKNOWN-SPELL"];delete legacy[kind==="background"?"bgConfirmed":"spConfirmed"];const legacyState=await p.evaluate(({legacy,kind})=>{const r=deserialize(legacy);go(1);renderOrigin();return {ok:r.ok,confirmed:kind==="background"?S.bgConfirmed:S.spConfirmed,skillsConfirmed:S.skillsConfirmed,ready:kind==="background"?backgroundChoicesReady14():speciesChoicesReady()}},{legacy,kind});
+ assert.deepEqual(legacyState,{ok:true,confirmed:false,skillsConfirmed:false,ready:false});console.log("RECOVERY_VARIANTS_PASS",width,kind);
+ console.log("UNDERTAKER_PASS",width,kind,spell,b);
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try{
@@ -44,6 +85,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const survivor=await page.evaluate(()=>{S.spChoices.hFeat='生存者';renderPlayStatusTab();return playStatusFeatResources().find(x=>x.label.includes('鋼鐵心志'))});
   assert.equal(survivor.max,1);assert.equal(survivor.rest,'long');assert.doesNotMatch(survivor.effect,/成功才扣除/);
   console.log('SHARP_EYE_HINT_REGRESSION_PASS',width);
+  await testUndertaker(page,width,'human');await testUndertaker(page,width,'background');
   const blocked=await page.evaluate(()=>{S.ruleset='2014';return originFeatOptions().includes('奧術藝術家')});assert.equal(blocked,false);
   assert.deepEqual(errors,[]);console.log('PASS',width,JSON.stringify({ref,grant:result.grant.n,resource:result.resource.max,speed}));
   await page.close();
