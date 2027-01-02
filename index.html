@@ -3919,7 +3919,7 @@ function invocationRepeatChoicesReady2024(){
  for(const x of lessons){
    if(!x.feat||!originFeatOptions().includes(x.feat)||unavailable.has(x.feat)||seen.has(x.feat))return false;seen.add(x.feat);
    const spec=originFeatChoiceSpec2024(x.feat),os=originFeatState2024(x.key,x.feat);
-   if(spec&&(!Array.isArray(os[spec.key])||os[spec.key].length!==spec.max||new Set(os[spec.key]).size!==spec.max||os[spec.key].some(v=>!spec.opts.includes(v))))return false;
+   if(spec&&(!originFeatPicksReady2024(spec,os[spec.key])))return false;
  }
  return true;
 }
@@ -6876,7 +6876,7 @@ function validLessonInvocationSelections2024(){
  const st=classChoiceStore2024("邪術師"),out=[],seen=new Set([S.bg?.feat,S.spChoices.hFeat,...houseCompensationRows().map(x=>x.feat)].filter(Boolean));
  const add=(feat,key,spellKey,rep=null)=>{
    if(!feat||!originFeatOptions().includes(feat)||seen.has(feat))return;const spec=originFeatChoiceSpec2024(feat),os=S.originFeatChoices?.[key];
-   if(spec&&(!os||os.feat!==feat||!Array.isArray(os[spec.key])||os[spec.key].length!==spec.max||new Set(os[spec.key]).size!==spec.max||os[spec.key].some(v=>!spec.opts.includes(v))))return;
+   if(spec&&(!os||os.feat!==feat||!originFeatPicksReady2024(spec,os[spec.key])))return;
    seen.add(feat);out.push({feat,key,spellKey,rep});
  };
  add(st.lessonsFeat,"warlockLessons","ogwl");

@@ -70,6 +70,52 @@ assert.equal(res.good.ok,true);assert.deepEqual(res.good.legal,["warlockLessons"
 for(const key of ["removed","below"]){const x=res.cases[key];assert.equal(x.ok,true);assert.deepEqual(x.effective,[]);assert.equal(x.skill,null);for(const tool of res.good.canonicalTools)assert.ok(!x.tools.includes(tool),tool)}
 assert.deepEqual(res.cases.mismatched.effective,[res.crafter]);assert.equal(res.cases.mismatched.skill,null);assert.deepEqual(res.cases["repeat-removed"].effective,[res.skilled]);assert.ok(res.cases["repeat-removed"].skill);assert.deepEqual(res.cases["unknown-key"].effective,[res.skilled,res.crafter]);console.log("WARLOCK_SOURCE_PASS",width);
 }
+async function testWarlockGroupedOriginChoices(page,width){
+const failures=[];
+const res=await page.evaluate(()=>{
+for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");
+resetState();S.ruleset="2024";syncRulesetUI();
+const cls="\u90aa\u8853\u5e2b",lesson="\u5148\u6c11\u6559\u8aa8";
+S.cls=CLASSES.find(x=>x.n===cls);S.classConfirmed=true;S.level=2;S.classLevels={[cls]:2};S.sp=SPECIES_2024.find(x=>x.n==="\u534a\u8eab\u4eba");S.spConfirmed=true;S.speciesChoicesConfirmed=true;S.bg=BACKGROUNDS_2024.find(x=>x.n==="\u58eb\u5175");S.bgConfirmed=true;S.base={str:10,dex:14,con:14,int:16,wis:13,cha:18};
+const feat=id=>Object.keys(FEATS).find(x=>featId5R(x)===id),skilled=feat("skilled"),crafter=feat("crafter"),musician=feat("musician");
+
+const au=feat("au-2026/arcane-undertaker"),spec=originFeatChoiceSpec2024(au);
+if(!spec?.groups||!originFeatOptions().includes(au))throw Error("grouped feat unavailable");
+const cp=originFeatChoiceSpec2024(crafter).opts.slice(0,3);
+const filler=INVOCATIONS.find(x=>x.lv<=2&&!x.req&&x.n.includes("\u5fc3\u9748")&&x.n!==lesson)||INVOCATIONS.find(x=>x.lv<=2&&!x.req&&x.n!==lesson&&x.d?.includes("\u5c08\u6ce8"));
+const results=[];
+for(const position of ["first","repeat"]){
+ const key=position==="first"?"warlockLessons":"warlockLessons:r1";
+ const other=position==="first"?"warlockLessons:r1":"warlockLessons";
+ const st=classChoiceStore2024(cls);st.lessonsFeat=position==="first"?au:crafter;st.invocationRepeats=[{id:"r1",n:lesson,feat:position==="repeat"?au:crafter}];S.invocations=new Set([lesson,filler.n]);S.originFeatChoices[other]={feat:crafter,picks:cp};
+ const good=[spec.groups[0][0],spec.groups[1][0]];
+ const read=()=>({picks:S.originFeatChoices[key]?.picks,canonical:originFeatPicksReady2024(spec,S.originFeatChoices[key]?.picks),legal:validLessonInvocationSelections2024().map(x=>x.key),ready:invocationRepeatChoicesReady2024(),selected: selectedInvocationsLegal2024(),owned:originFeats().includes(au),raw:featGrantedSpells({keepDistinctSources:true}).filter(x=>x.src.includes(au)).map(x=>x.n),game:grantedSpells2024({confirmedGameplay:true}).filter(x=>x.src.includes(au)).map(x=>x.n),expansion:expansionOwnedFeats().filter(x=>x.feat.id==="au-2026/arcane-undertaker").length});
+ for(const [label,picks] of [["good",good],["double-ability",spec.groups[0].slice(0,2)],["double-spell",spec.groups[1].slice(0,2)]]){
+  S.originFeatChoices[key]={feat:au,picks};const direct=read(),saved=JSON.parse(JSON.stringify(serialize()));const loaded=deserialize(saved);go(11);renderPlayStatusTab();const imported={ok:loaded.ok,...read()};
+  results.push({position,key,label,direct,imported,saved,expectedSpell:good[1],remove:picks[1],add:label==='double-ability'?good[1]:good[0]});
+ }
+}
+return results;
+
+});
+
+for(const x of res){
+ const record=(cond,tag)=>{if(!cond)failures.push([width,x.position,x.label,tag].join("/"))};
+ record(x.imported.ok,"import");
+ const grant=(v)=>v.expansion===1&&v.raw.length===1&&v.raw[0]===x.expectedSpell&&v.game.length===1&&v.game[0]===x.expectedSpell;
+ if(x.label==="good"){record(x.direct.canonical&&x.direct.ready&&x.direct.legal.includes(x.key)&&x.imported.canonical&&x.imported.ready&&x.imported.owned&&grant(x.direct)&&grant(x.imported),"valid control");continue}
+ for(const [stage,v] of [["direct",x.direct],["imported",x.imported]])record(!v.canonical&&!v.ready&&!v.selected&&!v.owned&&!v.legal.includes(x.key)&&v.raw.length===0&&v.game.length===0&&v.expansion===0,stage+" invalid group blocked");
+ await page.evaluate(raw=>{deserialize(raw);go(5)},x.saved);
+ const btn=(value)=>page.locator('[data-originpick='+JSON.stringify(x.key)+'][data-value='+JSON.stringify(value)+']');
+ await btn(x.remove).click({timeout:5000});
+ await btn(x.add).click({timeout:5000});
+ const fixed=await page.evaluate(key=>{const x=S.originFeatChoices[key],spec=originFeatChoiceSpec2024(x.feat),copy=JSON.parse(JSON.stringify(serialize()));const result=deserialize(copy);return {ok:result.ok,ready:originFeatPicksReady2024(spec,S.originFeatChoices[key].picks),legal:selectedInvocationsLegal2024(),owned:originFeats().includes(x.feat),raw:featGrantedSpells({keepDistinctSources:true}).filter(g=>g.src.includes(x.feat)).map(g=>g.n),game:grantedSpells2024({confirmedGameplay:true}).filter(g=>g.src.includes(x.feat)).map(g=>g.n),expansion:expansionOwnedFeats().filter(g=>g.feat.id==="au-2026/arcane-undertaker").length}},x.key);
+ record(fixed.ok&&fixed.ready&&fixed.legal&&fixed.owned&&grant(fixed),"click repair and reload");
+ console.log("GROUP_RECOVERY",width,x.position,x.label,JSON.stringify(fixed));
+}
+assert.deepEqual(failures,[],"invalid grouped origin options must not be confirmed or granted");
+console.log("WARLOCK_GROUP_SELECTION_PASS",width);
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try{
@@ -116,7 +162,7 @@ assert.deepEqual(res.cases.mismatched.effective,[res.crafter]);assert.equal(res.
   assert.equal(survivor.max,1);assert.equal(survivor.rest,'long');assert.doesNotMatch(survivor.effect,/成功才扣除/);
   console.log('SHARP_EYE_HINT_REGRESSION_PASS',width);
   await testUndertaker(page,width,'human');await testUndertaker(page,width,'background');
-  await testOrphanSources(page,width);await testWarlockOriginSources(page,width);
+  await testOrphanSources(page,width);await testWarlockOriginSources(page,width);await testWarlockGroupedOriginChoices(page,width);
   const blocked=await page.evaluate(()=>{S.ruleset='2014';return originFeatOptions().includes('奧術藝術家')});assert.equal(blocked,false);
   assert.deepEqual(errors,[]);console.log('PASS',width,JSON.stringify({ref,grant:result.grant.n,resource:result.resource.max,speed}));
   await page.close();
