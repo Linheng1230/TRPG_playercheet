@@ -8905,6 +8905,16 @@ function featGuideHTML5R(name,def=null,opts={}){
  const reason=cat==="general"&&Number.isInteger(opts.level)&&GFEATS.some(x=>x.id===id)?featEligibility2024(f,opts.level):null;
  return `<section class="bg-guide-detail" data-feat-guide><p><b>${escFeatureHTML(category)}</b>　<b>用途：</b>${escFeatureHTML(usage)}${tags.length?"・"+escFeatureHTML(tags.join("・")):""}</p><p><b>來源：</b>${escFeatureHTML(featSourceLabel5R(f))}</p><p><b>先決條件：</b>${escFeatureHTML(requirement)}${reason!==null?`<br><span class="${reason?"warn":"dim"}">${escFeatureHTML(reason||"目前符合先決條件")}</span>`:""}</p><p><b>屬性加值：</b>${escFeatureHTML(ability)}</p></section>`;
 }
+function nativeHumanOrigin2024(){return S.ruleset==="2024"&&!S.wowClassId&&!S.spChoices?.wowOriginId&&S.sp?.n==="人類"&&SPECIES_2024.includes(S.sp)}
+function humanOriginBackgroundConflict2024(name){return nativeHumanOrigin2024()&&!!name&&name===S.bg?.feat&&featId5R(name)!=="skilled"}
+function clearConflictingHumanOrigin2024(){
+ if(!humanOriginBackgroundConflict2024(S.spChoices?.hFeat))return false;
+ delete S.spChoices.hFeat;delete S.spChoices.hFeatAb;
+ if(S.originFeatChoices)delete S.originFeatChoices.human;
+ if(S.featSpells)delete S.featSpells.oghu;
+ S.spConfirmed=false;S.speciesChoicesConfirmed=false;S.skillsConfirmed=false;S.abilitiesConfirmed=false;
+ return true;
+}
 function renderOrigin(){
  window.CreatorUX5R?.beforeRender("bg");
  window.CreatorUX5R?.beforeRender("sp");
@@ -8914,7 +8924,7 @@ function renderOrigin(){
    e.className="pick-card"+(S.bg===b?" selected":"");
    const guide=backgroundGuideRow2024(b);e.dataset.bgName=b.n;
    e.innerHTML=`<div class="name">${bilingualProperTitle5R("backgrounds",b)}</div><div class="tag">${S.ruleset==="2014"?b.sk.join(" · "):b.ab.map(k=>ABN[k]).join(" · ")}</div><div class="desc">${guide?escFeatureHTML(guide[0]):escFeatureHTML(b.desc)}</div>${guide?`<div class="bg-card-mechanics" data-bg-card-mechanics><b>專長：</b>${escFeatureHTML(b.feat)}<br><b>技能：</b>${escFeatureHTML(b.sk.map(x=>displayName5R("skills",x)).join("、"))}　<b>工具：</b>${escFeatureHTML(displayName5R("tools",b.tool))}<br><span class="dim">${escFeatureHTML(backgroundGuideBook2024(b))} · ${guide[2].map(k=>escFeatureHTML(window.DND5RBackgroundGuide2024.roleNames[k])).join("／")}</span></div>`:""}`;
-   e.onclick=()=>{if(S.bgConfirmed||S.skillsConfirmed||S.bg===b)return;if(S.ruleset==="2024"&&S.bg?.n!==b.n&&S.gear.bgPackage24&&!rollbackStartingGear24("bg"))return;S.bg=b;S.bgChoices14={};S.bgChoice2024={tool:""};S.originFeatChoices.background={};delete S.featSpells.ogbg;S.bonus={b2:"",b1:"",c1:"",c2:"",c3:""};pendingSkills=null;renderOrigin();renderBonus();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
+   e.onclick=()=>{if(S.bgConfirmed||S.skillsConfirmed||S.bg===b)return;if(S.ruleset==="2024"&&S.bg?.n!==b.n&&S.gear.bgPackage24&&!rollbackStartingGear24("bg"))return;S.bg=b;if(clearConflictingHumanOrigin2024())toast("背景已提供相同起源專長，請重新選擇人類額外專長");S.bgChoices14={};S.bgChoice2024={tool:""};S.originFeatChoices.background={};delete S.featSpells.ogbg;S.bonus={b2:"",b1:"",c1:"",c2:"",c3:""};pendingSkills=null;renderOrigin();renderBonus();renderSkills();refreshCreatorSkillDependencies();update();autoSave()};
    bg.appendChild(e);
  });
  protectChoiceGrid(bg,"bg",!!S.bg);
@@ -9023,10 +9033,10 @@ function renderOrigin(){
            sh+=`<span style="font-size:12.5px;color:var(--ok);margin-left:8px">✔ 已加入熟練技能${f!=null?`,檢定加值 ${fmt(mod(f)+pb())}`:""}</span>`;}
        }else if(c.t==="ofeat"){
          const taken=S.bg?S.bg.feat:"";
-         const pool=originFeatOptions().filter(n=>n!==taken||n.startsWith("法術新手"));
+         const pool=originFeatOptions().filter(n=>nativeHumanOrigin2024()?!humanOriginBackgroundConflict2024(n):n!==taken||n.startsWith("法術新手"));
          const dsc=cur?featDesc(cur):"";
          sh+=`<select data-spch="${c.k}"><option value="">— 選擇起源專長 —</option>${pool.map(n=>{const f=GFEATS.find(x=>x.n===n),bad=S.ruleset==="2014"&&!featEligible14(f);const exp=window.FeatExpansion2024?.byName?.(n),srcTag=exp?`（${exp.source==="au-2026"||exp.source==="arcana-unleashed"?"AU 奧術覺醒":exp.source==="rthw-2026"?"RHW":exp.source==="wow"?"WoW":exp.sourceLabel||exp.source}）`:"";return `<option value="${n}"${cur===n?" selected":""}${cur!==n&&bad?" disabled":""}>${canonicalFeatName5R(n)}${srcTag}${n===taken?"(與背景重複)":""}${bad?"（未達先決條件）":""}</option>`}).join("")}</select>
-           <div style="font-size:12.5px;color:${cur?"var(--text)":"var(--muted)"};margin-top:5px">${dsc||"人類額外獲得一個起源專長,不能與背景提供的重複(法術新手可選不同職業版本)。"}</div>`;
+           <div style="font-size:12.5px;color:${cur?"var(--text)":"var(--muted)"};margin-top:5px">${dsc||"人類額外獲得一個起源專長；不能與背景重複，除可重複的多才多藝，法術新手可選不同法術表。"}</div>`;
          const gf=GFEATS.find(x=>x.n===cur);if(S.ruleset==="2014"&&gf?.ab?.length>1)sh+=`<select data-spch="hFeatAb"><option value="">— 選擇專長提升屬性 —</option>${gf.ab.map(k=>`<option value="${k}"${S.spChoices.hFeatAb===k?" selected":""}>${ABN[k]} +1</option>`).join("")}</select>`;
          if(S.ruleset==="2024"&&cur)sh+=renderOriginFeatChoice2024(cur,"human");
          if(featId5R(cur)==="tough")sh+=`<div style="font-size:12.5px;color:var(--ok);margin-top:4px">✔ 生命值上限 +${2*S.level} 已計入</div>`;
@@ -9590,6 +9600,7 @@ function bonusReady(){
 }
 function speciesChoicesReady(){
  if(!wowOriginChoicesReady5R())return false;
+ if(nativeHumanOrigin2024()&&(!S.spChoices.hFeat||humanOriginBackgroundConflict2024(S.spChoices.hFeat)))return false;
  if(!S.sp||!S.sp.ch)return true;
  if(!S.sp.ch.every(c=>deferredSpeciesChoice14(c)||c.when&&!Object.entries(c.when).every(([k,v])=>S.spChoices[k]===v)||!c.minLv||S.level<c.minLv||!!S.spChoices[c.k]))return false;
  if(S.ruleset==="2014"&&S.spChoices.hFeat){const f=GFEATS.find(x=>x.n===S.spChoices.hFeat);if(f?.ab?.length>1&&!S.spChoices.hFeatAb)return false}
@@ -13366,6 +13377,7 @@ function deserialize(o){
  });
  // Invalid imported origin options must not occupy invisible choice slots.
  const originImportInvalid=new Set();
+ if(clearConflictingHumanOrigin2024()){originImportInvalid.add("human");warn.push("人類額外起源專長與背景重複，請重新選擇並確認");}
  if(S.ruleset==="2024")for(const [key,feat] of [["background",S.bg?.feat],["human",S.spChoices?.hFeat]]){
    const spec=originFeatChoiceSpec2024(feat);if(!spec)continue;
    const st=originFeatState2024(key,feat),picks=st[spec.key];
