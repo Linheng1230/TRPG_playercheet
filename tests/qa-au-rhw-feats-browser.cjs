@@ -116,6 +116,64 @@ for(const x of res){
 assert.deepEqual(failures,[],"invalid grouped origin options must not be confirmed or granted");
 console.log("WARLOCK_GROUP_SELECTION_PASS",width);
 }
+async function testHumanDuplicateOrigin(page,width){
+const failures=[];
+const fixture=await page.evaluate(()=>{
+ for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");
+ resetState();S.ruleset="2024";syncRulesetUI();
+ const cls="\u6230\u58eb",tough=Object.keys(FEATS).find(x=>featId5R(x)==="tough"),target=BACKGROUNDS_2024.find(b=>b.feat===tough);
+ if(!target||!tough)throw Error("fixture invalid");
+ S.cls=CLASSES.find(c=>c.n===cls);S.classConfirmed=true;S.classLevels={[cls]:1};S.level=1;S.bg=BACKGROUNDS_2024.find(x=>x.n==="\u58eb\u5175");S.bgConfirmed=false;S.sp=null;S.spConfirmed=false;S.speciesChoicesConfirmed=false;S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};go(1);renderOrigin();
+ return {tough,bg:target.n};
+});
+await page.locator("#spGrid .pick-card").filter({hasText:"\u4eba\u985e"}).first().click();
+await page.locator('[data-spch="sizeChoice"]').selectOption("\u4e2d\u578b");
+await page.locator('[data-spch="hSkill"]').selectOption("\u5bdf\u89ba");
+await page.locator('[data-spch="hFeat"]').selectOption(fixture.tough);
+const before=await page.evaluate(()=>({feat:S.spChoices.hFeat,ready:speciesChoicesReady(),bgConfirmed:S.bgConfirmed,spConfirmed:S.spConfirmed,choicesConfirmed:S.speciesChoicesConfirmed}));
+await page.locator("[data-confirm-species-choices]").click();
+await page.locator(".confirm-sp button.btn-next").click();
+const open=await page.evaluate(()=>({feat:S.spChoices.hFeat,ready:speciesChoicesReady(),bgConfirmed:S.bgConfirmed,spConfirmed:S.spConfirmed,choicesConfirmed:S.speciesChoicesConfirmed}));
+await page.evaluate(()=>{go(1);renderOrigin()});assert.ok(before.ready&&open.spConfirmed&&open.choicesConfirmed,"Human feat must initially be confirmed");
+await page.locator("#bgGrid [data-bg-name="+JSON.stringify(fixture.bg)+"]").click({timeout:6000});
+
+await page.evaluate(()=>{window.qaOriginDuplicateCheck=()=>({id:S.id,bg:S.bg.n,feat:S.spChoices.hFeat||"",ready:speciesChoicesReady(),spConfirmed:S.spConfirmed,choicesConfirmed:S.speciesChoicesConfirmed,origin:originFeats(),select:document.querySelector('[data-spch="hFeat"]')?.value,enabled:!document.querySelector('[data-spch="hFeat"]')?.disabled,skill:S.spChoices.hSkill,size:S.spChoices.sizeChoice,selected:playStatusSelectedFeats().map(x=>({name:x.name,source:x.source}))});});
+const after=await page.evaluate(()=>({state:window.qaOriginDuplicateCheck(),saved:serialize()}));
+
+const record=(cond,label)=>{if(!cond)failures.push([width,label].join("/"))};
+const noDuplicate=v=>v.origin.filter(n=>n===fixture.tough).length===1&&v.selected.filter(x=>x.name===fixture.tough).length===1&&!v.ready&&!v.spConfirmed&&!v.choicesConfirmed&&v.enabled&&v.select===""&&v.skill==="\u5bdf\u89ba"&&v.size==="\u4e2d\u578b";
+record(noDuplicate(after.state),"switch invalidates exactly human conflict");
+const corrupt=JSON.parse(JSON.stringify(after.saved));corrupt.spChoices.hFeat=fixture.tough;corrupt.spConfirmed=true;corrupt.speciesChoicesConfirmed=true;
+const imported=await page.evaluate(saved=>{const r=deserialize(saved);go(1);renderOrigin();return {ok:r.ok,...window.qaOriginDuplicateCheck()}},corrupt);
+record(imported.ok&&noDuplicate(imported)&&imported.id===after.state.id,"duplicate import unlocks");
+if(imported.enabled&&!imported.spConfirmed){
+ const replacement=await page.evaluate(()=>Object.keys(FEATS).find(x=>featId5R(x)==="alert"));
+ await page.locator('[data-spch="hFeat"]').selectOption(replacement);
+ await page.locator("[data-confirm-species-choices]").click();
+ await page.locator(".confirm-sp button.btn-next").click();
+ const restored=await page.evaluate(()=>{const saved=serialize(),r=deserialize(saved);go(1);renderOrigin();return {ok:r.ok,...window.qaOriginDuplicateCheck()}});
+ record(restored.ok&&restored.spConfirmed&&restored.choicesConfirmed&&restored.ready&&restored.origin.includes(replacement)&&restored.origin.filter(n=>n===fixture.tough).length===1&&restored.id===after.state.id,"distinct repair and reload");
+}
+else record(false,"invalid choice repair must be available");
+const controls=await page.evaluate(saved=>{
+ const r=[];
+ const lookup=id=>Object.keys(FEATS).find(x=>featId5R(x)===id);
+ const miBg=BACKGROUNDS_2024.find(b=>b.feat.startsWith("\u6cd5\u8853\u65b0\u624b(")),skilled=lookup("skilled"),skBg=BACKGROUNDS_2024.find(b=>b.feat===skilled),all=originFeatChoiceSpec2024(skilled).opts;
+ for(const kind of ["same-mi","different-mi","repeat-skilled"]){
+  const v=JSON.parse(JSON.stringify(saved));v.bg=kind==="repeat-skilled"?skBg.n:miBg.n;v.spConfirmed=true;v.speciesChoicesConfirmed=true;v.originFeatChoices={};
+  if(kind==="repeat-skilled"){v.spChoices.hFeat=skilled;v.originFeatChoices.background={feat:skilled,picks:all.slice(0,3)};v.originFeatChoices.human={feat:skilled,picks:all.slice(3,6)}}
+  else v.spChoices.hFeat=kind==="same-mi"?miBg.feat:originFeatOptions().find(x=>x.startsWith("\u6cd5\u8853\u65b0\u624b(")&&x!==miBg.feat);
+  const r0=deserialize(v);go(1);renderOrigin();const st=window.qaOriginDuplicateCheck(),opt=[...document.querySelectorAll('[data-spch="hFeat"] option')].map(x=>x.value);
+  r.push({kind,ok:r0.ok,state:st,expected:v.spChoices.hFeat,option:opt.includes(v.spChoices.hFeat),effective:effectiveOriginFeatChoices().map(x=>x.feat),picks:effectiveOriginFeatChoices().flatMap(x=>x.picks||[])});
+ }
+ return r;
+},corrupt);
+for(const x of controls){const ok=x.kind==="same-mi"?x.ok&&!x.state.spConfirmed&&!x.state.ready&&!x.option&&x.state.origin.filter(n=>n===x.expected).length===1:x.kind==="different-mi"?x.ok&&x.state.spConfirmed&&x.state.ready&&x.option&&x.state.origin.includes(x.expected):x.ok&&x.state.spConfirmed&&x.state.ready&&x.option&&x.effective.filter(n=>n===x.expected).length===2&&new Set(x.picks).size===6;record(ok,x.kind)}
+await page.evaluate(()=>{delete window.qaOriginDuplicateCheck});
+assert.deepEqual(failures,[],"duplicate native Human origin sources must recover without losing other choices");
+console.log("HUMAN_ORIGIN_DUPLICATE_RECOVERY_PASS",width);
+
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try{
@@ -162,7 +220,7 @@ console.log("WARLOCK_GROUP_SELECTION_PASS",width);
   assert.equal(survivor.max,1);assert.equal(survivor.rest,'long');assert.doesNotMatch(survivor.effect,/成功才扣除/);
   console.log('SHARP_EYE_HINT_REGRESSION_PASS',width);
   await testUndertaker(page,width,'human');await testUndertaker(page,width,'background');
-  await testOrphanSources(page,width);await testWarlockOriginSources(page,width);await testWarlockGroupedOriginChoices(page,width);
+  await testOrphanSources(page,width);await testWarlockOriginSources(page,width);await testWarlockGroupedOriginChoices(page,width);await testHumanDuplicateOrigin(page,width);
   const blocked=await page.evaluate(()=>{S.ruleset='2014';return originFeatOptions().includes('奧術藝術家')});assert.equal(blocked,false);
   assert.deepEqual(errors,[]);console.log('PASS',width,JSON.stringify({ref,grant:result.grant.n,resource:result.resource.max,speed}));
   await page.close();
