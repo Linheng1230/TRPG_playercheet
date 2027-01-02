@@ -40,6 +40,36 @@ async function testUndertaker(p,width,kind){
  assert.deepEqual(legacyState,{ok:true,confirmed:false,skillsConfirmed:false,ready:false});console.log("RECOVERY_VARIANTS_PASS",width,kind);
  console.log("UNDERTAKER_PASS",width,kind,spell,b);
 }
+async function testOrphanSources(page,width){const findings=[];
+const res=await page.evaluate(()=>{for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");resetState();S.ruleset="2024";syncRulesetUI();S.cls=CLASSES.find(x=>x.n==="\u6230\u58eb");S.classConfirmed=true;S.level=1;S.classLevels={[S.cls.n]:1};S.sp=SPECIES_2024.find(x=>x.n==="\u534a\u8eab\u4eba");S.spConfirmed=true;S.speciesChoicesConfirmed=true;S.bg=BACKGROUNDS_2024.find(x=>x.n==="\u58eb\u5175");S.bgConfirmed=true;S.base={str:15,dex:12,con:14,int:10,wis:13,cha:8};S.bonus={b2:"str",b1:"con",c1:"",c2:"",c3:""};const feat=Object.keys(FEATS).find(x=>featId5R(x)==="skilled");const spec=originFeatChoiceSpec2024(feat),base=skillPriorGrantSources(),eligible=classSkillPool(S.cls).filter(x=>!base.has(x)&&spec.opts.includes(x));const skill=eligible[0];const picks=[skill,...spec.opts.filter(x=>x!==skill&&!base.has(x)).slice(0,2)];if(!skill||picks.length!==3||!originFeatPicksReady2024(spec,picks))throw Error("fixture choices not valid");S.skills=new Set(eligible.slice(0,S.cls.skc));S.skillsConfirmed=true;const saved=JSON.parse(JSON.stringify(serialize()));
+const read=(raw)=>{const r=deserialize(JSON.parse(JSON.stringify(raw)));go(3);renderSkills();return {ok:r.ok,id:S.id,species:S.sp.n,actualFeat:originFeats(),granted:skillPriorGrantSources().get(skill)||null,skillSelected:S.skills.has(skill),skillsConfirmed:S.skillsConfirmed,legal:classSkillSelectionValid(),tools:proficiencySummary14().tools,choice:effectiveOriginFeatChoices().filter(x=>x.feat===feat).length}};
+const good=read(saved), cases={};for(const key of ["human","warlockLessons","qa-obsolete-origin"]){const bad=JSON.parse(JSON.stringify(saved));bad.originFeatChoices[key]={feat,picks};cases[key]=read(bad)}
+return {skill,feat,picks,good,cases}});
+assert.equal(res.good.ok,true);assert.equal(res.good.granted,null);assert.equal(res.good.skillSelected,true);assert.equal(res.good.legal,true);for(const [key,x] of Object.entries(res.cases)){assert.equal(x.ok,true);assert.deepEqual(x.actualFeat,res.good.actualFeat);if(x.granted!==null||x.choice!==0||!x.legal)findings.push([width,key,x.granted,x.choice,x.legal,x.skillsConfirmed]);}assert.deepEqual(findings,[],"orphan source must not grant proficiency or displace class skill");console.log("ORPHAN_SOURCE_PASS",width);
+}
+async function testWarlockOriginSources(page,width){
+const res=await page.evaluate(()=>{
+for(const id of ["rulesetModal","firstVisitModal","rosterModal"])document.getElementById(id)?.classList.remove("open");
+resetState();S.ruleset="2024";syncRulesetUI();
+const cls="\u90aa\u8853\u5e2b",lesson="\u5148\u6c11\u6559\u8aa8";
+S.cls=CLASSES.find(x=>x.n===cls);S.classConfirmed=true;S.level=2;S.classLevels={[cls]:2};S.sp=SPECIES_2024.find(x=>x.n==="\u534a\u8eab\u4eba");S.spConfirmed=true;S.speciesChoicesConfirmed=true;S.bg=BACKGROUNDS_2024.find(x=>x.n==="\u58eb\u5175");S.bgConfirmed=true;S.base={str:10,dex:14,con:14,int:16,wis:13,cha:18};
+const feat=id=>Object.keys(FEATS).find(x=>featId5R(x)===id),skilled=feat("skilled"),crafter=feat("crafter"),musician=feat("musician");
+const spec=originFeatChoiceSpec2024(skilled);const skill=classSkillPool(S.cls).find(x=>spec.opts.includes(x)&&!skillPriorGrantSources().has(x));
+const tools=originFeatChoiceSpec2024(crafter).opts;const sp=[skill,...tools.filter(x=>spec.opts.includes(x)).slice(-2)],cp=tools.slice(0,3);
+if(!originFeatPicksReady2024(spec,sp)||!originFeatPicksReady2024(originFeatChoiceSpec2024(crafter),cp))throw Error("invalid fixture");
+const filler=INVOCATIONS.find(x=>x.lv<=2&&!x.req&&x.n.includes("\u5fc3\u9748")&&x.n!==lesson)||INVOCATIONS.find(x=>x.lv<=2&&!x.req&&x.n!==lesson&&x.d?.includes("\u5c08\u6ce8"));
+const st=classChoiceStore2024(cls);st.lessonsFeat=skilled;st.invocationRepeats=[{id:"r1",n:lesson,feat:crafter}];S.invocations=new Set([lesson,filler.n]);S.originFeatChoices.warlockLessons={feat:skilled,picks:sp};S.originFeatChoices["warlockLessons:r1"]={feat:crafter,picks:cp};
+if(!selectedInvocationsLegal2024())throw Error("fixture invocation invalid");
+const saved=JSON.parse(JSON.stringify(serialize()));
+const read=raw=>{const r=deserialize(JSON.parse(JSON.stringify(raw)));go(11);renderPlayStatusTab();return {ok:r.ok,id:S.id,level:S.level,legal:validLessonInvocationSelections2024().map(x=>x.key),effective:effectiveOriginFeatChoices().map(x=>x.feat),skill:skillPriorGrantSources().get(skill)||null,tools:proficiencySummary14().tools,canonicalTools:[...sp.slice(1),...cp].map(x=>displayName5R("tools",x))}};
+const good=read(saved),cases={};
+for(const label of ["removed","below","mismatched","repeat-removed","unknown-key"]){const bad=JSON.parse(JSON.stringify(saved));if(label==="removed")bad.invocations=bad.invocations.filter(x=>x!==lesson);else if(label==="below"){bad.level=1;bad.classLevels={[cls]:1}}else if(label==="mismatched")bad.classChoices2024[cls].lessonsFeat=musician;else if(label==="repeat-removed")bad.classChoices2024[cls].invocationRepeats=[];else bad.originFeatChoices["warlockLessons:NOT-OWNED"]={feat:musician,picks:originFeatChoiceSpec2024(musician).opts.slice(0,3)};cases[label]=read(bad)}
+return {skill,skilled,crafter,musician,sp,cp,good,cases};
+});
+assert.equal(res.good.ok,true);assert.deepEqual(res.good.legal,["warlockLessons","warlockLessons:r1"]);assert.deepEqual(res.good.effective,[res.skilled,res.crafter]);assert.ok(res.good.skill);for(const x of res.good.canonicalTools)assert.ok(res.good.tools.includes(x),x);
+for(const key of ["removed","below"]){const x=res.cases[key];assert.equal(x.ok,true);assert.deepEqual(x.effective,[]);assert.equal(x.skill,null);for(const tool of res.good.canonicalTools)assert.ok(!x.tools.includes(tool),tool)}
+assert.deepEqual(res.cases.mismatched.effective,[res.crafter]);assert.equal(res.cases.mismatched.skill,null);assert.deepEqual(res.cases["repeat-removed"].effective,[res.skilled]);assert.ok(res.cases["repeat-removed"].skill);assert.deepEqual(res.cases["unknown-key"].effective,[res.skilled,res.crafter]);console.log("WARLOCK_SOURCE_PASS",width);
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:process.env.QA_CHROME_CHANNEL||undefined});
  try{
@@ -86,6 +116,7 @@ async function testUndertaker(p,width,kind){
   assert.equal(survivor.max,1);assert.equal(survivor.rest,'long');assert.doesNotMatch(survivor.effect,/成功才扣除/);
   console.log('SHARP_EYE_HINT_REGRESSION_PASS',width);
   await testUndertaker(page,width,'human');await testUndertaker(page,width,'background');
+  await testOrphanSources(page,width);await testWarlockOriginSources(page,width);
   const blocked=await page.evaluate(()=>{S.ruleset='2014';return originFeatOptions().includes('奧術藝術家')});assert.equal(blocked,false);
   assert.deepEqual(errors,[]);console.log('PASS',width,JSON.stringify({ref,grant:result.grant.n,resource:result.resource.max,speed}));
   await page.close();
